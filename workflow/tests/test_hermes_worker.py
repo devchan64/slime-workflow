@@ -12,6 +12,39 @@ from workflow.domains.hermes_agent import worker as hermes_worker_module
 from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_module
 
 
+class WorkerManagementObserverTests(unittest.TestCase):
+    def test_profile_authorizes_image_context_for_original_prompt(self):
+        worker_image_prompt = '풍경 이미지를 생성해 주세요'
+        worker_request_record = {'prompt': worker_image_prompt, 'model_profile': 'openai-gpt-6.2-sol'}
+        worker_image_context = hermes_worker_module._build_worker_image_context(
+            Path('/job'), Path('/workspace'), worker_request_record,
+        )
+        self.assertEqual(worker_image_context, (
+            Path('/job'), hermes_worker_module.WORKFLOW_ROOT_DIRECTORY / '.env', Path('/workspace'), worker_image_prompt,
+        ))
+
+    def test_missing_prompt_has_no_image_context(self):
+        self.assertIsNone(hermes_worker_module._build_worker_image_context(Path('/job'), Path('/workspace'), {}))
+
+    def test_image_refusal_keeps_status_observer_without_image_context(self):
+        worker_observer_socket = Mock()
+        worker_request_record = {
+            'prompt': 'OpenAI 이미지 생성하지 마세요',
+            'report_session_id': 'report',
+            'context': {'session_id': 'context'},
+        }
+        with patch.object(hermes_worker_module.threading, 'Thread') as observer_thread_factory:
+            hermes_worker_module._start_worker_management_observer(
+                worker_observer_socket, Path('/job'), Path('/workspace'), worker_request_record,
+            )
+        self.assertEqual(worker_observer_socket.method_calls, [call.bind('management-status.sock'), call.listen(4)])
+        observer_thread_factory.assert_called_once_with(
+            target=hermes_worker_module.serve_hermes_observer_connections,
+            args=(worker_observer_socket, 'report', None), daemon=True,
+        )
+        observer_thread_factory.return_value.start.assert_called_once_with()
+
+
 class WorkerModelProxyTests(unittest.TestCase):
     def setUp(self):
         self.worker_listen_socket = Mock()

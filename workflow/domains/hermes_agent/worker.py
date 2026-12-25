@@ -1030,6 +1030,9 @@ def _validate_worker_model_route(worker_request_record: dict, *, uses_resident_m
 
 MODEL_PROXY_SOCKET_NAME = 'model-proxy.sock'
 MODEL_OBSERVATION_FILENAME = 'model-observation.json'
+WORKER_MODEL_PROFILE_KEY = 'model_profile'
+WORKFLOW_ENVIRONMENT_FILENAME = '.env'
+WORKER_CONTROL_SOCKET_BACKLOG = 4
 MANAGEMENT_STATUS_SOCKET_NAME = 'management-status.sock'
 MINIMAX_FORM_SOCKET_NAME = 'minimax-form.sock'
 WRITER_EDIT_SOCKET_NAME = 'writer-edit.sock'
@@ -1251,6 +1254,38 @@ def _start_worker_model_proxy(
         ).start()
 
 
+def _build_worker_image_context(
+    worker_job_directory: Path, source_workspace_path: Path, worker_request_record: dict,
+) -> tuple[Path, Path, Path, str] | None:
+    """원본 요청이 이미지 작업을 허용할 때만 관찰자에 환경 파일과 작업 공간 경로를 전달한다."""
+    from workflow.domains.hermes_agent.openai_image import authorizes_image_request
+
+    worker_image_prompt = worker_request_record.get(WORKER_PROMPT_KEY, '')
+    requested_model_profile = worker_request_record.get(WORKER_MODEL_PROFILE_KEY)
+    if not authorizes_image_request(worker_image_prompt, requested_model_profile):
+        return None
+    workflow_environment_path = WORKFLOW_ROOT_DIRECTORY / WORKFLOW_ENVIRONMENT_FILENAME
+    return worker_job_directory, workflow_environment_path, source_workspace_path, worker_image_prompt
+
+
+def _start_worker_management_observer(
+    worker_observer_socket: socket.socket,
+    worker_job_directory: Path,
+    source_workspace_path: Path,
+    worker_request_record: dict,
+) -> None:
+    """이미지 작업이 허용되지 않아도 관리 상태 조회는 계속 제공한다."""
+    worker_observer_socket.bind(MANAGEMENT_STATUS_SOCKET_NAME)
+    worker_observer_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
+    worker_image_context = _build_worker_image_context(worker_job_directory, source_workspace_path, worker_request_record)
+    worker_observer_session = writer_session_for_request(worker_request_record)
+    threading.Thread(
+        target=serve_hermes_observer_connections,
+        args=(worker_observer_socket, worker_observer_session, worker_image_context),
+        daemon=True,
+    ).start()
+
+
 def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, openai_mode=False):
     worker_job_directory = Path(worker_job_directory).resolve(strict=True)
     if resident_directory is None and not openai_mode:
@@ -1312,29 +1347,25 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                     worker_listen_socket, worker_job_directory, worker_model_profile,
                     resident_directory=resident_directory, worker_server_port=worker_server_port,
                 )
-                worker_observer_socket.bind(MANAGEMENT_STATUS_SOCKET_NAME)
-                worker_observer_socket.listen(4)
-                image_prompt = worker_request_record.get(WORKER_PROMPT_KEY, '')
-                from workflow.domains.hermes_agent.openai_image import authorizes_image_request
-                image_authorized = authorizes_image_request(image_prompt, worker_request_record.get('model_profile'))
-                image_context = (worker_job_directory, WORKFLOW_ROOT_DIRECTORY / '.env', source_workspace, image_prompt) if image_authorized else None
-                threading.Thread(target=serve_hermes_observer_connections, args=(worker_observer_socket, writer_session_for_request(worker_request_record), image_context), daemon=True).start()
+                _start_worker_management_observer(
+                    worker_observer_socket, worker_job_directory, source_workspace, worker_request_record,
+                )
                 from workflow.domains.hermes_agent.minimax_form_bridge import serve_form_connections
                 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
                 from workflow.common.management_gateway import execute_management_command
                 form_gateway = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
                 worker_form_socket.bind(MINIMAX_FORM_SOCKET_NAME)
-                worker_form_socket.listen(4)
+                worker_form_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
                 threading.Thread(target=serve_form_connections, args=(worker_form_socket, (worker_request_record.get(WORKER_CONTEXT_KEY) or {}).get('session_id'), worker_request_record.get('prompt'), lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)), daemon=True).start()
                 from workflow.domains.hermes_agent.writer_direct_bridge import serve_writer_connections, dispatch_session_writer
                 worker_writer_socket.bind(WRITER_EDIT_SOCKET_NAME)
-                worker_writer_socket.listen(4)
+                worker_writer_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
                 writer_session = writer_session_for_request(worker_request_record, resident=resident_directory is not None)
                 writer_gateway = lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)
                 threading.Thread(target=serve_writer_connections, args=(worker_writer_socket, worker_request_record.get('prompt'), worker_job_directory.name, lambda command, payload: dispatch_session_writer(writer_session, writer_gateway, command, payload)), daemon=True).start()
                 from workflow.domains.hermes_agent.git_workspace_bridge import serve_git_connections
                 worker_git_socket.bind(GIT_WORKSPACE_SOCKET_NAME)
-                worker_git_socket.listen(4)
+                worker_git_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
                 threading.Thread(target=serve_git_connections, args=(worker_git_socket, source_workspace, multi_workspace, worker_request_record.get(WORKER_PROMPT_KEY, ''), worker_job_directory, worker_request_record.get(WORKER_CONTEXT_KEY)), daemon=True).start()
                 repository_mount_arguments = _worker_repository_mounts(
                     source_workspace, worker_workspace_path, worker_project_environment, worker_repositories, multi_workspace,
