@@ -10,7 +10,6 @@ import unittest
 from unittest.mock import Mock, patch
 
 from workflow.domains.hermes_agent import resident_chat_executor
-
 from workflow.domains.hermes_agent.resident_chat_executor import execute_resident_chat, observe_resident_chat_status
 
 
@@ -218,6 +217,35 @@ class ResidentExecutorLockTests(unittest.TestCase):
         running_job_status = {'status': 'running'}
         self.assertEqual(observe_resident_chat_status(self.worker_job_directory, running_job_status), running_job_status)
         self.launch_chat_child.assert_not_called()
+
+
+class ResidentChatStatusTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_directory = Path(self.enterContext(TemporaryDirectory()))
+        self.executor_identity_path = self.worker_job_directory / 'resident-executor.json'
+
+    def test_missing_or_invalid_identity_does_not_change_saved_status(self):
+        for identity_file_contents in (None, '{', '{}'):
+            with self.subTest(contents=identity_file_contents):
+                if identity_file_contents is not None:
+                    self.executor_identity_path.write_text(identity_file_contents, encoding='utf-8')
+                saved_worker_status = {'status': 'queued', 'message': 'waiting'}
+                observed_worker_status = observe_resident_chat_status(self.worker_job_directory, saved_worker_status)
+                self.assertEqual(observed_worker_status['status'], 'unknown')
+                self.assertIn('자동으로 재접수하지 않습니다', observed_worker_status['message'])
+                self.assertEqual(saved_worker_status, {'status': 'queued', 'message': 'waiting'})
+                self.assertFalse((self.worker_job_directory / 'status.json').exists())
+
+    def test_pid_without_start_time_does_not_confirm_running_state(self):
+        self.executor_identity_path.write_text(json.dumps({'pid': os.getpid()}), encoding='utf-8')
+        observed_worker_status = observe_resident_chat_status(self.worker_job_directory, {'status': 'running'})
+        self.assertEqual(observed_worker_status['status'], 'unknown')
+
+    def test_inactive_status_skips_identity_lookup(self):
+        with patch('workflow.domains.hermes_agent.delegation_store.read_bounded_delegation_record') as read_executor_record:
+            for saved_worker_status in (None, {}, {'status': 'cancelled'}, {'status': 'failed'}, {'status': 'completed'}):
+                self.assertIs(observe_resident_chat_status(self.worker_job_directory, saved_worker_status), saved_worker_status)
+            read_executor_record.assert_not_called()
 
 
 class ResidentChatExecutorTests(unittest.TestCase):

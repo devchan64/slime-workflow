@@ -31,6 +31,11 @@ CHAT_CANCEL_TIMEOUT_SECONDS = 30
 CHAT_CHILD_POLL_SECONDS = 0.25
 CHAT_EXECUTION_LOCK_FILENAME = 'execution.lock'
 CHAT_EXECUTOR_IDENTITY_FILENAME = 'resident-executor.json'
+CHAT_WORKER_STATUS_KEY = 'status'
+CHAT_ACTIVE_WORKER_STATES = (WORKER_QUEUED_STATE, WORKER_RUNNING_STATE)
+CHAT_EXECUTOR_VERIFIED_IDENTITY = 'verified'
+CHAT_EXECUTOR_UNKNOWN_STATE = 'unknown'
+CHAT_EXECUTOR_UNKNOWN_MESSAGE = '상주 대화 실행기 상태를 확인할 수 없습니다. 자동으로 재접수하지 않습니다.'
 
 
 def _record_queued_chat(worker_job_directory: Path, executor_command_arguments: list[str], chat_resident_id: str) -> None:
@@ -39,13 +44,13 @@ def _record_queued_chat(worker_job_directory: Path, executor_command_arguments: 
     write_record_atomically(worker_job_directory / WORKER_COMMAND_FILENAME, worker_command_record)
     queue_status_message = 'OpenAI 대화 실행 준비' if chat_resident_id == OPENAI_CHAT_RESIDENT_ID else '상주 모델 사용권 대기'
     write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, {
-        'status': WORKER_QUEUED_STATE, 'message': queue_status_message,
+        CHAT_WORKER_STATUS_KEY: WORKER_QUEUED_STATE, 'message': queue_status_message,
     })
 
 
 def _record_chat_failure(worker_job_directory: Path, chat_execution_error: BaseException) -> None:
     write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, {
-        'status': WORKER_FAILED_STATE, 'error': str(chat_execution_error),
+        CHAT_WORKER_STATUS_KEY: WORKER_FAILED_STATE, 'error': str(chat_execution_error),
     })
 
 
@@ -112,7 +117,7 @@ def _record_chat_completion(
         chat_final_status = WORKER_CANCELLED_STATE
     else:
         chat_final_status = WORKER_COMPLETED_STATE if child_exit_code == 0 else WORKER_FAILED_STATE
-    chat_completion_record = {'status': chat_final_status, 'exit_code': child_exit_code}
+    chat_completion_record = {CHAT_WORKER_STATUS_KEY: chat_final_status, 'exit_code': child_exit_code}
     if chat_final_status == WORKER_COMPLETED_STATE:
         chat_completion_record['completed_at'] = datetime.now(timezone.utc).isoformat()
     write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, chat_completion_record)
@@ -135,7 +140,7 @@ def _spawn_waiting_chat_child(
 def _authorize_chat_child(worker_job_directory: Path, child_process_descriptor: int, gate_write_descriptor: int) -> None:
     """그룹 제어 권한과 실행 상태 기록을 모두 확인한 뒤에만 자식에게 시작 신호를 보낸다."""
     signal.pidfd_send_signal(child_process_descriptor, 0, None, HERMES_PIDFD_GROUP_FLAG)
-    write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, {'status': WORKER_RUNNING_STATE})
+    write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, {CHAT_WORKER_STATUS_KEY: WORKER_RUNNING_STATE})
     os.write(gate_write_descriptor, RESIDENT_CHAT_START_SIGNAL)
 
 
@@ -162,7 +167,7 @@ def execute_resident_chat(job_directory: str | Path, resident_id: str, session_i
         signal.signal(signal.SIGTERM, lambda *_: cancel_request_path.touch())
         try:
             if cancel_request_path.exists():
-                write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, {'status': WORKER_CANCELLED_STATE})
+                write_record_atomically(worker_job_directory / WORKER_STATUS_FILENAME, {CHAT_WORKER_STATUS_KEY: WORKER_CANCELLED_STATE})
                 return 0
 
             gate_read_descriptor, gate_write_descriptor = os.pipe()
@@ -193,19 +198,25 @@ def execute_resident_chat(job_directory: str | Path, resident_id: str, session_i
                 _release_chat_child(chat_child_process, child_process_descriptor)
 
 
-def observe_resident_chat_status(directory, status):
-    """실행기가 사라진 기록을 실행 중으로 표시하지 않고 확인 필요로 보존한다."""
-    if not isinstance(status, dict) or status.get('status') not in (WORKER_QUEUED_STATE, WORKER_RUNNING_STATE):
-        return status
+def _has_verified_chat_executor(worker_job_directory: str | Path) -> bool:
+    """PID만 남은 이전 기록이나 읽을 수 없는 기록으로는 실행 중임을 보장할 수 없다."""
     from workflow.common.gpu_job_queue import inspect_gpu_ticket_executor_identity
     from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
+
     try:
-        identity = read_bounded_delegation_record(Path(directory) / CHAT_EXECUTOR_IDENTITY_FILENAME)
-        if inspect_gpu_ticket_executor_identity(identity) == 'verified':
-            return status
+        executor_identity_record = read_bounded_delegation_record(Path(worker_job_directory) / CHAT_EXECUTOR_IDENTITY_FILENAME)
+        return inspect_gpu_ticket_executor_identity(executor_identity_record) == CHAT_EXECUTOR_VERIFIED_IDENTITY
     except (OSError, ValueError, TypeError):
-        pass
-    return {'status':'unknown', 'message':'상주 대화 실행기 상태를 확인할 수 없습니다. 자동으로 재접수하지 않습니다.'}
+        return False
+
+
+def observe_resident_chat_status(directory, status):
+    """대기·실행 상태만 재확인한다. 신원이 불분명해도 저장된 상태를 변경하거나 재접수하지 않는다."""
+    if not isinstance(status, dict) or status.get(CHAT_WORKER_STATUS_KEY) not in CHAT_ACTIVE_WORKER_STATES:
+        return status
+    if _has_verified_chat_executor(directory):
+        return status
+    return {CHAT_WORKER_STATUS_KEY: CHAT_EXECUTOR_UNKNOWN_STATE, 'message': CHAT_EXECUTOR_UNKNOWN_MESSAGE}
 
 
 if __name__ == '__main__':
