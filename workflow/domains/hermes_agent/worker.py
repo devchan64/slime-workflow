@@ -860,65 +860,110 @@ def _resolve_project_environment(workflow_root_path: Path) -> Path:
     return project_environment_path
 
 
+WORKSPACE_GIT_GUIDANCE = (
+    '\n실제 저장소 상태·원격 이름은 /runtime/.venv/bin/python /control/git-workspace.py status 로 조회합니다. '
+    '사용자가 저장소와 파일을 명시해 커밋을 요청하면 스킬의 JSON 인자로 execute를 호출합니다. 내부 /workspace/.git은 실제 Git 이력이 아닙니다.'
+)
+DOCUMENT_ACTION_GUIDANCE = (
+    '\n현재 사용자 메시지의 문서 작업은 /runtime/.venv/bin/python /control/writer-edit.py 를 '
+    '인자 없이 호출하세요. 서버가 사용자 메시지의 JSON과 조회 판본 또는 제안 해시를 확인합니다. '
+    '반환된 제안 식별자와 해시 또는 적용 결과를 보고하세요.'
+)
+WRITER_SUBMISSION_GUIDANCE = (
+    '\n[작가 문서 수정 접수] 현재 사용자 요청이 두 줄의 직접 접수 형식이면 '
+    '/runtime/.venv/bin/python /control/writer-edit.py 를 인자 없이 호출하세요. '
+    '서버가 실제 사용자 지시와 단일 경로를 검증하며 접수 직후 작업 ID를 보고하고 답변을 종료하세요. '
+    '접수는 생성 완료나 원본 적용이 아니며, 격리 환경에서 원문을 찾거나 결과를 기다리지 마세요.'
+)
+QUESTION_FORM_GUIDANCE = (
+    '\n사용자의 선택이나 추가 정보가 실제로 필요하면 답변에 질문을 설명하고, 마지막에 공통 질문 폼을 추가할 수 있습니다. '
+    '형식은 별도 줄 HERMES_QUESTION_FORM, 다음 줄 JSON 객체 '
+    '{"questions":[{"title":"질문","options":["선택지 1","선택지 2"]}]}, 마지막 줄 END_HERMES_QUESTION_FORM입니다. '
+    '질문은 1~3개, 질문마다 선택지는 2~5개이며 각각 한 줄 300자 이내입니다. 직접 입력은 화면에서 자동 제공하므로 선택지에 넣지 마세요. '
+    '특정 MiniMax 저장 폼에 대한 질문이면 실제 조회한 폼 ID와 버전으로 JSON에 "target":{"type":"minimax-form","form_id":"확인한 ID","revision":1}을 추가하세요. 숫자 1은 예시이며 조회값을 사용하세요. '
+    '선택지만으로 접수·승인 또는 다른 작업을 실행했다고 주장하지 마세요. 승인 질문은 확인된 대상과 버전을 질문에 명시하고 실행 직전에 다시 확인하세요. '
+    '질문 폼의 사용자 답변에 대상 폼 ID·버전과 단독 "승인"이 있으면 해당 버전의 생성 접수 승인으로 해석합니다. 공용 GPU 대기열이 메모리와 예약을 확인하므로 별도 GPU 양도 동의를 묻지 마세요. '
+    '접수와 생성 완료는 다른 상태입니다. 실제 진행 상태를 구분해 알리세요. '
+    '거절과 직접 입력은 그 내용대로 처리하며 승인으로 추정하지 않습니다. '
+    '생성 제안 블록과 함께 제공할 때는 질문 폼을 먼저 쓰고 기존 제안 블록을 답변 맨 끝에 둡니다.'
+)
+WRITER_SUBMISSION_PREFIXES = ('헤르메스 문서 수정: ', '작가 AI 직접 접수: ')
+GENERATOR_SERVICES_KEY = 'services'
+GENERATOR_OBSERVATION_TIME_KEY = 'observed_at'
+GENERATOR_STATE_KEY = 'state'
+UNKNOWN_GENERATOR_STATE = 'unknown'
+MISSING_GENERATOR_OBSERVATION = '\n[생성기 파일 상태] 최신 관측이 없어 사용 가능 여부를 확인할 수 없습니다.'
+UNREADABLE_GENERATOR_OBSERVATION = '\n[생성기 파일 상태] 우선순위 또는 관측을 읽을 수 없어 사용 가능 여부를 확인할 수 없습니다.'
+
+
+def _document_request_guidance(worker_prompt_text: str) -> str:
+    """첫 줄에서 작업 유형만 구분한다. 실제 접수 형식과 권한은 문서 작업 도구가 검증한다."""
+    from workflow.domains.hermes_agent.writer_direct_bridge import DOCUMENT_ACTION_HEADERS
+
+    if worker_prompt_text.partition('\n')[0] in DOCUMENT_ACTION_HEADERS:
+        return DOCUMENT_ACTION_GUIDANCE
+    if worker_prompt_text.startswith(WRITER_SUBMISSION_PREFIXES):
+        return WRITER_SUBMISSION_GUIDANCE
+    return ''
+
+
+def _generator_availability_guidance() -> str:
+    """관측 내용과 우선순위를 읽지 못해도 작업은 계속하며 사용 가능 여부는 미확인으로 안내한다."""
+    from workflow.common.generator_availability import read_fresh_availability, read_priorities
+
+    try:
+        generator_status_snapshot = read_fresh_availability()
+        generator_priority_record = read_priorities()
+        if generator_status_snapshot is None:
+            return MISSING_GENERATOR_OBSERVATION
+        generator_service_states = {
+            generator_service_name: generator_service_record.get(GENERATOR_STATE_KEY, UNKNOWN_GENERATOR_STATE)
+            for generator_service_name, generator_service_record in generator_status_snapshot[GENERATOR_SERVICES_KEY].items()
+            if isinstance(generator_service_record, dict)
+        }
+        return (
+            '\n[생성기 파일 상태 관측] 시각 ' + generator_status_snapshot[GENERATOR_OBSERVATION_TIME_KEY]
+            + ' · ' + json.dumps(generator_service_states, ensure_ascii=False)
+            + '\n[생성기 우선순위] ' + json.dumps(generator_priority_record, ensure_ascii=False)
+            + '\n관측은 파일 존재·크기 기준이며 해시 검증이나 GPU 실행 성공이 아닙니다. 사용자가 지정한 생성기를 우선하며 확인되지 않은 상태는 사용 가능으로 단정하지 마세요.'
+        )
+    except (OSError, ValueError, TypeError, KeyError):
+        return UNREADABLE_GENERATOR_OBSERVATION
+
+
 def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_request_record, *, multi_workspace=False):
     """작업별 지침을 저장하고 현재 요청에 필요한 경로만 질문에 첨부한다."""
     task_guide_catalog = build_task_guide_catalog(worker_request_record, writer_session_for_request(worker_request_record))
-    prompt = worker_request_record[WORKER_PROMPT_KEY]
-    selected_guide_paths = _write_task_guides(worker_job_directory, prompt, task_guide_catalog, multi_workspace)
+    worker_prompt_text = worker_request_record[WORKER_PROMPT_KEY]
+    selected_guide_paths = _write_task_guides(worker_job_directory, worker_prompt_text, task_guide_catalog, multi_workspace)
     workflow_source_root = worker_workspace_path / WORKFLOW_REPOSITORY_NAME if multi_workspace else worker_workspace_path
     sandbox_workflow_root = Path(SANDBOX_WORKSPACE_PATH)
     if multi_workspace:
         sandbox_workflow_root /= WORKFLOW_REPOSITORY_NAME
-    selected_skill_names = select_workflow_skills(prompt, worker_request_record.get(WORKER_CONTEXT_KEY), workflow_source_root)
+    selected_skill_names = select_workflow_skills(worker_prompt_text, worker_request_record.get(WORKER_CONTEXT_KEY), workflow_source_root)
     sandbox_skill_root = sandbox_workflow_root / SKILL_ROOT
     selected_guide_paths.extend(
         str(sandbox_skill_root / workflow_skill_name / WORKFLOW_SKILL_FILENAME) for workflow_skill_name in selected_skill_names
     )
-    guidance = ('작업 전 /workspace/AGENTS.md의 해당 규칙과 ' + str(sandbox_skill_root / WORKFLOW_INTRODUCTION_FILENAME)
-                + '를 확인하세요. 생성기는 직접 실행하지 말고 요청에 해당하는 제안·접수 절차를 따르세요. '
-                + '작업별 지침은 /control/task-guides/에서 읽을 수 있습니다.')
-    guidance += ('\n실제 저장소 상태·원격 이름은 /runtime/.venv/bin/python /control/git-workspace.py status 로 조회합니다. '
-                 '사용자가 저장소와 파일을 명시해 커밋을 요청하면 스킬의 JSON 인자로 execute를 호출합니다. 내부 /workspace/.git은 실제 Git 이력이 아닙니다.')
-    from workflow.domains.hermes_agent.writer_direct_bridge import DOCUMENT_ACTION_HEADERS
-    if prompt.partition('\n')[0] in DOCUMENT_ACTION_HEADERS:
-        guidance += ('\n현재 사용자 메시지의 문서 작업은 /runtime/.venv/bin/python /control/writer-edit.py 를 '
-                     '인자 없이 호출하세요. 서버가 사용자 메시지의 JSON과 조회 판본 또는 제안 해시를 확인합니다. '
-                     '반환된 제안 식별자와 해시 또는 적용 결과를 보고하세요.')
-    if prompt.startswith(('헤르메스 문서 수정: ', '작가 AI 직접 접수: ')):
-        guidance += ('\n[작가 문서 수정 접수] 현재 사용자 요청이 두 줄의 직접 접수 형식이면 '
-                     '/runtime/.venv/bin/python /control/writer-edit.py 를 인자 없이 호출하세요. '
-                     '서버가 실제 사용자 지시와 단일 경로를 검증하며 접수 직후 작업 ID를 보고하고 답변을 종료하세요. '
-                     '접수는 생성 완료나 원본 적용이 아니며, 격리 환경에서 원문을 찾거나 결과를 기다리지 마세요.')
-    from workflow.common.generator_availability import read_fresh_availability, read_priorities
-    try:
-        snapshot = read_fresh_availability()
-        priorities = read_priorities()
-        if snapshot is not None:
-            states = {name: entry.get('state', 'unknown') for name, entry in snapshot['services'].items() if isinstance(entry, dict)}
-            guidance += ('\n[생성기 파일 상태 관측] 시각 ' + snapshot['observed_at'] + ' · ' + json.dumps(states, ensure_ascii=False)
-                         + '\n[생성기 우선순위] ' + json.dumps(priorities, ensure_ascii=False)
-                         + '\n관측은 파일 존재·크기 기준이며 해시 검증이나 GPU 실행 성공이 아닙니다. 사용자가 지정한 생성기를 우선하며 확인되지 않은 상태는 사용 가능으로 단정하지 마세요.')
-        else:
-            guidance += '\n[생성기 파일 상태] 최신 관측이 없어 사용 가능 여부를 확인할 수 없습니다.'
-    except (OSError, ValueError, TypeError, KeyError):
-        guidance += '\n[생성기 파일 상태] 우선순위 또는 관측을 읽을 수 없어 사용 가능 여부를 확인할 수 없습니다.'
-    guidance += ('\n사용자의 선택이나 추가 정보가 실제로 필요하면 답변에 질문을 설명하고, 마지막에 공통 질문 폼을 추가할 수 있습니다. '
-                 '형식은 별도 줄 HERMES_QUESTION_FORM, 다음 줄 JSON 객체 '
-                 '{"questions":[{"title":"질문","options":["선택지 1","선택지 2"]}]}, 마지막 줄 END_HERMES_QUESTION_FORM입니다. '
-                 '질문은 1~3개, 질문마다 선택지는 2~5개이며 각각 한 줄 300자 이내입니다. 직접 입력은 화면에서 자동 제공하므로 선택지에 넣지 마세요. '
-                 '특정 MiniMax 저장 폼에 대한 질문이면 실제 조회한 폼 ID와 버전으로 JSON에 "target":{"type":"minimax-form","form_id":"확인한 ID","revision":1}을 추가하세요. 숫자 1은 예시이며 조회값을 사용하세요. '
-                 '선택지만으로 접수·승인 또는 다른 작업을 실행했다고 주장하지 마세요. 승인 질문은 확인된 대상과 버전을 질문에 명시하고 실행 직전에 다시 확인하세요. '
-                 '질문 폼의 사용자 답변에 대상 폼 ID·버전과 단독 "승인"이 있으면 해당 버전의 생성 접수 승인으로 해석합니다. 공용 GPU 대기열이 메모리와 예약을 확인하므로 별도 GPU 양도 동의를 묻지 마세요. '
-                 '접수와 생성 완료는 다른 상태입니다. 실제 진행 상태를 구분해 알리세요. '
-                 '거절과 직접 입력은 그 내용대로 처리하며 승인으로 추정하지 않습니다. '
-                 '생성 제안 블록과 함께 제공할 때는 질문 폼을 먼저 쓰고 기존 제안 블록을 답변 맨 끝에 둡니다.')
+    task_guidance_sections = [
+        f'작업 전 /workspace/AGENTS.md의 해당 규칙과 {sandbox_skill_root / WORKFLOW_INTRODUCTION_FILENAME}'
+        '를 확인하세요. 생성기는 직접 실행하지 말고 요청에 해당하는 제안·접수 절차를 따르세요. '
+        f'작업별 지침은 {SANDBOX_TASK_GUIDES}/에서 읽을 수 있습니다.',
+        WORKSPACE_GIT_GUIDANCE,
+        _document_request_guidance(worker_prompt_text),
+        _generator_availability_guidance(),
+        QUESTION_FORM_GUIDANCE,
+    ]
     if selected_guide_paths:
-        guidance += '\n현재 요청에 관련된 지침을 필요한 단계에서 읽으세요.\n' + '\n'.join(selected_guide_paths)
+        task_guidance_sections.append('\n현재 요청에 관련된 지침을 필요한 단계에서 읽으세요.\n' + '\n'.join(selected_guide_paths))
+    task_guidance_text = ''.join(task_guidance_sections)
     if multi_workspace:
-        guidance += '\n각 저장소에서 작업하기 전에 해당 저장소의 AGENTS.md를 읽으세요.'
-        guidance = _qualify_workflow_paths(guidance)
-    (worker_job_directory / TASK_GUIDANCE_FILENAME).write_text(guidance, encoding='utf-8')
-    (worker_job_directory / WORKER_QUERY_FILENAME).write_text('[자동 첨부 작업 지침]\n' + guidance + '\n\n[사용자 원문]\n' + prompt, encoding='utf-8')
+        task_guidance_text += '\n각 저장소에서 작업하기 전에 해당 저장소의 AGENTS.md를 읽으세요.'
+        task_guidance_text = _qualify_workflow_paths(task_guidance_text)
+
+    (worker_job_directory / TASK_GUIDANCE_FILENAME).write_text(task_guidance_text, encoding='utf-8')
+    worker_query_text = f'[자동 첨부 작업 지침]\n{task_guidance_text}\n\n[사용자 원문]\n{worker_prompt_text}'
+    (worker_job_directory / WORKER_QUERY_FILENAME).write_text(worker_query_text, encoding='utf-8')
 
 
 WORKER_REQUEST_FILENAME = 'request.json'

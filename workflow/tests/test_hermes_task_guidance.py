@@ -1,3 +1,4 @@
+from unittest.mock import patch
 import tempfile
 import unittest
 from pathlib import Path
@@ -112,3 +113,36 @@ class TaskGuideCatalogTests(unittest.TestCase):
             observer_guide_text = (worker_job_path / 'task-guides/observer.txt').read_text()
             self.assertIn('출처 세션 ID: ' + 'b' * 32, observer_guide_text)
             self.assertNotIn('a' * 32, observer_guide_text)
+
+
+class CommonTaskGuidanceTests(unittest.TestCase):
+    def test_document_actions_are_recognized_only_at_start(self):
+        from workflow.domains.hermes_agent.worker import _document_request_guidance
+
+        self.assertIn('조회 판본', _document_request_guidance('장면 본문 제안\n{}'))
+        self.assertIn('작가 문서 수정 접수', _document_request_guidance('작가 AI 직접 접수: a/b.md'))
+        self.assertEqual(_document_request_guidance('예시\n장면 본문 제안'), '')
+
+    def test_observation_includes_service_states_without_private_details(self):
+        from workflow.common import generator_availability
+        from workflow.domains.hermes_agent.worker import _generator_availability_guidance
+
+        generator_status_snapshot = {
+            'observed_at': '2026-12-25',
+            'services': {'first': {'state': 'ready', 'path': '/private'}, 'second': {}, 'invalid': None},
+        }
+        with patch.object(generator_availability, 'read_fresh_availability', return_value=generator_status_snapshot), \
+             patch.object(generator_availability, 'read_priorities', return_value={'image': ['first']}):
+            generator_status_text = _generator_availability_guidance()
+        self.assertIn('{"first": "ready", "second": "unknown"}', generator_status_text)
+        self.assertIn('{"image": ["first"]}', generator_status_text)
+        self.assertNotIn('/private', generator_status_text)
+
+    def test_missing_observation_and_unreadable_priorities_have_distinct_messages(self):
+        from workflow.common import generator_availability
+        from workflow.domains.hermes_agent.worker import _generator_availability_guidance
+
+        with patch.object(generator_availability, 'read_fresh_availability', return_value=None), \
+             patch.object(generator_availability, 'read_priorities', side_effect=[{}, OSError('private')]):
+            self.assertIn('최신 관측이 없어', _generator_availability_guidance())
+            self.assertIn('우선순위 또는 관측을 읽을 수 없어', _generator_availability_guidance())
