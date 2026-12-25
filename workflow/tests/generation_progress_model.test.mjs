@@ -55,3 +55,10 @@ assert.equal(observedGenerationProgress({progress_event:{...estimated,'generatio
 assert.deepEqual(ref2vaEncodingObservation({status:'running',worker_metrics:{stage:'reference_vae_encode',elapsed_seconds:125},log:'REF2VA_VAE_CLIP_DONE 3 seconds=60.98\nREF2VA_VAE_CLIP_START 4'}),{elapsed:125,completed:3});
 assert.equal(ref2vaEncodingObservation({status:'completed',worker_metrics:{stage:'reference_vae_encode'}}),null);
 assert.deepEqual(ref2vaEncodingObservation({status:'running',worker_metrics:{stage:'reference_vae_encode',elapsed_seconds:-1},log:'malformed'}),{elapsed:null,completed:null});
+
+const workerProgressRecord = {stage:'saving',step:1,total:2,updated_at:'now'};
+const currentProgressEvent = {'generation.stage':'inference','generation.step':0,'generation.step.total':3,'generation.updated_at':'now'};
+const incompleteEventEstimate = observedGenerationProgress({worker_progress:workerProgressRecord,progress_event:currentProgressEvent});
+assert.equal(incompleteEventEstimate.stage,'inference');
+assert.equal(incompleteEventEstimate.estimate,null);
+assert.equal(observedGenerationProgress({metrics:{worker_progress:workerProgressRecord},progress_event:{...currentProgressEvent,'generation.step':4}}).stage,'saving');
