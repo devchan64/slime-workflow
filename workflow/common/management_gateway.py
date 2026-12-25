@@ -17,6 +17,16 @@ import urllib.request
 from email.message import Message
 from urllib.parse import urlsplit, parse_qs
 
+MANAGEMENT_COMMAND_PATH = '/management/command'
+MAX_ERROR_RESPONSE_BYTES = 16_000
+JOB_ID_PLACEHOLDER = '{id}'
+DEFAULT_JOB_ID_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
+SERVICE_JOB_ID_PATTERNS = {'anny': r'[a-f0-9]{8}'}
+GENERATION_COMMAND_NAME = 'generate'
+PREPARATION_COMMAND_NAME = 'prepare'
+HISTORY_COMMAND_NAME = 'history'
+HISTORY_PAGE_FIELD = 'page'
+
 MANAGEMENT_SERVICE_ROUTES = {'character-animation': '/character-animation'}
 MANAGEMENT_COMMAND_ROUTES = {'anchor-history-reset':('POST','/anchor/history/reset'),'anchor-save':('POST','/anchor/save'),'anchor-history':('POST','/anchor/history'),'anchor-load':('POST','/anchor/load'),'history-delete':('POST','/history/{id}/delete'),'pause':('POST','/pause'),'resume':('POST','/resume'),'sprite-source':('POST','/sprite/source'),'sprite-save':('POST','/sprite/save'),'sprite-load':('POST','/sprite/load'),'sprite-history':('POST','/sprite/history'),'sprite-history-reset':('POST','/sprite/history/reset'),'sprite-history-delete':('POST','/sprite/history/delete'),'record-alpha-vnccs':('POST','/alpha/vnccs/record'),'catalog':('GET','/catalog'),'generate':('POST','/jobs'),'queue':('POST','/jobs'),'prepare':('POST','/jobs'),'status':('GET','/jobs/{id}'),'logs':('GET','/jobs/{id}/worker.log'),'history':('GET','/history'),'active':('GET','/active'),'model-status':('GET','/model-status'),'cancel':('POST','/cancel'),'history-reset':('POST','/history/reset')}
 MANAGEMENT_SERVICE_COMMANDS = {'character-animation': ('anchor-save',
@@ -364,35 +374,56 @@ def resolve_management_command(service_command_name, operation_command_name, com
     if service_command_name in ('lightx2v-runtime', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt') and operation_command_name == 'model-status' and command_payload_value:
         raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
     request_method_value, request_suffix_value = MANAGEMENT_COMMAND_ROUTES[operation_command_name]
-    if '{id}' in request_suffix_value:
-        generation_job_identifier=command_payload_value.get('id','')
-        if not isinstance(generation_job_identifier,str) or not re.fullmatch(r'[a-f0-9]{8}' if service_command_name=='anny' else r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',generation_job_identifier):
+    if JOB_ID_PLACEHOLDER in request_suffix_value:
+        generation_job_identifier = command_payload_value.get('id', '')
+        job_identifier_pattern = SERVICE_JOB_ID_PATTERNS.get(service_command_name, DEFAULT_JOB_ID_PATTERN)
+        if not isinstance(generation_job_identifier, str) or not re.fullmatch(job_identifier_pattern, generation_job_identifier):
             raise ValueError('생성 ID 형식 오류')
-        request_suffix_value=request_suffix_value.format(id=generation_job_identifier)
-    if operation_command_name=='history' and 'page' in command_payload_value:
-        request_suffix_value+='?page='+str(max(1,int(command_payload_value['page'])))
-    return request_method_value, MANAGEMENT_SERVICE_ROUTES[service_command_name]+request_suffix_value
+        request_suffix_value = request_suffix_value.format(id=generation_job_identifier)
+    if operation_command_name == HISTORY_COMMAND_NAME and HISTORY_PAGE_FIELD in command_payload_value:
+        requested_history_page = max(1, int(command_payload_value[HISTORY_PAGE_FIELD]))
+        request_suffix_value += f'?{HISTORY_PAGE_FIELD}={requested_history_page}'
+    return request_method_value, MANAGEMENT_SERVICE_ROUTES[service_command_name] + request_suffix_value
+
+
+def _match_management_route(service_command_name: str, registered_route_template: str, request_route_suffix: str) -> dict | None:
+    """경로가 다르면 None, 고정 경로가 일치하면 빈 사전, 작업 경로가 일치하면 ID를 반환한다."""
+    if JOB_ID_PLACEHOLDER not in registered_route_template:
+        return {} if registered_route_template == request_route_suffix else None
+
+    job_identifier_pattern = SERVICE_JOB_ID_PATTERNS.get(service_command_name, DEFAULT_JOB_ID_PATTERN)
+    registered_route_pattern = re.escape(registered_route_template).replace(
+        re.escape(JOB_ID_PLACEHOLDER), f'(?P<id>{job_identifier_pattern})'
+    )
+    matched_route_fields = re.fullmatch(registered_route_pattern, request_route_suffix)
+    return matched_route_fields.groupdict() if matched_route_fields else None
 
 
 def identify_management_command(request_route_value, request_method_value, request_payload_value=None):
-    request_url_parts=urlsplit(request_route_value)
-    for service_command_name,service_route_prefix in MANAGEMENT_SERVICE_ROUTES.items():
-        if not request_url_parts.path.startswith(service_route_prefix+'/'):
+    """기존 HTTP 경로를 공용 명령으로 복원한다. 경로 ID와 첫 페이지 쿼리가 본문보다 우선한다."""
+    request_url_parts = urlsplit(request_route_value)
+    for service_command_name, service_route_prefix in MANAGEMENT_SERVICE_ROUTES.items():
+        if not request_url_parts.path.startswith(service_route_prefix + '/'):
             continue
-        request_route_suffix=request_url_parts.path[len(service_route_prefix):]
+        request_route_suffix = request_url_parts.path[len(service_route_prefix):]
         for operation_command_name in MANAGEMENT_SERVICE_COMMANDS.get(service_command_name, ()):
-            expected_method_value,expected_route_value=MANAGEMENT_COMMAND_ROUTES[operation_command_name]
-            if expected_method_value!=request_method_value:
+            expected_method_value, registered_route_template = MANAGEMENT_COMMAND_ROUTES[operation_command_name]
+            if expected_method_value != request_method_value:
                 continue
-            request_match_value=re.fullmatch(re.escape(expected_route_value).replace(r'\{id\}',r'(?P<id>[a-f0-9]{8})' if service_command_name=='anny' else r'(?P<id>\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8})'),request_route_suffix)
-            if request_match_value:
-                command_payload_value=dict(request_payload_value or {})
-                command_payload_value.update(request_match_value.groupdict())
-                if operation_command_name=='generate' and command_payload_value.get('action')=='prepare':
-                    operation_command_name='prepare'
-                if operation_command_name=='history':
-                    command_payload_value.update({key:values[0] for key,values in parse_qs(request_url_parts.query).items() if key=='page'})
-                return service_command_name,operation_command_name,command_payload_value
+            matched_route_fields = _match_management_route(service_command_name, registered_route_template, request_route_suffix)
+            if matched_route_fields is None:
+                continue
+
+            command_payload_value = dict(request_payload_value or {})
+            command_payload_value.update(matched_route_fields)
+            # 생성과 모델 준비가 같은 POST 경로를 사용하는 서비스는 본문의 action으로 구분한다.
+            if operation_command_name == GENERATION_COMMAND_NAME and command_payload_value.get('action') == PREPARATION_COMMAND_NAME:
+                operation_command_name = PREPARATION_COMMAND_NAME
+            if operation_command_name == HISTORY_COMMAND_NAME:
+                history_page_values = parse_qs(request_url_parts.query).get(HISTORY_PAGE_FIELD)
+                if history_page_values:
+                    command_payload_value[HISTORY_PAGE_FIELD] = history_page_values[0]
+            return service_command_name, operation_command_name, command_payload_value
     return None
 
 
@@ -441,7 +472,7 @@ class ManagementCommandGateway:
 
     def handle(self, current_http_handler):
         gateway_request_path=urlsplit(current_http_handler.path).path
-        gateway_envelope_request=gateway_request_path=='/management/command'
+        gateway_envelope_request = gateway_request_path == MANAGEMENT_COMMAND_PATH
         legacy_command_match=identify_management_command(current_http_handler.path,current_http_handler.command)
         if not gateway_envelope_request and not legacy_command_match:
             return False
@@ -1116,49 +1147,86 @@ def execute_gateway_cli(command_argument_list=None):
     return execute_gateway_arguments(management_argument_values.service,management_argument_values.arguments)
 
 
+# 작업별 예외가 서비스 기본값보다 우선한다. 단위는 초다.
+SERVICE_TIMEOUT_SECONDS = {'agent-hub': 1230, GAME_ADMIN_SERVICE: 120, 'story-editor': 60}
+COMMAND_TIMEOUT_SECONDS = {'palette-resize': 90, 'sheet-update': 90}
+DEFAULT_TIMEOUT_SECONDS = 30
+CAPTURE_COMMAND_NAME = 'capture'
+MAP_ASSET_SERVICE = 'map-assets'
+LONG_MAP_OPERATIONS = frozenset({
+    'map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor', 'building-replace-preview', 'building-replace',
+})
+WRITER_AGENT_SERVICE = 'writer-agent'
+WRITER_TOKEN_COMMAND = 'writer-token'
+WRITER_STATE_COMMAND = 'writer-state'
+WRITER_TOKEN_ONLY_OPERATIONS = frozenset({
+    'writer-history-observe', 'writer-cancel', 'writer-material-page', 'writer-story-scene',
+})
+
+
+def _management_timeout_seconds(service_command_name: str, operation_command_name: str) -> int:
+    if service_command_name == MAP_ASSET_SERVICE and operation_command_name in LONG_MAP_OPERATIONS:
+        return 90
+    if operation_command_name in COMMAND_TIMEOUT_SECONDS:
+        return COMMAND_TIMEOUT_SECONDS[operation_command_name]
+    if service_command_name in SERVICE_TIMEOUT_SECONDS:
+        return SERVICE_TIMEOUT_SECONDS[service_command_name]
+    return 180 if operation_command_name == CAPTURE_COMMAND_NAME else DEFAULT_TIMEOUT_SECONDS
+
+
+def _read_management_error(management_http_error: urllib.error.HTTPError) -> str:
+    """한 바이트를 더 읽어 잘린 본문을 구분한다. 불완전한 JSON은 원문 일부만 표시한다."""
+    with management_http_error:
+        response_error_bytes = management_http_error.read(MAX_ERROR_RESPONSE_BYTES + 1)
+    response_error_text = response_error_bytes[:MAX_ERROR_RESPONSE_BYTES].decode(errors='replace')
+    if len(response_error_bytes) > MAX_ERROR_RESPONSE_BYTES:
+        return response_error_text + ' … (오류 응답 일부만 표시)'
+    try:
+        response_error_document = json.loads(response_error_text)
+    except ValueError:
+        return response_error_text
+    if isinstance(response_error_document, dict):
+        return str(response_error_document.get('error', response_error_text))
+    return response_error_text
+
+
 def call_management_api(server_base_address, request_route_path, request_body_value=None, expect_json_response=True):
-    request_header_values = {'Origin':server_base_address}
-    request_body_bytes = None
+    """호환 경로를 통합 POST 요청으로 전송한다. 응답을 받지 못해도 변경 명령을 자동 재시도하지 않는다."""
+    request_header_values = {'Origin': server_base_address, 'Content-Type': 'application/json'}
     if request_body_value is not None:
-        request_body_bytes = json.dumps(request_body_value,ensure_ascii=False,allow_nan=False).encode()
-        request_header_values['Content-Type']='application/json'
-    command_envelope_parts=identify_management_command(request_route_path,'POST' if request_body_value is not None else 'GET',request_body_value)
-    if command_envelope_parts is None:raise ValueError('지원하지 않는 관리 명령 경로')
-    service_command_name,operation_command_name,command_payload_value=command_envelope_parts
-    if service_command_name=='writer-agent' and operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES:
-        current_token_command='writer-token' if operation_command_name in ('writer-history-observe','writer-cancel','writer-material-page','writer-story-scene') else 'writer-state'
-        current_writer_state=execute_management_command('writer-agent',current_token_command,{},server_base_address)
-        request_header_values['X-Writer-Token']=current_writer_state['csrf_token']
-    request_route_path='/management/command'
-    request_body_bytes=json.dumps({'service':service_command_name,'command':operation_command_name,'payload':command_payload_value},ensure_ascii=False,allow_nan=False).encode()
-    request_header_values['Content-Type']='application/json'
-    management_request_value = urllib.request.Request(server_base_address+request_route_path, data=request_body_bytes, headers=request_header_values)
+        # 작가 세션 등 추가 네트워크 요청을 보내기 전에 잘못된 JSON 입력을 거절한다.
+        json.dumps(request_body_value, ensure_ascii=False, allow_nan=False).encode()
+    request_method_value = 'POST' if request_body_value is not None else 'GET'
+    command_envelope_parts = identify_management_command(request_route_path, request_method_value, request_body_value)
+    if command_envelope_parts is None:
+        raise ValueError('지원하지 않는 관리 명령 경로')
+    service_command_name, operation_command_name, command_payload_value = command_envelope_parts
+    if service_command_name == WRITER_AGENT_SERVICE and operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES:
+        writer_session_command = (
+            WRITER_TOKEN_COMMAND if operation_command_name in WRITER_TOKEN_ONLY_OPERATIONS else WRITER_STATE_COMMAND
+        )
+        current_writer_state = execute_management_command(WRITER_AGENT_SERVICE, writer_session_command, {}, server_base_address)
+        request_header_values['X-Writer-Token'] = current_writer_state['csrf_token']
+
+    request_route_path = MANAGEMENT_COMMAND_PATH
+    command_request_body = {
+        'service': service_command_name,
+        'command': operation_command_name,
+        'payload': command_payload_value,
+    }
+    management_request_value = urllib.request.Request(
+        server_base_address + request_route_path,
+        data=json.dumps(command_request_body, ensure_ascii=False, allow_nan=False).encode(),
+        headers=request_header_values,
+    )
     current_request_started = time.monotonic()
-    current_command_timeout = 1230 if service_command_name == 'agent-hub' else (180 if operation_command_name=='capture' else 30)
-    if service_command_name == GAME_ADMIN_SERVICE:
-        current_command_timeout = 120
-    if service_command_name == 'story-editor':
-        current_command_timeout = 60
-    if operation_command_name in ('palette-resize', 'sheet-update'):
-        current_command_timeout = 90
-    if service_command_name == 'map-assets' and operation_command_name in ('map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor', 'building-replace-preview', 'building-replace'):
-        current_command_timeout = 90
+    current_command_timeout = _management_timeout_seconds(service_command_name, operation_command_name)
     try:
         with urllib.request.urlopen(management_request_value, timeout=current_command_timeout) as management_response_handle:
             response_body_text = management_response_handle.read().decode()
         return json.loads(response_body_text) if expect_json_response else response_body_text
     except urllib.error.HTTPError as management_http_error:
-        with management_http_error:
-            current_error_bytes = management_http_error.read(16001)
-        current_error_truncated = len(current_error_bytes) > 16000
-        response_error_text = current_error_bytes[:16000].decode(errors='replace')
-        if not current_error_truncated:
-            try:
-                current_error_document = json.loads(response_error_text)
-                if isinstance(current_error_document,dict):response_error_text=current_error_document.get('error',response_error_text)
-            except ValueError:
-                pass
-        if current_error_truncated:response_error_text += ' … (오류 응답 일부만 표시)'
+        response_error_text = _read_management_error(management_http_error)
         raise ValueError(f'관리 API 오류 ({management_http_error.code}): {response_error_text}') from None
     except (urllib.error.URLError, TimeoutError, ConnectionError) as management_connection_error:
         current_failure_reason = getattr(management_connection_error, 'reason', management_connection_error)

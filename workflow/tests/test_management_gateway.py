@@ -8,10 +8,31 @@ from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 sys.path.insert(0,str((Path(__file__).resolve().parents[2] / 'tools')))
-from workflow.common.management_gateway import ManagementCommandGateway, resolve_management_command, execute_gateway_cli, MANAGEMENT_SERVICE_COMMANDS
+from workflow.common.management_gateway import identify_management_command, ManagementCommandGateway, resolve_management_command, execute_gateway_cli, MANAGEMENT_SERVICE_COMMANDS
 
 
 class GatewayContractTest(unittest.TestCase):
+    def test_route_id_and_history_page_override_body_without_mutation(self):
+        original_request_body = {'id': 'other', 'page': 9}
+        generation_job_id = '2026-12-25_12-00-00-1234abcd'
+        self.assertEqual(
+            identify_management_command('/dwpose/jobs/' + generation_job_id, 'GET', original_request_body),
+            ('dwpose', 'status', {'id': generation_job_id, 'page': 9}),
+        )
+        self.assertEqual(
+            identify_management_command('/dwpose/history?page=2&page=3', 'GET', original_request_body),
+            ('dwpose', 'history', {'id': 'other', 'page': '2'}),
+        )
+        self.assertEqual(original_request_body, {'id': 'other', 'page': 9})
+        self.assertIsNone(identify_management_command('/dwpose/jobs/1234abcd', 'GET'))
+
+    def test_shared_job_route_distinguishes_prepare_from_generate(self):
+        for expected_command_name, submitted_job_payload in [('prepare', {'action': 'prepare'}), ('generate', {})]:
+            self.assertEqual(
+                identify_management_command('/dwpose/jobs', 'POST', submitted_job_payload),
+                ('dwpose', expected_command_name, submitted_job_payload),
+            )
+
     def test_http_error_response_is_closed_and_bounded(self):
         from unittest.mock import patch
         from urllib.error import HTTPError
