@@ -61,7 +61,7 @@ export default function useGpuHandoff(session, service, onJob, onError) {
       const result = managementCommand(managementServiceIds.hermesAgent, command, payload, { signal });
       return signal ? untilAborted(result, signal) : result;
     };
-    const owner = await call('hermes-resident-status', { session_id: session });
+    const owner = await call(managementCommandIds.hermesResidentStatus, { session_id: session });
     if (owner.session_id !== session || !owner.resident)
       throw new Error('대화 모델 상태를 확인할 수 없습니다.');
     if (!owner.resident_id) {
