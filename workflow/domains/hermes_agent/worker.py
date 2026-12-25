@@ -49,11 +49,13 @@ HERMES_GIT_WORKSPACE_CLIENT = Path(__file__).with_name('git_workspace_client.py'
 
 
 def writer_session_for_request(request, *, resident=False):
-    """Use the same session precedence as the resident executor; fail closed."""
-    session = request.get('report_session_id') or (request.get('context') or {}).get('session_id')
-    if resident and not session:
+    """작성 도구와 상주 작업 모두 보고 세션을 우선하고 없으면 문맥 세션을 사용한다."""
+    worker_session_id = request.get(WORKER_REPORT_SESSION_KEY) or (
+        request.get(WORKER_CONTEXT_KEY) or {}
+    ).get(WORKER_CONTEXT_SESSION_KEY)
+    if resident and not worker_session_id:
         raise ValueError('상주 모델의 대화 세션을 확인할 수 없습니다.')
-    return session
+    return worker_session_id
 
 
 CONTROL_SCRIPTS_DIRECTORY = 'control-scripts'
@@ -995,6 +997,12 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
 
 
 WORKER_REQUEST_FILENAME = 'request.json'
+WORKER_REPORT_SESSION_KEY = 'report_session_id'
+RESIDENT_REQUEST_MAXIMUM_BYTES = 1024 * 1024
+RESIDENT_MODEL_STATE_KEY = 'state'
+RESIDENT_MODEL_READY_STATE = 'ready'
+RESIDENT_MODEL_WAITING_STATES = ('queued', 'running')
+RESIDENT_MODEL_POLL_SECONDS = 2
 WORKER_PROMPT_KEY = 'prompt'
 WORKER_CONTEXT_KEY = 'context'
 WORKER_CONTEXT_SESSION_KEY = 'session_id'
@@ -1529,26 +1537,43 @@ def execute_guarded_hermes_gpu_job(worker_job_directory: str | Path) -> None:
         raise
 
 
-def execute_resident_hermes_job(worker_job_directory, resident_id, session_id):
+def _validate_resident_job_request(worker_job_directory: Path, expected_session_id: str) -> None:
+    """상주 모델을 기다리기 전에 작업 요청이 같은 세션에 속하는지 확인한다."""
+    worker_request_path = worker_job_directory / WORKER_REQUEST_FILENAME
+    if worker_request_path.is_symlink() or worker_request_path.stat().st_size > RESIDENT_REQUEST_MAXIMUM_BYTES:
+        raise ValueError('대화 작업 요청 형식 오류')
+    worker_request_record = json.loads(worker_request_path.read_text(encoding='utf-8'))
+    if not isinstance(worker_request_record, dict) or writer_session_for_request(worker_request_record) != expected_session_id:
+        raise ValueError('대화 세션과 상주 모델 세션이 일치하지 않습니다.')
+
+
+def _wait_for_resident_model(resident_model_id: str, resident_session_id: str) -> None:
+    """대기열과 시작 단계에서만 재조회한다. 준비 완료 후 사용권은 호출자가 별도로 확인한다."""
+    from workflow.domains.hermes_agent.resident_queue import inspect_resident
+
+    while True:
+        resident_model_record = inspect_resident(resident_model_id, resident_session_id)
+        resident_model_state = resident_model_record.get(RESIDENT_MODEL_STATE_KEY)
+        if resident_model_state == RESIDENT_MODEL_READY_STATE:
+            return
+        if resident_model_state not in RESIDENT_MODEL_WAITING_STATES:
+            raise ValueError('상주 모델 대기 상태를 확인할 수 없습니다.')
+        time.sleep(RESIDENT_MODEL_POLL_SECONDS)
+
+
+def execute_resident_hermes_job(worker_job_directory: str | Path, resident_id: str, session_id: str):
     """확인된 상주 예약의 사용권을 보유한 동안 격리 대화를 실행한다."""
     from workflow.common.model_prepare_process import hold_hermes_model_usage_guard
-    from workflow.domains.hermes_agent.resident_queue import RESIDENT_ROOT, hold_verified_resident_lease, inspect_resident
-    directory = Path(worker_job_directory).resolve(strict=True)
-    request_path = directory / 'request.json'
-    if request_path.is_symlink() or request_path.stat().st_size > 1048576:
-        raise ValueError('대화 작업 요청 형식 오류')
-    request = json.loads(request_path.read_text(encoding='utf-8'))
-    if not isinstance(request, dict) or (request.get('report_session_id') or (request.get('context') or {}).get('session_id')) != session_id:
-        raise ValueError('대화 세션과 상주 모델 세션이 일치하지 않습니다.')
-    while True:
-        state = inspect_resident(resident_id, session_id).get('state')
-        if state == 'ready':
-            break
-        if state not in ('queued', 'running'):
-            raise ValueError('상주 모델 대기 상태를 확인할 수 없습니다.')
-        time.sleep(2)
-    with hold_verified_resident_lease(resident_id, session_id), hold_hermes_model_usage_guard(WORKFLOW_ROOT_DIRECTORY, inference=True):
-        return execute_hermes_gpu_job(directory, resident_directory=RESIDENT_ROOT / resident_id)
+    from workflow.domains.hermes_agent.resident_queue import RESIDENT_ROOT, hold_verified_resident_lease
+
+    current_job_directory = Path(worker_job_directory).resolve(strict=True)
+    _validate_resident_job_request(current_job_directory, session_id)
+    _wait_for_resident_model(resident_id, session_id)
+    with (
+        hold_verified_resident_lease(resident_id, session_id),
+        hold_hermes_model_usage_guard(WORKFLOW_ROOT_DIRECTORY, inference=True),
+    ):
+        return execute_hermes_gpu_job(current_job_directory, resident_directory=RESIDENT_ROOT / resident_id)
 
 
 def interrupt_hermes_gpu_job(worker_signal_number, worker_signal_frame):

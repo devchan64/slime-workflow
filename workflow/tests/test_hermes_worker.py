@@ -12,6 +12,54 @@ from workflow.domains.hermes_agent import worker as hermes_worker_module
 from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_module
 
 
+class ResidentJobEntryTests(unittest.TestCase):
+    def setUp(self):
+        from workflow.domains.hermes_agent import resident_queue
+
+        self.worker_job_directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.worker_request_path = self.worker_job_directory / 'request.json'
+        self.worker_request_path.write_text(json.dumps({
+            'report_session_id': 'report', 'context': {'session_id': 'context'},
+        }), encoding='utf-8')
+        self.inspect_resident_state = self.enterContext(patch.object(resident_queue, 'inspect_resident'))
+        self.hold_resident_lease = self.enterContext(patch.object(resident_queue, 'hold_verified_resident_lease'))
+        self.wait_between_checks = self.enterContext(patch.object(hermes_worker_module.time, 'sleep'))
+
+    def run_resident_job(self):
+        return hermes_worker_module.execute_resident_hermes_job(self.worker_job_directory, 'resident', 'report')
+
+    def test_report_session_waits_through_queue_and_startup(self):
+        from workflow.common import model_prepare_process
+
+        self.inspect_resident_state.side_effect = [{'state': 'queued'}, {'state': 'running'}, {'state': 'ready'}]
+        with patch.object(model_prepare_process, 'hold_hermes_model_usage_guard'), \
+                patch.object(hermes_worker_module, 'execute_hermes_gpu_job') as execute_worker_job:
+            self.run_resident_job()
+        self.assertEqual(self.wait_between_checks.call_args_list, [call(2), call(2)])
+        self.hold_resident_lease.assert_called_once_with('resident', 'report')
+        execute_worker_job.assert_called_once()
+
+    def test_missing_state_stops_before_lease(self):
+        self.inspect_resident_state.return_value = {}
+        with self.assertRaisesRegex(ValueError, '대기 상태'):
+            self.run_resident_job()
+        self.wait_between_checks.assert_not_called()
+        self.hold_resident_lease.assert_not_called()
+
+    def test_oversize_request_is_rejected_before_parsing(self):
+        self.worker_request_path.write_bytes(b' ' * (1024 * 1024 + 1))
+        with self.assertRaisesRegex(ValueError, '요청 형식'):
+            self.run_resident_job()
+        self.inspect_resident_state.assert_not_called()
+
+    def test_linked_request_is_rejected_before_polling(self):
+        original_request_path = self.worker_request_path.rename(self.worker_job_directory / 'original')
+        self.worker_request_path.symlink_to(original_request_path)
+        with self.assertRaisesRegex(ValueError, '요청 형식'):
+            self.run_resident_job()
+        self.inspect_resident_state.assert_not_called()
+
+
 class WorkerModelConflictTests(unittest.TestCase):
     def setUp(self):
         from workflow.common import model_prepare_process
