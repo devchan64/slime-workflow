@@ -2,9 +2,12 @@ import {GalleryList,GalleryListItem} from "./GalleryCard.jsx";
 import GalleryPagination from "./GalleryPagination.jsx";
 import React, {useEffect, useId, useRef, useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
+import {isServiceRegistryPage, SERVICES_PER_PAGE} from "./serviceRegistryPage.mjs";
 
-function restrictions(items) {
-  return items.map(item => item.command+" · "+(item.reason ?? item.note)).join(" / ");
+function formatServiceRestrictions(serviceRestrictionList) {
+  return serviceRestrictionList.map(serviceRestrictionEntry =>
+    serviceRestrictionEntry.command + " · " + (serviceRestrictionEntry.reason ?? serviceRestrictionEntry.note)
+  ).join(" / ");
 }
 
 export default function ServiceRegistry({query}) {
@@ -20,24 +23,61 @@ export default function ServiceRegistry({query}) {
   useEffect(()=>{if(!loading && (restoreFocus.current || focusFailure.current)){const failed=focusFailure.current;restoreFocus.current=false;focusFailure.current=false;if(document.activeElement===document.body)(failed ? firstPageRef.current || refreshRef.current : refreshRef.current)?.focus();}},[loading]);
   useEffect(()=>{if(page && focusNextPage.current){focusNextPage.current=false;if(document.activeElement===document.body){listRef.current?.focus({preventScroll:true});listRef.current?.scrollIntoView({block:"start",inline:"nearest"});}}},[page]);
   useEffect(() => {
-    let active = true;
-    const controller=new AbortController();
-    let timeoutId,timedOut=false;
-    refreshPending.current=true;setLoading(true);
-    setError("");
-    const timer = setTimeout(async () => {
-      timeoutId=setTimeout(()=>{timedOut=true;controller.abort();},30000);
+    // 검색 조건이 바뀌면 이전 응답이 새 목록의 오류나 로딩 상태를 덮어쓰지 않게 한다.
+    const serviceRequestController = new AbortController();
+    const serviceRequestSignal = serviceRequestController.signal;
+    let isRequestCurrent = true;
+    let requestTimedOut = false;
+    let requestTimeoutTimer;
+
+    async function loadServiceRegistryPage() {
+      requestTimeoutTimer = setTimeout(() => {
+        requestTimedOut = true;
+        serviceRequestController.abort();
+      }, 30000);
       try {
-        const result = await untilAborted(managementCommand("hermes-agent","hermes-service-registration",{query,offset,limit:10},{signal:controller.signal}),controller.signal);
-        if (!result || (result.note!=null && typeof result.note!=="string") || !Array.isArray(result.services) || !Number.isInteger(result.total) || result.total<0 || result.offset!==offset || result.services.length>10 || offset+result.services.length>result.total ||
-            (result.next_offset===null ? offset+result.services.length!==result.total : result.next_offset!==offset+result.services.length || result.next_offset>=result.total || !result.services.length) ||
-            result.services.some(row=>!row || typeof row.service!=="string" || ![row.commands,row.hermes_links].every(items=>Array.isArray(items) && items.every(item=>typeof item==="string")) || ![row.gateway_blocked,row.known_service_blocked,row.conditional_limitations].every(items=>Array.isArray(items) && items.every(item=>item && typeof item.command==="string" && typeof (item.reason ?? item.note)==="string")))) throw new Error("서비스 목록 형식을 확인할 수 없습니다.");
-        if (active && !controller.signal.aborted) {setPage(result);setPageQuery(query);setReceivedAt(new Date());}
-      } catch (problem) {
-        if (active) {focusFailure.current=focusNextPage.current;focusNextPage.current=false;setError(timedOut ? "서비스 목록 조회 시간이 초과됐습니다. 다시 시도하세요." : problem instanceof TypeError ? "서비스 목록에 연결하지 못했습니다. 다시 시도하세요." : problem?.message || "서비스 목록을 조회하지 못했습니다. 다시 시도하세요.");}
-      } finally {clearTimeout(timeoutId);if(active){refreshPending.current=false;setLoading(false);}}
-    }, 200);
-    return () => {active = false; clearTimeout(timer);clearTimeout(timeoutId);controller.abort();};
+        const servicePageRequest = managementCommand(
+          "hermes-agent", "hermes-service-registration",
+          {query, offset, limit: SERVICES_PER_PAGE}, {signal: serviceRequestSignal}
+        );
+        const servicePageResponse = await untilAborted(servicePageRequest, serviceRequestSignal);
+        if (!isServiceRegistryPage(servicePageResponse, offset)) {
+          throw new Error("서비스 목록 형식을 확인할 수 없습니다.");
+        }
+        if (!isRequestCurrent || serviceRequestSignal.aborted) return;
+        setPage(servicePageResponse);
+        setPageQuery(query);
+        setReceivedAt(new Date());
+      } catch (serviceRequestError) {
+        if (!isRequestCurrent) return;
+        focusFailure.current = focusNextPage.current;
+        focusNextPage.current = false;
+        if (requestTimedOut) {
+          setError("서비스 목록 조회 시간이 초과됐습니다. 다시 시도하세요.");
+        } else if (serviceRequestError instanceof TypeError) {
+          setError("서비스 목록에 연결하지 못했습니다. 다시 시도하세요.");
+        } else {
+          setError(serviceRequestError?.message || "서비스 목록을 조회하지 못했습니다. 다시 시도하세요.");
+        }
+      } finally {
+        clearTimeout(requestTimeoutTimer);
+        if (isRequestCurrent) {
+          refreshPending.current = false;
+          setLoading(false);
+        }
+      }
+    }
+
+    refreshPending.current = true;
+    setLoading(true);
+    setError("");
+    const searchDebounceTimer = setTimeout(loadServiceRegistryPage, 200);
+    return () => {
+      isRequestCurrent = false;
+      clearTimeout(searchDebounceTimer);
+      clearTimeout(requestTimeoutTimer);
+      serviceRequestController.abort();
+    };
   }, [query,offset,revision]);
   const pageLocked = loading || Boolean(error) || query!==pageQuery;
   function changePage(event, nextOffset) {
@@ -55,8 +95,8 @@ export default function ServiceRegistry({query}) {
       <p>{pageQuery?.trim() ? <>검색어 · <strong>{pageQuery.trim()}</strong></> : "검색 조건 · 전체 서비스"}</p>
       {query!==pageQuery && !loading && <p role="status">검색 조건이 변경되었습니다. {page.services.length ? "아래는 이전 검색 결과입니다." : "이전 검색에서 표시할 서비스가 없었습니다."}</p>}
       <GalleryPagination label="등록 서비스 페이지 이동" count={`전체 ${page.total}개 · ${page.services.length}개 표시`}
-        range={`${page.total ? Math.floor(page.offset/10)+1 : 0} / ${Math.ceil(page.total/10)} 페이지`}
-        previous={{label:"이전 서비스",disabled:pageLocked || page.offset===0,onClick:event=>changePage(event,Math.max(0,page.offset-10))}}
+        range={`${page.total ? Math.floor(page.offset / SERVICES_PER_PAGE)+1 : 0} / ${Math.ceil(page.total / SERVICES_PER_PAGE)} 페이지`}
+        previous={{label:"이전 서비스",disabled:pageLocked || page.offset===0,onClick:event=>changePage(event,Math.max(0,page.offset - SERVICES_PER_PAGE))}}
         next={{label:"다음 서비스",disabled:pageLocked || page.next_offset==null,onClick:event=>changePage(event,page.next_offset)}}
         hintId={pageReasonId} hint={pageLocked ? "목록 조회가 완료되면 페이지를 이동할 수 있습니다. 오류가 발생하면 다시 조회하세요." : ""}/>
       {page.services.length===0 && <p role="status">{loading || error || query!==pageQuery ? "이전 조회에서 표시할 서비스가 없었습니다." : pageQuery?.trim() ? "검색 조건에 맞는 서비스가 없습니다. 검색어를 바꾸거나 지워 주세요." : "등록된 서비스가 없습니다."}</p>}
@@ -64,9 +104,9 @@ export default function ServiceRegistry({query}) {
         <strong>{record.service}</strong>
         <details><summary>명령과 제한 확인</summary><dl>
           <dt>등록 명령</dt><dd>{record.commands.join(", ") || "기록 없음"}</dd>
-          <dt>게이트웨이 명시 차단</dt><dd>{restrictions(record.gateway_blocked) || "기록 없음"}</dd>
-          <dt>확인된 서비스 차단</dt><dd>{restrictions(record.known_service_blocked) || "기록 없음"}</dd>
-          <dt>조건부 제한</dt><dd>{restrictions(record.conditional_limitations) || "기록 없음"}</dd>
+          <dt>게이트웨이 명시 차단</dt><dd>{formatServiceRestrictions(record.gateway_blocked) || "기록 없음"}</dd>
+          <dt>확인된 서비스 차단</dt><dd>{formatServiceRestrictions(record.known_service_blocked) || "기록 없음"}</dd>
+          <dt>조건부 제한</dt><dd>{formatServiceRestrictions(record.conditional_limitations) || "기록 없음"}</dd>
           <dt>헤르메스 연결 기능</dt><dd>{record.hermes_links.join(", ") || "기록 없음"}</dd>
         </dl></details>
       </GalleryListItem>)}</GalleryList>

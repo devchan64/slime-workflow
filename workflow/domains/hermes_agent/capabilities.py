@@ -714,19 +714,60 @@ def list_management_service_registration():
     return {'version':1,'services':current_service_records,'note':'게이트웨이의 명시적 차단과 확인된 음악·캐릭터 애니메이션 서비스 폐기 정책을 표시합니다. 표시된 조건부 제한은 전체 목록이 아닙니다. 그 밖의 소유 서비스 정책·실행 가능 여부와 Hermes 권한은 미확인입니다. 실행 범위는 Hermes 기능 목록을 확인하세요.'}
 
 
-def search_management_service_registration(current_search_request):
-    """등록 서비스와 확인된 차단을 제한된 페이지로 검색한다."""
-    if not isinstance(current_search_request,dict) or set(current_search_request)-{'query','offset','limit'}:
+def _service_registration_search_text(service_registration_record: dict, capability_label_by_command: dict) -> str:
+    """서비스명 외에 연결된 기능의 한글 이름과 차단·제한 사유도 검색 대상이다."""
+    linked_hermes_commands = service_registration_record['hermes_links']
+    searchable_service_fields = [
+        service_registration_record['service'],
+        *service_registration_record['commands'],
+        *linked_hermes_commands,
+        *(capability_label_by_command.get(linked_command_name, '') for linked_command_name in linked_hermes_commands),
+    ]
+    for restriction_list_key in ('gateway_blocked', 'known_service_blocked'):
+        searchable_service_fields.extend(
+            service_block_record['reason'] for service_block_record in service_registration_record[restriction_list_key]
+        )
+    searchable_service_fields.extend(
+        service_limit_record['note'] for service_limit_record in service_registration_record['conditional_limitations']
+    )
+    return ' '.join(searchable_service_fields).casefold()
+
+
+def search_management_service_registration(current_search_request: dict) -> dict:
+    """등록 순서로 검색하고 마지막 페이지의 next_offset은 None으로 반환한다."""
+    if not isinstance(current_search_request, dict) or set(current_search_request) - {'query', 'offset', 'limit'}:
         raise ValueError('서비스 검색 필드 오류')
-    current_query_text=current_search_request.get('query','')
-    current_offset_value=current_search_request.get('offset',0)
-    current_limit_value=current_search_request.get('limit',5)
-    if not isinstance(current_query_text,str) or len(current_query_text)>100 or type(current_offset_value) is not int or current_offset_value<0 or type(current_limit_value) is not int or not 1<=current_limit_value<=10:
+
+    service_search_query = current_search_request.get('query', '')
+    requested_page_offset = current_search_request.get('offset', 0)
+    requested_page_size = current_search_request.get('limit', 5)
+    # JSON의 true와 false는 Python에서 정수처럼 비교되므로 정확한 타입을 확인한다.
+    if (
+        not isinstance(service_search_query, str) or len(service_search_query) > 100
+        or type(requested_page_offset) is not int or requested_page_offset < 0
+        or type(requested_page_size) is not int or not 1 <= requested_page_size <= 10
+    ):
         raise ValueError('서비스 검색 범위 오류')
-    current_catalog_value=list_management_service_registration()
-    current_query_text=current_query_text.strip().casefold()
-    current_capability_labels={current_record['command']:current_record['label'] for current_record in list_hermes_capability_catalog()['records']}
-    current_matching_records=[current_record for current_record in current_catalog_value['services'] if not current_query_text or current_query_text in ' '.join((current_record['service'],*current_record['commands'],*current_record['hermes_links'],*(current_capability_labels.get(current_link_name,'') for current_link_name in current_record['hermes_links']),*(current_item['reason'] for current_item in current_record['gateway_blocked']),*(current_item['reason'] for current_item in current_record['known_service_blocked']),*(current_item['note'] for current_item in current_record['conditional_limitations']))).casefold()]
-    current_page_records=current_matching_records[current_offset_value:current_offset_value+current_limit_value]
-    current_next_offset=current_offset_value+len(current_page_records)
-    return {'version':current_catalog_value['version'],'services':current_page_records,'total':len(current_matching_records),'offset':current_offset_value,'next_offset':current_next_offset if current_next_offset<len(current_matching_records) else None,'note':current_catalog_value['note']}
+
+    service_registration_catalog = list_management_service_registration()
+    normalized_search_query = service_search_query.strip().casefold()
+    capability_label_by_command = {
+        capability_catalog_record['command']: capability_catalog_record['label']
+        for capability_catalog_record in list_hermes_capability_catalog()['records']
+    }
+    matching_service_records = [
+        service_registration_record for service_registration_record in service_registration_catalog['services']
+        if not normalized_search_query or normalized_search_query in _service_registration_search_text(
+            service_registration_record, capability_label_by_command
+        )
+    ]
+    service_page_records = matching_service_records[requested_page_offset:requested_page_offset + requested_page_size]
+    page_end_offset = requested_page_offset + len(service_page_records)
+    return {
+        'version': service_registration_catalog['version'],
+        'services': service_page_records,
+        'total': len(matching_service_records),
+        'offset': requested_page_offset,
+        'next_offset': page_end_offset if page_end_offset < len(matching_service_records) else None,
+        'note': service_registration_catalog['note'],
+    }
