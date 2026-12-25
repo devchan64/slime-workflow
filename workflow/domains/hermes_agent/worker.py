@@ -1333,6 +1333,31 @@ def _start_worker_command_bridges(
     ).start()
 
 
+def _start_worker_git_bridge(
+    worker_git_socket: socket.socket,
+    worker_job_directory: Path,
+    source_workspace_path: Path,
+    worker_request_record: dict,
+    *,
+    uses_multiple_repositories: bool,
+) -> None:
+    """Git 작업 범위를 판단할 수 있도록 원본 작업 공간과 사용자의 요청 문맥을 함께 전달한다."""
+    from workflow.domains.hermes_agent.git_workspace_bridge import serve_git_connections
+
+    worker_git_socket.bind(GIT_WORKSPACE_SOCKET_NAME)
+    worker_git_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
+    worker_request_prompt = worker_request_record.get(WORKER_PROMPT_KEY, '')
+    worker_request_context = worker_request_record.get(WORKER_CONTEXT_KEY)
+    threading.Thread(
+        target=serve_git_connections,
+        args=(
+            worker_git_socket, source_workspace_path, uses_multiple_repositories,
+            worker_request_prompt, worker_job_directory, worker_request_context,
+        ),
+        daemon=True,
+    ).start()
+
+
 def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, openai_mode=False):
     worker_job_directory = Path(worker_job_directory).resolve(strict=True)
     if resident_directory is None and not openai_mode:
@@ -1388,7 +1413,13 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 worker_offload_value = wait_worker_model_ready(worker_server_process, worker_server_port, worker_log_path)
             else:
                 worker_offload_value = OPENAI_EXECUTION_LABEL if openai_mode else RESIDENT_EXECUTION_LABEL
-            with socket.socket(socket.AF_UNIX) as worker_listen_socket, socket.socket(socket.AF_UNIX) as worker_observer_socket, socket.socket(socket.AF_UNIX) as worker_form_socket, socket.socket(socket.AF_UNIX) as worker_writer_socket, socket.socket(socket.AF_UNIX) as worker_git_socket:
+            with (
+                socket.socket(socket.AF_UNIX) as worker_listen_socket,
+                socket.socket(socket.AF_UNIX) as worker_observer_socket,
+                socket.socket(socket.AF_UNIX) as worker_form_socket,
+                socket.socket(socket.AF_UNIX) as worker_writer_socket,
+                socket.socket(socket.AF_UNIX) as worker_git_socket,
+            ):
                 os.chdir(worker_job_directory)
                 _start_worker_model_proxy(
                     worker_listen_socket, worker_job_directory, worker_model_profile,
@@ -1401,10 +1432,10 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                     worker_form_socket, worker_writer_socket, worker_job_directory, worker_request_record,
                     uses_resident_model=resident_directory is not None,
                 )
-                from workflow.domains.hermes_agent.git_workspace_bridge import serve_git_connections
-                worker_git_socket.bind(GIT_WORKSPACE_SOCKET_NAME)
-                worker_git_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
-                threading.Thread(target=serve_git_connections, args=(worker_git_socket, source_workspace, multi_workspace, worker_request_record.get(WORKER_PROMPT_KEY, ''), worker_job_directory, worker_request_record.get(WORKER_CONTEXT_KEY)), daemon=True).start()
+                _start_worker_git_bridge(
+                    worker_git_socket, worker_job_directory, source_workspace, worker_request_record,
+                    uses_multiple_repositories=multi_workspace,
+                )
                 repository_mount_arguments = _worker_repository_mounts(
                     source_workspace, worker_workspace_path, worker_project_environment, worker_repositories, multi_workspace,
                 )

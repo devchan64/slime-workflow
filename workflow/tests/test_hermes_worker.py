@@ -12,6 +12,52 @@ from workflow.domains.hermes_agent import worker as hermes_worker_module
 from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_module
 
 
+class WorkerGitBridgeTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_git_socket = Mock()
+        self.worker_job_directory = Path('/jobs/job')
+        self.source_workspace_path = Path('/workspace')
+        self.git_thread_factory = self.enterContext(patch.object(hermes_worker_module.threading, 'Thread'))
+
+    def start_git_bridge(self, worker_request_record, *, uses_multiple_repositories):
+        hermes_worker_module._start_worker_git_bridge(
+            self.worker_git_socket, self.worker_job_directory, self.source_workspace_path, worker_request_record,
+            uses_multiple_repositories=uses_multiple_repositories,
+        )
+
+    def test_multi_repository_request_preserves_prompt_and_context(self):
+        from workflow.domains.hermes_agent.git_workspace_bridge import serve_git_connections
+
+        worker_request_context = {'session_id': 'session'}
+        worker_request_prompt = 'README.md만 커밋'
+        self.start_git_bridge(
+            {'prompt': worker_request_prompt, 'context': worker_request_context}, uses_multiple_repositories=True,
+        )
+        self.assertEqual(self.worker_git_socket.method_calls, [call.bind('git-workspace.sock'), call.listen(4)])
+        self.git_thread_factory.assert_called_once_with(
+            target=serve_git_connections,
+            args=(
+                self.worker_git_socket, self.source_workspace_path, True,
+                worker_request_prompt, self.worker_job_directory, worker_request_context,
+            ),
+            daemon=True,
+        )
+        self.git_thread_factory.return_value.start.assert_called_once_with()
+
+    def test_single_repository_without_prompt_or_context(self):
+        self.start_git_bridge({}, uses_multiple_repositories=False)
+        self.assertEqual(self.git_thread_factory.call_args.kwargs['args'], (
+            self.worker_git_socket, self.source_workspace_path, False, '', self.worker_job_directory, None,
+        ))
+
+    def test_bind_failure_prevents_git_thread_start(self):
+        self.worker_git_socket.bind.side_effect = OSError
+        with self.assertRaises(OSError):
+            self.start_git_bridge({}, uses_multiple_repositories=False)
+        self.worker_git_socket.listen.assert_not_called()
+        self.git_thread_factory.assert_not_called()
+
+
 class WorkerCommandBridgeTests(unittest.TestCase):
     def setUp(self):
         from workflow.common import management_gateway
