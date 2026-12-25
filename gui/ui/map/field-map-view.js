@@ -1,6 +1,6 @@
 import {applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
-import {MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
+import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
 import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phaser.mjs';
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
@@ -191,7 +191,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   const storySprite=actor&&drawActor?.(currentFieldScene,actor,currentActorPoint.x,currentActorPoint.y,currentCharacterRecord.displayHeight);
   const currentCharacterSprite=storySprite?.setDepth(currentActorDepth+.01)??currentFieldScene.add.image(currentActorPoint.x,currentActorPoint.y,walking?'review-walk':'review-character',walking?frame.frameId:'review-frame').setOrigin(currentCharacterAnchor.x/frame.rect.width,currentCharacterAnchor.y/frame.rect.height).setScale(currentCharacterRecord.displayHeight/currentCharacterRecord.bodyHeight).setDepth(currentActorDepth+.01);
   applyTerrainAmbientTint(currentCharacterSprite,currentAmbientSurface);
-  currentCharacterSprite.setData('fieldActorVisibility',true);
+  currentCharacterSprite.setData(RENDER_DATA.actorVisible,true);
   if(!storySprite&&(walking?actor.direction==='left':actor?.direction==='right'))currentCharacterSprite.setFlipX(true);
  }
  function drawStoryFrameActors(currentViewSettings,currentMapRecord,lookup,depth){
@@ -376,7 +376,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      currentFieldWaypointObjects.push(drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointCell.center.x,currentWaypointCell.center.y).setDepth(mapAnnotationDepth(currentMapRecord)));
     }
     if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;const cell=findFieldCell(p);if(!cell)throw Error('임시 빌보드 좌표가 맵 범위를 벗어났습니다.');drawTemporaryBillboard(p,currentMapRecord,cell.center,currentFieldFrame.options);}
-    mountTerrainEffectLayer(currentFieldScene,currentMapRecord,currentCellPosition=>findFieldCell(currentCellPosition)?.center);
+    mountTerrainEffectLayer(currentFieldScene,{...currentMapRecord,effectTextureKeys:GAME_EFFECT_KEYS},currentCellPosition=>findFieldCell(currentCellPosition)?.center);
     currentRenderSignature=currentNextSignature;
    }
    const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentViewSettings.storyFrame&&currentViewSettings.scale,currentMapRecord.ambientTint]);
@@ -425,7 +425,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     }
     for(const currentObjectRecord of currentMapRecord.objects??[]){
      const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,currentProjectPosition(currentObjectRecord.position),{tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation});
-     drawFieldSceneryObject(currentFieldScene,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentMapRecord,{tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation}),undefined,{tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation,shadowSurface:currentMapRecord});
+     drawFieldSceneryObject(currentFieldScene,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentMapRecord,{tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation}),GAME_TOWER_TEXTURE,{tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation,shadowSurface:currentMapRecord});
     }
     for(const currentBuildingRecord of currentMapRecord.buildings){
      const currentBuildingRegion=drawCityBuildingSprite(currentFieldScene,currentBuildingRecord,currentProjectPosition,currentDepthPosition,mapAnnotationDepth(currentMapRecord),false,currentMapRecord,currentViewSettings.rotation);

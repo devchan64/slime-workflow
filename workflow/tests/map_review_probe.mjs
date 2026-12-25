@@ -24,7 +24,8 @@ async function height() {
   await assert.rejects(load({blockHeight:0}), /블록 높이/)
 }
 
-function actor() {
+async function actor() {
+  const {RENDER_DATA} = await import('../../gui/ui/map/vendor/field-renderer/game-render-profile.mjs')
   const code = section(field,'function drawSharedReviewActor(', 'function drawStoryFrameActors(')
   const point = {x:10,y:25}
   const shadow = {setDepth(value){this.depth=value;return this}}
@@ -34,7 +35,7 @@ function actor() {
   }
   const calls = []
   const draw = runInNewContext(code+';drawSharedReviewActor',{
-    walk:null, currentCharacterRecord:{frame:{anchor:{x:1,y:1},rect:{width:2,height:2}},displayHeight:4,bodyHeight:2},
+    RENDER_DATA, walk:null, currentCharacterRecord:{frame:{anchor:{x:1,y:1},rect:{width:2,height:2}},displayHeight:4,bodyHeight:2},
     currentFieldScene:{add:{graphics:()=>shadow,image:()=>sprite}},
     drawActorContactShadow(g,p){assert.equal(g,shadow);assert.equal(p,point);calls.push('shadow')},
     applyTerrainAmbientTint(s,t){assert.equal(s,sprite);assert.equal(t,'grass');calls.push('tint')},

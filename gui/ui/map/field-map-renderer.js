@@ -1,4 +1,5 @@
 import {
+  gameSurfacePolicy,
   resolveMapRenderOptions,
   buildFieldCellGeometry,
   projectSurfaceCell,
@@ -7,7 +8,8 @@ import {
 } from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
 // 검수 어댑터는 공용 렌더러의 면 목록으로 화면 범위와 선택만 계산한다.
-export function createFieldReviewFrame(currentMapSurface, currentQuarterTurns) {
+export function createFieldReviewFrame(map, currentQuarterTurns) {
+  const currentMapSurface = {...map, ...gameSurfacePolicy(map)};
   const currentRenderOptions = {
     ...resolveMapRenderOptions(currentMapSurface),
     rotation: currentQuarterTurns,
