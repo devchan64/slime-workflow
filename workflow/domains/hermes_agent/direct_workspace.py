@@ -20,7 +20,7 @@ BASELINE_SETUP_COMMANDS = (
 )
 BASELINE_COMMIT_ARGUMENTS = ('commit', '-q', '--allow-empty', '-m', 'Hermes 작업 전 기준')
 BASELINE_HEAD_ARGUMENTS = ('rev-parse', 'HEAD')
-REPOSITORIES = ('slime-server', 'slime-server-private', 'slime-backend', WORKFLOW_REPOSITORY_NAME, 'slime-assets', 'slime-frontend')
+REPOSITORIES = ('slime-server', 'slime-backend', WORKFLOW_REPOSITORY_NAME, 'slime-assets', 'slime-frontend')
 
 
 def repositories(root, multi):
@@ -215,32 +215,63 @@ def collect_direct_diff(root, control, baseline, repos):
     return record_git(control, root, ['diff', '--cached', '--binary', '--no-ext-diff', baseline, '--'])
 
 
-def direct_mounts(repos, control, multi, *, readonly=False):
-    """실제 저장소를 바인드하고 무시 파일과 원본 Git 메타데이터를 가린다."""
-    args = []
-    for name, repo in repos:
-        target = '/workspace/' + name if multi else '/workspace'
-        args += ['--ro-bind' if readonly else '--bind', str(repo), target]
-        ignored = run_snapshot_git_command(repo, ['ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z'])
-        ignored_names = {os.fsdecode(value).rstrip('/') for value in ignored.split(b'\0') if value}
-        ignored_names.update(('.env', '.open-api-key'))
-        for relative in sorted(ignored_names, key=lambda value: (value.count('/'), value)):
-            path = repo / relative
-            if not path.exists() and not path.is_symlink():
-                continue
-            if path.is_symlink():
-                # Outside host paths are not mounted; internal targets are subject
-                # to the same ignored-path masks as their real paths.
-                continue
-            if path.is_dir():
-                args += ['--tmpfs', target + '/' + relative]
-            elif path.is_file():
-                args += ['--ro-bind', '/dev/null', target + '/' + relative]
-        git_path = repo / '.git'
-        if git_path.is_dir() and not git_path.is_symlink():
-            args += ['--tmpfs', target + '/.git']
-        else:
-            raise ValueError(f'원본 Git 메타데이터를 보호할 수 없습니다: {name}')
+DIRECT_WORKSPACE_MOUNT = '/workspace'
+GIT_METADATA_DIRECTORY = '.git'
+READ_ONLY_BIND = '--ro-bind'
+WRITABLE_BIND_OPTION = '--bind'
+EMPTY_DIRECTORY_MOUNT = '--tmpfs'
+EMPTY_FILE_SOURCE = '/dev/null'
+ALWAYS_MASKED_FILES = ('.env', '.open-api-key')
+IGNORED_PATH_ARGUMENTS = ('ls-files', '--others', '--ignored', '--exclude-standard', '--directory', '-z')
+
+
+def _repository_mask_paths(source_repository_path: Path) -> list[str]:
+    """Git 무시 목록에 필수 보호 파일을 더하고 상위 디렉터리부터 마운트한다."""
+    ignored_path_bytes = run_snapshot_git_command(source_repository_path, IGNORED_PATH_ARGUMENTS)
+    repository_mask_paths = {
+        os.fsdecode(relative_path_bytes).rstrip('/')
+        for relative_path_bytes in ignored_path_bytes.split(b'\0') if relative_path_bytes
+    }
+    repository_mask_paths.update(ALWAYS_MASKED_FILES)
+    return sorted(repository_mask_paths, key=lambda relative_file_path: (relative_file_path.count('/'), relative_file_path))
+
+
+def _repository_mask_arguments(source_repository_path: Path, repository_mount_path: str) -> list[str]:
+    """링크를 따라 마운트하지 않는다. 작업 공간 내부 대상은 실제 경로에서 가린다."""
+    file_mask_arguments = []
+    for relative_file_path in _repository_mask_paths(source_repository_path):
+        source_file_path = source_repository_path / relative_file_path
+        if source_file_path.is_symlink():
+            continue
+        sandbox_file_path = f'{repository_mount_path}/{relative_file_path}'
+        if source_file_path.is_dir():
+            file_mask_arguments.extend([EMPTY_DIRECTORY_MOUNT, sandbox_file_path])
+        elif source_file_path.is_file():
+            file_mask_arguments.extend([READ_ONLY_BIND, EMPTY_FILE_SOURCE, sandbox_file_path])
+    return file_mask_arguments
+
+
+def direct_mounts(repos, control, multi, *, readonly=False) -> list[str]:
+    """원본 Git 디렉터리를 가릴 수 없으면 명령 생성을 중단한다.
+
+    단일 저장소만 원본을 가린 자리에 작업 전 기준을 읽기 전용으로 연결한다.
+    """
+    workspace_mount_arguments = []
+    repository_bind_option = READ_ONLY_BIND if readonly else WRITABLE_BIND_OPTION
+    for source_repository_name, source_repository_path in repos:
+        repository_mount_path = DIRECT_WORKSPACE_MOUNT
+        if multi:
+            repository_mount_path = f'{DIRECT_WORKSPACE_MOUNT}/{source_repository_name}'
+        workspace_mount_arguments.extend([repository_bind_option, str(source_repository_path), repository_mount_path])
+        workspace_mount_arguments.extend(_repository_mask_arguments(source_repository_path, repository_mount_path))
+
+        source_metadata_path = source_repository_path / GIT_METADATA_DIRECTORY
+        if not source_metadata_path.is_dir() or source_metadata_path.is_symlink():
+            raise ValueError(f'원본 Git 메타데이터를 보호할 수 없습니다: {source_repository_name}')
+        workspace_mount_arguments.extend([EMPTY_DIRECTORY_MOUNT, f'{repository_mount_path}/{GIT_METADATA_DIRECTORY}'])
+
     if not multi:
-        args += ['--ro-bind', str(control / '.git'), '/workspace/.git']
-    return args
+        workspace_mount_arguments.extend([
+            READ_ONLY_BIND, str(control / GIT_METADATA_DIRECTORY), f'{DIRECT_WORKSPACE_MOUNT}/{GIT_METADATA_DIRECTORY}',
+        ])
+    return workspace_mount_arguments

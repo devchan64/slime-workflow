@@ -141,5 +141,53 @@ class PrivateWorkspaceIndexTests(unittest.TestCase):
             record_git_command.assert_not_called()
 
 
+class DirectWorkspaceMountTests(unittest.TestCase):
+    def setUp(self):
+        temporary_root_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.source_repository_path = temporary_root_path / 'repo'
+        self.baseline_control_path = temporary_root_path / 'control'
+        self.source_repository_path.mkdir()
+        subprocess.run(['git', 'init', '-q'], cwd=self.source_repository_path, check=True)
+
+    def test_single_repository_masks_files_before_mounting_baseline(self):
+        source_repository_path = self.source_repository_path
+        (source_repository_path / '.gitignore').write_text('cache/\nlinked\nnested/private\n')
+        (source_repository_path / 'cache').mkdir()
+        (source_repository_path / 'linked').symlink_to('cache')
+        (source_repository_path / 'nested').mkdir()
+        (source_repository_path / 'nested/private').touch()
+        (source_repository_path / 'nested/public').touch()
+        subprocess.run(['git', 'add', 'nested/public'], cwd=source_repository_path, check=True)
+        (source_repository_path / '.env').touch()
+        (source_repository_path / '.open-api-key').touch()
+        workspace_mount_arguments = direct_mounts([('', source_repository_path)], self.baseline_control_path, False)
+        self.assertEqual(workspace_mount_arguments, [
+            '--bind', str(source_repository_path), '/workspace',
+            '--ro-bind', '/dev/null', '/workspace/.env',
+            '--ro-bind', '/dev/null', '/workspace/.open-api-key',
+            '--tmpfs', '/workspace/cache',
+            '--ro-bind', '/dev/null', '/workspace/nested/private',
+            '--tmpfs', '/workspace/.git',
+            '--ro-bind', str(self.baseline_control_path / '.git'), '/workspace/.git',
+        ])
+
+    def test_readonly_multi_repository_hides_original_git_without_baseline_overlay(self):
+        workspace_mount_arguments = direct_mounts(
+            [('slime-workflow', self.source_repository_path)], self.baseline_control_path, True, readonly=True,
+        )
+        self.assertEqual(workspace_mount_arguments, [
+            '--ro-bind', str(self.source_repository_path), '/workspace/slime-workflow',
+            '--tmpfs', '/workspace/slime-workflow/.git',
+        ])
+
+    def test_linked_git_metadata_rejects_mount_plan(self):
+        source_metadata_path = self.source_repository_path / '.git'
+        relocated_metadata_path = self.source_repository_path.parent / 'metadata'
+        source_metadata_path.rename(relocated_metadata_path)
+        source_metadata_path.symlink_to(relocated_metadata_path)
+        with self.assertRaisesRegex(ValueError, '원본 Git 메타데이터'):
+            direct_mounts([('', self.source_repository_path)], self.baseline_control_path, False)
+
+
 if __name__ == '__main__':
     unittest.main()
