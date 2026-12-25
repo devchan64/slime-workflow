@@ -1,4 +1,5 @@
 """임시 운영 루트에서 등록부 조회 경로와 준비 실패 시 쓰기 범위를 확인한다."""
+import sys
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from unittest import TestCase
@@ -107,3 +108,27 @@ class IndependentLockEnvironmentTests(TestCase):
         self.assertEqual(run_lock_check.call_args.kwargs['env'], {
             'UV_PROJECT_ENVIRONMENT': str(independent_python_path), 'PATH': '/usr/bin',
         })
+
+
+class RuntimeDependencyProbeTests(TestCase):
+    def test_missing_bubblewrap_skips_process_launch(self):
+        with patch.object(runtime_prepare_module.shutil, 'which', return_value=None), \
+                patch.object(runtime_prepare_module.subprocess, 'run') as run_probe_process:
+            self.assertEqual(runtime_prepare_module.inspect_bubblewrap(), {
+                'state': 'unavailable', 'reason': 'bubblewrap_missing',
+            })
+            run_probe_process.assert_not_called()
+
+    def test_isolated_python_reports_all_requested_packages(self):
+        dependency_check_result = runtime_prepare_module.inspect_mcp_python(sys.executable)
+        self.assertEqual(set(dependency_check_result['versions']), {'mcp', 'httpx2', 'starlette'})
+
+    def test_invalid_package_report_is_an_inspection_failure(self):
+        with patch.object(runtime_prepare_module.subprocess, 'run') as run_probe_process:
+            run_probe_process.return_value.returncode = 0
+            for invalid_probe_output in ('invalid', '[]', '{"mcp": null}'):
+                with self.subTest(output=invalid_probe_output):
+                    run_probe_process.return_value.stdout = invalid_probe_output
+                    self.assertEqual(runtime_prepare_module.inspect_mcp_python(sys.executable), {
+                        'state': 'unavailable', 'reason': 'inspection_failed',
+                    })

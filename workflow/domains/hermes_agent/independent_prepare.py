@@ -57,67 +57,111 @@ PREPARATION_STATUS_KEY = 'status'
 PREPARATION_REASON_KEY = 'reason'
 
 
+RUNTIME_STATE_AVAILABLE = 'available'
+DEPENDENCY_PROBE_TIMEOUT_SECONDS = 10
+BUBBLEWRAP_EXECUTABLE_NAME = 'bwrap'
+BUBBLEWRAP_EXECUTABLE_MISSING = 'bubblewrap_missing'
+BUBBLEWRAP_PROBE_FAILED = 'probe_failed'
+BUBBLEWRAP_NAMESPACE_UNAVAILABLE = 'namespace_unavailable'
+BUBBLEWRAP_PROBE_ARGUMENTS = (
+    '--unshare-all', '--clearenv',
+    '--ro-bind', '/usr', '/usr',
+    '--ro-bind', '/bin', '/bin',
+    '--ro-bind', '/lib', '/lib',
+    '--ro-bind', '/lib64', '/lib64',
+    '--proc', '/proc', '--dev', '/dev', '--', '/bin/true',
+)
+MCP_PYTHON_MISSING = 'python_missing'
+MCP_INSPECTION_FAILED = 'inspection_failed'
+MCP_VERSION_MISMATCH = 'version_mismatch'
+MCP_VERSIONS_KEY = 'versions'
+MCP_REQUIRED_VERSIONS = {'mcp': '2.3.0', 'httpx2': '2.15.1', 'starlette': '1.9.0'}
+MCP_PYTHON_OPTIONS = ('-I', '-c')
+MCP_VERSION_SCRIPT = '''
+import importlib.metadata
+import json
+import sys
+
+installed_package_versions = {}
+for requested_package_name in sys.argv[1:]:
+    try:
+        installed_package_versions[requested_package_name] = importlib.metadata.version(requested_package_name)
+    except importlib.metadata.PackageNotFoundError:
+        installed_package_versions[requested_package_name] = None
+print(json.dumps(installed_package_versions))
+'''
+
+
 class IndependentRuntimePaths(NamedTuple):
     process_registry_root: Path
     python_environment_path: Path
 
 
 def _unavailable_runtime_check(check_failure_reason: str) -> dict:
-    return {'state': RUNTIME_STATE_UNAVAILABLE, 'reason': check_failure_reason}
+    return {PREPARATION_STATE_KEY: RUNTIME_STATE_UNAVAILABLE, PREPARATION_REASON_KEY: check_failure_reason}
 
 
 def _unverified_effective_policy() -> dict:
     return {'state': RUNTIME_STATE_UNVERIFIED, 'reason': EFFECTIVE_POLICY_UNVERIFIED}
 
 
-def inspect_bubblewrap():
+def inspect_bubblewrap() -> dict:
     """현재 실행 위치에서 필요한 네임스페이스 생성 가능성을 관측한다.
 
     이 검사는 서버의 마운트·네트워크·하위 작업 격리를 보증하지 않는다.
     실패 시 비격리 실행으로 대체해서는 안 된다.
     """
-    executable = shutil.which('bwrap')
-    if executable is None:
-        return {'state': 'unavailable', 'reason': 'bubblewrap_missing'}
-    command = [executable, '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr',
-               '--ro-bind', '/bin', '/bin', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64',
-               '--proc', '/proc', '--dev', '/dev', '--', '/bin/true']
+    bubblewrap_executable_path = shutil.which(BUBBLEWRAP_EXECUTABLE_NAME)
+    if bubblewrap_executable_path is None:
+        return _unavailable_runtime_check(BUBBLEWRAP_EXECUTABLE_MISSING)
     try:
-        result = subprocess.run(command, stdin=subprocess.DEVNULL, stdout=subprocess.DEVNULL,
-                                stderr=subprocess.DEVNULL, timeout=10, check=False)
+        namespace_probe_result = subprocess.run(
+            [bubblewrap_executable_path, *BUBBLEWRAP_PROBE_ARGUMENTS],
+            stdin=subprocess.DEVNULL,
+            stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL,
+            timeout=DEPENDENCY_PROBE_TIMEOUT_SECONDS,
+            check=False,
+        )
     except (OSError, subprocess.TimeoutExpired):
-        return {'state': 'unavailable', 'reason': 'probe_failed'}
-    if result.returncode != 0:
-        return {'state': 'unavailable', 'reason': 'namespace_unavailable'}
-    return {'state': 'available'}
+        return _unavailable_runtime_check(BUBBLEWRAP_PROBE_FAILED)
+    if namespace_probe_result.returncode != 0:
+        return _unavailable_runtime_check(BUBBLEWRAP_NAMESPACE_UNAVAILABLE)
+    return {PREPARATION_STATE_KEY: RUNTIME_STATE_AVAILABLE}
 
 
-def inspect_mcp_python(python):
-    """지정된 Python에서 고정 MCP 선택 의존성을 읽기만 한다."""
-    python = Path(python)
-    if not python.is_file():
-        return {'state': 'unavailable', 'reason': 'python_missing'}
-    code = '''import importlib.metadata as m, json
-names = ("mcp", "httpx2", "starlette")
-versions = {}
-for name in names:
+def _read_mcp_versions(python_executable_path: Path) -> dict | None:
+    """조회 실패는 None으로, 설치되지 않은 패키지는 해당 버전 값만 None으로 표시한다."""
     try:
-        versions[name] = m.version(name)
-    except m.PackageNotFoundError:
-        versions[name] = None
-print(json.dumps(versions))
-'''
-    expected = {'mcp': '2.3.0', 'httpx2': '2.15.1', 'starlette': '1.9.0'}
-    try:
-        result = subprocess.run([str(python), '-I', '-c', code], capture_output=True, text=True, timeout=10)
-        versions = json.loads(result.stdout) if result.returncode == 0 else None
+        version_probe_result = subprocess.run(
+            [str(python_executable_path), *MCP_PYTHON_OPTIONS, MCP_VERSION_SCRIPT, *MCP_REQUIRED_VERSIONS],
+            capture_output=True,
+            text=True,
+            timeout=DEPENDENCY_PROBE_TIMEOUT_SECONDS,
+        )
+        if version_probe_result.returncode != 0:
+            return None
+        installed_package_versions = json.loads(version_probe_result.stdout)
     except (OSError, subprocess.TimeoutExpired, ValueError):
-        versions = None
-    if not isinstance(versions, dict) or set(versions) != set(expected):
-        return {'state': 'unavailable', 'reason': 'inspection_failed'}
-    if versions != expected:
-        return {'state': 'unavailable', 'reason': 'version_mismatch', 'versions': versions}
-    return {'state': 'available', 'versions': versions}
+        return None
+    if not isinstance(installed_package_versions, dict):
+        return None
+    if installed_package_versions.keys() != MCP_REQUIRED_VERSIONS.keys():
+        return None
+    return installed_package_versions
+
+
+def inspect_mcp_python(python: str | Path) -> dict:
+    """지정된 Python에서 고정 MCP 의존성을 확인하고 불일치 시 실제 버전을 함께 반환한다."""
+    python_executable_path = Path(python)
+    if not python_executable_path.is_file():
+        return _unavailable_runtime_check(MCP_PYTHON_MISSING)
+    installed_package_versions = _read_mcp_versions(python_executable_path)
+    if installed_package_versions is None:
+        return _unavailable_runtime_check(MCP_INSPECTION_FAILED)
+    if installed_package_versions != MCP_REQUIRED_VERSIONS:
+        return {**_unavailable_runtime_check(MCP_VERSION_MISMATCH), MCP_VERSIONS_KEY: installed_package_versions}
+    return {PREPARATION_STATE_KEY: RUNTIME_STATE_AVAILABLE, MCP_VERSIONS_KEY: installed_package_versions}
 
 
 def inspect_mcp_dependencies(runtime):
