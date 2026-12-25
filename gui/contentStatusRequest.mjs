@@ -1,3 +1,4 @@
+import {HERMES_AGENT_SERVICE, CONTENT_DATABASE_STATUS_COMMAND} from "./contentQueryCommands.mjs";
 import {managementCommand, untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 
@@ -50,7 +51,7 @@ export function startContentStatusRequest({onStatusReceived, onRequestFailed, on
   async function loadContentStatus() {
     try {
       const pendingStatusRequest = managementCommand(
-        "hermes-agent", "hermes-content-database-status", {}, {signal: statusRequestSignal}
+        HERMES_AGENT_SERVICE, CONTENT_DATABASE_STATUS_COMMAND, {}, {signal: statusRequestSignal}
       );
       const contentStatusRecord = await untilAborted(pendingStatusRequest, statusRequestSignal);
       if (!validContentStatus(contentStatusRecord)) throw new Error("콘텐츠 DB 상태 형식을 확인할 수 없습니다.");

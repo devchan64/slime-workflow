@@ -1,0 +1,4 @@
+// 콘텐츠 상태와 맵 접수 조회에 사용하는 게이트웨이 등록명이다.
+export const HERMES_AGENT_SERVICE = "hermes-agent";
+export const CONTENT_DATABASE_STATUS_COMMAND = "hermes-content-database-status";
+export const MAP_DATABASE_RECEIPT_COMMAND = "hermes-map-database-receipt";
