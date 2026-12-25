@@ -15,6 +15,16 @@ _SO_PEERPIDFD = 77  # Linux uapi; 지원하지 않는 커널은 실패 처리한
 
 
 PEER_CREDENTIAL_FORMAT = struct.Struct('3i')
+PROCESS_STATUS_PATH = '/proc/{pid}/status'
+PROCESS_DESCRIPTOR_INFO_PATH = '/proc/self/fdinfo/{descriptor}'
+DESCRIPTOR_PID_PREFIX = 'Pid:'
+NAMESPACE_PID_PREFIX = 'NSpid:'
+NAMESPACE_INIT_PID = 1
+SANDBOX_SERVER_ROLE = 'serve'
+NAMESPACE_PROCESS_ROLES = ('leader', 'namespace_init', 'server')
+NAMESPACE_PROCESS_EXITED = 'exited'
+NAMESPACE_PROCESS_RUNNING = 'running'
+NAMESPACE_PROCESS_UNCONFIRMED = 'unconfirmed'
 PROCESS_STAT_PATH = '/proc/{pid}/stat'
 PROCESS_NAMESPACE_PATH = '/proc/{pid}/ns/pid'
 PROCESS_NAME_TERMINATOR = ') '
@@ -65,10 +75,49 @@ def _valid_recovery_record(recovery_record) -> bool:
     )
 
 
-def _pidfd_pid(descriptor):
-    lines = Path(f'/proc/self/fdinfo/{descriptor}').read_text().splitlines()
-    matches = [line.split(':', 1)[1].strip() for line in lines if line.startswith('Pid:')]
-    return int(matches[0]) if len(matches) == 1 else -1
+def _pidfd_pid(process_file_descriptor):
+    descriptor_info_path = Path(PROCESS_DESCRIPTOR_INFO_PATH.format(descriptor=process_file_descriptor))
+    descriptor_pid_values = [
+        line.removeprefix(DESCRIPTOR_PID_PREFIX).strip()
+        for line in descriptor_info_path.read_text().splitlines() if line.startswith(DESCRIPTOR_PID_PREFIX)
+    ]
+    return int(descriptor_pid_values[0]) if len(descriptor_pid_values) == 1 else -1
+
+
+def _read_namespace_pids(host_process_id: int) -> list[str]:
+    """NSpid의 첫 값이 호스트 PID인지 확인하고 바깥에서 안쪽 순서로 반환한다."""
+    process_status_path = Path(PROCESS_STATUS_PATH.format(pid=host_process_id))
+    namespace_pid_rows = [
+        line.removeprefix(NAMESPACE_PID_PREFIX).split()
+        for line in process_status_path.read_text().splitlines() if line.startswith(NAMESPACE_PID_PREFIX)
+    ]
+    if len(namespace_pid_rows) != 1:
+        raise ValueError('격리 PID 대응을 확인할 수 없습니다.')
+    namespace_pid_values = namespace_pid_rows[0]
+    if (
+        len(namespace_pid_values) < 2
+        or not all(value.isascii() and value.isdigit() for value in namespace_pid_values)
+        or int(namespace_pid_values[0]) != host_process_id
+    ):
+        raise ValueError('격리 PID 대응을 확인할 수 없습니다.')
+    return namespace_pid_values
+
+
+def _resolve_inner_server_pid(init_pid, peer_pid) -> int:
+    """init과 서버의 PID 계층 깊이를 대조한다. 실제 네임스페이스 일치는 alive에서 재확인한다."""
+    init_namespace_pids = _read_namespace_pids(init_pid)
+    server_namespace_pids = _read_namespace_pids(peer_pid)
+    if int(init_namespace_pids[-1]) != NAMESPACE_INIT_PID or len(server_namespace_pids) != len(init_namespace_pids):
+        raise ValueError('격리 PID 대응을 확인할 수 없습니다.')
+    inner_server_pid = int(server_namespace_pids[-1])
+    if inner_server_pid <= NAMESPACE_INIT_PID:
+        raise ValueError('격리 서버 신원을 확인할 수 없습니다.')
+    return inner_server_pid
+
+
+def all_namespace_processes_exited(namespace_exit_states: dict) -> bool:
+    """세 프로세스 모두 종료가 확인되어야 한다. 외부 작업의 정리 여부는 별도다."""
+    return all(namespace_exit_states[role] == NAMESPACE_PROCESS_EXITED for role in NAMESPACE_PROCESS_ROLES)
 
 
 class SandboxServerIdentity:
@@ -80,25 +129,14 @@ class SandboxServerIdentity:
     def __init__(self, leader_fd, init_fd, peer_fd, peer_pid, init_pid, leader_pid):
         self._fds = []
         try:
-            for fd in (leader_fd, init_fd, peer_fd):
-                self._fds.append(os.dup(fd))
+            for process_file_descriptor in (leader_fd, init_fd, peer_fd):
+                self._fds.append(os.dup(process_file_descriptor))
             self._peer_pid, self._init_pid, self._leader_pid = peer_pid, init_pid, leader_pid
             self._namespace = os.readlink(PROCESS_NAMESPACE_PATH.format(pid=init_pid))
             self._init_start = _read_process_fields(init_pid)[PROCESS_START_TIME_INDEX]
             self._peer_start = _read_process_fields(peer_pid)[PROCESS_START_TIME_INDEX]
-            init_status = Path(f'/proc/{init_pid}/status').read_text().splitlines()
-            init_matches = [line.split(':', 1)[1].split() for line in init_status if line.startswith('NSpid:')]
-            status = Path(f'/proc/{peer_pid}/status').read_text().splitlines()
-            matches = [line.split(':', 1)[1].split() for line in status if line.startswith('NSpid:')]
-            if (len(init_matches) != 1 or len(init_matches[0]) < 2
-                    or any(not item.isascii() or not item.isdigit() for item in init_matches[0])
-                    or int(init_matches[0][0]) != init_pid or int(init_matches[0][-1]) != 1
-                    or len(matches) != 1 or len(matches[0]) != len(init_matches[0])
-                    or any(not item.isascii() or not item.isdigit() for item in matches[0])
-                    or int(matches[0][0]) != peer_pid):
-                raise ValueError('격리 PID 대응을 확인할 수 없습니다.')
-            self._inner_pid = int(matches[0][-1])
-            if self._inner_pid <= 1 or not self.alive():
+            self._inner_pid = _resolve_inner_server_pid(init_pid, peer_pid)
+            if not self.alive():
                 raise ValueError('격리 서버 신원을 확인할 수 없습니다.')
         except BaseException:
             self.close()
@@ -128,7 +166,7 @@ class SandboxServerIdentity:
     def matches(self, identity, leader_pid):
         return (leader_pid == self._leader_pid and self.alive() and isinstance(identity, dict)
                 and identity.get('ok') is True and type(identity.get('pid')) is int
-                and identity['pid'] == self._inner_pid and identity.get('role') == 'serve'
+                and identity['pid'] == self._inner_pid and identity.get('role') == SANDBOX_SERVER_ROLE
                 and identity.get('servesSpa') is False)
 
     def open_server_pidfd(self, leader_pid):
@@ -149,8 +187,7 @@ class SandboxServerIdentity:
 
     def exited_binding(self):
         """세 pidfd의 종료가 모두 관측될 때만 당시 신원 해시를 반환한다."""
-        observed = self.observe_exit()
-        if any(observed[key] != 'exited' for key in ('leader', 'namespace_init', 'server')):
+        if not all_namespace_processes_exited(self.observe_exit()):
             raise ValueError('격리 프로세스 전체의 종료를 확인할 수 없습니다.')
         return self._binding_value()
 
@@ -160,17 +197,28 @@ class SandboxServerIdentity:
         init이 PID 1인 네임스페이스는 init 종료 시 커널이 내부 작업을 정리한다.
         호스트에 위임된 프로세스·GPU 예약·저장 결과는 이 관측에 포함되지 않는다.
         """
-        unknown = {'namespace_init': 'unconfirmed', 'server': 'unconfirmed',
-                   'leader': 'unconfirmed', 'external_cleanup_verified': False}
         try:
-            leader_fd, init_fd, peer_fd = self._fds
-            ready = set(select.select(self._fds, [], [], 0)[0])
-            return {'namespace_init': 'exited' if init_fd in ready else 'running',
-                    'server': 'exited' if peer_fd in ready else 'running',
-                    'leader': 'exited' if leader_fd in ready else 'running',
-                    'external_cleanup_verified': False}
+            leader_process_descriptor, init_process_descriptor, server_process_descriptor = self._fds
+            exited_process_descriptors = set(select.select(self._fds, [], [], 0)[0])
         except (OSError, ValueError):
-            return unknown
+            return {
+                'namespace_init': NAMESPACE_PROCESS_UNCONFIRMED,
+                'server': NAMESPACE_PROCESS_UNCONFIRMED,
+                'leader': NAMESPACE_PROCESS_UNCONFIRMED,
+                'external_cleanup_verified': False,
+            }
+
+        def observed_process_state(process_file_descriptor):
+            if process_file_descriptor in exited_process_descriptors:
+                return NAMESPACE_PROCESS_EXITED
+            return NAMESPACE_PROCESS_RUNNING
+
+        return {
+            'namespace_init': observed_process_state(init_process_descriptor),
+            'server': observed_process_state(server_process_descriptor),
+            'leader': observed_process_state(leader_process_descriptor),
+            'external_cleanup_verified': False,
+        }
 
     def recovery_record(self):
         """신뢰된 운영 저장소에 보관할 커널 신원. 인증값과 pidfd는 포함하지 않는다."""

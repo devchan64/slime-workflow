@@ -14,6 +14,7 @@ from workflow.domains.hermes_agent.independent_bridge_exit import (
     read_bridge_exit_evidence, record_bridge_exit, registered_bridge_identity, verify_bridge_socket_removal,
 )
 from workflow.domains.hermes_agent.independent_config_snapshot import open_launch_config
+from workflow.domains.hermes_agent.independent_handoff_verify import all_namespace_processes_exited
 from workflow.domains.hermes_agent.independent_prepare import inspect_bubblewrap, inspect_independent_lock, inspect_mcp_python
 from workflow.domains.hermes_agent.independent_process_registry import open_private_process_registry
 from workflow.domains.hermes_agent.independent_sandbox_command import build_sandbox_command
@@ -75,8 +76,6 @@ BRIDGE_CLEANUP_FAILED = 'mcp_bridge_cleanup'
 SOCKET_CLEANUP_FAILED = 'socket_cleanup'
 NAMESPACE_EXIT_UNCONFIRMED = 'namespace_exit_unconfirmed'
 RETIREMENT_EVIDENCE_INVALID = 'retirement_evidence'
-NAMESPACE_PROCESS_ROLES = ('leader', 'server', 'namespace_init')
-NAMESPACE_PROCESS_EXITED = 'exited'
 
 # 종료 신호를 보냈거나 종료 증거를 기다리는 단계에서는 관측만 재개한다.
 STOP_ALREADY_REQUESTED = ('stop_requested', NAMESPACE_EXIT_PENDING)
@@ -545,7 +544,7 @@ class IndependentRuntimeSupervisor:
             if self.registry is None or attempt is None or attempt.identity is None or self._launch_id is None:
                 return _unconfirmed_retirement_result(SUPERVISOR_IDENTITY_MISSING)
             namespace_exit_states = attempt.identity.observe_exit()
-            if any(namespace_exit_states[role] != NAMESPACE_PROCESS_EXITED for role in NAMESPACE_PROCESS_ROLES):
+            if not all_namespace_processes_exited(namespace_exit_states):
                 return {'state': NAMESPACE_EXIT_PENDING, 'reason': NAMESPACE_EXIT_UNCONFIRMED, 'restart_safe': False}
             admission = IndependentAdmission(self.registry.db)
             try:
