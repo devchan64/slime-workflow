@@ -130,3 +130,24 @@ class BoundaryRuntimeValidationTests(unittest.TestCase):
         self.assertEqual(self.boundary_probe_module.inspect_direct_workspace_masks(
             self.runtime_source_path, self.python_environment_path,
         ), {'state': 'unconfirmed', 'reason': 'tool_missing'})
+
+    def test_successful_process_without_workspace_write_is_unconfirmed(self):
+        with patch.object(self.boundary_probe_module, '_run_boundary_probe', return_value=True) as run_boundary_probe:
+            isolated_probe_result = inspect_isolated_workspace(self.runtime_source_path, self.python_environment_path)
+            direct_probe_result = self.boundary_probe_module.inspect_direct_workspace_masks(
+                self.runtime_source_path, self.python_environment_path,
+            )
+        self.assertEqual(run_boundary_probe.call_count, 2)
+        self.assertEqual(isolated_probe_result, {'state': 'unconfirmed', 'reason': 'boundary_probe_failed'})
+        self.assertEqual(direct_probe_result, {'state': 'unconfirmed', 'reason': 'mask_probe_failed'})
+
+    def test_direct_probe_requires_both_private_files_to_be_preserved(self):
+        probe_repository_path = self.temporary_root_path / 'repo'
+        self.boundary_probe_module._prepare_probe_repository(probe_repository_path)
+        (probe_repository_path / 'tracked.txt').write_text('after')
+        for private_file_path in (probe_repository_path / '.env', probe_repository_path / '.local/credential'):
+            with self.subTest(path=private_file_path):
+                self.assertTrue(self.boundary_probe_module._direct_files_match(probe_repository_path))
+                private_file_path.write_text('changed')
+                self.assertFalse(self.boundary_probe_module._direct_files_match(probe_repository_path))
+                private_file_path.write_text('private fixture')

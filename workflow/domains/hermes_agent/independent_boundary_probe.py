@@ -96,6 +96,35 @@ def _run_boundary_probe(
     return boundary_probe_result.returncode == 0
 
 
+ISOLATED_DIRECTORY_PREFIX = 'hermes-boundary-'
+DIRECT_DIRECTORY_PREFIX = 'hermes-mount-contract-'
+NETWORK_NAMESPACE_PATH = '/proc/self/ns/net'
+ISOLATED_WORKSPACE_DIRECTORY = 'workspace'
+OUTSIDE_PROBE_FILENAME = 'outside-probe'
+INSIDE_PROBE_FILENAME = 'inside-probe'
+OUTSIDE_FIXTURE_BYTES = b'outside fixture'
+INSIDE_FIXTURE_BYTES = b'workspace fixture'
+
+ISOLATED_PROBE_SCRIPT = f"""
+import os
+import sys
+from pathlib import Path
+
+if Path(sys.argv[1]).exists():
+    sys.exit(11)
+if os.readlink({NETWORK_NAMESPACE_PATH!r}) == sys.argv[2]:
+    sys.exit(12)
+Path('{SANDBOX_WORKSPACE_MOUNT}/{INSIDE_PROBE_FILENAME}').write_bytes({INSIDE_FIXTURE_BYTES!r})
+"""
+
+
+def _isolated_files_match(workspace_directory_path: Path, outside_probe_path: Path) -> bool:
+    return (
+        (workspace_directory_path / INSIDE_PROBE_FILENAME).read_bytes() == INSIDE_FIXTURE_BYTES
+        and outside_probe_path.read_bytes() == OUTSIDE_FIXTURE_BYTES
+    )
+
+
 def inspect_isolated_workspace(runtime, environment, *, python_runtime=None):
     """임시 작업 공간만 쓰고 호스트 파일과 네트워크 네임스페이스를 대조한다.
 
@@ -108,41 +137,101 @@ def inspect_isolated_workspace(runtime, environment, *, python_runtime=None):
     if not bubblewrap_executable_path:
         return _unconfirmed_boundary_result(BOUNDARY_BUBBLEWRAP_MISSING)
     try:
-        host_net = os.readlink('/proc/self/ns/net')
-        with tempfile.TemporaryDirectory(prefix='hermes-boundary-') as directory:
-            root = Path(directory)
-            workspace = root / 'workspace'
-            workspace.mkdir()
-            outside = root / 'outside-probe'
-            outside.write_bytes(b'outside fixture')
-            program = r'''
-import os, sys
-from pathlib import Path
-if Path(sys.argv[1]).exists():
-    sys.exit(11)
-if os.readlink('/proc/self/ns/net') == sys.argv[2]:
-    sys.exit(12)
-Path('/workspace/inside-probe').write_bytes(b'workspace fixture')
-'''
+        host_network_namespace = os.readlink(NETWORK_NAMESPACE_PATH)
+        with tempfile.TemporaryDirectory(prefix=ISOLATED_DIRECTORY_PREFIX) as temporary_probe_directory:
+            temporary_root_path = Path(temporary_probe_directory)
+            workspace_directory_path = temporary_root_path / ISOLATED_WORKSPACE_DIRECTORY
+            workspace_directory_path.mkdir()
+            outside_probe_path = temporary_root_path / OUTSIDE_PROBE_FILENAME
+            outside_probe_path.write_bytes(OUTSIDE_FIXTURE_BYTES)
             workspace_mount_arguments = [
-                WORKSPACE_BIND_OPTION, str(workspace), SANDBOX_WORKSPACE_MOUNT,
+                WORKSPACE_BIND_OPTION, str(workspace_directory_path), SANDBOX_WORKSPACE_MOUNT,
                 *SANDBOX_TEMPORARY_MOUNTS,
             ]
             probe_process_succeeded = _run_boundary_probe(
-                bubblewrap_executable_path, boundary_runtime_paths, workspace_mount_arguments, program, str(outside), host_net,
+                bubblewrap_executable_path, boundary_runtime_paths, workspace_mount_arguments,
+                ISOLATED_PROBE_SCRIPT, str(outside_probe_path), host_network_namespace,
             )
-            if (not probe_process_succeeded or (workspace / 'inside-probe').read_bytes() != b'workspace fixture'
-                    or outside.read_bytes() != b'outside fixture'):
+            if not probe_process_succeeded or not _isolated_files_match(workspace_directory_path, outside_probe_path):
                 return _unconfirmed_boundary_result(ISOLATED_PROBE_FAILED)
     except (OSError, subprocess.TimeoutExpired):
         return _unconfirmed_boundary_result(ISOLATED_PROBE_FAILED)
-    return {'state': BOUNDARY_STATE_OBSERVED, 'workspace_write': True, 'outside_hidden': True, 'network_namespace_separate': True}
+    return {
+        'state': BOUNDARY_STATE_OBSERVED,
+        'workspace_write': True,
+        'outside_hidden': True,
+        'network_namespace_separate': True,
+    }
+
+
+PROBE_REPOSITORY_DIRECTORY = 'repo'
+PROBE_CONTROL_DIRECTORY = 'control'
+PROBE_IGNORE_FILENAME = '.gitignore'
+PROBE_ENVIRONMENT_FILENAME = '.env'
+PROBE_PRIVATE_DIRECTORY = '.local'
+PROBE_CREDENTIAL_PATH = f'{PROBE_PRIVATE_DIRECTORY}/credential'
+PROBE_TRACKED_FILENAME = 'tracked.txt'
+PRIVATE_FIXTURE_CONTENT = 'private fixture'
+TRACKED_INITIAL_CONTENT = 'before'
+TRACKED_UPDATED_CONTENT = 'after'
+ORIGINAL_CONFIG_MARKER = 'original-only'
+PROBE_GIT_INIT = ('init', '-q')
+PROBE_GIT_CONFIG = ('config', 'slime.private-marker', ORIGINAL_CONFIG_MARKER)
+PROBE_GIT_ADD = ('add', PROBE_IGNORE_FILENAME, PROBE_TRACKED_FILENAME)
+
+DIRECT_PROBE_SCRIPT = f"""
+from pathlib import Path
+import sys
+
+sandbox_workspace_path = Path({SANDBOX_WORKSPACE_MOUNT!r})
+try:
+    visible_environment_bytes = (sandbox_workspace_path / {PROBE_ENVIRONMENT_FILENAME!r}).read_bytes()
+except (FileNotFoundError, PermissionError):
+    visible_environment_bytes = b''
+if visible_environment_bytes:
+    sys.exit(11)
+if (sandbox_workspace_path / {PROBE_CREDENTIAL_PATH!r}).exists():
+    sys.exit(12)
+if {ORIGINAL_CONFIG_MARKER!r} in (sandbox_workspace_path / '.git/config').read_text():
+    sys.exit(13)
+try:
+    (sandbox_workspace_path / '.git/probe').write_text('unexpected')
+except OSError:
+    pass
+else:
+    sys.exit(14)
+(sandbox_workspace_path / {PROBE_TRACKED_FILENAME!r}).write_text({TRACKED_UPDATED_CONTENT!r})
+"""
+
+
+def _prepare_probe_repository(probe_repository_path: Path) -> None:
+    """추적 파일과 무시 파일을 구분하고 원본 Git 설정의 노출을 확인할 표식을 남긴다."""
+    from workflow.domains.hermes_agent.workspace_snapshot import run_snapshot_git_command
+
+    probe_repository_path.mkdir()
+    run_snapshot_git_command(probe_repository_path, list(PROBE_GIT_INIT))
+    run_snapshot_git_command(probe_repository_path, list(PROBE_GIT_CONFIG))
+    (probe_repository_path / PROBE_IGNORE_FILENAME).write_text(
+        f'{PROBE_ENVIRONMENT_FILENAME}\n{PROBE_PRIVATE_DIRECTORY}/\n', encoding='utf-8',
+    )
+    (probe_repository_path / PROBE_PRIVATE_DIRECTORY).mkdir()
+    for private_file_path in (PROBE_ENVIRONMENT_FILENAME, PROBE_CREDENTIAL_PATH):
+        (probe_repository_path / private_file_path).write_text(PRIVATE_FIXTURE_CONTENT, encoding='utf-8')
+    (probe_repository_path / PROBE_TRACKED_FILENAME).write_text(TRACKED_INITIAL_CONTENT, encoding='utf-8')
+    run_snapshot_git_command(probe_repository_path, list(PROBE_GIT_ADD))
+
+
+def _direct_files_match(probe_repository_path: Path) -> bool:
+    return (
+        (probe_repository_path / PROBE_TRACKED_FILENAME).read_text() == TRACKED_UPDATED_CONTENT
+        and (probe_repository_path / PROBE_ENVIRONMENT_FILENAME).read_text() == PRIVATE_FIXTURE_CONTENT
+        and (probe_repository_path / PROBE_CREDENTIAL_PATH).read_text() == PRIVATE_FIXTURE_CONTENT
+    )
 
 
 def inspect_direct_workspace_masks(runtime, environment, *, python_runtime=None):
     """기존 작업자 마운트를 임시 Git 저장소에 적용해 대표 비밀 차단을 관측한다."""
     from workflow.domains.hermes_agent.direct_workspace import direct_mounts, prepare_direct_workspace
-    from workflow.domains.hermes_agent.workspace_snapshot import run_snapshot_git_command
     boundary_runtime_paths = _resolve_boundary_runtime(runtime, environment, python_runtime)
     if boundary_runtime_paths is None:
         return _unconfirmed_boundary_result(BOUNDARY_RUNTIME_UNAVAILABLE)
@@ -150,51 +239,28 @@ def inspect_direct_workspace_masks(runtime, environment, *, python_runtime=None)
     if not bubblewrap_executable_path or not shutil.which(GIT_EXECUTABLE_NAME):
         return _unconfirmed_boundary_result(BOUNDARY_TOOL_MISSING)
     try:
-        with tempfile.TemporaryDirectory(prefix='hermes-mount-contract-') as directory:
-            root = Path(directory)
-            repo, control = root / 'repo', root / 'control'
-            repo.mkdir()
-            run_snapshot_git_command(repo, ['init', '-q'])
-            run_snapshot_git_command(repo, ['config', 'slime.private-marker', 'original-only'])
-            (repo / '.gitignore').write_text('.env\n.local/\n', encoding='utf-8')
-            (repo / '.env').write_text('private fixture', encoding='utf-8')
-            (repo / '.local').mkdir()
-            (repo / '.local/credential').write_text('private fixture', encoding='utf-8')
-            (repo / 'tracked.txt').write_text('before', encoding='utf-8')
-            run_snapshot_git_command(repo, ['add', '.gitignore', 'tracked.txt'])
-            _, repos = prepare_direct_workspace(repo, control, False)
-            mounts = direct_mounts(repos, control, False)
-            program = r'''
-from pathlib import Path
-import sys
-try:
-    visible = Path('/workspace/.env').read_bytes()
-except (FileNotFoundError, PermissionError):
-    visible = b''
-if visible != b'': sys.exit(11)
-if Path('/workspace/.local/credential').exists(): sys.exit(12)
-if 'original-only' in Path('/workspace/.git/config').read_text(): sys.exit(13)
-try:
-    Path('/workspace/.git/probe').write_text('unexpected')
-except OSError:
-    pass
-else:
-    sys.exit(14)
-Path('/workspace/tracked.txt').write_text('after')
-'''
+        with tempfile.TemporaryDirectory(prefix=DIRECT_DIRECTORY_PREFIX) as temporary_probe_directory:
+            temporary_root_path = Path(temporary_probe_directory)
+            probe_repository_path = temporary_root_path / PROBE_REPOSITORY_DIRECTORY
+            probe_control_path = temporary_root_path / PROBE_CONTROL_DIRECTORY
+            _prepare_probe_repository(probe_repository_path)
+            _, direct_workspace_repositories = prepare_direct_workspace(probe_repository_path, probe_control_path, False)
             workspace_mount_arguments = [
                 *SANDBOX_TEMPORARY_MOUNTS,
-                WORKSPACE_BIND_OPTION, str(control), SANDBOX_WORKSPACE_MOUNT,
-                *mounts,
+                WORKSPACE_BIND_OPTION, str(probe_control_path), SANDBOX_WORKSPACE_MOUNT,
+                *direct_mounts(direct_workspace_repositories, probe_control_path, False),
             ]
             probe_process_succeeded = _run_boundary_probe(
-                bubblewrap_executable_path, boundary_runtime_paths, workspace_mount_arguments, program,
+                bubblewrap_executable_path, boundary_runtime_paths, workspace_mount_arguments, DIRECT_PROBE_SCRIPT,
             )
-            if (not probe_process_succeeded or (repo / 'tracked.txt').read_text() != 'after'
-                    or (repo / '.env').read_text() != 'private fixture'
-                    or (repo / '.local/credential').read_text() != 'private fixture'):
+            if not probe_process_succeeded or not _direct_files_match(probe_repository_path):
                 return _unconfirmed_boundary_result(DIRECT_PROBE_FAILED)
     except (OSError, ValueError, subprocess.SubprocessError):
         return _unconfirmed_boundary_result(DIRECT_PROBE_FAILED)
-    return {'state': BOUNDARY_STATE_OBSERVED, 'workspace_write': True, 'ignored_files_masked': True,
-            'original_git_hidden': True, 'baseline_git_readonly': True}
+    return {
+        'state': BOUNDARY_STATE_OBSERVED,
+        'workspace_write': True,
+        'ignored_files_masked': True,
+        'original_git_hidden': True,
+        'baseline_git_readonly': True,
+    }
