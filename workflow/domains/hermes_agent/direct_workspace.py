@@ -57,35 +57,90 @@ def record_git(control, root, args, data=None):
                           input=data, stdout=subprocess.PIPE, stderr=subprocess.PIPE, env=env, cwd=root, check=True).stdout
 
 
-def stage_names(control, root, names):
-    # A workspace contains nested real Git repositories. git add would treat
-    # them as submodules, so populate only our private index from file blobs.
-    entries, regular = {}, []
-    for name in sorted(set(names)):
-        path = root / name
-        if '\n' in name or '\r' in name:
+GIT_REGULAR_FILE_MODE = '100644'
+GIT_EXECUTABLE_FILE_MODE = '100755'
+GIT_SYMBOLIC_LINK_MODE = '120000'
+GIT_DELETED_FILE_ENTRY = ('0', '0' * 40)
+GIT_HASH_LINK_ARGUMENTS = ('hash-object', '-w', '--stdin')
+GIT_HASH_FILES_ARGUMENTS = ('hash-object', '-w', '--no-filters', '--stdin-paths')
+GIT_UPDATE_INDEX_ARGUMENTS = ('update-index', '-z', '--index-info')
+UNSUPPORTED_FILENAME_CHARACTERS = ('\n', '\r')
+
+
+def _has_symlink_parent(workspace_root_path: Path, relative_file_name: str) -> bool:
+    """링크 자체는 기록하되 링크를 거쳐 하위 파일을 읽지 않는다."""
+    return any(
+        (workspace_root_path / relative_parent_path).is_symlink()
+        for relative_parent_path in Path(relative_file_name).parents
+        if relative_parent_path != Path()
+    )
+
+
+def _record_symbolic_link(baseline_control_path: Path, workspace_root_path: Path, symbolic_link_path: Path) -> str:
+    link_target_bytes = os.fsencode(os.readlink(symbolic_link_path))
+    git_object_bytes = record_git(
+        baseline_control_path, workspace_root_path, GIT_HASH_LINK_ARGUMENTS, link_target_bytes,
+    )
+    return git_object_bytes.strip().decode('ascii')
+
+
+def _record_regular_files(
+    baseline_control_path: Path,
+    workspace_root_path: Path,
+    regular_file_modes: dict[str, str],
+) -> dict[str, tuple[str, str]]:
+    """Git은 입력 경로 순서대로 객체 ID를 반환한다. 개수가 다르면 인덱스 갱신 전에 중단한다."""
+    if not regular_file_modes:
+        return {}
+    file_path_bytes = b''.join(os.fsencode(relative_file_name) + b'\n' for relative_file_name in regular_file_modes)
+    git_object_ids = record_git(
+        baseline_control_path, workspace_root_path, GIT_HASH_FILES_ARGUMENTS, file_path_bytes,
+    ).splitlines()
+    if len(git_object_ids) != len(regular_file_modes):
+        raise ValueError('작업 공간 파일 기준을 기록하지 못했습니다.')
+    return {
+        relative_file_name: (git_file_mode, git_object_id.decode('ascii'))
+        for (relative_file_name, git_file_mode), git_object_id in zip(regular_file_modes.items(), git_object_ids)
+    }
+
+
+def _encode_index_entries(private_index_entries: dict[str, tuple[str, str]]) -> bytes:
+    """Git update-index -z의 입력은 경로 뒤에 NUL을 붙여 탭이 든 파일명도 보존한다."""
+    return b''.join(
+        f'{git_file_mode} {git_object_id}\t'.encode('ascii') + os.fsencode(relative_file_name) + b'\0'
+        for relative_file_name, (git_file_mode, git_object_id) in private_index_entries.items()
+    )
+
+
+def stage_names(control: Path, root: Path, names: list[str]) -> None:
+    """중첩 저장소가 서브모듈로 기록되지 않도록 파일별 객체를 별도 인덱스에 일괄 반영한다.
+
+    파일 처리 중 실패하면 생성한 Git 객체는 남지만 인덱스는 갱신하지 않는다.
+    """
+    private_index_entries = {}
+    regular_file_modes = {}
+    for relative_file_name in sorted(set(names)):
+        if any(line_break_character in relative_file_name for line_break_character in UNSUPPORTED_FILENAME_CHARACTERS):
             raise ValueError('줄바꿈이 포함된 작업 공간 파일명은 지원하지 않습니다.')
-        if any((root / parent).is_symlink() for parent in Path(name).parents if str(parent) != '.'):
+        if _has_symlink_parent(root, relative_file_name):
             continue
+        workspace_file_path = root / relative_file_name
         try:
-            mode = path.lstat().st_mode
+            source_file_mode = workspace_file_path.lstat().st_mode
         except FileNotFoundError:
-            entries[name] = ('0', '0' * 40)
+            private_index_entries[relative_file_name] = GIT_DELETED_FILE_ENTRY
             continue
-        if stat.S_ISLNK(mode):
-            digest = record_git(control, root, ['hash-object', '-w', '--stdin'], os.fsencode(os.readlink(path))).strip().decode('ascii')
-            entries[name] = ('120000', digest)
-        elif stat.S_ISREG(mode):
-            regular.append((name, '100755' if mode & 0o111 else '100644'))
-    if regular:
-        data = b''.join(os.fsencode(name) + b'\n' for name, _ in regular)
-        hashes = record_git(control, root, ['hash-object', '-w', '--no-filters', '--stdin-paths'], data).splitlines()
-        if len(hashes) != len(regular):
-            raise ValueError('작업 공간 파일 기준을 기록하지 못했습니다.')
-        entries.update((name, (mode, digest.decode('ascii'))) for (name, mode), digest in zip(regular, hashes))
-    if entries:
-        data = b''.join(f'{mode} {digest}\t'.encode() + os.fsencode(name) + b'\0' for name, (mode, digest) in entries.items())
-        record_git(control, root, ['update-index', '-z', '--index-info'], data)
+        if stat.S_ISLNK(source_file_mode):
+            link_object_id = _record_symbolic_link(control, root, workspace_file_path)
+            private_index_entries[relative_file_name] = (GIT_SYMBOLIC_LINK_MODE, link_object_id)
+        elif stat.S_ISREG(source_file_mode):
+            regular_file_modes[relative_file_name] = (
+                GIT_EXECUTABLE_FILE_MODE if source_file_mode & 0o111 else GIT_REGULAR_FILE_MODE
+            )
+
+    private_index_entries.update(_record_regular_files(control, root, regular_file_modes))
+    if private_index_entries:
+        record_git(control, root, GIT_UPDATE_INDEX_ARGUMENTS, _encode_index_entries(private_index_entries))
 
 
 def _read_source_heads(workspace_repository_paths: list[tuple[str, Path]]) -> dict[str, str]:

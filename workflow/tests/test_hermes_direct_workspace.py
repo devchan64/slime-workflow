@@ -2,7 +2,9 @@ import subprocess
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
+from workflow.domains.hermes_agent import direct_workspace
 from workflow.domains.hermes_agent.direct_workspace import prepare_direct_workspace, collect_direct_diff, direct_mounts
 
 
@@ -85,6 +87,58 @@ class DirectWorkspaceTest(unittest.TestCase):
             with self.assertRaises(FileExistsError):
                 prepare_direct_workspace(workspace_root_path, baseline_control_path, False)
             self.assertEqual(list(baseline_control_path.iterdir()), [])
+
+
+class PrivateWorkspaceIndexTests(unittest.TestCase):
+    def setUp(self):
+        temporary_root_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.source_repository_path = temporary_root_path / 'repo'
+        self.baseline_control_path = temporary_root_path / 'control'
+        self.source_repository_path.mkdir()
+        subprocess.run(['git', 'init', '-q'], cwd=self.source_repository_path, check=True)
+        prepare_direct_workspace(self.source_repository_path, self.baseline_control_path, False)
+
+    def test_index_preserves_modes_tab_names_and_deletions(self):
+        source_script_path = self.source_repository_path / 'run\tme'
+        source_script_path.write_text('script')
+        source_script_path.chmod(0o755)
+        (self.source_repository_path / 'link').symlink_to('missing')
+        (self.source_repository_path / 'note').write_text('text')
+        direct_workspace.stage_names(self.baseline_control_path, self.source_repository_path,
+                                     ['note', 'run\tme', 'link', 'note'])
+        self.assertEqual(self._read_index_modes(), {
+            b'link': b'120000', b'note': b'100644', b'run\tme': b'100755',
+        })
+
+        source_script_path.unlink()
+        direct_workspace.stage_names(self.baseline_control_path, self.source_repository_path, ['run\tme'])
+        self.assertEqual(self._read_index_modes(), {b'link': b'120000', b'note': b'100644'})
+
+    def _read_index_modes(self) -> dict[bytes, bytes]:
+        private_index_bytes = subprocess.check_output(
+            ['git', 'ls-files', '--stage', '-z'], cwd=self.baseline_control_path,
+        )
+        return {
+            index_entry_bytes.split(b'\t', 1)[1]: index_entry_bytes.split(b' ', 1)[0]
+            for index_entry_bytes in private_index_bytes.split(b'\0') if index_entry_bytes
+        }
+
+    def test_incomplete_object_list_stops_before_index_update(self):
+        (self.source_repository_path / 'note').write_text('text')
+        with patch.object(direct_workspace, 'record_git', return_value=b'') as record_git_command:
+            with self.assertRaises(ValueError):
+                direct_workspace.stage_names(self.baseline_control_path, self.source_repository_path, ['note', 'gone'])
+            record_git_command.assert_called_once()
+            self.assertEqual(record_git_command.call_args.args[2][0], 'hash-object')
+
+    def test_symlink_parent_is_skipped_and_line_breaks_are_rejected(self):
+        (self.source_repository_path / 'alias').symlink_to(self.baseline_control_path)
+        with patch.object(direct_workspace, 'record_git') as record_git_command:
+            direct_workspace.stage_names(self.baseline_control_path, self.source_repository_path, ['alias/HEAD'])
+            for invalid_file_name in ('a\nb', 'a\rb'):
+                with self.assertRaises(ValueError):
+                    direct_workspace.stage_names(self.baseline_control_path, self.source_repository_path, [invalid_file_name])
+            record_git_command.assert_not_called()
 
 
 if __name__ == '__main__':
