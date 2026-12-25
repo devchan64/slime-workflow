@@ -1,11 +1,11 @@
-import { managementServiceIds } from './managementIds.mjs';
+import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 import { untilAborted } from './managementCommand.js';
 import { validateGpuHandoffStatus } from './validateGpuHandoffStatus.mjs';
 
 export async function readGpuHandoffStatus(command, session, id, service, signal) {
   return executeGpuHandoffCommand(
     command,
-    'hermes-gpu-handoff-status',
+    managementCommandIds.hermesGpuHandoffStatus,
     { session_id: session, request_id: id },
     session,
     id,

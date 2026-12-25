@@ -70,7 +70,7 @@ export default function useGpuHandoff(session, service, onJob, onError) {
     }
     if (owner.resident.state !== 'ready')
       throw new Error('Qwen 3.8 상주 모델 상태를 확인한 뒤 다시 검토하세요.');
-    const value = await call('hermes-gpu-handoff-preview', {
+    const value = await call(managementCommandIds.hermesGpuHandoffPreview, {
       session_id: session,
       resident_id: owner.resident_id,
       service,
