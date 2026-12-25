@@ -24,7 +24,9 @@ from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current
 from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
 from workflow.domains.hermes_agent.workspace_config import resolve_workspace
-from workflow.domains.hermes_agent.direct_workspace import prepare_direct_workspace, collect_direct_diff, direct_mounts
+from workflow.domains.hermes_agent.direct_workspace import (
+    DIRECT_WORKSPACE_SCOPE, collect_direct_diff, direct_mounts, prepare_direct_workspace,
+)
 from workflow.domains.hermes_agent.management_bridge import serve_hermes_observer_connections
 from workflow.domains.hermes_agent.workflow_skills import SKILL_ROOT, select_workflow_skills
 from workflow.domains.hermes_agent.progress_watch import ProgressWatch, wait_for_progress
@@ -206,14 +208,18 @@ def _build_context_command(worker_job_path: Path, sandbox_arguments: list[str]) 
     ]
 
 
-def _stop_sandbox_process(worker_sandbox_process: subprocess.Popen) -> None:
+def _terminate_worker_child(worker_child_process: subprocess.Popen, termination_timeout_seconds: int) -> None:
     """종료 요청 후에도 남은 프로세스만 강제 종료하고 종료 상태를 회수한다."""
-    worker_sandbox_process.terminate()
+    worker_child_process.terminate()
     try:
-        worker_sandbox_process.wait(timeout=SANDBOX_TERMINATION_SECONDS)
+        worker_child_process.wait(timeout=termination_timeout_seconds)
     except subprocess.TimeoutExpired:
-        worker_sandbox_process.kill()
-        worker_sandbox_process.wait()
+        worker_child_process.kill()
+        worker_child_process.wait()
+
+
+def _stop_sandbox_process(worker_sandbox_process: subprocess.Popen) -> None:
+    _terminate_worker_child(worker_sandbox_process, SANDBOX_TERMINATION_SECONDS)
 
 
 def _run_context_preparation(worker_job_path: Path, sandbox_arguments: list[str], worker_event_stream) -> None:
@@ -512,30 +518,70 @@ def wait_worker_model_ready(
     raise TimeoutError('로컬 모델 서버 준비 시간 초과')
 
 
-def stop_hermes_model_process(worker_server_process):
-    worker_server_process.terminate()
-    try:
-        worker_server_process.wait(timeout=10)
-    except subprocess.TimeoutExpired:
-        worker_server_process.kill()
-        worker_server_process.wait()
+MODEL_TERMINATION_SECONDS = 10
+WORKER_EVENT_TYPE_KEY = 'type'
+TOOL_USE_EVENT_TYPE = 'tool_use'
+ISOLATED_WORKSPACE_SCOPE = 'isolated_workspace'
+VERIFICATION_STATUS_KEY = 'status'
+INCOMPLETE_VERIFICATION_STATES = ('not_run', 'failed', 'timed_out')
+WORKER_DIFF_FILENAME = 'change.diff'
+WORKER_RESULT_FILENAME = 'result.json'
 
 
-def summarize_execution_evidence(event_path, diff_bytes, verification, *, direct=False):
-    """실제 이벤트와 결과만 요약한다. 도구 호출은 성공이나 검증을 증명하지 않는다."""
-    count = 0
-    if event_path.is_file() and not event_path.is_symlink():
-        with event_path.open(encoding='utf-8', errors='replace') as stream:
-            for line in stream:
-                try:
-                    event = json.loads(line)
-                except ValueError:
-                    continue
-                if isinstance(event, dict) and event.get('type') == 'tool_use':
-                    count += 1
-    return {'tool_calls': count, 'workspace_changed': bool(diff_bytes),
-            'independent_verification': verification['status'],
-            'scope': 'direct_workspace' if direct else 'isolated_workspace'}
+def stop_hermes_model_process(worker_server_process: subprocess.Popen) -> None:
+    _terminate_worker_child(worker_server_process, MODEL_TERMINATION_SECONDS)
+
+
+def _count_recorded_tool_calls(worker_event_path: Path) -> int:
+    """중단된 작업의 불완전한 줄은 건너뛰고 실제 도구 호출 이벤트만 센다."""
+    if worker_event_path.is_symlink() or not worker_event_path.is_file():
+        return 0
+    recorded_tool_calls = 0
+    with worker_event_path.open(encoding='utf-8', errors='replace') as worker_event_stream:
+        for worker_event_line in worker_event_stream:
+            try:
+                worker_event_record = json.loads(worker_event_line)
+            except ValueError:
+                continue
+            if isinstance(worker_event_record, dict) and worker_event_record.get(WORKER_EVENT_TYPE_KEY) == TOOL_USE_EVENT_TYPE:
+                recorded_tool_calls += 1
+    return recorded_tool_calls
+
+
+def summarize_execution_evidence(event_path: Path, diff_bytes: bytes, verification: dict, *, direct: bool = False) -> dict:
+    """도구 호출 횟수는 실행 성공을 뜻하지 않는다. 파일 변경과 독립 검증은 각각의 결과로 판정한다."""
+    return {
+        'tool_calls': _count_recorded_tool_calls(event_path),
+        'workspace_changed': bool(diff_bytes),
+        'independent_verification': verification[VERIFICATION_STATUS_KEY],
+        'scope': DIRECT_WORKSPACE_SCOPE if direct else ISOLATED_WORKSPACE_SCOPE,
+    }
+
+
+def _save_direct_job_result(
+    worker_job_directory: Path,
+    worker_diff_bytes: bytes,
+    worker_verification_record: dict,
+    worker_agent_exit_code: int | None,
+    worker_offload_value: str | None,
+    worker_baseline_record: dict,
+) -> None:
+    """중단된 작업도 변경분부터 저장한다. 이후 결과 요약에 실패해도 변경 파일은 남는다."""
+    (worker_job_directory / WORKER_DIFF_FILENAME).write_bytes(worker_diff_bytes)
+    worker_execution_evidence = summarize_execution_evidence(
+        worker_job_directory / WORKER_EVENTS_FILENAME, worker_diff_bytes, worker_verification_record, direct=True,
+    )
+    verification_is_incomplete = worker_verification_record[VERIFICATION_STATUS_KEY] in INCOMPLETE_VERIFICATION_STATES
+    worker_result_record = {
+        'agent_exit_code': worker_agent_exit_code,
+        'gpu_offload': worker_offload_value,
+        'baseline': worker_baseline_record,
+        'diff_bytes': len(worker_diff_bytes),
+        'verification': worker_verification_record,
+        'evidence': worker_execution_evidence,
+        'partial': worker_agent_exit_code != 0 or verification_is_incomplete,
+    }
+    write_record_atomically(worker_job_directory / WORKER_RESULT_FILENAME, worker_result_record)
 
 
 def hash_hermes_verification_controls(worker_workspace_path):
@@ -897,9 +943,10 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
             if worker_server_process is not None:
                 stop_hermes_model_process(worker_server_process)
             worker_diff_bytes = collect_direct_diff(source_workspace, worker_workspace_path, worker_baseline_record['baseline_commit'], worker_repositories)
-            (worker_job_directory / 'change.diff').write_bytes(worker_diff_bytes)
-            worker_evidence = summarize_execution_evidence(worker_job_directory / WORKER_EVENTS_FILENAME, worker_diff_bytes, worker_verification_record, direct=True)
-            write_record_atomically(worker_job_directory / 'result.json', {'agent_exit_code':worker_agent_exit_code, 'gpu_offload':worker_offload_value, 'baseline':worker_baseline_record, 'diff_bytes':len(worker_diff_bytes), 'verification':worker_verification_record, 'evidence':worker_evidence, 'partial':worker_agent_exit_code != 0 or worker_verification_record['status'] in ('not_run', 'failed', 'timed_out')})
+            _save_direct_job_result(
+                worker_job_directory, worker_diff_bytes, worker_verification_record,
+                worker_agent_exit_code, worker_offload_value, worker_baseline_record,
+            )
 
 
 def execute_guarded_hermes_gpu_job(worker_job_directory):

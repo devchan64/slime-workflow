@@ -204,6 +204,50 @@ class WorkerModelReadinessTests(unittest.TestCase):
                     self._wait_for_model()
 
 
+class WorkerResultTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+
+    def test_model_shutdown_waits_ten_seconds_before_kill(self):
+        worker_model_process = Mock()
+        worker_model_process.wait.side_effect = [subprocess.TimeoutExpired('model', 10), -9]
+        hermes_worker_module.stop_hermes_model_process(worker_model_process)
+        self.assertEqual(worker_model_process.method_calls, [
+            call.terminate(), call.wait(timeout=10), call.kill(), call.wait(),
+        ])
+
+    def test_tool_count_skips_incomplete_events_and_linked_logs(self):
+        worker_event_path = self.worker_job_path / 'events'
+        worker_event_path.write_text('{"type":"tool_use"}\n[]\ninvalid\n{"type":"tool_use"}\n{')
+        self.assertEqual(hermes_worker_module._count_recorded_tool_calls(worker_event_path), 2)
+        linked_event_path = self.worker_job_path / 'linked'
+        linked_event_path.symlink_to(worker_event_path)
+        self.assertEqual(hermes_worker_module._count_recorded_tool_calls(linked_event_path), 0)
+
+    def test_partial_result_distinguishes_skipped_and_unfinished_verification(self):
+        for agent_exit_code, verification_status_value, expected_partial_flag in (
+            (0, 'passed', False), (0, 'not_requested', False), (0, 'not_run', True),
+            (0, 'failed', True), (0, 'timed_out', True), (1, 'passed', True), (None, 'not_requested', True),
+        ):
+            with self.subTest(exit_code=agent_exit_code, verification=verification_status_value):
+                hermes_worker_module._save_direct_job_result(
+                    self.worker_job_path, b'diff', {'status': verification_status_value}, agent_exit_code, None, {},
+                )
+                worker_result_record = json.loads((self.worker_job_path / 'result.json').read_text())
+                self.assertIs(worker_result_record['partial'], expected_partial_flag)
+                self.assertEqual(worker_result_record['evidence']['scope'], 'direct_workspace')
+                self.assertEqual(worker_result_record['diff_bytes'], 4)
+
+    def test_diff_survives_result_write_failure(self):
+        with patch.object(hermes_worker_module, 'write_record_atomically', side_effect=OSError('full')):
+            with self.assertRaises(OSError):
+                hermes_worker_module._save_direct_job_result(
+                    self.worker_job_path, b'partial diff', {'status': 'not_run'}, None, None, {},
+                )
+        self.assertEqual((self.worker_job_path / 'change.diff').read_bytes(), b'partial diff')
+        self.assertFalse((self.worker_job_path / 'result.json').exists())
+
+
 class HermesWorkerTests(unittest.TestCase):
     def test_field_eagle_eye_guidance_uses_openai_and_retires_flux(self):
         with tempfile.TemporaryDirectory() as temporary:
