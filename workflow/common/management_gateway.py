@@ -1074,26 +1074,136 @@ def export_palette_response(args, payload, result, server_base_address):
     return record if args.output or args.hex_output else result
 
 
-def execute_gateway_arguments(service_command_name, command_argument_list):
+JOB_STATUS_COMMAND = 'status'
+JOB_CANCEL_COMMAND = 'cancel'
+JOB_ID_COMMANDS = (
+    JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, JOB_CANCEL_COMMAND, 'resume',
+    'resume-preview', 'pause', 'history-delete', QUEUE_PRIORITY_COMMAND,
+)
+ACTIVE_JOB_STATES = ('running', 'queued')
+SUCCESSFUL_JOB_STATES = ('completed', 'paused')
+HOST_IMAGE_SUCCESS_STATES = ('preflight', 'completed')
+PALETTE_EXPORT_COMMANDS = ('palette-load', 'palette-resize')
+KEYFRAME_PREVIEW_COMMAND = 'keyframe-preview'
+CLI_LOOPBACK_HOSTS = ('127.0.0.1', 'localhost')
+CLI_GATEWAY_ENVIRONMENT_KEY = 'SLIME_MANAGEMENT_GATEWAY_URL'
+HOST_IMAGE_SERVICE = 'openai-image'
+MINIMAX_IMAGE_SERVICE = 'minimax-h3-image'
+BUILDING_GUIDES_COMMAND = 'building-guides'
+BUILDING_REPLACE_COMMAND = 'building-replace'
+BUILDING_IMAGE_COMMANDS = ('building-replace-preview', BUILDING_REPLACE_COMMAND)
+MAX_BUILDING_IMAGE_BYTES = 16 * 1024**2
+PREVIEW_COMMAND_NAME = 'preview'
+GENERATION_INPUT_COMMANDS = (GENERATION_COMMAND_NAME, 'queue')
+DETACHABLE_JOB_COMMANDS = (GENERATION_COMMAND_NAME, 'export-vnccs')
+ANCHOR_SAVE_COMMAND = 'anchor-save'
+ANCHOR_LOAD_COMMAND = 'anchor-load'
+ANCHOR_HISTORY_COMMANDS = ('anchor-history', 'anchor-history-reset')
+SPRITE_SAVE_COMMAND = 'sprite-save'
+SPRITE_DELETE_COMMAND = 'sprite-history-delete'
+SPRITE_DOCUMENT_COMMANDS = (
+    'sprite-source', SPRITE_SAVE_COMMAND, 'sprite-load', 'sprite-history', 'sprite-history-reset', SPRITE_DELETE_COMMAND,
+)
+HISTORY_RESET_COMMAND = 'history-reset'
+HISTORY_RESET_ACTION = 'reset'
+MODEL_PAYLOAD_COMMANDS = (
+    BACKUP_COMPARE_COMMAND, BACKUP_METADATA_COMMAND, BACKUP_SYNC_COMMAND,
+    BACKUP_RESUME_COMMAND, BACKUP_VERIFY_COMMAND, BACKUP_VERIFY_STATUS_COMMAND,
+)
+GENERATION_PAYLOAD_HELP = {
+    'minimax-h3-i2v': 'images PNG base64와 frame_entries를 포함한 JSON 요청',
+    'minimax-h3-ref2va': 'action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청',
+    'dwpose': 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON',
+    'kimodo': 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청',
+}
+KEYFRAME_INPUT_HELP = '생성 ID·시도 ID·원본 프레임 번호·태그 JSON'
+COMMAND_PAYLOAD_HELP = {
+    PREVIEW_COMMAND_NAME: '생성 입력 JSON',
+    'resume-reviewed': '검토한 작업 ID와 두 확인값 JSON',
+    'keyframe-save': KEYFRAME_INPUT_HELP,
+    'keyframe-source-review': KEYFRAME_INPUT_HELP,
+    'keyframe-save-reviewed': KEYFRAME_INPUT_HELP,
+    'keyframe-replace': '교체할 old_id와 사용할 new_id JSON',
+    'keyframe-retire': '폐기할 키프레임 ID 배열을 담은 JSON',
+}
+# GUI와 같은 JSON 본문을 파일로 받는 명령이다. 등록된 명령의 허용 여부는 게이트웨이가 검증한다.
+GUI_PAYLOAD_COMMANDS = frozenset(
+    WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES
+    + AGENT_HUB_COMMAND_NAMES + STORY_WORKSPACE_COMMAND_NAMES + (
+        'building-review-send', 'building-review-read', 'sheet-auto', 'sheet-export', 'sheet-gif',
+        'sheet-search', 'sheet-label', 'sheet-image', 'sheet-update', 'sheet-register', 'capture',
+        'export-vnccs', 'resize', 'map-anchor-save', 'effect-list', 'effect-load', 'effect-save',
+        'effect-register', 'effect-register-check', 'effect-register-reviewed', 'effect-replace', 'asset-list',
+        'asset-register', 'asset-preview', 'asset-save', 'asset-save-reviewed', 'asset-crop-preview',
+        'asset-crop', 'asset-retire-preview', 'asset-retire', 'palette-editor', 'map-edit-load',
+        'map-edit-preview', 'map-edit-save', 'city-edit-load', 'city-edit-preview', 'city-edit-save',
+        'building-list', 'building-save', 'building-register', 'building-retire', 'database-seed',
+        'database-status', 'database-sync', 'database-snapshot', 'database-restore',
+    )
+)
+
+
+def _payload_file_help(service_command_name, operation_command_name):
+    """JSON 파일을 그대로 전송할 명령만 도움말을 반환한다. 이미지 전용 옵션은 별도로 처리한다."""
+    if service_command_name == MODEL_DOWNLOAD_SERVICE and operation_command_name in MODEL_PAYLOAD_COMMANDS:
+        return '모델 이름 또는 작업 ID를 담은 JSON 파일'
+    if operation_command_name in GENERATION_INPUT_COMMANDS:
+        return GENERATION_PAYLOAD_HELP.get(service_command_name)
+    if operation_command_name in GUI_PAYLOAD_COMMANDS:
+        return 'GUI와 동일한 명령 JSON 입력 파일'
+    return COMMAND_PAYLOAD_HELP.get(operation_command_name)
+
+
+def _add_audio_arguments(operation_argument_parser, service_command_name, command_argument_list):
+    try:
+        from generators.music.contracts import load_music_defaults
+        current_music_defaults = load_music_defaults(service_command_name)
+    except ModuleNotFoundError:
+        if '--help' not in command_argument_list and '-h' not in command_argument_list:
+            raise
+        current_music_defaults = {'duration_seconds': None, 'seed': None, 'loop_request': None}
+        operation_argument_parser.description = '기본 설정은 관리 환경을 준비한 후 확인할 수 있습니다.'
+    current_prompt_group = operation_argument_parser.add_mutually_exclusive_group(required=True)
+    current_prompt_group.add_argument('--prompt')
+    current_prompt_group.add_argument('--prompt-file',type=Path)
+    if service_command_name == AUDIO_EFFECT_SERVICE:
+        operation_argument_parser.set_defaults(duration_seconds=None)
+    elif service_command_name == AUDIO_MUSIC_SERVICE:
+        operation_argument_parser.add_argument('--lyrics',help='가사·구간 태그; 반주 입력 방식은 검증 전')
+        operation_argument_parser.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 출력 시간(초), max_audio_length_ms로 환산 예정')
+    else:
+        current_lyrics_group = operation_argument_parser.add_mutually_exclusive_group()
+        current_lyrics_group.add_argument('--lyrics',help='별도 가사 입력; 지정 시 반주 문구 자동 추가 해제')
+        current_lyrics_group.add_argument('--lyrics-file',type=Path,help='UTF-8 가사 파일')
+        operation_argument_parser.add_argument('--separate-mr',action='store_true',help='원곡 보존 후 Demucs MR·보컬 분리 및 MP3 저장')
+        operation_argument_parser.add_argument('--min-duration-seconds',type=float,default=0,help='실험: 이 길이까지 종료 토큰 억제; 0은 해제, 품질 보장 없음')
+        current_duration_group = operation_argument_parser.add_mutually_exclusive_group()
+        current_duration_group.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 길이 5~360초, 기본 360초, 모델 조기 종료 가능')
+        current_duration_group.add_argument('--max-new-tokens',type=int,help='MiniMax 오디오 프레임 상한 125~9000; 25개≈1초, 조기 종료 가능')
+    operation_argument_parser.add_argument('--seed',type=int,default=current_music_defaults['seed'])
+    operation_argument_parser.add_argument('--loop-request',action=argparse.BooleanOptionalAction,default=current_music_defaults['loop_request'],help='반복 구조 요청; 심리스 연결 보장 없음')
+
+
+def _parse_gateway_arguments(service_command_name, command_argument_list):
     if service_command_name not in MANAGEMENT_COMMAND_DESCRIPTIONS:
         raise ValueError('알 수 없는 관리 서비스입니다.')
     command_argument_parser=argparse.ArgumentParser(prog=f'python3 tools/manager.py command {service_command_name}',description=MANAGEMENT_COMMAND_DESCRIPTIONS[service_command_name])
-    if service_command_name != 'openai-image':
-        command_argument_parser.add_argument('--server-url',default=os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS),help='독립 HTTP 게이트웨이 주소 (기본: 127.0.0.1:8771)')
+    if service_command_name != HOST_IMAGE_SERVICE:
+        command_argument_parser.add_argument('--server-url',default=os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY, DEFAULT_GATEWAY_ADDRESS),help='독립 HTTP 게이트웨이 주소 (기본: 127.0.0.1:8771)')
     command_subparser_group=command_argument_parser.add_subparsers(dest='command',required=True)
-    if service_command_name == 'minimax-h3-image':
-        from workflow.common.minimax_image_client import add_image_arguments, building_guides, image_cli_request
-        command_subparser_group.add_parser('building-guides', help='로컬 건물 가이드 목록과 규격 조회')
+    if service_command_name == MINIMAX_IMAGE_SERVICE:
+        from workflow.common.minimax_image_client import add_image_arguments
+        command_subparser_group.add_parser(BUILDING_GUIDES_COMMAND, help='로컬 건물 가이드 목록과 규격 조회')
     for operation_command_name in MANAGEMENT_SERVICE_COMMANDS[service_command_name]:
         if service_command_name == GAME_ADMIN_SERVICE:
             review_command_parser = command_subparser_group.add_parser(operation_command_name)
             _add_review_arguments(review_command_parser, operation_command_name)
             continue
         operation_argument_parser=command_subparser_group.add_parser(operation_command_name)
-        if service_command_name == 'openai-image':
+        if service_command_name == HOST_IMAGE_SERVICE:
             from workflow.domains.hermes_agent.openai_image import SUPPORTED_IMAGE_QUALITIES, SUPPORTED_IMAGE_SIZES
             operation_argument_parser.add_argument('job_id', help='고정 작업 ID: YYYY-MM-DD_HH-MM-SS-<소문자 16진수 8자리>')
-            if operation_command_name == 'generate':
+            if operation_command_name == GENERATION_COMMAND_NAME:
                 operation_argument_parser.add_argument('--prompt-file', type=Path, required=True, help='최종 프롬프트 UTF-8 파일')
                 operation_argument_parser.add_argument('--reference', action='append', default=[], help='절대 PNG 경로. 입력 순서대로 최대 4회 반복')
                 operation_argument_parser.add_argument('--size', choices=SUPPORTED_IMAGE_SIZES, default='1024x1024')
@@ -1101,179 +1211,210 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
                 operation_argument_parser.add_argument('--submit', action='store_true', help='승인한 유료 생성 1회. 생략하면 키를 읽지 않고 사전 검증만 수행')
                 operation_argument_parser.add_argument('--expect-plan-sha256', help='사전 검증 JSON의 plan_sha256. 제출 시 필수')
             continue
-        if service_command_name == 'sfx-dasheng-audiogen' and operation_command_name == 'prepare':
+        if service_command_name == AUDIO_EFFECT_SERVICE and operation_command_name == PREPARATION_COMMAND_NAME:
             operation_argument_parser.add_argument('--offline-backup', action='store_true', help='Samba 스냅샷과 로컬 파일을 SHA-256 검증한 뒤 로컬 파일만 사용')
-        if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata', 'backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status'):
-            operation_argument_parser.add_argument('--payload-file', type=Path, required=True, help='모델 이름 또는 작업 ID를 담은 JSON 파일')
-        if service_command_name == 'minimax-h3-image' and operation_command_name in ('preview', 'generate'):
+        if service_command_name == MINIMAX_IMAGE_SERVICE and operation_command_name in (PREVIEW_COMMAND_NAME, GENERATION_COMMAND_NAME):
             add_image_arguments(operation_argument_parser, operation_command_name)
             operation_argument_parser.add_argument('--tag', default='', help='생성 이력 구분 태그')
-            if operation_command_name == 'generate':
+            if operation_command_name == GENERATION_COMMAND_NAME:
                 operation_argument_parser.add_argument('--detach', action='store_true', help='작업 ID 출력 후 반환')
             continue
-        if operation_command_name == 'preview':
-            operation_argument_parser.add_argument('--payload-file', type=Path, required=True, help='생성 입력 JSON')
-        if operation_command_name == 'resume-reviewed':
-            operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='검토한 작업 ID와 두 확인값 JSON')
-        if operation_command_name in ('keyframe-save','keyframe-source-review','keyframe-save-reviewed'):
-            operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='생성 ID·시도 ID·원본 프레임 번호·태그 JSON')
-        if operation_command_name == 'keyframe-preview':
+        if operation_command_name == KEYFRAME_PREVIEW_COMMAND:
             operation_argument_parser.add_argument('id',help='저장된 키프레임 ID')
-        if operation_command_name in ('building-replace-preview','building-replace'):
+        if operation_command_name in BUILDING_IMAGE_COMMANDS:
             operation_argument_parser.add_argument('--texture', required=True, help='유지할 도시 건물 ID')
             operation_argument_parser.add_argument('--image-file', type=Path, required=True, help='교체할 투명 PNG (최대 512px, 16 MiB)')
-            if operation_command_name == 'building-replace':
+            if operation_command_name == BUILDING_REPLACE_COMMAND:
                 operation_argument_parser.add_argument('--review-sha256', required=True, help='building-replace-preview 결과의 reviewSha256')
-        if operation_command_name == 'keyframe-replace':
-            operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='교체할 old_id와 사용할 new_id JSON')
-        if operation_command_name == 'keyframe-retire':
-            operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='폐기할 키프레임 ID 배열을 담은 JSON')
         if operation_command_name in SPRITE_PALETTE_COMMANDS:
             add_palette_arguments(operation_argument_parser, operation_command_name)
-        if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES + STORY_WORKSPACE_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):
-            operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='GUI와 동일한 명령 JSON 입력 파일')
-        if operation_command_name=='anchor-save':operation_argument_parser.add_argument('--document-file',type=Path,required=True)
-        if operation_command_name=='anchor-load':operation_argument_parser.add_argument('id')
-        if operation_command_name in ('anchor-history','anchor-history-reset'):
+        if operation_command_name == ANCHOR_SAVE_COMMAND:
+            operation_argument_parser.add_argument('--document-file',type=Path,required=True)
+        if operation_command_name == ANCHOR_LOAD_COMMAND:
+            operation_argument_parser.add_argument('id')
+        if operation_command_name in ANCHOR_HISTORY_COMMANDS:
             operation_argument_parser.add_argument('--animation-id',required=True)
             operation_argument_parser.add_argument('--animation-version',required=True)
-        if operation_command_name in ('sprite-source','sprite-save','sprite-load','sprite-history','sprite-history-reset','sprite-history-delete'):
+        if operation_command_name in SPRITE_DOCUMENT_COMMANDS:
             operation_argument_parser.add_argument('id')
-            if operation_command_name=='sprite-history-delete':operation_argument_parser.add_argument('--revision',required=True)
-            if operation_command_name=='sprite-save':operation_argument_parser.add_argument('--document-file',type=Path,required=True)
-        if operation_command_name in ('status','logs','cancel','resume','resume-preview','pause','history-delete','prioritize'):
+            if operation_command_name == SPRITE_DELETE_COMMAND:
+                operation_argument_parser.add_argument('--revision',required=True)
+            if operation_command_name == SPRITE_SAVE_COMMAND:
+                operation_argument_parser.add_argument('--document-file',type=Path,required=True)
+        if operation_command_name in JOB_ID_COMMANDS:
             operation_argument_parser.add_argument('id')
-        if operation_command_name in ('generate','export-vnccs'):
+        if operation_command_name in DETACHABLE_JOB_COMMANDS:
             operation_argument_parser.add_argument('--detach',action='store_true',help='작업 ID 출력 후 반환')
-        if operation_command_name in ('generate','queue'):
+        if operation_command_name in GENERATION_INPUT_COMMANDS:
             operation_argument_parser.add_argument('--tag',default='',help='생성 이력 구분 태그, 최대 80자')
             if service_command_name in AUDIO_SERVICE_NAMES:
-                try:
-                    from generators.music.contracts import load_music_defaults
-                    current_music_defaults = load_music_defaults(service_command_name)
-                except ModuleNotFoundError:
-                    if '--help' not in command_argument_list and '-h' not in command_argument_list:
-                        raise
-                    current_music_defaults = {'duration_seconds': None, 'seed': None, 'loop_request': None}
-                    operation_argument_parser.description = '기본 설정은 관리 환경을 준비한 후 확인할 수 있습니다.'
-                current_prompt_group = operation_argument_parser.add_mutually_exclusive_group(required=True)
-                current_prompt_group.add_argument('--prompt')
-                current_prompt_group.add_argument('--prompt-file',type=Path)
-                if service_command_name == 'sfx-dasheng-audiogen':
-                    operation_argument_parser.set_defaults(duration_seconds=None)
-                elif service_command_name == 'music-heartmula':
-                    operation_argument_parser.add_argument('--lyrics',help='가사·구간 태그; 반주 입력 방식은 검증 전')
-                    operation_argument_parser.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 출력 시간(초), max_audio_length_ms로 환산 예정')
-                else:
-                    current_lyrics_group = operation_argument_parser.add_mutually_exclusive_group()
-                    current_lyrics_group.add_argument('--lyrics',help='별도 가사 입력; 지정 시 반주 문구 자동 추가 해제')
-                    current_lyrics_group.add_argument('--lyrics-file',type=Path,help='UTF-8 가사 파일')
-                    operation_argument_parser.add_argument('--separate-mr',action='store_true',help='원곡 보존 후 Demucs MR·보컬 분리 및 MP3 저장')
-                    operation_argument_parser.add_argument('--min-duration-seconds',type=float,default=0,help='실험: 이 길이까지 종료 토큰 억제; 0은 해제, 품질 보장 없음')
-                    current_duration_group = operation_argument_parser.add_mutually_exclusive_group()
-                    current_duration_group.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 길이 5~360초, 기본 360초, 모델 조기 종료 가능')
-                    current_duration_group.add_argument('--max-new-tokens',type=int,help='MiniMax 오디오 프레임 상한 125~9000; 25개≈1초, 조기 종료 가능')
-                operation_argument_parser.add_argument('--seed',type=int,default=current_music_defaults['seed'])
-                operation_argument_parser.add_argument('--loop-request',action=argparse.BooleanOptionalAction,default=current_music_defaults['loop_request'],help='반복 구조 요청; 심리스 연결 보장 없음')
-            elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose'):
-                operation_argument_parser.add_argument('--payload-file',type=Path,required=True,help='action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청' if service_command_name=='minimax-h3-ref2va' else 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON' if service_command_name=='dwpose' else 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청' if service_command_name=='kimodo' else 'images PNG base64와 frame_entries를 포함한 JSON 요청')
-    command_argument_values=command_argument_parser.parse_args(command_argument_list)
-    if service_command_name == 'openai-image':
-        from workflow.domains.hermes_agent.openai_image_host import execute_host_image_generation, read_host_image_status
-        if command_argument_values.command == 'status':
-            image_result_record = read_host_image_status(command_argument_values.job_id)
-        else:
-            image_result_record = execute_host_image_generation(
-                command_argument_values.job_id, command_argument_values.prompt_file,
-                command_argument_values.reference, command_argument_values.size, command_argument_values.quality,
-                command_argument_values.submit, command_argument_values.expect_plan_sha256,
-            )
-        print(json.dumps(image_result_record, ensure_ascii=False, indent=2))
-        return int(command_argument_values.command == 'generate' and image_result_record['status'] not in ('preflight', 'completed'))
-    server_base_address=command_argument_values.server_url
-    if server_base_address is not None:
-        server_base_address=server_base_address.rstrip('/')
-        server_address_parts=urlsplit(server_base_address)
-        if server_address_parts.scheme!='http' or server_address_parts.hostname not in ('127.0.0.1','localhost') or server_address_parts.username or server_address_parts.password or server_address_parts.path or server_address_parts.query or server_address_parts.fragment:
-            raise ValueError('관리도구 주소는 http://127.0.0.1:포트 또는 http://localhost:포트 형식이어야 합니다.')
-    operation_command_name=command_argument_values.command
-    command_payload_value={}
+                _add_audio_arguments(operation_argument_parser, service_command_name, command_argument_list)
+        payload_file_help = _payload_file_help(service_command_name, operation_command_name)
+        if payload_file_help is not None:
+            operation_argument_parser.add_argument('--payload-file', type=Path, required=True, help=payload_file_help)
+    return command_argument_parser.parse_args(command_argument_list)
+
+
+def _execute_host_image_cli(command_argument_values):
+    from workflow.domains.hermes_agent.openai_image_host import execute_host_image_generation, read_host_image_status
+    if command_argument_values.command == JOB_STATUS_COMMAND:
+        image_result_record = read_host_image_status(command_argument_values.job_id)
+    else:
+        image_result_record = execute_host_image_generation(
+            command_argument_values.job_id, command_argument_values.prompt_file,
+            command_argument_values.reference, command_argument_values.size, command_argument_values.quality,
+            command_argument_values.submit, command_argument_values.expect_plan_sha256,
+        )
+    print(json.dumps(image_result_record, ensure_ascii=False, indent=2))
+    return int(command_argument_values.command == GENERATION_COMMAND_NAME and image_result_record['status'] not in HOST_IMAGE_SUCCESS_STATES)
+
+
+def _validate_cli_server_address(server_base_address):
+    """호스트명 외에 사용자 정보와 하위 경로가 포함된 주소도 전송 전에 거절한다."""
+    if server_base_address is None:
+        return None
+    normalized_server_address = server_base_address.rstrip('/')
+    server_address_parts = urlsplit(normalized_server_address)
+    if (
+        server_address_parts.scheme != 'http'
+        or server_address_parts.hostname not in CLI_LOOPBACK_HOSTS
+        or server_address_parts.username or server_address_parts.password
+        or server_address_parts.path or server_address_parts.query or server_address_parts.fragment
+    ):
+        raise ValueError('관리도구 주소는 http://127.0.0.1:포트 또는 http://localhost:포트 형식이어야 합니다.')
+    return normalized_server_address
+
+
+def _build_audio_payload(command_argument_values):
+    submitted_prompt_text = command_argument_values.prompt
+    if submitted_prompt_text is None:
+        submitted_prompt_text = command_argument_values.prompt_file.read_text()
+    command_payload_value = {
+        'action': GENERATION_COMMAND_NAME,
+        'prompt': submitted_prompt_text,
+        'duration_seconds': command_argument_values.duration_seconds,
+        'seed': command_argument_values.seed,
+        'loop_request': command_argument_values.loop_request,
+        'tag': command_argument_values.tag,
+    }
+    if getattr(command_argument_values,'lyrics',None) is not None:
+        command_payload_value['lyrics'] = command_argument_values.lyrics
+    elif getattr(command_argument_values,'lyrics_file',None) is not None:
+        command_payload_value['lyrics'] = command_argument_values.lyrics_file.read_text(encoding='utf-8')
+    if getattr(command_argument_values,'separate_mr',False):
+        command_payload_value['separate_mr'] = True
+    if getattr(command_argument_values,'min_duration_seconds',0):
+        command_payload_value['min_duration_seconds'] = command_argument_values.min_duration_seconds
+    if getattr(command_argument_values,'max_new_tokens',None) is not None:
+        command_payload_value.pop('duration_seconds')
+        command_payload_value['max_new_tokens'] = command_argument_values.max_new_tokens
+    return command_payload_value
+
+
+def _build_gateway_payload(service_command_name, command_argument_values):
+    """파일 읽기와 입력 변환을 마친 뒤 전송할 본문만 반환한다."""
+    operation_command_name = command_argument_values.command
     if service_command_name == GAME_ADMIN_SERVICE:
-        command_payload_value = {key:value for key,value in vars(command_argument_values).items()
-                                 if key not in ('server_url','command')}
-    if operation_command_name in ('building-replace-preview','building-replace'):
+        return {
+            review_field_name: getattr(command_argument_values, review_field_name)
+            for review_field_name in required_review_fields(operation_command_name)
+        }
+    if operation_command_name in SPRITE_PALETTE_COMMANDS:
+        return build_palette_payload(command_argument_values)
+    if service_command_name == MINIMAX_IMAGE_SERVICE and operation_command_name in (PREVIEW_COMMAND_NAME, GENERATION_COMMAND_NAME):
+        from workflow.common.minimax_image_client import image_cli_request
+        return image_cli_request(command_argument_values)
+    # 전용 입력을 처리한 뒤에는 파서가 등록한 JSON 파일만 읽는다.
+    if getattr(command_argument_values, 'payload_file', None) is not None:
+        return parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
+    if service_command_name in AUDIO_SERVICE_NAMES and operation_command_name in GENERATION_INPUT_COMMANDS:
+        return _build_audio_payload(command_argument_values)
+
+    if operation_command_name in BUILDING_IMAGE_COMMANDS:
         candidate_image_path = command_argument_values.image_file
-        if not candidate_image_path.is_file() or not 0 < candidate_image_path.stat().st_size <= 16 * 1024**2:
+        if not candidate_image_path.is_file() or not 0 < candidate_image_path.stat().st_size <= MAX_BUILDING_IMAGE_BYTES:
             raise ValueError('16 MiB 이하의 PNG 파일을 지정하세요.')
         command_payload_value = dict(texture=command_argument_values.texture, imageBase64=base64.b64encode(candidate_image_path.read_bytes()).decode())
-        if operation_command_name == 'building-replace':
+        if operation_command_name == BUILDING_REPLACE_COMMAND:
             command_payload_value['reviewSha256'] = command_argument_values.review_sha256
-    if operation_command_name in ('keyframe-save','keyframe-source-review','keyframe-save-reviewed','resume-reviewed'):
-        command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
-    if operation_command_name in ('keyframe-replace','keyframe-retire'):
-        command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
-    if hasattr(command_argument_values,'face'):command_payload_value['face']=command_argument_values.face
-    if hasattr(command_argument_values,'id'):
-        command_payload_value['id']=command_argument_values.id
-    if operation_command_name in ('sprite-source','sprite-save','sprite-load','sprite-history','sprite-history-reset','sprite-history-delete'):
-        command_payload_value={'id':command_argument_values.id}
-        if operation_command_name=='sprite-history-delete':command_payload_value['revision']=command_argument_values.revision
-        if operation_command_name=='sprite-save':command_payload_value['document']=parse_management_request_json(command_argument_values.document_file.read_text())
-    if operation_command_name in SPRITE_PALETTE_COMMANDS:
-        command_payload_value = build_palette_payload(command_argument_values)
-    if operation_command_name in WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES + AGENT_HUB_COMMAND_NAMES + STORY_WORKSPACE_COMMAND_NAMES or operation_command_name in ('building-review-send','building-review-read','sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register','capture','export-vnccs','resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','database-seed','database-status','database-sync','database-snapshot','database-restore'):command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
-    if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata', 'backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status'):
-        command_payload_value = parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
-    if service_command_name == 'minimax-h3-image' and operation_command_name == 'building-guides':
-        print(json.dumps(building_guides(), ensure_ascii=False, indent=2))
-        return 0
-    if service_command_name == 'minimax-h3-image' and operation_command_name in ('preview', 'generate'):
-        command_payload_value = image_cli_request(command_argument_values)
-    elif operation_command_name == 'preview': command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text(encoding='utf-8'))
-    if operation_command_name=='anchor-save':command_payload_value={'document':parse_management_request_json(command_argument_values.document_file.read_text())}
-    if operation_command_name in ('anchor-history','anchor-history-reset'):command_payload_value={'animation_id':command_argument_values.animation_id,'animation_version':command_argument_values.animation_version}
-    if operation_command_name=='history-reset':command_payload_value={'action':'reset'}
-    if operation_command_name=='prepare':
-        command_payload_value={'action':'prepare'}
+        return command_payload_value
+    if operation_command_name == ANCHOR_SAVE_COMMAND:
+        return {'document': parse_management_request_json(command_argument_values.document_file.read_text())}
+    if operation_command_name in ANCHOR_HISTORY_COMMANDS:
+        return {
+            'animation_id': command_argument_values.animation_id,
+            'animation_version': command_argument_values.animation_version,
+        }
+    if operation_command_name == HISTORY_RESET_COMMAND:
+        return {'action': HISTORY_RESET_ACTION}
+    if operation_command_name == PREPARATION_COMMAND_NAME:
+        command_payload_value = {'action': PREPARATION_COMMAND_NAME}
         if getattr(command_argument_values, 'offline_backup', False):
             command_payload_value['offline_backup'] = True
-    if operation_command_name in ('generate','queue'):
-        if service_command_name in AUDIO_SERVICE_NAMES:
-            command_payload_value = {'action':'generate','prompt':command_argument_values.prompt if command_argument_values.prompt is not None else command_argument_values.prompt_file.read_text(),
-                'duration_seconds':command_argument_values.duration_seconds,'seed':command_argument_values.seed,'loop_request':command_argument_values.loop_request,'tag':command_argument_values.tag}
-            if getattr(command_argument_values,'lyrics',None) is not None:
-                command_payload_value['lyrics'] = command_argument_values.lyrics
-            elif getattr(command_argument_values,'lyrics_file',None) is not None:
-                command_payload_value['lyrics'] = command_argument_values.lyrics_file.read_text(encoding='utf-8')
-            if getattr(command_argument_values,'separate_mr',False):
-                command_payload_value['separate_mr'] = True
-            if getattr(command_argument_values,'min_duration_seconds',0):
-                command_payload_value['min_duration_seconds'] = command_argument_values.min_duration_seconds
-            if getattr(command_argument_values,'max_new_tokens',None) is not None:
-                command_payload_value.pop('duration_seconds')
-                command_payload_value['max_new_tokens'] = command_argument_values.max_new_tokens
-        elif service_command_name in ('minimax-h3-i2v','minimax-h3-ref2va','kimodo','dwpose'):
-            command_payload_value=parse_management_request_json(command_argument_values.payload_file.read_text())
-    command_response_value=execute_management_command(service_command_name,operation_command_name,command_payload_value,server_base_address)
-    if operation_command_name in ('palette-load','palette-resize'):
-        command_response_value = export_palette_response(command_argument_values, command_payload_value, command_response_value, server_base_address)
-    print(command_response_value if isinstance(command_response_value,str) else json.dumps(command_response_value,ensure_ascii=False,indent=2),flush=True)
-    if operation_command_name not in ('generate','export-vnccs') or command_argument_values.detach:return 0
-    generation_job_identifier=command_response_value['id']
-    previous_status_text=None
+        return command_payload_value
+
+    command_payload_value = {}
+    if hasattr(command_argument_values, 'face'):
+        command_payload_value['face'] = command_argument_values.face
+    if hasattr(command_argument_values, 'id'):
+        command_payload_value['id'] = command_argument_values.id
+    if operation_command_name == SPRITE_DELETE_COMMAND:
+        command_payload_value['revision'] = command_argument_values.revision
+    if operation_command_name == SPRITE_SAVE_COMMAND:
+        command_payload_value['document'] = parse_management_request_json(command_argument_values.document_file.read_text())
+    return command_payload_value
+
+
+def execute_gateway_arguments(service_command_name, command_argument_list):
+    """호스트 전용 작업은 로컬에서 끝내고 나머지는 공용 명령 경로로 전송한다."""
+    command_argument_values = _parse_gateway_arguments(service_command_name, command_argument_list)
+    if service_command_name == HOST_IMAGE_SERVICE:
+        return _execute_host_image_cli(command_argument_values)
+
+    server_base_address = _validate_cli_server_address(command_argument_values.server_url)
+    operation_command_name = command_argument_values.command
+    if service_command_name == MINIMAX_IMAGE_SERVICE and operation_command_name == BUILDING_GUIDES_COMMAND:
+        from workflow.common.minimax_image_client import building_guides
+        print(json.dumps(building_guides(), ensure_ascii=False, indent=2))
+        return 0
+
+    command_payload_value = _build_gateway_payload(service_command_name, command_argument_values)
+    command_response_value = execute_management_command(
+        service_command_name, operation_command_name, command_payload_value, server_base_address
+    )
+    if operation_command_name in PALETTE_EXPORT_COMMANDS:
+        command_response_value = export_palette_response(
+            command_argument_values, command_payload_value, command_response_value, server_base_address
+        )
+    if isinstance(command_response_value, str):
+        print(command_response_value, flush=True)
+    else:
+        print(json.dumps(command_response_value, ensure_ascii=False, indent=2), flush=True)
+    if operation_command_name not in DETACHABLE_JOB_COMMANDS or command_argument_values.detach:
+        return 0
+    return _wait_for_gateway_job(service_command_name, command_response_value['id'], server_base_address)
+
+
+def _wait_for_gateway_job(service_command_name, generation_job_identifier, server_base_address):
+    """상태가 바뀔 때만 출력한다. 대기 중 Ctrl+C는 취소를 요청하고 완료 확인 없이 130을 반환한다."""
+    previous_status_text = None
     try:
         while True:
-            generation_status_value=execute_management_command(service_command_name,'status',{'id':generation_job_identifier},server_base_address)
-            current_status_text=json.dumps(generation_status_value,ensure_ascii=False)
-            if current_status_text!=previous_status_text:
-                print(current_status_text,flush=True)
-                previous_status_text=current_status_text
-            if generation_status_value['status'] not in ('running','queued'):
-                return 0 if generation_status_value['status'] in ('completed','paused') else 1
+            generation_status_value = execute_management_command(
+                service_command_name, JOB_STATUS_COMMAND, {'id': generation_job_identifier}, server_base_address
+            )
+            current_status_text = json.dumps(generation_status_value, ensure_ascii=False)
+            if current_status_text != previous_status_text:
+                print(current_status_text, flush=True)
+                previous_status_text = current_status_text
+            if generation_status_value['status'] not in ACTIVE_JOB_STATES:
+                return 0 if generation_status_value['status'] in SUCCESSFUL_JOB_STATES else 1
             time.sleep(1)
     except KeyboardInterrupt:
-        execute_management_command(service_command_name,'cancel',{'id':generation_job_identifier},server_base_address)
-        print('취소 요청을 전달했습니다.',flush=True)
+        execute_management_command(
+            service_command_name, JOB_CANCEL_COMMAND, {'id': generation_job_identifier}, server_base_address
+        )
+        print('취소 요청을 전달했습니다.', flush=True)
         return 130
 
 
