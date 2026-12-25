@@ -16,6 +16,48 @@ def run_executor(workspace, job):
         execute_resident_chat(job, 'resident_123', 'a'*32)
 
 
+class ResidentChatChildTests(unittest.TestCase):
+    def setUp(self):
+        from workflow.domains.hermes_agent import resident_chat_child
+
+        self.run_chat_child = resident_chat_child.main
+        self.enterContext(patch.object(resident_chat_child.signal, 'signal'))
+        self.parent_exit_watch = self.enterContext(patch.object(resident_chat_child.ctypes, 'CDLL')).return_value.prctl
+        self.parent_exit_watch.return_value = 0
+        self.read_parent_pid = self.enterContext(patch.object(resident_chat_child.os, 'getppid', return_value=42))
+        self.execute_resident_job = self.enterContext(patch.object(resident_chat_child, 'execute_resident_hermes_job'))
+
+    def run_with_gate(self, parent_gate_message):
+        gate_read_descriptor, gate_write_descriptor = os.pipe()
+        with os.fdopen(gate_write_descriptor, 'wb') as parent_gate_stream:
+            parent_gate_stream.write(parent_gate_message)
+        self.run_chat_child('job', 'resident', 'session', 42, gate_read_descriptor)
+
+    def test_valid_signal_checks_parent_twice_before_execution(self):
+        self.run_with_gate(b'1')
+        self.assertEqual(self.read_parent_pid.call_count, 2)
+        self.execute_resident_job.assert_called_once_with('job', 'resident', 'session')
+
+    def test_parent_change_after_signal_blocks_execution(self):
+        self.read_parent_pid.side_effect = [42, 43]
+        with self.assertRaises(RuntimeError):
+            self.run_with_gate(b'1')
+        self.execute_resident_job.assert_not_called()
+
+    def test_closed_or_invalid_gate_blocks_execution(self):
+        for parent_gate_message in (b'', b'0'):
+            with self.subTest(message=parent_gate_message), self.assertRaises(RuntimeError):
+                self.run_with_gate(parent_gate_message)
+        self.execute_resident_job.assert_not_called()
+
+    def test_watch_failure_stops_before_parent_check(self):
+        self.parent_exit_watch.return_value = -1
+        with self.assertRaises(OSError):
+            self.run_chat_child('job', 'resident', 'session', 42, -1)
+        self.read_parent_pid.assert_not_called()
+        self.execute_resident_job.assert_not_called()
+
+
 class ResidentChatExecutorTests(unittest.TestCase):
     def test_real_child_is_gated_and_completion_is_recorded(self):
         with TemporaryDirectory() as root:

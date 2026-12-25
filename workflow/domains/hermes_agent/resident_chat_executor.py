@@ -14,11 +14,16 @@ from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_job_queue import HERMES_PIDFD_GROUP_FLAG, stop_hermes_worker_process_group
 
 
+# 부모가 자식의 프로세스 그룹을 확인하고 실행 상태를 기록한 뒤 보내는 한 바이트다.
+RESIDENT_CHAT_START_SIGNAL = b'1'
+OPENAI_CHAT_RESIDENT_ID = 'openai'
+
+
 def launch_resident_chat(job_directory, resident_id, session_id, *, log):
     directory = Path(job_directory).resolve(strict=True)
     command = [sys.executable, str(Path(__file__).resolve()), str(directory), resident_id, session_id]
     write_record_atomically(directory / 'gpu-command.json', {'command':command, 'service':'hermes-agent'})
-    write_record_atomically(directory / 'status.json', {'status':'queued', 'message':'OpenAI 대화 실행 준비' if resident_id == 'openai' else '상주 모델 사용권 대기'})
+    write_record_atomically(directory / 'status.json', {'status':'queued', 'message':'OpenAI 대화 실행 준비' if resident_id == OPENAI_CHAT_RESIDENT_ID else '상주 모델 사용권 대기'})
     try:
         return subprocess.Popen(command, stdout=log, stderr=subprocess.STDOUT, cwd=ROOT, start_new_session=True)
     except BaseException as error:
@@ -53,7 +58,7 @@ def execute_resident_chat(job_directory, resident_id, session_id):
             pidfd = os.pidfd_open(child.pid)
             signal.pidfd_send_signal(pidfd, 0, None, HERMES_PIDFD_GROUP_FLAG)
             write_record_atomically(directory / 'status.json', {'status':'running'})
-            os.write(gate_write, b'1')
+            os.write(gate_write, RESIDENT_CHAT_START_SIGNAL)
             os.close(gate_write); gate_write = None
             while child.poll() is None:
                 if (directory / 'cancel.request').exists():
