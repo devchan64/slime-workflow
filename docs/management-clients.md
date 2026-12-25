@@ -211,7 +211,6 @@ python3 tools/manager.py character-animation sprite-save asset:character.default
 ```sh
 python3 tools/manager.py command character-animation palette-history --payload-file list.json
 python3 tools/manager.py command character-animation palette-load --payload-file load.json
-python3 tools/manager.py command character-animation palette-save --payload-file save.json
 ```
 
 목록 입력은 `{}`, 파일 조회는 `{"id":"생성 ID","image":"before"}`로 지정한다. 조회 결과의 `png`는 Base64다. 저장 입력은 PNG의 순수 Base64 문자열 `source`, `before`, `result`와 `settings` 객체다. 설정에는 파일명 `name`, 열·행 `columns`·`rows`, 목표 프레임 크기 `width`·`height`, 불리언 `optimize`·`cleanup`, # 없는 6자리 HEX 배열 `sourcePalette`·`palette`, 원본 처리 설정 객체 `processing`을 담는다. HTTP 요청 본문 전체 한도는 90,000,000바이트다.
@@ -262,7 +261,7 @@ CLI에서도 `character-animation palette-reset-preview`로 먼저 조회한다.
 
 #### 로컬 배치의 생성 이력 자동 등록
 
-Node.js에서 팔레트 결과를 만들 때는 `gui/generatePaletteSheet.mjs`의 `generatePaletteSheet({sourcePng, before, name, columns, rows, sourcePalette, processing})`를 사용한다. 원본 PNG 바이트와 보정한 축소 전 RGBA 시트(`width`, `height`, `data`)를 전달하면 축소 후 원본·축소 전후 PNG와 두 팔레트, 처리 설정을 함께 저장한다. 반환값의 `historyId`로 등록을 확인하고 같은 결과에서 GIF를 내보낸다. 저장 실패 시 오류를 반환한다. 단순 파일 복사와 순수 연산 함수 호출은 이력을 만들지 않는다.
+Node.js에서 팔레트 결과를 만들 때는 `gui/generatePaletteSheet.mjs`의 `generatePaletteSheet({sourcePng, before, name, columns, rows, sourcePalette, processing})`를 사용한다. 원본 PNG 바이트와 보정한 축소 전 RGBA 시트(`width`, `height`, `data`)를 전달하면 축소 후 원본·축소 전후 PNG와 두 팔레트, 처리 설정을 함께 저장한다. 반환값의 `historyId`로 등록을 확인하고 같은 결과에서 GIF를 내보낸다. 저장 실패 시 오류를 반환한다. 축소 후 보정이 필요하면 선택 인자 `refinePixels(data, width, height)`에서 기존 팔레트 색으로 RGBA 버퍼를 직접 수정한다. 보정이 끝나면 생성 함수가 최종본을 한 번 자동 저장한다. 별도 저장 명령을 실행하지 않는다. 단순 파일 복사와 순수 연산 함수 호출은 이력을 만들지 않는다.
 
 흰 배경에서 밝은 검날이 잘리면 팔레트 변환 옵션 **밝은 검날 보호**를 켜고 원본에서 다시 변환한다. 배치 생성은 `processing: { protectBlade: true }`를 지정한다. 기본값은 꺼짐이다. 원본의 얇고 길게 이어진 검날 단면에서 RGB 최솟값 기준 215, 밝은 면 239, 어두운 하단 205를 사용한다. 각 셀을 따로 검사하며 수동 마스크 편집 결과가 우선한다. 배치는 원본과 축소 전 시트의 방향·셀 위치·크기가 같아야 한다. 세로로 선 롱소드나 다른 밝은 장식은 확대해서 마스크를 확인한다.
 

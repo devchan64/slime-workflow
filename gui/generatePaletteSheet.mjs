@@ -52,6 +52,7 @@ function encodePaletteImage({ width, height, data }) {
     }),
   ).toString("base64");
 }
+// 축소 후 보정은 기존 팔레트 색으로 RGBA 버퍼를 직접 수정한다. 보정 실패 시 이력을 만들지 않는다.
 export async function generatePaletteSheet({
   sourcePng,
   before,
@@ -64,6 +65,7 @@ export async function generatePaletteSheet({
   cleanup = true,
   sourcePalette,
   processing = {},
+  refinePixels,
 }) {
   if (processing.protectBlade && !processing.maskEdited) {
     before = restoreBladePixels(sourcePng, before, columns, rows, sourcePalette);
@@ -83,6 +85,7 @@ export async function generatePaletteSheet({
     sourcePalette: sourcePalette ?? (await extractSpritePalette(before.data)),
   };
   const result = await resizePaletteSheet(before, settings, settings.sourcePalette);
+  if (refinePixels) await refinePixels(result.data, result.width, result.height);
   const payload = {
     source: Buffer.from(sourcePng).toString("base64"),
     before: encodePaletteImage(before),
