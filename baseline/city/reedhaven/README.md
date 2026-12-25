@@ -5,7 +5,7 @@
 | 이미지 | 참조 용도 | SHA-256 |
 |---|---|---|
 | [reedhaven-v1.png](reedhaven-v1.png) | 도시 전경 | `dc4738eefe14c2c23c076a354af5ff27fc4aa710ff390b9469f18d28e89a25d7` |
-| [reedhaven-eagle-eye-v1.png](reedhaven-eagle-eye-v1.png) | 이글아이뷰 원경 | `3b95dc129d8e53283911bfa7a3733b820170d28c15f63e6cf47f2baa337493ff` |
+| [reedhaven-eagle-eye-main.png](reedhaven-eagle-eye-main.png) | 이글아이뷰 원경 | `4d2b4b5635237f72ce5c99617ebce12e92fb6242013642edff6c5e505da5023f` |
 | [reedhaven-bookshop-main.png](reedhaven-bookshop-main.png) | 서점 외관 · 광장과 부두를 포함한 조감도 | `ec8f992be786d394837e1bdfe1b6cabe2b4bc2e9747fee2e41f691feae1e48ad` |
 | [reedhaven-bookshop-elevations-v1.png](reedhaven-bookshop-elevations-v1.png) | 서점 01 · 서점 외부 투상도 | `fd90209753c38183d3672cd224100a7d69df98d88ec44c4e2d3f90f2ec22b309` |
 | [reedhaven-bookshop-plan-v1.png](reedhaven-bookshop-plan-v1.png) | 서점 02 · 평면도와 출입 동선 | `256bd6811216b4a6b241f99009ac0f39b37b06bcfc2882b9b6a807f8c690e8cf` |
@@ -31,7 +31,11 @@
 - 캐릭터 스토리 이동 · [서점 06 · 인수표와 기록 소품](../../character-story/garam/props/reedhaven-bookshop-records-v1.png) · SHA-256 `a0395f90c8eae598bb7d5b2891a477961dde00cd9a4d547546475885dba4b219` · 이전 문서 기록 `fab83f2a0a4ee481bdf6258f13091f683f07318532c52a83a1631d4d76807cb5`
 - 캐릭터 스토리 이동 · [보호 지점 09 · 홈이 닳은 구속 부품과 천](../../character-story/garam/props/reedhaven-shelter-interview-fitting-v1.png) · SHA-256 `02259ee73d1d224dba616755d5ccde8bedf7b27b65aba97a14819bc1dee3167a`
 
-## 이글아이뷰 v1
+## 이글아이뷰 main
+
+2026-12-25 ImageGen으로 재생성한 r1을 main으로 채택했다. 1536×1024 PNG이며 관리 ID는 `baseline.city.reedhaven.eagle-eye`다. 최초 조감도(`4041b7b1`)와 최초 서점 원화(`slime-assets`의 `91354efd`)의 배치와 건물 형태를 유지하고 직전 조감도(`d9a6da94`)의 화풍을 적용했다. 왼쪽 아래 둑길을 가로지르는 목재는 통행 제한의 근거로 사용하지 않는다.
+
+### 이글아이뷰 v1 제작 이력
 
 - 상태: 2026-12-16 사용자 채택. 관리 ID `baseline.city.reedhaven.eagle-eye`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_22-13-44-dc89b75f`. 직접 참조: 직전 조감 SHA-256 `dc89b75faefb6eec318db90a0344a59864d6955c57d0f8d3851aa3cddc0e960f`, 전체 맵 렌더 SHA-256 `ec71b5861e09e95b24c5d99e5835da2b4729305a84404bf90d0cd82aeb2cff02`, `town-reedhaven-bookshop-guide-v1.png` SHA-256 `f58e5e085a36e0de75b31d27198e4dd5a56480a43ed28e27e2dc0131530b2f24`.
