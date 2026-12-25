@@ -1,3 +1,4 @@
+import {managementRequestPaths} from '../../managementPaths.mjs';
 import {storyLabel} from "./episode.mjs";
 import React,{useEffect,useRef,useState} from "react";
 import {storySpeakerName,getStoryPreviewTiming,openingRows,readStoryPreviewResult} from "../../storyEditorState.mjs";
@@ -14,7 +15,7 @@ export default function OpeningReview({current,stale,busy,openScene}){
     const controller=new AbortController();
     setError("");
     setOriginal(null);
-    fetch("/management/assistant/story-preview",{
+    fetch(managementRequestPaths.storyPreview,{
       method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
       body:JSON.stringify({sceneId:"opening",facts:{openingPending:true},inputs:[]}),
     }).then(readStoryPreviewResult).then(value=>{

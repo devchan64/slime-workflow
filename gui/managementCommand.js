@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 
 const WRITER_COMMAND_PREFIX = "writer-";
@@ -10,7 +11,6 @@ const publicWriterCommands = new Set([managementCommandIds.writerState, manageme
 const MAX_CONCURRENT_SHEET_READS = 2;
 const pendingSheetReads = [];
 let runningSheetReadCount = 0;
-const MANAGEMENT_COMMAND_URL = "/management/command";
 const WRITER_SESSION_ERROR = "작가 세션을 확인하지 못했습니다. 화면을 다시 열고 시도하세요.";
 
 // 화면의 대기만 끝낸다. 이미 시작한 작업의 중단은 호출자가 전달한 signal에 달려 있다.
@@ -72,7 +72,7 @@ async function sendManagementCommand(service, command, payload, signal) {
     commandRequestHeaders[WRITER_TOKEN_HEADER] = await requestWriterToken(commandRequestHeaders, signal);
   }
 
-  const commandHttpResponse = await fetch(MANAGEMENT_COMMAND_URL, {
+  const commandHttpResponse = await fetch(managementRequestPaths.command, {
     method: "POST",
     headers: commandRequestHeaders,
     body: JSON.stringify({service, command, payload}),
@@ -83,7 +83,7 @@ async function sendManagementCommand(service, command, payload, signal) {
 
 // 세션 확인에 실패하면 원래 명령을 전송하지 않는다.
 async function requestWriterToken(commandRequestHeaders, signal) {
-  const writerTokenResponse = await fetch(MANAGEMENT_COMMAND_URL, {
+  const writerTokenResponse = await fetch(managementRequestPaths.command, {
     method: "POST",
     headers: commandRequestHeaders,
     body: JSON.stringify({service: managementServiceIds.writerAgent, command: managementCommandIds.writerToken, payload: {}}),

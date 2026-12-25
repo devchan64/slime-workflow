@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds} from "./managementIds.mjs";
 import HistoryMarkerButton from "./HistoryMarkerButton.jsx";
 import {useHistorySummaries} from "./useHistorySummaries.js";
@@ -100,7 +101,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     const marked=!summaries[record.id]?.marked;
     setMarkerBusy(record.id);setMarkerError('');
     try{
-      const response=await fetch('/management/history-marker',{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({service,id:record.id,marked})});
+      const response=await fetch(managementRequestPaths.historyMarker,{method:'POST',keepalive:true,headers:{'Content-Type':'application/json'},body:JSON.stringify({service,id:record.id,marked})});
       const result=await response.json();
       if(!response.ok || result.id!==record.id || result.marked!==marked)throw new Error(result.error || '마커를 저장하지 못했습니다.');
       updateHistoryMarker(record.id,marked);

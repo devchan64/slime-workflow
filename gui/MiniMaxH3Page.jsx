@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import RatioField from "./RatioField.jsx";
 import HistoryTagInput from "./HistoryTagInput.jsx";
@@ -50,7 +51,7 @@ function MiniMaxH3PageContent({embedded=false,session:embeddedSession=""}={}) {
     let active=true,timedOut=false;const controller=new AbortController();
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);setPolicy(null);
     (async()=>{try{
-      const response=await untilAborted(fetch("/management/minimax-policy",{cache:"no-store",signal:controller.signal}),controller.signal);
+      const response=await untilAborted(fetch(managementRequestPaths.minimaxPolicy,{cache:"no-store",signal:controller.signal}),controller.signal);
       if(!response.ok)throw new Error("정책 조회 실패");
       const value=await untilAborted(response.json(),controller.signal);
       if(active)setPolicy(typeof value?.minimax_preferred==="boolean" ? value.minimax_preferred : "unknown");

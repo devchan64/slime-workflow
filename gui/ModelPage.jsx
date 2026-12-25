@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import PagedChoiceGallery, {ChoiceCard} from "./PagedChoiceGallery.jsx";
 import DownloadProgress from "./DownloadProgress.jsx";
@@ -136,7 +137,7 @@ export default function ModelPage() {
     async function load() {
       setLoading(true);setError("");
       try {
-        const responseItems=await untilAborted((async()=>{const response=await fetch("/management/assistant/model-services",{signal:controller.signal});if(!response.ok)throw new Error("모델 목록을 조회할 수 없습니다.");return response.json();})(),controller.signal);
+        const responseItems=await untilAborted((async()=>{const response=await fetch(managementRequestPaths.modelServices,{signal:controller.signal});if(!response.ok)throw new Error("모델 목록을 조회할 수 없습니다.");return response.json();})(),controller.signal);
         if(!Array.isArray(responseItems) || responseItems.some(item=>!item || typeof item.id!=="string" || !item.id.trim() || typeof item.label!=="string" || !item.label.trim()) || new Set(responseItems.map(item=>item.id)).size!==responseItems.length)throw new Error("모델 목록 형식을 확인할 수 없습니다.");
         if(!active)return;
         const items=responseItems;

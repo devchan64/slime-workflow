@@ -1,3 +1,5 @@
+import {submitReviewedKimodoRequest,KIMODO_RECEIPT_UNCERTAIN} from './kimodoReviewedRequest.mjs';
+import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {openInvalidDetails} from "./openInvalidDetails.mjs";
 import GenerationReviewActions from "./GenerationReviewActions.jsx";
@@ -93,14 +95,6 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
       .catch(()=>{if(active)setNotice("GPU 양도 상태를 확인할 수 없습니다. 상태를 다시 확인하세요.");});
     return ()=>{active=false;};
   },[]);
-  async function handoffCommand(command,fields,requestJson){
-    const prefix=JSON.stringify(fields).slice(1,-1);
-    const response=await fetch("/management/command",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:`{"service":"hermes-agent","command":${JSON.stringify(command)},"payload":{${prefix},"request":${requestJson}}}`});
-    const value=await response.json();
-    if(!response.ok)throw new Error(value.error || value.detail || "GPU 양도 요청을 확인할 수 없습니다.");
-    return value;
-  }
   async function checkReceipt(id){
     const result=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesDelegationStatus,{request_id:id});
     if(result.request_id!==id || result.service!=="kimodo")throw new Error("접수 기록이 일치하지 않습니다.");
@@ -269,12 +263,12 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
       if(values.some(value=>!Number.isFinite(value)))throw new Error("카메라 각도는 공백으로 구분한 숫자로 입력하세요.");
       request.proportion_multiview_angles=values;
     }
-    const response=await fetch("/management/assistant/kimodo-generation-review?serialized=true",{method:"POST",headers:{"Content-Type":"application/json"},
+    const response=await fetch(managementRequestPaths.kimodoGenerationReview,{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify(request)});
     const result=await response.json();
     if(!response.ok)throw new Error(result.detail || "생성 입력을 확인하세요.");
     let model;
-    try{model=await fetch("/management/assistant/model-readiness/kimodo",{cache:"no-store"});}
+    try{model=await fetch(managementRequestPaths.kimodoModelReadiness,{cache:"no-store"});}
     catch{throw new Error("모델 상태를 확인할 수 없습니다. 연결 상태를 확인하고 생성 요청을 다시 검토하세요.");}
     if(!model.ok)throw new Error("모델 상태를 확인할 수 없습니다.");
     const status=await model.json();
@@ -285,7 +279,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
       if(owner.session_id!==session || !owner.resident)throw new Error("대화 모델 상태를 확인할 수 없습니다.");
       if(owner.resident_id){
         if(owner.resident.state!=="ready")throw new Error("Qwen 3.8 상주 모델 상태를 확인한 뒤 다시 검토하세요.");
-        const handoff=await handoffCommand("hermes-gpu-handoff-preview",{session_id:session,resident_id:owner.resident_id},result.request_json);
+        const handoff=await submitReviewedKimodoRequest(managementCommandIds.hermesGpuHandoffPreview,{session_id:session,resident_id:owner.resident_id},result.request_json);
         if(handoff.session_id!==session || handoff.resident_id!==owner.resident_id || !/^[a-f0-9]{64}$/.test(handoff.review_hash || ""))throw new Error("GPU 양도 검토 결과가 일치하지 않습니다.");
         nextHandoff=handoff;
       }else if(owner.resident.state!=="not_found")throw new Error("대화 모델 상태를 확인할 수 없습니다.");
@@ -297,18 +291,16 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     if(proposalScope)await verifyKimodoProposal(managementCommand,proposalScope,proposalScope.proposal);
     const id=crypto.randomUUID().replaceAll("-","");
     sessionStorage.setItem(key,id);sessionStorage.setItem("kimodo-generation-receipt-"+session,id);setReceipt(id);setReceiptState("unknown");setJobId("");setReview(null);
-    // Forward the validated JSON verbatim so integral floats keep their provenance hashes.
-    const response=await fetch("/management/command",{method:"POST",headers:{"Content-Type":"application/json"},
-      body:`{"service":"hermes-agent","command":"hermes-delegate-kimodo","payload":{"request_id":${JSON.stringify(id)},"request":${review}}}`});
-    const result=await response.json();
-    if(!response.ok || result.state!=="accepted" || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(result.job_id || ""))throw new Error("접수 여부를 확인할 수 없습니다. 접수 상태를 조회해 주세요.");
+    const result = await submitReviewedKimodoRequest(managementCommandIds.hermesDelegateKimodo, {request_id:id}, review);
+    if (result.state !== "accepted" || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(result.job_id || ""))
+      throw new Error(KIMODO_RECEIPT_UNCERTAIN);
     setJobId(result.job_id);setReceiptState("accepted");setNotice("GPU 대기열에 등록했습니다.");
   }
   async function submitHandoff(){
     if(proposalScope)await verifyKimodoProposal(managementCommand,proposalScope,proposalScope.proposal);
     const id=crypto.randomUUID().replaceAll("-","");
     sessionStorage.setItem(handoffKey,id);setHandoffId(id);setHandoffStatus({state:"checking"});
-    const result=await handoffCommand("hermes-gpu-handoff-approve",{request_id:id,session_id:session,
+    const result=await submitReviewedKimodoRequest(managementCommandIds.hermesGpuHandoffApprove,{request_id:id,session_id:session,
       resident_id:handoffReview.resident_id,review_hash:handoffReview.review_hash,confirmed:true},review);
     validateGpuHandoffStatus(result,session,id,"kimodo");
     if(!["approved","waiting_release","submitting","running","reload_queued","reloading","ready"].includes(result.state))throw new Error("GPU 양도 접수 여부를 확인할 수 없습니다. 상태를 확인하세요.");

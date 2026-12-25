@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useCallback, useEffect, useId, useRef, useState} from "react";
 import GeneratorPageIdentity from "./GeneratorPageIdentity.jsx";
@@ -65,7 +66,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   const [notice,setNotice]=useState("");
   const [bodyOption,setBodyOption]=useState(mannequinBodyOptions.neutral);
   const [stages,setStages]=useState([]),[stage,setStage]=useState(""),[stageError,setStageError]=useState("");
-  useEffect(()=>{if(!mannequin)return;const controller=new AbortController();fetch("/management/assistant/mannequin-stages",{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(!Array.isArray(data.stages) || !data.stages.length || data.stages.some(x=>typeof x.id!=="string" || typeof x.label!=="string"))throw Error();setStages(data.stages);setStage(data.stages[0].id);}).catch(()=>{if(!controller.signal.aborted)setStageError("제작 단계 목록을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.");});return ()=>controller.abort();},[mannequin]);
+  useEffect(()=>{if(!mannequin)return;const controller=new AbortController();fetch(managementRequestPaths.mannequinStages,{signal:controller.signal}).then(r=>{if(!r.ok)throw Error();return r.json();}).then(data=>{if(!Array.isArray(data.stages) || !data.stages.length || data.stages.some(x=>typeof x.id!=="string" || typeof x.label!=="string"))throw Error();setStages(data.stages);setStage(data.stages[0].id);}).catch(()=>{if(!controller.signal.aborted)setStageError("제작 단계 목록을 불러오지 못했습니다. 새로고침 후 다시 시도하세요.");});return ()=>controller.abort();},[mannequin]);
   async function applyStage(event){
     if(!stage || busy || pending || checkingSlots.current.size || guideRequest.current)return;
     guideApplyFocus.current=document.activeElement===event.currentTarget ? event.currentTarget : null;
@@ -82,7 +83,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     let active=true,timedOut=false;const controller=new AbortController();
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setGuideLoading(true);setGuideListError("");
-    untilAborted((async()=>{const response=await fetch("/management/assistant/minimax-building-guides",{signal:controller.signal});if(!response.ok)throw Error();return await response.json();})(),controller.signal)
+    untilAborted((async()=>{const response=await fetch(managementRequestPaths.minimaxBuildingGuides,{signal:controller.signal});if(!response.ok)throw Error();return await response.json();})(),controller.signal)
       .then(data=>{if(!Array.isArray(data?.guides) || data.guides.some(item=>!item || typeof item.id!=="string" || !item.id.trim() || typeof item.label!=="string" || !item.label.trim()) || new Set(data.guides.map(item=>item.id)).size!==data.guides.length)throw Error();if(active)setGuides(data.guides);})
       .catch(()=>{if(active && (!controller.signal.aborted || timedOut))setGuideListError(timedOut ? "건물 가이드 조회 시간이 초과됐습니다." : "건물 가이드 목록을 불러오지 못했습니다.");})
       .finally(()=>{clearTimeout(timeout);if(active)setGuideLoading(false);});

@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import SegmentedControl from "./SegmentedControl.jsx";
 import {currentStoryIds,storyLabel,storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
@@ -66,7 +67,7 @@ function Workbench(){
   const [catalog,setCatalog]=useState([]),[catalogError,setCatalogError]=useState("");
   useEffect(()=>{
     const controller=new AbortController();
-    fetch("/management/assistant/story-preview",{method:"POST",headers:{"Content-Type":"application/json"},
+    fetch(managementRequestPaths.storyPreview,{method:"POST",headers:{"Content-Type":"application/json"},
       body:JSON.stringify({catalog:true}),signal:controller.signal}).then(async response=>{
         const data=await response.json();
         if(!response.ok||!Array.isArray(data.scenes))throw Error(data.error||"장면 목록을 불러올 수 없습니다.");
@@ -224,7 +225,7 @@ function Workbench(){
       }
       async function preview(entries,target){
         if(id!==requestNumber.current)throw Error("검수가 취소됐습니다.");
-        const response=await fetch("/management/assistant/story-preview",{
+        const response=await fetch(managementRequestPaths.storyPreview,{
           method:"POST",headers:{"Content-Type":"application/json"},
           body:JSON.stringify({sceneId:sceneOption?.sceneId,routeRequest,audit,seekStep:target,draft:sceneOption?.draft,
             rehearsal:sceneWorkspaceKey?undefined:sceneOption?.rehearsal,source:script===null?undefined:script,facts:parsedFacts,inputs:entries}),

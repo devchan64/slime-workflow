@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import React, {useEffect, useId, useRef, useState} from "react";
 import {untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -72,7 +73,7 @@ export default function WorldMap() {
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     reloadPending.current=true;setLoading(true);setError("");
     untilAborted((async()=>{
-        const response=await untilAborted(fetch("/management/map-assets/world",{signal:controller.signal,cache:"no-store"}),controller.signal);
+        const response=await untilAborted(fetch(managementRequestPaths.world,{signal:controller.signal,cache:"no-store"}),controller.signal);
         if(!response.ok) throw new Error("맵 원본 조회 실패 · HTTP "+response.status);
         const data=await untilAborted(response.json(),controller.signal);
         if(!validWorldMap(data))throw new Error("월드맵 응답 형식을 확인할 수 없습니다.");

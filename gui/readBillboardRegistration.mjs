@@ -1,9 +1,10 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {untilAborted} from "./managementCommand.js";
 
 export async function readBillboardRegistration(file,signal) {
   if(signal.aborted)throw new DOMException("조회가 중단됐습니다.","AbortError");
   const result=await untilAborted((async()=>{
-    const response=await fetch("/management/assistant/billboard-registration-review",{
+    const response=await fetch(managementRequestPaths.billboardRegistrationReview,{
       method:"POST",headers:{"Content-Type":"application/json"},body:file,signal
     });
     const data=await response.json();

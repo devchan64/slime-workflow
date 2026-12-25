@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import BattleEffects from './BattleEffects.jsx';
 import React,{useEffect,useId,useRef,useState} from "react";
 import ConversationLink from "./ConversationLink.jsx";
@@ -42,7 +43,7 @@ export default function BattlefieldReview({targetReview=false}={}){
   const [selectedMap,setSelectedMap]=useState(()=>readBattlefieldMap(location.href) || (targetReview ? "meadow" : ""));
   useEffect(()=>{
     const abort=new AbortController();
-    fetch("/management/map-assets/battlefield-maps",{signal:abort.signal,cache:"no-store"})
+    fetch(managementRequestPaths.battlefieldMaps,{signal:abort.signal,cache:"no-store"})
       .then(response=>{if(!response.ok)throw new Error("공식 맵 목록을 불러오지 못했습니다.");return response.json();})
       .then(records=>{if(!Array.isArray(records)||records.some(record=>!record || typeof record.id!=="string" || typeof record.name!=="string"))throw new Error("공식 맵 목록 형식 오류");setMapRecords(records);})
       .catch(problem=>{if(!abort.signal.aborted)setMapError(requestErrorMessage(problem));});

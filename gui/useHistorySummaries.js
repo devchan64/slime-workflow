@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {useEffect,useState} from "react";
 import {untilAborted} from "./managementCommand.js";
 
@@ -13,7 +14,7 @@ export function useHistorySummaries(service,page){
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     const ids=page.records.map(record=>record.id).filter(id=>/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(id));
     if(!ids.length){clearTimeout(timeout);return ()=>controller.abort();}
-    untilAborted(fetch("/management/history-summaries",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service,ids}),signal:controller.signal})
+    untilAborted(fetch(managementRequestPaths.historySummaries,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({service,ids}),signal:controller.signal})
       .then(response=>{if(!response.ok)throw new Error();return response.json();}),controller.signal)
       .then(result=>{
         if(!result?.summaries || typeof result.summaries!=="object" || Array.isArray(result.summaries))throw new Error();

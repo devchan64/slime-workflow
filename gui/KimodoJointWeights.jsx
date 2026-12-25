@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import React,{useEffect,useId,useRef,useState} from "react";
 import ResultTable from "./ResultTable.jsx";
 import {untilAborted} from "./managementCommand.js";
@@ -44,7 +45,7 @@ export default function KimodoJointWeights({initial,view,onViewChange,onDirtyCha
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setError("");setDownload("");
     try{
-      const response=await untilAborted(fetch("/management/assistant/kimodo-joint-weights",{method:"POST",
+      const response=await untilAborted(fetch(managementRequestPaths.kimodoJointWeights,{method:"POST",
         headers:{"Content-Type":"application/json"},body:JSON.stringify(weights),signal:controller.signal}),controller.signal);
       const checked=await untilAborted(response.json(),controller.signal);
       if(!response.ok)throw new Error(checked.detail || "가중치 표를 검증할 수 없습니다.");

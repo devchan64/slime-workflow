@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import React,{useEffect,useRef,useState} from "react";
 import {untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -43,7 +44,7 @@ export default function BillboardGroundPreview({source,edits,invalidInputs=false
         try{
           characterDeadline=setTimeout(()=>{characterTimedOut=true;characterController.abort();},15000);
           const person=await untilAborted((async()=>{
-          const response=await fetch("/isloon-map-review/review-character.json",{signal:characterController.signal});
+          const response=await fetch(managementRequestPaths.reviewCharacterJson,{signal:characterController.signal});
           if(!response.ok)throw new Error("캐릭터 기준 이미지를 불러올 수 없습니다.");
           const record=await response.json();
           return {record,image:await loadImage(retryImage(new URL(record.image,response.url)))};

@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import React,{useEffect,useId,useRef,useState} from "react";
 import readReference from "./readReference.js";
 import KimodoJointWeights from "./KimodoJointWeights.jsx";
@@ -47,7 +48,7 @@ export default function KimodoMultiviewReport(){
       for(const [key,file] of Object.entries(files)){
         if(file)inputs[key]=await untilAborted(key==="image"?readReference(file):file.text(),controller.signal);
       }
-      const response=await untilAborted(fetch("/management/assistant/kimodo-multiview-report",{method:"POST",
+      const response=await untilAborted(fetch(managementRequestPaths.kimodoMultiviewReport,{method:"POST",
         headers:{"Content-Type":"application/json"},body:JSON.stringify(inputs),signal:controller.signal}),controller.signal);
       const result=await untilAborted(response.json(),controller.signal);
       if(!response.ok)throw new Error(result.detail || "검수 보고서를 불러올 수 없습니다.");

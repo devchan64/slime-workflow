@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import React, {useEffect,useRef,useState} from "react";
 import {untilAborted} from "./managementCommand.js";
 import {formatGpuQueueSummary} from "./gpuQueueSummary.mjs";
@@ -23,7 +24,7 @@ export default function GpuQueueSummary({showJobs=false}={}) {
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setLoading(true);setError("");
     untilAborted((async()=>{
-      const response=await fetch("/management/gpu-queue",{signal:controller.signal,cache:"no-store"});
+      const response=await fetch(managementRequestPaths.gpuQueue,{signal:controller.signal,cache:"no-store"});
       if(!response.ok)throw new Error();
       const data=await response.json();
       return {...formatGpuQueueSummary(data),jobs:data.jobs};

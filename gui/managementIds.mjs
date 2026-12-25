@@ -59,6 +59,8 @@ export const managementCommandIds = Object.freeze({
   hermesCityPreview: "hermes-city-preview",
   hermesCityProposal: "hermes-city-proposal",
   hermesCityReceipt: "hermes-city-receipt",
+  hermesDelegateKimodo: "hermes-delegate-kimodo",
+  hermesGpuHandoffPreview: "hermes-gpu-handoff-preview",
   hermesDelegateVideo: "hermes-delegate-video",
   hermesDelegationStatus: "hermes-delegation-status",
   hermesDetail: "hermes-detail",

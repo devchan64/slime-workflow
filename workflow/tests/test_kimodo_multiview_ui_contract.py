@@ -31,11 +31,11 @@ class KimodoMultiviewUiContractTests(unittest.TestCase):
         report=build_multiview_review_report(reference,skeleton,None)
         payload={'views':[{'angle':view['fitted_yaw_degrees'],'rows':select_multiview_review_rows(report,view['observation'])} for view in report['views']],'limitations':report['limitations'],'joint_weights':weights}
         gui=Path(__file__).resolve().parents[2]/'gui'
-        script="""import {readFileSync} from 'node:fs';import vm from 'node:vm';import {untilAborted} from './managementCommand.js';
+        script="""import {readFileSync} from 'node:fs';import vm from 'node:vm';import {untilAborted} from './managementCommand.js';import {managementRequestPaths} from './managementPaths.mjs';
           const source=readFileSync('./KimodoMultiviewReport.jsx','utf8');
           const code=source.slice(source.indexOf('  async function load(event)'),source.indexOf('  return <details className="kimodo-multiview">'));
           const payload=JSON.parse(process.argv[1]);let output=null,error='';
-          const context=vm.createContext({AbortController,untilAborted,pending:{current:null},dirtyRef:{current:false},restoreFocus:{current:false},submitRef:{current:{}},document:{activeElement:null},
+          const context=vm.createContext({managementRequestPaths,AbortController,untilAborted,pending:{current:null},dirtyRef:{current:false},restoreFocus:{current:false},submitRef:{current:{}},document:{activeElement:null},
             setTimeout:()=>1,clearTimeout:()=>{},files:{observations:{text:async()=> '{}'},skeleton:{text:async()=> '{}'}},fetch:async()=>({ok:true,json:async()=>payload}),setBusy:()=>{},setError:value=>error=value,
             setView:()=>{},setReport:value=>output=value,setReportRevision:()=>{}});
           vm.runInContext(code,context);await context.load({preventDefault(){}});

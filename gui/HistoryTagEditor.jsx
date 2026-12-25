@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import React, {useEffect,useId,useState} from "react";
 
 export default function HistoryTagEditor({service,id,value,onSaved}) {
@@ -7,7 +8,7 @@ export default function HistoryTagEditor({service,id,value,onSaved}) {
   async function save(event){
     event.preventDefault();if(busy)return;setBusy(true);setNotice("");
     try{
-      const response=await fetch('/management/history-tag',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service,id,tag:text})});
+      const response=await fetch(managementRequestPaths.historyTag,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service,id,tag:text})});
       const data=await response.json();
       if(!response.ok || data.id!==id || typeof data.tag!=='string')throw new Error(data.error || '태그 저장에 실패했습니다.');
       onSaved(id,data.tag);setNotice('생성 이력 태그를 저장했습니다.');

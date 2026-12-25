@@ -1,8 +1,9 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {bindStoryContact,placeStoryActor,moveStoryReference,storyStepAnchor} from "./storyMapViews.mjs";
 import React,{useEffect,useRef,useState} from "react";
 
 async function loadDirector(steps,cast){
-  const catalog=await (await fetch("/manager-source.json")).json();
+  const catalog=await (await fetch(managementRequestPaths.managerSourceJson)).json();
   const page=catalog.pages.find(item=>item.path.endsWith("/battlefield-preview.html"));
   const requestedBundleDigest=new URLSearchParams(location.search).get("storyBundle");
   if(requestedBundleDigest!==null&&!/^[a-f0-9]{16}$/.test(requestedBundleDigest))

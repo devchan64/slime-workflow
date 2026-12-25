@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import {GalleryList,GalleryListItem} from "./GalleryCard.jsx";
 import GalleryPagination from "./GalleryPagination.jsx";
 import React, {useEffect, useRef, useState} from "react";
@@ -44,7 +45,7 @@ export default function CapabilitySearch({search, choose}) {
       setLoading(true);setError("");
       try {
         const record = await untilAborted((async()=>{
-          const response = await fetch("/management/assistant/capabilities", {signal:controller.signal});
+          const response = await fetch(managementRequestPaths.capabilities, {signal:controller.signal});
           if (!response.ok) throw new Error("관리 기능을 조회할 수 없습니다.");
           return response.json();
         })(),controller.signal);
