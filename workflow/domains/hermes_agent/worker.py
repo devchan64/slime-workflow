@@ -20,6 +20,7 @@ WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.writer_agent.prepare import RUNTIME_INSTALL_ROOT, RUNTIME_SERVER_PATH, calculate_file_digest
 from workflow.common.generation_records import write_record_atomically
+from workflow.common.hermes_model_routing import COMPLEX_MODEL, LEGACY_MODEL, OPENAI_MODELS, saved_model_profile
 from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current_hermes_model_directory, verify_hermes_model_integrity
 from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
@@ -117,7 +118,8 @@ CONTEXT_MESSAGES_KEY = 'messages'
 CONTEXT_DIGEST_KEY = 'messages_digest'
 CONTEXT_AUTOMATIC_KEY = 'automatic'
 CONTEXT_FORCE_KEY = 'force'
-CONTEXT_BOOLEAN_KEYS = (CONTEXT_AUTOMATIC_KEY, CONTEXT_FORCE_KEY, 'only')
+CONTEXT_ONLY_KEY = 'only'
+CONTEXT_BOOLEAN_KEYS = (CONTEXT_AUTOMATIC_KEY, CONTEXT_FORCE_KEY, CONTEXT_ONLY_KEY)
 REQUIRED_CONTEXT_KEYS = frozenset({
     'session_id', 'count', 'digest', 'expected_checkpoint',
     CONTEXT_DIGEST_KEY, CONTEXT_MESSAGES_KEY, *CONTEXT_BOOLEAN_KEYS,
@@ -811,7 +813,7 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
         'building': (r'건물|building', worker_building_guidance),
         'capture': (r'캡처|capture', worker_capture_guidance),
     }
-    prompt = worker_request_record['prompt']
+    prompt = worker_request_record[WORKER_PROMPT_KEY]
     directory = worker_job_directory / 'task-guides'
     directory.mkdir()
     selected = []
@@ -823,7 +825,7 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
         if re.search(pattern, prompt, re.IGNORECASE):
             selected.append('/control/task-guides/' + name + '.txt')
     workflow_prefix = 'slime-workflow/' if multi_workspace else ''
-    skills = select_workflow_skills(prompt, worker_request_record.get('context'), worker_workspace_path / 'slime-workflow' if multi_workspace else worker_workspace_path)
+    skills = select_workflow_skills(prompt, worker_request_record.get(WORKER_CONTEXT_KEY), worker_workspace_path / 'slime-workflow' if multi_workspace else worker_workspace_path)
     selected.extend('/workspace/' + workflow_prefix + str(SKILL_ROOT / name / 'SKILL.md') for name in skills)
     guidance = ('작업 전 /workspace/AGENTS.md의 해당 규칙과 /workspace/' + workflow_prefix + str(SKILL_ROOT / 'workflow-introduction.md')
                 + '를 확인하세요. 생성기는 직접 실행하지 말고 요청에 해당하는 제안·접수 절차를 따르세요. '
@@ -873,34 +875,83 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
     (worker_job_directory / WORKER_QUERY_FILENAME).write_text('[자동 첨부 작업 지침]\n' + guidance + '\n\n[사용자 원문]\n' + prompt, encoding='utf-8')
 
 
+WORKER_REQUEST_FILENAME = 'request.json'
+WORKER_PROMPT_KEY = 'prompt'
+WORKER_CONTEXT_KEY = 'context'
+WORKER_VERIFICATION_MODULES_KEY = 'verification_modules'
+KIMODO_PROMPT_KEYWORD = 'kimodo'
+KIMODO_EXAMPLE_KEYWORD = '예제'
+REGISTERED_KIMODO_SOURCE = 'registered-kimodo-example'
+WORKER_RESULT_EVENT = 'result'
+
+
+def _resolve_registered_example(worker_request_record: dict, worker_verification_modules: list[str]) -> str | None:
+    """검증이나 대화 정리가 필요한 작업은 모델 실행 경로에 남긴다. 예제 응답은 생성 작업을 접수하지 않는다."""
+    if worker_verification_modules or (worker_request_record.get(WORKER_CONTEXT_KEY) or {}).get(CONTEXT_ONLY_KEY):
+        return None
+    worker_prompt_text = worker_request_record.get(WORKER_PROMPT_KEY)
+    if not isinstance(worker_prompt_text, str):
+        return None
+    if KIMODO_PROMPT_KEYWORD not in worker_prompt_text.casefold() or KIMODO_EXAMPLE_KEYWORD not in worker_prompt_text:
+        return None
+
+    from generators.kimodo.form_inputs import load_kimodo_examples
+    from workflow.domains.hermes_agent.kimodo_example_request import kimodo_example_response, resolve_kimodo_example_request
+
+    registered_example_record = resolve_kimodo_example_request(worker_prompt_text, load_kimodo_examples())
+    if not registered_example_record:
+        return None
+    return kimodo_example_response(registered_example_record)
+
+
+def _save_registered_example(worker_job_directory: Path, example_response_text: str) -> None:
+    """독립 검증이 없는 예제 응답을 기록한다. 결과 파일 저장이 실패하면 앞서 쓴 이벤트는 남는다."""
+    worker_result_event = {
+        WORKER_EVENT_TYPE_KEY: WORKER_RESULT_EVENT,
+        'text': example_response_text,
+        'source': REGISTERED_KIMODO_SOURCE,
+    }
+    worker_event_path = worker_job_directory / WORKER_EVENTS_FILENAME
+    worker_event_path.write_text(json.dumps(worker_result_event, ensure_ascii=False) + '\n', encoding='utf-8')
+    write_record_atomically(worker_job_directory / WORKER_RESULT_FILENAME, {
+        'agent_exit_code': 0,
+        'source': REGISTERED_KIMODO_SOURCE,
+        'verification': _initial_verification_record([]),
+        'partial': False,
+    })
+
+
+def _validate_worker_model_route(worker_request_record: dict, *, uses_resident_model: bool, openai_mode: bool) -> str:
+    """저장된 모델과 실행 경로가 일치하는지 로컬 모델 파일을 읽기 전에 확인한다."""
+    worker_model_profile = saved_model_profile(worker_request_record)
+    if uses_resident_model and worker_model_profile not in (COMPLEX_MODEL, *OPENAI_MODELS):
+        raise ValueError('상주 모델 대화에는 Qwen 3.8 요청만 허용합니다.')
+    if openai_mode and (worker_request_record.get(WORKER_CONTEXT_KEY) or {}).get(CONTEXT_ONLY_KEY):
+        raise ValueError('대화 정리는 로컬 Qwen으로만 실행할 수 있습니다.')
+    if (worker_model_profile in OPENAI_MODELS) != openai_mode:
+        raise ValueError('모델과 실행 경로가 일치하지 않습니다.')
+    if worker_model_profile == LEGACY_MODEL:
+        raise ValueError('폐기된 모델의 기존 작업은 실행할 수 없습니다. 새 Qwen 3.8 요청을 접수하세요.')
+    return worker_model_profile
+
+
 def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, openai_mode=False):
     worker_job_directory = Path(worker_job_directory).resolve(strict=True)
     if resident_directory is None and not openai_mode:
         wait_hermes_gpu_reservation(worker_job_directory)
-    worker_request_record = json.loads((worker_job_directory / 'request.json').read_text())
+    worker_request_record = json.loads((worker_job_directory / WORKER_REQUEST_FILENAME).read_text())
     control_scripts = snapshot_control_scripts(worker_job_directory)
-    worker_verification_modules = validate_hermes_verification_modules(worker_request_record.get('verification_modules', []))
-    if not worker_verification_modules and not (worker_request_record.get('context') or {}).get('only'):
-        from workflow.domains.hermes_agent.kimodo_example_request import resolve_kimodo_example_request, kimodo_example_response
-        from generators.kimodo.form_inputs import load_kimodo_examples
-        prompt = worker_request_record.get('prompt')
-        if isinstance(prompt, str) and 'kimodo' in prompt.casefold() and '예제' in prompt:
-            resolved = resolve_kimodo_example_request(prompt, load_kimodo_examples())
-            if resolved:
-                event = {'type':'result', 'text':kimodo_example_response(resolved), 'source':'registered-kimodo-example'}
-                (worker_job_directory / WORKER_EVENTS_FILENAME).write_text(json.dumps(event, ensure_ascii=False)+'\n', encoding='utf-8')
-                write_record_atomically(worker_job_directory / 'result.json', {'agent_exit_code':0, 'source':'registered-kimodo-example', 'verification':{'status':'not_requested','modules':[],'exit_code':None}, 'partial':False})
-                return
-    from workflow.common.hermes_model_routing import saved_model_profile, LEGACY_MODEL, OPENAI_MODELS
-    profile = saved_model_profile(worker_request_record)
-    if resident_directory is not None and profile not in ('qwen3.8-27b', *OPENAI_MODELS):
-        raise ValueError('상주 모델 대화에는 Qwen 3.8 요청만 허용합니다.')
-    if openai_mode and (worker_request_record.get('context') or {}).get('only'):
-        raise ValueError('대화 정리는 로컬 Qwen으로만 실행할 수 있습니다.')
-    if (profile in OPENAI_MODELS) != openai_mode:
-        raise ValueError('모델과 실행 경로가 일치하지 않습니다.')
-    if profile == LEGACY_MODEL:
-        raise ValueError('폐기된 모델의 기존 작업은 실행할 수 없습니다. 새 Qwen 3.8 요청을 접수하세요.')
+    worker_verification_modules = validate_hermes_verification_modules(
+        worker_request_record.get(WORKER_VERIFICATION_MODULES_KEY, []),
+    )
+    example_response_text = _resolve_registered_example(worker_request_record, worker_verification_modules)
+    if example_response_text is not None:
+        _save_registered_example(worker_job_directory, example_response_text)
+        return
+
+    worker_model_profile = _validate_worker_model_route(
+        worker_request_record, uses_resident_model=resident_directory is not None, openai_mode=openai_mode,
+    )
     if not openai_mode:
         verify_hermes_model_integrity()
         model_path = current_hermes_model_directory() / HERMES_MODEL_FILENAME
@@ -923,7 +974,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
     worker_control_hashes = hash_hermes_verification_controls(verification_root_path) if worker_verification_modules else {}
     if openai_mode:
         (worker_job_directory / 'task-guides').mkdir()
-        (worker_job_directory / WORKER_QUERY_FILENAME).write_text(worker_request_record['prompt'], encoding='utf-8')
+        (worker_job_directory / WORKER_QUERY_FILENAME).write_text(worker_request_record[WORKER_PROMPT_KEY], encoding='utf-8')
     elif multi_workspace:
         prepare_task_guidance(worker_job_directory, source_workspace, worker_request_record, multi_workspace=True)
     else:
@@ -954,22 +1005,22 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                     key_path = chat_key_path(WORKFLOW_ROOT_DIRECTORY)
                     read_api_key(key_path)
                     model_observation = ModelRequestObservation(worker_job_directory / 'model-observation.json')
-                    threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, None, key_path, model_observation, OPENAI_MODELS[profile]), daemon=True).start()
+                    threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, None, key_path, model_observation, OPENAI_MODELS[worker_model_profile]), daemon=True).start()
                 elif resident_directory is None:
                     threading.Thread(target=serve_worker_model_proxy, args=(worker_listen_socket, worker_server_port), daemon=True).start()
                 else:
                     from workflow.domains.hermes_agent.resident_client import serve_resident_model_proxy, ModelRequestObservation
                     model_observation = ModelRequestObservation(worker_job_directory / 'model-observation.json')
-                    if profile in OPENAI_MODELS:
+                    if worker_model_profile in OPENAI_MODELS:
                         from workflow.domains.hermes_agent.openai_bridge import serve_chat_proxy, read_api_key, chat_key_path
                         key_path = chat_key_path(WORKFLOW_ROOT_DIRECTORY)
                         read_api_key(key_path)
-                        threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, resident_directory, key_path, model_observation, OPENAI_MODELS[profile]), daemon=True).start()
+                        threading.Thread(target=serve_chat_proxy, args=(worker_listen_socket, resident_directory, key_path, model_observation, OPENAI_MODELS[worker_model_profile]), daemon=True).start()
                     else:
                         threading.Thread(target=serve_resident_model_proxy, args=(worker_listen_socket, resident_directory, model_observation), daemon=True).start()
                 worker_observer_socket.bind('management-status.sock')
                 worker_observer_socket.listen(4)
-                image_prompt = worker_request_record.get('prompt', '')
+                image_prompt = worker_request_record.get(WORKER_PROMPT_KEY, '')
                 from workflow.domains.hermes_agent.openai_image import authorizes_image_request
                 image_authorized = authorizes_image_request(image_prompt, worker_request_record.get('model_profile'))
                 image_context = (worker_job_directory, WORKFLOW_ROOT_DIRECTORY / '.env', source_workspace, image_prompt) if image_authorized else None
@@ -980,7 +1031,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 form_gateway = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
                 worker_form_socket.bind('minimax-form.sock')
                 worker_form_socket.listen(4)
-                threading.Thread(target=serve_form_connections, args=(worker_form_socket, (worker_request_record.get('context') or {}).get('session_id'), worker_request_record.get('prompt'), lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)), daemon=True).start()
+                threading.Thread(target=serve_form_connections, args=(worker_form_socket, (worker_request_record.get(WORKER_CONTEXT_KEY) or {}).get('session_id'), worker_request_record.get('prompt'), lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)), daemon=True).start()
                 from workflow.domains.hermes_agent.writer_direct_bridge import serve_writer_connections, dispatch_session_writer
                 worker_writer_socket.bind('writer-edit.sock')
                 worker_writer_socket.listen(4)
@@ -990,7 +1041,7 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 from workflow.domains.hermes_agent.git_workspace_bridge import serve_git_connections
                 worker_git_socket.bind('git-workspace.sock')
                 worker_git_socket.listen(4)
-                threading.Thread(target=serve_git_connections, args=(worker_git_socket, source_workspace, multi_workspace, worker_request_record.get('prompt', ''), worker_job_directory, worker_request_record.get('context')), daemon=True).start()
+                threading.Thread(target=serve_git_connections, args=(worker_git_socket, source_workspace, multi_workspace, worker_request_record.get(WORKER_PROMPT_KEY, ''), worker_job_directory, worker_request_record.get(WORKER_CONTEXT_KEY)), daemon=True).start()
                 worker_sandbox_arguments = ['bwrap', '--die-with-parent', '--unshare-all', '--clearenv', '--ro-bind', '/usr', '/usr', '--ro-bind', '/lib', '/lib', '--ro-bind', '/lib64', '/lib64', '--ro-bind', '/bin', '/bin', '--ro-bind', '/etc/ssl', '/etc/ssl', '--size', '2147483648', '--tmpfs', '/tmp', '--dir', '/control', *runtime_mounts, '--bind', str(worker_workspace_path), '/workspace', '--ro-bind', str(worker_workspace_path / '.git'), '/workspace/.git', '--ro-bind', str(worker_project_environment), '/workspace/.venv', '--ro-bind', str(worker_socket_path), '/control/model-proxy.sock', '--ro-bind', str(worker_job_directory / 'management-status.sock'), '/control/management-status.sock', '--ro-bind', str(control_scripts / HERMES_OBSERVER_CLIENT.name), '/control/management-status.py', '--ro-bind', str(worker_job_directory / WORKER_QUERY_FILENAME), '/control/query.txt', '--ro-bind', str(control_scripts / HERMES_SANDBOX_CLIENT.name), '/control/client.py', '--proc', '/proc', '--dev', '/dev', '--', '/runtime/.venv/bin/python', '/control/client.py']
                 if multi_workspace:
                     boundary = worker_sandbox_arguments.index('--')
@@ -1009,17 +1060,17 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 boundary = worker_sandbox_arguments.index('--')
                 if openai_mode:
                     worker_sandbox_arguments.append('--openai')
-                    if OPENAI_MODELS[profile] == 'gpt-6.2-sol':
+                    if OPENAI_MODELS[worker_model_profile] == 'gpt-6.2-sol':
                         worker_sandbox_arguments.append('--sol-responses')
-                if not worker_verification_modules and (worker_request_record.get("context") or {}).get("context_mode") != "coding":
+                if not worker_verification_modules and (worker_request_record.get(WORKER_CONTEXT_KEY) or {}).get(CONTEXT_MODE_KEY) != CODING_CONTEXT_MODE:
                     worker_sandbox_arguments.append("--operational")
                 worker_sandbox_arguments[boundary:boundary] = ['--ro-bind', str(worker_job_directory / 'task-guides'), '/control/task-guides', '--ro-bind', str(worker_job_directory / 'minimax-form.sock'), '/control/minimax-form.sock', '--ro-bind', str(control_scripts / HERMES_FORM_CLIENT.name), '/control/minimax-form.py', '--ro-bind', str(worker_job_directory / 'writer-edit.sock'), '/control/writer-edit.sock', '--ro-bind', str(control_scripts / HERMES_WRITER_DIRECT_CLIENT.name), '/control/writer-edit.py', '--ro-bind', str(worker_job_directory / 'git-workspace.sock'), '/control/git-workspace.sock', '--ro-bind', str(control_scripts / HERMES_GIT_WORKSPACE_CLIENT.name), '/control/git-workspace.py']
                 with (worker_job_directory / WORKER_EVENTS_FILENAME).open('w') as worker_event_stream:
                     # 외부 API에는 현재 요청만 보낸다. 기존 로컬 이력·압축본은 유지한다.
-                    worker_context = None if openai_mode else worker_request_record.get('context')
+                    worker_context = None if openai_mode else worker_request_record.get(WORKER_CONTEXT_KEY)
                     if worker_context is not None:
                         context_state = prepare_worker_context(worker_job_directory, worker_context, worker_sandbox_arguments, worker_event_stream)
-                    if worker_context is not None and worker_context['only']:
+                    if worker_context is not None and worker_context[CONTEXT_ONLY_KEY]:
                         worker_agent_exit_code = 0
                         worker_event_stream.write(json.dumps({'type': 'result', 'text': '대화 정리 완료' if context_state == COMPRESSED_CONTEXT_STATE else '정리할 대화가 없습니다.'}, ensure_ascii=False) + '\n')
                     else:

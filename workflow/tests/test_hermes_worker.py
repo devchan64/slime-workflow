@@ -309,6 +309,62 @@ class IndependentVerificationCommandTests(unittest.TestCase):
         self.assertEqual(verification_log_path.read_text(), 'previous result')
 
 
+class WorkerRequestRoutingTests(unittest.TestCase):
+    registered_example_prompt = (
+        'Kimodo 바닥 휴식 예제(male_floor_rest_cycle)를 최신 설정 그대로 사용하여 서기 64프레임, '
+        '휴식 64프레임, 일어서기 64프레임의 총 192프레임 순차 생성 작업을 접수해 주세요. '
+        '예제의 나머지 설정과 참조 이미지도 그대로 사용해 주세요.'
+    )
+
+    def test_registered_example_records_proposal_without_starting_model(self):
+        with tempfile.TemporaryDirectory() as temporary_job_directory:
+            worker_job_path = Path(temporary_job_directory)
+            (worker_job_path / 'request.json').write_text(json.dumps({'prompt': self.registered_example_prompt}))
+            with patch.object(hermes_worker_module, 'wait_hermes_gpu_reservation'), patch.object(
+                hermes_worker_module, 'verify_hermes_model_integrity',
+            ) as verify_model_integrity, patch.object(hermes_worker_module.subprocess, 'Popen') as launch_worker_process:
+                hermes_worker_module.execute_hermes_gpu_job(worker_job_path)
+            verify_model_integrity.assert_not_called()
+            launch_worker_process.assert_not_called()
+            worker_result_event = json.loads((worker_job_path / 'hermes-events.jsonl').read_text())
+            self.assertEqual(worker_result_event['type'], 'result')
+            self.assertIn('male_floor_rest_cycle', worker_result_event['text'])
+            self.assertEqual(worker_result_event['source'], 'registered-kimodo-example')
+            self.assertEqual(json.loads((worker_job_path / 'result.json').read_text()), {
+                'agent_exit_code': 0, 'source': 'registered-kimodo-example', 'partial': False,
+                'verification': {'status': 'not_requested', 'modules': [], 'exit_code': None},
+            })
+
+    def test_verification_context_cleanup_and_changed_prompt_skip_example_response(self):
+        for worker_request_record, verification_module_names in (
+            ({'prompt': self.registered_example_prompt}, ['workflow.tests.test_hermes_service']),
+            ({'prompt': self.registered_example_prompt, 'context': {'only': True}}, []),
+            ({'prompt': self.registered_example_prompt + ' 설정을 변경해 주세요.'}, []),
+        ):
+            with self.subTest(request=worker_request_record):
+                self.assertIsNone(hermes_worker_module._resolve_registered_example(
+                    worker_request_record, verification_module_names,
+                ))
+
+    def test_model_route_rejects_mismatches_and_retired_requests(self):
+        for worker_request_record, uses_resident_model, uses_openai_model in (
+            ({'model_profile': 'qwen3.5-4b'}, False, False),
+            ({'model_profile': 'qwen3.5-4b'}, True, False),
+            ({'model_profile': 'openai-gpt-6.2-sol'}, False, False),
+            ({'model_profile': 'openai-gpt-6.2-sol', 'context': {'only': True}}, False, True),
+            ({}, False, True),
+        ):
+            with self.subTest(request=worker_request_record, resident=uses_resident_model), self.assertRaises(ValueError):
+                hermes_worker_module._validate_worker_model_route(
+                    worker_request_record, uses_resident_model=uses_resident_model, openai_mode=uses_openai_model,
+                )
+
+    def test_saved_openai_profile_is_preserved_for_recovery(self):
+        self.assertEqual(hermes_worker_module._validate_worker_model_route(
+            {'model_profile': 'openai-gpt-4o-mini'}, uses_resident_model=False, openai_mode=True,
+        ), 'openai-gpt-4o-mini')
+
+
 class HermesWorkerTests(unittest.TestCase):
     def test_field_eagle_eye_guidance_uses_openai_and_retires_flux(self):
         with tempfile.TemporaryDirectory() as temporary:
