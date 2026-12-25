@@ -1,4 +1,5 @@
-import {managementCommand, untilAborted} from './managementCommand.js';
+import { managementServiceIds } from './managementIds.mjs';
+import { managementCommand, untilAborted } from './managementCommand.js';
 
 export function afterSelection(run) {
   const controller = new AbortController();
@@ -23,16 +24,17 @@ export function createBattleReads(command = managementCommand) {
     let entry = pending.get(key);
     if (!entry) {
       const listeners = new Set([signal]);
-      const shouldStart = () => [...listeners].some(listener => !listener.aborted);
-      const promise = command('character-animation', name, payload, {shouldStart})
-        .then(value => {
+      const shouldStart = () => [...listeners].some((listener) => !listener.aborted);
+      const promise = command(managementServiceIds.characterAnimation, name, payload, { shouldStart })
+        .then((value) => {
           if (payload.source !== 'candidate') {
             if (saved.size >= 32) saved.delete(saved.keys().next().value);
-            saved.set(key, {value, expires: Date.now() + 60000});
+            saved.set(key, { value, expires: Date.now() + 60000 });
           }
           return value;
-        }).finally(() => pending.delete(key));
-      entry = {listeners, promise};
+        })
+        .finally(() => pending.delete(key));
+      entry = { listeners, promise };
       pending.set(key, entry);
     }
     entry.listeners.add(signal);
@@ -42,5 +44,5 @@ export function createBattleReads(command = managementCommand) {
       entry.listeners.delete(signal);
     }
   }
-  return {read, clear: () => saved.clear()};
+  return { read, clear: () => saved.clear() };
 }
