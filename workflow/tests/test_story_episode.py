@@ -45,6 +45,20 @@ class EpisodeReviewTest(TestCase):
                   if (row['scene'], row['screen']) in steps}
         self.assertEqual(images, dict.fromkeys(steps, 'cs-garam-ep01-art-110-main'))
 
+    def test_dami_call_keeps_the_previous_picture(self):
+        rows = episode_review('CS-GARAM-EP01', ROOT)['rows']
+        images = {row['screen']: row['asset'] for row in rows if row['scene'] == 'CS-GARAM-SC0021'}
+        self.assertEqual(images['step-03.7'], 'cs-garam-ep01-art-026-main')
+        self.assertEqual(images['step-03.6'], images['step-03.7'])
+        self.assertEqual(images['step-03.8'], 'cs-garam-ep01-art-027-main')
+
+    def test_retired_pictures_follow_narration_and_parent_screen(self):
+        rows = episode_review('CS-GARAM-EP01', ROOT)['rows']
+        images = {(row['scene'], row['screen']): row['asset'] for row in rows}
+        self.assertEqual(images['CS-GARAM-SC0021', 'step-03.10'], 'cs-garam-ep01-art-109-main')
+        self.assertEqual(images['CS-GARAM-SC0023', 'step-01.2'], 'cs-garam-ep01-art-036-v1')
+        self.assertEqual(images['CS-GARAM-SC0024', 'step-04.8'], 'cs-garam-ep01-art-041-v1')
+
     def test_prologue_battle_flow(self):
         rows = episode_review('CS-GARAM-EP00', ROOT)['rows']
         battles = [r for r in rows if r['op'] == 'battle']
@@ -187,7 +201,7 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(report['registered_versions'], len(registered))
         self.assertEqual(set(report['first']) | set(report['unused']), locked)
         self.assertFalse(set(report['first']) & set(report['unused']))
-        self.assertEqual(len(report['first']), 2938)
+        self.assertEqual(len(report['first']), 2926)
         self.assertEqual(report['first']['cs-garam-ep00-art-001-v1']['opening'], 'sunrise')
         prologue = report['episodes']['CS-GARAM-EP00']
         self.assertEqual((prologue['planned'], prologue['registered'], prologue['percent']), (78, 78, 100.0))

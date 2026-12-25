@@ -89,11 +89,18 @@ def review_catalog(root, *, verify_files=False):
                     raise ValueError(f'삽화 실물 해시 불일치 {filename}')
             registered[filename] = item['sha256']
     published = published_pictures(root)
+    excluded = set()
+    production_frames(root, excluded=excluded)
+    published_ids = {Path(name).stem.rsplit('-', 1)[0] for name in published}
     effective = set()
     replacements = {}
     for path in sorted(locks.glob('ep*.yaml')):
         document = yaml.load(path.read_bytes(), Loader=loader)
         for filename, digest in document['data'].values():
+            # 제작 제외가 명시되고 실제 배포본에서도 빠진 경우에만 과거 잠금을 건너뛴다.
+            picture_id = Path(filename).stem.rsplit('-', 1)[0]
+            if published and picture_id in excluded and picture_id not in published_ids:
+                continue
             current = resolve_locked_picture(filename, digest, registered, published)
             effective.add(current)
             previous = Path(filename).stem
@@ -102,17 +109,28 @@ def review_catalog(root, *, verify_files=False):
     return {Path(filename).stem for filename in registered}, effective, replacements
 
 
-def published_screen_pictures(root: Path) -> dict[tuple[str, str], str]:
+def published_screen_pictures(root: Path) -> tuple[dict[tuple[str, str], str], dict[tuple[str, str], str], set[str]]:
     """보관 경로표 이후 다른 삽화를 재사용한 화면은 배포본의 명시적 연결만 따른다."""
     release = root.parents[2] / GAME_RELEASE
     if not release.is_file():
-        return {}
+        return {}, {}, set()
     bindings = {}
-    for scene_id, scene in json.loads(release.read_bytes()).get('scenes', {}).items():
+    narration = {}
+    document = json.loads(release.read_bytes())
+    for scene_id, scene in document.get('scenes', {}).items():
         screens = scene.get('bindings', {}).get('illustrations', {}).get('screens', {})
         for screen, key in screens.items():
             bindings[scene_id, screen] = scene['pictures'][key]['asset']
-    return bindings
+        # 대사 화면은 단계별로 1부터 번호를 매긴다. 별도 검수 구도가 있는 화면은 보존한다.
+        for step, lines in scene.get('bindings', {}).get('narration', {}).items():
+            if not isinstance(lines, list):
+                continue
+            for index, line in enumerate(lines, 1):
+                picture = line.get('picture') or screens.get(step)
+                if picture:
+                    screen = f'{step}.{index}'
+                    narration[scene_id, screen] = scene['pictures'][picture]['asset']
+    return bindings, narration, set(document.get('assets', {}))
 
 
 def story_routes(root, *, review_episode=None, replacements=None):
@@ -131,12 +149,16 @@ def story_routes(root, *, review_episode=None, replacements=None):
     scenes = {p.stem for p in (root / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')}
     if scenes != set(data.pop('sceneIds')):
         raise ValueError('등록부 장면 불일치')
-    published = published_screen_pictures(root)
+    published, narration, active = published_screen_pictures(root)
     for scene, rows in data['routes'].items():
         for row in rows:
             asset = row['asset']
             if asset:
-                row['asset'] = published.get((scene, row['screen']), replacements.get(asset, asset))
+                current = replacements.get(asset, asset)
+                screen = (scene, row['screen'])
+                if current not in active:
+                    current = narration.get(screen, current)
+                row['asset'] = published.get(screen, current)
     for step, asset in data['opening'].items():
         data['opening'][step] = replacements.get(asset, asset)
     if review_episode:
