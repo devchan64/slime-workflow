@@ -27,7 +27,7 @@ class AssetLedgerRoundtripTests(unittest.TestCase):
             current_asset_root.mkdir()
             from workflow.common.asset_registrations import registration_bytes
             (current_asset_root/'registration-fixture.yaml').write_bytes(registration_bytes(current_source_root))
-            for current_source_name in ('assets/maps', 'assets/billboards', 'assets/sprites/effects'):
+            for current_source_name in ('assets/maps', 'assets/billboards', 'assets/buildings', 'assets/sprites/effects'):
                 shutil.copytree(current_source_root / current_source_name, current_asset_root / current_source_name)
             shutil.copytree(current_published_root / 'ledger', current_asset_root / 'ledger')
             current_lock_path = Path(current_directory_name) / 'public-consumer.lock.yaml'

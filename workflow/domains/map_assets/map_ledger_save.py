@@ -41,10 +41,57 @@ def save_published_map_changes(current_asset_root, current_map_id, current_datab
     if current_asset_root != configured_map_repository() or current_asset_root is None:
         raise ValueError('맵별 원장과 에셋 API 연결이 필요합니다.')
     with registration_edit(current_asset_root):
-        return _save_published_map_changes(current_asset_root, current_map_id, current_database_request)
+        (current_save_result, current_expected_revisions, current_expected_documents,
+         current_consumer_lock, current_expected_sources) = submit_map_changes(
+            current_asset_root, current_database_request
+        )
+    current_next_generation = current_database_request['expectedGeneration'] + 1
+    # 발행 작업자도 등록 잠금이 필요하다. 발행을 기다린 뒤 잠금을 다시 잡고 세대와 파일을 대조한다.
+    try:
+        if (current_save_result.get('saved') is not True or current_save_result.get('generation') != current_next_generation
+                or current_save_result.get('revisions') != current_expected_revisions):
+            raise ValueError('저장 응답의 세대 또는 revision 불일치')
+        current_wait_deadline = monotonic() + 30
+        while True:
+            current_published_hash = read_map_publication(current_next_generation)
+            if current_published_hash:
+                break
+            if monotonic() >= current_wait_deadline:
+                raise ValueError('맵 원장 발행 대기 시간 초과')
+            sleep(0.25)
+        with registration_edit(current_asset_root):
+            if read_map_publication(current_next_generation) != current_published_hash:
+                raise ValueError('등록 잠금을 다시 얻는 동안 맵 원장 변경')
+            current_updated_ledger = read_map_ledger(current_asset_root)
+            if current_updated_ledger is None or sha256(current_updated_ledger[2]).hexdigest() != current_published_hash:
+                raise ValueError('새 맵 원장 발행 해시 불일치')
+            for current_document_path, current_document_value in current_expected_documents.items():
+                if (current_updated_ledger[1].get(current_document_path) != current_expected_revisions[current_document_path]
+                        or canonical_map_bytes(current_updated_ledger[0].get(current_document_path)) != canonical_map_bytes(current_document_value)):
+                    raise ValueError('발행된 맵과 편집 내용 불일치')
+            current_sync_result = execute_content_snapshot_cycle(None, expected_map_generation=current_next_generation,
+                                                                 expected_map_sources=current_expected_sources)
+            if (current_sync_result.get('ledgerSynced') is not True or current_sync_result.get('generation') != current_next_generation
+                    or inspect_hermes_map_sources(current_asset_root, current_consumer_lock)['status'] != 'matched'):
+                raise ValueError('실행 파일과 등록부·잠금의 동기화 결과 불일치')
+            for current_document_path, current_document_value in current_expected_documents.items():
+                current_output_record = load_unique_yaml_document(current_asset_root / 'assets/maps' / current_document_path)
+                if canonical_map_bytes(current_output_record) != canonical_map_bytes(current_document_value):
+                    raise ValueError('저장한 맵 실행 파일의 내용 불일치')
+            final_ledger = read_map_ledger(current_asset_root)
+            if (final_ledger is None or final_ledger[:2] != current_updated_ledger[:2]
+                    or read_map_publication(current_next_generation) != sha256(final_ledger[2]).hexdigest()):
+                raise ValueError('저장 확인 중 맵 원장 변경')
+    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as current_sync_error:
+        raise RuntimeError(f"DB 접수 후 동기화 확인 실패 ({current_database_request['requestId']}). "
+                           f"재저장 전에 database-status와 database-sync를 확인하세요. {current_sync_error}") from current_sync_error
+    return {'saved': True, 'map': current_map_id, 'generation': current_next_generation,
+            'revisions': current_expected_revisions, 'ledgerSynced': True}
 
 
-def _save_published_map_changes(current_asset_root, current_map_id, current_database_request):
+
+def submit_map_changes(current_asset_root, current_database_request):
+    """등록 잠금 안에서 저장 전 원본을 확보하고 DB에 한 번만 요청한다."""
     current_expected_generation = current_database_request['expectedGeneration']
     current_original_ledger = read_map_ledger(current_asset_root)
     if (current_original_ledger is None or read_map_publication(current_expected_generation)
@@ -79,7 +126,6 @@ def _save_published_map_changes(current_asset_root, current_map_id, current_data
             if current_property_path in current_expected_sources and current_expected_sources[current_property_path] != current_property_bytes:
                 raise ValueError('전투필드 검증 중 공용 빌보드 속성이 변경되었습니다.')
             current_expected_sources[current_property_path] = current_property_bytes
-    current_next_generation = current_expected_generation + 1
     # 팔레트를 도입한 원장에서만 기존 편집기의 배치 변경을 고정 버전에 다시 연결한다.
     current_manifest_record = yaml.load(current_original_ledger[2], Loader=MapLedgerLoader)
     if 'map_palette_documents' in current_manifest_record['tables']:
@@ -88,40 +134,5 @@ def _save_published_map_changes(current_asset_root, current_map_id, current_data
             for current_change_record in current_database_request['documents']])
     # 접수 결과가 불명확할 때는 자동 재시도하지 않는다. 다시 쓰기 전에 requestId로 접수 기록을 확인한다.
     current_save_result = execute_content_api_request('POST', '/internal/v1/content/map-changes', current_database_request)
-    try:
-        if (current_save_result.get('saved') is not True or current_save_result.get('generation') != current_next_generation
-                or current_save_result.get('revisions') != current_expected_revisions):
-            raise ValueError('저장 응답의 세대 또는 revision 불일치')
-        current_wait_deadline = monotonic() + 30
-        while True:
-            current_published_hash = read_map_publication(current_next_generation)
-            if current_published_hash:
-                break
-            if monotonic() >= current_wait_deadline:
-                raise ValueError('맵 원장 발행 대기 시간 초과')
-            sleep(0.25)
-        current_updated_ledger = read_map_ledger(current_asset_root)
-        if current_updated_ledger is None or sha256(current_updated_ledger[2]).hexdigest() != current_published_hash:
-            raise ValueError('새 맵 원장 발행 해시 불일치')
-        for current_document_path, current_document_value in current_expected_documents.items():
-            if (current_updated_ledger[1].get(current_document_path) != current_expected_revisions[current_document_path]
-                    or canonical_map_bytes(current_updated_ledger[0].get(current_document_path)) != canonical_map_bytes(current_document_value)):
-                raise ValueError('발행된 맵과 편집 내용 불일치')
-        current_sync_result = execute_content_snapshot_cycle(None, expected_map_generation=current_next_generation,
-                                                             expected_map_sources=current_expected_sources)
-        if (current_sync_result.get('ledgerSynced') is not True or current_sync_result.get('generation') != current_next_generation
-                or inspect_hermes_map_sources(current_asset_root, current_consumer_lock)['status'] != 'matched'):
-            raise ValueError('실행 파일과 등록부·잠금의 동기화 결과 불일치')
-        for current_document_path, current_document_value in current_expected_documents.items():
-            current_output_record = load_unique_yaml_document(current_asset_root / 'assets/maps' / current_document_path)
-            if canonical_map_bytes(current_output_record) != canonical_map_bytes(current_document_value):
-                raise ValueError('저장한 맵 실행 파일의 내용 불일치')
-        final_ledger = read_map_ledger(current_asset_root)
-        if (final_ledger is None or final_ledger[:2] != current_updated_ledger[:2]
-                or read_map_publication(current_next_generation) != sha256(final_ledger[2]).hexdigest()):
-            raise ValueError('저장 확인 중 맵 원장 변경')
-    except (OSError, RuntimeError, ValueError, KeyError, TypeError) as current_sync_error:
-        raise RuntimeError(f"DB 접수 후 동기화 확인 실패 ({current_database_request['requestId']}). "
-                           f"재저장 전에 database-status와 database-sync를 확인하세요. {current_sync_error}") from current_sync_error
-    return {'saved': True, 'map': current_map_id, 'generation': current_next_generation,
-            'revisions': current_expected_revisions, 'ledgerSynced': True}
+    return (current_save_result, current_expected_revisions, current_expected_documents,
+            current_consumer_lock, current_expected_sources)
