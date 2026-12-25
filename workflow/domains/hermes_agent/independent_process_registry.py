@@ -11,7 +11,7 @@ import sqlite3
 import stat
 import select
 from pathlib import Path
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 
 from workflow.domains.hermes_agent.independent_handoff_verify import SandboxServerIdentity, recover_sandbox_identity
 from workflow.domains.hermes_agent.independent_process import open_owned_hermes_process
@@ -26,6 +26,20 @@ PROCESS_IDENTIFIER_PATTERN = r'[0-9a-f]{32}'
 SYSTEM_BOOT_ID_PATH = Path('/proc/sys/kernel/random/boot_id')
 CURRENT_PID_NAMESPACE_PATH = '/proc/self/ns/pid'
 LEADER_RECORD_FIELDS = {'worker_pgid', 'worker_start_token', 'worker_process_token', 'boot_id', 'pid_namespace'}
+
+
+PROCESS_DIRECTORY_ROOT = '/proc'
+PROCESS_STAT_FILE = 'stat'
+PROCESS_ENVIRONMENT_FILE = 'environ'
+PROCESS_TOKEN_PREFIX = b'SLIME_HERMES_PROCESS_TOKEN='
+PROCESS_ENVIRONMENT_LIMIT = 1024 * 1024
+PROCESS_EXIT_STATES = ('Z', 'X')
+PROCESS_NAME_TERMINATOR = ') '
+# /proc/<pid>/stat의 이름 뒤에 남는 필드는 상태(3번)부터 시작한다.
+PROCESS_STATE_INDEX = 0
+PROCESS_GROUP_INDEX = 2
+PROCESS_SESSION_INDEX = 3
+PROCESS_START_TIME_INDEX = 19
 
 
 class ProcessRegistryConflict(ValueError):
@@ -140,6 +154,75 @@ def _require_unchanged_bridge(bridge_directory, saved_bridge_data):
         saved_bridge_data['socket_device'], saved_bridge_data['socket_inode']
     ):
         raise ProcessRegistryConflict('조회 MCP 소켓이 변경되었습니다.')
+
+
+def _read_leader_start_token(process_directory_entry, expected_token_entry: bytes) -> str | None:
+    """무관한 항목만 제외한다. 읽기 실패나 크기 초과는 후보가 없다는 뜻이 아니므로 호출자에게 전달한다."""
+    process_directory_name = process_directory_entry.name
+    if not process_directory_name.isascii() or not process_directory_name.isdigit():
+        return None
+    candidate_process_id = int(process_directory_name)
+    if candidate_process_id <= 1 or process_directory_entry.stat(follow_symlinks=False).st_uid != os.geteuid():
+        return None
+
+    candidate_process_directory = Path(process_directory_entry.path)
+    # 프로세스 이름에도 괄호가 들어갈 수 있다. 마지막 닫는 괄호 뒤가 stat의 3번 필드다.
+    process_stat_text = (candidate_process_directory / PROCESS_STAT_FILE).read_text()
+    process_stat_fields = process_stat_text.rpartition(PROCESS_NAME_TERMINATOR)[2].split()
+    if process_stat_fields[PROCESS_STATE_INDEX] in PROCESS_EXIT_STATES:
+        return None
+    if (
+        int(process_stat_fields[PROCESS_GROUP_INDEX]) != candidate_process_id
+        or int(process_stat_fields[PROCESS_SESSION_INDEX]) != candidate_process_id
+    ):
+        return None
+
+    with open(candidate_process_directory / PROCESS_ENVIRONMENT_FILE, 'rb') as process_environment_stream:
+        process_environment_data = process_environment_stream.read(PROCESS_ENVIRONMENT_LIMIT + 1)
+    if len(process_environment_data) > PROCESS_ENVIRONMENT_LIMIT:
+        raise ValueError('Hermes 리더의 환경 크기 제한을 초과했습니다.')
+    if expected_token_entry not in process_environment_data.split(b'\0'):
+        return None
+    return process_stat_fields[PROCESS_START_TIME_INDEX]  # stat의 22번 필드인 시작 시각
+
+
+def _find_unique_leader(pending_process_token, pending_boot_id, pending_pid_namespace):
+    """일치하는 리더가 하나이고 탐색 종료 시점에도 살아 있을 때만 pidfd 소유권을 넘긴다."""
+    expected_token_entry = PROCESS_TOKEN_PREFIX + pending_process_token.encode('ascii')
+    with os.scandir(PROCESS_DIRECTORY_ROOT) as process_directory_iterator:
+        process_directory_entries = list(process_directory_iterator)
+
+    verified_leader_candidate = None
+    with ExitStack() as candidate_descriptor_cleanup:
+        for process_directory_entry in process_directory_entries:
+            try:
+                leader_start_token = _read_leader_start_token(process_directory_entry, expected_token_entry)
+                if leader_start_token is None:
+                    continue
+                candidate_process_record = {
+                    'worker_pgid': int(process_directory_entry.name),
+                    'worker_start_token': leader_start_token,
+                    'worker_process_token': pending_process_token,
+                    'boot_id': pending_boot_id,
+                    'pid_namespace': pending_pid_namespace,
+                }
+                candidate_process_descriptor = open_owned_hermes_process(candidate_process_record)
+            except (FileNotFoundError, ProcessLookupError):
+                continue
+            if candidate_process_descriptor is None:
+                return None
+            candidate_descriptor_cleanup.callback(os.close, candidate_process_descriptor)
+            if verified_leader_candidate is not None:
+                return None
+            verified_leader_candidate = candidate_process_record, candidate_process_descriptor
+
+        if verified_leader_candidate is None:
+            return None
+        _, leader_process_descriptor = verified_leader_candidate
+        if select.select([leader_process_descriptor], [], [], 0)[0]:
+            return None
+        candidate_descriptor_cleanup.pop_all()
+        return verified_leader_candidate
 
 
 def _private_directory(fd):
@@ -513,16 +596,23 @@ class IndependentProcessRegistry:
         return None if proof is None else (record, proof)
 
     def recover_starting_leader(self):
-        """미완료 기동의 리더만 확인한다. 서버 소유·재기동 허가는 아니다."""
-        row = self.db.execute('SELECT state, process_json FROM independent_process_registry WHERE singleton=1').fetchone()
-        if row is None or row[0] != REGISTRY_STATE_STARTING or row[1] is None:
+        """기동 중 기록된 리더를 재검증한다. 반환한 pidfd는 호출자가 닫으며 서버 소유를 보증하지 않는다."""
+        saved_launch_record = self.db.execute(
+            'SELECT state, process_json FROM independent_process_registry WHERE singleton=1'
+        ).fetchone()
+        if saved_launch_record is None or saved_launch_record[0] != REGISTRY_STATE_STARTING:
+            return None
+        saved_process_json = saved_launch_record[1]
+        if saved_process_json is None:
             return None
         try:
-            record = json.loads(row[1])
+            saved_process_record = json.loads(saved_process_json)
         except (TypeError, ValueError):
             return None
-        fd = open_owned_hermes_process(record)
-        return None if fd is None else (record, fd)
+        leader_process_descriptor = open_owned_hermes_process(saved_process_record)
+        if leader_process_descriptor is None:
+            return None
+        return saved_process_record, leader_process_descriptor
 
     def find_unrecorded_leader(self):
         """선행 토큰과 일치하는 보이는 리더 후보를 찾는다. 확인 불가는 None이다.
@@ -532,50 +622,19 @@ class IndependentProcessRegistry:
         증명하지 않으며 자동으로 기록하거나 신호를 보내지 않는다.
         반환 pidfd는 호출자가 닫아야 한다.
         """
-        row = self.db.execute('SELECT state, process_json, pending_token, pending_boot_id, pending_namespace FROM independent_process_registry WHERE singleton=1').fetchone()
-        if row is None or row[0] != REGISTRY_STATE_STARTING or row[1] is not None:
+        saved_launch_record = self.db.execute(
+            """SELECT state, process_json, pending_token, pending_boot_id, pending_namespace
+               FROM independent_process_registry WHERE singleton=1"""
+        ).fetchone()
+        if not saved_launch_record or saved_launch_record[:2] != (REGISTRY_STATE_STARTING, None):
             return None
-        token, boot, namespace = row[2:]
-        if not isinstance(token, str) or re.fullmatch(PROCESS_IDENTIFIER_PATTERN, token) is None:
-            return None
+        pending_process_token, pending_boot_id, pending_pid_namespace = saved_launch_record[2:]
         try:
-            if SYSTEM_BOOT_ID_PATH.read_text().strip() != boot or os.readlink(CURRENT_PID_NAMESPACE_PATH) != namespace:
+            _validate_process_token(pending_process_token)
+            if SYSTEM_BOOT_ID_PATH.read_text().strip() != pending_boot_id:
                 return None
-            candidates = []
-            with os.scandir('/proc') as iterator:
-                entries = list(iterator)
-            for entry in entries:
-                if not entry.name.isascii() or not entry.name.isdigit() or int(entry.name) <= 1:
-                    continue
-                try:
-                    if entry.stat(follow_symlinks=False).st_uid != os.geteuid():
-                        continue
-                    fields = (Path(entry.path) / 'stat').read_text().rpartition(') ')[2].split()
-                    pid = int(entry.name)
-                    if fields[0] in ('Z', 'X') or int(fields[2]) != pid or int(fields[3]) != pid:
-                        continue
-                    with open(Path(entry.path) / 'environ', 'rb') as stream:
-                        env = stream.read(1024 * 1024 + 1)
-                    if len(env) > 1024 * 1024:
-                        return None
-                    if ('SLIME_HERMES_PROCESS_TOKEN=' + token).encode('ascii') not in env.split(b'\0'):
-                        continue
-                    record = {'worker_pgid': pid, 'worker_start_token': fields[19], 'worker_process_token': token,
-                              'boot_id': boot, 'pid_namespace': namespace}
-                    fd = open_owned_hermes_process(record)
-                    if fd is None:
-                        return None
-                    candidates.append((record, fd))
-                except (FileNotFoundError, ProcessLookupError):
-                    continue
-                except (OSError, ValueError, IndexError):
-                    return None
-            if len(candidates) != 1 or select.select([candidates[0][1]], [], [], 0)[0]:
+            if os.readlink(CURRENT_PID_NAMESPACE_PATH) != pending_pid_namespace:
                 return None
-            result = candidates.pop()
-            return result
-        except (OSError, ValueError):
+            return _find_unique_leader(pending_process_token, pending_boot_id, pending_pid_namespace)
+        except (OSError, ValueError, IndexError):
             return None
-        finally:
-            for _record, descriptor in locals().get('candidates', []):
-                os.close(descriptor)

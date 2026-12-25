@@ -157,3 +157,51 @@ class RegistryOwnershipTests(TestCase):
             )
         self.assertIsNone(self.current_process_registry.recover_with_endpoint())
         self.recover_process_identity.assert_not_called()
+
+    def _prepare_leader_scan(self, *candidate_process_ids):
+        temporary_process_root = Path(self.enterContext(TemporaryDirectory()))
+        self.enterContext(patch.object(process_registry_module, 'PROCESS_DIRECTORY_ROOT', temporary_process_root))
+        for candidate_process_id in candidate_process_ids:
+            candidate_process_directory = temporary_process_root / str(candidate_process_id)
+            candidate_process_directory.mkdir()
+            # 이름 안의 닫는 괄호와 실제 필드 경계를 구분해야 한다.
+            process_stat_prefix = f'{candidate_process_id} (worker) test) S 1 {candidate_process_id} {candidate_process_id} '
+            (candidate_process_directory / 'stat').write_text(process_stat_prefix + '0 ' * 15 + '123')
+            (candidate_process_directory / 'environ').write_bytes(b'SLIME_HERMES_PROCESS_TOKEN=' + b'b' * 32 + b'\0')
+        return temporary_process_root
+
+    def test_multiple_candidates_release_all_descriptors(self):
+        self._prepare_leader_scan(42, 43)
+        self.assertIsNone(self.current_process_registry.find_unrecorded_leader())
+        self.assertEqual(len(self.opened_test_descriptors), 2)
+        for candidate_process_descriptor in self.opened_test_descriptors:
+            with self.assertRaises(OSError):
+                os.fstat(candidate_process_descriptor)
+
+    def test_exit_during_scan_releases_descriptor(self):
+        self._prepare_leader_scan(42)
+        # /dev/null은 즉시 읽을 수 있어 종료된 pidfd와 같은 select 결과를 낸다.
+        self.assertIsNone(self.current_process_registry.find_unrecorded_leader())
+        self.assertEqual(len(self.opened_test_descriptors), 1)
+        with self.assertRaises(OSError):
+            os.fstat(self.opened_test_descriptors[0])
+
+    def test_scan_error_releases_previously_verified_leader(self):
+        self._prepare_leader_scan(42, 43)
+        with patch.object(process_registry_module, '_read_leader_start_token', side_effect=['123', PermissionError()]):
+            self.assertIsNone(self.current_process_registry.find_unrecorded_leader())
+        self.assertEqual(len(self.opened_test_descriptors), 1)
+        with self.assertRaises(OSError):
+            os.fstat(self.opened_test_descriptors[0])
+
+    def test_recorded_leader_uses_saved_identity_without_scanning(self):
+        self.current_process_registry.record_spawn(self.current_launch_id, self.leader_process_record)
+        with patch.object(process_registry_module, '_find_unique_leader') as scan_visible_processes:
+            self.assertIsNone(self.current_process_registry.find_unrecorded_leader())
+            scan_visible_processes.assert_not_called()
+        recovered_process_record, leader_process_descriptor = self.current_process_registry.recover_starting_leader()
+        try:
+            self.assertEqual(recovered_process_record, self.leader_process_record)
+            os.fstat(leader_process_descriptor)
+        finally:
+            os.close(leader_process_descriptor)
