@@ -1,4 +1,4 @@
 interface:
   display_name: "SLIME 스토리 대사 검토"
-  short_description: "전체 시나리오에 맞춘 대사 검토와 장면별 설정 문서 대조"
-  default_prompt: "$slime-story-dialogue로 요청한 장면의 대사와 앞뒤 설정을 검토해 주세요."
+  short_description: "전체 시나리오에 맞춘 대사·삽화 검토와 장면별 설정 문서 대조"
+  default_prompt: "$slime-story-dialogue로 요청한 장면의 대사와 삽화가 전하는 감정, 앞뒤 설정을 검토해 주세요."
