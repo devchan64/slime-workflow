@@ -6,6 +6,7 @@
 |---|---|---|
 | [reedhaven-v1.png](reedhaven-v1.png) | 도시 전경 | `dc4738eefe14c2c23c076a354af5ff27fc4aa710ff390b9469f18d28e89a25d7` |
 | [reedhaven-eagle-eye-v1.png](reedhaven-eagle-eye-v1.png) | 이글아이뷰 원경 | `3b95dc129d8e53283911bfa7a3733b820170d28c15f63e6cf47f2baa337493ff` |
+| [reedhaven-bookshop-main.png](reedhaven-bookshop-main.png) | 서점 외관 · 광장과 부두를 포함한 조감도 | `ec8f992be786d394837e1bdfe1b6cabe2b4bc2e9747fee2e41f691feae1e48ad` |
 | [reedhaven-bookshop-elevations-v1.png](reedhaven-bookshop-elevations-v1.png) | 서점 01 · 서점 외부 투상도 | `fd90209753c38183d3672cd224100a7d69df98d88ec44c4e2d3f90f2ec22b309` |
 | [reedhaven-bookshop-plan-v1.png](reedhaven-bookshop-plan-v1.png) | 서점 02 · 평면도와 출입 동선 | `256bd6811216b4a6b241f99009ac0f39b37b06bcfc2882b9b6a807f8c690e8cf` |
 | [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `4e6e02aba69787e31732dd609305533204242afe120b9e893caf4c94a2d60032` |
@@ -55,6 +56,12 @@
 - `town-reedhaven-residence-thatch-guide-v1.png` — 일반 주택 가. 기록 SHA-256 `979e0631f1fbf147daf8fd13f4f7f6a522dca03a94acb075287ff3946b81c34e`.
 - `town-reedhaven-residence-slate-guide-v1.png` — 일반 주택 나. 기록 SHA-256 `2a76d2226aaed0fac83b11c2a897c564330b8bd724cd40a164b117d46e0b6591`.
 - `town-reedhaven-residence-herbal-guide-v1.png` — 일반 주택 3. 기록 SHA-256 `04b7cfb4747069f62e78d97538c72f395c95d4ff7714702b5bacf76fb1814b58`.
+
+## 서점 외관 원화 main
+
+2026-12-25 ImageGen으로 갈대나루 이글아이 조감도 검수본 r1과 서점 단독 원화 r1을 함께 참조해 배경을 포함한 r2를 제작하고 main으로 채택했다. 1536×1024 PNG다. 서점 뒤편의 광장과 노점, 오른쪽 게시판, 앞쪽 둑길과 갈대밭, 목재 부두와 나룻배의 위치 관계를 참고한다. 단일 맞배지붕과 펼친 책 간판, 정면 깃발 두 개, 오른쪽 진열창 두 개를 유지한다.
+
+서점 단독 원화 r1의 원본은 `slime-assets` 커밋 `91354efd`의 `assets/buildings/town-reedhaven-bookshop-guide-v1.png`다. 원본 크기는 512×512이며 SHA-256은 `f58e5e085a36e0de75b31d27198e4dd5a56480a43ed28e27e2dc0131530b2f24`이다.
 
 ## 서점과 기록 열람 자리
 
