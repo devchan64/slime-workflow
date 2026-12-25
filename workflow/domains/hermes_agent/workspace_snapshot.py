@@ -1,4 +1,5 @@
 """사용자의 현재 파일을 별도 저장소에 복사해 검토 가능한 변경 기준을 만든다."""
+from collections.abc import Iterator, Sequence
 import os
 from pathlib import Path
 import shutil
@@ -20,15 +21,56 @@ COMPATIBILITY_LINKS = {
 }
 
 
-def run_snapshot_git_command(snapshot_repository_path, snapshot_argument_values):
-    snapshot_environment_values = {snapshot_key_value: snapshot_item_value for snapshot_key_value, snapshot_item_value in os.environ.items() if not snapshot_key_value.startswith('GIT_')}
-    snapshot_environment_values.update(GIT_CONFIG_NOSYSTEM='1', GIT_CONFIG_GLOBAL='/dev/null', GIT_TERMINAL_PROMPT='0', GIT_CONFIG_SYSTEM='/dev/null')
-    return subprocess.run(['git', '-C', str(snapshot_repository_path), *snapshot_argument_values], env=snapshot_environment_values, check=True, stdout=subprocess.PIPE, stderr=subprocess.PIPE).stdout
+GIT_EXECUTABLE_NAME = 'git'
+GIT_WORKING_DIRECTORY_OPTION = '-C'
+GIT_PATH_TERMINATOR = b'\0'
+SNAPSHOT_SOURCE_ARGUMENTS = ('ls-files', '--cached', '--others', '--exclude-standard', '-z')
+GIT_VARIABLE_PREFIX = 'GIT_'
+WORKSPACE_GIT_ENVIRONMENT = {
+    'GIT_CONFIG_NOSYSTEM': '1',
+    'GIT_CONFIG_GLOBAL': os.devnull,
+    'GIT_CONFIG_SYSTEM': os.devnull,
+    'GIT_TERMINAL_PROMPT': '0',
+}
 
 
-def list_snapshot_source_files(source_repository_path):
-    snapshot_file_bytes = run_snapshot_git_command(source_repository_path, ['ls-files', '--cached', '--others', '--exclude-standard', '-z'])
-    return sorted(set(os.fsdecode(snapshot_file_value) for snapshot_file_value in snapshot_file_bytes.split(b'\0') if snapshot_file_value))
+def workspace_git_environment() -> dict[str, str]:
+    """부모 프로세스가 지정한 Git 저장소나 인덱스를 사용하지 않는다."""
+    git_process_environment = {
+        environment_variable_name: environment_variable_value
+        for environment_variable_name, environment_variable_value in os.environ.items()
+        if not environment_variable_name.startswith(GIT_VARIABLE_PREFIX)
+    }
+    git_process_environment.update(WORKSPACE_GIT_ENVIRONMENT)
+    return git_process_environment
+
+
+def run_snapshot_git_command(snapshot_repository_path: str | Path, snapshot_argument_values: Sequence[str]) -> bytes:
+    """지정한 저장소에서 실행하고 경로를 손실 없이 읽을 수 있도록 표준 출력을 바이트로 반환한다."""
+    snapshot_git_command = [
+        GIT_EXECUTABLE_NAME, GIT_WORKING_DIRECTORY_OPTION, str(snapshot_repository_path), *snapshot_argument_values,
+    ]
+    snapshot_git_result = subprocess.run(
+        snapshot_git_command,
+        env=workspace_git_environment(),
+        check=True,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.PIPE,
+    )
+    return snapshot_git_result.stdout
+
+
+def decode_git_paths(git_output_bytes: bytes) -> Iterator[str]:
+    """Git -z 출력의 NUL만 구분자로 사용해 파일명의 탭과 줄바꿈을 보존한다."""
+    for relative_path_bytes in git_output_bytes.split(GIT_PATH_TERMINATOR):
+        if relative_path_bytes:
+            yield os.fsdecode(relative_path_bytes)
+
+
+def list_snapshot_source_files(source_repository_path: str | Path) -> list[str]:
+    """삭제 여부를 비교할 수 있도록 작업 트리에서 사라진 추적 파일도 목록에 남긴다."""
+    snapshot_file_bytes = run_snapshot_git_command(source_repository_path, SNAPSHOT_SOURCE_ARGUMENTS)
+    return sorted(set(decode_git_paths(snapshot_file_bytes)))
 
 
 def read_snapshot_source_state(source_repository_path, snapshot_relative_name, *, workspace_links=None):

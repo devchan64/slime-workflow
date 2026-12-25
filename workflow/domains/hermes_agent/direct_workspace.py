@@ -4,7 +4,13 @@ from pathlib import Path
 import subprocess
 import stat
 
-from workflow.domains.hermes_agent.workspace_snapshot import list_snapshot_source_files, run_snapshot_git_command
+from workflow.domains.hermes_agent.workspace_snapshot import (
+    GIT_EXECUTABLE_NAME,
+    decode_git_paths,
+    list_snapshot_source_files,
+    run_snapshot_git_command,
+    workspace_git_environment,
+)
 
 WORKFLOW_REPOSITORY_NAME = 'slime-workflow'
 WORKSPACE_RULES_FILENAME = 'AGENTS.md'
@@ -71,27 +77,8 @@ def names_for_repositories(repos: list[tuple[str, Path]]) -> list[str]:
 
 
 GIT_METADATA_DIRECTORY = '.git'
-GIT_EXECUTABLE_NAME = 'git'
 GIT_DIRECTORY_OPTION = '--git-dir'
 GIT_WORKTREE_OPTION = '--work-tree'
-GIT_VARIABLE_PREFIX = 'GIT_'
-BASELINE_GIT_ENVIRONMENT = {
-    'GIT_CONFIG_NOSYSTEM': '1',
-    'GIT_CONFIG_GLOBAL': os.devnull,
-    'GIT_CONFIG_SYSTEM': os.devnull,
-    'GIT_TERMINAL_PROMPT': '0',
-}
-
-
-def _baseline_git_environment() -> dict[str, str]:
-    """부모 프로세스가 지정한 Git 저장소나 인덱스를 사용하지 않는다."""
-    git_process_environment = {
-        environment_variable_name: environment_variable_value
-        for environment_variable_name, environment_variable_value in os.environ.items()
-        if not environment_variable_name.startswith(GIT_VARIABLE_PREFIX)
-    }
-    git_process_environment.update(BASELINE_GIT_ENVIRONMENT)
-    return git_process_environment
 
 
 def record_git(control: Path, root: Path, args: list[str] | tuple[str, ...], data: bytes | None = None) -> bytes:
@@ -107,7 +94,7 @@ def record_git(control: Path, root: Path, args: list[str] | tuple[str, ...], dat
         input=data,
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
-        env=_baseline_git_environment(),
+        env=workspace_git_environment(),
         cwd=root,
         check=True,
     )
@@ -272,7 +259,7 @@ GIT_PATH_SEPARATOR = '--'
 
 def _tracked_baseline_files(baseline_control_path: Path, workspace_root_path: Path) -> list[str]:
     tracked_file_bytes = record_git(baseline_control_path, workspace_root_path, TRACKED_FILE_ARGUMENTS)
-    return [os.fsdecode(relative_path_bytes) for relative_path_bytes in tracked_file_bytes.split(b'\0') if relative_path_bytes]
+    return list(decode_git_paths(tracked_file_bytes))
 
 
 def collect_direct_diff(root: Path, control: Path, baseline: str, repos: list[tuple[str, Path]]) -> bytes:
@@ -298,10 +285,7 @@ IGNORED_PATH_ARGUMENTS = ('ls-files', '--others', '--ignored', '--exclude-standa
 def _repository_mask_paths(source_repository_path: Path) -> list[str]:
     """Git 무시 목록에 필수 보호 파일을 더하고 상위 디렉터리부터 마운트한다."""
     ignored_path_bytes = run_snapshot_git_command(source_repository_path, IGNORED_PATH_ARGUMENTS)
-    repository_mask_paths = {
-        os.fsdecode(relative_path_bytes).rstrip('/')
-        for relative_path_bytes in ignored_path_bytes.split(b'\0') if relative_path_bytes
-    }
+    repository_mask_paths = {relative_file_path.rstrip('/') for relative_file_path in decode_git_paths(ignored_path_bytes)}
     repository_mask_paths.update(ALWAYS_MASKED_FILES)
     return sorted(repository_mask_paths, key=lambda relative_file_path: (relative_file_path.count('/'), relative_file_path))
 

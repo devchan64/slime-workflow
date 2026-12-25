@@ -23,6 +23,26 @@ class WorkspaceSnapshotTests(unittest.TestCase):
         subprocess.run(['git', '-C', str(self.source_repository_path), 'add', '.'], check=True)
         subprocess.run(['git', '-C', str(self.source_repository_path), 'commit', '-qm', 'initial'], check=True)
 
+    def test_source_list_preserves_special_names_and_excludes_ignored_files(self):
+        (self.source_repository_path / 'deleted.txt').unlink()
+        (self.source_repository_path / '.gitignore').write_text('ignored.txt\n')
+        (self.source_repository_path / 'ignored.txt').touch()
+        (self.source_repository_path / 'line\nbreak').touch()
+        (self.source_repository_path / 'tab\tname').touch()
+        self.assertEqual(snapshot_module_value.list_snapshot_source_files(self.source_repository_path), [
+            '.gitignore', 'deleted.txt', 'line\nbreak', 'tab\tname', 'tracked.txt',
+        ])
+
+    def test_source_list_ignores_inherited_repository_and_index(self):
+        inherited_git_environment = {
+            'GIT_DIR': str(self.temporary_root_path / 'missing'),
+            'GIT_INDEX_FILE': str(self.temporary_root_path / 'other-index'),
+            'GIT_WORK_TREE': str(self.temporary_root_path),
+        }
+        with patch.dict('os.environ', inherited_git_environment):
+            snapshot_source_names = snapshot_module_value.list_snapshot_source_files(self.source_repository_path)
+        self.assertEqual(snapshot_source_names, ['deleted.txt', 'tracked.txt'])
+
     def test_snapshot_preserves_working_changes_and_independent_diff(self):
         (self.source_repository_path / 'tracked.txt').write_text('user change\n')
         (self.source_repository_path / 'deleted.txt').unlink()
