@@ -12,6 +12,60 @@ from workflow.domains.hermes_agent import worker as hermes_worker_module
 from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_module
 
 
+class WorkerCommandBridgeTests(unittest.TestCase):
+    def setUp(self):
+        from workflow.common import management_gateway
+
+        self.worker_form_socket = Mock()
+        self.worker_writer_socket = Mock()
+        self.worker_gateway_address = 'http://localhost:8888'
+        self.enterContext(patch.dict(os.environ, {management_gateway.CLI_GATEWAY_ENVIRONMENT_KEY: self.worker_gateway_address}))
+        self.execute_gateway_command = self.enterContext(patch.object(management_gateway, 'execute_management_command'))
+        self.worker_thread_factory = self.enterContext(patch.object(hermes_worker_module.threading, 'Thread'))
+
+    def start_command_bridges(self, worker_request_record):
+        hermes_worker_module._start_worker_command_bridges(
+            self.worker_form_socket, self.worker_writer_socket, Path('/jobs/job'), worker_request_record,
+            uses_resident_model=True,
+        )
+
+    def test_bridges_share_gateway_with_distinct_session_sources(self):
+        from workflow.domains.hermes_agent import minimax_form_bridge, writer_direct_bridge
+
+        with patch.object(writer_direct_bridge, 'dispatch_session_writer') as dispatch_session_writer:
+            self.start_command_bridges({
+                'context': {'session_id': 'context'}, 'report_session_id': 'report', 'prompt': 'request',
+            })
+            form_thread_call, writer_thread_call = self.worker_thread_factory.call_args_list
+            self.assertIs(form_thread_call.kwargs['target'], minimax_form_bridge.serve_form_connections)
+            self.assertIs(writer_thread_call.kwargs['target'], writer_direct_bridge.serve_writer_connections)
+            form_thread_args = form_thread_call.kwargs['args']
+            writer_thread_args = writer_thread_call.kwargs['args']
+            self.assertEqual(form_thread_args[:3], (self.worker_form_socket, 'context', 'request'))
+            self.assertEqual(writer_thread_args[:3], (self.worker_writer_socket, 'request', 'job'))
+            dispatch_form_command = form_thread_args[3]
+            dispatch_form_command('form', {})
+            self.execute_gateway_command.assert_called_once_with('hermes-agent', 'form', {}, self.worker_gateway_address)
+            writer_thread_args[3]('write', {})
+            dispatch_session_writer.assert_called_once_with('report', dispatch_form_command, 'write', {})
+
+    def test_invalid_gateway_stops_before_binding(self):
+        from workflow.common.management_gateway import CLI_GATEWAY_ENVIRONMENT_KEY
+
+        with patch.dict(os.environ, {CLI_GATEWAY_ENVIRONMENT_KEY: 'invalid'}), self.assertRaises(ValueError):
+            self.start_command_bridges({})
+        self.worker_form_socket.bind.assert_not_called()
+        self.worker_writer_socket.bind.assert_not_called()
+        self.worker_thread_factory.assert_not_called()
+
+    def test_missing_resident_session_stops_writer_after_form_start(self):
+        with self.assertRaises(ValueError):
+            self.start_command_bridges({})
+        self.worker_thread_factory.assert_called_once()
+        self.worker_thread_factory.return_value.start.assert_called_once_with()
+        self.execute_gateway_command.assert_not_called()
+
+
 class WorkerManagementObserverTests(unittest.TestCase):
     def test_profile_authorizes_image_context_for_original_prompt(self):
         worker_image_prompt = '풍경 이미지를 생성해 주세요'

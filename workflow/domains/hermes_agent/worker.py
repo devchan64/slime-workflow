@@ -1,4 +1,5 @@
 """공용 GPU 예약 내에서 격리된 Hermes 운영·코드 작업을 실행한다."""
+from functools import partial
 import errno
 import json
 import hashlib
@@ -971,6 +972,7 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
 WORKER_REQUEST_FILENAME = 'request.json'
 WORKER_PROMPT_KEY = 'prompt'
 WORKER_CONTEXT_KEY = 'context'
+WORKER_CONTEXT_SESSION_KEY = 'session_id'
 WORKER_VERIFICATION_MODULES_KEY = 'verification_modules'
 KIMODO_PROMPT_KEYWORD = 'kimodo'
 KIMODO_EXAMPLE_KEYWORD = '예제'
@@ -1286,6 +1288,51 @@ def _start_worker_management_observer(
     ).start()
 
 
+def _start_worker_command_bridges(
+    worker_form_socket: socket.socket,
+    worker_writer_socket: socket.socket,
+    worker_job_directory: Path,
+    worker_request_record: dict,
+    *,
+    uses_resident_model: bool,
+) -> None:
+    """폼은 문맥 세션만 사용하고 작성 도구는 보고 세션을 우선한다. 시작 실패 시 호출자가 두 소켓을 닫는다."""
+    from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
+    from workflow.common.management_gateway import CLI_GATEWAY_ENVIRONMENT_KEY, execute_management_command
+    from workflow.domains.hermes_agent.minimax_form_bridge import serve_form_connections
+    from workflow.domains.hermes_agent.writer_direct_bridge import dispatch_session_writer, serve_writer_connections
+
+    worker_gateway_address = validate_gateway_address(
+        os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY, DEFAULT_GATEWAY_ADDRESS)
+    )
+
+    def dispatch_worker_command(worker_command_name: str, worker_command_payload: dict):
+        return execute_management_command(
+            HERMES_SERVICE_NAME, worker_command_name, worker_command_payload, worker_gateway_address,
+        )
+
+    worker_request_prompt = worker_request_record.get(WORKER_PROMPT_KEY)
+    worker_context_record = worker_request_record.get(WORKER_CONTEXT_KEY) or {}
+    form_session_id = worker_context_record.get(WORKER_CONTEXT_SESSION_KEY)
+    worker_form_socket.bind(MINIMAX_FORM_SOCKET_NAME)
+    worker_form_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
+    threading.Thread(
+        target=serve_form_connections,
+        args=(worker_form_socket, form_session_id, worker_request_prompt, dispatch_worker_command),
+        daemon=True,
+    ).start()
+
+    worker_writer_socket.bind(WRITER_EDIT_SOCKET_NAME)
+    worker_writer_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
+    writer_session_id = writer_session_for_request(worker_request_record, resident=uses_resident_model)
+    dispatch_writer_command = partial(dispatch_session_writer, writer_session_id, dispatch_worker_command)
+    threading.Thread(
+        target=serve_writer_connections,
+        args=(worker_writer_socket, worker_request_prompt, worker_job_directory.name, dispatch_writer_command),
+        daemon=True,
+    ).start()
+
+
 def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, openai_mode=False):
     worker_job_directory = Path(worker_job_directory).resolve(strict=True)
     if resident_directory is None and not openai_mode:
@@ -1350,19 +1397,10 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                 _start_worker_management_observer(
                     worker_observer_socket, worker_job_directory, source_workspace, worker_request_record,
                 )
-                from workflow.domains.hermes_agent.minimax_form_bridge import serve_form_connections
-                from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
-                from workflow.common.management_gateway import execute_management_command
-                form_gateway = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
-                worker_form_socket.bind(MINIMAX_FORM_SOCKET_NAME)
-                worker_form_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
-                threading.Thread(target=serve_form_connections, args=(worker_form_socket, (worker_request_record.get(WORKER_CONTEXT_KEY) or {}).get('session_id'), worker_request_record.get('prompt'), lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)), daemon=True).start()
-                from workflow.domains.hermes_agent.writer_direct_bridge import serve_writer_connections, dispatch_session_writer
-                worker_writer_socket.bind(WRITER_EDIT_SOCKET_NAME)
-                worker_writer_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
-                writer_session = writer_session_for_request(worker_request_record, resident=resident_directory is not None)
-                writer_gateway = lambda command, payload: execute_management_command('hermes-agent', command, payload, form_gateway)
-                threading.Thread(target=serve_writer_connections, args=(worker_writer_socket, worker_request_record.get('prompt'), worker_job_directory.name, lambda command, payload: dispatch_session_writer(writer_session, writer_gateway, command, payload)), daemon=True).start()
+                _start_worker_command_bridges(
+                    worker_form_socket, worker_writer_socket, worker_job_directory, worker_request_record,
+                    uses_resident_model=resident_directory is not None,
+                )
                 from workflow.domains.hermes_agent.git_workspace_bridge import serve_git_connections
                 worker_git_socket.bind(GIT_WORKSPACE_SOCKET_NAME)
                 worker_git_socket.listen(WORKER_CONTROL_SOCKET_BACKLOG)
