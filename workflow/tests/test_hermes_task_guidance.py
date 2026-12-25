@@ -32,3 +32,43 @@ class TaskGuidanceTests(unittest.TestCase):
             self.assertIn('MiniMax', (directory / 'task-guides/image.txt').read_text())
             self.assertIn('HERMES_QUESTION_FORM', guidance)
             self.assertIn('별도 GPU 양도 동의를 묻지 마세요', guidance)
+
+
+class WorkerQueryPreparationTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.workflow_root_path = Path(__file__).resolve().parents[2]
+
+    def test_external_model_receives_only_original_prompt(self):
+        from workflow.domains.hermes_agent.worker import _prepare_worker_query
+
+        worker_request_record = {'prompt': '코드 검토', 'context': {'messages': [{'role': 'user', 'content': '이전 요청'}]}}
+        _prepare_worker_query(
+            self.worker_job_path, self.workflow_root_path, worker_request_record,
+            multi_workspace=False, openai_mode=True,
+        )
+        self.assertEqual((self.worker_job_path / 'query.txt').read_text(), '코드 검토')
+        self.assertEqual(list((self.worker_job_path / 'task-guides').iterdir()), [])
+        self.assertFalse((self.worker_job_path / 'task-guidance.txt').exists())
+
+    def test_multi_repository_rewrites_guidance_but_preserves_user_paths(self):
+        original_user_prompt = '코드 검토 /workspace/workflow/example.py'
+        prepare_task_guidance(
+            self.worker_job_path, self.workflow_root_path.parent, {'prompt': original_user_prompt}, multi_workspace=True,
+        )
+        prepared_query_text = (self.worker_job_path / 'query.txt').read_text()
+        self.assertTrue(prepared_query_text.endswith(original_user_prompt))
+        self.assertIn('/workspace/slime-workflow/workflow/domains/hermes_agent/skills/', prepared_query_text)
+        self.assertNotIn('/workspace/slime-workflow/slime-workflow/', prepared_query_text)
+
+    def test_project_environment_rejects_missing_python_and_linked_directory(self):
+        from workflow.domains.hermes_agent.worker import _resolve_project_environment
+
+        with self.assertRaises(ValueError):
+            _resolve_project_environment(self.worker_job_path)
+        linked_environment_path = self.worker_job_path / 'environment'
+        (linked_environment_path / 'bin').mkdir(parents=True)
+        (linked_environment_path / 'bin/python').touch()
+        (self.worker_job_path / '.venv').symlink_to(linked_environment_path)
+        with self.assertRaises(ValueError):
+            _resolve_project_environment(self.worker_job_path)
