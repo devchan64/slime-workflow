@@ -51,6 +51,11 @@ SERVER_RECOVERY_FAILED = 'recovery_failed'
 RECOVERY_IDENTITY_CONFIRMED = 'recovered_identity'
 RECOVERY_OBSERVED_LIVE = 'observed_live'
 
+SUPERVISOR_IDENTITY_MISSING = 'supervisor_identity'
+REGISTRY_IDENTITY_MISMATCH = 'registry_identity'
+CANCELLATION_SERVER_NOT_READY = 'server_not_ready'
+CANCELLATION_DRAIN_CONFLICT = 'retirement_started_or_drain_mismatch'
+CANCELLATION_VERIFICATION_FAILED = 'cancel_verification_failed'
 MAX_RETIREMENT_TIMEOUT_SECONDS = 30
 RETIREMENT_STATE_COMMITTED = 'committed'
 RETIREMENT_STATE_REFUSED = 'refused'
@@ -101,6 +106,14 @@ def _retirement_progress(current_retirement_state, current_retirement_phase, **p
         **progress_details,
         'restart_safe': False,
     }
+
+
+def _unconfirmed_retirement_result(retirement_failure_reason: str) -> dict:
+    return {'state': RETIREMENT_STATE_UNCONFIRMED, 'reason': retirement_failure_reason, 'restart_safe': False}
+
+
+def _unconfirmed_cancellation_result(cancellation_failure_reason: str) -> dict:
+    return {'state': RETIREMENT_STATE_UNCONFIRMED, 'reason': cancellation_failure_reason}
 
 
 def _unconfirmed_recovery_result(recovery_failure_reason: str) -> dict:
@@ -390,77 +403,126 @@ class IndependentRuntimeSupervisor:
                 if process_identity_proof is not None:
                     process_identity_proof.close()
 
+    def _has_prepared_identity(self) -> bool:
+        return (
+            self.registry is not None
+            and self.attempt is not None
+            and self.attempt.state == LAUNCH_STATE_PREPARED
+            and self.attempt.identity is not None
+        )
+
+    def _matches_supervised_process(self, registered_process_record, registered_identity_proof) -> bool:
+        return (
+            registered_process_record == self.attempt.process_record
+            and registered_identity_proof.binding() == self.attempt.identity.binding()
+        )
+
+    def _verified_retirement_record(self) -> dict | None:
+        """대조용 증명만 닫는다. 실제 종료 요청에는 감독기가 보관한 증명을 사용한다."""
+        recovered_registry_entry = self.registry.recover()
+        if recovered_registry_entry is None:
+            return None
+        registered_process_record, registered_identity_proof = recovered_registry_entry
+        try:
+            if self._matches_supervised_process(registered_process_record, registered_identity_proof):
+                return registered_process_record
+            return None
+        finally:
+            registered_identity_proof.close()
+
     def request_retirement(self, drain_id, *, timeout=5):
-        """접수를 막고 유휴 서버의 종료를 한 번 요청한다. 재시작하지 않는다."""
+        """접수를 막고 종료가 확정된 경우에만 중단 신호를 요청한다."""
         from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
-        from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP, prepare_and_commit_retirement, request_owned_stop
+        from workflow.domains.hermes_agent.independent_retirement import (
+            UnixRetirementHTTP, prepare_and_commit_retirement, request_owned_stop,
+        )
+
         _validate_retirement_request(drain_id, timeout)
         with self._lock:
-            attempt = self.attempt
-            if self.registry is None or attempt is None or attempt.state != LAUNCH_STATE_PREPARED or attempt.identity is None:
-                return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
-            recovered = self.registry.recover()
-            if recovered is None:
-                return {'state': 'unconfirmed', 'reason': 'registry_identity', 'restart_safe': False}
-            record, identity = recovered
-            try:
-                if record != attempt.process_record or identity.binding() != attempt.identity.binding():
-                    return {'state': 'unconfirmed', 'reason': 'registry_identity', 'restart_safe': False}
-            finally:
-                identity.close()
-            token = _read_supervisor_token(self.root)
-            admission = IndependentAdmission(self.registry.db)
-            transport = UnixRetirementHTTP(self.rpc_path, token)
-            outcome = prepare_and_commit_retirement(admission, drain_id, record, transport,
-                                                    sandbox_identity=attempt.identity)
-            if outcome['state'] != RETIREMENT_STATE_COMMITTED:
-                return {**outcome, 'restart_safe': False}
-            stopped = request_owned_stop(admission, drain_id, record, timeout=timeout, sandbox_identity=attempt.identity)
-            return {**stopped, 'restart_safe': False}
+            if not self._has_prepared_identity():
+                return _unconfirmed_retirement_result(SUPERVISOR_IDENTITY_MISSING)
+            registered_process_record = self._verified_retirement_record()
+            if registered_process_record is None:
+                return _unconfirmed_retirement_result(REGISTRY_IDENTITY_MISMATCH)
 
-    def cancel_retirement(self, drain_id):
-        """종료 펜스 전 대기를 취소한다. 서버 신원이 불명확하면 접수를 열지 않는다."""
-        from workflow.domains.hermes_agent.independent_admission import AdmissionConflict, IndependentAdmission
+            supervisor_access_token = _read_supervisor_token(self.root)
+            server_admission_control = IndependentAdmission(self.registry.db)
+            retirement_http_transport = UnixRetirementHTTP(self.rpc_path, supervisor_access_token)
+            retirement_commit_result = prepare_and_commit_retirement(
+                server_admission_control, drain_id, registered_process_record, retirement_http_transport,
+                sandbox_identity=self.attempt.identity,
+            )
+            if retirement_commit_result['state'] != RETIREMENT_STATE_COMMITTED:
+                return {**retirement_commit_result, 'restart_safe': False}
+            stop_request_result = request_owned_stop(
+                server_admission_control, drain_id, registered_process_record,
+                timeout=timeout, sandbox_identity=self.attempt.identity,
+            )
+            return {**stop_request_result, 'restart_safe': False}
+
+    def _verify_cancellation_endpoint(self, registered_process_record, registered_identity_proof,
+                                      registered_endpoint_data) -> str | None:
+        """접수를 다시 열기 전에 서버와 기존 브리지를 확인한다. 브리지를 새로 만들지 않는다."""
         from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP
         from workflow.domains.hermes_agent.independent_rpc import validate_private_unix_socket
+
+        gateway_socket_path = self.root / SUPERVISOR_RPC_PATH
+        validate_private_unix_socket(gateway_socket_path)
+        if not _matches_registered_path(gateway_socket_path, registered_endpoint_data):
+            return RECOVERY_SOCKET_MISMATCH
+        supervisor_access_token = _read_supervisor_token(self.root)
+        query_server_status = UnixRetirementHTTP(gateway_socket_path, supervisor_access_token)
+        current_server_identity = query_server_status(SERVER_QUERY_METHOD, SERVER_IDENTITY_PATH, None)
+        if not registered_identity_proof.matches(current_server_identity, registered_process_record['worker_pgid']):
+            return RECOVERY_SERVER_MISMATCH
+        if not _gateway_ping_succeeded(gateway_socket_path, supervisor_access_token):
+            return CANCELLATION_SERVER_NOT_READY
+        if registered_endpoint_data['readonly_mcp']:
+            # 새 전송 객체를 만들 때 브리지 조회 직전의 소켓 권한을 다시 검사한다.
+            query_bridge_status = UnixRetirementHTTP(gateway_socket_path, supervisor_access_token)
+            bridge_health_response = query_bridge_status(SERVER_QUERY_METHOD, READONLY_READY_PATH, None)
+            if bridge_health_response.get('ok') is not True:
+                return RECOVERY_BRIDGE_UNCONFIRMED
+        if (
+            not _matches_registered_path(gateway_socket_path, registered_endpoint_data)
+            or not registered_identity_proof.alive()
+        ):
+            return RECOVERY_ENDPOINT_CHANGED
+        return None
+
+    def cancel_retirement(self, drain_id):
+        """종료 확정 전 대기를 취소한다. 서버 신원이 불명확하면 접수를 열지 않는다."""
+        from workflow.domains.hermes_agent.independent_admission import AdmissionConflict, IndependentAdmission
+
         IndependentAdmission._drain_id(drain_id)
         with self._lifecycle_lock, self._lock:
-            attempt = self.attempt
-            if self.registry is None or attempt is None or attempt.state != LAUNCH_STATE_PREPARED or attempt.identity is None:
-                return {'state': 'unconfirmed', 'reason': 'supervisor_identity'}
-            proof = None
+            if not self._has_prepared_identity():
+                return _unconfirmed_cancellation_result(SUPERVISOR_IDENTITY_MISSING)
+            registered_identity_proof = None
             try:
-                restored = self.registry.recover_with_endpoint()
-                if restored is None:
-                    return {'state': 'unconfirmed', 'reason': 'registry_identity'}
-                launch_id, record, proof, endpoint = restored
-                if (launch_id != self._launch_id or record != attempt.process_record
-                        or proof.binding() != attempt.identity.binding()):
-                    return {'state': 'unconfirmed', 'reason': 'registry_identity'}
-                path = self.root / SUPERVISOR_RPC_PATH
-                validate_private_unix_socket(path)
-                if not _matches_registered_path(path, endpoint):
-                    return {'state': 'unconfirmed', 'reason': RECOVERY_SOCKET_MISMATCH}
-                token = _read_supervisor_token(self.root)
-                identity = UnixRetirementHTTP(path, token)(SERVER_QUERY_METHOD, SERVER_IDENTITY_PATH, None)
-                if not proof.matches(identity, record['worker_pgid']):
-                    return {'state': 'unconfirmed', 'reason': RECOVERY_SERVER_MISMATCH}
-                if not _gateway_ping_succeeded(path, token):
-                    return {'state': 'unconfirmed', 'reason': 'server_not_ready'}
-                if endpoint['readonly_mcp']:
-                    health = UnixRetirementHTTP(path, token)(SERVER_QUERY_METHOD, READONLY_READY_PATH, None)
-                    if health.get('ok') is not True:
-                        return {'state': 'unconfirmed', 'reason': RECOVERY_BRIDGE_UNCONFIRMED}
-                if not _matches_registered_path(path, endpoint) or not proof.alive():
-                    return {'state': 'unconfirmed', 'reason': RECOVERY_ENDPOINT_CHANGED}
+                recovered_registry_entry = self.registry.recover_with_endpoint()
+                if recovered_registry_entry is None:
+                    return _unconfirmed_cancellation_result(REGISTRY_IDENTITY_MISMATCH)
+                registered_launch_id, registered_process_record, registered_identity_proof, registered_endpoint_data = (
+                    recovered_registry_entry
+                )
+                if registered_launch_id != self._launch_id or not self._matches_supervised_process(
+                    registered_process_record, registered_identity_proof
+                ):
+                    return _unconfirmed_cancellation_result(REGISTRY_IDENTITY_MISMATCH)
+                cancellation_failure_reason = self._verify_cancellation_endpoint(
+                    registered_process_record, registered_identity_proof, registered_endpoint_data
+                )
+                if cancellation_failure_reason is not None:
+                    return _unconfirmed_cancellation_result(cancellation_failure_reason)
                 return IndependentAdmission(self.registry.db).cancel_drain(drain_id)
             except AdmissionConflict:
-                return {'state': 'refused', 'reason': 'retirement_started_or_drain_mismatch'}
+                return {'state': RETIREMENT_STATE_REFUSED, 'reason': CANCELLATION_DRAIN_CONFLICT}
             except (OSError, ValueError, RuntimeError, sqlite3.Error):
-                return {'state': 'unconfirmed', 'reason': 'cancel_verification_failed'}
+                return _unconfirmed_cancellation_result(CANCELLATION_VERIFICATION_FAILED)
             finally:
-                if proof is not None:
-                    proof.close()
+                if registered_identity_proof is not None:
+                    registered_identity_proof.close()
 
     def observe_retirement(self, drain_id):
         """종료가 관측되면 제한된 네임스페이스 증거를 저장한다."""
@@ -470,7 +532,7 @@ class IndependentRuntimeSupervisor:
         with self._lock:
             attempt = self.attempt
             if self.registry is None or attempt is None or attempt.identity is None or self._launch_id is None:
-                return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
+                return _unconfirmed_retirement_result(SUPERVISOR_IDENTITY_MISSING)
             observed = attempt.identity.observe_exit()
             if any(observed[key] != 'exited' for key in ('leader', 'server', 'namespace_init')):
                 return {'state': 'cleanup_unverified', 'reason': 'namespace_exit_unconfirmed', 'restart_safe': False}
@@ -488,7 +550,7 @@ class IndependentRuntimeSupervisor:
         IndependentAdmission._drain_id(drain_id)
         with self._lock:
             if self.registry is None or self._launch_id is None:
-                return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
+                return _unconfirmed_retirement_result(SUPERVISOR_IDENTITY_MISSING)
             try:
                 return cleanup_retired_sockets(self.registry, self._launch_id, drain_id, self.root / SUPERVISOR_SOCKET_DIRECTORY)
             except (OSError, ValueError, sqlite3.Error):
@@ -500,7 +562,7 @@ class IndependentRuntimeSupervisor:
         IndependentAdmission._drain_id(drain_id)
         with self._lock:
             if self.registry is None or self._launch_id is None:
-                return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
+                return _unconfirmed_retirement_result(SUPERVISOR_IDENTITY_MISSING)
             db = self.registry.db
             try:
                 with db:

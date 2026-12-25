@@ -75,9 +75,7 @@ class SupervisorRecoveryChecks(TestCase):
         self.gateway_rpc_client.close.assert_called_once_with()
         self.process_identity_proof.close.assert_called_once_with()
 
-    def test_failed_ping_keeps_admission_closed_during_cancellation(self):
-        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
-
+    def _prepare_retirement_cancellation(self):
         self.current_runtime_supervisor.recover()
         recover_registered_endpoint = self.current_runtime_supervisor.registry.recover_with_endpoint
         registered_launch_id, saved_process_record, original_identity_proof, saved_socket_endpoint = (
@@ -89,6 +87,12 @@ class SupervisorRecoveryChecks(TestCase):
         recover_registered_endpoint.return_value = (
             registered_launch_id, saved_process_record, cancellation_identity_proof, saved_socket_endpoint,
         )
+        return cancellation_identity_proof
+
+    def test_failed_ping_keeps_admission_closed_during_cancellation(self):
+        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
+
+        cancellation_identity_proof = self._prepare_retirement_cancellation()
         self.gateway_rpc_client.call.return_value = {'ok': False}
         with patch.object(IndependentAdmission, 'cancel_drain') as cancel_pending_drain:
             self.assertEqual(self.current_runtime_supervisor.cancel_retirement('b' * 32), {
@@ -96,7 +100,7 @@ class SupervisorRecoveryChecks(TestCase):
             })
             cancel_pending_drain.assert_not_called()
         cancellation_identity_proof.close.assert_called_once_with()
-        original_identity_proof.close.assert_not_called()
+        self.process_identity_proof.close.assert_not_called()
 
     def _register_readonly_bridge(self):
         readonly_bridge_directory = self.gateway_socket_path.parent / 'readonly'
@@ -152,3 +156,65 @@ class SupervisorRecoveryChecks(TestCase):
         self.gateway_rpc_client.call.assert_not_called()
         self.management_runtime_mock.start_independent_readonly_bridge.assert_not_called()
         self.process_identity_proof.close.assert_called_once_with()
+
+    def _prepare_retirement_request(self):
+        self.current_runtime_supervisor.recover()
+        registered_identity_proof = Mock()
+        registered_identity_proof.binding.return_value = self.process_identity_proof.binding()
+        self.process_registry_mock.recover.return_value = (
+            self.current_runtime_supervisor.attempt.process_record, registered_identity_proof
+        )
+        self.prepare_retirement_mock = self.enterContext(
+            patch.object(independent_retirement, 'prepare_and_commit_retirement')
+        )
+        self.request_stop_mock = self.enterContext(patch.object(independent_retirement, 'request_owned_stop'))
+        return registered_identity_proof
+
+    def test_changed_identity_blocks_retirement_before_admission(self):
+        registered_identity_proof = self._prepare_retirement_request()
+        registered_identity_proof.binding.return_value = 'different'
+        self.assertEqual(self.current_runtime_supervisor.request_retirement('b' * 32), {
+            'state': 'unconfirmed', 'reason': 'registry_identity', 'restart_safe': False,
+        })
+        self.prepare_retirement_mock.assert_not_called()
+        self.request_stop_mock.assert_not_called()
+        registered_identity_proof.close.assert_called_once_with()
+        self.process_identity_proof.close.assert_not_called()
+
+    def test_uncommitted_retirement_does_not_request_stop(self):
+        registered_identity_proof = self._prepare_retirement_request()
+        self.prepare_retirement_mock.return_value = {'state': 'waiting'}
+        self.assertEqual(self.current_runtime_supervisor.request_retirement('b' * 32), {
+            'state': 'waiting', 'restart_safe': False,
+        })
+        self.request_stop_mock.assert_not_called()
+        registered_identity_proof.close.assert_called_once_with()
+
+    def test_committed_retirement_uses_supervisor_identity(self):
+        registered_identity_proof = self._prepare_retirement_request()
+        self.prepare_retirement_mock.return_value = {'state': 'committed'}
+        self.request_stop_mock.return_value = {'state': 'stop_requested'}
+        self.assertEqual(self.current_runtime_supervisor.request_retirement('b' * 32, timeout=3), {
+            'state': 'stop_requested', 'restart_safe': False,
+        })
+        self.request_stop_mock.assert_called_once_with(
+            self.prepare_retirement_mock.call_args.args[0], 'b' * 32,
+            self.current_runtime_supervisor.attempt.process_record,
+            timeout=3, sandbox_identity=self.process_identity_proof,
+        )
+        registered_identity_proof.close.assert_called_once_with()
+        self.process_identity_proof.close.assert_not_called()
+
+    def test_bridge_not_ready_keeps_admission_closed(self):
+        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
+
+        self._register_readonly_bridge()
+        registered_identity_proof = self._prepare_retirement_cancellation()
+        self.server_status_query.side_effect = [{'ok': True}, {'ok': False}]
+        with patch.object(IndependentAdmission, 'cancel_drain') as cancel_pending_drain:
+            self.assertEqual(self.current_runtime_supervisor.cancel_retirement('b' * 32), {
+                'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed',
+            })
+            cancel_pending_drain.assert_not_called()
+        registered_identity_proof.close.assert_called_once_with()
+        self.process_identity_proof.close.assert_not_called()
