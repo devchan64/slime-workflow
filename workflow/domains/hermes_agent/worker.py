@@ -1,4 +1,5 @@
 """공용 GPU 예약 내에서 격리된 Hermes 운영·코드 작업을 실행한다."""
+import errno
 import json
 import hashlib
 from datetime import datetime, timezone
@@ -22,7 +23,6 @@ from workflow.common.generation_records import write_record_atomically
 from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current_hermes_model_directory, verify_hermes_model_integrity
 from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
-from workflow.domains.hermes_agent.workspace_snapshot import copy_snapshot_source_files, copy_multi_repository_workspace_with_retry, collect_snapshot_change_diff
 from workflow.domains.hermes_agent.workspace_config import resolve_workspace
 from workflow.domains.hermes_agent.direct_workspace import prepare_direct_workspace, collect_direct_diff, direct_mounts
 from workflow.domains.hermes_agent.management_bridge import serve_hermes_observer_connections
@@ -49,18 +49,57 @@ def writer_session_for_request(request, *, resident=False):
     return session
 
 
-def snapshot_control_scripts(job_directory):
-    """하나의 작업에 사용할 격리 제어 스크립트를 작업 폴더에 고정한다."""
-    sources = (HERMES_SANDBOX_CLIENT, HERMES_CONTEXT_RUNTIME, HERMES_OBSERVER_CLIENT, HERMES_FORM_CLIENT, HERMES_WRITER_DIRECT_CLIENT,
-               HERMES_LIVE_LAUNCHER, HERMES_LIVE_RUNTIME, HERMES_LIVE_SITECUSTOMIZE, HERMES_LIVE_WORKER_ADAPTER, HERMES_GIT_WORKSPACE_CLIENT)
-    contents = {path.name: path.read_bytes() for path in sources}
-    if any(path.is_symlink() or path.read_bytes() != contents[path.name] for path in sources):
-        raise RuntimeError('Hermes 제어 스크립트가 준비 중 변경되었습니다. 다시 접수하세요.')
-    target = Path(job_directory) / 'control-scripts'
-    target.mkdir(mode=0o700)
-    for name, data in contents.items():
-        (target / name).write_bytes(data)
-    return target
+CONTROL_SCRIPTS_DIRECTORY = 'control-scripts'
+CONTROL_SCRIPT_CHANGED_MESSAGE = 'Hermes 제어 스크립트가 준비 중 변경되었습니다. 다시 접수하세요.'
+
+
+def _open_control_script(control_script_path: str, requested_open_flags: int) -> int:
+    """열기 직전에 파일이 링크로 바뀌어도 링크 대상을 읽지 않는다."""
+    try:
+        return os.open(control_script_path, requested_open_flags | os.O_NOFOLLOW)
+    except OSError as script_open_error:
+        if script_open_error.errno == errno.ELOOP:
+            raise RuntimeError(CONTROL_SCRIPT_CHANGED_MESSAGE) from script_open_error
+        raise
+
+
+def _read_control_script(control_script_path: Path) -> bytes:
+    with open(control_script_path, 'rb', opener=_open_control_script) as control_script_stream:
+        return control_script_stream.read()
+
+
+def _verified_control_scripts() -> dict[str, bytes]:
+    """모든 원본을 한 차례 읽은 뒤 다시 대조해 준비 중 내용이 바뀐 작업을 거부한다."""
+    control_script_paths = (
+        HERMES_SANDBOX_CLIENT,
+        HERMES_CONTEXT_RUNTIME,
+        HERMES_OBSERVER_CLIENT,
+        HERMES_FORM_CLIENT,
+        HERMES_WRITER_DIRECT_CLIENT,
+        HERMES_LIVE_LAUNCHER,
+        HERMES_LIVE_RUNTIME,
+        HERMES_LIVE_SITECUSTOMIZE,
+        HERMES_LIVE_WORKER_ADAPTER,
+        HERMES_GIT_WORKSPACE_CLIENT,
+    )
+    control_script_contents = {
+        control_script_path.name: _read_control_script(control_script_path)
+        for control_script_path in control_script_paths
+    }
+    for control_script_path in control_script_paths:
+        if _read_control_script(control_script_path) != control_script_contents[control_script_path.name]:
+            raise RuntimeError(CONTROL_SCRIPT_CHANGED_MESSAGE)
+    return control_script_contents
+
+
+def snapshot_control_scripts(job_directory: str | Path) -> Path:
+    """검증 후에만 작업별 폴더를 만든다. 저장 중 실패하면 일부 사본이 남고 기존 폴더는 재사용하지 않는다."""
+    control_script_contents = _verified_control_scripts()
+    control_script_directory = Path(job_directory) / CONTROL_SCRIPTS_DIRECTORY
+    control_script_directory.mkdir(mode=0o700)
+    for control_script_name, control_script_bytes in control_script_contents.items():
+        (control_script_directory / control_script_name).write_bytes(control_script_bytes)
+    return control_script_directory
 
 
 def build_hermes_sandbox_environment():
@@ -89,7 +128,7 @@ def prepare_worker_context(job_directory, context, sandbox_arguments, event_stre
     for index in range(len(preflight_base) - 2):
         if preflight_base[index] == '--bind' and (preflight_base[index + 2] == '/workspace' or preflight_base[index + 2].startswith('/workspace/')):
             preflight_base[index] = '--ro-bind'
-    control_scripts = job_directory / 'control-scripts'
+    control_scripts = job_directory / CONTROL_SCRIPTS_DIRECTORY
     preflight = (preflight_base + ['--ro-bind', str(control_scripts / HERMES_CONTEXT_RUNTIME.name), '/control/context_runtime.py',
                  '--bind', str(exchange), '/control/context'] + sandbox_arguments[boundary:] + ['--context-only'])
     environment = dict(build_hermes_sandbox_environment(), PYTHONPATH='/runtime', HERMES_HOME='/tmp/hermes-home',

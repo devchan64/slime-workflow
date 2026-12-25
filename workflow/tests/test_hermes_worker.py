@@ -51,6 +51,42 @@ class HermesWorkerTests(unittest.TestCase):
             files['HERMES_SANDBOX_CLIENT'].write_text('changed')
             self.assertEqual((snapshot / files['HERMES_SANDBOX_CLIENT'].name).read_text(), 'original')
 
+    def test_control_script_link_is_rejected_before_reading_missing_target(self):
+        worker_job_directory = hermes_worker_module.WORKFLOW_ROOT_DIRECTORY
+        linked_script_path = worker_job_directory / 'linked.py'
+        linked_script_path.symlink_to('missing.py')
+        with patch.object(hermes_worker_module, 'HERMES_SANDBOX_CLIENT', linked_script_path):
+            with self.assertRaisesRegex(RuntimeError, '제어 스크립트'):
+                hermes_worker_module.snapshot_control_scripts(worker_job_directory)
+        self.assertFalse((worker_job_directory / 'control-scripts').exists())
+
+    def test_control_script_change_stops_before_creating_directory(self):
+        worker_job_directory = hermes_worker_module.WORKFLOW_ROOT_DIRECTORY
+        source_script_path = worker_job_directory / 'source.py'
+        source_script_path.write_text('original')
+        original_script_reader = hermes_worker_module._read_control_script
+
+        def read_then_modify(control_script_path):
+            original_script_bytes = original_script_reader(control_script_path)
+            if control_script_path == source_script_path:
+                source_script_path.write_text('changed')
+            return original_script_bytes
+
+        with patch.object(hermes_worker_module, 'HERMES_SANDBOX_CLIENT', source_script_path), \
+             patch.object(hermes_worker_module, '_read_control_script', side_effect=read_then_modify):
+            with self.assertRaisesRegex(RuntimeError, '제어 스크립트'):
+                hermes_worker_module.snapshot_control_scripts(worker_job_directory)
+        self.assertFalse((worker_job_directory / 'control-scripts').exists())
+
+    def test_control_script_snapshot_preserves_existing_directory(self):
+        worker_job_directory = hermes_worker_module.WORKFLOW_ROOT_DIRECTORY
+        control_script_directory = hermes_worker_module.snapshot_control_scripts(worker_job_directory)
+        saved_script_path = control_script_directory / hermes_worker_module.HERMES_SANDBOX_CLIENT.name
+        saved_script_path.write_text('existing')
+        with self.assertRaises(FileExistsError):
+            hermes_worker_module.snapshot_control_scripts(worker_job_directory)
+        self.assertEqual(saved_script_path.read_text(), 'existing')
+
     def setUp(self):
         current_trial_directory = tempfile.TemporaryDirectory()
         self.addCleanup(current_trial_directory.cleanup)
@@ -958,7 +994,7 @@ class HermesWorkerTests(unittest.TestCase):
         with patch('workflow.common.management_gateway.execute_management_command',side_effect=[{'ready':False,'preparation_status':'running'},OSError('private path')]):
             current_thread_handle=threading.Thread(target=management_bridge.handle_hermes_observer_connection,args=(current_server_socket,))
             current_thread_handle.start()
-            current_client_socket.sendall(b'model-readiness music-heartmula\n')
+            current_client_socket.sendall(b'model-readiness sfx-dasheng-audiogen\n')
             current_response_record=json.loads(current_client_socket.makefile('rb').readline())
             current_thread_handle.join(timeout=3)
         self.assertFalse(current_thread_handle.is_alive())
