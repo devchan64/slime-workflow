@@ -17,8 +17,62 @@ from workflow.domains.hermes_agent.independent_handoff_verify import SandboxServ
 from workflow.domains.hermes_agent.independent_process import open_owned_hermes_process
 
 
+REGISTRY_STATE_EMPTY = 'not_reserved'
+REGISTRY_STATE_STARTING = 'starting'
+REGISTRY_STATE_OWNED = 'owned'
+BEGIN_REGISTRY_WRITE = 'BEGIN IMMEDIATE'
+PROCESS_IDENTIFIER_PATTERN = r'[0-9a-f]{32}'
+SYSTEM_BOOT_ID_PATH = Path('/proc/sys/kernel/random/boot_id')
+CURRENT_PID_NAMESPACE_PATH = '/proc/self/ns/pid'
+LEADER_RECORD_FIELDS = {'worker_pgid', 'worker_start_token', 'worker_process_token', 'boot_id', 'pid_namespace'}
+
+
 class ProcessRegistryConflict(ValueError):
     pass
+
+
+def _validate_process_token(process_token):
+    if not isinstance(process_token, str) or re.fullmatch(PROCESS_IDENTIFIER_PATTERN, process_token) is None:
+        raise ValueError('Hermes 프로세스 토큰 형식 오류')
+
+
+def _encode_registry_record(registry_record_data: dict) -> str:
+    """재시도 때 저장 문자열을 직접 비교하므로 키 순서와 구분자를 고정한다."""
+    return json.dumps(registry_record_data, sort_keys=True, separators=(',', ':'))
+
+
+@contextmanager
+def _hold_verified_leader(process_record):
+    """DB 기록이 끝나거나 예외로 중단될 때까지 검증한 리더의 pidfd를 유지한다."""
+    if not isinstance(process_record, dict) or set(process_record) != LEADER_RECORD_FIELDS:
+        raise ValueError('Hermes 프로세스 기록 형식 오류')
+    leader_process_descriptor = open_owned_hermes_process(process_record)
+    if leader_process_descriptor is None:
+        raise ValueError('Hermes 리더 신원을 확인할 수 없습니다.')
+    try:
+        yield
+    finally:
+        os.close(leader_process_descriptor)
+
+
+def _validate_spawn_reservation(saved_launch_record, launch_id, process_record, current_process_json):
+    if not saved_launch_record:
+        raise ProcessRegistryConflict('기동 예약 또는 리더 신원이 일치하지 않습니다.')
+    saved_launch_id, saved_launch_state, saved_process_json = saved_launch_record[:3]
+    pending_leader_identity = saved_launch_record[3:]
+    if (
+        saved_launch_id != launch_id
+        or saved_launch_state != REGISTRY_STATE_STARTING
+        or saved_process_json not in (None, current_process_json)
+    ):
+        raise ProcessRegistryConflict('기동 예약 또는 리더 신원이 일치하지 않습니다.')
+    if pending_leader_identity[0] is None:
+        return
+    current_leader_identity = (
+        process_record['worker_process_token'], process_record['boot_id'], process_record['pid_namespace']
+    )
+    if pending_leader_identity != current_leader_identity:
+        raise ProcessRegistryConflict('선행 예약의 리더 신원이 일치하지 않습니다.')
 
 
 def _private_directory(fd):
@@ -57,22 +111,22 @@ def observe_private_process_registry(root):
         db.execute('PRAGMA query_only=ON')
         row = db.execute('SELECT state, process_json, sandbox_json FROM independent_process_registry WHERE singleton=1').fetchone()
         if row is None:
-            return {'state': 'not_reserved', 'process_identity': 'unconfirmed', 'restart_safe': False}
-        if row[0] == 'starting':
+            return {'state': REGISTRY_STATE_EMPTY, 'process_identity': 'unconfirmed', 'restart_safe': False}
+        if row[0] == REGISTRY_STATE_STARTING:
             if row[1] is not None:
                 leader_fd = open_owned_hermes_process(json.loads(row[1]))
                 if leader_fd is not None:
                     os.close(leader_fd)
-                    return {'state': 'starting', 'process_identity': 'leader_observed_live', 'restart_safe': False}
-            return {'state': 'starting', 'process_identity': 'unconfirmed', 'restart_safe': False}
-        if row[0] != 'owned':
+                    return {'state': REGISTRY_STATE_STARTING, 'process_identity': 'leader_observed_live', 'restart_safe': False}
+            return {'state': REGISTRY_STATE_STARTING, 'process_identity': 'unconfirmed', 'restart_safe': False}
+        if row[0] != REGISTRY_STATE_OWNED:
             return result
         record, sandbox = json.loads(row[1]), json.loads(row[2])
         proof = recover_sandbox_identity(record, sandbox)
         if proof is None:
-            return {'state': 'owned', 'process_identity': 'unconfirmed', 'restart_safe': False}
+            return {'state': REGISTRY_STATE_OWNED, 'process_identity': 'unconfirmed', 'restart_safe': False}
         proof.close()
-        return {'state': 'owned', 'process_identity': 'observed_live', 'restart_safe': False}
+        return {'state': REGISTRY_STATE_OWNED, 'process_identity': 'observed_live', 'restart_safe': False}
     except FileNotFoundError:
         return {'state': 'not_recorded', 'process_identity': 'unconfirmed', 'restart_safe': False}
     except (OSError, ValueError, TypeError, sqlite3.Error):
@@ -143,7 +197,7 @@ class IndependentProcessRegistry:
     def __init__(self, db):
         self.db = db
         with self.db:
-            self.db.execute('BEGIN IMMEDIATE')
+            self.db.execute(BEGIN_REGISTRY_WRITE)
             self.db.execute('''CREATE TABLE IF NOT EXISTS independent_process_registry (
                 singleton INTEGER PRIMARY KEY CHECK(singleton=1),
                 launch_id TEXT NOT NULL,
@@ -157,29 +211,38 @@ class IndependentProcessRegistry:
 
     @staticmethod
     def _launch_id(value):
-        if not isinstance(value, str) or re.fullmatch(r'[0-9a-f]{32}', value) is None:
+        if not isinstance(value, str) or re.fullmatch(PROCESS_IDENTIFIER_PATTERN, value) is None:
             raise ValueError('Hermes 기동 ID 형식 오류')
 
     def reserve(self, launch_id, *, process_token=None, runtime_binding=None):
-        """외부 프로세스를 만들기 전에 한 번 기록한다. 기존 기록은 덮어쓰지 않는다."""
+        """프로세스 생성 전에 예약한다. 미확인 기동이 남아 있으면 기존 기록을 보존한다."""
         self._launch_id(launch_id)
-        if process_token is not None and (not isinstance(process_token, str)
-                                          or re.fullmatch(r'[0-9a-f]{32}', process_token) is None):
-            raise ValueError('Hermes 프로세스 토큰 형식 오류')
+        if process_token is not None:
+            _validate_process_token(process_token)
+        saved_runtime_json = None
         if runtime_binding is not None:
             self._validate_runtime_binding(runtime_binding)
-        runtime_json = (json.dumps(runtime_binding, sort_keys=True, separators=(',', ':'))
-                        if runtime_binding is not None else None)
-        boot_id = Path('/proc/sys/kernel/random/boot_id').read_text().strip() if process_token is not None else None
-        namespace = os.readlink('/proc/self/ns/pid') if process_token is not None else None
+            saved_runtime_json = _encode_registry_record(runtime_binding)
+
+        pending_boot_id = pending_pid_namespace = None
+        if process_token is not None:
+            pending_boot_id = SYSTEM_BOOT_ID_PATH.read_text().strip()
+            pending_pid_namespace = os.readlink(CURRENT_PID_NAMESPACE_PATH)
+
         with self.db:
-            self.db.execute('BEGIN IMMEDIATE')
-            existing = self.db.execute('SELECT launch_id, state FROM independent_process_registry WHERE singleton=1').fetchone()
-            if existing:
+            self.db.execute(BEGIN_REGISTRY_WRITE)
+            existing_launch_record = self.db.execute(
+                'SELECT 1 FROM independent_process_registry WHERE singleton=1'
+            ).fetchone()
+            if existing_launch_record:
                 raise ProcessRegistryConflict('기존 Hermes 기동 결과가 확인되지 않아 새 기동을 막습니다.')
-            self.db.execute("INSERT INTO independent_process_registry (singleton, launch_id, state, process_json, sandbox_json, pending_token, pending_boot_id, pending_namespace, runtime_json) VALUES (1, ?, 'starting', NULL, NULL, ?, ?, ?, ?)",
-                            (launch_id, process_token, boot_id, namespace, runtime_json))
-        return {'state': 'starting'}
+            self.db.execute(
+                """INSERT INTO independent_process_registry (
+                    singleton, launch_id, state, pending_token, pending_boot_id, pending_namespace, runtime_json
+                ) VALUES (1, ?, ?, ?, ?, ?, ?)""",
+                (launch_id, REGISTRY_STATE_STARTING, process_token, pending_boot_id, pending_pid_namespace, saved_runtime_json),
+            )
+        return {'state': REGISTRY_STATE_STARTING}
 
     @staticmethod
     def _validate_runtime_binding(value):
@@ -207,66 +270,65 @@ class IndependentProcessRegistry:
         return True
 
     def record_spawn(self, launch_id, process_record):
-        """핸드오프 전에 소유 리더를 영속화한다. 서버 준비를 뜻하지 않는다."""
+        """핸드오프 전 리더를 기록한다. 같은 리더의 재시도만 허용하며 서버 준비를 뜻하지 않는다."""
         self._launch_id(launch_id)
-        keys = {'worker_pgid', 'worker_start_token', 'worker_process_token', 'boot_id', 'pid_namespace'}
-        if not isinstance(process_record, dict) or set(process_record) != keys:
-            raise ValueError('Hermes 프로세스 기록 형식 오류')
-        fd = open_owned_hermes_process(process_record)
-        if fd is None:
-            raise ValueError('Hermes 리더 신원을 확인할 수 없습니다.')
-        try:
-            value = json.dumps(process_record, sort_keys=True, separators=(',', ':'))
+        with _hold_verified_leader(process_record):
+            current_process_json = _encode_registry_record(process_record)
             with self.db:
-                self.db.execute('BEGIN IMMEDIATE')
-                row = self.db.execute('SELECT launch_id, state, process_json, pending_token, pending_boot_id, pending_namespace FROM independent_process_registry WHERE singleton=1').fetchone()
-                if row is None or row[0] != launch_id or row[1] != 'starting' or row[2] not in (None, value):
-                    raise ProcessRegistryConflict('기동 예약 또는 리더 신원이 일치하지 않습니다.')
-                if row[3] is not None and (row[3], row[4], row[5]) != (process_record['worker_process_token'], process_record['boot_id'], process_record['pid_namespace']):
-                    raise ProcessRegistryConflict('선행 예약의 리더 신원이 일치하지 않습니다.')
-                self.db.execute('UPDATE independent_process_registry SET process_json=? WHERE singleton=1', (value,))
-            return {'state': 'starting', 'leader_recorded': True}
-        finally:
-            os.close(fd)
+                self.db.execute(BEGIN_REGISTRY_WRITE)
+                saved_launch_record = self.db.execute(
+                    """SELECT launch_id, state, process_json, pending_token, pending_boot_id, pending_namespace
+                       FROM independent_process_registry WHERE singleton=1"""
+                ).fetchone()
+                _validate_spawn_reservation(saved_launch_record, launch_id, process_record, current_process_json)
+                self.db.execute(
+                    'UPDATE independent_process_registry SET process_json=? WHERE singleton=1', (current_process_json,)
+                )
+        return {'state': REGISTRY_STATE_STARTING, 'leader_recorded': True}
 
     def register(self, launch_id, process_record, proof):
-        """인증된 핸드오프 신원을 예약에 연결한다. 준비·작업 부재 증거는 아니다."""
+        """인증된 핸드오프를 등록한다. 리더와 서버가 모두 같을 때만 중복 등록으로 응답한다."""
         self._launch_id(launch_id)
         if not isinstance(proof, SandboxServerIdentity) or not isinstance(process_record, dict):
             raise ValueError('Hermes 프로세스 신원 오류')
-        keys = {'worker_pgid', 'worker_start_token', 'worker_process_token', 'boot_id', 'pid_namespace'}
-        if set(process_record) != keys:
-            raise ValueError('Hermes 프로세스 기록 형식 오류')
-        leader_fd = open_owned_hermes_process(process_record)
-        if leader_fd is None:
-            raise ValueError('Hermes 리더 신원을 확인할 수 없습니다.')
-        server_fd = None
-        try:
-            server_fd = proof.open_server_pidfd(process_record['worker_pgid'])
-            sandbox = proof.recovery_record()
-            process_json = json.dumps(process_record, sort_keys=True, separators=(',', ':'))
-            sandbox_json = json.dumps(sandbox, sort_keys=True, separators=(',', ':'))
-            with self.db:
-                self.db.execute('BEGIN IMMEDIATE')
-                row = self.db.execute('SELECT launch_id, state, process_json, sandbox_json FROM independent_process_registry WHERE singleton=1').fetchone()
-                if row is None or row[0] != launch_id:
-                    raise ProcessRegistryConflict('현재 기동 예약과 일치하지 않습니다.')
-                if row[1] == 'owned':
-                    if row[2:] != (process_json, sandbox_json):
-                        raise ProcessRegistryConflict('이미 등록된 서버 신원이 다릅니다.')
-                    return {'state': 'owned', 'duplicate': True}
-                if row[2] != process_json:
-                    raise ProcessRegistryConflict('핸드오프 전 기록한 리더와 일치하지 않습니다.')
-                self.db.execute("UPDATE independent_process_registry SET state='owned', process_json=?, sandbox_json=? WHERE singleton=1 AND state='starting'", (process_json, sandbox_json))
-            return {'state': 'owned', 'duplicate': False}
-        finally:
-            if server_fd is not None:
-                os.close(server_fd)
-            os.close(leader_fd)
+        with _hold_verified_leader(process_record):
+            server_process_descriptor = proof.open_server_pidfd(process_record['worker_pgid'])
+            try:
+                sandbox_recovery_record = proof.recovery_record()
+                return self._register_verified_identity(
+                    launch_id, _encode_registry_record(process_record), _encode_registry_record(sandbox_recovery_record)
+                )
+            finally:
+                if server_process_descriptor is not None:
+                    os.close(server_process_descriptor)
+
+    def _register_verified_identity(self, launch_id, current_process_json, current_sandbox_json):
+        """두 프로세스의 신원을 고정한 동안 예약 대조와 소유 상태 전환을 한 트랜잭션에서 처리한다."""
+        with self.db:
+            self.db.execute(BEGIN_REGISTRY_WRITE)
+            saved_launch_record = self.db.execute(
+                """SELECT launch_id, state, process_json, sandbox_json
+                   FROM independent_process_registry WHERE singleton=1"""
+            ).fetchone()
+            if not saved_launch_record or saved_launch_record[0] != launch_id:
+                raise ProcessRegistryConflict('현재 기동 예약과 일치하지 않습니다.')
+            _, saved_launch_state, saved_process_json, saved_sandbox_json = saved_launch_record
+            if saved_launch_state == REGISTRY_STATE_OWNED:
+                if saved_process_json != current_process_json or saved_sandbox_json != current_sandbox_json:
+                    raise ProcessRegistryConflict('이미 등록된 서버 신원이 다릅니다.')
+                return {'state': REGISTRY_STATE_OWNED, 'duplicate': True}
+            if saved_launch_state != REGISTRY_STATE_STARTING or saved_process_json != current_process_json:
+                raise ProcessRegistryConflict('핸드오프 전 기록한 리더와 일치하지 않습니다.')
+            self.db.execute(
+                """UPDATE independent_process_registry SET state=?, process_json=?, sandbox_json=?
+                   WHERE singleton=1 AND state=?""",
+                (REGISTRY_STATE_OWNED, current_process_json, current_sandbox_json, REGISTRY_STATE_STARTING),
+            )
+        return {'state': REGISTRY_STATE_OWNED, 'duplicate': False}
 
     def status(self):
         row = self.db.execute('SELECT state FROM independent_process_registry WHERE singleton=1').fetchone()
-        return {'state': 'not_reserved' if row is None else row[0], 'restart_safe': False}
+        return {'state': REGISTRY_STATE_EMPTY if row is None else row[0], 'restart_safe': False}
 
     def record_endpoint(self, launch_id, path, proof, *, readonly_mcp, bridge_directory=None):
         """확인된 서버 세대의 소켓 경로 신원을 기록한다. 연결 상대 증명은 별도다."""
@@ -292,15 +354,15 @@ class IndependentProcessRegistry:
                 raise ValueError('비활성 MCP에 디렉터리를 기록할 수 없습니다.')
             bridge = None
         endpoint = {'device': info.st_dev, 'inode': info.st_ino, 'readonly_mcp': readonly_mcp, 'bridge_directory': bridge}
-        encoded = json.dumps(endpoint, sort_keys=True, separators=(',', ':'))
+        encoded = _encode_registry_record(endpoint)
         with self.db:
-            self.db.execute('BEGIN IMMEDIATE')
+            self.db.execute(BEGIN_REGISTRY_WRITE)
             row = self.db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
             try:
                 sandbox = json.loads(row[2]) if row else None
             except (ValueError, TypeError):
                 sandbox = None
-            if (not row or row[:2] != (launch_id, 'owned') or not isinstance(sandbox, dict)
+            if (not row or row[:2] != (launch_id, REGISTRY_STATE_OWNED) or not isinstance(sandbox, dict)
                     or sandbox.get('binding') != binding or row[3] not in (None, encoded)):
                 raise ProcessRegistryConflict('기동 세대 또는 소켓 기록이 일치하지 않습니다.')
             current = path.lstat()
@@ -319,7 +381,7 @@ class IndependentProcessRegistry:
     def recover_with_endpoint(self):
         """내부 호출용: 기록된 기동 ID·프로세스·소켓 신원을 함께 읽는다."""
         row = self.db.execute('SELECT launch_id, state, process_json, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
-        if row is None or row[1] != 'owned':
+        if row is None or row[1] != REGISTRY_STATE_OWNED:
             return None
         try:
             self._launch_id(row[0])
@@ -354,7 +416,7 @@ class IndependentProcessRegistry:
         info, directory = path.lstat(), path.parent.lstat()
         binding = proof.binding()
         with self.db:
-            self.db.execute('BEGIN IMMEDIATE')
+            self.db.execute(BEGIN_REGISTRY_WRITE)
             row = self.db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
             try:
                 sandbox = json.loads(row[2]) if row else None
@@ -362,7 +424,7 @@ class IndependentProcessRegistry:
             except (ValueError, TypeError):
                 raise ProcessRegistryConflict('기존 조회 MCP 기록 오류') from None
             bridge = previous.get('bridge_directory')
-            if (not row or row[:2] != (launch_id, 'owned') or not isinstance(sandbox, dict) or sandbox.get('binding') != binding
+            if (not row or row[:2] != (launch_id, REGISTRY_STATE_OWNED) or not isinstance(sandbox, dict) or sandbox.get('binding') != binding
                     or stored != previous or not isinstance(bridge, dict)
                     or (directory.st_dev, directory.st_ino) != (bridge['device'], bridge['inode'])
                     or proof.binding() != binding):
@@ -370,13 +432,13 @@ class IndependentProcessRegistry:
             updated = dict(previous)
             updated['bridge_directory'] = {**bridge, 'socket_device': info.st_dev, 'socket_inode': info.st_ino}
             self.db.execute('UPDATE independent_process_registry SET endpoint_json=? WHERE singleton=1',
-                            (json.dumps(updated, sort_keys=True, separators=(',', ':')),))
+                            (_encode_registry_record(updated),))
         return {'state': 'recorded'}
 
     def recover(self):
         """내부 호출용: 저장된 신원의 pidfd를 다시 연다. 실패는 None이다."""
         row = self.db.execute('SELECT state, process_json, sandbox_json FROM independent_process_registry WHERE singleton=1').fetchone()
-        if row is None or row[0] != 'owned':
+        if row is None or row[0] != REGISTRY_STATE_OWNED:
             return None
         try:
             record, sandbox = json.loads(row[1]), json.loads(row[2])
@@ -388,7 +450,7 @@ class IndependentProcessRegistry:
     def recover_starting_leader(self):
         """미완료 기동의 리더만 확인한다. 서버 소유·재기동 허가는 아니다."""
         row = self.db.execute('SELECT state, process_json FROM independent_process_registry WHERE singleton=1').fetchone()
-        if row is None or row[0] != 'starting' or row[1] is None:
+        if row is None or row[0] != REGISTRY_STATE_STARTING or row[1] is None:
             return None
         try:
             record = json.loads(row[1])
@@ -406,13 +468,13 @@ class IndependentProcessRegistry:
         반환 pidfd는 호출자가 닫아야 한다.
         """
         row = self.db.execute('SELECT state, process_json, pending_token, pending_boot_id, pending_namespace FROM independent_process_registry WHERE singleton=1').fetchone()
-        if row is None or row[0] != 'starting' or row[1] is not None:
+        if row is None or row[0] != REGISTRY_STATE_STARTING or row[1] is not None:
             return None
         token, boot, namespace = row[2:]
-        if not isinstance(token, str) or re.fullmatch(r'[0-9a-f]{32}', token) is None:
+        if not isinstance(token, str) or re.fullmatch(PROCESS_IDENTIFIER_PATTERN, token) is None:
             return None
         try:
-            if Path('/proc/sys/kernel/random/boot_id').read_text().strip() != boot or os.readlink('/proc/self/ns/pid') != namespace:
+            if SYSTEM_BOOT_ID_PATH.read_text().strip() != boot or os.readlink(CURRENT_PID_NAMESPACE_PATH) != namespace:
                 return None
             candidates = []
             with os.scandir('/proc') as iterator:
