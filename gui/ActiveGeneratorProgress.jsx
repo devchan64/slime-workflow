@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
@@ -38,7 +39,7 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resu
         let offset=0,snapshot=null,total=null,next=null,rows=[],pages=0,missing=false,uncertain=false;const seen=new Set();
         do{
           const payload={limit:30,offset};if(snapshot)payload.snapshot=snapshot;
-          const page=await historyObserveRetry(()=>managementCommand(service,'history-observe',payload,{signal:controller.signal}),controller.signal);
+          const page=await historyObserveRetry(()=>managementCommand(service,managementCommandIds.historyObserve,payload,{signal:controller.signal}),controller.signal);
           if(!validGeneratorHistoryPage(page,offset,30,snapshot) || (total!==null && page.total!==total) || !Number.isSafeInteger(page.unavailable_count) || page.unavailable_count<0)throw new Error('작업 이력을 확인할 수 없습니다.');
           for(const row of page.records){
             if(!row || typeof row.id!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(row.id) || !['job','index','unavailable'].includes(row.status_source) || !['queued','running','completed','failed','cancelled','canceled','paused','unknown'].includes(row.recorded_status) || seen.has(row.id))throw new Error('작업 이력을 확인할 수 없습니다.');
@@ -58,7 +59,7 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resu
             const index=cursor++,row=rows[index];
             try{
               const statusCommand=generationSourceStatusCommand(service);
-              const response=await untilAborted(service==='prompt-translation' ? managementCommand(service,'translation-status',{id:row.id},{signal:controller.signal}) : managementCommand('hermes-agent',statusCommand,{service,job_id:row.id},{signal:controller.signal}),controller.signal);
+              const response=await untilAborted(service==='prompt-translation' ? managementCommand(service,managementCommandIds.translationStatus,{id:row.id},{signal:controller.signal}) : managementCommand(managementServiceIds.hermesAgent,statusCommand,{service,job_id:row.id},{signal:controller.signal}),controller.signal);
               const job=service==='prompt-translation' ? (response?.id===row.id ? response.status : null) : (response?.service===service && response?.job_id===row.id ? response.job : null);
               if(!job || !['running','queued','completed','failed','cancelled','canceled','paused'].includes(job.status))throw new Error();
               results[index]={id:row.id,job};

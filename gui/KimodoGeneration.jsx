@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {openInvalidDetails} from "./openInvalidDetails.mjs";
 import GenerationReviewActions from "./GenerationReviewActions.jsx";
 import GpuHandoffStatus from "./GpuHandoffStatus.jsx";
@@ -87,7 +88,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
   useEffect(()=>{
     if(!handoffId || !session)return;
     let active=true;
-    managementCommand("hermes-agent","hermes-gpu-handoff-status",{session_id:session,request_id:handoffId})
+    managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGpuHandoffStatus,{session_id:session,request_id:handoffId})
       .then(result=>{if(active)setHandoffStatus(validateGpuHandoffStatus(result,session,handoffId,"kimodo"));})
       .catch(()=>{if(active)setNotice("GPU 양도 상태를 확인할 수 없습니다. 상태를 다시 확인하세요.");});
     return ()=>{active=false;};
@@ -101,7 +102,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     return value;
   }
   async function checkReceipt(id){
-    const result=await managementCommand("hermes-agent","hermes-delegation-status",{request_id:id});
+    const result=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesDelegationStatus,{request_id:id});
     if(result.request_id!==id || result.service!=="kimodo")throw new Error("접수 기록이 일치하지 않습니다.");
     if(result.state==="accepted" && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(result.job_id || "")){
       setJobId(result.job_id);setReceiptState("accepted");setNotice("");
@@ -110,7 +111,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
   useEffect(()=>{
     if(!receipt)return;
     let active=true;
-    managementCommand("hermes-agent","hermes-delegation-status",{request_id:receipt}).then(result=>{
+    managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesDelegationStatus,{request_id:receipt}).then(result=>{
       if(!active)return;
       if(result.request_id===receipt && result.service==="kimodo" && result.state==="accepted" && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(result.job_id || "")){
         setJobId(result.job_id);setReceiptState("accepted");
@@ -146,7 +147,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
         if(defaults.rows.length){
           if(!validKeyframeBatchRequest(defaults.rows,defaults.inputs.frames))throw new Error("저장된 키프레임 배치를 확인할 수 없습니다.");
           const expected=defaults.rows.map(row=>({id:row.id,frame:row.frame})).sort((left,right)=>left.frame-right.frame);
-          restoredPlacement=await untilAborted(managementCommand("hermes-agent","hermes-kimodo-keyframe-validate",{frames:defaults.inputs.frames,keyframes:defaults.rows},{signal:controller.signal}),controller.signal);
+          restoredPlacement=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesKimodoKeyframeValidate,{frames:defaults.inputs.frames,keyframes:defaults.rows},{signal:controller.signal}),controller.signal);
           if(!validKeyframeBatchResult(restoredPlacement,expected))throw new Error("키프레임 배치 검증 응답을 확인할 수 없습니다.");
           if(restoredPlacement.sources.some(source=>defaults.hashes[source.id] && defaults.hashes[source.id]!==source.source_sha256))
             throw new Error("저장된 키프레임과 현재 원본이 다릅니다.");
@@ -215,7 +216,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     const example=await readKimodoJson("/management/assistant/kimodo-prompt-examples/"+encodeURIComponent(identifier),controller.signal,"동작 예시 설정을 불러올 수 없습니다.");
     if(!validKimodoExample(example))throw new Error("동작 예시 응답을 확인할 수 없습니다.");
     const {keyframes,segment_frames,camera_elevation_degrees=0,...settings}=example.settings || {};
-    const positions=keyframes?.length?await untilAborted(managementCommand("hermes-agent","hermes-kimodo-keyframe-validate",
+    const positions=keyframes?.length?await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesKimodoKeyframeValidate,
       {frames:example.frames,keyframes},{signal:controller.signal}),controller.signal):null;
     if(positions && !validKeyframeBatchResult(positions,keyframes.map(row=>({id:row.id,frame:row.frame})).sort((a,b)=>a.frame-b.frame)))throw new Error("동작 예시의 키프레임 검증 결과를 확인할 수 없습니다.");
     const files=decodeReferences(example.references);
@@ -280,7 +281,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     if(!(status.generation_ready ?? status.ready))throw new Error(status.message || "모델 준비가 필요합니다.");
     let nextHandoff=null;
     if(session){
-      const owner=await managementCommand("hermes-agent","hermes-resident-status",{session_id:session});
+      const owner=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesResidentStatus,{session_id:session});
       if(owner.session_id!==session || !owner.resident)throw new Error("대화 모델 상태를 확인할 수 없습니다.");
       if(owner.resident_id){
         if(owner.resident.state!=="ready")throw new Error("Qwen 3.8 상주 모델 상태를 확인한 뒤 다시 검토하세요.");

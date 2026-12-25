@@ -1,3 +1,4 @@
+import {managementCommandIds} from "./managementIds.mjs";
 import HistoryMarkerButton from "./HistoryMarkerButton.jsx";
 import {useHistorySummaries} from "./useHistorySummaries.js";
 import VideoFileSize from "./VideoFileSize.jsx";
@@ -155,7 +156,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
       try{
         let result;
         for(let attempt=0;attempt<3;attempt++){
-          try{result=await untilAborted(managementCommand(service,'history-observe',{limit:30,offset:0,query:resultId},{signal:controller.signal}),controller.signal);break;}
+          try{result=await untilAborted(managementCommand(service,managementCommandIds.historyObserve,{limit:30,offset:0,query:resultId},{signal:controller.signal}),controller.signal);break;}
           catch(problem){if(controller.signal.aborted || attempt===2 || !requestErrorMessage(problem).includes('이력 조회가 이미 진행 중'))throw problem;await new Promise(resolve=>setTimeout(resolve,1000));if(!active)return;}
         }
         if(!validGeneratorHistoryPage(result,0,30))throw new Error('이력 응답을 확인할 수 없습니다.');
@@ -199,7 +200,7 @@ function GeneratorHistoryForService({service, statusCommand, restore, showInputs
     const request={controller,superseded:false};listRequest.current=request;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     try {
-      const result=await historyObserveRetry(()=>managementCommand(service,"history-observe",payload,{signal:controller.signal}),controller.signal);
+      const result=await historyObserveRetry(()=>managementCommand(service,managementCommandIds.historyObserve,payload,{signal:controller.signal}),controller.signal);
       if(request.superseded)return;
       if(!validGeneratorHistoryPage(result,offset,size,payload.snapshot))throw new Error("이력 응답을 확인할 수 없습니다.");
       const ids=new Set(result.records.map(record=>record.id));

@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import RatioField from "./RatioField.jsx";
 import HistoryTagInput from "./HistoryTagInput.jsx";
 import useMiniMaxSteps from "./useMiniMaxSteps.js";
@@ -109,7 +110,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     const controller=new AbortController(),timer=setTimeout(()=>controller.abort(),120000);
     try{
       if(proposalScope)await readGenerationProposal(managementCommand,proposalScope,{signal:controller.signal});
-      const result=await untilAborted(proposalScope ? managementCommand('hermes-agent','hermes-delegate-video',{request_id:receipt.id,service,request:pending},{signal:controller.signal}) : managementCommand(service,'generate',pending,{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(proposalScope ? managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesDelegateVideo,{request_id:receipt.id,service,request:pending},{signal:controller.signal}) : managementCommand(service,managementCommandIds.generate,pending,{signal:controller.signal}),controller.signal);
       const resultId=proposalScope ? (result?.state==='accepted' ? result.job_id : null) : result?.id;
       if(!validVideoJobId(resultId))throw new Error('접수 ID를 확인할 수 없습니다.');
       if(proposalScope)receipt.refresh();

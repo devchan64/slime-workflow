@@ -1,3 +1,4 @@
+import {managementCommandIds} from "./managementIds.mjs";
 import AudioHistoryPage,{audioHistoryUrl} from "./AudioHistoryPage.jsx";
 import usePageTitle from "./usePageTitle.js";
 import {audioInputIssues,audioSeedValid} from "./audioInputIssues.mjs";
@@ -109,7 +110,7 @@ function AudioGeneratorPage({embedded=false,session:embeddedSession=""}){
     if(activeRevision || embedded || !new URLSearchParams(location.search).get("job")){
       activePending.current=true;setActiveLoading(true);setActiveError("");setActiveNotice("");
       timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-      untilAborted(managementCommand(service,"active",{},{signal:controller.signal}),controller.signal).then(result=>{
+      untilAborted(managementCommand(service,managementCommandIds.active,{},{signal:controller.signal}),controller.signal).then(result=>{
         if(!result || !(result.id===null || validGenerationJobId(result.id)))throw new Error("진행 작업 응답을 확인할 수 없습니다.");
         if(active){setActiveId(result.id || "");if(result.id)setJob(current=>current || result.id);if(activeRevision)setActiveNotice(result.id ? "진행 작업을 확인했습니다. 선택한 결과는 유지합니다." : "진행 중인 작업이 없습니다.");}
       }).catch(error=>{if(active)setActiveError(timedOut ? "진행 작업 조회 시간이 초과됐습니다. 다시 조회하거나 이력에서 확인하세요." : "진행 작업을 확인하지 못했습니다. 다시 조회하거나 이력에서 확인하세요 · "+requestErrorMessage(error));}).finally(()=>{clearTimeout(timeout);if(active){activePending.current=false;setActiveLoading(false);}});

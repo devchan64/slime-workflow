@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import DwposeHistoryPage,{dwposeHistoryUrl} from "./DwposeHistoryPage.jsx";
 import {validGenerationJobId} from "./generationJobId.mjs";
 import {generationReady} from "./generationReady.mjs";
@@ -127,7 +128,7 @@ function DwposePageContent({embedded=false,session:embeddedSession=""}={}) {
     sending.current=true;setBusy(true);
     try {
       if(handoff.review){await handoff.approve(pending);setNotice("확인한 GPU 양도 요청을 접수했습니다.");return;}
-      const result=await managementCommand("dwpose","generate",pending);
+      const result=await managementCommand(managementServiceIds.dwpose,managementCommandIds.generate,pending);
       if(!result.id)throw new Error("작업 ID를 확인할 수 없습니다.");
       setJob(result.id);setNotice("공용 GPU 대기열에 등록했습니다.");
     }catch(problem){setNotice(requestErrorMessage(problem)+" · 이력에서 접수 여부를 확인하세요.");}

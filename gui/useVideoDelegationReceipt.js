@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {useEffect,useState} from 'react';
 import {imageProposalRequestId} from './imageProposalReceipt.mjs';
 import {managementCommand,untilAborted} from './managementCommand.js';
@@ -15,7 +16,7 @@ export function useVideoDelegationReceipt(scope,service){
     setValue({state:'checking',scopeKey});
     (async()=>{try{
       const id=await imageProposalRequestId(session,job,service);
-      const response=await untilAborted(managementCommand('hermes-agent','hermes-video-status',{request_id:id,service},{signal:controller.signal}),controller.signal);
+      const response=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesVideoStatus,{request_id:id,service},{signal:controller.signal}),controller.signal);
       if(!active)return;
       setValue({...classifyVideoReceipt(response,id,service),scopeKey});
     }catch(problem){if(active)setValue({state:'unknown',error:problem.message,scopeKey});}finally{clearTimeout(timer);}})();

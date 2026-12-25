@@ -1,3 +1,4 @@
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,7 +11,7 @@ test('이력 삭제 전 조회와 삭제 요청 오류의 불확실성을 구분
   assert.ok(start>=0 && end>start);
   for(const dispatched of [false,true])for(const network of [false,true]){
     let error='',state='completed',review=true,ack=true,busy=false,calls=0;
-    const context=vm.createContext({AbortController,requestErrorMessage,setTimeout,clearTimeout,terminalStates:new Set(['completed']),
+    const context=vm.createContext({...managementRequestIds, AbortController,requestErrorMessage,setTimeout,clearTimeout,terminalStates:new Set(['completed']),
       review,ack,state,busy,service:'fixture',id:'fixture',mounted:{current:true},
       readState:async()=>{if(!dispatched)throw network ? new TypeError('Failed to fetch') : null;return 'completed';},managementCommand:async()=>{calls++;throw network ? new TypeError('Failed to fetch') : null;},
       setState:value=>state=value,setError:value=>error=value,setReview:value=>review=value,setAck:value=>ack=value,setBusy:value=>busy=value});

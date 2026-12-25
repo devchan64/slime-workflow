@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import VideoFileSize from "./VideoFileSize.jsx";
 import JobStatus from "./JobStatus.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
@@ -70,7 +71,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
     deadline=setTimeout(()=>{controller.abort();if(active){setError("작업 결과 조회 시간이 초과됐습니다.");setAttemptedAt(new Date());setLoading(false);}},25000);
     async function read() {
       try {
-        const response=await untilAborted(managementCommand("hermes-agent",statusCommands[kind],kind==="character" ? {job_id:id} : {service,job_id:id},{signal:controller.signal}),controller.signal);
+        const response=await untilAborted(managementCommand(managementServiceIds.hermesAgent,statusCommands[kind],kind==="character" ? {job_id:id} : {service,job_id:id},{signal:controller.signal}),controller.signal);
         if(!active || controller.signal.aborted)return;
         if(response.service!==service || response.job_id!==id || !response.job || typeof response.job!=="object" || Array.isArray(response.job) || typeof response.job.status!=="string" || !response.job.status.trim() || !["available","unavailable","not_ready","partial"].includes(response.job.result_status))throw new Error("작업 결과가 요청과 일치하지 않습니다.");
         if(!validMediaResultDetails(response.job,kind,service))throw new Error("작업 결과 형식을 확인할 수 없습니다.");
@@ -86,7 +87,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
           const abortOptional=()=>optionalController.abort();
           controller.signal.addEventListener("abort",abortOptional,{once:true});
           try {
-            const detail=await Promise.race([managementCommand(service,"status",{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
+            const detail=await Promise.race([managementCommand(service,managementCommandIds.status,{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
             prepared=kind==="audio" && detail?.id===id && detail.status==="completed" && response.job.status==="completed" && detail.result?.prepared===true;
             if(service==="minimax-h3-i2v" && detail?.id===id && detail.status===response.job.status && typeof detail.numericRecovery==="string")numericRecovery=detail.numericRecovery;
             if(service==="minimax-h3-i2v" && detail?.status==="queued")ramWait=detail.ram_wait;

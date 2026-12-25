@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -33,7 +34,7 @@ function Preview({id}){
     let active=true,timedOut=false;
     const controller=new AbortController(),timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     retryPending.current=true;setError("");setResult(null);
-    untilAborted(managementCommand("hermes-agent","hermes-kimodo-keyframe-preview",{keyframe_id:id},{signal:controller.signal}),controller.signal).then(value=>{
+    untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesKimodoKeyframePreview,{keyframe_id:id},{signal:controller.signal}),controller.signal).then(value=>{
       if(value?.id!==id || typeof value.image_base64!=="string" || !value.image_base64 || typeof value.sha256!=="string" || !/^[a-f0-9]{64}$/.test(value.sha256))throw new Error("선택한 키프레임을 확인할 수 없습니다.");
       if(active)setResult(value);
     }).catch(problem=>{if(active)setError(timedOut ? "원본 조회 시간이 초과됐습니다." : requestErrorMessage(problem));}).finally(()=>{clearTimeout(timeout);if(active)retryPending.current=false;});
@@ -62,7 +63,7 @@ function SearchResults({query,choose,add,disabled,disabledReason,sectionRef}){
     pageTransition.current=true;setLoading(true);setError("");
     const timer=setTimeout(()=>{
       deadline=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-      untilAborted(managementCommand("hermes-agent","hermes-kimodo-keyframes",{query,limit:20,...cursor},{signal:controller.signal}),controller.signal)
+      untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesKimodoKeyframes,{query,limit:20,...cursor},{signal:controller.signal}),controller.signal)
         .then(result=>{
           if(!validKeyframeCatalogPage(result,cursor))throw new Error("키프레임 목록을 확인할 수 없습니다.");
           if(active){pageTransition.current=false;setPage(result);setReceivedAt(new Date());select("");setLoading(false);}
@@ -109,7 +110,7 @@ export default function KeyframeCatalog({query,choose,apply,initialFrames="",ini
     const expected=rows.map(row=>({id:row.id,frame:Number(row.frame)})).sort((a,b)=>a.frame-b.frame);
     setBusy(true);setError("");setReview(null);
     try{
-      const result=await untilAborted(managementCommand("hermes-agent","hermes-kimodo-keyframe-validate",{
+      const result=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesKimodoKeyframeValidate,{
         frames:Number(frames),keyframes:rows.map(row=>({id:row.id,frame:Number(row.frame)}))
       },{signal:controller.signal}),controller.signal);
       if(validationRequest.current!==controller)return;

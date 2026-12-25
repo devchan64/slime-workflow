@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {formStateLabel} from './minimaxFormState.mjs';
 import React,{useCallback,useEffect,useRef,useState} from 'react';
 import {managementCommand,untilAborted} from './managementCommand.js';
@@ -19,7 +20,7 @@ export function useMinimaxReportReceipt(scope, service) {
       controller=new AbortController();const timeout=setTimeout(()=>controller.abort(),30000);
       try{
         const id=await imageProposalRequestId(session,job,service);
-        const result=await untilAborted(managementCommand('hermes-agent','hermes-minimax-report-status',{
+        const result=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesMinimaxReportStatus,{
           session_id:session,proposal_job_id:job,request_id:id,service
         },{signal:controller.signal}),controller.signal);
         if(stopped || version!==generation.current)return;
@@ -45,7 +46,7 @@ export function useMinimaxReportReceipt(scope, service) {
     const timer=setTimeout(()=>controller.abort(),30000);
     try{
       const expected=current.report.retry_revision;
-      const result=await untilAborted(managementCommand('hermes-agent','hermes-minimax-report-retry',{
+      const result=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesMinimaxReportRetry,{
         session_id:session,proposal_job_id:job,request_id:current.id,service,expected_revision:expected
       },{signal:controller.signal}),controller.signal);
       if(version!==generation.current)return;

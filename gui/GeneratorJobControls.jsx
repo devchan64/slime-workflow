@@ -1,3 +1,4 @@
+import {managementCommandIds} from "./managementIds.mjs";
 import React, {useEffect,useId,useLayoutEffect,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {generationResumeCommand} from "./generationResumeCommand.mjs";
@@ -28,7 +29,7 @@ function GeneratorJobControlsForJob({service,id,state,refresh,onResumeAccepted,s
       inFlight=true;controller=new AbortController();let timedOut=false;
       const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
       try{
-        const result=await untilAborted(managementCommand(service,"logs",{id},{signal:controller.signal}),controller.signal);
+        const result=await untilAborted(managementCommand(service,managementCommandIds.logs,{id},{signal:controller.signal}),controller.signal);
         if(!result || typeof result!=="object" || (result.log!=null && typeof result.log!=="string"))throw new Error("작업 로그 응답 형식을 확인할 수 없습니다.");
         if(active){setLog(result.log || "기록된 로그가 없습니다.");setLogRefreshError("");}
       }catch(error){if(active)setLogRefreshError(timedOut ? "작업 로그 자동 갱신 시간이 초과됐습니다. 다시 시도합니다." : requestErrorMessage(error)+" · 다시 시도합니다.");}
@@ -59,7 +60,7 @@ function GeneratorJobControlsForJob({service,id,state,refresh,onResumeAccepted,s
     const controller=new AbortController();previewRequest.current=controller;let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     let checked;
-    try{checked=await untilAborted(managementCommand(service,"resume-preview",{id},{signal:controller.signal}),controller.signal);}
+    try{checked=await untilAborted(managementCommand(service,managementCommandIds.resumePreview,{id},{signal:controller.signal}),controller.signal);}
     catch(problem){if(timedOut)throw new Error("재개 검토 조회 시간이 초과됐습니다. 다시 확인하세요.");throw problem;}
     finally{clearTimeout(timer);if(previewRequest.current===controller)previewRequest.current=null;}
     if(checked.id!==id || checked.service!==service || checked.status!==state ||
@@ -98,7 +99,7 @@ function GeneratorJobControlsForJob({service,id,state,refresh,onResumeAccepted,s
       const controller=new AbortController();logRequest.current=controller;let timedOut=false;
       const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
       try{
-        const result=await untilAborted(managementCommand(service,"logs",{id},{signal:controller.signal}),controller.signal);
+        const result=await untilAborted(managementCommand(service,managementCommandIds.logs,{id},{signal:controller.signal}),controller.signal);
         if(!result || typeof result!=="object" || (result.log!=null && typeof result.log!=="string"))throw new Error("작업 로그 응답 형식을 확인할 수 없습니다.");
         setLog(result.log || "기록된 로그가 없습니다.");
       }catch(error){if(timedOut)throw new Error("작업 로그 조회 시간이 초과됐습니다. 다시 조회하세요.");throw error;}

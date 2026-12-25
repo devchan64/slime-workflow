@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import JobStatus from "./JobStatus.jsx";
 import HistoryCleanup from "./HistoryCleanup.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
@@ -35,7 +36,7 @@ function KimodoFramesForJob({id,choose,onDeleted,selectionControls=false}) {
     setStatusLoading(true);
     const controller=new AbortController();
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    untilAborted(managementCommand("kimodo","status",{id},{signal:controller.signal}),controller.signal).then(job=>{
+    untilAborted(managementCommand(managementServiceIds.kimodo,managementCommandIds.status,{id},{signal:controller.signal}),controller.signal).then(job=>{
       if(!job.status || (job.status==="completed" && (job.image!=="/kimodo/jobs/"+id+"/attempts/"+job.attempt+"/output-000.png" || !job.attempt || !Number.isInteger(job.source_frame_count) || job.source_frame_count<1)))
         throw new Error("완료된 모션의 원본 프레임을 확인할 수 없습니다.");
       if(active){
@@ -50,7 +51,7 @@ function KimodoFramesForJob({id,choose,onDeleted,selectionControls=false}) {
     event.preventDefault();const restoreFocus=event.currentTarget.contains(document.activeElement),requestId=++frameRequest.current,controller=new AbortController();frameController.current=controller;let timedOut=false;const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setBusy(true);setError("");setPreview(null);
     try{
       const request={job_id:id,attempt_id:source.attempt,frame:Number(frame)};
-      const result=await untilAborted(managementCommand("hermes-agent","hermes-kimodo-source-frame",request,{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesKimodoSourceFrame,request,{signal:controller.signal}),controller.signal);
       const path="/kimodo/jobs/"+id+"/attempts/"+source.attempt+"/output-"+String(request.frame-1).padStart(3,"0")+".png";
       if(result.image!==path || result.frame!==request.frame || result.attempt_id!==source.attempt || result.job_id!==id)
         throw new Error("선택한 원본 프레임과 조회 결과가 일치하지 않습니다.");

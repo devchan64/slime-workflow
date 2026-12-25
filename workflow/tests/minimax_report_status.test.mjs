@@ -1,3 +1,4 @@
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {createRequire} from 'node:module';
@@ -44,7 +45,7 @@ test('재분석은 조회한 리비전으로 한 번만 요청하고 완료 후 
  const {untilAborted}=await import('../../gui/managementCommand.js');
  const text=readFileSync(source,'utf8');const code=text.slice(text.indexOf('  const retry=useCallback'),text.indexOf('  return {...current'));
  let resolve,calls=0,refreshes=0,sent=null,state;
- const context=vm.createContext({useCallback:fn=>fn,session:'a'.repeat(32),job:'2026-11-24_10-00-00-12345678',service:'minimax-h3-image',current:{id:'flux_'+'b'.repeat(64),report:{retry_available:true,retry_revision:2}},generation:{current:1},retryBusy:{current:false},retryController:{current:null},AbortController,untilAborted,setRetryState:value=>state=value,refresh:()=>refreshes++,setTimeout:()=>1,clearTimeout:()=>{},managementCommand:(_service,_command,payload)=>{calls++;sent=payload;return new Promise(done=>resolve=done);}});
+ const context=vm.createContext({...managementRequestIds, useCallback:fn=>fn,session:'a'.repeat(32),job:'2026-11-24_10-00-00-12345678',service:'minimax-h3-image',current:{id:'flux_'+'b'.repeat(64),report:{retry_available:true,retry_revision:2}},generation:{current:1},retryBusy:{current:false},retryController:{current:null},AbortController,untilAborted,setRetryState:value=>state=value,refresh:()=>refreshes++,setTimeout:()=>1,clearTimeout:()=>{},managementCommand:(_service,_command,payload)=>{calls++;sent=payload;return new Promise(done=>resolve=done);}});
  vm.runInContext(code+'\nthis.trigger=retry;',context);const first=context.trigger();await context.trigger();
  assert.equal(calls,1);assert.equal(sent.expected_revision,2);assert.equal(sent.service,'minimax-h3-image');assert.equal(state.busy,true);
  resolve({state:'waiting',retry_revision:3});await first;
@@ -56,7 +57,7 @@ test('재분석 응답이 불확실하면 다시 보내지 않고 상태 조회�
  const {untilAborted}=await import('../../gui/managementCommand.js');
  const text=readFileSync(source,'utf8');const code=text.slice(text.indexOf('  const retry=useCallback'),text.indexOf('  return {...current'));
  let calls=0,refreshes=0,state;
- const context=vm.createContext({useCallback:fn=>fn,session:'a'.repeat(32),job:'2026-11-24_10-00-00-12345678',service:'minimax-h3-image',current:{id:'flux_'+'b'.repeat(64),report:{retry_available:true,retry_revision:0}},generation:{current:1},retryBusy:{current:false},retryController:{current:null},AbortController,untilAborted,setRetryState:value=>state=value,refresh:()=>refreshes++,setTimeout:()=>1,clearTimeout:()=>{},managementCommand:async()=>{calls++;throw new Error('연결 실패');}});
+ const context=vm.createContext({...managementRequestIds, useCallback:fn=>fn,session:'a'.repeat(32),job:'2026-11-24_10-00-00-12345678',service:'minimax-h3-image',current:{id:'flux_'+'b'.repeat(64),report:{retry_available:true,retry_revision:0}},generation:{current:1},retryBusy:{current:false},retryController:{current:null},AbortController,untilAborted,setRetryState:value=>state=value,refresh:()=>refreshes++,setTimeout:()=>1,clearTimeout:()=>{},managementCommand:async()=>{calls++;throw new Error('연결 실패');}});
  vm.runInContext(code+'\nthis.trigger=retry;',context);await context.trigger();
  assert.equal(calls,1);assert.equal(refreshes,1);assert.match(state.error,/상태를 다시 확인/);assert.equal(context.retryBusy.current,false);
 });
@@ -73,7 +74,7 @@ test('일시적인 상태 조회 실패 뒤 재조회하여 보고 상태를 복
  const text=readFileSync(source,'utf8');const code=text.slice(text.indexOf('  useEffect(()=>{'),text.indexOf('  const refresh='));
  const timers=new Map();let nextTimer=0,calls=0,current,cleanup;
  const id='flux_'+'b'.repeat(64),service='minimax-h3-image';
- const context=vm.createContext({useEffect:fn=>cleanup=fn(),generation:{current:0},previousScope:{current:'scope'},scopeKey:'scope',revision:0,session:'a'.repeat(32),job:'2026-11-24_10-00-00-12345678',service,retryBusy:{current:false},retryController:{current:null},setRetryState:()=>{},setValue:value=>current=value,AbortController,untilAborted,imageProposalRequestId:async()=>id,managementCommand:async()=>{calls++;if(calls===1)throw new Error('연결 실패');return {receipt:{request_id:id,service,state:'accepted',job_id:'2026-11-24_12-00-00-12345678'},report:{state:'completed'}};},setTimeout:(fn,ms)=>{const key=++nextTimer;timers.set(key,{fn,ms});return key;},clearTimeout:key=>timers.delete(key)});
+ const context=vm.createContext({...managementRequestIds, useEffect:fn=>cleanup=fn(),generation:{current:0},previousScope:{current:'scope'},scopeKey:'scope',revision:0,session:'a'.repeat(32),job:'2026-11-24_10-00-00-12345678',service,retryBusy:{current:false},retryController:{current:null},setRetryState:()=>{},setValue:value=>current=value,AbortController,untilAborted,imageProposalRequestId:async()=>id,managementCommand:async()=>{calls++;if(calls===1)throw new Error('연결 실패');return {receipt:{request_id:id,service,state:'accepted',job_id:'2026-11-24_12-00-00-12345678'},report:{state:'completed'}};},setTimeout:(fn,ms)=>{const key=++nextTimer;timers.set(key,{fn,ms});return key;},clearTimeout:key=>timers.delete(key)});
  vm.runInContext(code,context);await new Promise(setImmediate);assert.equal(current.state,'unknown');
  const retry=[...timers.values()].find(timer=>timer.ms===5000);assert.ok(retry);retry.fn();await new Promise(setImmediate);
  assert.equal(calls,2);assert.equal(current.state,'accepted');assert.equal(current.report.state,'completed');cleanup();

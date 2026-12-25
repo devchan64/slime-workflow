@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {generationSourceStatusCommand} from "./generationSourceStatusCommand.mjs";
 import React, {useCallback, useEffect, useId, useRef, useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -17,11 +18,11 @@ function statusCommand(service) {
 async function readState(service,id,signal) {
   const command=statusCommand(service);
   if (!command) {
-    const result=await untilAborted(managementCommand(service,"translation-status",{id},{signal}),signal);
+    const result=await untilAborted(managementCommand(service,managementCommandIds.translationStatus,{id},{signal}),signal);
     if (result.id!==id || typeof result.status?.status!=="string") throw new Error("작업 상태가 선택 대상과 일치하지 않습니다.");
     return result.status.status;
   }
-  const result=await untilAborted(managementCommand("hermes-agent",command,{service,job_id:id},{signal}),signal);
+  const result=await untilAborted(managementCommand(managementServiceIds.hermesAgent,command,{service,job_id:id},{signal}),signal);
   if (result.service!==service || result.job_id!==id || typeof result.job?.status!=="string")
     throw new Error("작업 상태가 선택 대상과 일치하지 않습니다.");
   return result.job.status;
@@ -73,7 +74,7 @@ function SelectedHistoryDeletionForJob({service,id,onDeleted,onJobStatus,onContr
       if (!terminalStates.has(current)) throw new Error("작업이 종료 상태가 아닙니다. 상태를 다시 확인하세요.");
       if (!mounted.current) return;
       deleteStarted=true;
-      const result=await managementCommand(service,"history-delete",{id});
+      const result=await managementCommand(service,managementCommandIds.historyDelete,{id});
       if (!validCleanupResult(result,true))
         throw new Error("삭제 응답을 확인할 수 없습니다.");
       onDeleted(id,formatCleanupResult(result));
@@ -88,7 +89,7 @@ function SelectedHistoryDeletionForJob({service,id,onDeleted,onJobStatus,onContr
       }}
       refresh={()=>{setRevision(value=>value+1);onControlRefresh?.(id);}}
       renderPriority={allowPriority ? controlsDisabled=>state === "queued" ?
-        <JobPriority inline disabled={busy || review || controlActive} onInteractionChange={setPriorityActive} key={service+"/"+id} service={service} id={id} call={(command,payload)=>managementCommand("hermes-agent","hermes-"+command,payload)}/> :
+        <JobPriority inline disabled={busy || review || controlActive} onInteractionChange={setPriorityActive} key={service+"/"+id} service={service} id={id} call={(command,payload)=>managementCommand(managementServiceIds.hermesAgent,"hermes-"+command,payload)}/> :
         <button className="history-action-priority" type="button" disabled aria-describedby={priorityHelp}>우선 실행 검토</button> : null}/>
     {allowPriority && <p className="history-action-detail" id={priorityHelp}>{state===null ? "현재 작업 상태를 확인해야 우선 실행을 검토할 수 있습니다." : state==="queued" ? "대기 순서는 검토할 때 다시 확인합니다." : "우선 실행은 대기 중인 작업에서 사용할 수 있습니다."}</p>}
     {!controlsOnly && <>

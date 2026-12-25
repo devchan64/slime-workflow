@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useCallback, useEffect, useId, useRef, useState} from "react";
 import GeneratorPageIdentity from "./GeneratorPageIdentity.jsx";
 import GeneratorUsage from "./GeneratorUsage.jsx";
@@ -144,7 +145,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       request.images=await Promise.all(references.filter(Boolean).map(imageBase64));
       if(controller.signal.aborted)return;
       if(proposalScope)await untilAborted(verifyImageProposal(managementCommand,proposalScope,proposalScope.proposal),controller.signal);
-      const result=await untilAborted(managementCommand(service,"preview",request,{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(service,managementCommandIds.preview,request,{signal:controller.signal}),controller.signal);
       if(previewRequest.current!==controller)return;
       if(typeof result?.prompt!=="string" || !result.prompt || !/^[a-f0-9]{64}$/.test(result?.prompt_sha256 || ""))throw new Error("최종 프롬프트를 확인할 수 없습니다.");
       setPreview(result.prompt);setPending({...request,expected_prompt_sha256:result.prompt_sha256});
@@ -195,7 +196,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     try{
       if(proposalScope)await untilAborted(verifyImageProposal(managementCommand,proposalScope,proposalScope.proposal),controller.signal);
-      const result=await untilAborted(proposalScope ? managementCommand("hermes-agent","hermes-minimax-submit",{session_id:proposalScope.session,proposal_job_id:proposalScope.job,request_id:receipt.id,service,request:pending},{signal:controller.signal}) : managementCommand(service,"generate",pending,{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(proposalScope ? managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesMinimaxSubmit,{session_id:proposalScope.session,proposal_job_id:proposalScope.job,request_id:receipt.id,service,request:pending},{signal:controller.signal}) : managementCommand(service,managementCommandIds.generate,pending,{signal:controller.signal}),controller.signal);
       if(submissionRequest.current!==controller)return;
       const resultId=proposalScope ? (result?.state==="accepted" ? result.job_id : null) : result?.id;
       if(!validGenerationJobId(resultId))throw new Error("접수 ID를 확인할 수 없습니다.");

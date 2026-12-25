@@ -1,3 +1,4 @@
+import {managementServiceIds} from "./managementIds.mjs";
 import React,{useRef,useState} from "react";
 import {managementCommand} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -5,7 +6,7 @@ import {requestErrorMessage} from "./requestError.mjs";
 async function command(name,payload){
   const controller=new AbortController();let timedOut=false;
   const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-  try{return await managementCommand("hermes-agent","hermes-kimodo-keyframe-"+name,payload,{signal:controller.signal});}
+  try{return await managementCommand(managementServiceIds.hermesAgent,"hermes-kimodo-keyframe-"+name,payload,{signal:controller.signal});}
   catch(problem){if(timedOut)throw new Error(name==="save" ? "저장 응답 시간이 초과됐습니다. 저장 접수 조회로 처리 여부를 확인하세요." : "키프레임 조회 시간이 초과됐습니다. 다시 확인하세요.");if(name==="save")throw new Error(requestErrorMessage(problem)+" 저장 접수 조회로 처리 여부를 확인하세요.");throw problem;}
   finally{clearTimeout(timeout);}
 }

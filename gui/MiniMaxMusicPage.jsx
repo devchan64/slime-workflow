@@ -1,3 +1,4 @@
+import {MUSIC_GENERATION_ACTION, MUSIC_PREPARATION_ACTION, buildMusicReviewPayload, readSavedMusicInput} from "./minimaxMusicReview.mjs";
 import React,{useEffect,useRef,useState} from "react";
 import SegmentedControl from "./SegmentedControl.jsx";
 import PromptWordCount from "./PromptWordCount.jsx";
@@ -54,13 +55,13 @@ function MusicForm({session,restore}){
         if(!validGenerationJobId(restore))throw Error("작업 ID를 확인하세요.");
         const response=await fetch(inputPath+"/"+restore,{signal:controller.signal,cache:"no-store"});
         const record=await response.json();
-        if(!response.ok || record.id!==restore || typeof record.request?.prompt!=="string")
-          throw Error("저장된 생성 입력을 확인할 수 없습니다.");
-        if(!active)return;
-        const restored=parseCaption(record.request.prompt);
-        if(restored)setParts(restored);
-        setMode(restored?"structured":"free");
-        setForm({...defaults,...record.request,prompt:restored?"":record.request.prompt});
+        if (!response.ok) throw Error("저장된 생성 입력을 확인할 수 없습니다.");
+        const savedMusicInput = readSavedMusicInput(record, restore);
+        if (!active) return;
+        const restoredCaptionParts = parseCaption(savedMusicInput.prompt);
+        if (restoredCaptionParts) setParts(restoredCaptionParts);
+        setMode(restoredCaptionParts ? "structured" : "free");
+        setForm({...defaults, ...savedMusicInput, prompt: restoredCaptionParts ? "" : savedMusicInput.prompt});
         setNotice("저장 입력을 불러왔습니다. 설정을 확인한 뒤 생성 요청을 검토하세요.");
         const url=new URL(location.href);
         url.searchParams.delete("restore");
@@ -103,10 +104,8 @@ function MusicForm({session,restore}){
     if(locked || pending.current || reasons.length)return;
     origin.current=event.nativeEvent.submitter || prompt.current;
     pending.current=true;setBusy(true);setError("");setNotice("");
-    const payload={...form,prompt:caption,action:"generate",seed:Number(form.seed),duration_seconds:maximum,min_duration_seconds:minimum};
-    if(!payload.lyrics.trim())delete payload.lyrics;
-    if(!payload.separate_mr)delete payload.separate_mr;
     try{
+      const payload = buildMusicReviewPayload(form, caption);
       const response=await fetch(inputPath,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:AbortSignal.timeout(30000)});
       const result=await response.json();
       if(!response.ok || !result.final_prompt)throw Error(result.detail || "입력 설정을 확인하세요.");
@@ -115,7 +114,7 @@ function MusicForm({session,restore}){
     finally{pending.current=false;setBusy(false);}
   }
   async function submit(){
-    if(!review || pending.current || (review.payload.action==="generate" && !ready))return;
+    if(!review || pending.current || (review.payload.action===MUSIC_GENERATION_ACTION && !ready))return;
     pending.current=true;setBusy(true);setError("");setNotice("");
     try{
       const result=await managementCommand(service,review.payload.action,review.payload);
@@ -136,7 +135,7 @@ function MusicForm({session,restore}){
     <GeneratorSectionCard title="모델 준비" summary={ready?"준비 완료":model?"준비 필요":"상태 확인"} defaultOpen>
       <ModelReadiness session={session} service={service} onStatus={setModel}/>
       {model?.can_prepare && !ready && <ActionButton disabled={locked} onClick={event=>{
-        origin.current=event.currentTarget;setError("");setReview({payload:{action:"prepare"}});
+        origin.current=event.currentTarget;setError("");setReview({payload:{action:MUSIC_PREPARATION_ACTION}});
       }}>모델 준비 요청 검토</ActionButton>}
     </GeneratorSectionCard>
     <ActiveGeneratorProgress service={service} revision={job} resultHref={historyUrl}/>
@@ -202,13 +201,13 @@ function MusicForm({session,restore}){
     </GeneratorSectionCard>
     {error && <p role="alert">{error}</p>}
     {review && <section ref={panel} tabIndex={-1} aria-label="요청 확인">
-      {review.payload.action==="prepare" ? <><h2>모델 준비 확인</h2><p>모델 파일을 다운로드하거나 갱신하고 GPU에서 로딩을 검증합니다.</p></> :
+      {review.payload.action===MUSIC_PREPARATION_ACTION ? <><h2>모델 준비 확인</h2><p>모델 파일을 다운로드하거나 갱신하고 GPU에서 로딩을 검증합니다.</p></> :
         <><h2>생성 요청 확인</h2><h3>최종 모델 입력</h3><pre className="music-caption-review">{review.finalPrompt}</pre><h3>가사와 구간 태그</h3><pre className="music-caption-review">{review.payload.lyrics || "[Instrumental]"}</pre>
         <p>{review.payload.separate_mr?"원곡·MR·분리 보컬 저장 (WAV와 MP3)":"원곡만 저장 (WAV)"}</p>
         <p>최소 {minimum}초 · 최대 {maximum}초 · 시드 {form.seed} · 반복 구조 {form.loop_request?"요청":"미요청"} {form.tag}</p></>}
       <GpuQueueSummary/>
       <GenerationReviewActions busy={busy} onCancel={closeReview} onConfirm={submit}
-        disabledReason={review.payload.action==="generate" && !ready ? "입력 수정으로 돌아가 모델 준비를 완료하세요." : ""}/>
+        disabledReason={review.payload.action===MUSIC_GENERATION_ACTION && !ready ? "입력 수정으로 돌아가 모델 준비를 완료하세요." : ""}/>
     </section>}
   </article>;
 }
