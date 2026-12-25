@@ -17,6 +17,58 @@ from workflow.domains.hermes_agent.independent_process_registry import open_priv
 from workflow.domains.hermes_agent.independent_sandbox_command import build_sandbox_command
 from workflow.domains.hermes_agent.independent_sandbox_launch import SandboxLaunchAttempt, launch_reserved_sandbox
 from workflow.domains.hermes_agent.independent_secrets import open_sealed_server_secret
+from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME
+
+MAX_RETIREMENT_TIMEOUT_SECONDS = 30
+RETIREMENT_STATE_COMMITTED = 'committed'
+RETIREMENT_STATE_REFUSED = 'refused'
+RETIREMENT_STATE_UNCONFIRMED = 'unconfirmed'
+RETIREMENT_STATE_WAITING = 'waiting'
+RETIREMENT_STATE_RETIRED = 'retired'
+NAMESPACE_EXIT_PENDING = 'cleanup_unverified'
+NAMESPACE_EXIT_RECORDED = 'recorded'
+SOCKET_CLEANUP_COMPLETE = 'cleaned'
+BRIDGE_CLEANUP_COMPLETE = ('closed', 'not_used')
+
+# 종료 신호를 보냈거나 종료 증거를 기다리는 단계에서는 관측만 재개한다.
+STOP_ALREADY_REQUESTED = ('stop_requested', NAMESPACE_EXIT_PENDING)
+RETIREMENT_IDENTITY_PHASE = 'identity'
+RETIREMENT_ADMISSION_PHASE = 'admission'
+RETIREMENT_REQUEST_PHASE = 'retirement'
+RETIREMENT_NAMESPACE_PHASE = 'namespace'
+RETIREMENT_SOCKET_PHASE = 'sockets'
+RETIREMENT_BRIDGE_PHASE = 'mcp_bridge'
+
+
+def _validate_retirement_request(drain_id, timeout):
+    from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
+
+    IndependentAdmission._drain_id(drain_id)
+    if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= MAX_RETIREMENT_TIMEOUT_SECONDS:
+        raise ValueError('Hermes 종료 대기 시간 오류')
+
+
+def _read_retirement_state(registry_database_connection, drain_id):
+    """첫 요청 전에는 테이블이 없을 수 있다. 읽기 실패는 미접수로 간주하지 않는다."""
+    retirement_table_exists = registry_database_connection.execute(
+        "SELECT 1 FROM sqlite_master WHERE type='table' AND name='independent_retirement'"
+    ).fetchone()
+    if not retirement_table_exists:
+        return None
+    retirement_state_record = registry_database_connection.execute(
+        'SELECT state FROM independent_retirement WHERE drain_id=?', (drain_id,)
+    ).fetchone()
+    return retirement_state_record[0] if retirement_state_record else None
+
+
+def _retirement_progress(current_retirement_state, current_retirement_phase, **progress_details):
+    """내부 정리가 끝나도 외부 작업의 종료를 보장할 수 없어 재기동을 허용하지 않는다."""
+    return {
+        'state': current_retirement_state,
+        'phase': current_retirement_phase,
+        **progress_details,
+        'restart_safe': False,
+    }
 
 
 def _private_directory(path):
@@ -203,7 +255,7 @@ class IndependentRuntimeSupervisor:
                     saved_bridge = endpoint['bridge_directory']
                     if (bridge_info.st_dev, bridge_info.st_ino) != (saved_bridge['device'], saved_bridge['inode']):
                         return {'state': 'unconfirmed', 'reason': 'mcp_directory_identity', 'restart_safe': False}
-                    if {item.name for item in bridge_dir.iterdir()} - {'slime-readonly.sock'}:
+                    if {item.name for item in bridge_dir.iterdir()} - {READONLY_BRIDGE_SOCKET_NAME}:
                         return {'state': 'unconfirmed', 'reason': 'mcp_bridge_conflict', 'restart_safe': False}
                     try:
                         bridge_path = self.management_runtime.start_independent_readonly_bridge(
@@ -231,9 +283,7 @@ class IndependentRuntimeSupervisor:
         """접수를 막고 유휴 서버의 종료를 한 번 요청한다. 재시작하지 않는다."""
         from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
         from workflow.domains.hermes_agent.independent_retirement import UnixRetirementHTTP, prepare_and_commit_retirement, request_owned_stop
-        IndependentAdmission._drain_id(drain_id)
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 30:
-            raise ValueError('Hermes 종료 대기 시간 오류')
+        _validate_retirement_request(drain_id, timeout)
         with self._lock:
             attempt = self.attempt
             if self.registry is None or attempt is None or attempt.state != 'prepared' or attempt.identity is None:
@@ -256,7 +306,7 @@ class IndependentRuntimeSupervisor:
             transport = UnixRetirementHTTP(self.rpc_path, token)
             outcome = prepare_and_commit_retirement(admission, drain_id, record, transport,
                                                     sandbox_identity=attempt.identity)
-            if outcome['state'] != 'committed':
+            if outcome['state'] != RETIREMENT_STATE_COMMITTED:
                 return {**outcome, 'restart_safe': False}
             stopped = request_owned_stop(admission, drain_id, record, timeout=timeout, sandbox_identity=attempt.identity)
             return {**stopped, 'restart_safe': False}
@@ -389,7 +439,7 @@ class IndependentRuntimeSupervisor:
                     if (info.st_dev, info.st_ino) != (expected['device'], expected['inode']):
                         raise ValueError('조회 브리지 디렉터리가 변경되었습니다.')
                     try:
-                        os.stat('slime-readonly.sock', dir_fd=fd, follow_symlinks=False)
+                        os.stat(READONLY_BRIDGE_SOCKET_NAME, dir_fd=fd, follow_symlinks=False)
                     except FileNotFoundError:
                         pass
                     else:
@@ -418,50 +468,66 @@ class IndependentRuntimeSupervisor:
             except (OSError, ValueError, RuntimeError, sqlite3.Error):
                 return {'state': 'unconfirmed', 'reason': 'mcp_bridge_cleanup', 'restart_safe': False}
 
-    def advance_retirement(self, drain_id, *, timeout=5):
-        """종료 단계를 한 번 진행한다. 재호출해도 종료 신호를 중복 전송하지 않는다.
+    def _request_stop_if_needed(self, drain_id, timeout, saved_retirement_state):
+        """관측을 이어갈 수 있으면 None을 반환한다. 불확실한 기록은 그대로 두고 신호를 보내지 않는다."""
+        if saved_retirement_state in STOP_ALREADY_REQUESTED:
+            return None
 
-        대기·불명 상태는 보존한다. 외부 작업 정리나 새 기동은 수행하지 않는다.
-        """
-        from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
-        IndependentAdmission._drain_id(drain_id)
-        if isinstance(timeout, bool) or not isinstance(timeout, (int, float)) or not 0 < timeout <= 30:
-            raise ValueError('Hermes 종료 대기 시간 오류')
+        if saved_retirement_state in (None, RETIREMENT_STATE_COMMITTED):
+            stop_request_result = self.request_retirement(drain_id, timeout=timeout)
+            stop_request_state = stop_request_result['state']
+            if stop_request_state in STOP_ALREADY_REQUESTED:
+                return None
+            if stop_request_state == RETIREMENT_STATE_WAITING:
+                return _retirement_progress(
+                    RETIREMENT_STATE_WAITING, RETIREMENT_ADMISSION_PHASE, unresolved=stop_request_result['unresolved']
+                )
+            stop_request_reason = stop_request_result.get('reason', stop_request_state)
+        else:
+            stop_request_state = saved_retirement_state
+            stop_request_reason = saved_retirement_state
+
+        return _retirement_progress(
+            RETIREMENT_STATE_REFUSED if stop_request_state == RETIREMENT_STATE_REFUSED else RETIREMENT_STATE_UNCONFIRMED,
+            RETIREMENT_REQUEST_PHASE,
+            reason=stop_request_reason,
+        )
+
+    def _advance_retirement_cleanup(self, drain_id):
+        """종료 증거를 기록한 뒤 제어 소켓과 조회 브리지를 순서대로 정리한다."""
+        namespace_exit_state = self.observe_retirement(drain_id)['state']
+        if namespace_exit_state == NAMESPACE_EXIT_PENDING:
+            return _retirement_progress(RETIREMENT_STATE_WAITING, RETIREMENT_NAMESPACE_PHASE)
+        if namespace_exit_state != NAMESPACE_EXIT_RECORDED:
+            return _retirement_progress(RETIREMENT_STATE_UNCONFIRMED, RETIREMENT_NAMESPACE_PHASE)
+
+        if self.cleanup_retired_sockets(drain_id)['state'] != SOCKET_CLEANUP_COMPLETE:
+            return _retirement_progress(RETIREMENT_STATE_UNCONFIRMED, RETIREMENT_SOCKET_PHASE)
+
+        bridge_cleanup_state = self.close_retired_readonly_bridge(drain_id)['state']
+        if bridge_cleanup_state == RETIREMENT_STATE_WAITING:
+            return _retirement_progress(RETIREMENT_STATE_WAITING, RETIREMENT_BRIDGE_PHASE)
+        if bridge_cleanup_state not in BRIDGE_CLEANUP_COMPLETE:
+            return _retirement_progress(RETIREMENT_STATE_UNCONFIRMED, RETIREMENT_BRIDGE_PHASE)
+        return {'state': RETIREMENT_STATE_RETIRED, 'external_cleanup_verified': False, 'restart_safe': False}
+
+    def advance_retirement(self, drain_id, *, timeout=5):
+        """종료 요청 한 건을 진행한다. 대기 중에는 같은 ID로 다시 호출하며 새 기동은 수행하지 않는다."""
+        _validate_retirement_request(drain_id, timeout)
         with self._lifecycle_lock:
             try:
+                # 각 단계가 직접 _lock을 획득하므로 기록 조회 후에는 수명 주기 잠금만 유지한다.
                 with self._lock:
                     if self.registry is None or self.attempt is None or self._launch_id is None:
-                        return {'state': 'unconfirmed', 'phase': 'identity', 'restart_safe': False}
-                    db = self.registry.db
-                    table = db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='independent_retirement'").fetchone()
-                    row = db.execute('SELECT state FROM independent_retirement WHERE drain_id=?', (drain_id,)).fetchone() if table else None
-                    phase = row[0] if row else None
-                if phase not in ('stop_requested', 'cleanup_unverified'):
-                    if phase not in (None, 'committed'):
-                        return {'state': 'refused' if phase == 'refused' else 'unconfirmed',
-                                'phase': 'retirement', 'reason': phase, 'restart_safe': False}
-                    stopped = self.request_retirement(drain_id, timeout=timeout)
-                    if stopped['state'] == 'waiting':
-                        return {'state': 'waiting', 'phase': 'admission', 'unresolved': stopped['unresolved'], 'restart_safe': False}
-                    if stopped['state'] not in ('stop_requested', 'cleanup_unverified'):
-                        return {'state': 'refused' if stopped['state'] == 'refused' else 'unconfirmed',
-                                'phase': 'retirement', 'reason': stopped.get('reason', stopped['state']), 'restart_safe': False}
-                observed = self.observe_retirement(drain_id)
-                if observed['state'] == 'cleanup_unverified':
-                    return {'state': 'waiting', 'phase': 'namespace', 'restart_safe': False}
-                if observed['state'] != 'recorded':
-                    return {'state': 'unconfirmed', 'phase': 'namespace', 'restart_safe': False}
-                sockets = self.cleanup_retired_sockets(drain_id)
-                if sockets['state'] != 'cleaned':
-                    return {'state': 'unconfirmed', 'phase': 'sockets', 'restart_safe': False}
-                bridge = self.close_retired_readonly_bridge(drain_id)
-                if bridge['state'] == 'waiting':
-                    return {'state': 'waiting', 'phase': 'mcp_bridge', 'restart_safe': False}
-                if bridge['state'] not in ('closed', 'not_used'):
-                    return {'state': 'unconfirmed', 'phase': 'mcp_bridge', 'restart_safe': False}
-                return {'state': 'retired', 'external_cleanup_verified': False, 'restart_safe': False}
+                        return _retirement_progress(RETIREMENT_STATE_UNCONFIRMED, RETIREMENT_IDENTITY_PHASE)
+                    saved_retirement_state = _read_retirement_state(self.registry.db, drain_id)
+
+                stop_request_progress = self._request_stop_if_needed(drain_id, timeout, saved_retirement_state)
+                if stop_request_progress is not None:
+                    return stop_request_progress
+                return self._advance_retirement_cleanup(drain_id)
             except (OSError, ValueError, RuntimeError, sqlite3.Error, KeyError, TypeError):
-                return {'state': 'unconfirmed', 'phase': 'retirement', 'restart_safe': False}
+                return _retirement_progress(RETIREMENT_STATE_UNCONFIRMED, RETIREMENT_REQUEST_PHASE)
 
     def close_observation(self):
         """로컬 감시 자원만 닫는다. 프로세스 종료나 기록·소켓 해제는 하지 않는다."""
