@@ -12,6 +12,46 @@ from workflow.domains.hermes_agent import worker as hermes_worker_module
 from workflow.domains.hermes_agent import runtime_integrity as hermes_runtime_module
 
 
+class WorkerVerificationGuardTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.original_control_hashes = {'runner': 'before'}
+        self.worker_verification_record = hermes_worker_module._initial_verification_record(['module'])
+        self.read_control_hashes = self.enterContext(
+            patch.object(hermes_worker_module, 'hash_hermes_verification_controls')
+        )
+
+    def check_verification_controls(self):
+        hermes_worker_module._require_unchanged_verification_controls(
+            self.worker_job_directory, self.original_control_hashes,
+            self.worker_job_directory, self.worker_verification_record,
+        )
+
+    def test_matching_controls_leave_pending_result_and_log_untouched(self):
+        self.read_control_hashes.return_value = self.original_control_hashes.copy()
+        original_verification_result = self.worker_verification_record.copy()
+        self.check_verification_controls()
+        self.assertEqual(self.worker_verification_record, original_verification_result)
+        self.assertEqual(list(self.worker_job_directory.iterdir()), [])
+
+    def test_changed_controls_write_block_reason_before_raising(self):
+        self.read_control_hashes.return_value = {'runner': 'after'}
+        with self.assertRaisesRegex(RuntimeError, '실행기가 변경'):
+            self.check_verification_controls()
+        verification_log_path = self.worker_job_directory / hermes_worker_module.VERIFICATION_LOG_FILENAME
+        self.assertIn('독립 검증을 실행하지 않았습니다', verification_log_path.read_text(encoding='utf-8'))
+        self.assertEqual(self.worker_verification_record['status'], 'failed')
+
+    def test_log_failure_preserves_block_reason_for_final_result(self):
+        self.read_control_hashes.side_effect = FileNotFoundError
+        with patch.object(Path, 'write_text', side_effect=PermissionError), self.assertRaises(PermissionError):
+            self.check_verification_controls()
+        self.assertEqual(self.worker_verification_record, {
+            'status': 'failed', 'reason': '공용 회귀 실행기가 변경됐습니다.',
+            'modules': ['module'], 'exit_code': None,
+        })
+
+
 class WorkerGitBridgeTests(unittest.TestCase):
     def setUp(self):
         self.worker_git_socket = Mock()

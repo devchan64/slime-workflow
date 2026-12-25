@@ -758,6 +758,25 @@ def _verification_controls_match(verification_root_path: Path, original_control_
     return current_control_hashes == original_control_hashes
 
 
+def _require_unchanged_verification_controls(
+    verification_root_path: Path,
+    original_control_hashes: dict[str, str],
+    worker_job_directory: Path,
+    worker_verification_record: dict,
+) -> None:
+    """로그 쓰기가 실패해도 호출자의 finally에서 차단 사유를 저장할 수 있도록 기존 결과를 먼저 갱신한다."""
+    if _verification_controls_match(verification_root_path, original_control_hashes):
+        return
+
+    worker_verification_record.update({
+        VERIFICATION_STATUS_KEY: VERIFICATION_FAILED_STATE,
+        VERIFICATION_REASON_KEY: VERIFICATION_CONTROL_CHANGE_REASON,
+    })
+    verification_log_path = worker_job_directory / VERIFICATION_LOG_FILENAME
+    verification_log_path.write_text(VERIFICATION_CONTROL_CHANGE_LOG, encoding='utf-8')
+    raise RuntimeError('공용 회귀 실행기가 변경되어 독립 검증을 실행할 수 없습니다.')
+
+
 def execute_hermes_independent_verification(
     worker_job_directory: Path,
     worker_workspace_path: Path,
@@ -1457,16 +1476,9 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                     stop_hermes_model_process(worker_server_process)
                     worker_server_process = None
 
-                if not _verification_controls_match(verification_root_path, worker_control_hashes):
-                    # 로그 쓰기가 실패해도 finally에서 검증 차단 사유를 결과에 남긴다.
-                    worker_verification_record.update({
-                        VERIFICATION_STATUS_KEY: VERIFICATION_FAILED_STATE,
-                        VERIFICATION_REASON_KEY: VERIFICATION_CONTROL_CHANGE_REASON,
-                    })
-                    verification_log_path = worker_job_directory / VERIFICATION_LOG_FILENAME
-                    verification_log_path.write_text(VERIFICATION_CONTROL_CHANGE_LOG, encoding='utf-8')
-                    raise RuntimeError('공용 회귀 실행기가 변경되어 독립 검증을 실행할 수 없습니다.')
-
+                _require_unchanged_verification_controls(
+                    verification_root_path, worker_control_hashes, worker_job_directory, worker_verification_record,
+                )
                 worker_verification_record = execute_hermes_independent_verification(
                     worker_job_directory,
                     worker_workspace_path,
