@@ -88,3 +88,45 @@ class IndependentBoundaryProbeTests(unittest.TestCase):
             with patch('workflow.domains.hermes_agent.independent_boundary_probe.shutil.which', return_value='/usr/bin/bwrap'), \
                  patch('workflow.domains.hermes_agent.independent_boundary_probe.subprocess.run', side_effect=run):
                 self.assertEqual(inspect_isolated_workspace(runtime, environment, python_runtime=python_runtime)['state'], 'observed')
+
+
+class BoundaryRuntimeValidationTests(unittest.TestCase):
+    def setUp(self):
+        from workflow.domains.hermes_agent import independent_boundary_probe
+
+        self.boundary_probe_module = independent_boundary_probe
+        self.temporary_root_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.runtime_source_path = self.temporary_root_path / 'runtime'
+        self.runtime_source_path.mkdir()
+        self.python_environment_path = self.temporary_root_path / 'venv'
+        (self.python_environment_path / 'bin').mkdir(parents=True)
+        (self.python_environment_path / 'bin/python').touch()
+        self.find_probe_tool = self.enterContext(patch.object(independent_boundary_probe.shutil, 'which'))
+
+    def test_invalid_paths_stop_both_checks_before_tool_lookup(self):
+        linked_runtime_path = self.temporary_root_path / 'linked'
+        linked_runtime_path.symlink_to(self.runtime_source_path)
+        for inspect_workspace_boundary in (
+            self.boundary_probe_module.inspect_isolated_workspace,
+            self.boundary_probe_module.inspect_direct_workspace_masks,
+        ):
+            for runtime_source_path, external_python_path in (
+                (linked_runtime_path, None),
+                (self.runtime_source_path, Path('relative')),
+                (self.runtime_source_path, linked_runtime_path),
+            ):
+                with self.subTest(probe=inspect_workspace_boundary.__name__, external=external_python_path):
+                    boundary_probe_result = inspect_workspace_boundary(
+                        runtime_source_path, self.python_environment_path, python_runtime=external_python_path,
+                    )
+                    self.assertEqual(boundary_probe_result, {'state': 'unconfirmed', 'reason': 'runtime_unavailable'})
+        self.find_probe_tool.assert_not_called()
+
+    def test_missing_tools_keep_distinct_failure_reasons(self):
+        self.find_probe_tool.return_value = None
+        self.assertEqual(inspect_isolated_workspace(self.runtime_source_path, self.python_environment_path),
+                         {'state': 'unconfirmed', 'reason': 'bubblewrap_missing'})
+        self.find_probe_tool.side_effect = ['/usr/bin/bwrap', None]
+        self.assertEqual(self.boundary_probe_module.inspect_direct_workspace_masks(
+            self.runtime_source_path, self.python_environment_path,
+        ), {'state': 'unconfirmed', 'reason': 'tool_missing'})
