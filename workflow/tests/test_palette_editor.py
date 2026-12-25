@@ -38,10 +38,25 @@ class PaletteEditorTests(unittest.TestCase):
             current_preview_record = palette_editor.execute_palette_editor_command(dict(current_request_record,action='preview'))
             current_test_case.assertEqual([item['id'] for item in current_preview_record['changes']], ['first'])
             current_apply_request = dict(current_request_record,action='apply',token=current_preview_record['token'])
+            current_catalog_record['generation'] = 4
+            with current_test_case.assertRaisesRegex(ValueError, '팔레트 목록'):
+                palette_editor.execute_palette_editor_command(current_apply_request)
+            current_catalog_record['generation'] = 3
+
+            current_edit_response['generation'] = 4
+            with current_test_case.assertRaisesRegex(ValueError, 'DB 세대'):
+                palette_editor.execute_palette_editor_command(current_apply_request)
+            current_edit_response['generation'] = 3
+
             current_edit_response['revision'] = 9
             with current_test_case.assertRaises(ValueError):
                 palette_editor.execute_palette_editor_command(current_apply_request)
+            # DB와 원장이 함께 갱신돼도 이전 미리보기로는 저장할 수 없다.
+            current_ledger_record[1][current_document_path] = 9
+            with current_test_case.assertRaisesRegex(ValueError, '변경 내용을 다시 확인'):
+                palette_editor.execute_palette_editor_command(current_apply_request)
             current_save_call.assert_not_called()
+            current_ledger_record[1][current_document_path] = 8
             current_edit_response['revision'] = 8
             palette_editor.execute_palette_editor_command(current_apply_request)
             current_saved_documents = current_save_call.call_args.args[2]['documents']

@@ -276,6 +276,24 @@ def prepare_palette_change(
     return current_save_request, current_change_list
 
 
+def preview_or_apply_palette_change(
+    current_asset_root, current_request_payload, current_catalog_record, current_source_binding
+):
+    """적용 시에도 저장 요청을 다시 만들어 미리보기와 일치할 때만 DB에 전달한다."""
+    current_save_request, current_change_list = prepare_palette_change(
+        current_asset_root, current_request_payload, current_catalog_record, current_source_binding
+    )
+    current_preview_token = sha256(canonical_map_bytes(current_save_request)).hexdigest()
+    if current_request_payload['action'] == PALETTE_PREVIEW_ACTION:
+        return dict(token=current_preview_token, changes=current_change_list)
+    if current_request_payload.get('token') != current_preview_token:
+        raise ValueError('변경 내용을 다시 확인하세요.')
+    current_save_request['requestId'] = PALETTE_REQUEST_PREFIX + current_preview_token
+    return save_published_map_changes(
+        current_asset_root, PurePosixPath(current_request_payload['path']).stem, current_save_request
+    )
+
+
 def execute_palette_editor_command(current_request_payload):
     current_asset_root = configured_map_repository()
     if current_asset_root is None:
@@ -311,15 +329,6 @@ def execute_palette_editor_command(current_request_payload):
         raise ValueError('이 팔레트를 참조하는 맵을 선택하세요.')
     if current_action_name == PALETTE_POSITIONS_ACTION:
         return dict(positions=current_catalog_record['usage'][current_document_path])
-    current_save_request, current_change_list = prepare_palette_change(
+    return preview_or_apply_palette_change(
         current_asset_root, current_request_payload, current_catalog_record, current_source_binding
-    )
-    current_preview_token = sha256(canonical_map_bytes(current_save_request)).hexdigest()
-    if current_action_name == PALETTE_PREVIEW_ACTION:
-        return dict(token=current_preview_token, changes=current_change_list)
-    if current_request_payload.get('token') != current_preview_token:
-        raise ValueError('변경 내용을 다시 확인하세요.')
-    current_save_request['requestId'] = PALETTE_REQUEST_PREFIX + current_preview_token
-    return save_published_map_changes(
-        current_asset_root, PurePosixPath(current_document_path).stem, current_save_request
     )
