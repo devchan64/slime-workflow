@@ -9,6 +9,12 @@ from pathlib import Path
 import yaml
 
 
+GAME_RELEASE = Path('slime-server/story/garam-main.json')
+MAIN_SUFFIX = '-main'
+STORY_PREFIX = 'cs-garam-'
+ASSET_MISMATCH = 'asset_mismatch'
+
+
 class EpisodeReviewError(ValueError):
     """편집기에 표시할 수 있는 검증 오류만 담는다."""
 
@@ -22,7 +28,48 @@ def reference_root():
     return Path(value).resolve() if value else Path(__file__).resolve().parents[3] / '.private/content-studio/reference'
 
 
+def published_pictures(root: Path) -> dict[str, str]:
+    """오프닝 별칭도 실제 파일 ID로 대조한다. 배포본이 없는 작업공간은 보관 잠금을 쓴다."""
+    release = root.parents[2] / GAME_RELEASE
+    if not release.is_file():
+        return {}
+    pictures = {}
+    for key, entry in json.loads(release.read_bytes())['assets'].items():
+        filename, digest = entry['path'], entry['sha256']
+        if key.startswith(STORY_PREFIX) and Path(filename).stem != key:
+            raise EpisodeReviewError(ASSET_MISMATCH, f'{key} 발행본의 삽화 경로가 다릅니다.')
+        if filename in pictures and pictures[filename] != digest:
+            raise EpisodeReviewError(ASSET_MISMATCH, f'{filename} 발행본의 삽화 해시가 중복됩니다.')
+        pictures[filename] = digest
+    return pictures
+
+
+def resolve_locked_picture(filename: str, digest: str, registered: dict[str, str],
+                           published: dict[str, str]) -> str:
+    """같은 경로의 main 재채택도 발행 해시와 등록 해시가 일치해야 반영한다."""
+    path = Path(filename)
+    key = path.stem
+    if key.endswith(MAIN_SUFFIX):
+        digest = published.get(filename, digest)
+    if not digest or registered.get(filename) != digest:
+        raise EpisodeReviewError(ASSET_MISMATCH, f'{key} 삽화 등록 원장과 발행본 또는 잠금 해시가 다릅니다.')
+    if key.endswith(MAIN_SUFFIX) or filename in published:
+        return key
+    current = key.rsplit('-', 1)[0] + MAIN_SUFFIX
+    target = str(path.with_name(current + path.suffix))
+    if target not in published:
+        return key
+    if not published[target] or registered.get(target) != published[target]:
+        raise EpisodeReviewError(ASSET_MISMATCH, f'{current} 발행본과 삽화 등록 경로·해시가 일치하지 않습니다.')
+    return current
+
+
 def asset_catalog(root, *, verify_files=False):
+    registered, locked, _ = review_catalog(root, verify_files=verify_files)
+    return registered, locked
+
+
+def review_catalog(root, *, verify_files=False):
     locks = reference_root() / 'ledger/character-story/asset-locks'
     if not any(locks.glob('ep*.yaml')):
         raise ValueError('삽화 잠금 보관본 누락')
@@ -41,17 +88,23 @@ def asset_catalog(root, *, verify_files=False):
                 if not path.is_relative_to(assets.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest() != item['sha256']:
                     raise ValueError(f'삽화 실물 해시 불일치 {filename}')
             registered[filename] = item['sha256']
-    locked = set()
+    published = published_pictures(root)
+    effective = set()
+    replacements = {}
     for path in sorted(locks.glob('ep*.yaml')):
         document = yaml.load(path.read_bytes(), Loader=loader)
         for filename, digest in document['data'].values():
-            if registered.get(filename) != digest:
-                raise EpisodeReviewError('asset_mismatch', f'{path.name} · {Path(filename).name} — 삽화 등록 원장과 서버 잠금이 일치하지 않습니다. 등록 버전과 해시를 확인하세요.')
-            locked.add(Path(filename).stem)
-    return {Path(filename).stem for filename in registered}, locked
+            current = resolve_locked_picture(filename, digest, registered, published)
+            effective.add(current)
+            previous = Path(filename).stem
+            if previous != current:
+                replacements[previous] = current
+    return {Path(filename).stem for filename in registered}, effective, replacements
 
 
-def story_routes(root, *, review_episode=None):
+def story_routes(root, *, review_episode=None, replacements=None):
+    if replacements is None:
+        _, _, replacements = review_catalog(root)
     reference = reference_root()
     data = json.loads((reference / 'routes.json').read_bytes())
     for source, title in data.pop('sources').items():
@@ -65,6 +118,12 @@ def story_routes(root, *, review_episode=None):
     scenes = {p.stem for p in (root / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')}
     if scenes != set(data.pop('sceneIds')):
         raise ValueError('등록부 장면 불일치')
+    for rows in data['routes'].values():
+        for row in rows:
+            if row['asset'] in replacements:
+                row['asset'] = replacements[row['asset']]
+    for step, asset in data['opening'].items():
+        data['opening'][step] = replacements.get(asset, asset)
     if review_episode:
         data['archivedReview'] = {}
         if review_episode == 'CS-GARAM-EP01':
@@ -131,8 +190,8 @@ def pending_frames(root, routes, frames):
 
 
 def story_progress(root, *, verify_files=False):
-    registered, locked = asset_catalog(root, verify_files=verify_files)
-    story = story_routes(root)
+    registered, locked, replacements = review_catalog(root, verify_files=verify_files)
+    story = story_routes(root, replacements=replacements)
     excluded = set()
     frames = production_frames(root, excluded=excluded)
     first = defaultdict(dict)
@@ -180,8 +239,8 @@ def episode_review(episode, root=None):
         raise EpisodeReviewError('unknown_episode', '등록된 에피소드를 선택하세요.')
 
     assets = {}
-    registered, locked = asset_catalog(root)
-    story = story_routes(root, review_episode=episode)
+    registered, locked, replacements = review_catalog(root)
+    story = story_routes(root, replacements=replacements, review_episode=episode)
     titles, episodes, scene_titles = story['titles'], story['episodes'], story['scenes']
     frames = production_frames(root)
     locked_keys = {asset.rsplit('-', 1)[0] for asset in locked}

@@ -1,10 +1,57 @@
 """관리 화면과 게임 콘텐츠 API의 고정된 스토리 검수 경로만 연결한다."""
 import base64
+import hashlib
+import json
 import os
 import re
+from pathlib import Path
+
+import yaml
 
 from workflow.common.content_launch_config import DEFAULT_CONTENT_CONFIG_PATH, read_content_launch_environment
+from workflow.common.story_episode import GAME_RELEASE, MAIN_SUFFIX, STORY_PREFIX
 from workflow.domains.map_assets.database_client import execute_content_api_request
+
+
+WORKSPACE = Path(__file__).resolve().parents[3]
+STORY_IMAGES = Path('assets/story/illustrations/garam')
+STORY_CATALOG = Path('ledger/catalog')
+ASSET_ROOT_ENV = 'SLIME_ASSETS_ROOT'
+STORY_ID_PREFIX = 'image.backend.story.'
+WEBP_SUFFIX = '.webp'
+
+
+def published_image(asset: str) -> bytes | None:
+    """배포된 main은 편집 DB의 구버전 대신 등록·발행·실물 해시가 모두 일치하는 파일만 제공한다."""
+    match = re.fullmatch(STORY_PREFIX + r'(ep[0-9]{2})-art-[0-9]{3}' + MAIN_SUFFIX, asset)
+    if not match:
+        return None
+    root = Path(os.environ.get(ASSET_ROOT_ENV, WORKSPACE / 'slime-assets')).resolve()
+    release = root.parent / GAME_RELEASE
+    if not release.is_file():
+        return None
+    entry = json.loads(release.read_bytes())['assets'].get(asset)
+    if entry is None:
+        return None
+    path = Path(entry['path'])
+    image = (root / path).resolve()
+    if (path.parent.parent != STORY_IMAGES or path.name != asset + WEBP_SUFFIX
+            or not image.is_relative_to(root / STORY_IMAGES) or image != root / path):
+        raise ValueError('발행 삽화 경로를 확인하세요.')
+    base, version = asset.rsplit('-', 1)
+    episode = match.group(1)
+    catalog = root / STORY_CATALOG / f'story-garam-{episode}.yaml'
+    loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
+    registrations = yaml.load(catalog.read_bytes(), Loader=loader)['registrations']
+    hashes = [item['sha256'] for item in registrations
+              if item['managementId'] == STORY_ID_PREFIX + base and item['version'] == version
+              and item['path'] == entry['path']]
+    if hashes != [entry['sha256']]:
+        raise ValueError('발행 삽화와 등록 원장이 다릅니다.')
+    body = image.read_bytes()
+    if hashlib.sha256(body).hexdigest() != entry['sha256']:
+        raise ValueError('발행 삽화와 이미지 파일 해시가 다릅니다.')
+    return body
 
 
 def game_content_options():
@@ -26,6 +73,12 @@ def request_story_preview(*, payload=None, asset=None):
     if asset is not None:
         if not re.fullmatch(r'[a-z0-9-]{1,100}', asset):
             raise ValueError('삽화 식별자를 확인하세요.')
+        try:
+            published = published_image(asset)
+        except (KeyError, TypeError, yaml.YAMLError) as error:
+            raise ValueError('발행 삽화 등록 형식을 확인하세요.') from error
+        if published is not None:
+            return published
         current_asset_data = execute_content_api_request('GET', '/internal/v1/content/story/image/' + asset,
                                                          **current_service_options)
         return base64.b64decode(current_asset_data['image'], validate=True)
@@ -37,9 +90,6 @@ def request_story_preview(*, payload=None, asset=None):
 
 def resolve_story_music(current_music_id):
     """관리도구는 등록된 반주만 제공하며 요청자가 파일 경로를 정하지 않는다."""
-    import hashlib
-    from pathlib import Path
-    import yaml
     from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY, UniqueAssetYamlLoader
 
     if not re.fullmatch(r'[a-z0-9-]{1,100}', current_music_id):
@@ -58,7 +108,6 @@ def resolve_story_music(current_music_id):
 
 def story_validation_message(problem):
     """콘텐츠 API의 대본 검증 상세만 전달한다. 전송 오류·파일 경로는 보내지 않는다."""
-    import json
     from workflow.domains.map_assets.database_client import ContentAPIError
 
     if not isinstance(problem, ContentAPIError) or problem.status != 422:

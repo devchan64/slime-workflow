@@ -22,7 +22,7 @@ class ReviewWatchTests(unittest.TestCase):
 
     def test_assistant_bundle_and_catalog_reuse_prepared_directory(self):
         root=Path(serve.__file__).resolve().parents[1]
-        changed=[root/'gui/dist/app.js',root/'gui/dist/app.css',root/'gui/index.html',root/'gui/style.css',root/'workflow/common/management_catalog.py']
+        changed=[root/'gui/dist/app.js',root/'gui/dist/app.css',root/'gui/index.html',root/'gui/style.css',root/'workflow/common/management_catalog.py',root/'workflow/common/story_episode.py']
         self.assertTrue(serve.can_reuse_review_directory(changed))
         self.assertFalse(serve.can_reuse_review_directory([*changed,root/'workflow/build_map_review.py']))
 

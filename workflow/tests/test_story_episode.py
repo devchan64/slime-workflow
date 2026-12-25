@@ -4,9 +4,36 @@ import re
 from unittest.mock import patch
 from unittest import TestCase, skipUnless
 
-from workflow.common.story_episode import asset_catalog, episode_review, pending_frames, production_frames, story_progress
+from workflow.common.story_episode import (
+    EpisodeReviewError, asset_catalog, episode_review, pending_frames, production_frames,
+    resolve_locked_picture, story_progress, story_routes,
+)
 
 ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
+
+
+class PictureReleaseTest(TestCase):
+    old = 'ep01/cs-garam-ep01-art-093-v1.webp'
+    main = 'ep01/cs-garam-ep01-art-093-main.webp'
+
+    def test_registration_alone_does_not_promote_a_candidate(self):
+        registered = {self.old: 'original', self.main: 'candidate'}
+        for published in ({}, registered):
+            self.assertEqual(resolve_locked_picture(self.old, 'original', registered, published),
+                             'cs-garam-ep01-art-093-v1')
+
+    def test_repeated_main_adoption_requires_matching_release(self):
+        registered = {self.main: 'new'}
+        self.assertEqual(resolve_locked_picture(self.main, 'previous', registered, {self.main: 'new'}),
+                         'cs-garam-ep01-art-093-main')
+        for published in ({}, {self.main: 'previous'}, {self.main: 'unregistered'}):
+            with self.assertRaises(EpisodeReviewError):
+                resolve_locked_picture(self.main, 'previous', registered, published)
+
+    def test_missing_or_mismatched_registration_stops_promotion(self):
+        for registered in ({self.old: 'original'}, {self.old: 'original', self.main: 'other'}):
+            with self.assertRaises(EpisodeReviewError):
+                resolve_locked_picture(self.old, 'original', registered, {self.main: 'published'})
 
 
 @skipUnless(ROOT.is_dir(), '공식 대본이 있는 작업공간에서 검사')
@@ -49,6 +76,19 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(len({(r['scene'], r['route']) for r in rows}), 24)
         self.assertEqual(len({(r['scene'], r['screen']) for r in rows}), 378)
         self.assertEqual(len({(r['scene'], r['screen']) for r in rows if r['prior']}), 77)
+
+    def test_cli_routes_use_published_version(self):
+        rows = story_routes(ROOT)['routes']['CS-GARAM-SC0015']
+        self.assertEqual({row['asset'] for row in rows if row['screen'] == 'step-04.7'},
+                         {'cs-garam-ep01-art-093-main'})
+
+    def test_published_picture_replaces_snapshot_in_rows_and_usage(self):
+        review = episode_review('CS-GARAM-EP01', ROOT)
+        current = 'cs-garam-ep01-art-093-main'
+        self.assertNotIn('cs-garam-ep01-art-093-v1', review['assets'])
+        self.assertTrue(review['assets'][current]['uses'])
+        self.assertTrue(any(row['screen'] == 'step-04.7' and row['asset'] == current
+                            for row in review['rows'] if row['scene'] == 'CS-GARAM-SC0015'))
 
     def test_missing_git_history_keeps_current_review(self):
         current = episode_review('CS-GARAM-EP01', ROOT)

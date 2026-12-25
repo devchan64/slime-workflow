@@ -646,7 +646,7 @@ def build_management_application(current_handler_class, current_root_path, curre
     def preview_story_illustration(asset: str):
         from workflow.common.story_preview import request_story_preview
         try:
-            return Response(request_story_preview(asset=asset), media_type='image/webp', headers={'Cache-Control': 'private, max-age=300'})
+            return Response(request_story_preview(asset=asset), media_type='image/webp', headers={'Cache-Control': 'private, no-store'})
         except (ValueError, RuntimeError, OSError):
             return Response(status_code=404)
 

@@ -131,6 +131,8 @@ def parse_review_arguments(command_argument_values=None):
         argument_value_parser.error('GUI 포트와 게이트웨이 포트는 달라야 합니다.')
     return parsed_argument_values
 
+REVIEW_EPISODE_MODULE = 'story_episode.py'
+
 def collect_review_watch_paths(parsed_argument_values):
     workflow_repo_root = Path(__file__).resolve().parents[1]
     watch_paths = [Path(__file__).resolve(), workflow_repo_root/'gui/ui']
@@ -142,7 +144,7 @@ def collect_review_watch_paths(parsed_argument_values):
     watch_paths.append(workflow_repo_root/'workflow/domains/map_assets')
     watch_paths.extend((workflow_repo_root/'workflow/common').glob('map_*.py'))
     watch_paths.extend(workflow_repo_root/'workflow/common'/current_file_name for current_file_name in ('sprite_display_properties.py', 'game_render_metrics.py'))
-    watch_paths.extend(workflow_repo_root/'workflow/common'/current_file_name for current_file_name in ('management_asgi.py','management_catalog.py','management_client.py','management_transport.py','management_environment.py','gpu_status.py'))
+    watch_paths.extend(workflow_repo_root/'workflow/common'/current_file_name for current_file_name in (REVIEW_EPISODE_MODULE,'management_asgi.py','management_catalog.py','management_client.py','management_transport.py','management_environment.py','gpu_status.py'))
     if parsed_argument_values.frontend_repo:
         current_frontend_root=Path(parsed_argument_values.frontend_repo).resolve()
         watch_paths.extend(current_frontend_root/current_relative_path for current_relative_path in ('src','review','packages','package.json','package-lock.json','scripts'))
@@ -178,7 +180,7 @@ def can_reuse_review_directory(current_changed_paths):
     served_assets={assistant_root/name for name in ('index.html','style.css','dist/app.js','dist/app.css','dist/app.js.LEGAL.txt')}
     return bool(current_changed_paths) and all(
         Path(current_file_path) in served_assets or
-        (Path(current_file_path).parent==current_common_root and Path(current_file_path).name in ('management_asgi.py','management_catalog.py') and Path(current_file_path).suffix=='.py')
+        (Path(current_file_path).parent==current_common_root and Path(current_file_path).name in (REVIEW_EPISODE_MODULE,'management_asgi.py','management_catalog.py') and Path(current_file_path).suffix=='.py')
         for current_file_path in current_changed_paths)
 
 

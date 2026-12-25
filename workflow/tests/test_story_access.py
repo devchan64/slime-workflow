@@ -88,3 +88,35 @@ class StoryAccessTest(TestCase):
                 response = self.client.get(API + 'episode/CS-GARAM-EP01')
                 self.assertEqual(response.status_code, status)
                 self.assertNotIn('secret', response.json()['error'])
+
+
+class PublishedPictureTest(TestCase):
+    def test_replaced_bytes_are_checked_on_every_request(self):
+        from hashlib import sha256
+        import json
+        from tempfile import TemporaryDirectory
+        from workflow.common.story_preview import published_image
+
+        key = 'cs-garam-ep01-art-093-main'
+        filename = f'assets/story/illustrations/garam/ep01-footprints/{key}.webp'
+        with TemporaryDirectory() as folder, patch.dict('os.environ', {'SLIME_ASSETS_ROOT': folder + '/slime-assets'}):
+            root = Path(folder)
+            image = root / 'slime-assets' / filename
+            release = root / 'slime-server/story/garam-main.json'
+            catalog = root / 'slime-assets/ledger/catalog/story-garam-ep01.yaml'
+            for path in (image, release, catalog):
+                path.parent.mkdir(parents=True, exist_ok=True)
+            for content in (b'first', b'replacement'):
+                image.write_bytes(content)
+                item = dict(path=filename, sha256=sha256(content).hexdigest())
+                release.write_text(json.dumps({'assets': {key: item}}))
+                catalog.write_text(json.dumps({'registrations': [
+                    dict(item, managementId='image.backend.story.cs-garam-ep01-art-093', version='main')]}))
+                self.assertEqual(published_image(key), content)
+            image.write_bytes(b'stale')
+            with self.assertRaisesRegex(ValueError, '해시'):
+                published_image(key)
+            catalog.write_text('registrations: []')
+            with self.assertRaisesRegex(ValueError, '등록 원장'):
+                published_image(key)
+            self.assertIsNone(published_image('cs-garam-ep01-art-093-v1'))
