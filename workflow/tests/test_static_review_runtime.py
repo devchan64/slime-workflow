@@ -6,6 +6,15 @@ from pathlib import Path
 from workflow.serve import load_static_review_route_identifiers
 
 
+def read_anchor_restore_source():
+    current_editor_source = Path('gui/ui/shared/animation-anchor-editor/editor.js').read_text()
+    command_table_start = current_editor_source.index('const anchorHistoryCommands')
+    command_table_end = current_editor_source.index('async function requestAnchorHistoryCommand', command_table_start)
+    restore_logic_start = current_editor_source.index('let pendingAnchorRestoreConfirmation=null;')
+    restore_logic_end = current_editor_source.index('async function refreshAnchorHistoryList()', restore_logic_start)
+    return current_editor_source[command_table_start:command_table_end] + current_editor_source[restore_logic_start:restore_logic_end]
+
+
 class StaticReviewRuntimeTests(unittest.TestCase):
     def test_anchor_disposal_cancels_pending_restore_once(self):
         current_loader_source = Path('gui/ui/shared/animation-anchor-editor/native-loader.js').read_text()
@@ -30,8 +39,7 @@ assert.deepEqual(window,{});assert.equal(currentPendingRecord,null);
         subprocess.run(['node', '-e', current_node_script], check=True, capture_output=True, text=True)
 
     def test_anchor_restore_confirmation_preserves_changed_edits(self):
-        current_editor_source = Path('gui/ui/shared/animation-anchor-editor/editor.js').read_text()
-        current_restore_source = current_editor_source.split('let pendingAnchorRestoreConfirmation=null;', 1)[1].split('async function refreshAnchorHistoryList()', 1)[0]
+        current_restore_source = read_anchor_restore_source()
         current_node_script = """
 const assert=require('node:assert/strict');
 global.window={};global.document={body:{dataset:{coordinateDownloadPending:'true'}},querySelector:()=>currentStatusRecord};
@@ -39,7 +47,6 @@ const currentStatusRecord={textContent:''};const currentEmbeddedReviewMode=true;
 const anchorHistoryViewState={selected:null};let currentRequestCount=0;let currentEditVersion=1;
 const buildCoordinateArtifact=()=>({version:currentEditVersion});
 const requestAnchorHistoryCommand=async()=>{currentRequestCount++;throw Error('격리 읽기 실패');};
-let pendingAnchorRestoreConfirmation=null;
 """ + current_restore_source + """
 (async()=>{
  let currentRestorePromise=restoreAnchorHistoryRecord({id:'first'});
@@ -63,8 +70,7 @@ let pendingAnchorRestoreConfirmation=null;
         self.assertEqual(current_node_result.returncode, 0, current_node_result.stderr)
 
     def test_anchor_restore_success_and_inflight_edit_protection(self):
-        current_editor_source = Path('gui/ui/shared/animation-anchor-editor/editor.js').read_text()
-        current_restore_source = current_editor_source.split('let pendingAnchorRestoreConfirmation=null;', 1)[1].split('async function refreshAnchorHistoryList()', 1)[0]
+        current_restore_source = read_anchor_restore_source()
         current_node_script = """
 const assert=require('node:assert/strict');
 global.window={};global.document={body:{dataset:{coordinateDownloadPending:'true'}},querySelector:()=>currentStatusRecord};
@@ -78,7 +84,6 @@ const recordCoordinateChange=()=>{currentChangeCount++;};const pauseFramePlaybac
 const currentSavedDocument=buildCoordinateArtifact();currentSavedDocument.frames[0].anchor={x:30,y:40};
 let currentDuringLoadCallback=()=>{};
 const requestAnchorHistoryCommand=async()=>{currentRequestCount++;currentDuringLoadCallback();return {document:structuredClone(currentSavedDocument)};};
-let pendingAnchorRestoreConfirmation=null;
 """ + current_restore_source + """
 (async()=>{
  let currentRestorePromise=restoreAnchorHistoryRecord({id:'accepted'});

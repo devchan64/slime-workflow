@@ -423,11 +423,24 @@ window.anchorReviewDownloadSettings=()=>{downloadNormalizationArtifact();return 
 Promise.all([...new Set(reviewFrameRecords.map(currentFrameValue=>currentFrameValue.image))].map(currentImageFilename=>new Promise((resolveImageLoad,rejectImageLoad)=>{const currentImageElement=new Image();currentImageElement.onload=()=>{reviewImageElements[currentImageFilename]=currentImageElement;resolveImageLoad()};currentImageElement.onerror=()=>rejectImageLoad(new Error(`이미지 로드 실패: ${currentImageFilename}`));currentImageElement.src=resolveReviewAssetUrl(currentImageFilename)}))).then(()=>Promise.all((reviewSourceMetadata.rigSheets||[]).map(currentRigSheetRecord=>new Promise((resolveRigLoad,rejectRigLoad)=>{const currentRigImageElement=new Image();currentRigImageElement.onload=()=>{reviewRigImageElements[currentRigSheetRecord.image]=currentRigImageElement;resolveRigLoad()};currentRigImageElement.onerror=()=>rejectRigLoad(new Error(`리그 이미지 로드 실패: ${currentRigSheetRecord.image}`));currentRigImageElement.src=resolveReviewAssetUrl(currentRigSheetRecord.image)}))).then(()=>{currentImageLoadComplete=true;requestAnimationFrame(drawReviewFrame);})).catch(currentLoadError=>{currentImageLoadFailure=currentLoadError.message;pauseFramePlayback();document.querySelector('#reviewError').textContent=currentLoadError.message;});
 
 // 브라우저 저장과 CLI는 같은 명령 게이트웨이·실행별 기록을 사용한다.
-async function requestAnchorHistoryCommand(commandNameValue,payloadRecordValue){
- const responseRecordValue=await fetch('/management/command',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({service:'character-animation',command:commandNameValue,payload:payloadRecordValue})});
- const responsePayloadValue=await responseRecordValue.json();
- if(!responseRecordValue.ok)throw new Error(responsePayloadValue.error||'좌표 이력 요청 실패');
- return responsePayloadValue;
+const ANCHOR_MANAGEMENT_ENDPOINT = '/management/command';
+const ANCHOR_ANIMATION_SERVICE = 'character-animation';
+const anchorHistoryCommands = Object.freeze({
+  list: 'anchor-history',
+  load: 'anchor-load',
+  save: 'anchor-save',
+  reset: 'anchor-history-reset',
+});
+
+async function requestAnchorHistoryCommand(commandNameValue, payloadRecordValue) {
+  const responseRecordValue = await fetch(ANCHOR_MANAGEMENT_ENDPOINT, {
+    method: 'POST',
+    headers: {'Content-Type': 'application/json'},
+    body: JSON.stringify({service: ANCHOR_ANIMATION_SERVICE, command: commandNameValue, payload: payloadRecordValue}),
+  });
+  const responsePayloadValue = await responseRecordValue.json();
+  if (!responseRecordValue.ok) throw new Error(responsePayloadValue.error || '좌표 이력 요청 실패');
+  return responsePayloadValue;
 }
 const currentEmbeddedReviewMode=Boolean(window.anchorReviewNativeMode)||(window.parent!==window&&new URLSearchParams(window.location?.search).get('embedded')==='static');
 window.anchorReviewResetTarget=()=>reviewAnimationIdentity+' · '+reviewAnimationVersion;
@@ -438,13 +451,13 @@ window.anchorReviewHistory=async(currentActionName,currentSelectedId,currentConf
  if(currentActionName==='reset'){
   if(currentEmbeddedReviewMode&&currentConfirmedTarget!==window.anchorReviewResetTarget())throw Error('확인 대상 동작이 변경되었거나 확인하지 않았습니다. 이력 초기화를 다시 요청하세요.');
   if(!currentEmbeddedReviewMode&&!window.confirm('현재 애니메이션 버전의 좌표 이력 목록을 초기화할까요? 원본 파일과 편집값은 유지합니다.'))currentFeedbackText='이력 초기화를 취소했습니다.';
-  else {const currentResetResult=await requestAnchorHistoryCommand('anchor-history-reset',{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});currentFeedbackText=`${currentResetResult.cleared}건 목록 초기화 · 원본 파일 유지`;}
+  else {const currentResetResult=await requestAnchorHistoryCommand(anchorHistoryCommands.reset,{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});currentFeedbackText=`${currentResetResult.cleared}건 목록 초기화 · 원본 파일 유지`;}
  }
- const currentHistoryResponse=await requestAnchorHistoryCommand('anchor-history',{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});
+ const currentHistoryResponse=await requestAnchorHistoryCommand(anchorHistoryCommands.list,{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});
  const currentSelectedRecord=currentHistoryResponse.items.find(currentHistoryRecord=>currentHistoryRecord.id===currentSelectedId);
  if(['inspect','result','restore'].includes(currentActionName)&&!currentSelectedRecord)throw Error('현재 동작의 이력을 먼저 선택하세요.');
  let currentDetailRecord=currentSelectedRecord||null;
- if(currentActionName==='result')currentDetailRecord=(await requestAnchorHistoryCommand('anchor-load',{id:currentSelectedId})).document;
+ if(currentActionName==='result')currentDetailRecord=(await requestAnchorHistoryCommand(anchorHistoryCommands.load,{id:currentSelectedId})).document;
  if(currentActionName==='restore'){await restoreAnchorHistoryRecord(currentSelectedRecord);currentFeedbackText=document.querySelector('#anchorHistoryStatus').textContent;}
  return [{__type__:'update',choices:currentHistoryResponse.items.map(currentHistoryRecord=>[`${currentHistoryRecord.created_at||currentHistoryRecord.id} · ${currentHistoryRecord.id}`,currentHistoryRecord.id]),value:currentSelectedRecord?.id||null},currentSelectedRecord?.id||'',currentActionName==='list'&&currentSelectedRecord?{__type__:'update'}:currentDetailRecord,'',currentFeedbackText];
 };
@@ -472,7 +485,7 @@ async function restoreAnchorHistoryRecord(historyRecordValue){
    if(!await confirmAnchorHistoryRestore(historyRecordValue.id)){historyStatusElement.textContent='좌표 복원을 취소했습니다. 현재 편집을 유지합니다.';return;}
    if(anchorHistoryViewState.selected!==historyRecordValue.id)throw Error('복원 대상이 변경되었습니다. 다시 요청하세요.');
    if(JSON.stringify(buildCoordinateArtifact())!==currentBeforeRestoreSnapshot)throw Error('확인 중 편집 내용이 변경되었습니다. 복원을 다시 요청하세요.');
-   const {document:coordinateDocumentValue}=await requestAnchorHistoryCommand('anchor-load',{id:historyRecordValue.id});
+   const {document:coordinateDocumentValue}=await requestAnchorHistoryCommand(anchorHistoryCommands.load,{id:historyRecordValue.id});
    if(anchorHistoryViewState.selected!==historyRecordValue.id)throw Error('불러오는 동안 복원 대상이 변경되었습니다. 다시 요청하세요.');
    const currentDocumentValue=buildCoordinateArtifact();
    if(JSON.stringify(currentDocumentValue)!==currentBeforeRestoreSnapshot)throw Error('불러오는 동안 편집 내용이 변경되었습니다. 복원을 다시 요청하세요.');
@@ -487,11 +500,11 @@ async function restoreAnchorHistoryRecord(historyRecordValue){
 async function refreshAnchorHistoryList(){
  const historyStatusElement=document.querySelector('#anchorHistoryStatus');
  try{
- const responsePayloadValue=await requestAnchorHistoryCommand('anchor-history',{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});
+ const responsePayloadValue=await requestAnchorHistoryCommand(anchorHistoryCommands.list,{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});
  if(!responsePayloadValue.items.some(recordValue=>recordValue.id===anchorHistoryViewState.selected))anchorHistoryViewState.selected=null;
  if(currentEmbeddedReviewMode){historyStatusElement.textContent=`좌표 이력 ${responsePayloadValue.items.length}건`;return;}
  renderSavedRecordHistory(document.querySelector('#anchorHistoryList'),responsePayloadValue.items,anchorHistoryViewState,{refresh:refreshAnchorHistoryList,restore:restoreAnchorHistoryRecord,inspect:async(historyRecordValue)=>{
- try{const responseDocumentValue=await requestAnchorHistoryCommand('anchor-load',{id:historyRecordValue.id});const historyDetailElement=document.querySelector('#anchorHistoryDetail');historyDetailElement.hidden=false;historyDetailElement.textContent=JSON.stringify(responseDocumentValue.document,null,2);}catch(errorValue){historyStatusElement.textContent=errorValue.message;}
+ try{const responseDocumentValue=await requestAnchorHistoryCommand(anchorHistoryCommands.load,{id:historyRecordValue.id});const historyDetailElement=document.querySelector('#anchorHistoryDetail');historyDetailElement.hidden=false;historyDetailElement.textContent=JSON.stringify(responseDocumentValue.document,null,2);}catch(errorValue){historyStatusElement.textContent=errorValue.message;}
  }});
  historyStatusElement.textContent=responsePayloadValue.items.length?'카드를 선택한 뒤 저장 입력을 조회하거나 불러오세요.':'저장된 좌표가 없습니다. 좌표 저장 버튼으로 생성 이력을 남기세요.';
  }catch(errorValue){historyStatusElement.textContent=errorValue.message;}
@@ -505,7 +518,7 @@ function validateAnchorSaveVersion(version, registered){
 async function saveCurrentAnchorCoordinates(){
  if(saveAnchorHistoryButton.disabled)throw Error('좌표 저장 중입니다. 완료 후 다시 시도하세요.');
  saveAnchorHistoryButton.disabled=true;
- try{validateAnchorSaveVersion(reviewAnimationVersion,reviewSourceMetadata.registeredSource);const savedCoordinateSnapshot=JSON.stringify(reviewFrameRecords.map(copyFrameCoordinates));const savedHistoryRecord=await requestAnchorHistoryCommand('anchor-save',{document:buildCoordinateArtifact(),...(reviewSourceMetadata.registeredSource?{apply_registered:true}:{})});if(savedHistoryRecord.assetUpdate){sessionStorage.removeItem(actionDraftStorageKey);reviewAnimationVersion=savedHistoryRecord.assetUpdate.version;reviewSourceMetadata.animationVersion=reviewAnimationVersion;reviewSourceMetadata.metadataSha256=savedHistoryRecord.assetUpdate.sha256;actionDraftStorageKey=currentAnchorDraftKey();}savedCoordinateSnapshotValue=savedCoordinateSnapshot;sessionStorage.removeItem(actionDraftStorageKey);refreshCoordinateStatus();if(!reviewSourceMetadata.registeredSource)await refreshAnchorHistoryList();document.querySelector('#anchorHistoryStatus').textContent=`${savedHistoryRecord.assetUpdate?'에셋 반영 완료':'저장 완료'} · ${savedHistoryRecord.assetUpdate?'게임 원본에 적용되었습니다':savedHistoryRecord.id}${savedHistoryRecord.publicationError?' · 검수 재게시 실패: '+savedHistoryRecord.publicationError:''}`;}
+ try{validateAnchorSaveVersion(reviewAnimationVersion,reviewSourceMetadata.registeredSource);const savedCoordinateSnapshot=JSON.stringify(reviewFrameRecords.map(copyFrameCoordinates));const savedHistoryRecord=await requestAnchorHistoryCommand(anchorHistoryCommands.save,{document:buildCoordinateArtifact(),...(reviewSourceMetadata.registeredSource?{apply_registered:true}:{})});if(savedHistoryRecord.assetUpdate){sessionStorage.removeItem(actionDraftStorageKey);reviewAnimationVersion=savedHistoryRecord.assetUpdate.version;reviewSourceMetadata.animationVersion=reviewAnimationVersion;reviewSourceMetadata.metadataSha256=savedHistoryRecord.assetUpdate.sha256;actionDraftStorageKey=currentAnchorDraftKey();}savedCoordinateSnapshotValue=savedCoordinateSnapshot;sessionStorage.removeItem(actionDraftStorageKey);refreshCoordinateStatus();if(!reviewSourceMetadata.registeredSource)await refreshAnchorHistoryList();document.querySelector('#anchorHistoryStatus').textContent=`${savedHistoryRecord.assetUpdate?'에셋 반영 완료':'저장 완료'} · ${savedHistoryRecord.assetUpdate?'게임 원본에 적용되었습니다':savedHistoryRecord.id}${savedHistoryRecord.publicationError?' · 검수 재게시 실패: '+savedHistoryRecord.publicationError:''}`;}
  catch(currentSaveError){document.querySelector('#anchorHistoryStatus').textContent=currentSaveError.name==='AbortError'?'동작 전환으로 저장 응답 확인을 중단했습니다. 이전 동작의 이력에서 저장 결과를 확인하세요.':currentSaveError.message;}
  finally{saveAnchorHistoryButton.disabled=false;}
  return document.querySelector('#anchorHistoryStatus').textContent;
@@ -518,7 +531,7 @@ if(!reviewSourceMetadata.registeredSource&&typeof window.location!=='undefined'&
 document.querySelector('#resetAnchorHistory').onclick=async()=>{
  if(!window.confirm('현재 애니메이션 버전의 좌표 생성 이력을 전체 초기화할까요? 목록만 초기화하며 원본 좌표 파일과 현재 편집값은 유지합니다.'))return;
  const resetHistoryButton=document.querySelector('#resetAnchorHistory');resetHistoryButton.disabled=true;
- try{const resetHistoryResult=await requestAnchorHistoryCommand('anchor-history-reset',{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});anchorHistoryViewState.page=0;anchorHistoryViewState.selected=null;document.querySelector('#anchorHistoryDetail').hidden=true;await refreshAnchorHistoryList();document.querySelector('#anchorHistoryStatus').textContent=`${resetHistoryResult.cleared}건 초기화 완료 · 원본 좌표 파일 유지`;}
+ try{const resetHistoryResult=await requestAnchorHistoryCommand(anchorHistoryCommands.reset,{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});anchorHistoryViewState.page=0;anchorHistoryViewState.selected=null;document.querySelector('#anchorHistoryDetail').hidden=true;await refreshAnchorHistoryList();document.querySelector('#anchorHistoryStatus').textContent=`${resetHistoryResult.cleared}건 초기화 완료 · 원본 좌표 파일 유지`;}
  catch(errorValue){document.querySelector('#anchorHistoryStatus').textContent=errorValue.message;}
  finally{resetHistoryButton.disabled=false;}
 };

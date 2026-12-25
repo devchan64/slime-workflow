@@ -145,3 +145,17 @@ test('X 중심 정렬과 Y 바닥 정렬은 다른 축과 기준점·배율을 �
  assert.deepEqual({...floorAlignedSettings,y:24},currentFrameSettings);
  assert.ok(Math.abs(346+(375-346)*.8+floorAlignedSettings.y-376)<1e-8);
 });
+
+test('새 문서는 원본 기준점과 몸체를 사용하고 복원은 저장된 이동량을 보존한다', () => {
+  const {prepareSpriteProjectDocument} = coreModule.exports;
+  const spriteSourceRecord = {frames:[sampleSourceFrame]};
+  const spriteBodyBounds = new Map([[sampleSourceFrame.frameId,{top:1,bottom:375}]]);
+  const spriteProjectRecord = prepareSpriteProjectDocument(spriteSourceRecord, null, 'asset:sample', spriteBodyBounds);
+  assert.deepEqual(spriteProjectRecord.output,{cellSize:384,targetHeight:374});
+  const savedFrameSettings = spriteProjectRecord.frames[sampleSourceFrame.frameId];
+  assert.equal(savedFrameSettings.anchorY,374);
+  savedFrameSettings.x = 17;
+  const restoredSpriteProject = prepareSpriteProjectDocument(spriteSourceRecord, spriteProjectRecord, 'asset:sample', spriteBodyBounds);
+  assert.equal(restoredSpriteProject.frames[sampleSourceFrame.frameId].x,17);
+  assert.throws(()=>prepareSpriteProjectDocument(spriteSourceRecord,{version:3,frames:{}},'asset:sample',spriteBodyBounds),/프레임이 다릅니다/);
+});
