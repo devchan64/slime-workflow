@@ -54,7 +54,7 @@ audit_failure_count=0
 next_report_time=$((SECONDS + 4))
 report_audit_step "시작 $audit_log_path"
 run_audit_stage 정책 .venv/bin/python -m unittest -v \
-  workflow.tests.test_asset_version_audit workflow.tests.test_animation_revisions workflow.tests.test_sync_renderers \
+  workflow.tests.test_asset_version_audit workflow.tests.test_animation_revisions workflow.tests.test_sync_renderers workflow.tests.test_renderer_versions \
   workflow.tests.test_minimax_h3_image workflow.tests.test_minimax_image_input_restore workflow.tests.test_minimax_image_resume \
   workflow.tests.test_generation_storage workflow.tests.test_common_prompt_versions \
   workflow.tests.test_hermes_official_skills.OfficialSkillsTests.test_writer_document_version_rules

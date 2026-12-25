@@ -24,6 +24,9 @@ class RendererSyncTest(unittest.TestCase):
         (self.frontend / 'sprite-assets.lock.yaml').write_text('initial')
         (self.frontend / 'actor-ledger.lock.yaml').write_text('initial')
         self.enterContext(patch.object(sync, 'SERVICE_ROOT', root))
+        self.inputs = dict(engine_version='0.4.0', phaser='3.90.0', engine_sha256='original', adapters_sha256='test')
+        self.enterContext(patch.object(sync, 'release_inputs', side_effect=lambda _: self.inputs.copy()))
+        self.enterContext(patch.object(sync, 'verify_installed_engine'))
         self.sheets = {'one.animation.json': {'version': 'v1', 'anchor': 1}}
         self.enterContext(patch.object(sync, 'read_sheets', return_value=self.sheets))
         self.build = self.enterContext(patch.object(sync.subprocess, 'run', side_effect=self.build_bundle))
@@ -32,11 +35,15 @@ class RendererSyncTest(unittest.TestCase):
             self.enterContext(patch.object(installer, 'RENDERER_VENDOR_DIRECTORY', vendor))
             package = self.frontend / f'packages/{name}-renderer'
             package.mkdir(parents=True)
-            (package / 'package.json').write_text('{"version": "1.0.9"}')
+            (package / 'package.json').write_text(json.dumps({
+                'name': f'@slime/{name}-renderer', 'version': '1.0.9', 'peerDependencies': {'phaser': '3.90.0'}}))
             if name == 'field':
                 (package / 'field-renderer.mjs').write_text("FIELD_RENDERER_VERSION = '1.0.9'")
                 (package / 'README.md').write_text('1.0.9')
             self.bundle(name, vendor)
+        self.vendors = {kind: installer.RENDERER_VENDOR_DIRECTORY for kind, (installer, _) in sync.RENDERERS.items()}
+        self.lock = self.frontend / 'packages' / sync.RELEASE_LOCK
+        self.lock.write_text(json.dumps(sync.release_record(self.inputs, self.vendors), indent=2, sort_keys=True)+'\n')
         self.original = self.contents()
 
     def contents(self):
@@ -54,14 +61,66 @@ class RendererSyncTest(unittest.TestCase):
         package = f'packages/{name}-renderer'
         version = json.loads((self.frontend / package / 'package.json').read_bytes())['version']
         manifest = dict(package=f'@slime/{name}-renderer', version=version,
-                        source_repository='slime-engine', source_path=f'src/{name}', engine_version='0.4.0',
-                        adapter_repository='slime-frontend', adapter_path=package, files=hashes)
+                        source_repository='slime-engine', source_path=f'src/{name}', engine_version=self.inputs['engine_version'],
+                        engine='Phaser 3.90.0', adapter_repository='slime-frontend', adapter_path=package, files=hashes)
         (directory / 'manifest.yaml').write_text(yaml.safe_dump(manifest))
 
-    def build_bundle(self, args, *, cwd, check):
+    def build_bundle(self, args, *, cwd, check, env):
         name = args[-1].split(':')[1].split('-')[0]
         version = json.loads((cwd / f'packages/{name}-renderer/package.json').read_bytes())['version']
-        self.bundle(name, cwd / f'.tmp/{name}-renderer' / version)
+        self.bundle(name, Path(env[sync.STAGING_ROOT]) / f'{name}-renderer' / version)
+
+    def test_engine_only_change_rebuilds_both_and_records_release(self):
+        self.inputs['engine_version'] = '0.7.2'
+        with self.assertRaisesRegex(ValueError, '갱신 필요'):
+            sync.synchronize(self.frontend)
+        self.assertEqual(self.contents(), self.original)
+        sync.synchronize(self.frontend, True)
+        sync.synchronize(self.frontend, True)
+        self.assertEqual(self.build.call_count, 2)
+        record = json.loads(self.lock.read_bytes())
+        self.assertEqual(record['inputs']['engine_version'], '0.7.2')
+        for kind in self.vendors:
+            self.assertEqual(record['bundles'][kind]['version'], '1.0.10')
+        archive, = (self.frontend / '.tmp/renderer-releases').iterdir()
+        self.assertEqual((archive / sync.RELEASE_LOCK).read_bytes(), self.lock.read_bytes())
+
+    def test_repacked_engine_requires_new_version(self):
+        self.inputs['engine_sha256'] = 'changed'
+        with self.assertRaisesRegex(ValueError, '동일 버전'):
+            sync.synchronize(self.frontend, True, rebuild=True)
+        self.build.assert_not_called()
+        self.assertEqual(self.contents(), self.original)
+
+    def test_wrong_engine_in_second_bundle_aborts_pair(self):
+        def wrong_engine(args, **kwargs):
+            self.build_bundle(args, **kwargs)
+            if 'battle' in args[-1]:
+                path = Path(kwargs['env'][sync.STAGING_ROOT]) / 'battle-renderer/1.0.10/manifest.yaml'
+                path.write_text(path.read_text().replace('0.4.0', '0.3.0'))
+        self.build.side_effect = wrong_engine
+        with self.assertRaisesRegex(ValueError, '빌드 엔진'):
+            sync.synchronize(self.frontend, True, rebuild=True)
+        self.assertEqual(self.contents(), self.original)
+
+    def test_manifest_drift_blocks_apply(self):
+        path = self.vendors['battle'] / 'manifest.yaml'
+        path.write_text(path.read_text() + '\n')
+        with self.assertRaisesRegex(ValueError, '배포 잠금'):
+            sync.synchronize(self.frontend, True)
+        self.build.assert_not_called()
+
+    def test_missing_module_cannot_replace_pin_with_changed_bundle(self):
+        (self.vendors['field'] / 'town-renderer.mjs').unlink()
+        def change_manifest(*args, **kwargs):
+            self.build_bundle(*args, **kwargs)
+            path = Path(kwargs['env'][sync.STAGING_ROOT]) / 'field-renderer/1.0.9/manifest.yaml'
+            path.write_text(path.read_text() + '\n')
+        self.build.side_effect = change_manifest
+        before = self.contents()
+        with self.assertRaisesRegex(ValueError, '고정 배포본'):
+            sync.synchronize(self.frontend, True)
+        self.assertEqual(self.contents(), before)
 
     def test_reconfirm_and_skip(self):
         self.sheets['one.animation.json']['anchor'] = 2
@@ -79,7 +138,7 @@ class RendererSyncTest(unittest.TestCase):
         (self.frontend.parent / 'field/town-renderer.mjs').unlink()
         sync.synchronize(self.frontend, True)
         self.assertEqual(self.contents(), self.original)
-        self.assertEqual(self.build.call_count, 1)
+        self.assertEqual(self.build.call_count, 2)
 
     def test_second_build_failure_restores_packages(self):
         self.sheets['new.animation.json'] = {'version': 'v1'}

@@ -22,9 +22,29 @@ TUI의 gateway·gui Setup은 첫 번째 명령만 실행한다. 게이트웨이�
 
 ### 2. 렌더러 설치
 
-아래 세 가지 중 하나만 실행한다. GUI 빌드 전에 필드와 전투 렌더러를 모두 설치해야 한다. 설치기는 두 매니페스트와 파일 해시를 검증한다. 현재 채택된 필드 1.0.293과 전투 1.0.91을 새로 빌드할 때는 첫 번째 방법을 사용한다.
+게임의 npm 잠금에 지정한 엔진을 설치한 뒤 이 저장소에서 실행한다. 첫 명령은 읽기 전용 검사이고 두 번째 명령은 갱신이 필요한 경우에만 필드·마을과 전투의 버전 갱신, 빌드, 검증과 로컬 설치를 진행한다.
 
-**채택본을 소스에서 재현하기** — 최신 게임용 소스와 에셋으로 빌드하면 버전이 같아도 town-renderer.mjs와 battle-renderer.mjs의 해시가 달라질 수 있다. 아래 명령은 두 저장소의 Git 이력에서 검증한 조합을 별도 폴더에 추출한다. 실행 중인 클라이언트나 에셋 저장소의 브랜치와 파일은 유지된다. 얕은 복제에 해당 커밋이 없다면 전체 이력이 있는 복제본이나 아래 배포 디렉터리를 사용한다.
+```bash
+.venv/bin/python -m workflow.maintenance.sync_renderers
+.venv/bin/python -m workflow.maintenance.sync_renderers --apply
+```
+
+게임 경로는 `FRONTEND_REPOSITORY_PATH`로 바꿀 수 있다. 두 어댑터와 빌드 스크립트, 엔진 및 에셋 잠금, 내장 좌표맵을 대조한다. 외부 게임 모듈이나 번역만 변경한 경우 `--apply --rebuild`로 두 패치 버전을 함께 올린다. 배포 파일만 누락되면 같은 버전으로 다시 빌드하고 채택 매니페스트와 일치할 때만 복원한다.
+
+게임의 `packages/renderer-release.lock.json`과 두 어댑터 변경, 이 저장소의 두 매니페스트를 함께 관리한다. 보관 경로는 게임의 `.tmp/renderer-releases/<배포 잠금 SHA-256>/`이다. 장기 보존할 때는 해당 디렉터리를 통째로 별도 보관한다. 복구 시 두 저장소를 같은 배포 시점으로 맞추고 `.venv/bin/python -m workflow.renderer_release --source <보관 경로>`를 실행한다. 검증이나 설치 실패 시 동시 편집이 없는 파일은 이전 상태로 돌아간다.
+
+게임과 관리도구의 버전을 대조할 때는 아래 명령을 실행한다. 설치나 빌드 없이 npm 잠금과 엔진 압축 파일, Phaser, 필드·전투 어댑터 및 설치된 파일의 SHA-256을 검사한다. 표면 패키지는 별도 번들이 없어 이름과 버전 형식만 확인한다. 파일 누락 또는 불일치가 있으면 종료 코드 1을 반환한다.
+
+```bash
+.venv/bin/python -m workflow.renderer_release --check-versions ../slime-frontend
+```
+
+GUI 빌드 전에는 같은 엔진으로 만든 필드와 전투 번들이 모두 필요하다. 두 채택 매니페스트의 engine_version이 다르면 일괄 설치가 거부된다. 이 경우 아래 설치 명령으로 버전 차이를 해결할 수 없다. 먼저 같은 엔진으로 두 번들을 새 버전으로 빌드해 함께 채택한다.
+
+<details>
+<summary>과거 조합 재현용 · 필드 1.0.293 및 전투 1.0.91</summary>
+
+**과거 배포본 빌드** — 최신 게임용 소스와 에셋으로 빌드하면 버전이 같아도 town-renderer.mjs와 battle-renderer.mjs의 해시가 달라질 수 있다. 아래 명령은 두 저장소의 Git 이력에서 검증한 조합을 별도 폴더에 추출한다. 실행 중인 클라이언트나 에셋 저장소의 브랜치와 파일은 유지된다. 얕은 복제에 해당 커밋이 없다면 전체 이력이 있는 복제본이나 아래 배포 디렉터리를 사용한다.
 
 ```bash
 (
@@ -38,9 +58,11 @@ TUI의 gateway·gui Setup은 첫 번째 명령만 실행한다. 게이트웨이�
   npm ci --prefix "$build_root/slime-frontend"
   npm --prefix "$build_root/slime-frontend" run build:field-renderer
   npm --prefix "$build_root/slime-frontend" run build:battle-renderer
-  SLIME_RENDERER_RELEASE_PATH="$build_root/slime-frontend/.tmp" ./scripts/workflow.sh setup --scope renderer
+  echo "$build_root/slime-frontend/.tmp"
 )
 ```
+
+</details>
 
 **준비된 배포본 설치** — `/path/to/bundles`를 `field-renderer/<버전>/`과 `battle-renderer/<버전>/`이 들어 있는 상위 폴더로 바꾼다. 각 폴더에는 manifest.yaml과 명시된 배포 파일이 필요하다.
 
@@ -48,7 +70,7 @@ TUI의 gateway·gui Setup은 첫 번째 명령만 실행한다. 게이트웨이�
 SLIME_RENDERER_RELEASE_PATH=/path/to/bundles ./scripts/workflow.sh setup --scope renderer
 ```
 
-**인접 저장소에서 직접 빌드** — 현재 프론트엔드와 에셋이 채택된 렌더러의 입력과 일치하는 경우에만 사용한다. 매니페스트 불일치가 나오면 위 두 방법 중 하나를 사용한다.
+**인접 저장소에서 직접 빌드** — 현재 프론트엔드와 에셋이 채택된 렌더러의 입력과 일치하는 경우에만 사용한다. 매니페스트 불일치가 나오면 배포 입력과 채택된 버전을 다시 확인한다.
 
 ```bash
 ./scripts/workflow.sh setup --scope renderer

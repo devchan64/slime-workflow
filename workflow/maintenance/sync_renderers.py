@@ -3,20 +3,25 @@ import argparse
 import hashlib
 import json
 import os
-import re
 import subprocess
 from contextlib import contextmanager
 from pathlib import Path
-from tempfile import NamedTemporaryFile
+from tempfile import NamedTemporaryFile, TemporaryDirectory
 
 import yaml
 
-from workflow.renderer_release import validate_manifest
+from workflow.renderer_release import (
+    ADAPTERS, FIELD, FIELD_CONSTANT, FIELD_ENTRY, MANIFEST, PACKAGE, PHASER, RELEASE_LOCK,
+    deploy_pair, release_inputs, release_record, validate_manifest, verify_installed_engine,
+)
 from workflow import install_battle_renderer, install_field_renderer
 from workflow.common.actor_ledger import read_asset_bytes
 from workflow.common.asset_registrations import SERVICE_ROOT
 from workflow.domains.character_animation.sprite_sheet_editor import hold_sprite_asset_update_lock
 
+STAGING_ROOT = 'SLIME_RENDERER_STAGING_ROOT'
+TEMP = '.tmp'
+RELEASES = 'renderer-releases'
 RENDERERS = {
     'field': (install_field_renderer, 'town-renderer.mjs'),
     'battle': (install_battle_renderer, 'battle-renderer.mjs'),
@@ -128,79 +133,132 @@ def bump_package(package, old, write):
     return new
 
 
-def synchronize(frontend, apply=False):
+def current_deployment(frontend, vendors):
+    paths = [frontend / ADAPTERS / RELEASE_LOCK]
+    for kind, vendor in vendors.items():
+        paths.extend(vendor / name for name in (*RENDERERS[kind][0].RENDERER_EXPECTED_FILES, MANIFEST))
+    return {path: path.read_bytes() if path.exists() else None for path in paths}
+
+
+def validate_adapter(frontend, kind, manifest, inputs):
+    package = frontend / ADAPTERS / f'{kind}-renderer'
+    adapter = json.loads((package / PACKAGE).read_bytes())
+    if adapter['name'] != manifest['package'] or adapter['version'] != manifest['version']:
+        raise ValueError(f'{kind} 패키지·매니페스트 불일치')
+    if kind == FIELD:
+        if adapter['peerDependencies'][PHASER] != inputs['phaser']:
+            raise ValueError('필드 어댑터 Phaser 버전 불일치')
+        if f"{FIELD_CONSTANT} = '{adapter['version']}'" not in (package / FIELD_ENTRY).read_text():
+            raise ValueError('필드 어댑터 버전 상수 불일치')
+
+
+def build_pair(frontend, stage, vendors, versions, inputs, sheets, restore):
+    """복원은 고정된 해시가 일치할 때만 허용한다. 새 버전은 항상 두 번들을 같이 빌드한다."""
+    staged = {}
+    for kind, vendor in vendors.items():
+        subprocess.run(['npm', 'run', f'build:{kind}-renderer'], cwd=frontend, check=True,
+                       env={**os.environ, STAGING_ROOT: str(stage)})
+        directory = stage / f'{kind}-renderer' / versions[kind]
+        changes, files = inspect_bundle(kind, directory, versions[kind], sheets)
+        raw = (directory / MANIFEST).read_bytes()
+        manifest = yaml.safe_load(raw)
+        validate_adapter(frontend, kind, manifest, inputs)
+        if manifest['engine_version'] != inputs['engine_version']:
+            raise ValueError(f'{kind} 빌드 엔진 불일치')
+        if kind == FIELD and manifest.get('engine') != f"Phaser {inputs['phaser']}":
+            raise ValueError('빌드 Phaser 버전 불일치')
+        if changes:
+            raise ValueError(f'{kind} 빌드 좌표맵 불일치 {changes}')
+        if restore and raw != (vendor / MANIFEST).read_bytes():
+            raise ValueError(f'{kind} 고정 배포본과 빌드 결과 불일치. 새 배포는 --rebuild 사용')
+        staged[kind] = (vendor, {**files, MANIFEST: raw})
+    return staged
+
+
+def synchronize(frontend, apply=False, *, rebuild=False):
     initial = snapshot(frontend)
+    inputs = release_inputs(frontend)
     sheets = read_sheets(frontend)
+    vendors = {kind: installer.RENDERER_VENDOR_DIRECTORY for kind, (installer, _) in RENDERERS.items()}
+    before = current_deployment(frontend, vendors)
+    lock = frontend / ADAPTERS / RELEASE_LOCK
+    previous = json.loads(before[lock]) if before[lock] else None
     versions = {}
-    missing = set()
-    stale = False
-    for name, (installer, _) in RENDERERS.items():
-        package = frontend / f'packages/{name}-renderer'
-        version = json.loads((package / 'package.json').read_bytes())['version']
-        if not re.fullmatch(r'[0-9]+\.[0-9]+\.[0-9]+', version):
-            raise ValueError(f'패키지 버전 오류 {version}')
-        versions[name] = version
-        changes, _ = inspect_bundle(name, installer.RENDERER_VENDOR_DIRECTORY, version, sheets, installed=True)
+    missing = False
+    if previous and previous['inputs']['engine_version'] == inputs['engine_version']:
+        if previous['inputs']['engine_sha256'] != inputs['engine_sha256']:
+            raise ValueError('동일 버전 엔진 압축 파일 변경. 새 엔진 버전이 필요합니다.')
+    stale = rebuild or not previous or previous['inputs'] != inputs
+    print('대상 엔진', inputs['engine_version'], 'Phaser', inputs['phaser'])
+    for kind, vendor in vendors.items():
+        manifest = yaml.safe_load(before[vendor / MANIFEST])
+        validate_manifest(kind, manifest)
+        validate_adapter(frontend, kind, manifest, inputs)
+        versions[kind] = manifest['version']
+        changes, _ = inspect_bundle(kind, vendor, versions[kind], sheets, installed=True)
+        print(kind, versions[kind], '엔진', manifest['engine_version'])
+        if manifest['engine_version'] != inputs['engine_version']:
+            stale = True
         if changes is None:
-            missing.add(name)
-            print(f'{name} 로컬 배포 파일 없음')
+            missing = True
         elif changes:
             stale = True
-            print(f'{name} 좌표맵 차이 {len(changes)}건', *changes, sep='\n')
+            print(f'{kind} 좌표맵 차이 {len(changes)}건', *changes, sep='\n')
+    if previous and previous['bundles'] != release_record(inputs, vendors)['bundles']:
+        raise ValueError('채택 매니페스트와 렌더러 배포 잠금 불일치')
     if snapshot(frontend) != initial:
         raise ValueError('검사 중 원장 또는 잠금 파일 변경')
     if not stale and not missing:
         print(f'두 렌더러 각각 {len(sheets)}건 일치, 빌드 생략')
         return
     if not apply:
-        raise ValueError('렌더러 갱신 필요. ./scripts/check-asset-versions.sh --sync-renderers 실행')
-
-    with reversible_writes() as write:
-        # 새 복제본에서는 우선 고정 버전 그대로 복원한다.
-        for bump in ([True] if stale else [False, True]):
-            staged = {}
-            for name, (installer, _) in RENDERERS.items():
-                if not bump and name not in missing:
-                    continue
-                if bump:
-                    versions[name] = bump_package(frontend / f'packages/{name}-renderer', versions[name], write)
-                subprocess.run(['npm', 'run', f'build:{name}-renderer'], cwd=frontend, check=True)
-                directory = frontend / f'.tmp/{name}-renderer' / versions[name]
-                changes, files = inspect_bundle(name, directory, versions[name], sheets)
-                if changes:
-                    raise ValueError(f'{name} 빌드 좌표맵 불일치 {changes}')
-                vendor = installer.RENDERER_VENDOR_DIRECTORY
-                manifest = (directory / 'manifest.yaml').read_bytes()
-                if not bump and yaml.safe_load(manifest) != yaml.safe_load((vendor / 'manifest.yaml').read_bytes()):
-                    break
-                staged[vendor] = {**files, 'manifest.yaml': manifest}
-            else:
-                break
-        if snapshot(frontend) != initial or read_sheets(frontend) != sheets:
+        raise ValueError('렌더러 갱신 필요. --apply로 일괄 빌드 및 설치')
+    verify_installed_engine(frontend, inputs['engine_version'])
+    releases = frontend / TEMP / RELEASES
+    releases.mkdir(parents=True, exist_ok=True)
+    with TemporaryDirectory(dir=releases) as temp, reversible_writes() as write:
+        stage = Path(temp)
+        if stale:
+            for kind in vendors:
+                package = frontend / ADAPTERS / f'{kind}-renderer'
+                versions[kind] = bump_package(package, versions[kind], write)
+        target = release_inputs(frontend)
+        if {**inputs, 'adapters_sha256': target['adapters_sha256']} != target:
+            raise ValueError('빌드 준비 중 엔진 또는 에셋 변경')
+        staged = build_pair(frontend, stage, vendors, versions, target, sheets, restore=not stale)
+        if snapshot(frontend) != initial or read_sheets(frontend) != sheets or release_inputs(frontend) != target:
             raise ValueError('빌드 중 원장 또는 잠금 파일 변경')
-        for vendor, files in staged.items():
-            for filename, data in files.items():
-                write(vendor / filename, data)
-        for name, (installer, _) in RENDERERS.items():
-            package = frontend / f'packages/{name}-renderer/package.json'
-            if json.loads(package.read_bytes())['version'] != versions[name]:
-                raise ValueError(f'{name} 빌드 중 패키지 버전 변경')
-            changes, _ = inspect_bundle(name, installer.RENDERER_VENDOR_DIRECTORY, versions[name], sheets)
+        if current_deployment(frontend, vendors) != before:
+            raise ValueError('빌드 중 배포본 변경')
+        deploy_pair(staged, write)
+        for kind, vendor in vendors.items():
+            changes, _ = inspect_bundle(kind, vendor, versions[kind], sheets)
             if changes:
-                raise ValueError(f'{name} 설치 검증 실패 {changes}')
-        if snapshot(frontend) != initial:
+                raise ValueError(f'{kind} 설치 검증 실패 {changes}')
+        record = release_record(target, vendors)
+        encoded = (json.dumps(record, indent=2, sort_keys=True) + '\n').encode()
+        write(lock, encoded)
+        if snapshot(frontend) != initial or release_inputs(frontend) != target:
             raise ValueError('설치 중 원장 또는 잠금 파일 변경')
-        print(f'설치 완료 {versions}, 좌표맵 각 {len(sheets)}건')
+        # 2개 manifest를 모두 포함한 식별자로 보관한다. 기존 배포 디렉터리는 덮어쓰지 않는다.
+        destination = releases / hashlib.sha256(encoded).hexdigest()
+        (stage / RELEASE_LOCK).write_bytes(encoded)
+        if not destination.exists():
+            stage.rename(destination)
+        print(f'설치 완료 {versions}, 좌표맵 각 {len(sheets)}건, 배포 경로 {destination}')
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--apply', action='store_true')
+    parser.add_argument('--rebuild', action='store_true', help='게임 입력 변경 시 두 어댑터 패치 버전 갱신')
     args = parser.parse_args()
+    if args.rebuild and not args.apply:
+        parser.error('--rebuild는 --apply와 함께 사용하세요.')
     frontend = Path(os.environ.get('FRONTEND_REPOSITORY_PATH', SERVICE_ROOT.parent / 'slime-frontend')).resolve()
     if args.apply:
         with hold_sprite_asset_update_lock():
-            synchronize(frontend, True)
+            synchronize(frontend, True, rebuild=args.rebuild)
     else:
         synchronize(frontend)
 
