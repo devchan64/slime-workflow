@@ -113,7 +113,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
     restoreLoadFocus.current=document.activeElement===loadButton.current;
     setBusy(true);setNotice("");setReview(null);
     try{
-      const result=await read("hermes-billboard-load",{texture});
+      const result=await read(managementCommandIds.hermesBillboardLoad,{texture});
       if(result.texture!==texture || !result.properties || !result.revision)throw new Error("선택한 에셋 속성을 확인할 수 없습니다.");
       setSource(result);setEdits({});onDirtyChange(false);
     }catch(problem){if(problem?.name!=="AbortError")setNotice(requestErrorMessage(problem)+(source ? " 마지막으로 불러온 속성을 표시합니다." : ""));}
@@ -149,7 +149,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
       }
       if(!Object.keys(values).length)throw new Error("변경할 속성을 입력하세요.");
       const draft={revision:source.revision,changes:[{texture,values}]};
-      const result=await read("hermes-billboard-preview",{draft});
+      const result=await read(managementCommandIds.hermesBillboardPreview,{draft});
       if(!validBillboardReview(result,texture))throw new Error("검토 결과가 선택한 에셋과 다르거나 형식이 올바르지 않습니다.");
       setSaveWarning("");
       setReview({result,draft,id:crypto.randomUUID().replaceAll("-","")});
@@ -176,7 +176,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
     if(!requestId || busy)return;
     setBusy(true);
     try{
-      const result=await read("hermes-billboard-receipt",{request_id:requestId});
+      const result=await read(managementCommandIds.hermesBillboardReceipt,{request_id:requestId});
       if(result.state!=="not_found" && (result.request_id!==requestId || (result.textures && !result.textures.includes(texture))))throw new Error("접수 대상이 일치하지 않습니다.");
       setNotice(receiptLabel(result)+" · 접수 "+requestId);
       if(result.state==="completed"){

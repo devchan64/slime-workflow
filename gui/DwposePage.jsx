@@ -57,7 +57,7 @@ function DwposePageContent({embedded=false,session:embeddedSession=""}={}) {
   const formRegion=useRef(null),historyRegion=useRef(null),resultRegion=useRef(null);
   const reviewRequest=useRef(null),focusFrame=useRef(null),reviewButtonRef=useRef(null),focusOnReview=useRef(false),reviewFileName=useRef("");
   useEffect(()=>()=>{const current=reviewRequest.current;reviewRequest.current=null;current?.abort();if(focusFrame.current!==null)cancelAnimationFrame(focusFrame.current);},[]);
-  const handoff=useGpuHandoff(session,"dwpose",setJob,setNotice);
+  const handoff=useGpuHandoff(session,managementServiceIds.dwpose,setJob,setNotice);
   const reviewRef=useRef(null),handsRef=useRef(null);
   useEffect(()=>{if(!pending || !focusOnReview.current)return;focusOnReview.current=false;const frame=requestAnimationFrame(()=>restoreLostFocus(document,reviewRef.current));return ()=>cancelAnimationFrame(frame);},[pending]);
   useEffect(()=>{if(busy || pending || !notice || !focusOnReview.current)return;focusOnReview.current=false;const frame=requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(reviewButtonRef.current)));return ()=>cancelAnimationFrame(frame);},[busy,pending,notice]);

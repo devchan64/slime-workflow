@@ -1,3 +1,4 @@
+import {managementCommandIds} from "../../gui/managementIds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {validCleanupResult} from "../../gui/formatCleanupResult.mjs";
@@ -32,7 +33,7 @@ test("삭제 응답 지연은 중복을 막고 불확실한 결과의 이력 확
   const source=readFileSync(new URL("../../gui/HistoryCleanup.jsx",import.meta.url),"utf8");
   const start=source.indexOf("  async function perform("),end=source.indexOf("  function cancelReview()",start);
   let timer,notice='',busy=false,calls=0,deleted=0;
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,operationPending:{current:false},restoreErrorFocus:{current:false},containerRef:{current:null},document:{activeElement:null},review:{id:'job'},ack:true,job:'job',eligible:true,service:'test',setBusy:value=>busy=value,setNotice:value=>notice=value,setReview:()=>{},setAck:()=>{},setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},managementCommand:()=>{calls++;return new Promise(()=>{});},validCleanupResult:()=>true,formatCleanupResult:()=>'',onDeleted:()=>deleted++});
+  const context=vm.createContext({managementCommandIds,AbortController,untilAborted,requestErrorMessage,operationPending:{current:false},restoreErrorFocus:{current:false},containerRef:{current:null},document:{activeElement:null},review:{id:'job'},ack:true,job:'job',eligible:true,service:'test',setBusy:value=>busy=value,setNotice:value=>notice=value,setReview:()=>{},setAck:()=>{},setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},managementCommand:()=>{calls++;return new Promise(()=>{});},validCleanupResult:()=>true,formatCleanupResult:()=>'',onDeleted:()=>deleted++});
   vm.runInContext(source.slice(start,end),context);
   const first=context.perform(context.confirm);await context.perform(context.confirm);assert.equal(calls,1);assert.equal(busy,true);
   timer();await first;assert.equal(busy,false);assert.equal(deleted,0);assert.match(notice,/시간이 초과/);assert.match(notice,/불확실.*이력을 확인/);

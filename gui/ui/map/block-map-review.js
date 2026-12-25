@@ -5,6 +5,7 @@ import {ACTOR_CONTACT_SHADOW_CONTRACT} from './vendor/field-renderer/__FIELD_REN
 import {createFieldReviewFrame,pickFieldReviewCell,pickFieldReviewSurface} from './field-map-renderer.js';
 import {findBridgeSurface,resolveMapRenderOptions,FIELD_RENDER_METRICS,projectSurfaceCell,canTraverseBridgeEdge,prepareBridgeTraversalSurface} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {FIELD_SAFE_AURA_PROFILE} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
+const MAP_TEXTURE_CATALOG_PATH = '/management/map-assets/textures';
 const MAP_FIT_HORIZONTAL_PADDING=160,MAP_FIT_VERTICAL_PADDING=80,MAP_FIT_BOTTOM_MARGIN=40,FIELD_FIT_TOP_MARGIN=160;
 const MIN_MAP_SCALE=0.05,MAX_MAP_SCALE=4,MAP_ZOOM_FACTOR=1.25,MAP_DRAG_THRESHOLD=4,MAP_KEYBOARD_PAN_DISTANCE=48;
 const CHARACTER_CELL_KEY_OFFSETS={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
@@ -83,7 +84,7 @@ const currentKeyboardHelpId='map-keyboard-help';
 const hasKeyboardDescription=(currentMapCanvas.getAttribute('aria-describedby') || '').split(/\s+/).includes(currentKeyboardHelpId) && document.getElementById(currentKeyboardHelpId);
 currentMapCanvas.setAttribute('aria-label',hasKeyboardDescription ? currentReviewTitle+' 지도' : currentReviewTitle+'. 방향키로 화면 이동, Shift+좌우로 캐릭터 열 이동, Shift+상하로 행 이동. 더하기와 빼기 키로 확대 또는 축소하며 0 키로 전체 보기를 적용합니다.');
 const currentMaterialColors=await fetchMapReviewRecord('block-materials.json');
-const currentTextureRecords=await fetchMapReviewRecord('/management/map-assets/textures');
+const currentTextureRecords=await fetchMapReviewRecord(MAP_TEXTURE_CATALOG_PATH);
 const currentResourceKeys=collectMapResourceKeys(currentMapRecord,isFieldMapReview?'field':'town');
 const currentGameTextureSources=collectMapTextureSources();
 window.mapReviewPickerSources=currentTerrainCodes=>Object.fromEntries(Object.values(currentTerrainCodes).map(currentTerrainName=>[currentTerrainName,currentGameTextureSources['terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id)]]));

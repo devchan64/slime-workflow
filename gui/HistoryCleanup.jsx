@@ -1,11 +1,12 @@
 import React, {useEffect,useId,useRef,useState} from "react";
 import {ReviewLayout,ReviewActions} from "./ReviewLayout.jsx";
 import {formatCleanupResult,validCleanupResult} from "./formatCleanupResult.mjs";
+import {managementCommandIds} from "./managementIds.mjs";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 
-export default function HistoryCleanup({service,job,state,onDeleted,allowSelected=true,resetCommand="history-reset",title="생성 이력 정리",scopeLabel=service,blockedReason="",onResetComplete}) {
+export default function HistoryCleanup({service,job,state,onDeleted,allowSelected=true,resetCommand=managementCommandIds.historyReset,title="생성 이력 정리",scopeLabel=service,blockedReason="",onResetComplete}) {
   const [review,setReview]=useState(null),[ack,setAck]=useState(false);
   const [busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const helpId=useId();
@@ -59,7 +60,7 @@ export default function HistoryCleanup({service,job,state,onDeleted,allowSelecte
       deleteStarted=true;result=await requestDeletion(resetCommand,{action:"reset",expected_jobs:target.preview.jobs});
     } else {
       if(target.id!==job || !eligible)throw new Error("선택 작업의 상태가 변경되었습니다.");
-      deleteStarted=true;result=await requestDeletion("history-delete",{id:target.id});
+      deleteStarted=true;result=await requestDeletion(managementCommandIds.historyDelete,{id:target.id});
     }
     if(!validCleanupResult(result,!target.all))throw new Error("삭제 응답을 확인할 수 없습니다.");
     if(target.all && onResetComplete){

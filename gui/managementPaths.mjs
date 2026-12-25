@@ -1,5 +1,7 @@
 // 관리 화면의 읽기·검토 요청 경로다. 게이트웨이 명령명은 managementIds에서 관리한다.
 export const managementRequestPaths = Object.freeze({
+  battlefieldSourceRoot: "/management/map-assets/battlefields/",
+  battleImpactImage: "/management/map-assets/files/assets/sprites/effects/battle/impact-burst-v1.png",
   battlefieldMaps: "/management/map-assets/battlefield-maps",
   billboardRegistrationReview: "/management/assistant/billboard-registration-review",
   capabilities: "/management/assistant/capabilities",
@@ -9,6 +11,7 @@ export const managementRequestPaths = Object.freeze({
   historyMarker: "/management/history-marker",
   historySummaries: "/management/history-summaries",
   historyTag: "/management/history-tag",
+  kimodoPromptExamples: "/management/assistant/kimodo-prompt-examples",
   kimodoModelReadiness: "/management/assistant/model-readiness/kimodo",
   kimodoGenerationReview: "/management/assistant/kimodo-generation-review?serialized=true",
   kimodoJointWeights: "/management/assistant/kimodo-joint-weights",

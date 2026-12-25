@@ -83,7 +83,7 @@ export default function BattlefieldReview({targetReview=false}={}){
       return untilAborted(response.json(),abort.signal);
     }
     async function mount(){
-      const catalog=await read("/manager-source.json");
+      const catalog=await read(managementRequestPaths.managerSourceJson);
       if(!Array.isArray(catalog?.pages))throw new Error("전투필드 검수 목록 형식을 확인할 수 없습니다.");
       const page=catalog.pages.find(row=>new URL(row.path,location.origin).pathname.endsWith("/battlefield-preview.html"));
       if(!page)throw new Error("전투필드 검수 번들이 없습니다.");
@@ -101,7 +101,7 @@ export default function BattlefieldReview({targetReview=false}={}){
       const query=new URLSearchParams(location.search);
       let battlefields;
       if(selectedMap){
-        const source=await read("/management/map-assets/battlefields/"+encodeURIComponent(selectedMap),
+        const source=await read(managementRequestPaths.battlefieldSourceRoot+encodeURIComponent(selectedMap),
           "공식 전투필드를 불러오지 못했습니다. 게임 콘텐츠 API 주소·인증 파일과 서버 버전을 확인하세요.");
         if(source.mapId!==selectedMap || source.source!=="runtime-catalog" || !Array.isArray(source.fields) || !source.fields.length)throw new Error("공식 전투필드 목록을 확인할 수 없습니다.");
         battlefields=source.fields;

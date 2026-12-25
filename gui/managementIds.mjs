@@ -127,6 +127,7 @@ export const managementCommandIds = Object.freeze({
   hermesWriterProposalSubmit: "hermes-writer-proposal-submit",
   historyDelete: "history-delete",
   historyObserve: "history-observe",
+  historyReset: "history-reset",
   logs: "logs",
   mapEditLoad: "map-edit-load",
   mapEditPreview: "map-edit-preview",

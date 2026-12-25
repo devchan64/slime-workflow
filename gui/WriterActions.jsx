@@ -58,7 +58,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
   useEffect(()=>{if(review && (document.activeElement===reviewTrigger.current || document.activeElement===document.body))reviewRef.current?.focus();},[review]);
   const confirmation=useRef(null);
   if(!confirmation.current)confirmation.current=createConfirmationGate();
-  const handoff=useGpuHandoff(session,"writer-agent",onAccepted,setError);
+  const handoff=useGpuHandoff(session,managementServiceIds.writerAgent,onAccepted,setError);
   async function checkProposalReceipt(id){
     if(receiptRequest.current)return;
     const controller=new AbortController();receiptRequest.current=controller;let timedOut=false;

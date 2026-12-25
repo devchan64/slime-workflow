@@ -1,3 +1,4 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import React,{useEffect,useRef,useState} from "react";
 import {requestErrorMessage} from "./requestError.mjs";
 import {readKimodoJson} from "./readKimodoInput.mjs";
@@ -17,7 +18,7 @@ export default function KimodoPromptExamples({apply,applySettings}){
     setBusy(true);setError("");
     let hasExamples=false;
     try{
-      const examples=await readKimodoJson("/management/assistant/kimodo-prompt-examples",controller.signal,"동작 설명 예시를 불러올 수 없습니다.");
+      const examples=await readKimodoJson(managementRequestPaths.kimodoPromptExamples,controller.signal,"동작 설명 예시를 불러올 수 없습니다.");
       if(!validKimodoExampleList(examples))throw new Error("동작 설명 예시 응답을 확인할 수 없습니다.");
       if(request.current!==controller)return;
       hasExamples=examples.length>0;
