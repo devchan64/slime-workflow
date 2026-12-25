@@ -14,7 +14,7 @@ import yaml
 from workflow.maintenance import renderer_candidate as candidate
 from workflow.renderer_release import (
     ADAPTERS, FIELD, FIELD_CONSTANT, FIELD_ENTRY, MANIFEST, PACKAGE, PHASER, RELEASE_LOCK,
-    deploy_pair, release_inputs, release_record, unified, validate_manifest, verify_installed_engine,
+    deploy_pair, embedded_sheets, release_inputs, release_record, unified, validate_manifest, verify_installed_engine,
 )
 from workflow import install_battle_renderer, install_field_renderer
 from workflow.common.actor_ledger import read_asset_bytes
@@ -73,9 +73,7 @@ def inspect_bundle(name, directory, version, sheets, *, installed=False):
             raise ValueError(f'배포 파일 해시 불일치 {path}')
     if len(payload) != len(manifest['files']):
         return None, payload
-    text = payload[module].decode()
-    marker = 'var sheets = '
-    embedded, _ = json.JSONDecoder().raw_decode(text, text.index(marker) + len(marker))
+    embedded = embedded_sheets(payload[module].decode())
     changed = sorted(key for key in sheets.keys() | embedded.keys() if sheets.get(key) != embedded.get(key))
     return changed, payload
 

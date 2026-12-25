@@ -58,6 +58,25 @@ def validate_manifest(kind, manifest):
         raise ValueError(f'{kind} 엔진 불일치 · 렌더러와 공통 버전 필요')
 
 
+SHEET_HEADER = 'const SLIME_RENDERER_SHEETS='
+LEGACY_SHEET_DECLARATION = 'var sheets = '
+
+
+def embedded_sheets(module: str) -> dict:
+    """1.1.4부터 모듈 첫 줄의 JSON을 사용한다. 이전 채택본은 교체 전까지 읽는다."""
+    if module.startswith(SHEET_HEADER):
+        declaration = module[len(SHEET_HEADER):].split('\n', 1)[0]
+        if not declaration.endswith(';'):
+            raise ValueError('렌더러 좌표맵 선언 오류')
+        sheets = json.loads(declaration[:-1])
+    else:
+        offset = module.index(LEGACY_SHEET_DECLARATION) + len(LEGACY_SHEET_DECLARATION)
+        sheets, _ = json.JSONDecoder().raw_decode(module, offset)
+    if not isinstance(sheets, dict) or not sheets:
+        raise ValueError('렌더러 좌표맵 누락')
+    return sheets
+
+
 def read_bundle(kind, source, vendor):
     expected = yaml.safe_load((vendor / MANIFEST).read_bytes())
     manifest = yaml.safe_load((source / MANIFEST).read_bytes())

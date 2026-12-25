@@ -12,6 +12,7 @@ import yaml
 from PIL import Image
 
 from workflow import install_battle_renderer, install_field_renderer
+from workflow.renderer_release import embedded_sheets
 from workflow.common.actor_ledger import read_asset_bytes
 from workflow.common.asset_registrations import SERVICE_ROOT
 from workflow.common import management_setup
@@ -64,10 +65,7 @@ class BattleRendererBundleTest(unittest.TestCase):
                 for current_module_name, expected_module_hash in renderer_manifest_data['files'].items():
                     self.assertEqual(hashlib.sha256((renderer_vendor_directory / current_module_name).read_bytes()).hexdigest(),
                                      expected_module_hash, current_module_name)
-                # 번들을 실행하지 않고 esbuild가 삽입한 시트 객체를 읽어 폐기 경로와 오래된 좌표도 검출한다.
-                renderer_module_text = (renderer_vendor_directory / renderer_module_name).read_text()
-                animation_object_start = renderer_module_text.index('var sheets = ') + len('var sheets = ')
-                embedded_animation_data = json.JSONDecoder().raw_decode(renderer_module_text, animation_object_start)[0]
+                embedded_animation_data = embedded_sheets((renderer_vendor_directory / renderer_module_name).read_text())
                 self.assertSetEqual(set(embedded_animation_data), set(locked_animation_data))
                 for animation_source_path, expected_animation_data in locked_animation_data.items():
                     with self.subTest(animation=animation_source_path):
@@ -126,6 +124,17 @@ class BattleRendererBundleTest(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError, 'manifest가 채택된 버전'):
                     install_battle_renderer.install_renderer_bundle(current_source)
                 self.assertEqual((current_vendor / 'battle-renderer.mjs').read_bytes(), current_bundle)
+
+
+
+class SheetHeaderTests(unittest.TestCase):
+    def test_coordinates_are_read_without_running_minified_code(self):
+        data = '{"actor":{"x":5}}'
+        for text in ('var sheets = '+data+';', 'const SLIME_RENDERER_SHEETS='+data+';\nthrow Error()'):
+            self.assertEqual(embedded_sheets(text), json.loads(data))
+        for invalid in ('{};', 'null;', data, data+';doSomething();'):
+            with self.assertRaises(ValueError):
+                embedded_sheets('const SLIME_RENDERER_SHEETS='+invalid)
 
 
 if __name__ == '__main__':
