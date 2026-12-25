@@ -1,5 +1,7 @@
+import {managementRequestPaths} from './managementPaths.mjs';
 import React,{useEffect,useState} from "react";
-import OperationsJobs,{validGpuTables} from "./OperationsJobs.jsx";
+import {validGpuTables, GPU_QUEUE_TITLE} from './operationsValidation.mjs';
+import OperationsJobs from "./OperationsJobs.jsx";
 import {QueueJobControls} from "./SelectedHistoryDeletion.jsx";
 import GpuQueueSummary from "./GpuQueueSummary.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
@@ -38,7 +40,7 @@ export default function ProjectJobs({linkedJob}){
     let active=true;
     async function load(){
       try{
-        const response=await fetch("/management/assistant/operations-gpu",{cache:"no-store",signal:controller.signal});
+        const response=await fetch(managementRequestPaths.operationsGpu,{cache:"no-store",signal:controller.signal});
         if(!response.ok)throw Error("GPU 대기열·예약 조회에 실패했습니다.");
         const data=await response.json();
         if(!validGpuTables(data))throw Error("GPU 작업 목록 형식을 확인할 수 없습니다.");
@@ -60,7 +62,7 @@ export default function ProjectJobs({linkedJob}){
       <h3>{table.title}{table.available && " · "+table.rows.length+"건"}</h3>
       <p>{table.summary}</p>
       {table.available && <ul className="project-jobs">{table.rows.map(row=>
-        <JobRow key={JSON.stringify(row)} row={row} queued={table.title==="GPU 대기열"}/>)}</ul>}
+        <JobRow key={JSON.stringify(row)} row={row} queued={table.title===GPU_QUEUE_TITLE}/>)}</ul>}
     </section>)}
   </>;
 }

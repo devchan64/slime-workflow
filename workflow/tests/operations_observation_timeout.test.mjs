@@ -1,3 +1,5 @@
+import {managementRequestPaths} from '../../gui/managementPaths.mjs';
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -16,7 +18,7 @@ test('운영 목록과 상세는 조회를 시작한 초점을 잃은 경우에�
     const start=source.indexOf(needle),end=source.indexOf('\n',start);assert.ok(start>=0 && end>start);
     const body={},other={},document={body,activeElement:moved?other:body},focused=[];
     const target=name=>({isConnected:true,disabled:false,focus(){focused.push(name);}});
-    const pending={trigger:target('trigger'),success},context=vm.createContext({document,restoreLostFocus,busy:false,result:{},listError:'',detail:{},error:'',detailError:'',
+    const pending={trigger:target('trigger'),success},context=vm.createContext({...managementRequestIds, managementRequestPaths, document,restoreLostFocus,busy:false,result:{},listError:'',detail:{},error:'',detailError:'',
       resultFocus:{current:pending},detailFocus:{current:pending},resultHeadingRef:{current:target('result')},detailRef:{current:target('detail')},useEffect:fn=>fn()});
     vm.runInContext(source.slice(start,end),context);assert.deepEqual(focused,moved?[]:[success?kind:'trigger']);
   }
@@ -24,7 +26,7 @@ test('운영 목록과 상세는 조회를 시작한 초점을 잃은 경우에�
 test('운영 목록 검색과 페이지 조회 성공은 열린 상세와 변경 내역을 유지한다',async()=>{
   for(const direction of ['first','older']){
     let finish,detail={id:'old'},aborted=false,updated=false;const deferred=new Promise(resolve=>finish=resolve);
-    const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,document:{activeElement:{}},resultFocus:{current:null},listRequest:{current:null},diffRequest:{current:{abort(){aborted=true;}}},
+    const context=vm.createContext({...managementRequestIds, managementRequestPaths, AbortController,untilAborted,requestErrorMessage,document:{activeElement:{}},resultFocus:{current:null},listRequest:{current:null},diffRequest:{current:{abort(){aborted=true;}}},
       result:{page:{next_offset:30}},query:'',status:'전체',setTimeout,clearTimeout,setBusy:()=>{},setError:()=>{},setListError:()=>{},setResult:()=>updated=true,setResultQuery:()=>{},setDetail:value=>detail=value,
       validOperationsPage:()=>true,fetch:()=>deferred});
     vm.runInContext(source.slice(listStart,listEnd)+'\nthis.load=load;',context);const pending=context.load(direction);
@@ -36,7 +38,7 @@ test('운영 목록과 GPU 조회는 지연 시 이전 결과를 유지하고 �
   for(const kind of ['gpu','list'])for(const stage of ['fetch','json']){
     let timeout,finish,busy=false,error='',stale=false,updates=0,calls=0,slow=true;
     const delayed=new Promise(resolve=>finish=resolve),existing={page:{offset:0},value:'이전'};
-    const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,document:{activeElement:{}},resultFocus:{current:null},gpuRequest:{current:null},listRequest:{current:null},diffRequest:{current:null},gpu:[existing],result:existing,query:'',status:'전체',
+    const context=vm.createContext({...managementRequestIds, managementRequestPaths, AbortController,untilAborted,requestErrorMessage,document:{activeElement:{}},resultFocus:{current:null},gpuRequest:{current:null},listRequest:{current:null},diffRequest:{current:null},gpu:[existing],result:existing,query:'',status:'전체',
       setTimeout:fn=>(timeout=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setGpuError:value=>error=value,setListError:value=>error=value,setGpuStale:value=>stale=value,
       setCapture:()=>{},setRecovery:()=>{},setOutsideChecked:()=>{},setInspection:()=>{},setPriority:()=>{},setError:()=>{},setDetail:()=>{},setResultQuery:()=>{},setGpuCheckedAt:()=>{},
       setGpu:()=>updates++,setResult:()=>updates++,validGpuTables:()=>true,validOperationsPage:()=>true,

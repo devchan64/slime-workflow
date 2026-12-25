@@ -1,3 +1,5 @@
+import {managementRequestPaths} from '../../gui/managementPaths.mjs';
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -10,7 +12,7 @@ const start=source.indexOf('  async function inspectJob(id,event){'),end=source.
 assert.ok(start>=0 && end>start);
 test('운영 상세는 새 선택을 늦은 이전 응답이 덮지 않는다',async()=>{
   const deferred=[];let current=null,busy=false;
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,document:{activeElement:{}},detailRequest:{current:null},diffRequest:{current:null},diffFocus:{current:null},setDiffError:()=>{},detailFocus:{current:null},detail:null,setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, managementRequestPaths, AbortController,untilAborted,requestErrorMessage,document:{activeElement:{}},detailRequest:{current:null},diffRequest:{current:null},diffFocus:{current:null},setDiffError:()=>{},detailFocus:{current:null},detail:null,setTimeout,clearTimeout,
     setBusy:value=>busy=value,setError:()=>{},setDetailError:()=>{},setDiffPage:()=>{},setDetail:value=>current=value,setDetailCheckedAt:()=>{},
     managementCommand:(_service,_command,{id})=>new Promise(resolve=>deferred.push({id,resolve}))});
   vm.runInContext(source.slice(start,end)+'\nthis.inspectJob=inspectJob;',context);
@@ -20,7 +22,7 @@ test('운영 상세는 새 선택을 늦은 이전 응답이 덮지 않는다',a
 });
 test('운영 상세 재조회가 지연되면 기존 상세를 보존하고 대기를 해제한다',async()=>{
   let timer,finish,error='',busy=false,detail={id:'job',status:{status:'running'}};
-  const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,document:{activeElement:{}},detailRequest:{current:null},diffRequest:{current:null},diffFocus:{current:null},setDiffError:()=>{},detailFocus:{current:null},detail,
+  const context=vm.createContext({...managementRequestIds, managementRequestPaths, AbortController,untilAborted,requestErrorMessage,document:{activeElement:{}},detailRequest:{current:null},diffRequest:{current:null},diffFocus:{current:null},setDiffError:()=>{},detailFocus:{current:null},detail,
     setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setError:()=>{},setDetailError:value=>error=value,setDiffPage:()=>{},setDetail:value=>detail=value,setDetailCheckedAt:()=>{},
     managementCommand:()=>new Promise(resolve=>finish=resolve)});
   vm.runInContext(source.slice(start,end)+'\nthis.inspectJob=inspectJob;',context);const pending=context.inspectJob('job');timer();await pending;

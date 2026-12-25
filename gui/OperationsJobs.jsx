@@ -1,3 +1,6 @@
+import {validOperationsPage, validGpuTables, GPU_QUEUE_TITLE} from './operationsValidation.mjs';
+export {validGpuTables};
+import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React,{useEffect,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -17,24 +20,6 @@ export function OperationsPagination({position,canPrevious,canNext,onPage}){
     <button type="button" disabled={!canPrevious} onClick={event=>onPage("newer",event)}>이전 페이지</button>
     <button type="button" disabled={!canNext} onClick={event=>onPage("older",event)}>다음 페이지</button>
   </nav>;
-}
-
-export function validGpuTables(tables){
-  return Array.isArray(tables) && tables.length===2 && ["GPU 대기열","GPU 예약"].every(title=>tables.filter(table=>table?.title===title).length===1) && tables.every(table=>table && typeof table.title==="string" && typeof table.available==="boolean" && typeof table.summary==="string" &&
-    (!table.available || (Array.isArray(table.columns) && table.columns.every(column=>typeof column==="string") && Array.isArray(table.rows) &&
-      table.rows.every(row=>Array.isArray(row) && row.length===table.columns.length && row.every(cell=>typeof cell==="string" || typeof cell==="number")) &&
-      (table.title!=="GPU 대기열" || table.columns.length>=5) &&
-      (table.inspection_targets===undefined || Array.isArray(table.inspection_targets) && table.inspection_targets.length===table.rows.length))));
-}
-function validOperationsPage(value,query,status,direction,previous){
-  const page=value?.page;
-  const expectedOffset=direction==="older" ? previous?.next_offset : direction==="newer" ? Math.max(0,(previous?.offset ?? 0)-30) : 0;
-  return Boolean(value && typeof value.summary==="string" && Array.isArray(value.rows) &&
-    value.rows.every(row=>Array.isArray(row) && row.length===5 && row.every(cell=>typeof cell==="string")) &&
-    page && typeof page.query==="string" && (/^[\x00-\x7f]*$/.test(query.trim()) ? page.query===query.trim().toLowerCase() : direction==="first" || page.query===previous?.query) && page.status===status && Number.isInteger(page.offset) && page.offset>=0 && page.offset===expectedOffset &&
-    (page.next_offset===null || Number.isInteger(page.next_offset) && page.next_offset>page.offset) &&
-    typeof page.snapshot==="string" && /^[a-f0-9]{64}$/.test(page.snapshot) && (direction==="first" || previous && page.snapshot===previous.snapshot) &&
-    (!value.statuses || typeof value.statuses==="object" && !Array.isArray(value.statuses) && Object.values(value.statuses).every(item=>typeof item==="string")));
 }
 
 export function FinalResponse({text,truncated}){
@@ -109,7 +94,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setPriority(null);setGpuError("");
     try{
-      const response=await untilAborted(fetch("/management/assistant/operations-priority-review",{method:"POST",signal:controller.signal,
+      const response=await untilAborted(fetch(managementRequestPaths.operationsPriorityReview,{method:"POST",signal:controller.signal,
         headers:{"Content-Type":"application/json"},body:JSON.stringify({service,id})}),controller.signal);
       if(!response.ok)throw new Error("대기 작업을 다시 조회하세요.");
       const review=await untilAborted(response.json(),controller.signal);
@@ -150,7 +135,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setRecovery(null);setOutsideChecked(false);setInspection("");setReceiptNotice("");
     try{
-      const response=await untilAborted(fetch("/management/assistant/operations-recovery-review",{method:"POST",signal:controller.signal,
+      const response=await untilAborted(fetch(managementRequestPaths.operationsRecoveryReview,{method:"POST",signal:controller.signal,
         headers:{"Content-Type":"application/json"},body:JSON.stringify(target)}),controller.signal);
       if(!response.ok)throw new Error("예약 정리 대상을 확인할 수 없습니다.");
       const review=await untilAborted(response.json(),controller.signal);
@@ -206,7 +191,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
       const target=table.inspection_targets[index];
       return [...row,target ? <><button disabled={gpuStale} onClick={event=>inspectReservation(target,event)}>예약 신원 확인</button><button disabled={gpuStale} onClick={event=>reviewRecovery(target,event)}>예약 정리 검토</button></> : "조회 대상 미확인"];
     })};
-    if(table.title!=="GPU 대기열")return table;
+    if(table.title!==GPU_QUEUE_TITLE)return table;
     return {...table,columns:[...table.columns,"우선순위"],rows:table.rows.map(row=>{
       const source=row[3];
       const cells=[...row];
@@ -227,7 +212,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     setInspection("");
     setBusy(true);setGpuError("");setPriority(null);
     try{
-      const response=await untilAborted(fetch("/management/assistant/operations-gpu",{cache:"no-store",signal:controller.signal}),controller.signal);
+      const response=await untilAborted(fetch(managementRequestPaths.operationsGpu,{cache:"no-store",signal:controller.signal}),controller.signal);
       if(!response.ok)throw new Error("GPU 관측 기록을 불러올 수 없습니다.");
       const tables=await untilAborted(response.json(),controller.signal);
       if(!validGpuTables(tables))throw new Error("GPU 관측 응답을 확인할 수 없습니다.");
@@ -248,7 +233,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setDiffError("");
     try{
-      const response=await untilAborted(fetch("/management/assistant/operations-diff",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
+      const response=await untilAborted(fetch(managementRequestPaths.operationsDiff,{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
         body:JSON.stringify({id:detail.id,cursor})}),controller.signal);
       const page=await untilAborted(response.json(),controller.signal);
       const next=page.cursor?.next_offset,size=page.cursor?.size_bytes,offset=cursor?.next_offset ?? 0;
@@ -288,7 +273,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setError("");setListError("");
     try{
-      const response=await untilAborted(fetch("/management/assistant/operations-jobs",{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
+      const response=await untilAborted(fetch(managementRequestPaths.operationsJobs,{method:"POST",headers:{"Content-Type":"application/json"},signal:controller.signal,
         body:JSON.stringify({query,status,direction,page:result?.page})}),controller.signal);
       if(!response.ok)throw new Error("운영 작업 목록을 불러올 수 없습니다.");
       const data=await untilAborted(response.json(),controller.signal);
