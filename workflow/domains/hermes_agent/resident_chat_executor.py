@@ -1,5 +1,7 @@
 """검증된 상주 GPU 예약을 공유하는 대화의 독립 실행과 취소."""
 from datetime import datetime, timezone
+from contextlib import contextmanager
+from collections.abc import Iterator
 import fcntl
 import os
 from pathlib import Path
@@ -13,6 +15,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_job_queue import HERMES_PIDFD_GROUP_FLAG, stop_hermes_worker_process_group
+from workflow.domains.hermes_agent.process_identity import SYSTEM_BOOT_ID_PATH, read_current_process_start_token
 from workflow.domains.hermes_agent.job_records import (
     HERMES_SERVICE_NAME, WORKER_COMMAND_FILENAME, WORKER_STATUS_FILENAME,
     WORKER_QUEUED_STATE, WORKER_RUNNING_STATE, WORKER_CANCELLED_STATE, WORKER_COMPLETED_STATE, WORKER_FAILED_STATE,
@@ -22,6 +25,8 @@ from workflow.domains.hermes_agent.job_records import (
 # 부모가 자식의 프로세스 그룹을 확인하고 실행 상태를 기록한 뒤 보내는 한 바이트다.
 RESIDENT_CHAT_START_SIGNAL = b'1'
 OPENAI_CHAT_RESIDENT_ID = 'openai'
+CHAT_EXECUTION_LOCK_FILENAME = 'execution.lock'
+CHAT_EXECUTOR_IDENTITY_FILENAME = 'resident-executor.json'
 
 
 def _record_queued_chat(worker_job_directory: Path, executor_command_arguments: list[str], chat_resident_id: str) -> None:
@@ -56,16 +61,26 @@ def launch_resident_chat(job_directory: str | Path, resident_id: str, session_id
         raise
 
 
+@contextmanager
+def _hold_chat_executor_lock(worker_job_directory: Path) -> Iterator[None]:
+    """잠금 획득에 실패하면 기존 실행기 정보를 보존한다. 자식 정리가 끝날 때까지 잠금을 유지한다."""
+    executor_lock_path = worker_job_directory / CHAT_EXECUTION_LOCK_FILENAME
+    if executor_lock_path.is_symlink():
+        raise ValueError('대화 실행 잠금 경로 오류')
+    with executor_lock_path.open('a') as executor_lock_stream:
+        fcntl.flock(executor_lock_stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        executor_identity_record = {
+            'pid': os.getpid(),
+            'pid_start_token': read_current_process_start_token(),
+            'boot_id': SYSTEM_BOOT_ID_PATH.read_text().strip(),
+        }
+        write_record_atomically(worker_job_directory / CHAT_EXECUTOR_IDENTITY_FILENAME, executor_identity_record)
+        yield
+
+
 def execute_resident_chat(job_directory, resident_id, session_id):
     directory = Path(job_directory).resolve(strict=True)
-    lock_path = directory / 'execution.lock'
-    if lock_path.is_symlink():
-        raise ValueError('대화 실행 잠금 경로 오류')
-    with lock_path.open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-        fields = Path('/proc/self/stat').read_text().rpartition(') ')[2].split()
-        boot_id = Path('/proc/sys/kernel/random/boot_id').read_text().strip()
-        write_record_atomically(directory / 'resident-executor.json', {'pid':os.getpid(), 'pid_start_token':fields[19], 'boot_id':boot_id})
+    with _hold_chat_executor_lock(directory):
         child = None
         pidfd = None
         gate_read = gate_write = None
@@ -132,7 +147,7 @@ def observe_resident_chat_status(directory, status):
     from workflow.common.gpu_job_queue import inspect_gpu_ticket_executor_identity
     from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
     try:
-        identity = read_bounded_delegation_record(Path(directory) / 'resident-executor.json')
+        identity = read_bounded_delegation_record(Path(directory) / CHAT_EXECUTOR_IDENTITY_FILENAME)
         if inspect_gpu_ticket_executor_identity(identity) == 'verified':
             return status
     except (OSError, ValueError, TypeError):

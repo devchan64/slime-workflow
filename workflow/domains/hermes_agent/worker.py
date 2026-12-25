@@ -22,6 +22,7 @@ WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.writer_agent.prepare import RUNTIME_INSTALL_ROOT, RUNTIME_SERVER_PATH, calculate_file_digest
 from workflow.common.generation_records import write_record_atomically
+from workflow.domains.hermes_agent.process_identity import read_current_process_start_token
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME, WORKER_FAILED_STATE, WORKER_STATUS_FILENAME
 from workflow.common.hermes_model_routing import COMPLEX_MODEL, LEGACY_MODEL, OPENAI_MODELS, saved_model_profile
 from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current_hermes_model_directory, verify_hermes_model_integrity
@@ -361,9 +362,6 @@ def prepare_worker_context(job_directory: Path, context: dict, sandbox_arguments
 GPU_RESERVATION_PATH_VARIABLE = 'SLIME_GPU_RESERVATION_PATH'
 HERMES_PROCESS_TOKEN_VARIABLE = 'SLIME_HERMES_PROCESS_TOKEN'
 WORKER_PROCESS_TOKEN_PATTERN = re.compile(r'[0-9a-f]{32}')
-WORKER_PROCESS_STAT_PATH = Path('/proc/self/stat')
-PROCESS_NAME_TERMINATOR = ') '
-PROCESS_START_FIELD_INDEX = 19
 GPU_RESERVATION_TIMEOUT_SECONDS = 20
 GPU_RESERVATION_POLL_SECONDS = 0.1
 RESERVATION_JOB_PATH_KEY = 'path'
@@ -371,13 +369,6 @@ RESERVATION_SERVICE_NAME_KEY = 'service'
 RESERVATION_PROCESS_GROUP_KEY = 'worker_pgid'
 RESERVATION_START_TOKEN_KEY = 'worker_start_token'
 RESERVATION_PROCESS_TOKEN_KEY = 'worker_process_token'
-
-
-def _read_worker_start_token() -> str:
-    """공백과 괄호가 가능한 프로세스 이름 뒤부터 세면 /proc의 22번째 필드인 시작 시각은 인덱스 19다."""
-    worker_stat_text = WORKER_PROCESS_STAT_PATH.read_text()
-    worker_stat_fields = worker_stat_text.rpartition(PROCESS_NAME_TERMINATOR)[2].split()
-    return worker_stat_fields[PROCESS_START_FIELD_INDEX]
 
 
 def _matches_worker_reservation(
@@ -416,7 +407,7 @@ def wait_hermes_gpu_reservation(worker_job_directory: str | Path) -> None:
 
     worker_reservation_path = Path(worker_reservation_value)
     worker_job_path = str(worker_job_directory)
-    worker_start_token = _read_worker_start_token()
+    worker_start_token = read_current_process_start_token()
     reservation_deadline_time = time.monotonic() + GPU_RESERVATION_TIMEOUT_SECONDS
     while time.monotonic() < reservation_deadline_time:
         if _matches_worker_reservation(worker_reservation_path, worker_job_path, worker_start_token, worker_process_token):

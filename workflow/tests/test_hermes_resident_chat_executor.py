@@ -1,4 +1,5 @@
 """상주 대화 실행기의 프로세스와 취소 계약을 GPU 없이 검증한다."""
+import fcntl
 import json
 import multiprocessing
 import os
@@ -102,6 +103,40 @@ class ResidentChatChildTests(unittest.TestCase):
             self.run_chat_child('job', 'resident', 'session', 42, -1)
         self.read_parent_pid.assert_not_called()
         self.execute_resident_job.assert_not_called()
+
+
+class ResidentExecutorLockTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_directory = Path(self.enterContext(TemporaryDirectory()))
+        self.executor_lock_path = self.worker_job_directory / 'execution.lock'
+        self.executor_identity_path = self.worker_job_directory / 'resident-executor.json'
+        self.launch_chat_child = self.enterContext(patch('workflow.domains.hermes_agent.resident_chat_executor.subprocess.Popen'))
+
+    def test_competing_executor_preserves_owner_record(self):
+        self.executor_identity_path.write_bytes(b'owner')
+        with self.executor_lock_path.open('a') as executor_lock_stream:
+            fcntl.flock(executor_lock_stream, fcntl.LOCK_EX)
+            with self.assertRaises(BlockingIOError):
+                execute_resident_chat(self.worker_job_directory, 'resident', 'session')
+        self.assertEqual(self.executor_identity_path.read_bytes(), b'owner')
+        self.launch_chat_child.assert_not_called()
+
+    def test_linked_lock_rejected_before_identity_write(self):
+        self.executor_lock_path.symlink_to(self.worker_job_directory / 'other')
+        with self.assertRaisesRegex(ValueError, '잠금 경로'):
+            execute_resident_chat(self.worker_job_directory, 'resident', 'session')
+        self.assertFalse(self.executor_identity_path.exists())
+        self.launch_chat_child.assert_not_called()
+
+    def test_cancelled_job_records_verifiable_identity_and_releases_lock(self):
+        (self.worker_job_directory / 'cancel.request').touch()
+        with patch('workflow.domains.hermes_agent.resident_chat_executor.signal.signal'):
+            execute_resident_chat(self.worker_job_directory, 'resident', 'session')
+        with self.executor_lock_path.open('a') as executor_lock_stream:
+            fcntl.flock(executor_lock_stream, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        running_job_status = {'status': 'running'}
+        self.assertEqual(observe_resident_chat_status(self.worker_job_directory, running_job_status), running_job_status)
+        self.launch_chat_child.assert_not_called()
 
 
 class ResidentChatExecutorTests(unittest.TestCase):
