@@ -1,7 +1,6 @@
 import MapDatabaseReceipt from "./MapDatabaseReceipt.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
-import {managementCommand,untilAborted} from "./managementCommand.js";
-import {requestErrorMessage} from "./requestError.mjs";
+import {startContentStatusRequest} from "./contentStatusRequest.mjs";
 import ResultTable from "./ResultTable.jsx";
 
 const mapModeLabels=new Map([["files","파일"],["database","DB"]]);
@@ -12,32 +11,31 @@ export function contentStatusLabel(kind,value){
   return contentLabelGroups.get(kind)?.get(value) || "확인 불가";
 }
 
-function validContentStatus(result){
-  if(!result || !["available","unavailable"].includes(result.status) || (result.note!=null && typeof result.note!=="string"))return false;
-  if(result.status==="available" && (!Number.isInteger(result.generation) || result.generation<0 || !Number.isInteger(result.ledger_generation) || result.ledger_generation<0 || result.ledger_generation>result.generation || typeof result.pending!=="boolean" || result.pending!==(result.generation>result.ledger_generation) || (result.latest!=null && (typeof result.latest.state!=="string" || typeof result.latest.lease_expired!=="boolean"))))return false;
-  if(result.map_sources?.checked_files!=null && (!Number.isSafeInteger(result.map_sources.checked_files) || result.map_sources.checked_files<0 || !Number.isSafeInteger(result.map_sources.mismatched_files) || result.map_sources.mismatched_files<0 || result.map_sources.mismatched_files>result.map_sources.checked_files))return false;
-  if(["matched","mismatch"].includes(result.map_sources?.status) && (!Number.isSafeInteger(result.map_sources.checked_files) || !Number.isSafeInteger(result.map_sources.mismatched_files) || (result.map_sources.status==="matched")!==(result.map_sources.mismatched_files===0)))return false;
-  if(result.map_save?.file_details!=null && (!Array.isArray(result.map_save.file_details) || result.map_save.file_details.some(file=>!file || ![file.path,file.current,file.backup].every(value=>typeof value==="string"))))return false;
-  return true;
-}
-
 export default function ContentDatabaseStatus(){
   const loadingId=useId();
   const [record,setRecord]=useState(null),[error,setError]=useState(""),[revision,refresh]=useState(0);
   const [loading,setLoading]=useState(true),[receivedAt,setReceivedAt]=useState(null);
   const refreshRef=useRef(null),restoreFocus=useRef(false);
-  useEffect(()=>{if(!loading && restoreFocus.current){restoreFocus.current=false;if(document.activeElement===document.body)refreshRef.current?.focus();}},[loading]);
-  useEffect(()=>{
-    let active=true;
-    const controller=new AbortController();let timedOut=false;
-    const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    setLoading(true);setError("");
-    untilAborted(managementCommand("hermes-agent","hermes-content-database-status",{},{signal:controller.signal}),controller.signal).then(result=>{
-      if(!validContentStatus(result))throw new Error("콘텐츠 DB 상태 형식을 확인할 수 없습니다.");
-      if(active && !controller.signal.aborted){setRecord(result);setReceivedAt(new Date());}
-    }).catch(problem=>{if(active)setError(timedOut?"콘텐츠 DB 상태 조회 시간이 초과됐습니다. 다시 시도하세요.":requestErrorMessage(problem));}).finally(()=>{clearTimeout(timer);if(active)setLoading(false);});
-    return ()=>{active=false;clearTimeout(timer);controller.abort();};
-  },[revision]);
+  useEffect(() => {
+    if (loading || !restoreFocus.current) return;
+    restoreFocus.current = false;
+    if (document.activeElement === document.body) refreshRef.current?.focus();
+  }, [loading]);
+
+  useEffect(() => {
+    setLoading(true);
+    setError("");
+    // 재조회에 실패하면 마지막으로 확인한 상태와 수신 시각을 함께 유지한다.
+    return startContentStatusRequest({
+      onStatusReceived(contentStatusRecord) {
+        setRecord(contentStatusRecord);
+        setReceivedAt(new Date());
+      },
+      onRequestFailed: setError,
+      onRequestFinished: () => setLoading(false),
+    });
+  }, [revision]);
+
   const available=record?.status==="available",sources=record?.map_sources,save=record?.map_save;
   const observedTime=record?.queried_at ? Date.parse(record.queried_at) : NaN;
   const observedAt=Number.isFinite(observedTime) ? new Date(observedTime).toLocaleString("ko-KR") : "확인 불가";
