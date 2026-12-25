@@ -1,9 +1,14 @@
+import {
+  buildSessionThreadIndex, resolveSessionCallerAgent, runBoardOperation, isUnreadHubMessage,
+  hubAgentIds, hubMessageKinds, hubFilterModes, hubDisplayTypes,
+} from './agentHubThreads.mjs';
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryLayout, GalleryListItem} from "./GalleryCard.jsx";
-import React, {useEffect, useMemo, useState} from 'react';
+import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {managementCommand} from './managementCommand.js';
 
 const DEFAULT_CLI_WORKING_DIR = 'slime-workflow';
-const MESSAGE_REF_PATTERN = /^message:(\d+)$/;
+const BOARD_MESSAGE_LIMIT = 100;
 
 /** ISO 타임스탬프를 한국 시간(Asia/Seoul) 문자열로 포맷한다. */
 function formatKoreanTimestamp(rawTimestamp) {
@@ -13,53 +18,9 @@ function formatKoreanTimestamp(rawTimestamp) {
   return parsedDate.toLocaleString('ko-KR', {timeZone: 'Asia/Seoul', hour12: false});
 }
 
-/** 메시지의 refs에서 참조된 원본 메시지 ID 목록을 추출한다. */
-function extractReferencedMessageIds(messageRecord) {
-  const refList = Array.isArray(messageRecord?.refs) ? messageRecord.refs : [];
-  const referencedIds = [];
-  for (const refItem of refList) {
-    const match = typeof refItem === 'string' ? MESSAGE_REF_PATTERN.exec(refItem.trim()) : null;
-    if (match) referencedIds.push(Number(match[1]));
-  }
-  return referencedIds;
-}
-
-/**
- * peer_session_id와 message:ID 참조를 이용해 같은 CLI 세션의 질문·답변을 묶는다.
- * 답변에만 기록된 session_id를 원본 질문 메시지로 역전파해 스레드 단위로 조회한다.
- */
-function buildSessionThreadIndex(messageList) {
-  const messageSessionMap = new Map();
-  for (const messageRecord of messageList) {
-    const sessionId = (messageRecord.peer_session_id || '').trim();
-    if (sessionId) {
-      messageSessionMap.set(messageRecord.id, sessionId);
-      for (const parentId of extractReferencedMessageIds(messageRecord)) {
-        if (!messageSessionMap.has(parentId)) {
-          messageSessionMap.set(parentId, sessionId);
-        }
-      }
-    }
-  }
-  return messageSessionMap;
-}
-
-/** CLI 세션 스레드의 응답 주체(피어 CLI)와 호출 주체를 추정한다. */
-function resolveSessionCallerAgent(threadMessages) {
-  for (const messageRecord of threadMessages) {
-    if (messageRecord.kind === 'question' && (messageRecord.from_agent === 'codex' || messageRecord.from_agent === 'antigravity')) {
-      return {callerAgent: messageRecord.from_agent, peerCliAgent: messageRecord.to_agent};
-    }
-    if ((messageRecord.kind === 'info' || messageRecord.kind === 'review_result') && (messageRecord.to_agent === 'codex' || messageRecord.to_agent === 'antigravity')) {
-      return {callerAgent: messageRecord.to_agent, peerCliAgent: messageRecord.from_agent};
-    }
-  }
-  return {callerAgent: '', peerCliAgent: ''};
-}
-
 export default function AgentHubPanel() {
-  const [agent, setAgent] = useState('codex');
-  const [target, setTarget] = useState('antigravity');
+  const [agent, setAgent] = useState(hubAgentIds.codex);
+  const [target, setTarget] = useState(hubAgentIds.antigravity);
   const [body, setBody] = useState('');
   const [expected, setExpected] = useState('');
   const [related, setRelated] = useState('없음');
@@ -69,7 +30,7 @@ export default function AgentHubPanel() {
   const [reply, setReply] = useState(false);
 
   const [messages, setMessages] = useState([]);
-  const [filterMode, setFilterMode] = useState('all');
+  const [filterMode, setFilterMode] = useState(hubFilterModes.all);
   const [groupByCliSession, setGroupByCliSession] = useState(true);
   const [activeFollowupSession, setActiveFollowupSession] = useState('');
   const [followupMessageText, setFollowupMessageText] = useState('');
@@ -79,86 +40,68 @@ export default function AgentHubPanel() {
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
 
-  async function readBoardMessages(selectedAgent = agent) {
-    const data = await managementCommand('agent-hub', 'agent-hub-read-messages', {
-      agent: selectedAgent,
-      only_unread: false,
-      include_sent: true,
-      limit: 100,
+  // 같은 에이전트로 되돌아와도 이전 선택에서 시작한 응답은 적용하지 않는다.
+  const activeBoardSelection = useRef(null);
+  const currentBoardSelection = useMemo(() => ({agent}), [agent]);
+
+  function runSelectedBoardRequest(requestBoardData, applyBoardData) {
+    setBusy(true);
+    setError('');
+    return runBoardOperation({
+      isCurrentSelection: () => activeBoardSelection.current === currentBoardSelection,
+      requestBoardData, applyBoardData, reportBoardError: setError,
+      finishBoardRequest: () => setBusy(false),
     });
-    setMessages(Array.isArray(data?.messages) ? data.messages : []);
+  }
+
+  function readBoardMessages() {
+    return runSelectedBoardRequest(
+      () => managementCommand(managementServiceIds.agentHub, managementCommandIds.agentHubReadMessages, {
+        agent, only_unread: false, include_sent: true, limit: BOARD_MESSAGE_LIMIT,
+      }),
+      boardMessageResponse => setMessages(Array.isArray(boardMessageResponse?.messages) ? boardMessageResponse.messages : []),
+    );
   }
 
   useEffect(() => {
-    let cancelled = false;
-    setBusy(true);
-    setError('');
-    readBoardMessages(agent)
-      .catch(err => {
-        if (!cancelled) setError(err.message);
-      })
-      .finally(() => {
-        if (!cancelled) setBusy(false);
-      });
+    activeBoardSelection.current = currentBoardSelection;
+    readBoardMessages();
     return () => {
-      cancelled = true;
+      activeBoardSelection.current = null;
     };
-  }, [agent]);
+  }, [currentBoardSelection]);
 
-  async function handleRefreshMessages() {
-    if (busy) return;
-    setBusy(true);
-    setError('');
-    try {
-      await readBoardMessages(agent);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+  function handleRefreshMessages() {
+    if (!busy) return readBoardMessages();
   }
 
   async function handleAcknowledgeMessage(messageId) {
     if (busy) return;
-    setBusy(true);
-    setError('');
     setNotice('');
-    try {
-      await managementCommand('agent-hub', 'agent-hub-ack-messages', {
+    return runSelectedBoardRequest(() => managementCommand(managementServiceIds.agentHub, managementCommandIds.agentHubAckMessages, {
         agent,
         message_ids: [messageId],
-      });
+    }), async () => {
       setNotice(`메시지 #${messageId}를 읽음 처리했습니다.`);
-      await readBoardMessages(agent);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+      await readBoardMessages();
+    });
   }
 
   async function handleSendFollowup(event, sessionId) {
     event.preventDefault();
-    if (busy || !followupMessageText.trim() || agent === 'hermes') return;
-    setBusy(true);
-    setError('');
+    if (busy || !followupMessageText.trim() || agent === hubAgentIds.hermes) return;
     setNotice('');
-    try {
-      const response = await managementCommand('agent-hub', 'agent-hub-chat-with-peer', {
+    return runSelectedBoardRequest(() => managementCommand(managementServiceIds.agentHub, managementCommandIds.agentHubChatWithPeer, {
         agent,
         message: followupMessageText.trim(),
         working_dir: followupWorkingDir.trim() || DEFAULT_CLI_WORKING_DIR,
         session_id: sessionId,
-      });
+    }), async boardActionResult => {
       setFollowupMessageText('');
       setActiveFollowupSession('');
-      setNotice(`세션 ${response.session_id}에 읽기 전용 후속 질문을 전달하고 응답(#${response.answer_message_id})을 기록했습니다.`);
-      await readBoardMessages(agent);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+      setNotice(`세션 ${boardActionResult.session_id}에 읽기 전용 후속 질문을 전달하고 응답(#${boardActionResult.answer_message_id})을 기록했습니다.`);
+      await readBoardMessages();
+    });
   }
 
   async function handleSendBoardMessage(event) {
@@ -166,37 +109,29 @@ export default function AgentHubPanel() {
     if (!body.trim() || !expected.trim() || !related.trim() || !status.trim() || !source.trim() || !session.trim() || busy) {
       return;
     }
-    setBusy(true);
-    setError('');
     setNotice('');
     const actor = {codex: 'Codex', antigravity: 'Antigravity', hermes: 'Hermes'}[agent];
     const message = `[Agent Hub 협업 ${reply ? '답변' : '요청'} v1]\n작업 주체: ${actor}\n출처 화면: ${source.trim()}\n출처 세션 ID: ${session.trim()}\n응답 대상·기대 결과: ${expected.trim()}\n목적·내용: ${body.trim()}\n관련 기록: ${related.trim()}\n확인 상태: ${status.trim()}`;
-    try {
-      await managementCommand('agent-hub', 'agent-hub-post-message', {
+    return runSelectedBoardRequest(() => managementCommand(managementServiceIds.agentHub, managementCommandIds.agentHubPostMessage, {
         agent,
         to_agent: target,
         body: message,
-        kind: reply ? 'info' : 'question',
-      });
+        kind: reply ? hubMessageKinds.info : hubMessageKinds.question,
+    }), async () => {
       setBody('');
       setNotice('보드에 전달했습니다. 상대가 메시지함을 확인해야 합니다.');
-      await readBoardMessages(agent);
-    } catch (err) {
-      setError(err.message);
-    } finally {
-      setBusy(false);
-    }
+      await readBoardMessages();
+    });
   }
 
   const messageSessionMap = useMemo(() => buildSessionThreadIndex(messages), [messages]);
 
   const filteredMessages = useMemo(() => {
     return messages.filter(messageRecord => {
-      if (filterMode === 'unread') {
-        const isRecipient = messageRecord.to_agent === agent || messageRecord.to_agent === 'all';
-        return isRecipient && !messageRecord.read_at;
+      if (filterMode === hubFilterModes.unread) {
+        return isUnreadHubMessage(messageRecord, agent);
       }
-      if (filterMode === 'sessions') {
+      if (filterMode === hubFilterModes.sessions) {
         return messageSessionMap.has(messageRecord.id);
       }
       return true;
@@ -206,7 +141,7 @@ export default function AgentHubPanel() {
   const groupedDisplayItems = useMemo(() => {
     if (!groupByCliSession) {
       return filteredMessages.map(messageRecord => ({
-        type: 'single',
+        type: hubDisplayTypes.single,
         key: `msg-${messageRecord.id}`,
         sessionId: messageSessionMap.get(messageRecord.id) || '',
         messages: [messageRecord],
@@ -219,7 +154,7 @@ export default function AgentHubPanel() {
       if (sessionId) {
         if (!sessionGroupMap.has(sessionId)) {
           const groupEntry = {
-            type: 'session',
+            type: hubDisplayTypes.session,
             key: `session-${sessionId}`,
             sessionId,
             messages: [],
@@ -230,7 +165,7 @@ export default function AgentHubPanel() {
         sessionGroupMap.get(sessionId).messages.push(messageRecord);
       } else {
         items.push({
-          type: 'single',
+          type: hubDisplayTypes.single,
           key: `msg-${messageRecord.id}`,
           sessionId: '',
           messages: [messageRecord],
@@ -244,7 +179,7 @@ export default function AgentHubPanel() {
   const MessageItem = groupByCliSession ? GalleryListItem : 'li';
 
   function renderMessageRecord(messageRecord) {
-    const isUnreadForMe = (messageRecord.to_agent === agent || messageRecord.to_agent === 'all') && !messageRecord.read_at;
+    const isUnreadForMe = isUnreadHubMessage(messageRecord, agent);
     const resolvedSessionId = messageSessionMap.get(messageRecord.id) || '';
     return (
       <div key={messageRecord.id}>
@@ -289,23 +224,24 @@ export default function AgentHubPanel() {
               <select
                 value={agent}
                 onChange={e => {
+                  activeBoardSelection.current = null;
                   setAgent(e.target.value);
                   setMessages([]);
                   setNotice('');
                   setActiveFollowupSession('');
                 }}
               >
-                <option value="codex">Codex</option>
-                <option value="antigravity">Antigravity</option>
-                <option value="hermes">Hermes</option>
+                <option value={hubAgentIds.codex}>Codex</option>
+                <option value={hubAgentIds.antigravity}>Antigravity</option>
+                <option value={hubAgentIds.hermes}>Hermes</option>
               </select>
             </label>{' '}
             <label>
               보기 필터{' '}
               <select value={filterMode} onChange={e => setFilterMode(e.target.value)}>
-                <option value="all">전체 ({messages.length})</option>
-                <option value="unread">미확인</option>
-                <option value="sessions">CLI 세션</option>
+                <option value={hubFilterModes.all}>전체 ({messages.length})</option>
+                <option value={hubFilterModes.unread}>미확인</option>
+                <option value={hubFilterModes.sessions}>CLI 세션</option>
               </select>
             </label>{' '}
             <label>
@@ -329,11 +265,11 @@ export default function AgentHubPanel() {
           ) : (
             <MessageList {...(groupByCliSession ? {as:"ul",className:"gallery-result-list","aria-label":"세션별 메시지"} : {})}>
               {groupedDisplayItems.map(item => {
-                if (item.type !== 'session') {
+                if (item.type !== hubDisplayTypes.session) {
                   return <MessageItem key={item.key}>{renderMessageRecord(item.messages[0])}</MessageItem>;
                 }
                 const {callerAgent, peerCliAgent} = resolveSessionCallerAgent(item.messages);
-                const isHermesAgent = agent === 'hermes';
+                const isHermesAgent = agent === hubAgentIds.hermes;
                 const isCallerMismatch = Boolean(callerAgent) && callerAgent !== agent;
                 const followupDisabledReason = isHermesAgent
                   ? 'Hermes는 직접 CLI 피어를 호출할 수 없습니다. 내 에이전트를 Codex 또는 Antigravity로 전환하거나 아래 보드 메시지 발신을 사용하세요.'
@@ -395,10 +331,10 @@ export default function AgentHubPanel() {
             <label>
               수신자{' '}
               <select value={target} onChange={e => setTarget(e.target.value)}>
-                <option value="codex">Codex</option>
-                <option value="antigravity">Antigravity</option>
-                <option value="hermes">Hermes</option>
-                <option value="all">전체</option>
+                <option value={hubAgentIds.codex}>Codex</option>
+                <option value={hubAgentIds.antigravity}>Antigravity</option>
+                <option value={hubAgentIds.hermes}>Hermes</option>
+                <option value={hubFilterModes.all}>전체</option>
               </select>
             </label>
             <label>
