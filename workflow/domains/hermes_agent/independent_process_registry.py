@@ -15,6 +15,7 @@ from contextlib import contextmanager
 
 from workflow.domains.hermes_agent.independent_handoff_verify import SandboxServerIdentity, recover_sandbox_identity
 from workflow.domains.hermes_agent.independent_process import open_owned_hermes_process
+from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME
 
 
 REGISTRY_STATE_EMPTY = 'not_reserved'
@@ -73,6 +74,72 @@ def _validate_spawn_reservation(saved_launch_record, launch_id, process_record, 
     )
     if pending_leader_identity != current_leader_identity:
         raise ProcessRegistryConflict('선행 예약의 리더 신원이 일치하지 않습니다.')
+
+
+ENDPOINT_RECORD_FIELDS = {'device', 'inode', 'readonly_mcp', 'bridge_directory'}
+BRIDGE_RECORD_FIELDS = {'device', 'inode', 'socket_device', 'socket_inode'}
+ENDPOINT_STATE_RECORDED = 'recorded'
+UPDATE_REGISTRY_ENDPOINT = 'UPDATE independent_process_registry SET endpoint_json=? WHERE singleton=1'
+
+
+def _valid_file_identity(device_number, inode_number) -> bool:
+    # JSON의 true와 false가 정수로 통과하지 않도록 정확한 타입을 검사한다.
+    return type(device_number) is int and device_number >= 0 and type(inode_number) is int and inode_number > 0
+
+
+def _valid_endpoint_record(saved_endpoint_data) -> bool:
+    if not isinstance(saved_endpoint_data, dict) or set(saved_endpoint_data) != ENDPOINT_RECORD_FIELDS:
+        return False
+    if not _valid_file_identity(saved_endpoint_data['device'], saved_endpoint_data['inode']):
+        return False
+    saved_bridge_data = saved_endpoint_data['bridge_directory']
+    if saved_endpoint_data['readonly_mcp'] is False:
+        return saved_bridge_data is None
+    return (
+        saved_endpoint_data['readonly_mcp'] is True
+        and isinstance(saved_bridge_data, dict)
+        and set(saved_bridge_data) == BRIDGE_RECORD_FIELDS
+        and _valid_file_identity(saved_bridge_data['device'], saved_bridge_data['inode'])
+        and _valid_file_identity(saved_bridge_data['socket_device'], saved_bridge_data['socket_inode'])
+    )
+
+
+def _read_bridge_identity(readonly_mcp, bridge_directory) -> dict | None:
+    from workflow.domains.hermes_agent.independent_rpc import validate_private_unix_socket
+
+    if not readonly_mcp:
+        if bridge_directory is not None:
+            raise ValueError('비활성 MCP에 디렉터리를 기록할 수 없습니다.')
+        return None
+    if bridge_directory is None:
+        raise ValueError('조회 MCP 디렉터리 신원이 필요합니다.')
+    bridge_directory_path = Path(bridge_directory)
+    bridge_directory_stat = bridge_directory_path.lstat()
+    if (
+        not stat.S_ISDIR(bridge_directory_stat.st_mode)
+        or bridge_directory_stat.st_uid != os.geteuid()
+        or stat.S_IMODE(bridge_directory_stat.st_mode) & 0o077
+    ):
+        raise ValueError('조회 MCP 디렉터리 권한 오류')
+    bridge_socket_stat = validate_private_unix_socket(bridge_directory_path / READONLY_BRIDGE_SOCKET_NAME).lstat()
+    return {
+        'device': bridge_directory_stat.st_dev, 'inode': bridge_directory_stat.st_ino,
+        'socket_device': bridge_socket_stat.st_dev, 'socket_inode': bridge_socket_stat.st_ino,
+    }
+
+
+def _require_unchanged_bridge(bridge_directory, saved_bridge_data):
+    bridge_directory_path = Path(bridge_directory)
+    current_directory_stat = bridge_directory_path.lstat()
+    if (current_directory_stat.st_dev, current_directory_stat.st_ino) != (
+        saved_bridge_data['device'], saved_bridge_data['inode']
+    ):
+        raise ProcessRegistryConflict('조회 MCP 디렉터리가 변경되었습니다.')
+    current_socket_stat = (bridge_directory_path / READONLY_BRIDGE_SOCKET_NAME).lstat()
+    if (current_socket_stat.st_dev, current_socket_stat.st_ino) != (
+        saved_bridge_data['socket_device'], saved_bridge_data['socket_inode']
+    ):
+        raise ProcessRegistryConflict('조회 MCP 소켓이 변경되었습니다.')
 
 
 def _private_directory(fd):
@@ -330,110 +397,108 @@ class IndependentProcessRegistry:
         row = self.db.execute('SELECT state FROM independent_process_registry WHERE singleton=1').fetchone()
         return {'state': REGISTRY_STATE_EMPTY if row is None else row[0], 'restart_safe': False}
 
+    def _owned_endpoint_json(self, launch_id, expected_process_binding) -> str | None:
+        """쓰기 트랜잭션 안에서 소유권을 대조한다. 아직 기록하지 않은 엔드포인트만 None이다."""
+        saved_owner_record = self.db.execute(
+            """SELECT launch_id, state, sandbox_json, endpoint_json
+               FROM independent_process_registry WHERE singleton=1"""
+        ).fetchone()
+        if not saved_owner_record or saved_owner_record[:2] != (launch_id, REGISTRY_STATE_OWNED):
+            raise ProcessRegistryConflict('기동 세대 또는 소켓 기록이 일치하지 않습니다.')
+        try:
+            saved_sandbox_data = json.loads(saved_owner_record[2])
+        except (ValueError, TypeError):
+            raise ProcessRegistryConflict('기존 서버 신원 기록 오류') from None
+        if not isinstance(saved_sandbox_data, dict) or saved_sandbox_data.get('binding') != expected_process_binding:
+            raise ProcessRegistryConflict('등록된 서버 신원이 다릅니다.')
+        return saved_owner_record[3]
+
     def record_endpoint(self, launch_id, path, proof, *, readonly_mcp, bridge_directory=None):
-        """확인된 서버 세대의 소켓 경로 신원을 기록한다. 연결 상대 증명은 별도다."""
+        """소유 서버의 소켓 신원을 기록한다. 동일한 기록만 재시도할 수 있으며 연결 상대는 별도로 검증한다."""
         from workflow.domains.hermes_agent.independent_rpc import validate_private_unix_socket
+
         self._launch_id(launch_id)
         if type(readonly_mcp) is not bool or not isinstance(proof, SandboxServerIdentity):
             raise ValueError('Hermes 소켓 기록 형식 오류')
-        path = validate_private_unix_socket(path)
-        info = path.lstat()
-        binding = proof.binding()
-        if readonly_mcp:
-            if bridge_directory is None:
-                raise ValueError('조회 MCP 디렉터리 신원이 필요합니다.')
-            bridge_info = Path(bridge_directory).lstat()
-            if (not stat.S_ISDIR(bridge_info.st_mode) or bridge_info.st_uid != os.geteuid()
-                    or stat.S_IMODE(bridge_info.st_mode) & 0o077):
-                raise ValueError('조회 MCP 디렉터리 권한 오류')
-            bridge_socket = validate_private_unix_socket(Path(bridge_directory) / 'slime-readonly.sock').lstat()
-            bridge = {'device': bridge_info.st_dev, 'inode': bridge_info.st_ino,
-                      'socket_device': bridge_socket.st_dev, 'socket_inode': bridge_socket.st_ino}
-        else:
-            if bridge_directory is not None:
-                raise ValueError('비활성 MCP에 디렉터리를 기록할 수 없습니다.')
-            bridge = None
-        endpoint = {'device': info.st_dev, 'inode': info.st_ino, 'readonly_mcp': readonly_mcp, 'bridge_directory': bridge}
-        encoded = _encode_registry_record(endpoint)
+        rpc_socket_path = validate_private_unix_socket(path)
+        rpc_socket_stat = rpc_socket_path.lstat()
+        expected_process_binding = proof.binding()
+        saved_bridge_data = _read_bridge_identity(readonly_mcp, bridge_directory)
+        current_endpoint_json = _encode_registry_record({
+            'device': rpc_socket_stat.st_dev, 'inode': rpc_socket_stat.st_ino,
+            'readonly_mcp': readonly_mcp, 'bridge_directory': saved_bridge_data,
+        })
         with self.db:
             self.db.execute(BEGIN_REGISTRY_WRITE)
-            row = self.db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
-            try:
-                sandbox = json.loads(row[2]) if row else None
-            except (ValueError, TypeError):
-                sandbox = None
-            if (not row or row[:2] != (launch_id, REGISTRY_STATE_OWNED) or not isinstance(sandbox, dict)
-                    or sandbox.get('binding') != binding or row[3] not in (None, encoded)):
+            if self._owned_endpoint_json(launch_id, expected_process_binding) not in (None, current_endpoint_json):
                 raise ProcessRegistryConflict('기동 세대 또는 소켓 기록이 일치하지 않습니다.')
-            current = path.lstat()
-            if (current.st_dev, current.st_ino) != (info.st_dev, info.st_ino) or proof.binding() != binding:
+            current_socket_stat = rpc_socket_path.lstat()
+            if (
+                (current_socket_stat.st_dev, current_socket_stat.st_ino) != (rpc_socket_stat.st_dev, rpc_socket_stat.st_ino)
+                or proof.binding() != expected_process_binding
+            ):
                 raise ProcessRegistryConflict('Hermes 소켓 또는 프로세스가 변경되었습니다.')
-            if readonly_mcp:
-                current_bridge = Path(bridge_directory).lstat()
-                if (current_bridge.st_dev, current_bridge.st_ino) != (bridge_info.st_dev, bridge_info.st_ino):
-                    raise ProcessRegistryConflict('조회 MCP 디렉터리가 변경되었습니다.')
-                current_socket = (Path(bridge_directory) / 'slime-readonly.sock').lstat()
-                if (current_socket.st_dev, current_socket.st_ino) != (bridge_socket.st_dev, bridge_socket.st_ino):
-                    raise ProcessRegistryConflict('조회 MCP 소켓이 변경되었습니다.')
-            self.db.execute('UPDATE independent_process_registry SET endpoint_json=? WHERE singleton=1', (encoded,))
-        return {'state': 'recorded'}
+            if saved_bridge_data is not None:
+                _require_unchanged_bridge(bridge_directory, saved_bridge_data)
+            self.db.execute(UPDATE_REGISTRY_ENDPOINT, (current_endpoint_json,))
+        return {'state': ENDPOINT_STATE_RECORDED}
 
     def recover_with_endpoint(self):
-        """내부 호출용: 기록된 기동 ID·프로세스·소켓 신원을 함께 읽는다."""
-        row = self.db.execute('SELECT launch_id, state, process_json, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
-        if row is None or row[1] != REGISTRY_STATE_OWNED:
+        """소유 기동의 기록이 유효할 때만 신원 증명을 연다. 반환된 증명은 호출자가 닫는다."""
+        saved_launch_record = self.db.execute(
+            """SELECT launch_id, state, process_json, sandbox_json, endpoint_json
+               FROM independent_process_registry WHERE singleton=1"""
+        ).fetchone()
+        if not saved_launch_record or saved_launch_record[1] != REGISTRY_STATE_OWNED:
             return None
+        saved_launch_id, _, saved_process_json, saved_sandbox_json, saved_endpoint_json = saved_launch_record
         try:
-            self._launch_id(row[0])
-            record, sandbox, endpoint = (json.loads(value) for value in row[2:])
-            if (not isinstance(endpoint, dict) or set(endpoint) != {'device', 'inode', 'readonly_mcp', 'bridge_directory'}
-                    or type(endpoint['device']) is not int or endpoint['device'] < 0
-                    or type(endpoint['inode']) is not int or endpoint['inode'] <= 0
-                    or type(endpoint['readonly_mcp']) is not bool):
-                return None
-            bridge = endpoint['bridge_directory']
-            if endpoint['readonly_mcp']:
-                if (not isinstance(bridge, dict) or set(bridge) != {'device', 'inode', 'socket_device', 'socket_inode'}
-                        or type(bridge['device']) is not int or bridge['device'] < 0
-                        or type(bridge['inode']) is not int or bridge['inode'] <= 0
-                        or type(bridge['socket_device']) is not int or bridge['socket_device'] < 0
-                        or type(bridge['socket_inode']) is not int or bridge['socket_inode'] <= 0):
-                    return None
-            elif bridge is not None:
-                return None
+            self._launch_id(saved_launch_id)
+            saved_process_record = json.loads(saved_process_json)
+            saved_sandbox_data = json.loads(saved_sandbox_json)
+            saved_endpoint_data = json.loads(saved_endpoint_json)
         except (ValueError, TypeError):
             return None
-        proof = recover_sandbox_identity(record, sandbox)
-        return None if proof is None else (row[0], record, proof, endpoint)
+        if not _valid_endpoint_record(saved_endpoint_data):
+            return None
+        process_identity_proof = recover_sandbox_identity(saved_process_record, saved_sandbox_data)
+        if process_identity_proof is None:
+            return None
+        return saved_launch_id, saved_process_record, process_identity_proof, saved_endpoint_data
 
     def update_bridge_socket(self, launch_id, previous, bridge_path, proof):
-        """검증된 세대에서 브리지 교체 신원만 기록한다. 잠금은 호출자가 보유한다."""
+        """호출자가 브리지 잠금을 보유한 동안 같은 디렉터리의 교체 소켓 신원만 갱신한다."""
         from workflow.domains.hermes_agent.independent_rpc import validate_private_unix_socket
+
         self._launch_id(launch_id)
         if not isinstance(proof, SandboxServerIdentity) or not isinstance(previous, dict):
             raise ValueError('조회 MCP 교체 신원 오류')
-        path = validate_private_unix_socket(bridge_path)
-        info, directory = path.lstat(), path.parent.lstat()
-        binding = proof.binding()
+        bridge_socket_path = validate_private_unix_socket(bridge_path)
+        bridge_socket_stat = bridge_socket_path.lstat()
+        bridge_directory_stat = bridge_socket_path.parent.lstat()
+        expected_process_binding = proof.binding()
         with self.db:
             self.db.execute(BEGIN_REGISTRY_WRITE)
-            row = self.db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
+            saved_endpoint_json = self._owned_endpoint_json(launch_id, expected_process_binding)
             try:
-                sandbox = json.loads(row[2]) if row else None
-                stored = json.loads(row[3]) if row else None
+                saved_endpoint_data = json.loads(saved_endpoint_json)
             except (ValueError, TypeError):
                 raise ProcessRegistryConflict('기존 조회 MCP 기록 오류') from None
-            bridge = previous.get('bridge_directory')
-            if (not row or row[:2] != (launch_id, REGISTRY_STATE_OWNED) or not isinstance(sandbox, dict) or sandbox.get('binding') != binding
-                    or stored != previous or not isinstance(bridge, dict)
-                    or (directory.st_dev, directory.st_ino) != (bridge['device'], bridge['inode'])
-                    or proof.binding() != binding):
+            previous_bridge_data = previous.get('bridge_directory')
+            if (
+                saved_endpoint_data != previous
+                or not isinstance(previous_bridge_data, dict)
+                or (bridge_directory_stat.st_dev, bridge_directory_stat.st_ino)
+                != (previous_bridge_data['device'], previous_bridge_data['inode'])
+                or proof.binding() != expected_process_binding
+            ):
                 raise ProcessRegistryConflict('조회 MCP 교체 대상이 변경되었습니다.')
-            updated = dict(previous)
-            updated['bridge_directory'] = {**bridge, 'socket_device': info.st_dev, 'socket_inode': info.st_ino}
-            self.db.execute('UPDATE independent_process_registry SET endpoint_json=? WHERE singleton=1',
-                            (_encode_registry_record(updated),))
-        return {'state': 'recorded'}
+            updated_endpoint_data = dict(previous)
+            updated_endpoint_data['bridge_directory'] = {
+                **previous_bridge_data, 'socket_device': bridge_socket_stat.st_dev, 'socket_inode': bridge_socket_stat.st_ino
+            }
+            self.db.execute(UPDATE_REGISTRY_ENDPOINT, (_encode_registry_record(updated_endpoint_data),))
+        return {'state': ENDPOINT_STATE_RECORDED}
 
     def recover(self):
         """내부 호출용: 저장된 신원의 pidfd를 다시 연다. 실패는 None이다."""
