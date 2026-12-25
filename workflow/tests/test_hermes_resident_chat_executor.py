@@ -16,6 +16,52 @@ def run_executor(workspace, job):
         execute_resident_chat(job, 'resident_123', 'a'*32)
 
 
+class ResidentChatLaunchTests(unittest.TestCase):
+    def setUp(self):
+        from workflow.domains.hermes_agent import resident_chat_executor
+
+        self.chat_executor_module = resident_chat_executor
+        self.worker_job_directory = Path(self.enterContext(TemporaryDirectory()))
+        self.worker_log_stream = self.enterContext((self.worker_job_directory / 'worker.log').open('a'))
+        self.start_chat_process = self.enterContext(patch.object(resident_chat_executor.subprocess, 'Popen'))
+
+    def launch_chat_process(self, chat_resident_id):
+        return self.chat_executor_module.launch_resident_chat(
+            self.worker_job_directory, chat_resident_id, 'session', log=self.worker_log_stream,
+        )
+
+    def read_job_record(self, record_file_name):
+        return json.loads((self.worker_job_directory / record_file_name).read_text(encoding='utf-8'))
+
+    def test_command_and_queue_status_are_visible_before_launch(self):
+        def check_launch_records(executor_command_arguments, **process_launch_options):
+            self.assertEqual(self.read_job_record('gpu-command.json'), {
+                'command': executor_command_arguments, 'service': 'hermes-agent',
+            })
+            self.assertEqual(executor_command_arguments[-3:], [str(self.worker_job_directory), 'openai', 'session'])
+            self.assertEqual(self.read_job_record('status.json'), {'status': 'queued', 'message': 'OpenAI 대화 실행 준비'})
+            self.assertIs(process_launch_options['stdout'], self.worker_log_stream)
+            self.assertTrue(process_launch_options['start_new_session'])
+            return self.start_chat_process.return_value
+
+        self.start_chat_process.side_effect = check_launch_records
+        self.assertIs(self.launch_chat_process('openai'), self.start_chat_process.return_value)
+
+    def test_process_failure_replaces_queue_status_and_preserves_command(self):
+        self.start_chat_process.side_effect = OSError('launch failed')
+        with self.assertRaisesRegex(OSError, 'launch failed'):
+            self.launch_chat_process('resident')
+        self.assertEqual(self.read_job_record('status.json'), {'status': 'failed', 'error': 'launch failed'})
+        self.assertEqual(self.read_job_record('gpu-command.json')['command'][-2:], ['resident', 'session'])
+
+    def test_queue_record_failure_prevents_process_launch(self):
+        (self.worker_job_directory / 'status.json').mkdir()
+        with self.assertRaises(OSError):
+            self.launch_chat_process('resident')
+        self.start_chat_process.assert_not_called()
+        self.assertEqual(self.read_job_record('gpu-command.json')['service'], 'hermes-agent')
+
+
 class ResidentChatChildTests(unittest.TestCase):
     def setUp(self):
         from workflow.domains.hermes_agent import resident_chat_child

@@ -22,6 +22,7 @@ WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.writer_agent.prepare import RUNTIME_INSTALL_ROOT, RUNTIME_SERVER_PATH, calculate_file_digest
 from workflow.common.generation_records import write_record_atomically
+from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME, WORKER_FAILED_STATE, WORKER_STATUS_FILENAME
 from workflow.common.hermes_model_routing import COMPLEX_MODEL, LEGACY_MODEL, OPENAI_MODELS, saved_model_profile
 from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current_hermes_model_directory, verify_hermes_model_integrity
 from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
@@ -365,7 +366,6 @@ PROCESS_NAME_TERMINATOR = ') '
 PROCESS_START_FIELD_INDEX = 19
 GPU_RESERVATION_TIMEOUT_SECONDS = 20
 GPU_RESERVATION_POLL_SECONDS = 0.1
-HERMES_SERVICE_NAME = 'hermes-agent'
 RESERVATION_JOB_PATH_KEY = 'path'
 RESERVATION_SERVICE_NAME_KEY = 'service'
 RESERVATION_PROCESS_GROUP_KEY = 'worker_pgid'
@@ -589,8 +589,6 @@ VERIFICATION_NOT_RUN = 'not_run'
 INCOMPLETE_VERIFICATION_STATES = (VERIFICATION_NOT_RUN, VERIFICATION_FAILED_STATE, VERIFICATION_TIMED_OUT)
 WORKER_DIFF_FILENAME = 'change.diff'
 WORKER_RESULT_FILENAME = 'result.json'
-WORKER_STATUS_FILENAME = 'status.json'
-WORKER_FAILED_STATE = 'failed'
 MODEL_USAGE_CONFLICT_MESSAGE = (
     'Hermes 모델이 준비 또는 사용 중이어서 작업을 시작하지 못했습니다. '
     '준비와 기존 작업의 종료를 확인한 뒤 새 요청을 검토하세요.'
