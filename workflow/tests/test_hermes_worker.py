@@ -57,6 +57,55 @@ class ContextSandboxCommandTests(unittest.TestCase):
                 hermes_worker_module._run_context_preparation(Path(worker_job_directory), ['bwrap', '--', 'client'], None)
 
 
+class WorkerGpuReservationTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.worker_reservation_path = self.worker_job_path / 'reservation.json'
+        self.worker_reservation_record = {
+            'path': str(self.worker_job_path),
+            'service': 'hermes-agent',
+            'worker_pgid': os.getpgrp(),
+            'worker_start_token': Path('/proc/self/stat').read_text().rpartition(') ')[2].split()[19],
+            'worker_process_token': 'a' * 32,
+        }
+        self.enterContext(patch.dict(os.environ, {
+            'SLIME_GPU_RESERVATION_PATH': str(self.worker_reservation_path),
+            'SLIME_HERMES_PROCESS_TOKEN': self.worker_reservation_record['worker_process_token'],
+        }))
+
+    def test_incomplete_registration_is_rechecked_until_worker_matches(self):
+        pending_reservation_values = iter(['{', '[]', '{}', json.dumps(self.worker_reservation_record)])
+
+        def publish_next_record(poll_interval_seconds):
+            self.worker_reservation_path.write_text(next(pending_reservation_values))
+
+        with patch.object(hermes_worker_module.time, 'sleep', side_effect=publish_next_record) as wait_for_registration:
+            hermes_worker_module.wait_hermes_gpu_reservation(self.worker_job_path)
+        self.assertEqual(wait_for_registration.call_count, 4)
+
+    def test_each_identity_mismatch_times_out_without_accepting_reservation(self):
+        for reservation_field_name, mismatched_field_value in (
+            ('path', 'other'), ('service', 'other'), ('worker_pgid', os.getpgrp() + 1),
+            ('worker_pgid', float(os.getpgrp())), ('worker_start_token', 'stale'), ('worker_process_token', 'b' * 32),
+        ):
+            mismatched_reservation_record = {**self.worker_reservation_record, reservation_field_name: mismatched_field_value}
+            self.worker_reservation_path.write_text(json.dumps(mismatched_reservation_record))
+            with self.subTest(field=reservation_field_name, value=mismatched_field_value), patch.object(
+                hermes_worker_module.time, 'monotonic', side_effect=[0, 1, 20],
+            ), patch.object(hermes_worker_module.time, 'sleep') as wait_for_registration:
+                with self.assertRaisesRegex(RuntimeError, '프로세스 그룹'):
+                    hermes_worker_module.wait_hermes_gpu_reservation(self.worker_job_path)
+                wait_for_registration.assert_called_once_with(0.1)
+
+    def test_malformed_process_token_is_rejected_before_polling(self):
+        with patch.dict(os.environ, {'SLIME_HERMES_PROCESS_TOKEN': 'x' * 32}), patch.object(
+            hermes_worker_module.time, 'sleep',
+        ) as wait_for_registration:
+            with self.assertRaisesRegex(RuntimeError, '예약 없이'):
+                hermes_worker_module.wait_hermes_gpu_reservation(self.worker_job_path)
+            wait_for_registration.assert_not_called()
+
+
 class HermesWorkerTests(unittest.TestCase):
     def test_field_eagle_eye_guidance_uses_openai_and_retires_flux(self):
         with tempfile.TemporaryDirectory() as temporary:

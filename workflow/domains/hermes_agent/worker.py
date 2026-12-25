@@ -342,23 +342,71 @@ def prepare_worker_context(job_directory: Path, context: dict, sandbox_arguments
     return prepared_context_state
 
 
-def wait_hermes_gpu_reservation(worker_job_directory):
-    """실행기 PID가 죽어도 회수할 수 있도록 그룹 등록 후에만 GPU를 사용한다."""
-    worker_reservation_value = os.environ.get('SLIME_GPU_RESERVATION_PATH')
-    worker_process_token = os.environ.get('SLIME_HERMES_PROCESS_TOKEN')
-    if not worker_reservation_value or not worker_process_token or not re.fullmatch(r'[0-9a-f]{32}', worker_process_token):
+GPU_RESERVATION_PATH_VARIABLE = 'SLIME_GPU_RESERVATION_PATH'
+HERMES_PROCESS_TOKEN_VARIABLE = 'SLIME_HERMES_PROCESS_TOKEN'
+WORKER_PROCESS_TOKEN_PATTERN = re.compile(r'[0-9a-f]{32}')
+WORKER_PROCESS_STAT_PATH = Path('/proc/self/stat')
+PROCESS_NAME_TERMINATOR = ') '
+PROCESS_START_FIELD_INDEX = 19
+GPU_RESERVATION_TIMEOUT_SECONDS = 20
+GPU_RESERVATION_POLL_SECONDS = 0.1
+HERMES_SERVICE_NAME = 'hermes-agent'
+RESERVATION_JOB_PATH_KEY = 'path'
+RESERVATION_SERVICE_NAME_KEY = 'service'
+RESERVATION_PROCESS_GROUP_KEY = 'worker_pgid'
+RESERVATION_START_TOKEN_KEY = 'worker_start_token'
+RESERVATION_PROCESS_TOKEN_KEY = 'worker_process_token'
+
+
+def _read_worker_start_token() -> str:
+    """공백과 괄호가 가능한 프로세스 이름 뒤부터 세면 /proc의 22번째 필드인 시작 시각은 인덱스 19다."""
+    worker_stat_text = WORKER_PROCESS_STAT_PATH.read_text()
+    worker_stat_fields = worker_stat_text.rpartition(PROCESS_NAME_TERMINATOR)[2].split()
+    return worker_stat_fields[PROCESS_START_FIELD_INDEX]
+
+
+def _matches_worker_reservation(
+    worker_reservation_path: Path,
+    worker_job_path: str,
+    worker_start_token: str,
+    worker_process_token: str,
+) -> bool:
+    """대기열이 작업자 정보를 기록하기 전이거나 예약을 읽을 수 없으면 실행을 허용하지 않는다."""
+    try:
+        worker_reservation_record = json.loads(worker_reservation_path.read_text())
+    except (OSError, ValueError):
+        return False
+    if not isinstance(worker_reservation_record, dict):
+        return False
+    registered_process_group = worker_reservation_record.get(RESERVATION_PROCESS_GROUP_KEY)
+    return (
+        worker_reservation_record.get(RESERVATION_JOB_PATH_KEY) == worker_job_path
+        and worker_reservation_record.get(RESERVATION_SERVICE_NAME_KEY) == HERMES_SERVICE_NAME
+        and type(registered_process_group) is int
+        and registered_process_group == os.getpgrp()
+        and worker_reservation_record.get(RESERVATION_START_TOKEN_KEY) == worker_start_token
+        and worker_reservation_record.get(RESERVATION_PROCESS_TOKEN_KEY) == worker_process_token
+    )
+
+
+def wait_hermes_gpu_reservation(worker_job_directory: str | Path) -> None:
+    """실행기 종료 후에도 대기열이 작업자를 회수할 수 있도록 그룹 등록을 기다린다.
+
+    예약 환경이 올바르지 않으면 즉시 중단하고 등록이 확인되지 않으면 제한 시간 후 실패한다.
+    """
+    worker_reservation_value = os.environ.get(GPU_RESERVATION_PATH_VARIABLE)
+    worker_process_token = os.environ.get(HERMES_PROCESS_TOKEN_VARIABLE)
+    if not worker_reservation_value or not worker_process_token or not WORKER_PROCESS_TOKEN_PATTERN.fullmatch(worker_process_token):
         raise RuntimeError('공용 GPU 대기열 예약 없이 Hermes를 실행할 수 없습니다.')
+
     worker_reservation_path = Path(worker_reservation_value)
-    worker_start_token = Path('/proc/self/stat').read_text().rpartition(') ')[2].split()[19]
-    worker_deadline_value = time.monotonic() + 20
-    while time.monotonic() < worker_deadline_value:
-        try:
-            worker_reservation_record = json.loads(worker_reservation_path.read_text())
-            if worker_reservation_record.get('path') == str(worker_job_directory) and worker_reservation_record.get('service') == 'hermes-agent' and worker_reservation_record.get('worker_pgid') == os.getpgrp() and worker_reservation_record.get('worker_start_token') == worker_start_token and worker_reservation_record.get('worker_process_token') == worker_process_token:
-                return
-        except (OSError, ValueError):
-            pass
-        time.sleep(.1)
+    worker_job_path = str(worker_job_directory)
+    worker_start_token = _read_worker_start_token()
+    reservation_deadline_time = time.monotonic() + GPU_RESERVATION_TIMEOUT_SECONDS
+    while time.monotonic() < reservation_deadline_time:
+        if _matches_worker_reservation(worker_reservation_path, worker_job_path, worker_start_token, worker_process_token):
+            return
+        time.sleep(GPU_RESERVATION_POLL_SECONDS)
     raise RuntimeError('공용 GPU 예약에 Hermes 프로세스 그룹을 등록하지 못했습니다.')
 
 
