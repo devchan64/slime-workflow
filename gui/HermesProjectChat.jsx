@@ -1,3 +1,4 @@
+import { chatLayoutKeys, readChatPanelWidth, isSessionListFolded, saveLayoutPreference } from './chatLayoutPreferences.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useEffect, useRef, useState} from "react";
 import {managementCommand} from "./managementCommand.js";
@@ -14,7 +15,6 @@ import "./hermesProjectChat.css";
 const localModel="qwen3.8-27b-local", openaiModel="gpt-6.2-sol";
 const externalNotice="현재 입력과 대화 이력, 시스템 문맥, 도구 정보가 OpenAI에 전송될 수 있으며 API 비용이 발생합니다.";
 const panelTitles={gpu:"GPU 현황",tools:"도구 탐색",jobs:"GPU 대기열·예약"};
-const savedWidth=(key,fallback)=>Number(localStorage.getItem(key)) || fallback;
 const params=()=>new URLSearchParams(location.search);
 function initialPanel(){
   const query=params();
@@ -69,9 +69,9 @@ export default function HermesProjectChat() {
   const [category,setCategory]=useState(()=>params().get("category") || "all");
   const [viewport,setViewport]=useState(()=>window.innerWidth);
   const mobile=viewport<=700;
-  const [folded,setFolded]=useState(()=>mobile || localStorage.getItem("hermes-session-folded")==="true");
-  const [left,setLeft]=useState(()=>savedWidth("hermes-session-width",288));
-  const [right,setRight]=useState(()=>savedWidth("hermes-panel-width",480));
+  const [folded,setFolded]=useState(()=>mobile || isSessionListFolded());
+  const [left,setLeft]=useState(()=>readChatPanelWidth(chatLayoutKeys.sessionWidth, 288));
+  const [right,setRight]=useState(()=>readChatPanelWidth(chatLayoutKeys.panelWidth, 480));
   const sizes=panelSizes(viewport,folded,Boolean(panel),left,right);
   const resizeLeft=value=>setLeft(Math.max(200,Math.min(sizes.sidebarMax,Math.round(value))));
   const drag=usePanelDividerDrag(sizes.sidebar,1,resizeLeft);
@@ -83,13 +83,13 @@ export default function HermesProjectChat() {
     window.addEventListener("resize",resize);
     return ()=>window.removeEventListener("resize",resize);
   },[]);
-  useEffect(()=>{setFolded(mobile || localStorage.getItem("hermes-session-folded")==="true");},[mobile]);
-  useEffect(()=>{localStorage.setItem("hermes-session-width",String(left));},[left]);
-  useEffect(()=>{localStorage.setItem("hermes-panel-width",String(right));},[right]);
+  useEffect(()=>{setFolded(mobile || isSessionListFolded());},[mobile]);
+  useEffect(()=>{saveLayoutPreference(chatLayoutKeys.sessionWidth, left);},[left]);
+  useEffect(()=>{saveLayoutPreference(chatLayoutKeys.panelWidth, right);},[right]);
   useEffect(()=>{if(panel==="tools")toolSearch.current?.focus();},[panel]);
   function fold(value){
     setFolded(value);
-    if(!mobile)localStorage.setItem("hermes-session-folded",String(value));
+    if(!mobile)saveLayoutPreference(chatLayoutKeys.sessionFolded, value);
     if(mobile && !value && panel)changePanel("");
     if(value)toggle.current?.focus();
   }

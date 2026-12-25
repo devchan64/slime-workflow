@@ -80,3 +80,34 @@ test('코드 블록, 원격 주소와 일반 파일은 자동으로 열지 않�
   const html=render(Answer,{text:'```\nMEDIA:/a.png\n```\n\nMEDIA:https://example.org/a.png\nMEDIA:/a.txt\nMEDIA:/a.svg'});
   assert.doesNotMatch(html,/hermes-media|<img/);
 });
+
+test('레이아웃 저장소가 차단되어도 대화 입력창을 연다', () => {
+  globalThis.window = { innerWidth: 1300 };
+  globalThis.location = new URL('http://localhost/management/frame/hermes-agent/');
+  globalThis.sessionStorage = { getItem: () => null };
+  globalThis.localStorage = { getItem() { throw new Error('denied'); } };
+  try {
+    assert.match(render(Chat), /<form/);
+  } finally {
+    delete globalThis.localStorage;
+    delete globalThis.sessionStorage;
+    delete globalThis.window;
+    delete globalThis.location;
+  }
+});
+
+test('잘못된 패널 폭은 기본값으로 복원하고 저장 거부를 화면에 전파하지 않는다', async () => {
+  const { chatLayoutKeys, readChatPanelWidth, saveLayoutPreference } =
+    await import('../../gui/chatLayoutPreferences.mjs');
+  globalThis.localStorage = {
+    getItem: key => key === 'hermes-session-width' ? '320' : 'Infinity',
+    setItem() { throw new Error('denied'); },
+  };
+  try {
+    assert.equal(readChatPanelWidth(chatLayoutKeys.sessionWidth, 288), 320);
+    assert.equal(readChatPanelWidth(chatLayoutKeys.panelWidth, 480), 480);
+    assert.doesNotThrow(() => saveLayoutPreference(chatLayoutKeys.panelWidth, 640));
+  } finally {
+    delete globalThis.localStorage;
+  }
+});
