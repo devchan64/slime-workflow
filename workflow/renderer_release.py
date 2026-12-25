@@ -40,6 +40,10 @@ FILES = {
 }
 
 
+def unified(version):
+    return tuple(map(int, version.split('.'))) >= (1, 1, 0)
+
+
 def validate_manifest(kind, manifest):
     if (not isinstance(manifest, dict) or manifest.get('package') != f'@slime/{kind}-renderer'
             or manifest.get('source_repository') != 'slime-engine'
@@ -50,6 +54,8 @@ def validate_manifest(kind, manifest):
                    for key in ('version', 'engine_version'))
             or set(manifest.get('files', {})) != FILES[kind]):
         raise ValueError(f'{kind} 렌더러 배포 manifest 오류')
+    if (unified(manifest['engine_version']) or unified(manifest['version'])) and manifest['version'] != manifest['engine_version']:
+        raise ValueError(f'{kind} 엔진 불일치 · 렌더러와 공통 버전 필요')
 
 
 def read_bundle(kind, source, vendor):
@@ -146,7 +152,10 @@ def release_record(inputs, vendors):
         path = vendor / MANIFEST
         manifest = yaml.safe_load(path.read_bytes())
         bundles[kind] = dict(version=manifest['version'], manifest_sha256=file_hash(path))
-    return dict(inputs=inputs, bundles=bundles)
+    record = dict(inputs=inputs, bundles=bundles)
+    if unified(inputs['engine_version']):
+        record['version'] = inputs['engine_version']
+    return record
 
 
 def deploy_pair(staged, write):
@@ -177,9 +186,15 @@ def check_versions(frontend):
         raise ValueError('표면 어댑터 패키지 오류')
     print(f'{ENGINE} {engine}, Phaser {phaser}, {surface["name"]} {surface["version"]}')
     issues = []
+    if unified(engine) and surface['version'] != engine:
+        issues.append('표면 엔진 불일치')
     for kind, vendor in VENDORS.items():
         manifest = yaml.safe_load((vendor / MANIFEST).read_bytes())
-        validate_manifest(kind, manifest)
+        try:
+            validate_manifest(kind, manifest)
+        except ValueError as error:
+            issues.append(str(error))
+            continue
         adapter = json.loads((packages / f'{kind}-renderer' / PACKAGE).read_bytes())
         print(f'{kind} 어댑터 {adapter["version"]}, 채택본 {manifest["version"]}, 엔진 {manifest["engine_version"]}')
         if adapter['name'] != manifest['package'] or adapter['version'] != manifest['version']:
@@ -195,6 +210,8 @@ def check_versions(frontend):
         except (OSError, ValueError) as error:
             issues.append(f'{kind} {error}')
     lock = packages / RELEASE_LOCK
+    if unified(engine) and not lock.exists():
+        issues.append('렌더러 배포 잠금 누락')
     if lock.exists() and json.loads(lock.read_bytes()) != release_record(release_inputs(frontend), VENDORS):
         issues.append('렌더러 배포 잠금 불일치')
     if issues:
@@ -229,6 +246,8 @@ def install_release(root):
     if lock.exists():
         record = json.loads(lock.read_bytes())
         inputs = record['inputs']
+        if unified(inputs['engine_version']) and inputs['surface_version'] != inputs['engine_version']:
+            raise ValueError('보관본 표면 버전 불일치')
         if inputs['engine_version'] not in versions or record != release_record(inputs, VENDORS):
             raise ValueError('보관본과 채택 매니페스트 불일치')
     originals = {}
