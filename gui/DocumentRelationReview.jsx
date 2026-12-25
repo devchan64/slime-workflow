@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useState} from "react";
 import WriterWorkspaceHelp from "./WriterWorkspaceHelp.jsx";
@@ -14,8 +15,8 @@ export default function DocumentRelationReview(){
     setBusy(true);
     setError("");
     try {
-      if(action) await managementCommand("hermes-agent","hermes-relation-"+action,{id});
-      const result=await managementCommand("hermes-agent","hermes-relation-list",{offset:nextOffset});
+      if(action) await managementCommand(managementServiceIds.hermesAgent,"hermes-relation-"+action,{id});
+      const result=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesRelationList,{offset:nextOffset});
       setPage(result);
       setOffset(nextOffset);
     } catch(problem){setError(requestErrorMessage(problem));}

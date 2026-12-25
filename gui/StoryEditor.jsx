@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import SegmentedControl from "./SegmentedControl.jsx";
 import {currentStoryIds,storyLabel,storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
 import StoryImage from "./ui/story/StoryImage.jsx";
@@ -22,7 +23,7 @@ import {managementCommand} from "./managementCommand.js";
 import {createStoryDraftQueue} from "./storyDraftQueue.mjs";
 import StoryDraftPanel from "./StoryDraftPanel.jsx";
 
-const sendWorkspaceCommand=currentEditorRequest=>managementCommand("story-editor","dialogue-workspace",currentEditorRequest);
+const sendWorkspaceCommand=currentEditorRequest=>managementCommand(managementServiceIds.storyEditor,managementCommandIds.dialogueWorkspace,currentEditorRequest);
 
 
 const storyDraftStorageKey = "slime.story-editor.draft.v1";

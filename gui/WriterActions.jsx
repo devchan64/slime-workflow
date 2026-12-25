@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import WriterWorkspaceHelp from "./WriterWorkspaceHelp.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
@@ -64,8 +65,8 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setReceiptChecking(true);
     try{
       const [receipt,handoffValue]=await untilAborted(Promise.all([
-        managementCommand('hermes-agent','hermes-writer-proposal-receipt',{session_id:session,request_id:id,job_id:proposalScope.job},{signal:controller.signal}),
-        managementCommand('hermes-agent','hermes-gpu-handoff-status',{session_id:session,request_id:id},{signal:controller.signal})]),controller.signal);
+        managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesWriterProposalReceipt,{session_id:session,request_id:id,job_id:proposalScope.job},{signal:controller.signal}),
+        managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGpuHandoffStatus,{session_id:session,request_id:id},{signal:controller.signal})]),controller.signal);
       if(receiptRequest.current!==controller)return;
       if(receipt.request_id!==id || receipt.service!=='writer-agent')throw new Error('작가 접수 기록이 일치하지 않습니다.');
       validateGpuHandoffStatus(handoffValue,session,id,'writer-agent');
@@ -88,7 +89,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     statePending.current=true;setStateChecking(true);
     controller=new AbortController();let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-    untilAborted(managementCommand("writer-agent","writer-state",{},{signal:controller.signal}),controller.signal).then(record=>{
+    untilAborted(managementCommand(managementServiceIds.writerAgent,managementCommandIds.writerState,{},{signal:controller.signal}),controller.signal).then(record=>{
       if(!record || typeof record.configured!=="boolean" || typeof record.ready!=="boolean" || !Array.isArray(record.jobs) || record.jobs.some(job=>!job || typeof job.id!=="string" || typeof job.mode!=="string" || typeof job.stage!=="string" || [job.summary,job.error].some(value=>value!=null && typeof value!=="string")) || (record.active_job!=null && typeof record.active_job!=="string") || (record.configured && (typeof record.trained!=="boolean" || [record.document_root,record.index_path,record.state_root].some(value=>typeof value!=="string"))))throw new Error("작업 준비 상태 응답 형식을 확인할 수 없습니다.");
       if(active){setStateError("");setWorkspace(record);setStateCheckedAt(new Date());onWorkspace?.(record.jobs || []);if(record.active_job)timer=setTimeout(read,3000); }
     }).catch(problem=>{if(active)setStateError(timedOut ? "작업 준비 상태 조회 시간이 초과됐습니다. 다시 확인하세요." : requestErrorMessage(problem));}).finally(()=>{clearTimeout(timeout);if(active){statePending.current=false;setStateChecking(false);}});
@@ -113,7 +114,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
       const payload={mode,prompt:["prepare","learn"].includes(mode)?"":prompt.trim(),...(mode==='edit'?{target_path:targetPath.trim()}:{})};
       let bound=null;
       if(session && mode!=="prepare"){
-        const context=await untilAborted(managementCommand("hermes-agent","hermes-gpu-handoff-writer-context",{session_id:session},{signal:controller.signal}),controller.signal);
+        const context=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGpuHandoffWriterContext,{session_id:session},{signal:controller.signal}),controller.signal);
         if(context.session_id!==session || !/^[a-f0-9]{64}$/.test(context.fingerprint || "") || typeof context.document_root!=="string" || typeof context.state_root!=="string")throw new Error("작가 작업공간을 확인할 수 없습니다.");
         bound={request:payload,workspace_fingerprint:context.fingerprint};
         if(await untilAborted(handoff.preview(bound,{signal:controller.signal}),controller.signal)){if(reviewRequest.current===controller)setReview({bound,documentRoot:context.document_root,stateRoot:context.state_root,handoff:true,confirmation:confirmation.current.open()});return;}
@@ -143,7 +144,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
       }
       if(review.handoff){await handoff.approve(review.bound,proposalScope ? proposalId : undefined);if(proposalScope)await checkProposalReceipt(proposalId);}
       else if(proposalScope){
-        const record=await managementCommand('hermes-agent','hermes-writer-proposal-submit',{session_id:session,request_id:proposalId,job_id:proposalScope.job,snapshot:proposalScope.snapshot,offset:proposalScope.offset,request:review.bound,confirmed:true});
+        const record=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesWriterProposalSubmit,{session_id:session,request_id:proposalId,job_id:proposalScope.job,snapshot:proposalScope.snapshot,offset:proposalScope.offset,request:review.bound,confirmed:true});
         if(record.state!=='accepted' || !/^\d{8}-\d{6}-[a-f0-9]{8}$/.test(record.job_id || ''))throw new Error('작가 제안 접수 상태를 확인하세요.');
         setProposalReceipt('accepted');onAccepted(record.job_id);
       }
@@ -151,7 +152,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
         sessionStorage.setItem(uncertaintyKey,"1");setUncertain(true);
         const controller=new AbortController();submitRequest.current=controller;let timedOut=false;
         const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);let record;
-        try{record=await untilAborted(managementCommand("writer-agent","writer-submit",review.bound.request,{signal:controller.signal}),controller.signal);}
+        try{record=await untilAborted(managementCommand(managementServiceIds.writerAgent,managementCommandIds.writerSubmit,review.bound.request,{signal:controller.signal}),controller.signal);}
         catch(problem){if(timedOut)throw new Error("작업 접수 응답 시간이 초과됐습니다.");throw problem;}
         finally{clearTimeout(timeout);if(submitRequest.current===controller)submitRequest.current=null;}
         if(!/^\d{8}-\d{6}-[a-f0-9]{8}$/.test(record?.id || ""))throw new Error("접수 ID를 확인할 수 없습니다.");

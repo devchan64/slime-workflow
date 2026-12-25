@@ -1,3 +1,4 @@
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -7,7 +8,7 @@ import {untilAborted} from '../../gui/managementCommand.js';
 const source=readFileSync(new URL('../../gui/WriterActions.jsx',import.meta.url),'utf8');
 const code=source.slice(source.indexOf('  async function checkProposalReceipt(id){'),source.indexOf('  useEffect(()=>{\n    if(!proposalScope)return;'));
 function fixture(command){
- let timeout,checking=false,state,accepted;const context=vm.createContext({AbortController,untilAborted,setTimeout:fn=>(timeout=fn,1),clearTimeout:()=>{},receiptRequest:{current:null},setReceiptChecking:value=>checking=value,proposalScope:{job:'job'},session:'session',managementCommand:command,validateGpuHandoffStatus:()=>{},setError:()=>{},setProposalReceipt:value=>state=value,onAccepted:value=>accepted=value});
+ let timeout,checking=false,state,accepted;const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,setTimeout:fn=>(timeout=fn,1),clearTimeout:()=>{},receiptRequest:{current:null},setReceiptChecking:value=>checking=value,proposalScope:{job:'job'},session:'session',managementCommand:command,validateGpuHandoffStatus:()=>{},setError:()=>{},setProposalReceipt:value=>state=value,onAccepted:value=>accepted=value});
  vm.runInContext(code+'\nthis.checkProposalReceipt=checkProposalReceipt;',context);return {context,timeout:()=>timeout(),checking:()=>checking,state:()=>state,accepted:()=>accepted};
 }
 test('작가 접수 상태 조회 지연은 시간 초과 후 재확인이 가능하다',async()=>{

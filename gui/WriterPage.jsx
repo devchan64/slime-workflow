@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import DocumentRelationReview from "./DocumentRelationReview.jsx";
 import usePageTitle from "./usePageTitle.js";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -74,7 +75,7 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);
     try {
-      const result=await untilAborted(managementCommand("writer-agent","writer-history",{query},{signal:controller.signal}),controller.signal);
+      const result=await untilAborted(managementCommand(managementServiceIds.writerAgent,managementCommandIds.writerHistory,{query},{signal:controller.signal}),controller.signal);
       if(selectionEpoch.current!==selectionAtStart)return;
       if(!result || !Array.isArray(result.jobs) || result.count!==result.jobs.length || result.jobs.some(job=>!job || typeof job.id!=="string" || typeof job.mode!=="string" || typeof job.stage!=="string" || [job.summary,job.error].some(value=>value!=null && typeof value!=="string")))throw new Error("이력 응답 형식을 확인할 수 없습니다.");
       setMatches(result.jobs);setSearchedQuery(query);setNotice("");

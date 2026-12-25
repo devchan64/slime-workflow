@@ -1,3 +1,4 @@
+import * as managementRequestIds from '../../gui/managementIds.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -9,7 +10,7 @@ const code=source.slice(source.indexOf('  async function search(){'),source.inde
 function fixture(command,initial='기존'){
  let selected=initial,notice,settings,matches,busy=false;
  const trigger={},button={},body={};
- const context=vm.createContext({AbortController,setTimeout,clearTimeout,untilAborted,document:{body,activeElement:button},restoreSearchFocus:{current:null},searchButton:{current:button},searchInput:{current:{}},searchRequest:{current:null},selectionEpoch:{current:0},resultTrigger:{current:trigger},selected:initial,query:'새 검색',matches:[{id:'기존'}],recent:null,setBusy:value=>busy=value,select:value=>selected=value,setMatches:value=>matches=value,setSearchedQuery:()=>{},setNotice:(value,options)=>{notice=value;settings=options;},managementCommand:command,requestErrorMessage:error=>error.message});
+ const context=vm.createContext({...managementRequestIds, AbortController,setTimeout,clearTimeout,untilAborted,document:{body,activeElement:button},restoreSearchFocus:{current:null},searchButton:{current:button},searchInput:{current:{}},searchRequest:{current:null},selectionEpoch:{current:0},resultTrigger:{current:trigger},selected:initial,query:'새 검색',matches:[{id:'기존'}],recent:null,setBusy:value=>busy=value,select:value=>selected=value,setMatches:value=>matches=value,setSearchedQuery:()=>{},setNotice:(value,options)=>{notice=value;settings=options;},managementCommand:command,requestErrorMessage:error=>error.message});
  vm.runInContext(code+'\nthis.search=search;',context);return {context,trigger,selected:()=>selected,notice:()=>notice,settings:()=>settings,matches:()=>matches,busy:()=>busy};
 }
 test('작가 이력 검색 실패는 기존 결과와 목록을 보존하고 오류를 안내한다',async()=>{

@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import ClipboardCopyButton from "./ClipboardCopyButton.jsx";
@@ -5,12 +6,35 @@ import {writeClipboardText} from "./clipboardWrite.mjs";
 import ResultTable from "./ResultTable.jsx";
 import {requestErrorMessage} from "./requestError.mjs";
 
-export function translationCheckTable(result) {
-  const validItems=items=>Array.isArray(items) && items.every(item=>item && typeof item.source==="string" && typeof item.target==="string" && typeof item.status==="string" && (item.source_ref==null || typeof item.source_ref==="string"));
-  if(!result || typeof result!=="object" || (result.term_checks!=null && !validItems(result.term_checks)) || (result.quality_checks!=null && !validItems(result.quality_checks)))throw new Error("번역 점검 응답 형식을 확인할 수 없습니다.");
-  const rows=(result.term_checks || []).map(item=>[item.source,item.target,item.status==="matched" ? "일치" : item.status==="mismatch" ? "불일치 · 확인 필요" : "확인 필요",item.source_ref || ""]);
-  for(const item of result.quality_checks || [])rows.push([item.source,item.target,item.status==="matched" ? "표현 발견 · 문맥 확인" : item.status==="reversed" ? "행·열 역전" : "확인 필요",item.source_ref || ""]);
-  return {title:"용어·배치·조건 점검",emptyMessage:"표시할 용어·배치·조건 점검 항목이 없습니다.",summary:result.quality_checks ? "원본 번역 결과 기준" : "이전 작업 · 배치·조건 미검사",columns:["원문","번역어","결과","근거"],rows};
+const termCheckLabels = new Map([["matched", "일치"], ["mismatch", "불일치 · 확인 필요"]]);
+const qualityCheckLabels = new Map([["matched", "표현 발견 · 문맥 확인"], ["reversed", "행·열 역전"]]);
+const INVALID_TRANSLATION_CHECKS = "번역 점검 응답 형식을 확인할 수 없습니다.";
+
+function translationCheckRows(translationCheckItems, checkStatusLabels) {
+  if (translationCheckItems == null) return [];
+  if (!Array.isArray(translationCheckItems)) throw new Error(INVALID_TRANSLATION_CHECKS);
+  return translationCheckItems.map(translationCheckItem => {
+    const {source, target, status, source_ref} = translationCheckItem ?? {};
+    if (typeof source !== "string" || typeof target !== "string" || typeof status !== "string"
+        || (source_ref != null && typeof source_ref !== "string")) {
+      throw new Error(INVALID_TRANSLATION_CHECKS);
+    }
+    return [source, target, checkStatusLabels.get(status) ?? "확인 필요", source_ref || ""];
+  });
+}
+
+export function translationCheckTable(translationCheckResult) {
+  if (!translationCheckResult || typeof translationCheckResult !== "object") throw new Error(INVALID_TRANSLATION_CHECKS);
+  const termCheckRows = translationCheckRows(translationCheckResult.term_checks, termCheckLabels);
+  const qualityCheckRows = translationCheckRows(translationCheckResult.quality_checks, qualityCheckLabels);
+  return {
+    title: "용어·배치·조건 점검",
+    emptyMessage: "표시할 용어·배치·조건 점검 항목이 없습니다.",
+    // 이전 작업에는 품질 검사 필드 자체가 없어 검사 결과가 빈 경우와 구분한다.
+    summary: translationCheckResult.quality_checks ? "원본 번역 결과 기준" : "이전 작업 · 배치·조건 미검사",
+    columns: ["원문", "번역어", "결과", "근거"],
+    rows: termCheckRows.concat(qualityCheckRows),
+  };
 }
 
 export function TranslationCheckStatus({busy,stale,hasChecks,sourceChanged,busyId}){
@@ -50,7 +74,7 @@ function TranslationResultForJob({job, text}) {
     const restoreFocus=document.activeElement===inspectRef.current;
     setBusy(true);setNotice("");
     try {
-      const record = await untilAborted(managementCommand("prompt-translation","translation-status",{id:job},{signal:controller.signal}),controller.signal);
+      const record = await untilAborted(managementCommand(managementServiceIds.promptTranslation,managementCommandIds.translationStatus,{id:job},{signal:controller.signal}),controller.signal);
       if (record.id!==job || !record.result) throw new Error("해당 작업의 번역 결과를 확인할 수 없습니다.");
       if(typeof record.result.text!=="string" || record.result.text!==sourceText.current)throw new Error("표시된 원본 번역과 점검 대상이 다릅니다. 결과를 다시 조회하세요.");
       setChecks(translationCheckTable(record.result));

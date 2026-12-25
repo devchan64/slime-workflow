@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import JobStatus from "./JobStatus.jsx";
 import GenerationReviewActions from "./GenerationReviewActions.jsx";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
@@ -27,7 +28,7 @@ import {generationReady} from "./generationReady.mjs";
 import usePageTitle from "./usePageTitle.js";
 
 const service="prompt-translation";
-const callHermes=(command,payload,options)=>managementCommand("hermes-agent","hermes-"+command,payload,options);
+const callHermes=(command,payload,options)=>managementCommand(managementServiceIds.hermesAgent,"hermes-"+command,payload,options);
 
 export function TranslationNotice({message,error=false}) {
   return <p role={error ? "alert" : "status"}>{message}</p>;
@@ -40,7 +41,7 @@ function TranslationHistoryResult({id}) {
     let active=true,timedOut=false;
     const controller=new AbortController(),timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     (async()=>{try{
-      const next=await untilAborted(managementCommand(service,"translation-status",{id},{signal:controller.signal}),controller.signal);
+      const next=await untilAborted(managementCommand(service,managementCommandIds.translationStatus,{id},{signal:controller.signal}),controller.signal);
       if(next?.id!==id || !next.status || typeof next.status.status!=="string")throw new Error("작업 상태 응답을 확인할 수 없습니다.");
       if(active){setRecord(next);setCheckedAt(new Date());setError("");}
     }catch(problem){if(active){setFailedAt(new Date());setError(timedOut ? "상태 조회 시간이 초과됐습니다. 다시 확인하세요." : requestErrorMessage(problem));}}finally{clearTimeout(timeout);}})();
@@ -93,7 +94,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     async function read(){
       try{
-        const next=await untilAborted(managementCommand(service,"translation-status",{id:job},{signal:controller.signal}),controller.signal);
+        const next=await untilAborted(managementCommand(service,managementCommandIds.translationStatus,{id:job},{signal:controller.signal}),controller.signal);
         if(!active)return;
         if(next?.id!==job)throw new Error("작업 ID가 일치하지 않습니다.");
         if(!next.status || typeof next.status!=="object" || typeof next.status.status!=="string")throw new Error("작업 상태 응답을 확인할 수 없습니다.");
@@ -126,7 +127,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
     sending.current=true;setBusy(true);
     const timeout=setTimeout(()=>{request.timedOut=true;request.controller.abort();},30000);
     try{
-      const result=await untilAborted(managementCommand(service,"translation-submit",pending,{signal:request.controller.signal}),request.controller.signal);
+      const result=await untilAborted(managementCommand(service,managementCommandIds.translationSubmit,pending,{signal:request.controller.signal}),request.controller.signal);
       if(submitRequest.current!==request)return;
       if(typeof result?.id!=="string" || !result.id.trim())throw new Error("접수 ID를 확인할 수 없습니다.");
       setRecord(null);setJob(result.id);setNotice("번역 대기열에 등록했습니다.");
@@ -139,7 +140,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
     const abort=()=>controller.abort();if(signal?.aborted)controller.abort();else signal?.addEventListener("abort",abort,{once:true});
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     try{
-      const record=await untilAborted(managementCommand(service,"translation-status",{id},{signal:controller.signal}),controller.signal);
+      const record=await untilAborted(managementCommand(service,managementCommandIds.translationStatus,{id},{signal:controller.signal}),controller.signal);
       const input=record?.request;
       if(record?.id!==id || !input || typeof input.text!=="string" || !["en","zh-CN"].includes(input.target_language) ||
         (input.glossary!=null && (!Array.isArray(input.glossary) || input.glossary.some(term=>!term || typeof term.source!=="string" || typeof term.target!=="string"))))

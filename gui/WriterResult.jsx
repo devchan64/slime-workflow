@@ -1,3 +1,4 @@
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
 import JobIdentifier from "./JobIdentifier.jsx";
@@ -20,7 +21,7 @@ export function WriterStatus({status}){
 async function writerChange(command,payload){
   const controller=new AbortController();let timedOut=false;
   const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
-  try{return await untilAborted(managementCommand("writer-agent",command,payload,{signal:controller.signal}),controller.signal);}
+  try{return await untilAborted(managementCommand(managementServiceIds.writerAgent,command,payload,{signal:controller.signal}),controller.signal);}
   catch(problem){if(timedOut)throw new Error("응답 시간이 초과됐습니다. 처리 여부를 확인해 주세요.");throw problem;}
   finally{clearTimeout(timer);}
 }
@@ -55,7 +56,7 @@ function WriterResultForJob({id,onDeleted}) {
     async function read() {
       setChecking(true);setConfirmed(false);setDeleteConfirmed(false);
       try {
-        const record=await untilAborted(managementCommand("writer-agent","writer-detail",{id},{signal:controller.signal}),controller.signal);
+        const record=await untilAborted(managementCommand(managementServiceIds.writerAgent,managementCommandIds.writerDetail,{id},{signal:controller.signal}),controller.signal);
         if(!active)return;
         if(!record || record.id!==id || typeof record.status?.stage!=="string" || !record.status.stage.trim() ||
           [record.status.error,record.status.summary,record.status.proposal_hash].some(value=>value!=null && typeof value!=="string") ||
