@@ -1,0 +1,4 @@
+interface:
+  display_name: "SLIME 함수 단위 온보딩"
+  short_description: "함수의 동작과 실패 경로를 보존하며 읽기 쉬운 코드로 정리합니다"
+  default_prompt: "$slime-code-onboarding 스킬로 호출부와 테스트를 확인하고 요청한 코드를 정리해 주세요."

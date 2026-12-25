@@ -8,6 +8,10 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 이 폴더는 공개 저장소에서 관리한다. 실제 계정명, 인증 정보, 개인별 승인 내역, 비공개 자료와 대화 내용은 포함하지 않는다. 전역으로 등록한 스킬은 다른 프로젝트에서도 사용될 수 있으므로 등록과 업데이트 전에 지침을 검토한다.
 
+## 소스 코드 작성과 검수
+
+[slime-code-onboarding](shared/slime-code-onboarding/SKILL.md)은 함수 단위 온보딩, 매직 스트링 제거, 단계별 리팩터링과 회귀 검증에 사용한다. [워크플로 코드 작성 규칙](../AGENTS.md#함수-단위-온보딩)을 함께 읽는다.
+
 ## 원장 편집과 역할 구분
 
 - [slime-story-dialogue](shared/slime-story-dialogue/SKILL.md)는 전체 시나리오와 대사 검토, 선택한 수정안 반영, 장면별 설정·연출 문서 대조를 담당한다.
@@ -41,7 +45,7 @@ Python 3.10 이상과 PyYAML을 준비한다. 아래 명령은 `slime-workflow` 
 
 | 원본 폴더 | 적용 대상 | 현재 스킬 |
 |---|---|---|
-| [shared/](shared/) | 세 도구 공통 | `slime-story-dialogue`, `slime-ledger-edit`, `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-login-review`, `slime-building-renewal`, `slime-human-enemy-baseline`, `slime-sprite-pose`, `slime-environment-art` |
+| [shared/](shared/) | 세 도구 공통 | `slime-code-onboarding`, `slime-story-dialogue`, `slime-ledger-edit`, `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-login-review`, `slime-building-renewal`, `slime-human-enemy-baseline`, `slime-sprite-pose`, `slime-environment-art` |
 | [codex-antigravity/](codex-antigravity/) | Codex와 Antigravity | `antigravity-collaboration`, `openai-credit-image-generation` |
 | [hermes/](hermes/) | Hermes 전용 | 위 두 스킬의 Hermes 전용 지침 |
 | [codex/](codex/) | Codex 전용 | 비어 있음 |

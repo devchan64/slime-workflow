@@ -138,6 +138,15 @@
 - Runtime output/comments/docstrings/markdown should be Korean-first.
 - Keep identifiers (variables/functions/files), standard keywords, and AWS resource names in English.
 - User/operation guidance should be Korean-first.
+## 함수 단위 온보딩
+
+**읽기 쉬운 코드를 우선한다.** 처음 읽는 개발자가 함수 선언과 본문에서 입력 조건, 결과, 실패 후 남는 상태를 파악할 수 있게 한다. [온보딩 스킬](skills/shared/slime-code-onboarding/SKILL.md)에 단계별 검수 절차가 있다.
+
+- 호출부에서 업무 흐름을 읽을 수 있게 한다. 독립적인 판단이나 중복 처리는 이름을 붙여 분리한다. 함께 성공하거나 실패해야 하는 쓰기는 트랜잭션 경계를 한곳에 유지한다.
+- 인자의 의미와 반환 구조는 타입, 명시적인 필드명과 키워드 인자로 드러낸다. 공개 호출 규약과 저장 형식은 유지한다. 입력 누락과 빈 값의 의미가 다르면 기본값으로 합치지 않는다.
+- 실패했을 때 누가 복구하는지 명확히 한다. 예를 들어 작업자가 여러 소켓을 열면 호출자가 정리 범위를 관리하고, 각 시작 함수는 연결 준비에 실패했을 때 해당 스레드를 시작하지 않는다.
+- 검수는 호출부와 함께 한다. 정상 결과 외에 변경한 판단을 구분할 수 있는 입력과 주요 실패 경로를 확인한다. GUI 저장 실패라면 입력 보존과 재시도 가능 여부를, 작업 요청이라면 중복 실행 여부를 확인한다.
+
 ## Source Code Naming and Declaration Rules
 - 프로젝트에서 정의하는 함수·변수·파라미터·상수의 이름은 의미 있는 영어 단어 **3개 이상**으로 구성한다.
 - 언어 관례에 따라 `snake_case`, `camelCase`, `UPPER_SNAKE_CASE`를 사용한다. 예: `calculate_party_reward`, `currentPlayerHealth`, `FIELD_RECOVERY_PER_MINUTE`.
