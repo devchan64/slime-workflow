@@ -8,6 +8,44 @@ from workflow.domains.hermes_agent import direct_workspace
 from workflow.domains.hermes_agent.direct_workspace import prepare_direct_workspace, collect_direct_diff, direct_mounts
 
 
+class WorkspaceRepositoryDiscoveryTests(unittest.TestCase):
+    def setUp(self):
+        self.workspace_root_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.workflow_repository_path = self.workspace_root_path / 'slime-workflow'
+
+    def test_multi_workspace_requires_workflow_repository(self):
+        with self.assertRaisesRegex(ValueError, 'slime-workflow'):
+            direct_workspace.repositories(self.workspace_root_path, True)
+
+    def test_parent_repository_does_not_make_subdirectory_independent(self):
+        subprocess.run(['git', 'init', '-q'], cwd=self.workspace_root_path, check=True)
+        self.workflow_repository_path.mkdir()
+        with self.assertRaisesRegex(ValueError, '독립 Git 저장소'):
+            direct_workspace.repositories(self.workspace_root_path, True)
+
+    def test_linked_repository_is_rejected_before_git_lookup(self):
+        self.workflow_repository_path.symlink_to(self.workspace_root_path)
+        with patch.object(direct_workspace, 'run_snapshot_git_command') as run_git_command:
+            with self.assertRaisesRegex(ValueError, '저장소 경로 오류'):
+                direct_workspace.repositories(self.workspace_root_path, True)
+            run_git_command.assert_not_called()
+
+    def test_same_filename_is_preserved_in_each_repository(self):
+        server_repository_path = self.workspace_root_path / 'slime-server'
+        for source_repository_path in (self.workflow_repository_path, server_repository_path):
+            source_repository_path.mkdir()
+            subprocess.run(['git', 'init', '-q'], cwd=source_repository_path, check=True)
+            (source_repository_path / 'shared.txt').touch()
+        workspace_repository_paths = direct_workspace.repositories(self.workspace_root_path, True)
+        self.assertEqual(workspace_repository_paths, [
+            ('slime-server', server_repository_path),
+            ('slime-workflow', self.workflow_repository_path),
+        ])
+        self.assertEqual(direct_workspace.names_for_repositories(workspace_repository_paths), [
+            'slime-server/shared.txt', 'slime-workflow/shared.txt',
+        ])
+
+
 class DirectWorkspaceTest(unittest.TestCase):
     def test_direct_edits_preserve_original_index_and_capture_changes(self):
         with tempfile.TemporaryDirectory() as temporary:

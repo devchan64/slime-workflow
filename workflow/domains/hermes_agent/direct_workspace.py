@@ -23,31 +23,51 @@ BASELINE_HEAD_ARGUMENTS = ('rev-parse', 'HEAD')
 REPOSITORIES = ('slime-server', 'slime-backend', WORKFLOW_REPOSITORY_NAME, 'slime-assets', 'slime-frontend')
 
 
-def repositories(root, multi):
-    root = Path(root)
+REPOSITORY_ROOT_ARGUMENTS = ('rev-parse', '--show-toplevel')
+SINGLE_REPOSITORY_PREFIX = ''
+
+
+def _validate_repository_root(source_repository_path: Path) -> None:
+    """상위 저장소의 하위 폴더나 심볼릭 링크를 독립 저장소로 사용하지 않는다."""
+    if source_repository_path.is_symlink() or not source_repository_path.is_dir():
+        raise ValueError(f'작업 공간 저장소 경로 오류: {source_repository_path.name}')
+    repository_root_bytes = run_snapshot_git_command(source_repository_path, REPOSITORY_ROOT_ARGUMENTS)
+    actual_repository_root = Path(os.fsdecode(repository_root_bytes.strip())).resolve()
+    if actual_repository_root != source_repository_path.resolve():
+        raise ValueError(f'독립 Git 저장소가 아닙니다: {source_repository_path.name}')
+
+
+def repositories(root: str | Path, multi: bool) -> list[tuple[str, Path]]:
+    """단일 작업은 지정 경로를 그대로 사용한다. 다중 작업은 등록 순서대로 탐색하며 workflow가 필수다."""
+    workspace_root_path = Path(root)
     if not multi:
-        return [('', root)]
-    result = []
-    for name in REPOSITORIES:
-        path = root / name
-        if not path.exists():
+        return [(SINGLE_REPOSITORY_PREFIX, workspace_root_path)]
+
+    workspace_repository_paths = []
+    for registered_repository_name in REPOSITORIES:
+        source_repository_path = workspace_root_path / registered_repository_name
+        if not source_repository_path.exists():
             continue
-        if path.is_symlink() or not path.is_dir():
-            raise ValueError(f'작업 공간 저장소 경로 오류: {name}')
-        top = Path(os.fsdecode(run_snapshot_git_command(path, ['rev-parse', '--show-toplevel']).strip())).resolve()
-        if top != path.resolve():
-            raise ValueError(f'독립 Git 저장소가 아닙니다: {name}')
-        result.append((name, path))
-    if not any(name == WORKFLOW_REPOSITORY_NAME for name, _ in result):
-        raise ValueError('작업 공간에 slime-workflow 저장소가 없습니다.')
-    return result
+        _validate_repository_root(source_repository_path)
+        workspace_repository_paths.append((registered_repository_name, source_repository_path))
+
+    if not any(
+        source_repository_name == WORKFLOW_REPOSITORY_NAME
+        for source_repository_name, _ in workspace_repository_paths
+    ):
+        raise ValueError(f'작업 공간에 {WORKFLOW_REPOSITORY_NAME} 저장소가 없습니다.')
+    return workspace_repository_paths
 
 
-def names_for_repositories(repos):
-    names = []
-    for prefix, repo in repos:
-        names.extend((prefix + '/' if prefix else '') + name for name in list_snapshot_source_files(repo))
-    return sorted(set(names))
+def names_for_repositories(repos: list[tuple[str, Path]]) -> list[str]:
+    """여러 저장소의 동명 파일을 구분하도록 작업 공간 기준 상대 경로를 정렬해 반환한다."""
+    workspace_file_names = set()
+    for repository_path_prefix, source_repository_path in repos:
+        for relative_file_name in list_snapshot_source_files(source_repository_path):
+            if repository_path_prefix:
+                relative_file_name = f'{repository_path_prefix}/{relative_file_name}'
+            workspace_file_names.add(relative_file_name)
+    return sorted(workspace_file_names)
 
 
 GIT_METADATA_DIRECTORY = '.git'
