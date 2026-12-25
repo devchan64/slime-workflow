@@ -22,6 +22,9 @@ class ManagementRuntimeIndependentBridgeTests(unittest.TestCase):
             cleanup = Mock()
             runtime = ManagementServiceRuntime(bindings, Mock(), cleanup)
             path = runtime.start_independent_readonly_bridge(bridge_dir, 8771)
+            self.assertEqual(runtime.start_independent_readonly_bridge(bridge_dir, 8771), path)
+            with self.assertRaises(ValueError):
+                runtime.start_independent_readonly_bridge(bridge_dir, 8772)
             parent, sock = bridge_dir.lstat(), path.lstat()
             identity = {'device': parent.st_dev, 'inode': parent.st_ino,
                         'socket_device': sock.st_dev, 'socket_inode': sock.st_ino}
@@ -70,6 +73,11 @@ class ManagementRuntimeIndependentBridgeTests(unittest.TestCase):
                     client.connect(str(path))
                     client.sendall(b'{"command":"hermes-service-registration","payload":{}}\n')
                     self.assertTrue(started.wait(3))
+                    self.assertEqual(runtime.stop_independent_readonly_bridge(bridge_dir, 8771, identity), {'state': 'waiting'})
+                    # 대기 중에도 최초 종료 요청과 같은 소켓만 정리를 이어갈 수 있다.
+                    changed_socket_identity = {**identity, 'socket_inode': identity['socket_inode'] + 1}
+                    with self.assertRaisesRegex(ValueError, '종료 대상이 다릅니다'):
+                        runtime.stop_independent_readonly_bridge(bridge_dir, 8771, changed_socket_identity)
                     self.assertEqual(runtime.stop_independent_readonly_bridge(bridge_dir, 8771, identity), {'state': 'waiting'})
                     self.assertTrue(path.exists())
                     with self.assertRaises(RuntimeError):

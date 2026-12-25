@@ -1,5 +1,5 @@
 """게이트웨이의 서비스 조립과 수명 관리. 명령 등록부는 공용 게이트웨이를 따른다."""
-from contextlib import ExitStack
+from contextlib import AbstractContextManager, ExitStack
 from dataclasses import dataclass
 import os
 from pathlib import Path
@@ -9,11 +9,19 @@ from typing import Callable
 from urllib.parse import urlsplit
 
 from workflow.common import management_gateway as management_command_registry
-from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY
+from workflow.common import management_environment as management_runtime_environment
 from workflow.common.management_gateway import LICENSE_ONLY_SERVICES, MANAGEMENT_SERVICE_ROUTES, ManagementCommandGateway
 from workflow.common.record_folders import handle_record_folder_request
 from workflow.common.history_summaries import handle_history_summaries_request, handle_history_tag_request
 
+
+from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME, ManagedBridgePending
+
+BRIDGE_IDENTITY_FIELDS = frozenset({'device', 'inode', 'socket_device', 'socket_inode'})
+INDEPENDENT_HERMES_DIRECTORY = '.local/hermes-independent'
+HERMES_RUNTIME_DIRECTORY = '.local/hermes-agent-runtime'
+BRIDGE_WAITING_STATE = 'waiting'
+BRIDGE_CLOSED_STATE = 'closed'
 
 # 모델 상태와 준비 명령은 게이트웨이가 직접 처리하고 기록 폴더는 노출하지 않는다.
 MODEL_GATEWAY_SERVICES = (
@@ -23,9 +31,9 @@ MODEL_GATEWAY_SERVICES = (
     management_command_registry.MINIMAX_ENCODER_SERVICE,
     management_command_registry.LIGHTX_RUNTIME_SERVICE,
 )
-STORY_EDITOR_STORAGE = WORKFLOW_ROOT_DIRECTORY / '.local/story-editor'
-AGENT_HUB_STORAGE = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-workflows'
-GAME_ADMIN_STORAGE = WORKFLOW_ROOT_DIRECTORY / '.local/game-admin'
+STORY_EDITOR_STORAGE = management_runtime_environment.WORKFLOW_ROOT_DIRECTORY / '.local/story-editor'
+AGENT_HUB_STORAGE = management_runtime_environment.WORKFLOW_ROOT_DIRECTORY / '.local/hermes-workflows'
+GAME_ADMIN_STORAGE = management_runtime_environment.WORKFLOW_ROOT_DIRECTORY / '.local/game-admin'
 
 
 @dataclass(frozen=True)
@@ -35,6 +43,52 @@ class ManagementServiceBinding:
     request_handler_callback: Callable
     record_storage_root: Path
     record_path_resolver: Callable
+
+
+@dataclass(frozen=True)
+class ActiveReadonlyBridge:
+    directory: Path
+    gateway_port: int
+    socket_path: Path
+    context: AbstractContextManager
+
+
+@dataclass(frozen=True)
+class BridgeStopIdentity:
+    """경로가 재사용돼도 다른 디렉터리나 소켓을 이전 종료 요청과 구분한다."""
+
+    directory: Path
+    gateway_port: int
+    directory_identity: tuple[int, int]
+    socket_identity: tuple[int, int]
+
+
+def _valid_gateway_port(gateway_port: int) -> bool:
+    return type(gateway_port) is int and 1 <= gateway_port <= 65535
+
+
+def _parse_bridge_stop_identity(directory, gateway_port, expected) -> BridgeStopIdentity:
+    bridge_directory_path = Path(directory)
+    if (
+        not bridge_directory_path.is_absolute() or not _valid_gateway_port(gateway_port)
+        or not isinstance(expected, dict) or set(expected) != BRIDGE_IDENTITY_FIELDS
+        or any(type(identity_field_value) is not int or identity_field_value < 0 for identity_field_value in expected.values())
+    ):
+        raise ValueError('조회 브리지 종료 신원 형식 오류')
+    return BridgeStopIdentity(
+        directory=bridge_directory_path,
+        gateway_port=gateway_port,
+        directory_identity=(expected['device'], expected['inode']),
+        socket_identity=(expected['socket_device'], expected['socket_inode']),
+    )
+
+
+def _matches_private_bridge_entry(entry_file_status, expected_file_identity) -> bool:
+    return (
+        entry_file_status.st_uid == os.geteuid()
+        and (stat.S_IMODE(entry_file_status.st_mode) & 0o077) == 0
+        and (entry_file_status.st_dev, entry_file_status.st_ino) == expected_file_identity
+    )
 
 
 class ManagementServiceRuntime:
@@ -92,8 +146,8 @@ class ManagementServiceRuntime:
         서버 기동, 설정 활성화 및 사용자 작업 접수는 이 메서드가 수행하지 않는다.
         """
         from workflow.domains.hermes_agent.readonly_mcp_bridge import gateway_inprocess_readonly_dispatch, open_managed_readonly_bridge
-        directory = Path(directory)
-        if not directory.is_absolute() or type(gateway_port) is not int or not 1 <= gateway_port <= 65535:
+        bridge_directory_path = Path(directory)
+        if not bridge_directory_path.is_absolute() or not _valid_gateway_port(gateway_port):
             raise ValueError('조회 브리지 경로 또는 포트 오류')
         with self._independent_bridge_lock:
             if self.runtime_closed_flag:
@@ -104,78 +158,92 @@ class ManagementServiceRuntime:
                 raise RuntimeError('이전 조회 브리지 요청이 아직 종료되지 않았습니다.')
             if self._independent_bridge_last_closed is not None:
                 raise RuntimeError('종료한 조회 브리지의 다음 기동은 아직 허용되지 않았습니다.')
-            if self._independent_bridge is not None:
-                current_directory, current_port, path, _context = self._independent_bridge
-                if (current_directory, current_port) != (directory, gateway_port):
+
+            active_readonly_bridge = self._independent_bridge
+            if active_readonly_bridge is not None:
+                if active_readonly_bridge.directory != bridge_directory_path or active_readonly_bridge.gateway_port != gateway_port:
                     raise ValueError('이미 다른 조회 브리지가 실행 중입니다.')
-                return path
-            dispatch = gateway_inprocess_readonly_dispatch(self.management_command_gateway.service_handler_values, gateway_port)
-            context = open_managed_readonly_bridge(directory, dispatch, stale_expected=stale_expected)
-            path = context.__enter__()
-            self._independent_bridge = (directory, gateway_port, path, context)
-            self._independent_bridge_last_closed = None
-            return path
+                return active_readonly_bridge.socket_path
+
+            readonly_request_dispatch = gateway_inprocess_readonly_dispatch(
+                self.management_command_gateway.service_handler_values, gateway_port
+            )
+            readonly_bridge_context = open_managed_readonly_bridge(
+                bridge_directory_path, readonly_request_dispatch, stale_expected=stale_expected
+            )
+            bridge_socket_path = readonly_bridge_context.__enter__()
+            self._independent_bridge = ActiveReadonlyBridge(
+                bridge_directory_path, gateway_port, bridge_socket_path, readonly_bridge_context
+            )
+            return bridge_socket_path
 
     def stop_independent_readonly_bridge(self, directory, gateway_port, expected):
-        """같은 런타임 소유의 브리지만 닫고 진행 중 요청은 기다린다."""
-        from workflow.domains.hermes_agent.readonly_mcp_bridge import ManagedBridgePending
-        directory = Path(directory)
-        if (not directory.is_absolute() or type(gateway_port) is not int or not 1 <= gateway_port <= 65535
-                or not isinstance(expected, dict) or set(expected) != {'device', 'inode', 'socket_device', 'socket_inode'}
-                or any(type(value) is not int or value < 0 for value in expected.values())):
-            raise ValueError('조회 브리지 종료 신원 형식 오류')
-        identity = (directory, gateway_port, tuple(expected[key] for key in ('device', 'inode', 'socket_device', 'socket_inode')))
+        """진행 중인 요청이 있으면 waiting을 반환한다. 같은 신원으로 재호출해야 정리가 완료된다."""
+        requested_bridge_identity = _parse_bridge_stop_identity(directory, gateway_port, expected)
         with self._independent_bridge_lock:
             if self.runtime_closed_flag or self._independent_bridge_failed:
                 raise RuntimeError('조회 브리지 종료 상태를 확인할 수 없습니다.')
-            info = directory.lstat()
-            if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
-                    or stat.S_IMODE(info.st_mode) & 0o077
-                    or (info.st_dev, info.st_ino) != identity[2][:2]):
+
+            bridge_directory_status = requested_bridge_identity.directory.lstat()
+            if not stat.S_ISDIR(bridge_directory_status.st_mode) or not _matches_private_bridge_entry(
+                bridge_directory_status, requested_bridge_identity.directory_identity
+            ):
                 raise ValueError('조회 브리지 디렉터리 신원이 다릅니다.')
-            path = directory / 'slime-readonly.sock'
+
+            bridge_socket_path = requested_bridge_identity.directory / READONLY_BRIDGE_SOCKET_NAME
             if self._independent_bridge_pending is not None:
-                pending_identity, cleanup = self._independent_bridge_pending
-                if pending_identity != identity:
+                pending_bridge_identity, pending_bridge_cleanup = self._independent_bridge_pending
+                if pending_bridge_identity != requested_bridge_identity:
                     raise ValueError('조회 브리지 종료 대상이 다릅니다.')
-                if not cleanup.finish():
-                    return {'state': 'waiting'}
+                if not pending_bridge_cleanup.finish():
+                    return {'state': BRIDGE_WAITING_STATE}
                 self._independent_bridge_pending = None
-                self._independent_bridge_last_closed = identity
-                return {'state': 'closed', 'duplicate': False}
-            if self._independent_bridge is None:
-                if self._independent_bridge_last_closed != identity or path.exists() or path.is_symlink():
+            elif self._independent_bridge is None:
+                if (
+                    self._independent_bridge_last_closed != requested_bridge_identity
+                    or bridge_socket_path.exists() or bridge_socket_path.is_symlink()
+                ):
                     raise ValueError('종료한 조회 브리지 신원을 확인할 수 없습니다.')
-                return {'state': 'closed', 'duplicate': True}
-            current_directory, current_port, current_path, context = self._independent_bridge
-            if (current_directory, current_port, current_path) != (directory, gateway_port, path):
-                raise ValueError('게이트웨이가 소유한 조회 브리지가 다릅니다.')
-            sock = path.lstat()
-            if (not stat.S_ISSOCK(sock.st_mode) or sock.st_uid != os.geteuid()
-                    or stat.S_IMODE(sock.st_mode) & 0o077
-                    or (sock.st_dev, sock.st_ino) != identity[2][2:]):
-                raise ValueError('조회 브리지 소켓 신원이 다릅니다.')
-            try:
-                context.__exit__(None, None, None)
-                self._independent_bridge = None
-                if path.exists() or path.is_symlink():
-                    raise ValueError('조회 브리지 소켓 정리를 확인할 수 없습니다.')
-            except ManagedBridgePending as pending:
-                self._independent_bridge = None
-                self._independent_bridge_pending = (identity, pending.cleanup)
-                return {'state': 'waiting'}
-            except BaseException:
-                self._independent_bridge = None
-                self._independent_bridge_failed = True
-                raise
-            self._independent_bridge_last_closed = identity
-            return {'state': 'closed', 'duplicate': False}
+                return {'state': BRIDGE_CLOSED_STATE, 'duplicate': True}
+            elif not self._close_owned_bridge(requested_bridge_identity, bridge_socket_path):
+                return {'state': BRIDGE_WAITING_STATE}
+
+            self._independent_bridge_last_closed = requested_bridge_identity
+            return {'state': BRIDGE_CLOSED_STATE, 'duplicate': False}
+
+    def _close_owned_bridge(self, requested_bridge_identity: BridgeStopIdentity, bridge_socket_path: Path) -> bool:
+        """잠금 안에서 호출한다. 신원 불일치 시 기존 연결을 유지하고 종료 중 예외가 나면 재기동을 막는다."""
+        active_readonly_bridge = self._independent_bridge
+        if (
+            active_readonly_bridge.directory != requested_bridge_identity.directory
+            or active_readonly_bridge.gateway_port != requested_bridge_identity.gateway_port
+            or active_readonly_bridge.socket_path != bridge_socket_path
+        ):
+            raise ValueError('게이트웨이가 소유한 조회 브리지가 다릅니다.')
+        bridge_socket_status = bridge_socket_path.lstat()
+        if not stat.S_ISSOCK(bridge_socket_status.st_mode) or not _matches_private_bridge_entry(
+            bridge_socket_status, requested_bridge_identity.socket_identity
+        ):
+            raise ValueError('조회 브리지 소켓 신원이 다릅니다.')
+
+        try:
+            active_readonly_bridge.context.__exit__(None, None, None)
+            if bridge_socket_path.exists() or bridge_socket_path.is_symlink():
+                raise ValueError('조회 브리지 소켓 정리를 확인할 수 없습니다.')
+        except ManagedBridgePending as pending_bridge_request:
+            self._independent_bridge_pending = (requested_bridge_identity, pending_bridge_request.cleanup)
+            return False
+        except BaseException:
+            self._independent_bridge_failed = True
+            raise
+        finally:
+            self._independent_bridge = None
+        return True
 
     def independent_supervisor(self, gateway_port):
         """고정 작업공간의 감독기를 제공한다. 호출만으로 서버를 시작하지 않는다."""
-        from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY
         from workflow.domains.hermes_agent.independent_supervisor import IndependentRuntimeSupervisor
-        if type(gateway_port) is not int or not 1 <= gateway_port <= 65535:
+        if not _valid_gateway_port(gateway_port):
             raise ValueError('관리 게이트웨이 포트 오류')
         with self._independent_bridge_lock:
             if self.runtime_closed_flag:
@@ -184,9 +252,13 @@ class ManagementServiceRuntime:
                 if self._independent_supervisor.gateway_port != gateway_port:
                     raise ValueError('이미 다른 포트의 Hermes 감독기가 있습니다.')
                 return self._independent_supervisor
-            root = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-independent'
-            runtime = WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime'
-            self._independent_supervisor = IndependentRuntimeSupervisor(runtime, root, self, gateway_port)
+            current_workspace_root = management_runtime_environment.WORKFLOW_ROOT_DIRECTORY
+            self._independent_supervisor = IndependentRuntimeSupervisor(
+                current_workspace_root / HERMES_RUNTIME_DIRECTORY,
+                current_workspace_root / INDEPENDENT_HERMES_DIRECTORY,
+                self,
+                gateway_port,
+            )
             return self._independent_supervisor
 
     def close_runtime_services(self):
@@ -204,8 +276,7 @@ class ManagementServiceRuntime:
         with ExitStack() as runtime_cleanup_stack:
             runtime_cleanup_stack.callback(self.runtime_cleanup_callback)
             if active_readonly_bridge is not None:
-                _, _, _, readonly_bridge_context = active_readonly_bridge
-                runtime_cleanup_stack.callback(readonly_bridge_context.__exit__, None, None, None)
+                runtime_cleanup_stack.callback(active_readonly_bridge.context.__exit__, None, None, None)
             if active_runtime_supervisor is not None:
                 runtime_cleanup_stack.callback(active_runtime_supervisor.close_observation)
 

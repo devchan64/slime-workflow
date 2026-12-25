@@ -12,6 +12,7 @@ import threading
 from types import SimpleNamespace
 from contextlib import contextmanager
 
+READONLY_BRIDGE_SOCKET_NAME = 'slime-readonly.sock'
 MAX_REQUEST = 16384
 MAX_RESPONSE = 2_000_000
 _RETAINED_BRIDGE_LOCKS = []
@@ -56,7 +57,7 @@ class _PendingBridgeCleanup:
                     or (info.st_dev, info.st_ino) != self.active.directory_identity):
                 raise ValueError('조회 브리지 디렉터리 신원이 변경되었습니다.')
             try:
-                current = os.stat('slime-readonly.sock', dir_fd=descriptor, follow_symlinks=False)
+                current = os.stat(READONLY_BRIDGE_SOCKET_NAME, dir_fd=descriptor, follow_symlinks=False)
             except FileNotFoundError:
                 current = None
             if not self.unlinked:
@@ -64,7 +65,7 @@ class _PendingBridgeCleanup:
                         or stat.S_IMODE(current.st_mode) & 0o077
                         or (current.st_dev, current.st_ino) != self.active.socket_identity):
                     raise ValueError('조회 브리지 소켓 신원이 변경되었습니다.')
-                os.unlink('slime-readonly.sock', dir_fd=descriptor)
+                os.unlink(READONLY_BRIDGE_SOCKET_NAME, dir_fd=descriptor)
                 self.unlinked = True
             elif current is not None:
                 raise ValueError('조회 브리지 소켓 경로가 다시 사용되었습니다.')
@@ -201,7 +202,7 @@ def open_readonly_bridge(directory, dispatch):
     if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
             or stat.S_IMODE(info.st_mode) & 0o077 or not callable(dispatch)):
         raise ValueError('조회 브리지 운영 디렉터리 또는 전달 함수 오류')
-    path = directory / 'slime-readonly.sock'
+    path = directory / READONLY_BRIDGE_SOCKET_NAME
     listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
     thread = None
     owned = None
@@ -259,7 +260,7 @@ def open_managed_readonly_bridge(directory, dispatch, *, stale_expected=None):
         current_lock = lock_path.lstat()
         if (current_lock.st_dev, current_lock.st_ino) != (info.st_dev, info.st_ino):
             raise ValueError('조회 브리지 잠금 파일이 변경되었습니다.')
-        path = directory / 'slime-readonly.sock'
+        path = directory / READONLY_BRIDGE_SOCKET_NAME
         try:
             existing = path.lstat()
         except FileNotFoundError:
