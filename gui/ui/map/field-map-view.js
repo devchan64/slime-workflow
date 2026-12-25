@@ -120,6 +120,14 @@ function resizeReviewViewport(currentFieldGame,currentMapCanvas){
 }
 
 /** 화면 컨트롤·에셋 로딩은 어댑터, 면·UV·탑·오러 그리기는 공용 라이브러리가 소유한다. */
+const SAFE_TEXTURE_PREFIX = 'safe-';
+
+function registerReviewImages(currentFieldScene, reviewImageRecords, textureNamePrefix = '') {
+  for (const [reviewTextureName, reviewTextureImage] of Object.entries(reviewImageRecords)) {
+    currentFieldScene.textures.addImage(textureNamePrefix + reviewTextureName, reviewTextureImage);
+  }
+}
+
 export async function createSharedFieldReview(currentMapCanvas,currentTextureImages,currentCharacterImage,currentCharacterRecord,currentGuardImages,currentSafeImages,currentTextureRecords=null,currentSelectedGameKeys={},currentFieldMapMode=false){
  let currentFieldScene;
  let currentHoverGraphic=null;
@@ -144,9 +152,9 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  await currentReadyPromise;
  if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
  currentMapCanvas.style.width='100%';currentMapCanvas.style.height='100%';
- for(const [currentTextureName,currentTextureImage] of Object.entries(currentTextureImages))currentFieldScene.textures.addImage(currentTextureName,currentTextureImage);
- for(const [currentGuardPath,currentGuardImage] of Object.entries(currentGuardImages))currentFieldScene.textures.addImage(currentGuardPath,currentGuardImage);
- for(const [currentSafeName,currentSafeImage] of Object.entries(currentSafeImages))currentFieldScene.textures.addImage('safe-'+currentSafeName,currentSafeImage);
+ registerReviewImages(currentFieldScene, currentTextureImages);
+ registerReviewImages(currentFieldScene, currentGuardImages);
+ registerReviewImages(currentFieldScene, currentSafeImages, SAFE_TEXTURE_PREFIX);
  const currentCharacterTexture=currentFieldScene.textures.addImage('review-character',currentCharacterImage);
  const currentFrameRectangle=currentCharacterRecord.frame.rect;
  currentCharacterTexture.add('review-frame',0,currentFrameRectangle.x,currentFrameRectangle.y,currentFrameRectangle.width,currentFrameRectangle.height);

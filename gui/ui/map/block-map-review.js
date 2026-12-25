@@ -10,21 +10,32 @@ const MIN_MAP_SCALE=0.05,MAX_MAP_SCALE=4,MAP_ZOOM_FACTOR=1.25,MAP_DRAG_THRESHOLD
 const CHARACTER_CELL_KEY_OFFSETS={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
 let activeMapPointer=null,suppressMarkerClick=false;
 const currentMapCanvas=document.querySelector('#map');
-async function fetchMapReviewRecord(currentFilePath){
- const currentRequestUrl=new URL(currentFilePath,import.meta.url);
- document.querySelector('#status').textContent='지도 데이터 요청 중 · '+currentRequestUrl.pathname;
- let currentFetchResponse;
- try{currentFetchResponse=await fetch(currentRequestUrl,{cache:'no-store'});}
- catch(currentNetworkError){throw Error(`맵 서버 연결 실패: ${currentRequestUrl.pathname}. 서버 실행 상태를 확인한 뒤 검수 화면을 새로고침하세요.`,{cause:currentNetworkError});}
- if(!currentFetchResponse.ok){
-  const currentResponseType=currentFetchResponse.headers.get('content-type')??'';
-  const failure=currentResponseType.includes('application/json')?await currentFetchResponse.json().catch(()=>null):null;
-  const currentFailureDetail=[failure?.error,failure?.detail].find(value=>typeof value==='string');
-  throw Error(`맵 데이터 로드 실패 (${currentFetchResponse.status}): ${currentRequestUrl.pathname}${currentFailureDetail?' · '+currentFailureDetail:''}`);
- }
- const record=await currentFetchResponse.json();
- window.dispatchEvent(new Event('map-review-load-progress'));
- return record;
+const MAP_REVIEW_PROGRESS_EVENT = 'map-review-load-progress';
+const MAP_REVIEW_JSON_TYPE = 'application/json';
+
+async function mapReviewFailureDetail(currentFetchResponse) {
+  const responseContentType = currentFetchResponse.headers.get('content-type') ?? '';
+  if (!responseContentType.includes(MAP_REVIEW_JSON_TYPE)) return '';
+  const mapFailureRecord = await currentFetchResponse.json().catch(() => null);
+  return [mapFailureRecord?.error, mapFailureRecord?.detail].find(errorDetailValue => typeof errorDetailValue === 'string');
+}
+
+async function fetchMapReviewRecord(currentFilePath) {
+  const currentRequestUrl = new URL(currentFilePath, import.meta.url);
+  document.querySelector('#status').textContent = '지도 데이터 요청 중 · ' + currentRequestUrl.pathname;
+  let currentFetchResponse;
+  try {
+    currentFetchResponse = await fetch(currentRequestUrl, {cache:'no-store'});
+  } catch (currentNetworkError) {
+    throw Error(`맵 서버 연결 실패: ${currentRequestUrl.pathname}. 서버 실행 상태를 확인한 뒤 검수 화면을 새로고침하세요.`, {cause:currentNetworkError});
+  }
+  if (!currentFetchResponse.ok) {
+    const currentFailureDetail = await mapReviewFailureDetail(currentFetchResponse);
+    throw Error(`맵 데이터 로드 실패 (${currentFetchResponse.status}): ${currentRequestUrl.pathname}${currentFailureDetail ? ' · ' + currentFailureDetail : ''}`);
+  }
+  const mapReviewRecord = await currentFetchResponse.json();
+  window.dispatchEvent(new Event(MAP_REVIEW_PROGRESS_EVENT));
+  return mapReviewRecord;
 }
 const [gameRenderMetrics,blockRenderProfile]=await Promise.all([fetchMapReviewRecord('game-render-metrics.json'),fetchMapReviewRecord('block-render-profile.json')]);
 const TOWN_BLOCK_HEIGHT=blockRenderProfile.blockHeight;

@@ -1,26 +1,72 @@
-import {resolveMapRenderOptions,FIELD_RENDER_METRICS,buildFieldCellGeometry,projectSurfaceCell,projectSurfaceVertex,containsSurfacePoint} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
+import {
+  resolveMapRenderOptions,
+  buildFieldCellGeometry,
+  projectSurfaceCell,
+  projectSurfaceVertex,
+  containsSurfacePoint,
+} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
 // 검수 어댑터는 공용 렌더러의 면 목록으로 화면 범위와 선택만 계산한다.
-export function createFieldReviewFrame(currentMapSurface,currentQuarterTurns){
- const currentRenderOptions={...resolveMapRenderOptions(currentMapSurface),rotation:currentQuarterTurns};
- const currentCellRecords=[];
- for(let currentRowIndex=0;currentRowIndex<currentMapSurface.rows;currentRowIndex++)for(let currentColumnIndex=0;currentColumnIndex<currentMapSurface.columns;currentColumnIndex++){
-  const currentCellPosition={column:currentColumnIndex,row:currentRowIndex};
-  currentCellRecords.push({cell:currentCellPosition,faces:buildFieldCellGeometry(currentCellPosition,currentMapSurface,currentRenderOptions),depth:projectSurfaceVertex(currentCellPosition,currentRenderOptions).y,center:projectSurfaceCell(currentCellPosition,currentMapSurface,currentRenderOptions)});
- }
- currentCellRecords.sort((currentFirstCell,currentSecondCell)=>currentFirstCell.depth-currentSecondCell.depth||currentFirstCell.cell.row-currentSecondCell.cell.row);
- return {cells:currentCellRecords,points:currentCellRecords.flatMap(currentCellRecord=>currentCellRecord.faces.flatMap(currentFaceRecord=>currentFaceRecord.points)),options:currentRenderOptions};
+export function createFieldReviewFrame(currentMapSurface, currentQuarterTurns) {
+  const currentRenderOptions = {
+    ...resolveMapRenderOptions(currentMapSurface),
+    rotation: currentQuarterTurns,
+  };
+  const currentCellRecords = [];
+  for (let currentRowIndex = 0; currentRowIndex < currentMapSurface.rows; currentRowIndex++)
+    for (let currentColumnIndex = 0; currentColumnIndex < currentMapSurface.columns; currentColumnIndex++) {
+      const currentCellPosition = { column: currentColumnIndex, row: currentRowIndex };
+      currentCellRecords.push({
+        cell: currentCellPosition,
+        faces: buildFieldCellGeometry(currentCellPosition, currentMapSurface, currentRenderOptions),
+        depth: projectSurfaceVertex(currentCellPosition, currentRenderOptions).y,
+        center: projectSurfaceCell(currentCellPosition, currentMapSurface, currentRenderOptions),
+      });
+    }
+  currentCellRecords.sort(
+    (currentFirstCell, currentSecondCell) =>
+      currentFirstCell.depth - currentSecondCell.depth ||
+      currentFirstCell.cell.row - currentSecondCell.cell.row,
+  );
+  return {
+    cells: currentCellRecords,
+    points: currentCellRecords.flatMap((currentCellRecord) =>
+      currentCellRecord.faces.flatMap((currentFaceRecord) => currentFaceRecord.points),
+    ),
+    options: currentRenderOptions,
+  };
 }
-export function pickFieldReviewCell(currentScreenPoint,currentFieldFrame){
- for(const currentCellRecord of [...currentFieldFrame.cells].reverse())for(const currentFaceRecord of [...currentCellRecord.faces].reverse()){
-  if(containsSurfacePoint(currentScreenPoint,currentFaceRecord.points))return currentFaceRecord.top?currentCellRecord.cell:null;
- }
- return null;
+// 마지막에 그린 면이 앞쪽이다. 도구가 선택할 수 없는 면이어도 그 뒤의 셀을 그대로 가린다.
+function findVisibleFieldFace(currentScreenPoint, currentFieldFrame) {
+  const renderedFieldCells = currentFieldFrame.cells;
+  for (let fieldCellIndex = renderedFieldCells.length - 1; fieldCellIndex >= 0; fieldCellIndex--) {
+    const currentFieldCell = renderedFieldCells[fieldCellIndex];
+    for (let cellFaceIndex = currentFieldCell.faces.length - 1; cellFaceIndex >= 0; cellFaceIndex--) {
+      const currentCellFace = currentFieldCell.faces[cellFaceIndex];
+      if (containsSurfacePoint(currentScreenPoint, currentCellFace.points)) {
+        return { cell: currentFieldCell.cell, face: currentCellFace };
+      }
+    }
+  }
+  return null;
 }
 
-export function pickFieldReviewSurface(currentScreenPoint,currentFieldFrame,currentSideRequired,currentIncludeGeometry=false){
- for(const currentCellRecord of [...currentFieldFrame.cells].reverse())for(const currentFaceRecord of [...currentCellRecord.faces].reverse()){
-  if(containsSurfacePoint(currentScreenPoint,currentFaceRecord.points))return Boolean(currentFaceRecord.top)!==currentSideRequired?(currentIncludeGeometry?{...currentCellRecord.cell,points:currentFaceRecord.points,kind:currentFaceRecord.top?'바닥':'옆면'}:currentCellRecord.cell):null;
- }
- return null;
+export function pickFieldReviewCell(currentScreenPoint, currentFieldFrame) {
+  return pickFieldReviewSurface(currentScreenPoint, currentFieldFrame, false);
+}
+
+export function pickFieldReviewSurface(
+  currentScreenPoint,
+  currentFieldFrame,
+  currentSideRequired,
+  currentIncludeGeometry = false,
+) {
+  const visibleFieldFace = findVisibleFieldFace(currentScreenPoint, currentFieldFrame);
+  if (!visibleFieldFace || Boolean(visibleFieldFace.face.top) === currentSideRequired) return null;
+  if (!currentIncludeGeometry) return visibleFieldFace.cell;
+  return {
+    ...visibleFieldFace.cell,
+    points: visibleFieldFace.face.points,
+    kind: visibleFieldFace.face.top ? '바닥' : '옆면',
+  };
 }
