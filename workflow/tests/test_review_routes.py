@@ -21,5 +21,21 @@ class ReviewRouteTests(unittest.TestCase):
                     with self.assertRaises(ValueError):
                         server_module_value.resolve_review_request(review_root_directory, requested_url_path)
 
+    def test_retired_tools_preserve_path_boundaries_and_query_precedence(self):
+        from gui.review_routes import retired_review_notice
+
+        self.assertIn('Pose transfer', retired_review_notice('/pose-transfer/old'))
+        self.assertIn('HY-Motion', retired_review_notice('/?tool=momask-generator&tool=hy-motion-generator'))
+        self.assertIn('editor', retired_review_notice('/character-animation/sprite-editor/'))
+        self.assertIsNotNone(retired_review_notice('/image-generation/'))
+        for active_review_path in ('/image-generation', '/character-animation/sheets', '/?tool=kimodo', '/sprite-editor.html'):
+            self.assertIsNone(retired_review_notice(active_review_path))
+
+    def test_style_aliases_use_the_same_registered_file(self):
+        from gui.ui_assets import REVIEW_STATIC_ASSETS
+
+        self.assertEqual(REVIEW_STATIC_ASSETS['/management/style.css'], REVIEW_STATIC_ASSETS['/management/studio.css'])
+
+
 if __name__ == '__main__':
     unittest.main()

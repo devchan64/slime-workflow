@@ -1,13 +1,35 @@
 """관리도구 UI 파일의 도메인별 경로. 외부 URL은 변경하지 않는다."""
 from pathlib import Path
 
-REVIEW_UI_DIRECTORY=Path(__file__).resolve().parent
-REVIEW_UI_FILES={'sprite-editor.html':'ui/character_animation/sprite-editor.html','sprite-editor.js':'ui/character_animation/sprite-editor.js','terrain-layout.html':'ui/game/terrain-layout.html','management.css':'ui/shared/management.css','generation-progress.js': 'ui/shared/generation-progress.js', 'generation-studio.css': 'ui/shared/generation-studio.css', 'management-workflow.js': 'ui/shared/management-workflow.js', 'review-ui.css': 'ui/shared/review-ui.css', 'isloon-map-review.html': 'ui/map/isloon-map-review.html', 'frame-manager.html': 'ui/asset_review/frame-manager.html', 'walk-sheet.html': 'ui/asset_review/walk-sheet.html'}
+REVIEW_UI_DIRECTORY = Path(__file__).resolve().parent
+REVIEW_UI_FILES = {
+    'sprite-editor.html': 'ui/character_animation/sprite-editor.html',
+    'sprite-editor.js': 'ui/character_animation/sprite-editor.js',
+    'terrain-layout.html': 'ui/game/terrain-layout.html',
+    'management.css': 'ui/shared/management.css',
+    'generation-progress.js': 'ui/shared/generation-progress.js',
+    'generation-studio.css': 'ui/shared/generation-studio.css',
+    'management-workflow.js': 'ui/shared/management-workflow.js',
+    'review-ui.css': 'ui/shared/review-ui.css',
+    'isloon-map-review.html': 'ui/map/isloon-map-review.html',
+    'frame-manager.html': 'ui/asset_review/frame-manager.html',
+    'walk-sheet.html': 'ui/asset_review/walk-sheet.html',
+    'gpu-queue-confirmation.js': 'ui/shared/gpu-queue-confirmation.js',
+    'gpu-status.js': 'ui/shared/gpu-status.js',
+}
+REVIEW_STATIC_ASSETS = {
+    '/management/gpu-queue-confirmation.js': ('gpu-queue-confirmation.js', 'text/javascript'),
+    '/management/gpu-status.js': ('gpu-status.js', 'text/javascript'),
+    '/management/style.css': ('management.css', 'text/css; charset=utf-8'),
+    '/management/studio.css': ('management.css', 'text/css; charset=utf-8'),
+    '/management/workflow-ui.js': ('management-workflow.js', 'text/javascript; charset=utf-8'),
+}
 
-def resolve_review_ui_asset(asset_file_name):
+
+def resolve_review_ui_asset(asset_file_name: str) -> Path:
     if asset_file_name not in REVIEW_UI_FILES:
         raise ValueError("등록되지 않은 관리도구 UI 파일")
-    return REVIEW_UI_DIRECTORY/REVIEW_UI_FILES[asset_file_name]
+    return REVIEW_UI_DIRECTORY / REVIEW_UI_FILES[asset_file_name]
 
 
 def read_review_shared_styles():

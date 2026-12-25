@@ -59,7 +59,7 @@ assert.ok(!render({...table,rows:[['마을']],emptyMessage:'등록된 연결이 
                     reject_retired_generator=lambda: False)
                 response.send_response = lambda status: setattr(response, 'status', status)
                 response.send_header = lambda name, value: response.headers.__setitem__(name, value)
-                response.end_headers = lambda: None
+                response.end_headers = lambda *, cache_card=False: setattr(response, "cache_card", cache_card)
                 scope['do_GET'](response)
                 return response
             with patch('workflow.domains.map_review.renderer.handle_capture_asset_request', return_value=False), \
@@ -69,6 +69,7 @@ assert.ok(!render({...table,rows:[['마을']],emptyMessage:'등록된 연결이 
                 retried = request('/management/map-assets/thumbnails/map.png?v=abc&retry=1')
             for response in (original, retried):
                 self.assertEqual(response.status, 200)
+                self.assertFalse(response.cache_card)
                 self.assertEqual(response.headers['Content-Type'], 'image/png')
                 self.assertEqual(response.wfile.getvalue(), b'isolated thumbnail')
 

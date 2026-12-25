@@ -2,11 +2,12 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from gui.ui_assets import resolve_review_ui_asset
+from gui.ui_assets import resolve_review_ui_asset, REVIEW_STATIC_ASSETS
+from gui.review_routes import retired_review_notice
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
-from urllib.parse import quote, unquote, urlsplit, parse_qs
+from urllib.parse import quote, unquote, urlsplit
 import argparse
 import fcntl
 import errno
@@ -453,34 +454,11 @@ def run_review_server(parsed_argument_values, listener=None):
         def __init__(self,*request_handler_arguments,**request_handler_options):
             super().__init__(*request_handler_arguments,directory=str(review_root_directory),**request_handler_options)
         def reject_retired_generator(self):
-            current_pose_request = urlsplit(self.path)
-            if current_pose_request.path.rstrip('/') == '/pose-transfer' or current_pose_request.path.startswith(('/pose-transfer/', '/management/frame/pose-transfer-generator')) or 'pose-transfer-generator' in parse_qs(current_pose_request.query).get('tool', []):
-                self.send_error(410, 'Pose transfer has been retired.')
-                return True
-            current_hymotion_request = urlsplit(self.path)
-            if current_hymotion_request.path.rstrip('/') == '/hy-motion-generator' or current_hymotion_request.path.startswith(('/hy-motion-generator/', '/management/frame/hy-motion-generator')) or 'hy-motion-generator' in parse_qs(current_hymotion_request.query).get('tool', []):
-                self.send_error(410, 'HY-Motion has been retired. Use Kimodo.')
-                return True
-            current_momask_request = urlsplit(self.path)
-            if current_momask_request.path.rstrip('/') == '/momask-generator' or current_momask_request.path.startswith(('/momask-generator/', '/management/frame/momask-generator')) or 'momask-generator' in parse_qs(current_momask_request.query).get('tool', []):
-                self.send_error(410, 'MoMask has been retired. Use Kimodo.')
-                return True
-            current_retired_request = urlsplit(self.path)
-            if current_retired_request.path.rstrip('/') in ('/character-animation', '/management/frame/character-animation') or current_retired_request.path.startswith('/management/frame/character-animation/') or 'character-animation' in parse_qs(current_retired_request.query).get('tool', []):
-                self.send_error(410, 'This animation generator has been retired. Use VNCCS pose transfer.')
-                return True
-            current_request_parts = urlsplit(self.path)
-            current_tool_values = parse_qs(current_request_parts.query).get('tool', [])
-            if current_request_parts.path.rstrip('/') == '/management/frame/character-review' or current_request_parts.path.startswith('/management/frame/character-review/') or 'character-review' in current_tool_values:
-                self.send_error(410, 'Character review page has been retired.')
-                return True
-            if 'sprite-editor' in current_tool_values or current_request_parts.path.rstrip('/') in ('/character-animation/sprite-editor', '/management/frame/sprite-editor'):
-                self.send_error(410, 'This editor has been retired.')
-                return True
-            if any(value in ('image-generator', 'three-reference-generator', 'floor-tile-generator', 'seamless-tile-generator') for value in current_tool_values) or current_request_parts.path.startswith(('/management/frame/image-generator/', '/management/frame/three-reference-generator/', '/management/frame/floor-tile-generator/', '/management/frame/seamless-tile-generator/')) or current_request_parts.path in ('/image-generation/', '/image-generation-2511/', '/floor-tile-generator/', '/seamless-tile-generator/'):
-                self.send_error(410, 'This generator has been retired.')
-                return True
-            return False
+            retirement_notice_text = retired_review_notice(self.path)
+            if retirement_notice_text is None:
+                return False
+            self.send_error(410, retirement_notice_text)
+            return True
 
         def do_GET(self):
             from workflow.domains.map_review.renderer import handle_capture_asset_request
@@ -511,26 +489,15 @@ def run_review_server(parsed_argument_values, listener=None):
                 self.end_headers(cache_card=current_asset_request_path.startswith('/management/map-assets/sprite-cards/'))
                 self.wfile.write(response_content)
                 return
-            if urlsplit(self.path).path=='/management/gpu-queue-confirmation.js':
-                response_content=(Path(__file__).parent/'ui/shared/gpu-queue-confirmation.js').read_bytes()
-                self.send_response(200);self.send_header('Content-Type','text/javascript');self.send_header('Content-Length',str(len(response_content)));self.end_headers();self.wfile.write(response_content)
-                return
-            if urlsplit(self.path).path=='/management/gpu-status.js':
-                response_content=(Path(__file__).parent/'ui/shared/gpu-status.js').read_bytes()
-                self.send_response(200);self.send_header('Content-Type','text/javascript');self.send_header('Content-Length',str(len(response_content)));self.end_headers();self.wfile.write(response_content)
-                return
-            if urlsplit(self.path).path in ('/management/style.css','/management/studio.css'):
-                response_content=resolve_review_ui_asset('management.css').read_bytes()
+            static_asset_record = REVIEW_STATIC_ASSETS.get(current_asset_request_path)
+            if static_asset_record:
+                registered_asset_name, response_content_type = static_asset_record
+                response_content = resolve_review_ui_asset(registered_asset_name).read_bytes()
                 self.send_response(200)
-                self.send_header('Content-Type','text/css; charset=utf-8')
-                self.send_header('Content-Length',str(len(response_content)))
-                self.send_header('Cache-Control','no-store')
+                self.send_header('Content-Type', response_content_type)
+                self.send_header('Content-Length', str(len(response_content)))
                 self.end_headers()
                 self.wfile.write(response_content)
-                return
-            if urlsplit(self.path).path=='/management/workflow-ui.js':
-                response_content=resolve_review_ui_asset('management-workflow.js').read_bytes()
-                self.send_response(200);self.send_header('Content-Type','text/javascript; charset=utf-8');self.send_header('Content-Length',str(len(response_content)));self.end_headers();self.wfile.write(response_content)
                 return
             if is_review_live_reload_request(self.path):
                 encoded_record = json.dumps({'instanceId': review_server_instance_id}).encode()
