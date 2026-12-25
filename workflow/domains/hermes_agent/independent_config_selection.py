@@ -1,6 +1,4 @@
 """검토한 설정 후보를 다음 기동에 선택한다. 운영 원본은 수정하지 않는다."""
-from contextlib import contextmanager
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -8,11 +6,13 @@ import re
 import stat
 import uuid
 
-import yaml
-
-from workflow.domains.hermes_agent.independent_config_reconcile import _load_config, _merge, _same, preview_config_update
+from workflow.domains.hermes_agent.independent_config_reconcile import (
+    CONFIG_PATH_LIMIT_EXCEEDED, CONFIG_PROPOSAL_DIRECTORY, CONFIG_PROPOSAL_SUFFIX, CONFIG_STATE_BLOCKED,
+    CONFIG_STATE_PREPARED, MAX_CHANGED_PATHS, _load_config, locked_config_directory, merge_config_sources,
+    preview_config_update, same_config_value, tracked_baseline_digest,
+)
 from workflow.domains.hermes_agent.runtime_home import (
-    DEFAULTS, MANAGED_FILE, MAX_BYTES, STATE_FILE, _digest, _read_regular,
+    CONFIG_BASELINE_DIRECTORY, CONFIG_BASELINE_SUFFIX, DEFAULTS, MANAGED_FILE, MAX_BYTES, STATE_FILE, _digest, _read_regular,
     _staged_config_file, _validate_runtime_policy_bytes, _write_new,
 )
 
@@ -27,7 +27,6 @@ CANDIDATE_SELECTION_VERSION = 2
 BACKUP_SELECTION_VERSION = 3
 CONFIG_STATE_ORIGINAL = 'original'
 CONFIG_STATE_SELECTED = 'selected'
-CONFIG_STATE_PREPARED = 'prepared'
 CONFIG_STATE_CLEARED = 'cleared'
 CONFIG_SOURCE_BACKUP = 'backup'
 SELECTION_FILE = '.slime-config-selection.json'
@@ -37,35 +36,18 @@ SELECTION_DIGEST_PATTERN = re.compile(r'[a-f0-9]{64}')
 SELECTION_IDENTIFIER_PATTERN = re.compile(r'[a-f0-9]{32}')
 SELECTION_VERSION_KEY = 'version'
 SELECTION_IDENTIFIER_KEY = 'selection_id'
+BASELINE_DIGEST_KEY = 'base_sha256'
+DESIRED_DIGEST_KEY = 'desired_sha256'
 CURRENT_DIGEST_KEY = 'current_sha256'
 CLEARED_DIGEST_KEY = 'cleared_sha256'
 LEGACY_SELECTION_VERSION = 1
 CLEARED_SELECTION_VERSION = 1
-CANDIDATE_DIGEST_FIELDS = {'base_sha256', CURRENT_DIGEST_KEY, 'desired_sha256', CANDIDATE_DIGEST_KEY}
+CANDIDATE_DIGEST_FIELDS = {BASELINE_DIGEST_KEY, CURRENT_DIGEST_KEY, DESIRED_DIGEST_KEY, CANDIDATE_DIGEST_KEY}
 LEGACY_SELECTION_FIELDS = CANDIDATE_DIGEST_FIELDS | {SELECTION_VERSION_KEY}
 CANDIDATE_SELECTION_FIELDS = LEGACY_SELECTION_FIELDS | {SELECTION_IDENTIFIER_KEY}
 BACKUP_DIGEST_FIELDS = {CURRENT_DIGEST_KEY, BACKUP_DIGEST_KEY}
 BACKUP_SELECTION_FIELDS = BACKUP_DIGEST_FIELDS | {SELECTION_VERSION_KEY, SELECTION_IDENTIFIER_KEY, SELECTION_KIND_KEY}
 CLEARED_SELECTION_FIELDS = {SELECTION_VERSION_KEY, SELECTION_STATE_KEY, CLEARED_DIGEST_KEY}
-
-
-@contextmanager
-def _locked_home(home):
-    home = Path(home)
-    info = home.lstat()
-    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
-            or stat.S_IMODE(info.st_mode) & 0o077):
-        raise ValueError('Hermes 운영 홈 권한 오류')
-    fd = os.open(home / '.slime-defaults.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
-    try:
-        info = os.fstat(fd)
-        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
-                or stat.S_IMODE(info.st_mode) & 0o077 or info.st_nlink != 1):
-            raise ValueError('Hermes 설정 잠금 파일 오류')
-        fcntl.flock(fd, fcntl.LOCK_EX)
-        yield home
-    finally:
-        os.close(fd)
 
 
 def _private_directory(path):
@@ -226,36 +208,34 @@ def _replace_selection(locked_config_home, encoded_selection_bytes):
         _sync_home(locked_config_home)
 
 
-def _validated_candidate(home, defaults, selection):
-    current = _read_regular(home / MANAGED_FILE)
-    desired = _read_regular(Path(defaults) / MANAGED_FILE)
-    state_raw = _read_regular(home / STATE_FILE)
-    try:
-        state = json.loads(state_raw) if state_raw is not None else None
-    except (ValueError, UnicodeError):
-        state = None
-    if (current is None or desired is None or not isinstance(state, dict)
-            or set(state) != {'version', 'sha256'} or type(state['version']) is not int or state['version'] != 1
-            or state['sha256'] != selection['base_sha256'] or _digest(current) != selection['current_sha256']
-            or _digest(desired) != selection['desired_sha256']):
+def _validated_candidate(locked_config_home, config_defaults_path, saved_selection_record):
+    """선택 시에는 기준본을 복원하지 않고 저장된 후보가 현재 입력으로 재현되는지 확인한다."""
+    current_config_bytes = _read_regular(locked_config_home / MANAGED_FILE)
+    desired_config_bytes = _read_regular(Path(config_defaults_path) / MANAGED_FILE)
+    saved_baseline_digest = tracked_baseline_digest(_read_regular(locked_config_home / STATE_FILE))
+    if (
+        current_config_bytes is None or desired_config_bytes is None
+        or saved_baseline_digest != saved_selection_record[BASELINE_DIGEST_KEY]
+        or _digest(current_config_bytes) != saved_selection_record[CURRENT_DIGEST_KEY]
+        or _digest(desired_config_bytes) != saved_selection_record[DESIRED_DIGEST_KEY]
+    ):
         raise ValueError('Hermes 설정 선택 후 원본 또는 템플릿이 변경되었습니다.')
-    baseline_dir, proposals = home / '.slime-baselines', home / '.slime-config-proposals'
-    _private_directory(baseline_dir)
-    _private_directory(proposals)
-    baseline = _private_read(baseline_dir / (selection['base_sha256'] + '.bin'))
-    candidate = _private_read(proposals / (selection[CANDIDATE_DIGEST_KEY] + '.yaml'))
-    if _digest(baseline) != selection['base_sha256'] or _digest(candidate) != selection[CANDIDATE_DIGEST_KEY]:
+
+    baseline_directory_path = locked_config_home / CONFIG_BASELINE_DIRECTORY
+    proposal_directory_path = locked_config_home / CONFIG_PROPOSAL_DIRECTORY
+    _private_directory(baseline_directory_path)
+    _private_directory(proposal_directory_path)
+    saved_candidate_digest = saved_selection_record[CANDIDATE_DIGEST_KEY]
+    baseline_config_bytes = _private_read(baseline_directory_path / (saved_baseline_digest + CONFIG_BASELINE_SUFFIX))
+    candidate_config_bytes = _private_read(proposal_directory_path / (saved_candidate_digest + CONFIG_PROPOSAL_SUFFIX))
+    if _digest(baseline_config_bytes) != saved_baseline_digest or _digest(candidate_config_bytes) != saved_candidate_digest:
         raise ValueError('Hermes 설정 기준본 또는 후보가 변경되었습니다.')
-    base_obj, current_obj, desired_obj = map(_load_config, (baseline, current, desired))
-    changes, conflicts = [], []
-    merged = _merge(base_obj, current_obj, desired_obj, (), changes, conflicts)
-    if conflicts or len(changes) > 1024 or _same(base_obj, desired_obj):
-        raise ValueError('Hermes 설정 후보를 다시 확인할 수 없습니다.')
-    recomputed = yaml.safe_dump(merged, allow_unicode=True, sort_keys=True).encode('utf-8')
-    if recomputed != candidate:
+
+    config_merge_result = merge_config_sources(baseline_config_bytes, current_config_bytes, desired_config_bytes)
+    if config_merge_result.encode_candidate_bytes() != candidate_config_bytes:
         raise ValueError('Hermes 설정 후보가 3자 비교 결과와 다릅니다.')
-    _validate_runtime_policy_bytes(candidate)
-    return candidate
+    _validate_runtime_policy_bytes(candidate_config_bytes)
+    return candidate_config_bytes
 
 
 def _stable_original(home):
@@ -281,7 +261,7 @@ def _stable_original(home):
 
 def create_config_backup(home):
     """현재 운영 설정 바이트를 별도 소유자 전용 파일로 보존한다."""
-    with _locked_home(home) as home:
+    with locked_config_directory(home) as home:
         original = _stable_original(home)
         directory = home / '.slime-config-backups'
         directory.mkdir(mode=0o700, exist_ok=True)
@@ -313,7 +293,7 @@ def preview_config_backup(home, backup_sha256):
     """현재 원본과 백업의 차이 경로만 반환하며 설정값은 노출하지 않는다."""
     if not _valid_selection_digest(backup_sha256):
         raise ValueError('Hermes 설정 백업 해시 형식 오류')
-    with _locked_home(home) as home:
+    with locked_config_directory(home) as home:
         selection_revision = _selection_revision_locked(home)
         current = _stable_original(home)
         directory = home / '.slime-config-backups'
@@ -336,9 +316,9 @@ def preview_config_backup(home, backup_sha256):
                     'selection_revision': selection_revision}
         changed = []
         def compare(left, right, path):
-            if len(changed) > 1024:
+            if len(changed) > MAX_CHANGED_PATHS:
                 return
-            if _same(left, right):
+            if same_config_value(left, right):
                 return
             if isinstance(left, dict) and isinstance(right, dict):
                 for key in sorted(left.keys() | right.keys()):
@@ -349,8 +329,8 @@ def preview_config_backup(home, backup_sha256):
                 return
             changed.append(list(path))
         compare(source, target, ())
-        if len(changed) > 1024:
-            return {'state': 'blocked', 'reason': 'too_many_changed_paths',
+        if len(changed) > MAX_CHANGED_PATHS:
+            return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_PATH_LIMIT_EXCEEDED,
                     'backup_sha256': backup_sha256, 'current_sha256': _digest(current),
                     'selection_revision': selection_revision}
         return {'state': CONFIG_STATE_PREPARED, 'current_format': 'valid', 'changed_paths': changed,
@@ -419,7 +399,7 @@ def select_config_backup(home, backup_sha256, expected_current_sha256, expected_
                 (not _valid_selection_digest(expected_selection_revision)))):
         raise ValueError('Hermes 설정 백업 해시 형식 오류')
     expected = {'backup_sha256': backup_sha256, 'current_sha256': expected_current_sha256}
-    with _locked_home(home) as home:
+    with locked_config_directory(home) as home:
         _validated_backup(home, expected)
         previous_selection_record = _prepare_selection_update(
             home, expected_selection_revision, 'Hermes 설정 선택 기록이 누락되어 백업 선택을 차단합니다.'
@@ -441,7 +421,7 @@ def select_config_candidate(home, expected, expected_selection_revision, default
     preview = preview_config_update(home, defaults)
     if preview.get(SELECTION_STATE_KEY) != CONFIG_STATE_PREPARED or any(preview.get(key) != expected[key] for key in required):
         raise ValueError('Hermes 설정 후보 또는 원본이 변경되었습니다.')
-    with _locked_home(home) as home:
+    with locked_config_directory(home) as home:
         _validated_candidate(home, defaults, expected)
         previous_selection_record = _prepare_selection_update(
             home, expected_selection_revision, 'Hermes 설정 선택 기록이 누락되어 새 선택을 차단합니다.'
@@ -456,7 +436,7 @@ def clear_config_selection(home, selection_sha256):
     """같은 선택만 철회한다. 현재 실행 중인 서버 설정은 변경하지 않는다."""
     if not _valid_selection_digest(selection_sha256):
         raise ValueError('Hermes 설정 선택 해시 오류')
-    with _locked_home(home) as home:
+    with locked_config_directory(home) as home:
         path = home / SELECTION_FILE
         raw = _private_read(path)
         record = _decode_selection_record(raw)
@@ -483,7 +463,7 @@ def _read_original_config(locked_config_home: Path) -> tuple[bytes, dict]:
 
 def read_config_for_launch(home, defaults=DEFAULTS) -> tuple[bytes, dict]:
     """선택과 원본을 같은 잠금 아래 검증한다. 손상되거나 오래된 선택은 원본으로 대체하지 않는다."""
-    with _locked_home(home) as locked_config_home:
+    with locked_config_directory(home) as locked_config_home:
         saved_selection_bytes = _read_guarded_selection(locked_config_home, 'Hermes 설정 선택 기록이 누락되었습니다.')
         if saved_selection_bytes is None:
             return _read_original_config(locked_config_home)

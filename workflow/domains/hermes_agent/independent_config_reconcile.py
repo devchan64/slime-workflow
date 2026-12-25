@@ -3,6 +3,8 @@
 후보는 소유자 전용 운영 홈에만 기록한다. 실제 config.yaml 교체나 서버
 재시작은 수행하지 않으며, 나중에 적용하려면 현재 파일을 다시 대조해야 한다.
 """
+from contextlib import contextmanager
+from dataclasses import dataclass, field
 import fcntl
 import json
 import math
@@ -14,11 +16,30 @@ import stat
 import yaml
 
 from workflow.domains.hermes_agent.runtime_home import (
+    CONFIG_BASELINE_DIRECTORY, CONFIG_BASELINE_SUFFIX, CONFIG_LOCK_FILENAME,
     DEFAULTS, MANAGED_FILE, MAX_BYTES, STATE_FILE, _digest, _ensure_baseline,
     _read_regular, _validate_runtime_policy_bytes, _write_new,
 )
 
-_MISSING = object()
+MISSING_CONFIG_VALUE = object()
+CONFIG_PROPOSAL_DIRECTORY = '.slime-config-proposals'
+CONFIG_PROPOSAL_SUFFIX = '.yaml'
+CONFIG_STATE_PREPARED = 'prepared'
+CONFIG_STATE_BLOCKED = 'blocked'
+CONFIG_STATE_UNCHANGED = 'unchanged'
+CONFIG_STATE_CONFLICT = 'conflict'
+CONFIG_INPUT_MISSING = 'missing_config_or_tracking'
+CONFIG_TRACKING_INVALID = 'invalid_tracking'
+CONFIG_BASELINE_UNAVAILABLE = 'baseline_unavailable'
+CONFIG_YAML_INVALID = 'invalid_yaml'
+CONFIG_PATH_LIMIT_EXCEEDED = 'too_many_changed_paths'
+CONFIG_TEMPLATE_UNCHANGED = 'no_upstream_change'
+CONFIG_CANDIDATE_OVERSIZED = 'candidate_too_large'
+CONFIG_CANDIDATE_POLICY_INVALID = 'candidate_policy_invalid'
+MAX_CHANGED_PATHS = 1024
+TRACKING_VERSION_KEY = 'version'
+TRACKING_DIGEST_KEY = 'sha256'
+TRACKING_DIGEST_PATTERN = re.compile(r'[0-9a-f]{64}')
 
 
 def _load_config(raw):
@@ -61,118 +82,210 @@ def _load_config(raw):
     return value
 
 
-def _same(a, b):
-    if a is _MISSING or b is _MISSING:
-        return a is b
-    if type(a) is not type(b):
+def same_config_value(left_config_value, right_config_value) -> bool:
+    """누락과 null, 정수와 불리언을 중첩된 목록 안에서도 구분한다."""
+    if left_config_value is MISSING_CONFIG_VALUE or right_config_value is MISSING_CONFIG_VALUE:
+        return left_config_value is right_config_value
+    if type(left_config_value) is not type(right_config_value):
         return False
-    if isinstance(a, dict):
-        return a.keys() == b.keys() and all(_same(a[key], b[key]) for key in a)
-    if isinstance(a, list):
-        return len(a) == len(b) and all(_same(x, y) for x, y in zip(a, b))
-    return a == b
+    if isinstance(left_config_value, dict):
+        return left_config_value.keys() == right_config_value.keys() and all(
+            same_config_value(left_config_value[key], right_config_value[key]) for key in left_config_value
+        )
+    if isinstance(left_config_value, list):
+        return len(left_config_value) == len(right_config_value) and all(
+            same_config_value(left_list_item, right_list_item)
+            for left_list_item, right_list_item in zip(left_config_value, right_config_value)
+        )
+    return left_config_value == right_config_value
 
 
-def _merge(base, current, desired, path, changes, conflicts):
-    if all(isinstance(item, dict) for item in (base, current, desired)):
-        merged = {}
-        for key in sorted(base.keys() | current.keys() | desired.keys()):
-            item = _merge(base.get(key, _MISSING), current.get(key, _MISSING), desired.get(key, _MISSING),
-                          (*path, key), changes, conflicts)
-            if item is not _MISSING:
-                merged[key] = item
-        return merged
-    if _same(current, base):
-        if not _same(current, desired):
-            changes.append(list(path))
-        return desired
-    if _same(desired, base) or _same(current, desired):
-        return current
-    conflicts.append(list(path))
-    return current
+@dataclass
+class ConfigMergeResult:
+    """운영 값이 포함된 병합 본문은 로그나 미리보기 응답에 넣지 않는다."""
+    merged_config_data: dict = field(repr=False)
+    updated_config_paths: list[list[str]]
+    conflicting_config_paths: list[list[str]]
+    template_has_changed: bool
+
+    def exceeds_path_limit(self) -> bool:
+        return len(self.updated_config_paths) + len(self.conflicting_config_paths) > MAX_CHANGED_PATHS
+
+    def encode_candidate_bytes(self) -> bytes:
+        """미리보기와 기동 검증이 같은 순서와 인코딩으로 후보를 재현한다."""
+        if self.conflicting_config_paths or self.exceeds_path_limit() or not self.template_has_changed:
+            raise ValueError('Hermes 설정 후보를 다시 확인할 수 없습니다.')
+        return yaml.safe_dump(self.merged_config_data, allow_unicode=True, sort_keys=True).encode('utf-8')
+
+
+def merge_config_sources(baseline_config_bytes, current_config_bytes, desired_config_bytes) -> ConfigMergeResult:
+    """객체는 키 단위로, 목록은 전체 값으로 비교한다. 충돌 경로에는 운영 값을 유지하되 저장은 차단한다."""
+    baseline_config_data, current_config_data, desired_config_data = map(
+        _load_config, (baseline_config_bytes, current_config_bytes, desired_config_bytes)
+    )
+    updated_config_paths = []
+    conflicting_config_paths = []
+
+    def merge_config_value(baseline_config_value, current_config_value, desired_config_value, current_key_path):
+        if all(isinstance(value, dict) for value in (baseline_config_value, current_config_value, desired_config_value)):
+            merged_config_object = {}
+            combined_config_keys = baseline_config_value.keys() | current_config_value.keys() | desired_config_value.keys()
+            for config_field_name in sorted(combined_config_keys):
+                merged_field_value = merge_config_value(
+                    baseline_config_value.get(config_field_name, MISSING_CONFIG_VALUE),
+                    current_config_value.get(config_field_name, MISSING_CONFIG_VALUE),
+                    desired_config_value.get(config_field_name, MISSING_CONFIG_VALUE),
+                    (*current_key_path, config_field_name),
+                )
+                if merged_field_value is not MISSING_CONFIG_VALUE:
+                    merged_config_object[config_field_name] = merged_field_value
+            return merged_config_object
+
+        if same_config_value(current_config_value, baseline_config_value):
+            if not same_config_value(current_config_value, desired_config_value):
+                updated_config_paths.append(list(current_key_path))
+            return desired_config_value
+        if same_config_value(desired_config_value, baseline_config_value):
+            return current_config_value
+        if same_config_value(current_config_value, desired_config_value):
+            return current_config_value
+        conflicting_config_paths.append(list(current_key_path))
+        return current_config_value
+
+    merged_config_data = merge_config_value(baseline_config_data, current_config_data, desired_config_data, ())
+    return ConfigMergeResult(
+        merged_config_data=merged_config_data,
+        updated_config_paths=updated_config_paths,
+        conflicting_config_paths=conflicting_config_paths,
+        template_has_changed=not same_config_value(baseline_config_data, desired_config_data),
+    )
+
+
+def _require_private_directory(config_directory_path: Path, validation_error_message: str):
+    directory_stat_result = config_directory_path.lstat()
+    if (
+        not stat.S_ISDIR(directory_stat_result.st_mode)
+        or directory_stat_result.st_uid != os.geteuid()
+        or stat.S_IMODE(directory_stat_result.st_mode) & 0o077
+    ):
+        raise ValueError(validation_error_message)
+
+
+@contextmanager
+def locked_config_directory(config_home_path):
+    """후보 비교부터 선택 리비전 조회까지 같은 운영 홈의 변경을 직렬화한다."""
+    locked_config_home = Path(config_home_path)
+    _require_private_directory(locked_config_home, 'Hermes 운영 홈 권한 오류')
+    config_lock_descriptor = os.open(
+        locked_config_home / CONFIG_LOCK_FILENAME, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600
+    )
+    try:
+        lock_file_stat = os.fstat(config_lock_descriptor)
+        if (
+            not stat.S_ISREG(lock_file_stat.st_mode)
+            or lock_file_stat.st_uid != os.geteuid()
+            or stat.S_IMODE(lock_file_stat.st_mode) & 0o077
+            or lock_file_stat.st_nlink != 1
+        ):
+            raise ValueError('Hermes 설정 잠금 파일 오류')
+        fcntl.flock(config_lock_descriptor, fcntl.LOCK_EX)
+        yield locked_config_home
+    finally:
+        os.close(config_lock_descriptor)
+
+
+def tracked_baseline_digest(raw_tracking_bytes: bytes | None) -> str | None:
+    try:
+        saved_tracking_record = json.loads(raw_tracking_bytes) if raw_tracking_bytes is not None else None
+    except (ValueError, UnicodeError):
+        return None
+    if not isinstance(saved_tracking_record, dict) or set(saved_tracking_record) != {TRACKING_VERSION_KEY, TRACKING_DIGEST_KEY}:
+        return None
+    saved_tracking_version = saved_tracking_record[TRACKING_VERSION_KEY]
+    saved_baseline_digest = saved_tracking_record[TRACKING_DIGEST_KEY]
+    if type(saved_tracking_version) is not int or saved_tracking_version != 1:
+        return None
+    if not isinstance(saved_baseline_digest, str) or not TRACKING_DIGEST_PATTERN.fullmatch(saved_baseline_digest):
+        return None
+    return saved_baseline_digest
+
+
+def _read_verified_baseline(locked_config_home, saved_baseline_digest, current_config_bytes):
+    """기준본이 없을 때만 기록된 해시와 일치하는 운영 원본으로 복원한다."""
+    baseline_directory_path = locked_config_home / CONFIG_BASELINE_DIRECTORY
+    if not baseline_directory_path.exists() and not baseline_directory_path.is_symlink():
+        if _digest(current_config_bytes) == saved_baseline_digest:
+            _ensure_baseline(locked_config_home, current_config_bytes)
+    try:
+        _require_private_directory(baseline_directory_path, 'Hermes 기준본 디렉터리 오류')
+        baseline_config_bytes = _read_regular(baseline_directory_path / (saved_baseline_digest + CONFIG_BASELINE_SUFFIX))
+    except FileNotFoundError:
+        baseline_config_bytes = None
+    if baseline_config_bytes is None and _digest(current_config_bytes) == saved_baseline_digest:
+        _ensure_baseline(locked_config_home, current_config_bytes)
+        return current_config_bytes
+    if baseline_config_bytes is None or _digest(baseline_config_bytes) != saved_baseline_digest:
+        return None
+    return baseline_config_bytes
+
+
+def _store_config_candidate(locked_config_home: Path, candidate_config_bytes: bytes) -> str:
+    """같은 해시 경로의 파일은 내용이 일치할 때만 재사용한다."""
+    proposal_directory_path = locked_config_home / CONFIG_PROPOSAL_DIRECTORY
+    proposal_directory_path.mkdir(mode=0o700, exist_ok=True)
+    _require_private_directory(proposal_directory_path, 'Hermes 설정 후보 디렉터리 오류')
+    candidate_config_digest = _digest(candidate_config_bytes)
+    candidate_file_path = proposal_directory_path / (candidate_config_digest + CONFIG_PROPOSAL_SUFFIX)
+    try:
+        _write_new(candidate_file_path, candidate_config_bytes)
+    except FileExistsError:
+        if _read_regular(candidate_file_path) != candidate_config_bytes:
+            raise ValueError('Hermes 설정 후보가 변경되었습니다.') from None
+    return candidate_config_digest
 
 
 def preview_config_update(home, defaults=DEFAULTS, *, _selection_revision_locked=None):
     """파일 내용을 노출하지 않고 3자 병합 후보 또는 충돌 경로를 반환한다."""
-    home = Path(home)
-    info = home.lstat()
-    if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
-            or stat.S_IMODE(info.st_mode) & 0o077):
-        raise ValueError('Hermes 운영 홈 권한 오류')
-    lock = os.open(home / '.slime-defaults.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_CLOEXEC, 0o600)
-    try:
-        info = os.fstat(lock)
-        if (not stat.S_ISREG(info.st_mode) or info.st_uid != os.geteuid()
-                or stat.S_IMODE(info.st_mode) & 0o077 or info.st_nlink != 1):
-            raise ValueError('Hermes 설정 잠금 파일 오류')
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        current = _read_regular(home / MANAGED_FILE)
-        desired = _read_regular(Path(defaults) / MANAGED_FILE)
-        raw_state = _read_regular(home / STATE_FILE)
-        if current is None or desired is None or raw_state is None:
-            return {'state': 'blocked', 'reason': 'missing_config_or_tracking'}
+    with locked_config_directory(home) as locked_config_home:
+        current_config_bytes = _read_regular(locked_config_home / MANAGED_FILE)
+        desired_config_bytes = _read_regular(Path(defaults) / MANAGED_FILE)
+        raw_tracking_bytes = _read_regular(locked_config_home / STATE_FILE)
+        if current_config_bytes is None or desired_config_bytes is None or raw_tracking_bytes is None:
+            return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_INPUT_MISSING}
+        saved_baseline_digest = tracked_baseline_digest(raw_tracking_bytes)
+        if saved_baseline_digest is None:
+            return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_TRACKING_INVALID}
+        baseline_config_bytes = _read_verified_baseline(locked_config_home, saved_baseline_digest, current_config_bytes)
+        if baseline_config_bytes is None:
+            return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_BASELINE_UNAVAILABLE}
+
         try:
-            state = json.loads(raw_state)
-        except (ValueError, UnicodeError):
-            return {'state': 'blocked', 'reason': 'invalid_tracking'}
-        if (not isinstance(state, dict) or set(state) != {'version', 'sha256'}
-                or type(state['version']) is not int or state['version'] != 1
-                or not isinstance(state['sha256'], str) or not re.fullmatch(r'[0-9a-f]{64}', state['sha256'])):
-            return {'state': 'blocked', 'reason': 'invalid_tracking'}
-        baseline_dir = home / '.slime-baselines'
-        if not baseline_dir.exists() and not baseline_dir.is_symlink() and _digest(current) == state['sha256']:
-            _ensure_baseline(home, current)
-        try:
-            info = baseline_dir.lstat()
-            if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
-                    or stat.S_IMODE(info.st_mode) & 0o077):
-                raise ValueError('Hermes 기준본 디렉터리 오류')
-            base = _read_regular(baseline_dir / (state['sha256'] + '.bin'))
-        except FileNotFoundError:
-            base = None
-        if base is None and _digest(current) == state['sha256']:
-            _ensure_baseline(home, current)
-            base = current
-        if base is None or _digest(base) != state['sha256']:
-            return {'state': 'blocked', 'reason': 'baseline_unavailable'}
-        try:
-            base_obj, current_obj, desired_obj = map(_load_config, (base, current, desired))
-            changes, conflicts = [], []
-            merged = _merge(base_obj, current_obj, desired_obj, (), changes, conflicts)
+            config_merge_result = merge_config_sources(baseline_config_bytes, current_config_bytes, desired_config_bytes)
         except (ValueError, TypeError, RecursionError):
-            return {'state': 'blocked', 'reason': 'invalid_yaml'}
-        common = {'base_sha256': _digest(base), 'current_sha256': _digest(current),
-                  'desired_sha256': _digest(desired)}
-        if len(changes) + len(conflicts) > 1024:
-            return {'state': 'blocked', 'reason': 'too_many_changed_paths', **common}
-        if _same(base_obj, desired_obj):
-            return {'state': 'unchanged', 'reason': 'no_upstream_change', 'applied': False, **common}
-        if conflicts:
-            return {'state': 'conflict', 'paths': conflicts, **common}
-        candidate = yaml.safe_dump(merged, allow_unicode=True, sort_keys=True).encode('utf-8')
-        if len(candidate) > MAX_BYTES:
-            return {'state': 'blocked', 'reason': 'candidate_too_large', **common}
+            return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_YAML_INVALID}
+        source_config_digests = {
+            'base_sha256': saved_baseline_digest, 'current_sha256': _digest(current_config_bytes),
+            'desired_sha256': _digest(desired_config_bytes),
+        }
+        if config_merge_result.exceeds_path_limit():
+            return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_PATH_LIMIT_EXCEEDED, **source_config_digests}
+        if not config_merge_result.template_has_changed:
+            return {'state': CONFIG_STATE_UNCHANGED, 'reason': CONFIG_TEMPLATE_UNCHANGED, 'applied': False, **source_config_digests}
+        if config_merge_result.conflicting_config_paths:
+            return {'state': CONFIG_STATE_CONFLICT, 'paths': config_merge_result.conflicting_config_paths, **source_config_digests}
+
+        candidate_config_bytes = config_merge_result.encode_candidate_bytes()
+        if len(candidate_config_bytes) > MAX_BYTES:
+            return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_CANDIDATE_OVERSIZED, **source_config_digests}
         try:
-            _validate_runtime_policy_bytes(candidate)
+            _validate_runtime_policy_bytes(candidate_config_bytes)
         except ValueError:
-            return {'state': 'blocked', 'reason': 'candidate_policy_invalid', **common}
-        proposals = home / '.slime-config-proposals'
-        proposals.mkdir(mode=0o700, exist_ok=True)
-        info = proposals.lstat()
-        if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
-                or stat.S_IMODE(info.st_mode) & 0o077):
-            raise ValueError('Hermes 설정 후보 디렉터리 오류')
-        candidate_id = _digest(candidate)
-        candidate_path = proposals / (candidate_id + '.yaml')
-        try:
-            _write_new(candidate_path, candidate)
-        except FileExistsError:
-            if _read_regular(candidate_path) != candidate:
-                raise ValueError('Hermes 설정 후보가 변경되었습니다.') from None
-        result = {'state': 'prepared', 'candidate_sha256': candidate_id,
-                  'updated_paths': changes, 'applied': False, **common}
+            return {'state': CONFIG_STATE_BLOCKED, 'reason': CONFIG_CANDIDATE_POLICY_INVALID, **source_config_digests}
+        candidate_config_digest = _store_config_candidate(locked_config_home, candidate_config_bytes)
+        candidate_preview_result = {
+            'state': CONFIG_STATE_PREPARED, 'candidate_sha256': candidate_config_digest,
+            'updated_paths': config_merge_result.updated_config_paths, 'applied': False, **source_config_digests,
+        }
         if _selection_revision_locked is not None:
-            result['selection_revision'] = _selection_revision_locked(home)
-        return result
-    finally:
-        os.close(lock)
+            candidate_preview_result['selection_revision'] = _selection_revision_locked(locked_config_home)
+        return candidate_preview_result

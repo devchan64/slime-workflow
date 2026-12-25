@@ -12,6 +12,9 @@ import stat
 import tempfile
 
 
+CONFIG_LOCK_FILENAME = '.slime-defaults.lock'
+CONFIG_BASELINE_DIRECTORY = '.slime-baselines'
+CONFIG_BASELINE_SUFFIX = '.bin'
 DEFAULT_TEMPORARY_PREFIX = '.slime-default-'
 DEFAULTS = Path(__file__).with_name('runtime_defaults')
 MAX_BYTES = 1024 * 1024
@@ -78,13 +81,13 @@ def _write_new(target_file_path, config_file_bytes):
 
 def _ensure_baseline(home, data):
     """Git 배포본만 내용 해시로 보존한다. 운영자 수정본은 저장하지 않는다."""
-    directory = Path(home) / '.slime-baselines'
+    directory = Path(home) / CONFIG_BASELINE_DIRECTORY
     directory.mkdir(mode=0o700, exist_ok=True)
     info = directory.lstat()
     if (not stat.S_ISDIR(info.st_mode) or info.st_uid != os.geteuid()
             or stat.S_IMODE(info.st_mode) & 0o077):
         raise ValueError('Hermes 초기 설정 기준본 디렉터리 오류')
-    path = directory / (_digest(data) + '.bin')
+    path = directory / (_digest(data) + CONFIG_BASELINE_SUFFIX)
     try:
         _write_new(path, data)
     except FileExistsError:
@@ -100,7 +103,7 @@ def _apply_managed_file(home, filename, template):
     home.mkdir(mode=0o700, parents=True, exist_ok=True)
     if not home.is_dir() or home.is_symlink():
         raise ValueError('Hermes 운영 홈이 디렉터리가 아닙니다.')
-    lock_fd = os.open(home / '.slime-defaults.lock', os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
+    lock_fd = os.open(home / CONFIG_LOCK_FILENAME, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW | os.O_NONBLOCK, 0o600)
     try:
         if not stat.S_ISREG(os.fstat(lock_fd).st_mode):
             raise ValueError('Hermes 설정 잠금이 일반 파일이 아닙니다.')

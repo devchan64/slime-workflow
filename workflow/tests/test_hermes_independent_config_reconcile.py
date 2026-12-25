@@ -92,3 +92,43 @@ class IndependentConfigReconcileTests(unittest.TestCase):
         self.assertEqual(result['state'], 'unchanged')
         self.assertEqual(result['reason'], 'no_upstream_change')
         self.assertFalse((self.home / '.slime-config-proposals').exists())
+
+    def test_null_is_distinct_from_deleted_key(self):
+        from workflow.domains.hermes_agent.independent_config_reconcile import merge_config_sources
+
+        config_merge_result = merge_config_sources(b'key: old', b'key: null', b'{}')
+        self.assertEqual(config_merge_result.conflicting_config_paths, [['key']])
+        with self.assertRaises(ValueError):
+            config_merge_result.encode_candidate_bytes()
+
+    def test_list_edits_are_atomic_and_type_sensitive(self):
+        from workflow.domains.hermes_agent.independent_config_reconcile import merge_config_sources
+
+        config_merge_result = merge_config_sources(b'items: [1, 2]', b'items: [true, 2]', b'items: [1, 3]')
+        self.assertEqual(config_merge_result.conflicting_config_paths, [['items']])
+        self.assertEqual(config_merge_result.updated_config_paths, [])
+
+    def test_matching_edits_preserve_local_values_without_reporting_updates(self):
+        from workflow.domains.hermes_agent.independent_config_reconcile import merge_config_sources
+
+        config_merge_result = merge_config_sources(
+            b'key: old', b'key: new\nlocal: private-value', b'key: new'
+        )
+        self.assertEqual(config_merge_result.updated_config_paths, [])
+        self.assertEqual(config_merge_result.conflicting_config_paths, [])
+        self.assertNotIn('private-value', repr(config_merge_result))
+        self.assertEqual(config_merge_result.encode_candidate_bytes(), b'key: new\nlocal: private-value\n')
+
+    def test_combined_path_limit_blocks_candidate_before_writing(self):
+        from workflow.domains.hermes_agent import independent_config_reconcile as config_reconcile_module
+        from unittest.mock import patch
+
+        (self.home / 'config.yaml').write_text(
+            'desktop: {auto_continue: {enabled: false}}\nmodel: {name: local, temperature: 1}\n'
+        )
+        self.template.write_text('desktop: {auto_continue: {enabled: false}}\nmodel: {name: new, temperature: 2}\n')
+        with patch.object(config_reconcile_module, 'MAX_CHANGED_PATHS', 1):
+            candidate_preview_result = preview_config_update(self.home, self.defaults)
+        self.assertEqual(candidate_preview_result['state'], 'blocked')
+        self.assertEqual(candidate_preview_result['reason'], 'too_many_changed_paths')
+        self.assertFalse((self.home / '.slime-config-proposals').exists())
