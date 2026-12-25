@@ -15,7 +15,9 @@ from workflow.domains.hermes_agent.independent_bridge_exit import (
 )
 from workflow.domains.hermes_agent.independent_config_snapshot import open_launch_config
 from workflow.domains.hermes_agent.independent_handoff_verify import all_namespace_processes_exited
-from workflow.domains.hermes_agent.independent_prepare import inspect_bubblewrap, inspect_independent_lock, inspect_mcp_python
+from workflow.domains.hermes_agent.independent_prepare import (
+    RUNTIME_METADATA_MATCHED, inspect_bubblewrap, inspect_independent_lock, inspect_mcp_python,
+)
 from workflow.domains.hermes_agent.independent_process_registry import open_private_process_registry
 from workflow.domains.hermes_agent.independent_sandbox_command import build_sandbox_command
 from workflow.domains.hermes_agent.independent_sandbox_launch import SandboxLaunchAttempt, launch_reserved_sandbox
@@ -38,7 +40,6 @@ INTEGRATION_NOT_CONNECTED = 'not_connected'
 SERVER_IDENTITY_PATH = '/api/host/identity'
 READONLY_READY_PATH = '/api/slime/readonly-ready'
 READONLY_BRIDGE_DIRECTORY = SUPERVISOR_SOCKET_DIRECTORY / 'readonly'
-RUNTIME_METADATA_MATCHED = 'metadata_matched'
 GATEWAY_PING_METHOD = 'gateway.ping'
 GATEWAY_PING_TIMEOUT_SECONDS = 5
 SERVER_QUERY_METHOD = 'GET'
