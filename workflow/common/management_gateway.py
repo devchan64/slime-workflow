@@ -549,241 +549,431 @@ MANAGEMENT_COMMAND_DESCRIPTIONS = {
 }
 
 
-def execute_management_command(service_command_name, operation_command_name, command_payload_value, server_base_address=None, *, gateway_request_handler=None, service_handler_values=None):
-    request_method_value,request_route_value=resolve_management_command(service_command_name,operation_command_name,command_payload_value)
+WRITER_AGENT_SERVICE = 'writer-agent'
+CHARACTER_ANIMATION_SERVICE = 'character-animation'
+WORKER_LOGS_COMMAND = 'logs'
+AGENT_HUB_SERVICE = 'agent-hub'
+HUB_PEER_EDIT_COMMAND = 'agent-hub-delegate-peer-edit'
+HUB_DEPTH_HEADER = 'X-Agent-Hub-Depth'
+HUB_COMMAND_PREFIX = 'agent-hub-'
+ANIMATIONGPT_MODEL_SERVICE = 'animationgpt'
+HERMES_MODEL_SERVICE = 'hermes-model'
+LIGHTX_RUNTIME_SERVICE = 'lightx2v-runtime'
+PROMPT_TRANSLATION_SERVICE = 'prompt-translation'
+MODEL_DOWNLOAD_SERVICE = 'model-downloads'
+MINIMAX_ENCODER_SERVICE = 'minimax-h3-int8-encoder'
+AUDIO_MUSIC_SERVICE = 'music-heartmula'
+AUDIO_EFFECT_SERVICE = 'sfx-dasheng-audiogen'
+MODEL_STATUS_COMMAND = 'model-status'
+DOWNLOAD_MODEL_COMMAND = 'download-model'
+DOWNLOAD_STATUS_COMMAND = 'download-model-status'
+QUEUE_PRIORITY_COMMAND = 'prioritize'
+LICENSE_STATUS_READY = 'ready'
+LICENSE_STATUS_MISSING = 'missing'
+LICENSE_STATUS_INVALID = 'invalid'
+ENCODER_STATUS_VERIFIED = 'verified'
+RECOVERABLE_ENCODER_STATES = ('missing', 'unverified')
+MODEL_PREPARATION_RUNNING = 'running'
+MODEL_PREPARATION_FAILED = 'failed'
+MODEL_PREPARATION_UNKNOWN = 'unknown'
+TRANSLATION_MODEL_PROFILE = 'prompt-translation-model'
+WRITER_MODEL_PROFILE = 'writer-model'
+MINIMAX_LICENSE_SERVICE = 'minimax-h3-ref2va-licenses'
+MINIMAX_LICENSE_PROFILE = 'minimax-h3-ref2va'
+CATALOG_OVERVIEW_COMMAND = 'catalog-overview'
+BACKUP_MODELS_COMMAND = 'backup-models'
+BACKUP_COMPARE_COMMAND = 'backup-compare'
+BACKUP_METADATA_COMMAND = 'backup-metadata'
+BACKUP_SYNC_COMMAND = 'backup-sync'
+BACKUP_RESUME_COMMAND = 'backup-resume'
+BACKUP_VERIFY_COMMAND = 'backup-verify'
+BACKUP_VERIFY_STATUS_COMMAND = 'backup-verify-status'
+BACKUP_VERIFY_HISTORY_COMMAND = 'backup-verify-history'
+DOWNLOAD_INVENTORY_COMMAND = 'download-inventory'
+DOWNLOAD_OBSERVE_COMMAND = 'download-observe'
+HUB_DATABASE_PATH = '.local/hermes-workflows/runs.sqlite3'
+LEGACY_HUB_DATABASE_PATH = '.qa/agent-hub/data/hub.sqlite'
+WRITER_PREPARATION_PATH = '.local/model-preparation/writer-agent'
+DEFAULT_BACKUP_TARGET = 'canonical'
+BACKUP_SYNC_ACTION = 'sync'
+MINIMAX_SERVICE_PREFIX = 'minimax-'
+BACKUP_JOB_COMMANDS = (
+    BACKUP_SYNC_COMMAND, BACKUP_RESUME_COMMAND, BACKUP_VERIFY_COMMAND,
+    BACKUP_VERIFY_STATUS_COMMAND, BACKUP_VERIFY_HISTORY_COMMAND,
+)
+MODEL_MANAGEMENT_COMMANDS = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
+
+
+def execute_management_command(
+    service_command_name, operation_command_name, command_payload_value, server_base_address=None,
+    *, gateway_request_handler=None, service_handler_values=None,
+):
+    """모든 진입점에서 먼저 명령을 검증한다. HTTP 요청을 다시 원격 게이트웨이로 보내지 않는다."""
+    request_method_value, request_route_value = resolve_management_command(
+        service_command_name, operation_command_name, command_payload_value
+    )
     if gateway_request_handler is not None:
-        if service_command_name == 'agent-hub':
-            from pathlib import Path
-            from workflow.domains.agent_hub.peer import parse_delegation_depth_value
-            from workflow.domains.agent_hub.service import execute_hub_command
-            from workflow.common.management_transport import send_management_json_response
-            if operation_command_name == 'agent-hub-delegate-peer-edit':
-                raise ValueError('게이트웨이(GUI/HTTP)에서는 파일 수정 위임(delegate_peer_edit)이 비활성화되어 있습니다. 읽기 전용 검토(ask_peer_review) 또는 공유 보드 핸드오프를 사용하세요.')
-            request_headers = getattr(gateway_request_handler, 'headers', None)
-            raw_depth_header = request_headers.get('X-Agent-Hub-Depth', '') if request_headers is not None else ''
-            request_delegation_depth = parse_delegation_depth_value(raw_depth_header, source_label='X-Agent-Hub-Depth')
-            workflow_root = Path(__file__).resolve().parents[2]
-            import sqlite3
-            hub_database = workflow_root / '.local/hermes-workflows/runs.sqlite3'
-            legacy_database = workflow_root.parent / '.qa/agent-hub/data/hub.sqlite'
-            if legacy_database.exists():
-                from contextlib import closing
-                try:
-                    with closing(sqlite3.connect(hub_database.resolve().as_uri() + '?mode=ro', uri=True)) as conn:
-                        migrated = conn.execute('SELECT 1 FROM agent_hub_migration WHERE source=?', (str(legacy_database.resolve()),)).fetchone()
-                except sqlite3.Error:
-                    migrated = None
-                if not migrated:
-                    raise ValueError('기존 Agent Hub 데이터 전환 전입니다. 기존 보드를 계속 사용하세요.')
-            result = execute_hub_command(
-                operation_command_name.removeprefix('agent-hub-').replace('-', '_'),
-                command_payload_value,
-                hub_database,
-                workflow_root.parent,
-                delegation_depth=request_delegation_depth,
-                allow_peer_edit=False,
-            )
-            return send_management_json_response(gateway_request_handler, 200, result)
-        if service_command_name in LICENSE_ONLY_SERVICES:
-            from workflow.common.model_catalog import DEFAULT_MODEL_ROOT
-            from workflow.common.model_licenses import inspect_model_licenses, license_preparation_needed
-            from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            root = DEFAULT_MODEL_ROOT.parent
-            profile = 'minimax-h3-ref2va' if service_command_name == 'minimax-h3-ref2va-licenses' else service_command_name
-            preparation = inspect_registered_preparation(root, profile)
-            license_status = inspect_model_licenses(profile)
-            if operation_command_name == 'prepare' and preparation != 'running' and license_preparation_needed(profile):
-                preparation = start_registered_preparation(root, profile, licenses_only=True)['preparation_status']
-            message = {'ready': '등록된 문서 해시 확인', 'missing': '등록된 문서 다운로드 필요',
-                       'invalid': '문서가 다릅니다. 기존 파일을 확인하세요.', 'undeclared': '다운로드 출처가 등록되지 않았습니다.'}[license_status]
-            note = ' · 제3자 변환 가중치의 라이선스는 미확인' if service_command_name.startswith('minimax-') else ' · 선택적 시각 관찰 모델의 파일과 실행 환경은 별도'
-            return send_management_json_response(gateway_request_handler, 200, {'ready': license_status == 'ready',
-                'license_only': True, 'license_status': license_status, 'preparation_status': preparation,
-                'can_prepare': license_status == 'missing', 'message': message + note})
-        if service_command_name == 'animationgpt':
-            from workflow.common.animationgpt_model_download import WORKFLOW_ROOT_DIRECTORY, inspect_animationgpt_model_files, inspect_author_t5_model_files, inspect_author_weight
-            from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            from workflow.common.model_licenses import add_license_status, license_preparation_needed
-            try:
-                preparation = inspect_registered_preparation_strict(WORKFLOW_ROOT_DIRECTORY, 'animationgpt')
-            except (OSError, ValueError, TypeError, UnicodeError):
-                preparation = 'unknown'
-            ready = inspect_animationgpt_model_files() and inspect_author_t5_model_files() and inspect_author_weight()
-            if operation_command_name == 'prepare' and preparation == 'unknown':
-                raise ValueError('AnimationGPT 모델 준비 상태를 확인할 수 없습니다.')
-            if operation_command_name == 'prepare' and preparation != 'running':
-                licenses_needed = license_preparation_needed('animationgpt')
-                if not ready or licenses_needed:
-                    preparation = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'animationgpt', licenses_only=True)['preparation_status'] if ready else start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'animationgpt')['preparation_status']
-            result = {'ready': ready, 'preparation_status': preparation, 'can_prepare': preparation != 'unknown', 'message': 'FP16·FLAN-T5 Base·제작자 가중치 해시 검증 기록 확인 · 실행 환경은 별도' if ready else 'FP16·FLAN-T5 Base 또는 제작자 가중치 준비 필요 · 실행 환경은 별도'}
-            return send_management_json_response(gateway_request_handler, 200, add_license_status(result, 'animationgpt'))
-        if service_command_name == 'hermes-model':
-            from workflow.common.hermes_model_download import WORKFLOW_ROOT_DIRECTORY, inspect_hermes_model_files, inspect_qwen_projector
-            from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            from workflow.common.model_licenses import add_license_status, license_preparation_needed
-            try:
-                current_preparation_status = inspect_registered_preparation_strict(WORKFLOW_ROOT_DIRECTORY, 'hermes-model')
-            except (OSError, ValueError, TypeError, UnicodeError):
-                current_preparation_status = 'unknown'
-            current_model_ready = inspect_hermes_model_files()
-            if operation_command_name == 'prepare' and current_preparation_status == 'unknown':
-                raise ValueError('Hermes 모델 준비 상태를 확인할 수 없어 준비 요청을 보류합니다.')
-            if operation_command_name == 'prepare' and current_preparation_status != 'running':
-                licenses_needed = license_preparation_needed('hermes-model')
-                files_ready = current_model_ready and inspect_qwen_projector()
-                if not files_ready or licenses_needed:
-                    current_preparation_status = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'hermes-model', licenses_only=True)['preparation_status'] if files_ready else start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'hermes-model')['preparation_status']
-            from workflow.domains.hermes_agent.management_observer import inspect_hermes_model_status
-            current_model_status = inspect_hermes_model_status(current_model_ready, current_preparation_status)
-            current_model_status['ready'] = current_model_ready and current_model_status['visual_projector_ready']
-            return send_management_json_response(gateway_request_handler, 200, add_license_status(current_model_status, 'hermes-model'))
-        if service_command_name == 'lightx2v-runtime':
-            from workflow.common.lightx2v_runtime import manage
-            from workflow.common.management_transport import send_management_json_response
-            return send_management_json_response(gateway_request_handler,200,manage(operation_command_name))
-        if service_command_name == 'prompt-translation' and operation_command_name in ('model-status', 'prepare'):
-            if operation_command_name == 'model-status' and command_payload_value:
-                raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
-            from generators.prompt_translation.prepare import inspect_translation_model_files, WORKFLOW_ROOT_DIRECTORY
-            from workflow.domains.translation.service import TRANSLATION_PYTHON_PATH
-            from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            from workflow.common.model_licenses import add_license_status, license_preparation_needed
-            current_preparation_status = inspect_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'prompt-translation-model')
-            current_models_ready = inspect_translation_model_files()
-            if operation_command_name == 'prepare' and current_preparation_status != 'running':
-                licenses_needed = license_preparation_needed('prompt-translation-model')
-                if not current_models_ready or licenses_needed:
-                    current_preparation_status = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'prompt-translation-model', licenses_only=True)['preparation_status'] if current_models_ready else start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, 'prompt-translation-model')['preparation_status']
-            current_status_message = '모델 파일 준비 완료 · 해시와 GPU 추론은 실행 시 확인' if current_models_ready else '모델 준비 필요 · Hugging Face 로그인 및 Gemma 약관 동의 확인'
-            if current_preparation_status == 'failed':
-                current_status_message += ' · 다운로드 실패: 모델 관리 로그 확인 후 다시 시도'
-            if current_models_ready and not TRANSLATION_PYTHON_PATH.is_file():
-                current_status_message += ' · ROCm 실행 환경 준비 필요'
-            return send_management_json_response(gateway_request_handler, 200, add_license_status({'ready': current_models_ready, 'generation_ready': current_models_ready and TRANSLATION_PYTHON_PATH.is_file(), 'message': current_status_message, 'preparation_status': current_preparation_status}, 'prompt-translation-model'))
-        if service_command_name == 'model-downloads':
-            from workflow.common.management_transport import send_management_json_response
-            if operation_command_name == 'catalog-overview':
-                from workflow.common.model_catalog import catalog_overview
-                return send_management_json_response(gateway_request_handler, 200, catalog_overview())
-            if operation_command_name == 'backup-models':
-                from workflow.common.model_backup_service import list_backup_models
-                return send_management_json_response(gateway_request_handler, 200, list_backup_models())
-            if operation_command_name == 'backup-compare':
-                from workflow.common.model_backup_service import compare_backup_model
-                return send_management_json_response(gateway_request_handler, 200, compare_backup_model(command_payload_value['model'], target=command_payload_value.get('target', 'canonical')))
-            if operation_command_name == 'backup-metadata':
-                from workflow.common.model_backup_metadata import model_metadata
-                return send_management_json_response(gateway_request_handler, 200, model_metadata(command_payload_value['model']))
-            if operation_command_name in ('backup-sync', 'backup-resume', 'backup-verify', 'backup-verify-status', 'backup-verify-history'):
-                from workflow.common.model_backup_verification import start_backup_job, resume_backup_job, start_verification, read_verification, list_verifications
-                if operation_command_name == 'backup-verify':
-                    result = start_verification(command_payload_value['model'], target=command_payload_value.get('target', 'canonical'), request_id=command_payload_value.get('request_id'))
-                elif operation_command_name == 'backup-sync':
-                    result = start_backup_job(command_payload_value['model'], 'sync', request_id=command_payload_value.get('request_id'))
-                elif operation_command_name == 'backup-resume':
-                    result = resume_backup_job(command_payload_value['job_id'])
-                elif operation_command_name == 'backup-verify-status':
-                    result = read_verification(command_payload_value['job_id'])
-                else:
-                    result = {'records': list_verifications()}
-                return send_management_json_response(gateway_request_handler, 200, result)
-            if operation_command_name == 'download-inventory':
-                from workflow.common.model_file_inventory import list_model_inventory_files
-                return send_management_json_response(gateway_request_handler, 200, {'models': list_model_inventory_files()})
-            if operation_command_name == 'download-observe':
-                from workflow.common.model_download_records import observe_model_download_records
-                current_issue_counts={'unavailable_count':0}
-                current_observed_records=observe_model_download_records(current_issue_counts=current_issue_counts)
-                return send_management_json_response(gateway_request_handler, 200, {'records':current_observed_records,**current_issue_counts})
-            from workflow.common.model_download_records import list_model_download_records
-            return send_management_json_response(gateway_request_handler, 200, {'records': list_model_download_records()})
-        if service_command_name == 'minimax-h3-int8-encoder':
-            from generators.minimax_h3.assets import ROOT, inspect_int8_encoder_nonblocking
-            from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            try:
-                status = inspect_registered_preparation_strict(ROOT, service_command_name)
-            except (OSError, ValueError, TypeError, UnicodeError):
-                status = 'unknown'
-            verification = inspect_int8_encoder_nonblocking()
-            if operation_command_name == 'prepare' and status == 'unknown':
-                raise ValueError('인코더 준비 상태를 확인할 수 없습니다.')
-            if operation_command_name == 'prepare' and status != 'running' and verification in ('missing', 'unverified'):
-                status = start_registered_preparation(ROOT, service_command_name)['preparation_status']
-            messages = {'verified': 'INT8 인코더 SHA-256 검증 기록과 파일 식별 정보 일치', 'unverified': 'INT8 인코더의 SHA-256 검증 필요',
-                        'missing': 'INT8 인코더 없음 · Samba 백업에서 복원 가능',
-                        'invalid': '기존 인코더 또는 경로가 올바르지 않음 · 덮어쓰지 않음'}
-            message = messages.get(verification, '인코더 상태 확인 중')
-            if status == 'failed':
-                message += ' · 복원 실패: 모델 준비 로그 확인'
-            return send_management_json_response(gateway_request_handler, 200,
-                {'ready': verification == 'verified', 'generation_ready': False, 'preparation_status': status,
-                 'verification_status': verification, 'can_prepare': status not in ('running', 'unknown') and verification in ('missing', 'unverified'),
-                 'message': message + ' · 다른 모델과 실행 환경은 별도'})
-        if service_command_name == 'writer-agent' and operation_command_name in ('model-status', 'prepare'):
-            from generators.writer_agent.prepare import WORKFLOW_REPOSITORY_ROOT, inspect_writer_model_files
-            from workflow.common.model_prepare_process import inspect_detached_preparation, inspect_registered_preparation, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            from workflow.common.model_licenses import add_license_status, license_preparation_needed
-            current_preparation_status = inspect_registered_preparation(WORKFLOW_REPOSITORY_ROOT, 'writer-model')
-            if current_preparation_status != 'running' and inspect_detached_preparation(WORKFLOW_REPOSITORY_ROOT/'.local/model-preparation/writer-agent') == 'running':
-                current_preparation_status = 'running'
-            current_models_ready = inspect_writer_model_files()
-            if operation_command_name == 'prepare' and current_preparation_status != 'running':
-                licenses_needed = license_preparation_needed('writer-model')
-                if not current_models_ready or licenses_needed:
-                    current_preparation_status = start_registered_preparation(WORKFLOW_REPOSITORY_ROOT, 'writer-model', licenses_only=True)['preparation_status'] if current_models_ready else start_registered_preparation(WORKFLOW_REPOSITORY_ROOT, 'writer-model')['preparation_status']
-            current_status_message = ('작가 AI 모델 파일 검증 완료 · 실행 환경은 별도 준비' if current_models_ready else
-                                      '작가 AI 모델 파일 준비 필요 · 실행 환경은 별도 준비')
-            if current_preparation_status == 'failed':
-                current_status_message += ' · 이전 준비 실패, 작업 로그 확인 후 다시 시도하세요.'
-            return send_management_json_response(gateway_request_handler, 200, add_license_status({'ready': current_models_ready, 'message': current_status_message, 'preparation_status': current_preparation_status}, 'writer-model'))
-        if service_command_name in ('music-heartmula', 'sfx-dasheng-audiogen') and operation_command_name in ('download-model', 'download-model-status'):
-            from workflow.common.audio_model_download import AUDIO_DOWNLOAD_PROFILES, WORKFLOW_ROOT_DIRECTORY, inspect_audio_download_files
-            from workflow.common.model_licenses import inspect_model_licenses
-            from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
-            from workflow.common.management_transport import send_management_json_response
-            current_profile_name = AUDIO_DOWNLOAD_PROFILES[service_command_name]
-            license_status = inspect_model_licenses(current_profile_name)
-            if operation_command_name == 'download-model':
-                from workflow.domains.music.generation import MusicGenerationManager
-                current_music_manager = MusicGenerationManager(service_command_name)
-                with current_music_manager.hold_music_lock():
-                    current_preparation_status = inspect_registered_preparation(WORKFLOW_ROOT_DIRECTORY, current_profile_name)
-                    current_models_ready = inspect_audio_download_files(service_command_name)
-                    if current_preparation_status != 'running' and (not current_models_ready or license_status == 'missing'):
-                        current_music_manager.ensure_no_active_music_preparation(current_check_all_actions=True)
-                        if current_models_ready:
-                            current_preparation_status = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, current_profile_name, licenses_only=True)['preparation_status']
-                        else:
-                            current_preparation_status = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, current_profile_name)['preparation_status']
-            else:
-                current_preparation_status = inspect_registered_preparation(WORKFLOW_ROOT_DIRECTORY, current_profile_name)
-                current_models_ready = inspect_audio_download_files(service_command_name)
-            current_status_message = '모델 파일 다운로드 완료 · 실행 환경과 GPU 검증은 별도 준비' if current_models_ready else '모델 파일 다운로드 필요 · 실행 환경은 별도 준비'
-            if license_status in ('missing', 'invalid'):
-                current_status_message += ' · 등록된 라이선스 파일 ' + ('다운로드 필요' if license_status == 'missing' else '불일치 · 기존 파일 확인 필요')
-            if service_command_name == 'sfx-dasheng-audiogen':
-                current_status_message += ' · 다른 구성요소의 라이선스 출처 확인 중'
-            if current_preparation_status == 'running':
-                current_status_message = '모델 파일 다운로드 중 · 실행 환경과 GPU 검증은 별도 준비'
-            if current_preparation_status == 'failed':
-                current_status_message += ' · 이전 다운로드 실패, 로그 확인 후 다시 시도하세요.'
-            return send_management_json_response(gateway_request_handler, 200, {'ready': current_models_ready and license_status not in ('missing', 'invalid'), 'generation_ready': current_models_ready, 'license_status': license_status, 'can_prepare': license_status != 'invalid', 'prepare_blocked_reason': '라이선스 파일이 다릅니다. 기존 파일을 확인하세요.' if license_status == 'invalid' else None, 'message': current_status_message, 'preparation_status': current_preparation_status})
-        if operation_command_name == 'prioritize':
-            from workflow.common.gpu_job_queue import prioritize_waiting_generation
-            from workflow.common.management_transport import send_management_json_response
-            return send_management_json_response(gateway_request_handler, 200, prioritize_waiting_generation(command_payload_value['id'],service_command_name))
-        return service_handler_values[service_command_name](GatewayRequestAdapter(gateway_request_handler,request_method_value,request_route_value,command_payload_value))
-    if service_command_name=='character-animation' and server_base_address is None:
+        return _dispatch_gateway_request(
+            service_command_name, operation_command_name, command_payload_value,
+            gateway_request_handler, service_handler_values, request_method_value, request_route_value,
+        )
+
+    # 기존 캐릭터 편집 도구는 서버 주소를 생략할 때만 로컬 작업을 실행한다.
+    if service_command_name == CHARACTER_ANIMATION_SERVICE and server_base_address is None:
         from workflow.domains.character_animation.character_animation_jobs import execute_animation_command
-        return execute_animation_command(operation_command_name,command_payload_value)
-    server_base_address=server_base_address or DEFAULT_GATEWAY_ADDRESS
-    return call_management_api(server_base_address,request_route_value,command_payload_value if request_method_value=='POST' else None,operation_command_name!='logs')
+        return execute_animation_command(operation_command_name, command_payload_value)
+
+    return call_management_api(
+        server_base_address or DEFAULT_GATEWAY_ADDRESS,
+        request_route_value,
+        command_payload_value if request_method_value == 'POST' else None,
+        operation_command_name != WORKER_LOGS_COMMAND,
+    )
+
+
+def _dispatch_gateway_request(
+    service_command_name, operation_command_name, command_payload_value,
+    gateway_request_handler, service_handler_values, request_method_value, request_route_value,
+):
+    """전용 명령만 여기서 JSON으로 응답한다. 일반 서비스는 어댑터를 통해 응답을 직접 작성한다."""
+    from workflow.common.management_transport import send_management_json_response
+
+    if service_command_name == AGENT_HUB_SERVICE:
+        command_response_data = _execute_agent_hub_command(operation_command_name, command_payload_value, gateway_request_handler)
+    elif service_command_name in LICENSE_ONLY_SERVICES:
+        command_response_data = _execute_license_document_command(service_command_name, operation_command_name)
+    elif service_command_name == ANIMATIONGPT_MODEL_SERVICE:
+        command_response_data = _execute_animationgpt_model_command(operation_command_name)
+    elif service_command_name == HERMES_MODEL_SERVICE:
+        command_response_data = _execute_hermes_model_command(operation_command_name)
+    elif service_command_name == LIGHTX_RUNTIME_SERVICE:
+        command_response_data = _execute_lightx_runtime_command(operation_command_name)
+    elif service_command_name == PROMPT_TRANSLATION_SERVICE and operation_command_name in MODEL_MANAGEMENT_COMMANDS:
+        command_response_data = _execute_translation_model_command(operation_command_name, command_payload_value)
+    elif service_command_name == MODEL_DOWNLOAD_SERVICE:
+        command_response_data = _execute_model_download_command(operation_command_name, command_payload_value)
+    elif service_command_name == MINIMAX_ENCODER_SERVICE:
+        command_response_data = _execute_minimax_encoder_command(service_command_name, operation_command_name)
+    elif service_command_name == WRITER_AGENT_SERVICE and operation_command_name in MODEL_MANAGEMENT_COMMANDS:
+        command_response_data = _execute_writer_model_command(operation_command_name)
+    elif service_command_name in (AUDIO_MUSIC_SERVICE, AUDIO_EFFECT_SERVICE) and operation_command_name in (DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND):
+        command_response_data = _execute_audio_model_command(service_command_name, operation_command_name)
+    elif operation_command_name == QUEUE_PRIORITY_COMMAND:
+        command_response_data = _execute_queue_priority_command(service_command_name, command_payload_value)
+    else:
+        service_request_adapter = GatewayRequestAdapter(
+            gateway_request_handler, request_method_value, request_route_value, command_payload_value
+        )
+        return service_handler_values[service_command_name](service_request_adapter)
+
+    return send_management_json_response(gateway_request_handler, 200, command_response_data)
+
+
+def _execute_agent_hub_command(operation_command_name, command_payload_value, gateway_request_handler):
+    from workflow.domains.agent_hub.peer import parse_delegation_depth_value
+    from workflow.domains.agent_hub.service import execute_hub_command
+    if operation_command_name == HUB_PEER_EDIT_COMMAND:
+        raise ValueError('게이트웨이(GUI/HTTP)에서는 파일 수정 위임(delegate_peer_edit)이 비활성화되어 있습니다. 읽기 전용 검토(ask_peer_review) 또는 공유 보드 핸드오프를 사용하세요.')
+    gateway_request_headers = getattr(gateway_request_handler, 'headers', None)
+    raw_depth_header = gateway_request_headers.get(HUB_DEPTH_HEADER, '') if gateway_request_headers is not None else ''
+    request_delegation_depth = parse_delegation_depth_value(raw_depth_header, source_label=HUB_DEPTH_HEADER)
+    workflow_root_directory = Path(__file__).resolve().parents[2]
+    import sqlite3
+    current_hub_database = workflow_root_directory / HUB_DATABASE_PATH
+    legacy_hub_database = workflow_root_directory.parent / LEGACY_HUB_DATABASE_PATH
+    # 이전 보드가 남아 있으면 이관 기록을 확인하기 전까지 새 DB에 쓰지 않는다.
+    if legacy_hub_database.exists():
+        from contextlib import closing
+        try:
+            with closing(sqlite3.connect(current_hub_database.resolve().as_uri() + '?mode=ro', uri=True)) as hub_database_connection:
+                hub_migration_record = hub_database_connection.execute('SELECT 1 FROM agent_hub_migration WHERE source=?', (str(legacy_hub_database.resolve()),)).fetchone()
+        except sqlite3.Error:
+            hub_migration_record = None
+        if not hub_migration_record:
+            raise ValueError('기존 Agent Hub 데이터 전환 전입니다. 기존 보드를 계속 사용하세요.')
+    return execute_hub_command(
+        operation_command_name.removeprefix(HUB_COMMAND_PREFIX).replace('-', '_'),
+        command_payload_value,
+        current_hub_database,
+        workflow_root_directory.parent,
+        delegation_depth=request_delegation_depth,
+        allow_peer_edit=False,
+    )
+
+
+def _execute_license_document_command(service_command_name, operation_command_name):
+    from workflow.common.model_catalog import DEFAULT_MODEL_ROOT
+    from workflow.common.model_licenses import inspect_model_licenses, license_preparation_needed
+    from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
+    workflow_root_directory = DEFAULT_MODEL_ROOT.parent
+    license_profile_name = MINIMAX_LICENSE_PROFILE if service_command_name == MINIMAX_LICENSE_SERVICE else service_command_name
+    current_preparation_status = inspect_registered_preparation(workflow_root_directory, license_profile_name)
+    current_license_status = inspect_model_licenses(license_profile_name)
+    if (
+        operation_command_name == PREPARATION_COMMAND_NAME
+        and current_preparation_status != MODEL_PREPARATION_RUNNING
+        and license_preparation_needed(license_profile_name)
+    ):
+        current_preparation_status = start_registered_preparation(workflow_root_directory, license_profile_name, licenses_only=True)['preparation_status']
+    license_status_message = {
+        'ready': '등록된 문서 해시 확인',
+        'missing': '등록된 문서 다운로드 필요',
+        'invalid': '문서가 다릅니다. 기존 파일을 확인하세요.',
+        'undeclared': '다운로드 출처가 등록되지 않았습니다.',
+    }[current_license_status]
+    license_status_note = ' · 제3자 변환 가중치의 라이선스는 미확인' if service_command_name.startswith(MINIMAX_SERVICE_PREFIX) else ' · 선택적 시각 관찰 모델의 파일과 실행 환경은 별도'
+    return {
+        'ready': current_license_status == LICENSE_STATUS_READY,
+        'license_only': True,
+        'license_status': current_license_status,
+        'preparation_status': current_preparation_status,
+        'can_prepare': current_license_status == LICENSE_STATUS_MISSING,
+        'message': license_status_message + license_status_note,
+    }
+
+
+def _start_model_preparation(workflow_root_directory, model_profile_name, model_files_ready):
+    """검증된 모델 파일이 있으면 라이선스 문서만 준비하고 가중치는 다시 받지 않는다."""
+    from workflow.common.model_prepare_process import start_registered_preparation
+
+    if model_files_ready:
+        preparation_start_result = start_registered_preparation(
+            workflow_root_directory, model_profile_name, licenses_only=True
+        )
+    else:
+        preparation_start_result = start_registered_preparation(workflow_root_directory, model_profile_name)
+    return preparation_start_result['preparation_status']
+
+
+def _execute_animationgpt_model_command(operation_command_name):
+    from workflow.common.animationgpt_model_download import WORKFLOW_ROOT_DIRECTORY, inspect_animationgpt_model_files, inspect_author_t5_model_files, inspect_author_weight
+    from workflow.common.model_prepare_process import inspect_registered_preparation_strict
+    from workflow.common.model_licenses import add_license_status, license_preparation_needed
+    try:
+        current_preparation_status = inspect_registered_preparation_strict(WORKFLOW_ROOT_DIRECTORY, ANIMATIONGPT_MODEL_SERVICE)
+    except (OSError, ValueError, TypeError, UnicodeError):
+        current_preparation_status = MODEL_PREPARATION_UNKNOWN
+    model_files_ready = inspect_animationgpt_model_files() and inspect_author_t5_model_files() and inspect_author_weight()
+    if operation_command_name == PREPARATION_COMMAND_NAME and current_preparation_status == MODEL_PREPARATION_UNKNOWN:
+        raise ValueError('AnimationGPT 모델 준비 상태를 확인할 수 없습니다.')
+    if operation_command_name == PREPARATION_COMMAND_NAME and current_preparation_status != MODEL_PREPARATION_RUNNING:
+        license_preparation_required = license_preparation_needed(ANIMATIONGPT_MODEL_SERVICE)
+        if not model_files_ready or license_preparation_required:
+            current_preparation_status = _start_model_preparation(
+                WORKFLOW_ROOT_DIRECTORY, ANIMATIONGPT_MODEL_SERVICE, model_files_ready
+            )
+    model_status_record = {
+        'ready': model_files_ready,
+        'preparation_status': current_preparation_status,
+        'can_prepare': current_preparation_status != MODEL_PREPARATION_UNKNOWN,
+        'message': 'FP16·FLAN-T5 Base·제작자 가중치 해시 검증 기록 확인 · 실행 환경은 별도' if model_files_ready else 'FP16·FLAN-T5 Base 또는 제작자 가중치 준비 필요 · 실행 환경은 별도',
+    }
+    return add_license_status(model_status_record, ANIMATIONGPT_MODEL_SERVICE)
+
+
+def _execute_hermes_model_command(operation_command_name):
+    from workflow.common.hermes_model_download import WORKFLOW_ROOT_DIRECTORY, inspect_hermes_model_files, inspect_qwen_projector
+    from workflow.common.model_prepare_process import inspect_registered_preparation_strict
+    from workflow.common.model_licenses import add_license_status, license_preparation_needed
+    try:
+        current_preparation_status = inspect_registered_preparation_strict(WORKFLOW_ROOT_DIRECTORY, HERMES_MODEL_SERVICE)
+    except (OSError, ValueError, TypeError, UnicodeError):
+        current_preparation_status = MODEL_PREPARATION_UNKNOWN
+    current_model_ready = inspect_hermes_model_files()
+    if operation_command_name == PREPARATION_COMMAND_NAME and current_preparation_status == MODEL_PREPARATION_UNKNOWN:
+        raise ValueError('Hermes 모델 준비 상태를 확인할 수 없어 준비 요청을 보류합니다.')
+    if operation_command_name == PREPARATION_COMMAND_NAME and current_preparation_status != MODEL_PREPARATION_RUNNING:
+        license_preparation_required = license_preparation_needed(HERMES_MODEL_SERVICE)
+        projector_files_ready = current_model_ready and inspect_qwen_projector()
+        if not projector_files_ready or license_preparation_required:
+            current_preparation_status = _start_model_preparation(
+                WORKFLOW_ROOT_DIRECTORY, HERMES_MODEL_SERVICE, projector_files_ready
+            )
+    from workflow.domains.hermes_agent.management_observer import inspect_hermes_model_status
+    current_model_status = inspect_hermes_model_status(current_model_ready, current_preparation_status)
+    current_model_status['ready'] = current_model_ready and current_model_status['visual_projector_ready']
+    return add_license_status(current_model_status, HERMES_MODEL_SERVICE)
+
+
+def _execute_lightx_runtime_command(operation_command_name):
+    from workflow.common.lightx2v_runtime import manage
+    return manage(operation_command_name)
+
+
+def _execute_translation_model_command(operation_command_name, command_payload_value):
+    if operation_command_name == MODEL_STATUS_COMMAND and command_payload_value:
+        raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
+    from generators.prompt_translation.prepare import inspect_translation_model_files, WORKFLOW_ROOT_DIRECTORY
+    from workflow.domains.translation.service import TRANSLATION_PYTHON_PATH
+    from workflow.common.model_prepare_process import inspect_registered_preparation
+    from workflow.common.model_licenses import add_license_status, license_preparation_needed
+    current_preparation_status = inspect_registered_preparation(WORKFLOW_ROOT_DIRECTORY, TRANSLATION_MODEL_PROFILE)
+    current_models_ready = inspect_translation_model_files()
+    if operation_command_name == PREPARATION_COMMAND_NAME and current_preparation_status != MODEL_PREPARATION_RUNNING:
+        license_preparation_required = license_preparation_needed(TRANSLATION_MODEL_PROFILE)
+        if not current_models_ready or license_preparation_required:
+            current_preparation_status = _start_model_preparation(
+                WORKFLOW_ROOT_DIRECTORY, TRANSLATION_MODEL_PROFILE, current_models_ready
+            )
+    current_status_message = '모델 파일 준비 완료 · 해시와 GPU 추론은 실행 시 확인' if current_models_ready else '모델 준비 필요 · Hugging Face 로그인 및 Gemma 약관 동의 확인'
+    if current_preparation_status == MODEL_PREPARATION_FAILED:
+        current_status_message += ' · 다운로드 실패: 모델 관리 로그 확인 후 다시 시도'
+    if current_models_ready and not TRANSLATION_PYTHON_PATH.is_file():
+        current_status_message += ' · ROCm 실행 환경 준비 필요'
+    return add_license_status({
+        'ready': current_models_ready,
+        'generation_ready': current_models_ready and TRANSLATION_PYTHON_PATH.is_file(),
+        'message': current_status_message,
+        'preparation_status': current_preparation_status,
+    }, TRANSLATION_MODEL_PROFILE)
+
+
+def _execute_model_download_command(operation_command_name, command_payload_value):
+    if operation_command_name == CATALOG_OVERVIEW_COMMAND:
+        from workflow.common.model_catalog import catalog_overview
+        return catalog_overview()
+    if operation_command_name == BACKUP_MODELS_COMMAND:
+        from workflow.common.model_backup_service import list_backup_models
+        return list_backup_models()
+    if operation_command_name == BACKUP_COMPARE_COMMAND:
+        from workflow.common.model_backup_service import compare_backup_model
+        return compare_backup_model(command_payload_value['model'], target=command_payload_value.get('target', DEFAULT_BACKUP_TARGET))
+    if operation_command_name == BACKUP_METADATA_COMMAND:
+        from workflow.common.model_backup_metadata import model_metadata
+        return model_metadata(command_payload_value['model'])
+    if operation_command_name in BACKUP_JOB_COMMANDS:
+        from workflow.common.model_backup_verification import start_backup_job, resume_backup_job, start_verification, read_verification, list_verifications
+        if operation_command_name == BACKUP_VERIFY_COMMAND:
+            backup_job_result = start_verification(command_payload_value['model'], target=command_payload_value.get('target', DEFAULT_BACKUP_TARGET), request_id=command_payload_value.get('request_id'))
+        elif operation_command_name == BACKUP_SYNC_COMMAND:
+            backup_job_result = start_backup_job(command_payload_value['model'], BACKUP_SYNC_ACTION, request_id=command_payload_value.get('request_id'))
+        elif operation_command_name == BACKUP_RESUME_COMMAND:
+            backup_job_result = resume_backup_job(command_payload_value['job_id'])
+        elif operation_command_name == BACKUP_VERIFY_STATUS_COMMAND:
+            backup_job_result = read_verification(command_payload_value['job_id'])
+        else:
+            backup_job_result = {'records': list_verifications()}
+        return backup_job_result
+    if operation_command_name == DOWNLOAD_INVENTORY_COMMAND:
+        from workflow.common.model_file_inventory import list_model_inventory_files
+        return {'models': list_model_inventory_files()}
+    if operation_command_name == DOWNLOAD_OBSERVE_COMMAND:
+        from workflow.common.model_download_records import observe_model_download_records
+        current_issue_counts = {'unavailable_count': 0}
+        current_observed_records = observe_model_download_records(current_issue_counts=current_issue_counts)
+        return {'records': current_observed_records, **current_issue_counts}
+    from workflow.common.model_download_records import list_model_download_records
+    return {'records': list_model_download_records()}
+
+
+def _execute_minimax_encoder_command(service_command_name, operation_command_name):
+    from generators.minimax_h3.assets import ROOT, inspect_int8_encoder_nonblocking
+    from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
+    try:
+        current_preparation_status = inspect_registered_preparation_strict(ROOT, service_command_name)
+    except (OSError, ValueError, TypeError, UnicodeError):
+        current_preparation_status = MODEL_PREPARATION_UNKNOWN
+    encoder_verification_status = inspect_int8_encoder_nonblocking()
+    if operation_command_name == PREPARATION_COMMAND_NAME and current_preparation_status == MODEL_PREPARATION_UNKNOWN:
+        raise ValueError('인코더 준비 상태를 확인할 수 없습니다.')
+    if (
+        operation_command_name == PREPARATION_COMMAND_NAME
+        and current_preparation_status != MODEL_PREPARATION_RUNNING
+        and encoder_verification_status in RECOVERABLE_ENCODER_STATES
+    ):
+        current_preparation_status = start_registered_preparation(ROOT, service_command_name)['preparation_status']
+    encoder_status_messages = {
+        'verified': 'INT8 인코더 SHA-256 검증 기록과 파일 식별 정보 일치',
+        'unverified': 'INT8 인코더의 SHA-256 검증 필요',
+        'missing': 'INT8 인코더 없음 · Samba 백업에서 복원 가능',
+        'invalid': '기존 인코더 또는 경로가 올바르지 않음 · 덮어쓰지 않음',
+    }
+    encoder_status_message = encoder_status_messages.get(encoder_verification_status, '인코더 상태 확인 중')
+    if current_preparation_status == MODEL_PREPARATION_FAILED:
+        encoder_status_message += ' · 복원 실패: 모델 준비 로그 확인'
+    return {
+        'ready': encoder_verification_status == ENCODER_STATUS_VERIFIED,
+        'generation_ready': False,
+        'preparation_status': current_preparation_status,
+        'verification_status': encoder_verification_status,
+        'can_prepare': current_preparation_status not in (MODEL_PREPARATION_RUNNING, MODEL_PREPARATION_UNKNOWN) and encoder_verification_status in RECOVERABLE_ENCODER_STATES,
+        'message': encoder_status_message + ' · 다른 모델과 실행 환경은 별도',
+    }
+
+
+def _execute_writer_model_command(operation_command_name):
+    from generators.writer_agent.prepare import WORKFLOW_REPOSITORY_ROOT, inspect_writer_model_files
+    from workflow.common.model_prepare_process import inspect_detached_preparation, inspect_registered_preparation
+    from workflow.common.model_licenses import add_license_status, license_preparation_needed
+    current_preparation_status = inspect_registered_preparation(WORKFLOW_REPOSITORY_ROOT, WRITER_MODEL_PROFILE)
+    if (
+        current_preparation_status != MODEL_PREPARATION_RUNNING
+        and inspect_detached_preparation(WORKFLOW_REPOSITORY_ROOT / WRITER_PREPARATION_PATH) == MODEL_PREPARATION_RUNNING
+    ):
+        current_preparation_status = MODEL_PREPARATION_RUNNING
+    current_models_ready = inspect_writer_model_files()
+    if operation_command_name == PREPARATION_COMMAND_NAME and current_preparation_status != MODEL_PREPARATION_RUNNING:
+        license_preparation_required = license_preparation_needed(WRITER_MODEL_PROFILE)
+        if not current_models_ready or license_preparation_required:
+            current_preparation_status = _start_model_preparation(
+                WORKFLOW_REPOSITORY_ROOT, WRITER_MODEL_PROFILE, current_models_ready
+            )
+    current_status_message = ('작가 AI 모델 파일 검증 완료 · 실행 환경은 별도 준비' if current_models_ready else
+                              '작가 AI 모델 파일 준비 필요 · 실행 환경은 별도 준비')
+    if current_preparation_status == MODEL_PREPARATION_FAILED:
+        current_status_message += ' · 이전 준비 실패, 작업 로그 확인 후 다시 시도하세요.'
+    return add_license_status({
+        'ready': current_models_ready,
+        'message': current_status_message,
+        'preparation_status': current_preparation_status,
+    }, WRITER_MODEL_PROFILE)
+
+
+def _execute_audio_model_command(service_command_name, operation_command_name):
+    from workflow.common.audio_model_download import AUDIO_DOWNLOAD_PROFILES, WORKFLOW_ROOT_DIRECTORY, inspect_audio_download_files
+    from workflow.common.model_licenses import inspect_model_licenses
+    from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
+    current_profile_name = AUDIO_DOWNLOAD_PROFILES[service_command_name]
+    current_license_status = inspect_model_licenses(current_profile_name)
+    if operation_command_name == DOWNLOAD_MODEL_COMMAND:
+        from workflow.domains.music.generation import MusicGenerationManager
+        current_music_manager = MusicGenerationManager(service_command_name)
+        # 생성 작업과 모델 준비가 동시에 시작되지 않도록 상태 확인과 접수를 함께 잠근다.
+        with current_music_manager.hold_music_lock():
+            current_preparation_status = inspect_registered_preparation(WORKFLOW_ROOT_DIRECTORY, current_profile_name)
+            current_models_ready = inspect_audio_download_files(service_command_name)
+            if current_preparation_status != MODEL_PREPARATION_RUNNING and (not current_models_ready or current_license_status == LICENSE_STATUS_MISSING):
+                current_music_manager.ensure_no_active_music_preparation(current_check_all_actions=True)
+                if current_models_ready:
+                    current_preparation_status = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, current_profile_name, licenses_only=True)['preparation_status']
+                else:
+                    current_preparation_status = start_registered_preparation(WORKFLOW_ROOT_DIRECTORY, current_profile_name)['preparation_status']
+    else:
+        current_preparation_status = inspect_registered_preparation(WORKFLOW_ROOT_DIRECTORY, current_profile_name)
+        current_models_ready = inspect_audio_download_files(service_command_name)
+    current_status_message = '모델 파일 다운로드 완료 · 실행 환경과 GPU 검증은 별도 준비' if current_models_ready else '모델 파일 다운로드 필요 · 실행 환경은 별도 준비'
+    if current_license_status in (LICENSE_STATUS_MISSING, LICENSE_STATUS_INVALID):
+        current_status_message += ' · 등록된 라이선스 파일 ' + ('다운로드 필요' if current_license_status == LICENSE_STATUS_MISSING else '불일치 · 기존 파일 확인 필요')
+    if service_command_name == AUDIO_EFFECT_SERVICE:
+        current_status_message += ' · 다른 구성요소의 라이선스 출처 확인 중'
+    if current_preparation_status == MODEL_PREPARATION_RUNNING:
+        current_status_message = '모델 파일 다운로드 중 · 실행 환경과 GPU 검증은 별도 준비'
+    if current_preparation_status == MODEL_PREPARATION_FAILED:
+        current_status_message += ' · 이전 다운로드 실패, 로그 확인 후 다시 시도하세요.'
+    return {
+        'ready': current_models_ready and current_license_status not in (LICENSE_STATUS_MISSING, LICENSE_STATUS_INVALID),
+        'generation_ready': current_models_ready,
+        'license_status': current_license_status,
+        'can_prepare': current_license_status != LICENSE_STATUS_INVALID,
+        'prepare_blocked_reason': '라이선스 파일이 다릅니다. 기존 파일을 확인하세요.' if current_license_status == LICENSE_STATUS_INVALID else None,
+        'message': current_status_message,
+        'preparation_status': current_preparation_status,
+    }
+
+
+def _execute_queue_priority_command(service_command_name, command_payload_value):
+    from workflow.common.gpu_job_queue import prioritize_waiting_generation
+    return prioritize_waiting_generation(command_payload_value['id'], service_command_name)
 
 
 REVIEW_CLI_OPTIONS = {'mapId': 'map-id', 'sceneId': 'scene-id', 'battleId': 'battle-id'}
@@ -1156,7 +1346,6 @@ MAP_ASSET_SERVICE = 'map-assets'
 LONG_MAP_OPERATIONS = frozenset({
     'map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor', 'building-replace-preview', 'building-replace',
 })
-WRITER_AGENT_SERVICE = 'writer-agent'
 WRITER_TOKEN_COMMAND = 'writer-token'
 WRITER_STATE_COMMAND = 'writer-state'
 WRITER_TOKEN_ONLY_OPERATIONS = frozenset({
