@@ -52,3 +52,35 @@ test('시트 조회는 두 건씩 실행하고 취소된 대기 요청은 전송
   assert.deepEqual(await Promise.all([second,last]),[2,4]);
  } finally {globalThis.fetch=original;}
 });
+
+test('로그 조회는 일반 텍스트와 JSON을 지원하고 실패 시 서버 안내를 유지한다', async managementTestContext => {
+  const gatewayLogResponses = [
+    new Response('작업 시작'),
+    Response.json({log: '작업 완료', cursor: 2}),
+    Response.json({detail: '기록 없음'}, {status: 404}),
+  ];
+  managementTestContext.mock.method(globalThis, 'fetch', async () => gatewayLogResponses.shift());
+  const readGeneratorLogs = () => managementCommand('kimodo', 'logs');
+  assert.deepEqual(await readGeneratorLogs(), {log: '작업 시작'});
+  assert.deepEqual(await readGeneratorLogs(), {log: '작업 완료', cursor: 2});
+  await assert.rejects(readGeneratorLogs(), {message: '기록 없음'});
+});
+
+test('시트 조회 대기 중 선택이 바뀌면 이전 선택의 요청을 전송하지 않는다', async managementTestContext => {
+  const pendingSheetResponse = Promise.withResolvers();
+  const fetchSheetImage = managementTestContext.mock.method(globalThis, 'fetch', async () => {
+    await pendingSheetResponse.promise;
+    return Response.json({});
+  });
+  let isSelectionCurrent = true;
+  const requestSheetImage = () => managementCommand('character-animation', 'sheet-image');
+  const activeSheetReads = [requestSheetImage(), requestSheetImage()];
+  const queuedSheetRead = managementCommand('character-animation', 'sheet-search', {}, {
+    shouldStart: () => isSelectionCurrent,
+  });
+  isSelectionCurrent = false;
+  pendingSheetResponse.resolve();
+  await assert.rejects(queuedSheetRead, {name: 'AbortError'});
+  await Promise.all(activeSheetReads);
+  assert.equal(fetchSheetImage.mock.callCount(), 2);
+});

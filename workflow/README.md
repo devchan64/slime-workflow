@@ -6,6 +6,13 @@
 
 생성기별 페이지와 체인지로그를 함께 관리하는 목표 구조 및 기존 코드의 단계적 이관 기준은 [생성기 구성 가이드](../docs/generator-structure.md)를 따른다. 아래 트리는 현재 공용 도메인 구조이며 모든 생성기가 이미 목표 구조로 이관되었다는 뜻은 아니다.
 
+## 관리 GUI 코드 읽기와 정리 순서 (main)
+
+1. `gui/index.html`이 불러오는 `app.js`의 원본은 `gui/app.jsx`다. `selectManagementScreen`에서 전용 경로, 조회 페이지, 기본 대화 화면 순으로 확인한다.
+2. 화면에서 호출하는 `gui/managementCommand.js`의 `managementCommand`를 따라간다. 시트 조회는 대기열을 거치므로 선택이 여전히 유효한지 전송 직전에 확인한다.
+3. `sendManagementCommand`에서 작가 세션 확인과 명령 전송을, `readManagementResponse`에서 로그 본문과 JSON 오류 처리를 확인한다. 화면의 대기 중단과 서버 작업 취소는 별개다.
+4. 명령이 서버에서 어떻게 처리되는지는 `workflow/common/management_gateway.py`의 `execute_management_command`부터 서비스별로 추적한다. 화면 코드를 정리할 때도 URL과 명령 본문, 취소·재시도 동작을 유지한다.
+
 ## 의존성과 확장
 
 - 독립 게이트웨이의 `management_runtime.py`가 각 도메인을 연결한다. `ManagementServiceBinding` 한 항목에서 HTTP 처리·기록 루트·기록 경로 해석기를 정의하고 명령·파일 조회·폴더 열기에 같은 연결을 사용한다. 서비스 이름·URL은 `management_gateway.py`의 등록부를 따르며 연결 누락·알 수 없는 서비스는 시작 시 거절한다. GUI 서버는 작업 서비스를 생성하지 않는다. 신규 구현은 `domains/<domain>/`에 추가한다.

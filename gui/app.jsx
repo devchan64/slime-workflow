@@ -36,8 +36,7 @@ import React from "react";
 import HermesProjectChat from "./HermesProjectChat.jsx";
 import {createRoot} from "react-dom/client";
 
-const query = () => new URLSearchParams(location.search);
-const pages = {
+const managementPageByPath = {
   "/management/frame/agent-hub": AgentHubPanel,
   "/management/frame/kimodo-generator": KimodoPage,
   "/management/frame/kimodo-history": KimodoHistoryPage,
@@ -81,6 +80,18 @@ const pages = {
   "/management/frame/prompt-translation": TranslationPage,
   "/management/assistant/translation": TranslationPage,
 };
-const Page = pages[location.pathname.replace(/\/$/, "")] || HermesProjectChat;
-const lookup = Page===HermesProjectChat && lookupPages.find(page=>page.id===(query().get("page") || (query().get("panel")==="capabilities" ? "capabilities" : "")));
-createRoot(document.getElementById("root")).render(lookup ? <ManagementLookupPage page={lookup}/> : <Page/>);
+
+// 전용 화면 경로가 우선이다. 대화 화면에서만 기존 panel 링크를 조회 페이지로 해석한다.
+function selectManagementScreen({pathname, search}) {
+  const normalizedPagePath = pathname.replace(/\/$/, "");
+  const SelectedManagementPage = managementPageByPath[normalizedPagePath] || HermesProjectChat;
+  if (SelectedManagementPage !== HermesProjectChat) return <SelectedManagementPage/>;
+
+  const pageQueryParameters = new URLSearchParams(search);
+  const legacyCapabilitiesPanel = pageQueryParameters.get("panel") === "capabilities";
+  const requestedPageId = pageQueryParameters.get("page") || (legacyCapabilitiesPanel ? "capabilities" : "");
+  const selectedLookupPage = lookupPages.find(lookupPageEntry => lookupPageEntry.id === requestedPageId);
+  return selectedLookupPage ? <ManagementLookupPage page={selectedLookupPage}/> : <HermesProjectChat/>;
+}
+
+createRoot(document.getElementById("root")).render(selectManagementScreen(location));
