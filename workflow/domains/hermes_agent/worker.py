@@ -1128,6 +1128,88 @@ def _build_worker_sandbox_command(
     return sandbox_command_arguments
 
 
+LIVE_CONTROL_DIRECTORY = 'live-control'
+LIVE_CONTROL_MOUNT = '/control/live'
+LIVE_LAUNCHER_MOUNT = '/control/live_instruction_launcher.py'
+LIVE_RUNTIME_MOUNT = '/control/live_instruction_runtime.py'
+LIVE_SITE_CUSTOMIZATION_MOUNT = '/control/sitecustomize.py'
+LIVE_WORKER_ADAPTER_MOUNT = '/control/live_instruction_worker_adapter.py'
+CONTEXT_CLEANUP_COMPLETED = '대화 정리 완료'
+CONTEXT_CLEANUP_UNNECESSARY = '정리할 대화가 없습니다.'
+
+
+def _build_live_worker_command(
+    worker_sandbox_arguments: list[str],
+    control_script_directory: Path,
+    live_control_directory: Path,
+) -> list[str]:
+    """문맥 준비용 명령은 보존하고 본 작업에만 실시간 지시 폴더와 고정된 스크립트를 연결한다."""
+    sandbox_command_boundary = worker_sandbox_arguments.index(SANDBOX_COMMAND_SEPARATOR)
+    return [
+        *worker_sandbox_arguments[:sandbox_command_boundary],
+        SANDBOX_WRITABLE_BIND, str(live_control_directory), LIVE_CONTROL_MOUNT,
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_LIVE_LAUNCHER.name), LIVE_LAUNCHER_MOUNT,
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_LIVE_RUNTIME.name), LIVE_RUNTIME_MOUNT,
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_LIVE_SITECUSTOMIZE.name), LIVE_SITE_CUSTOMIZATION_MOUNT,
+        SANDBOX_READONLY_BIND, str(control_script_directory / HERMES_LIVE_WORKER_ADAPTER.name), LIVE_WORKER_ADAPTER_MOUNT,
+        *worker_sandbox_arguments[sandbox_command_boundary:],
+    ]
+
+
+def _run_live_worker(
+    worker_job_directory: Path,
+    worker_sandbox_arguments: list[str],
+    control_script_directory: Path,
+    worker_event_stream,
+) -> int:
+    """진행 감시가 중단되면 작업 프로세스를 종료하고 예외를 전달한다. 기록된 이벤트는 보존한다."""
+    live_control_directory = worker_job_directory / LIVE_CONTROL_DIRECTORY
+    live_control_directory.mkdir(mode=0o700)
+    live_worker_command = _build_live_worker_command(
+        worker_sandbox_arguments, control_script_directory, live_control_directory,
+    )
+    worker_sandbox_process = subprocess.Popen(
+        live_worker_command, stdout=worker_event_stream, env=build_hermes_sandbox_environment(),
+    )
+    try:
+        worker_progress_watch = ProgressWatch(
+            worker_job_directory / WORKER_SERVER_LOG, worker_job_directory / WORKER_EVENTS_FILENAME,
+        )
+        return wait_for_progress(worker_sandbox_process, worker_progress_watch)
+    except BaseException:
+        _stop_sandbox_process(worker_sandbox_process)
+        raise
+
+
+def _run_worker_session(
+    worker_job_directory: Path,
+    worker_request_record: dict,
+    worker_sandbox_arguments: list[str],
+    control_script_directory: Path,
+    *,
+    openai_mode: bool,
+) -> int:
+    """외부 API에는 로컬 대화 이력을 전달하지 않는다. 대화 정리 전용 요청은 결과 이벤트만 남기고 종료한다."""
+    worker_event_path = worker_job_directory / WORKER_EVENTS_FILENAME
+    with worker_event_path.open('w', encoding='utf-8') as worker_event_stream:
+        worker_context_record = None if openai_mode else worker_request_record.get(WORKER_CONTEXT_KEY)
+        if worker_context_record is not None:
+            prepared_context_state = prepare_worker_context(
+                worker_job_directory, worker_context_record, worker_sandbox_arguments, worker_event_stream,
+            )
+            if worker_context_record[CONTEXT_ONLY_KEY]:
+                context_result_event = {
+                    WORKER_EVENT_TYPE_KEY: WORKER_RESULT_EVENT,
+                    'text': CONTEXT_CLEANUP_COMPLETED if prepared_context_state == COMPRESSED_CONTEXT_STATE
+                    else CONTEXT_CLEANUP_UNNECESSARY,
+                }
+                worker_event_stream.write(json.dumps(context_result_event, ensure_ascii=False) + '\n')
+                return 0
+        return _run_live_worker(
+            worker_job_directory, worker_sandbox_arguments, control_script_directory, worker_event_stream,
+        )
+
+
 def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, openai_mode=False):
     worker_job_directory = Path(worker_job_directory).resolve(strict=True)
     if resident_directory is None and not openai_mode:
@@ -1239,29 +1321,10 @@ def execute_hermes_gpu_job(worker_job_directory, *, resident_directory=None, ope
                     worker_job_directory, worker_workspace_path, worker_project_environment, control_scripts,
                     runtime_mounts, repository_mount_arguments, worker_client_options, multi_workspace=multi_workspace,
                 )
-                with (worker_job_directory / WORKER_EVENTS_FILENAME).open('w') as worker_event_stream:
-                    # 외부 API에는 현재 요청만 보낸다. 기존 로컬 이력·압축본은 유지한다.
-                    worker_context = None if openai_mode else worker_request_record.get(WORKER_CONTEXT_KEY)
-                    if worker_context is not None:
-                        context_state = prepare_worker_context(worker_job_directory, worker_context, worker_sandbox_arguments, worker_event_stream)
-                    if worker_context is not None and worker_context[CONTEXT_ONLY_KEY]:
-                        worker_agent_exit_code = 0
-                        worker_event_stream.write(json.dumps({'type': 'result', 'text': '대화 정리 완료' if context_state == COMPRESSED_CONTEXT_STATE else '정리할 대화가 없습니다.'}, ensure_ascii=False) + '\n')
-                    else:
-                        live_control_directory = worker_job_directory / 'live-control'
-                        live_control_directory.mkdir(mode=0o700)
-                        boundary = worker_sandbox_arguments.index('--')
-                        worker_sandbox_arguments[boundary:boundary] = ['--bind', str(live_control_directory), '/control/live',
-                            '--ro-bind', str(control_scripts / HERMES_LIVE_LAUNCHER.name), '/control/live_instruction_launcher.py',
-                            '--ro-bind', str(control_scripts / HERMES_LIVE_RUNTIME.name), '/control/live_instruction_runtime.py',
-                            '--ro-bind', str(control_scripts / HERMES_LIVE_SITECUSTOMIZE.name), '/control/sitecustomize.py',
-                            '--ro-bind', str(control_scripts / HERMES_LIVE_WORKER_ADAPTER.name), '/control/live_instruction_worker_adapter.py']
-                        worker_sandbox_process = subprocess.Popen(worker_sandbox_arguments, stdout=worker_event_stream, env=build_hermes_sandbox_environment())
-                        try:
-                            worker_agent_exit_code = wait_for_progress(worker_sandbox_process, ProgressWatch(worker_log_path, worker_job_directory / WORKER_EVENTS_FILENAME))
-                        except BaseException:
-                            _stop_sandbox_process(worker_sandbox_process)
-                            raise
+                worker_agent_exit_code = _run_worker_session(
+                    worker_job_directory, worker_request_record, worker_sandbox_arguments, control_scripts,
+                    openai_mode=openai_mode,
+                )
             if worker_agent_exit_code:
                 raise RuntimeError(f'Hermes 작업 실패: 종료 코드 {worker_agent_exit_code}')
             if worker_verification_modules:

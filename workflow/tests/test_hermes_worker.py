@@ -452,6 +452,64 @@ class WorkerSandboxCommandTests(unittest.TestCase):
                 ), expected_client_options)
 
 
+class WorkerSessionTests(unittest.TestCase):
+    def setUp(self):
+        self.worker_job_directory = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.control_script_directory = self.worker_job_directory / 'control-scripts'
+        self.worker_sandbox_arguments = ['bwrap', '--clearenv', '--', 'client', '--operational']
+
+    def _run_worker_session(self, *, context_only_request=False, openai_mode=False):
+        return hermes_worker_module._run_worker_session(
+            self.worker_job_directory, {'context': {'only': context_only_request}},
+            self.worker_sandbox_arguments, self.control_script_directory, openai_mode=openai_mode,
+        )
+
+    def test_context_only_reports_result_without_starting_live_worker(self):
+        for context_result_state, expected_result_text in (
+            ('compressed', '대화 정리 완료'), ('not_needed', '정리할 대화가 없습니다.'),
+        ):
+            with self.subTest(state=context_result_state), patch.object(
+                hermes_worker_module, 'prepare_worker_context', return_value=context_result_state,
+            ), patch.object(hermes_worker_module, '_run_live_worker') as run_live_worker:
+                self.assertEqual(self._run_worker_session(context_only_request=True), 0)
+                run_live_worker.assert_not_called()
+                worker_event_path = self.worker_job_directory / 'hermes-events.jsonl'
+                self.assertEqual(json.loads(worker_event_path.read_text()), {'type': 'result', 'text': expected_result_text})
+                self.assertFalse((self.worker_job_directory / 'live-control').exists())
+
+    def test_external_model_skips_local_context_and_returns_worker_exit_code(self):
+        with patch.object(hermes_worker_module, 'prepare_worker_context') as prepare_local_context, patch.object(
+            hermes_worker_module, '_run_live_worker', return_value=7,
+        ):
+            self.assertEqual(self._run_worker_session(openai_mode=True), 7)
+            prepare_local_context.assert_not_called()
+
+    def test_live_command_preserves_context_command_and_client_options(self):
+        original_sandbox_arguments = self.worker_sandbox_arguments.copy()
+        live_worker_command = hermes_worker_module._build_live_worker_command(
+            self.worker_sandbox_arguments, Path('/scripts'), Path('/live'),
+        )
+        self.assertEqual(self.worker_sandbox_arguments, original_sandbox_arguments)
+        self.assertEqual(live_worker_command, [
+            'bwrap', '--clearenv', '--bind', '/live', '/control/live',
+            '--ro-bind', '/scripts/live_instruction_launcher.py', '/control/live_instruction_launcher.py',
+            '--ro-bind', '/scripts/live_instruction_runtime.py', '/control/live_instruction_runtime.py',
+            '--ro-bind', '/scripts/live_instruction_sitecustomize.py', '/control/sitecustomize.py',
+            '--ro-bind', '/scripts/live_instruction_worker_adapter.py', '/control/live_instruction_worker_adapter.py',
+            '--', 'client', '--operational',
+        ])
+
+    def test_interrupted_live_worker_closes_event_stream_and_stops_process(self):
+        with patch.object(hermes_worker_module, 'prepare_worker_context', return_value='unchanged'), patch.object(
+            hermes_worker_module.subprocess, 'Popen',
+        ) as launch_worker_process, patch.object(hermes_worker_module, 'wait_for_progress', side_effect=KeyboardInterrupt):
+            with self.assertRaises(KeyboardInterrupt):
+                self._run_worker_session()
+        launch_worker_process.return_value.terminate.assert_called_once()
+        launch_worker_process.return_value.wait.assert_called_once_with(timeout=3)
+        self.assertTrue(launch_worker_process.call_args.kwargs['stdout'].closed)
+
+
 class HermesWorkerTests(unittest.TestCase):
     def test_field_eagle_eye_guidance_uses_openai_and_retires_flux(self):
         with tempfile.TemporaryDirectory() as temporary:
