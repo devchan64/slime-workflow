@@ -102,6 +102,19 @@ def review_catalog(root, *, verify_files=False):
     return {Path(filename).stem for filename in registered}, effective, replacements
 
 
+def published_screen_pictures(root: Path) -> dict[tuple[str, str], str]:
+    """보관 경로표 이후 다른 삽화를 재사용한 화면은 배포본의 명시적 연결만 따른다."""
+    release = root.parents[2] / GAME_RELEASE
+    if not release.is_file():
+        return {}
+    bindings = {}
+    for scene_id, scene in json.loads(release.read_bytes()).get('scenes', {}).items():
+        screens = scene.get('bindings', {}).get('illustrations', {}).get('screens', {})
+        for screen, key in screens.items():
+            bindings[scene_id, screen] = scene['pictures'][key]['asset']
+    return bindings
+
+
 def story_routes(root, *, review_episode=None, replacements=None):
     if replacements is None:
         _, _, replacements = review_catalog(root)
@@ -118,10 +131,12 @@ def story_routes(root, *, review_episode=None, replacements=None):
     scenes = {p.stem for p in (root / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')}
     if scenes != set(data.pop('sceneIds')):
         raise ValueError('등록부 장면 불일치')
-    for rows in data['routes'].values():
+    published = published_screen_pictures(root)
+    for scene, rows in data['routes'].items():
         for row in rows:
-            if row['asset'] in replacements:
-                row['asset'] = replacements[row['asset']]
+            asset = row['asset']
+            if asset:
+                row['asset'] = published.get((scene, row['screen']), replacements.get(asset, asset))
     for step, asset in data['opening'].items():
         data['opening'][step] = replacements.get(asset, asset)
     if review_episode:

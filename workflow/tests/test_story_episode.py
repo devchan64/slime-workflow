@@ -38,6 +38,13 @@ class PictureReleaseTest(TestCase):
 
 @skipUnless(ROOT.is_dir(), '공식 대본이 있는 작업공간에서 검사')
 class EpisodeReviewTest(TestCase):
+    def test_reused_picture_at_relay_scene_boundary(self):
+        rows = episode_review('CS-GARAM-EP01', ROOT)['rows']
+        steps = {('CS-GARAM-SC0021', 'step-05'), ('CS-GARAM-SC0022', 'step-01')}
+        images = {(row['scene'], row['screen']): row['asset'] for row in rows
+                  if (row['scene'], row['screen']) in steps}
+        self.assertEqual(images, dict.fromkeys(steps, 'cs-garam-ep01-art-110-main'))
+
     def test_prologue_battle_flow(self):
         rows = episode_review('CS-GARAM-EP00', ROOT)['rows']
         battles = [r for r in rows if r['op'] == 'battle']
@@ -180,7 +187,7 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(report['registered_versions'], len(registered))
         self.assertEqual(set(report['first']) | set(report['unused']), locked)
         self.assertFalse(set(report['first']) & set(report['unused']))
-        self.assertEqual(len(report['first']), 2939)
+        self.assertEqual(len(report['first']), 2938)
         self.assertEqual(report['first']['cs-garam-ep00-art-001-v1']['opening'], 'sunrise')
         prologue = report['episodes']['CS-GARAM-EP00']
         self.assertEqual((prologue['planned'], prologue['registered'], prologue['percent']), (78, 78, 100.0))
