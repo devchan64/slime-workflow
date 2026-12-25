@@ -28,7 +28,7 @@ import {generationReady} from "./generationReady.mjs";
 import usePageTitle from "./usePageTitle.js";
 
 const service="prompt-translation";
-const callHermes=(command,payload,options)=>managementCommand(managementServiceIds.hermesAgent,"hermes-"+command,payload,options);
+const callHermes=(command,payload,options)=>managementCommand(managementServiceIds.hermesAgent,command,payload,options);
 
 export function TranslationNotice({message,error=false}) {
   return <p role={error ? "alert" : "status"}>{message}</p>;

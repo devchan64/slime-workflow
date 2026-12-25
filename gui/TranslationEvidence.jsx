@@ -1,3 +1,4 @@
+import {managementCommandIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect,useRef,useState} from "react";
 import ActionButton from "./ActionButton.jsx";
@@ -25,7 +26,7 @@ export default function TranslationEvidence({source,call}) {
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setResult(null);setError("");
     try {
-      const next=await untilAborted(call("translation-evidence",{text:source},{signal:controller.signal}),controller.signal);
+      const next=await untilAborted(call(managementCommandIds.hermesTranslationEvidence,{text:source},{signal:controller.signal}),controller.signal);
       if(!validTranslationEvidence(next))throw new Error("문서 검색 응답을 확인할 수 없습니다.");
       if(!controller.signal.aborted && sourceRef.current===source)setResult({source,value:next});
     } catch(problem){if(request.current===controller && sourceRef.current===source && (!controller.signal.aborted || timedOut))setError(timedOut ? "문서 검색 시간이 초과됐습니다. 다시 검색하세요." : requestErrorMessage(problem));}

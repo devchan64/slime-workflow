@@ -81,3 +81,17 @@ test('Ref2VA video editing proposals are read from the selected session',async()
   const command=async(_service,name)=>name==='hermes-session-view'?page:{job_id:job,proposal};
   assert.deepEqual(await readGenerationProposal(command,{session,job,snapshot,offset:0,kind:'video'}),proposal);
 });
+
+test('등록되지 않은 제안 종류는 세션 조회 전에 거절한다', async () => {
+  const scope = {
+    session: 'a'.repeat(32),
+    job: '2026-11-18_00-00-00-12345678',
+    snapshot: 'b'.repeat(64),
+    offset: 0,
+  };
+  for (const kind of ['constructor', 'unknown', null]) {
+    let calls = 0;
+    await assert.rejects(readGenerationProposal(() => { calls++; }, { ...scope, kind }), /대화 이력/);
+    assert.equal(calls, 0);
+  }
+});

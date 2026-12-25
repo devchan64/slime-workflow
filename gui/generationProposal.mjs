@@ -6,7 +6,12 @@ import {
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 import { untilAborted } from './managementCommand.js';
 
-const kinds = { audio: 'AUDIO', video: 'VIDEO', writer: 'WRITER' };
+const generationProposalTypes = new Map([
+  ['audio', { marker: 'AUDIO', command: managementCommandIds.hermesAudioProposal }],
+  ['video', { marker: 'VIDEO', command: managementCommandIds.hermesVideoProposal }],
+  ['writer', { marker: 'WRITER', command: managementCommandIds.hermesWriterProposal }],
+]);
+
 export function generationProposalScope(search, session, kind) {
   const query = new URLSearchParams(search),
     job = query.get('proposal_job');
@@ -35,9 +40,9 @@ export async function readGenerationProposal(
   { session, job, snapshot, offset, kind },
   { signal } = {},
 ) {
-  const marker = kinds[kind];
+  const proposalType = generationProposalTypes.get(kind);
   if (
-    !marker ||
+    !proposalType ||
     !/^[a-f0-9]{32}$/.test(session || '') ||
     !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(job || '') ||
     !/^[a-f0-9]{64}$/.test(snapshot || '') ||
@@ -65,13 +70,19 @@ export async function readGenerationProposal(
       ),
       controller.signal,
     );
-    if (!hasUniqueSessionProposal(page, { session, offset, snapshot, job }, matchesProposalMarker(marker)))
+    if (
+      !hasUniqueSessionProposal(
+        page,
+        { session, offset, snapshot, job },
+        matchesProposalMarker(proposalType.marker),
+      )
+    )
       throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다.');
     if (controller.signal.aborted) throw new DOMException('대화 제안 조회가 중단됐습니다.', 'AbortError');
     const response = await untilAborted(
       command(
         managementServiceIds.hermesAgent,
-        'hermes-' + kind + '-proposal',
+        proposalType.command,
         { id: job },
         { signal: controller.signal },
       ),

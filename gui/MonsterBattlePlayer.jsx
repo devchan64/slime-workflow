@@ -16,7 +16,7 @@ const viewportOptions=[{id:'4:3',label:'4:3',width:720,height:540},{id:'16:9',la
 function loadImage(source){return new Promise((resolve,reject)=>{const image=new Image();image.onload=()=>resolve(image);image.onerror=()=>reject(new Error('전투 이미지 로딩에 실패했습니다.'));image.src=source;});}
 const imageFromData=data=>loadImage('data:image/png;base64,'+data);
 async function loadActor(read,catalog,id,role,signal,hurtSource='registered',motionPath,sizeClass){
-  const load=path=>read('sheet-image',{source:'assets',path},signal);
+  const load=path=>read(managementCommandIds.sheetImage,{source:'assets',path},signal);
   if(isCompanion(id)){
     const profile=catalog.get(id);
     if(!profile)throw Error('동료 등록 정보를 찾지 못했습니다.');
@@ -44,7 +44,7 @@ async function loadActor(read,catalog,id,role,signal,hurtSource='registered',mot
   const [registeredIdle,attack,ready]=await Promise.all([idlePath?load(idlePath):null,role==='attack'&&attackPath?load(attackPath):null,load(readyPath)]);
   const idle={...ready,isReady:true,runtimeDimensions:{...ready.runtimeDimensions,gameBodyHeight:registeredIdle?.runtimeDimensions?.gameBodyHeight??ready.runtimeDimensions?.gameBodyHeight}};
   let hurt=null,candidateError='';
-  if(role==='hurt'&&hurtSource==='candidate'){try{hurt=await read('sheet-image',{source:'candidate',path:id},signal);}catch(error){if(signal.aborted)throw error;candidateError=error.message;}}
+  if(role==='hurt'&&hurtSource==='candidate'){try{hurt=await read(managementCommandIds.sheetImage,{source:'candidate',path:id},signal);}catch(error){if(signal.aborted)throw error;candidateError=error.message;}}
   else if(role==='hurt'&&hurtPath)hurt=await load(hurtPath);
   return {id,sheetId,idle,attack,hurt,candidateError,fallbackIdle:registeredIdle};
 }
@@ -201,7 +201,7 @@ export default function MonsterBattlePlayer({publishedSheet}){
     if(!open)return;
     setMotionError('');
     return afterSelection(signal=>{
-      reads.read('sheet-search',{source:'battle-motions',query:actorFolder(attacker)},signal)
+      reads.read(managementCommandIds.sheetSearch,{source:'battle-motions',query:actorFolder(attacker)},signal)
         .then(({items})=>{if(!signal.aborted)setMotions(attackMotions(attacker,items,defaultPath));})
         .catch(problem=>{if(!signal.aborted)setMotionError(problem.message);});
     });
