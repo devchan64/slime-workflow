@@ -4,13 +4,15 @@
 게이트웨이 종료 시 독립 프로세스를 임의로 중단하지 않는다.
 """
 import os
-import json
 from pathlib import Path
 import socket
 import sqlite3
 import stat
 import threading
 
+from workflow.domains.hermes_agent.independent_bridge_exit import (
+    read_bridge_exit_evidence, record_bridge_exit, registered_bridge_identity, verify_bridge_socket_removal,
+)
 from workflow.domains.hermes_agent.independent_config_snapshot import open_launch_config
 from workflow.domains.hermes_agent.independent_prepare import inspect_bubblewrap, inspect_independent_lock, inspect_mcp_python
 from workflow.domains.hermes_agent.independent_process_registry import open_private_process_registry
@@ -65,7 +67,16 @@ RETIREMENT_STATE_RETIRED = 'retired'
 NAMESPACE_EXIT_PENDING = 'cleanup_unverified'
 NAMESPACE_EXIT_RECORDED = 'recorded'
 SOCKET_CLEANUP_COMPLETE = 'cleaned'
-BRIDGE_CLEANUP_COMPLETE = ('closed', 'not_used')
+BRIDGE_STATE_CLOSED = 'closed'
+BRIDGE_STATE_UNUSED = 'not_used'
+BRIDGE_CLEANUP_COMPLETE = (BRIDGE_STATE_CLOSED, BRIDGE_STATE_UNUSED)
+BRIDGE_REQUEST_ACTIVE = 'mcp_request_active'
+BRIDGE_CLEANUP_FAILED = 'mcp_bridge_cleanup'
+SOCKET_CLEANUP_FAILED = 'socket_cleanup'
+NAMESPACE_EXIT_UNCONFIRMED = 'namespace_exit_unconfirmed'
+RETIREMENT_EVIDENCE_INVALID = 'retirement_evidence'
+NAMESPACE_PROCESS_ROLES = ('leader', 'server', 'namespace_init')
+NAMESPACE_PROCESS_EXITED = 'exited'
 
 # 종료 신호를 보냈거나 종료 증거를 기다리는 단계에서는 관측만 재개한다.
 STOP_ALREADY_REQUESTED = ('stop_requested', NAMESPACE_EXIT_PENDING)
@@ -533,15 +544,15 @@ class IndependentRuntimeSupervisor:
             attempt = self.attempt
             if self.registry is None or attempt is None or attempt.identity is None or self._launch_id is None:
                 return _unconfirmed_retirement_result(SUPERVISOR_IDENTITY_MISSING)
-            observed = attempt.identity.observe_exit()
-            if any(observed[key] != 'exited' for key in ('leader', 'server', 'namespace_init')):
-                return {'state': 'cleanup_unverified', 'reason': 'namespace_exit_unconfirmed', 'restart_safe': False}
+            namespace_exit_states = attempt.identity.observe_exit()
+            if any(namespace_exit_states[role] != NAMESPACE_PROCESS_EXITED for role in NAMESPACE_PROCESS_ROLES):
+                return {'state': NAMESPACE_EXIT_PENDING, 'reason': NAMESPACE_EXIT_UNCONFIRMED, 'restart_safe': False}
             admission = IndependentAdmission(self.registry.db)
             try:
                 return record_namespace_exit(self.registry, admission, self._launch_id, drain_id,
                                              attempt.process_record, attempt.identity)
             except (ValueError, sqlite3.Error):
-                return {'state': 'unconfirmed', 'reason': 'retirement_evidence', 'restart_safe': False}
+                return _unconfirmed_retirement_result(RETIREMENT_EVIDENCE_INVALID)
 
     def cleanup_retired_sockets(self, drain_id):
         """증거가 기록된 종료 기동의 제어 소켓만 정리한다."""
@@ -554,7 +565,7 @@ class IndependentRuntimeSupervisor:
             try:
                 return cleanup_retired_sockets(self.registry, self._launch_id, drain_id, self.root / SUPERVISOR_SOCKET_DIRECTORY)
             except (OSError, ValueError, sqlite3.Error):
-                return {'state': 'unconfirmed', 'reason': 'socket_cleanup', 'restart_safe': False}
+                return _unconfirmed_retirement_result(SOCKET_CLEANUP_FAILED)
 
     def close_retired_readonly_bridge(self, drain_id):
         """종료가 기록된 기동의 조회 브리지와 남은 요청을 정리한다."""
@@ -563,69 +574,27 @@ class IndependentRuntimeSupervisor:
         with self._lock:
             if self.registry is None or self._launch_id is None:
                 return _unconfirmed_retirement_result(SUPERVISOR_IDENTITY_MISSING)
-            db = self.registry.db
+            registry_database_connection = self.registry.db
             try:
-                with db:
-                    db.execute('BEGIN IMMEDIATE')
-                    owner = db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
-                    evidence = db.execute('SELECT drain_id, server_sha256 FROM independent_namespace_exit WHERE launch_id=?', (self._launch_id,)).fetchone()
-                    gate = db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
-                    unresolved = db.execute("SELECT count(*) FROM independent_admission WHERE state != 'terminal'").fetchone()[0]
-                    sandbox = json.loads(owner[2]) if owner and owner[2] else None
-                    endpoint = json.loads(owner[3]) if owner and owner[3] else None
-                    if (not owner or owner[:2] != (self._launch_id, 'owned') or not isinstance(sandbox, dict)
-                            or evidence != (drain_id, sandbox.get('binding')) or gate != ('draining', drain_id)
-                            or unresolved or not isinstance(endpoint, dict) or type(endpoint.get('readonly_mcp')) is not bool):
-                        raise ValueError('조회 브리지 종료 증거가 다릅니다.')
-                    if not endpoint['readonly_mcp']:
-                        if endpoint.get('bridge_directory') is not None:
-                            raise ValueError('조회 브리지 설정이 다릅니다.')
-                        return {'state': 'not_used', 'restart_safe': False}
-                    expected = endpoint.get('bridge_directory')
-                    if (not isinstance(expected, dict) or set(expected) != {'device', 'inode', 'socket_device', 'socket_inode'}
-                            or any(type(value) is not int or value < 0 for value in expected.values())):
-                        raise ValueError('조회 브리지 신원 기록 오류')
-                    binding, endpoint_json = sandbox['binding'], owner[3]
-                directory = self.root / READONLY_BRIDGE_DIRECTORY
-                result = self.management_runtime.stop_independent_readonly_bridge(directory, self.gateway_port, expected)
-                if result.get('state') == 'waiting':
-                    return {'state': 'waiting', 'reason': 'mcp_request_active', 'restart_safe': False}
-                if result.get('state') != 'closed':
+                original_exit_evidence = read_bridge_exit_evidence(registry_database_connection, self._launch_id, drain_id)
+                saved_bridge_identity = registered_bridge_identity(original_exit_evidence)
+                if saved_bridge_identity is None:
+                    return {'state': BRIDGE_STATE_UNUSED, 'restart_safe': False}
+
+                readonly_bridge_directory = self.root / READONLY_BRIDGE_DIRECTORY
+                bridge_stop_result = self.management_runtime.stop_independent_readonly_bridge(
+                    readonly_bridge_directory, self.gateway_port, saved_bridge_identity
+                )
+                if bridge_stop_result.get('state') == RETIREMENT_STATE_WAITING:
+                    return {'state': RETIREMENT_STATE_WAITING, 'reason': BRIDGE_REQUEST_ACTIVE, 'restart_safe': False}
+                if bridge_stop_result.get('state') != BRIDGE_STATE_CLOSED:
                     raise ValueError('조회 브리지 종료 상태를 확인할 수 없습니다.')
-                fd = os.open(directory, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW | os.O_CLOEXEC)
-                try:
-                    info = os.fstat(fd)
-                    if (info.st_dev, info.st_ino) != (expected['device'], expected['inode']):
-                        raise ValueError('조회 브리지 디렉터리가 변경되었습니다.')
-                    try:
-                        os.stat(READONLY_BRIDGE_SOCKET_NAME, dir_fd=fd, follow_symlinks=False)
-                    except FileNotFoundError:
-                        pass
-                    else:
-                        raise ValueError('조회 브리지 소켓이 남아 있습니다.')
-                    os.fsync(fd)
-                finally:
-                    os.close(fd)
-                with db:
-                    db.execute('BEGIN IMMEDIATE')
-                    owner = db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
-                    evidence = db.execute('SELECT drain_id, server_sha256 FROM independent_namespace_exit WHERE launch_id=?', (self._launch_id,)).fetchone()
-                    gate = db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
-                    unresolved = db.execute("SELECT count(*) FROM independent_admission WHERE state != 'terminal'").fetchone()[0]
-                    if (not owner or owner[:2] != (self._launch_id, 'owned') or owner[3] != endpoint_json
-                            or json.loads(owner[2]).get('binding') != binding or evidence != (drain_id, binding)
-                            or gate != ('draining', drain_id) or unresolved):
-                        raise ValueError('조회 브리지 종료 기록 중 기동이 변경되었습니다.')
-                    db.execute('''CREATE TABLE IF NOT EXISTS independent_bridge_exit (
-                        launch_id TEXT PRIMARY KEY, drain_id TEXT NOT NULL, binding TEXT NOT NULL, endpoint_json TEXT NOT NULL)''')
-                    prior = db.execute('SELECT drain_id, binding, endpoint_json FROM independent_bridge_exit WHERE launch_id=?', (self._launch_id,)).fetchone()
-                    if prior is not None and prior != (drain_id, binding, endpoint_json):
-                        raise ValueError('기존 조회 브리지 종료 증거가 다릅니다.')
-                    if prior is None:
-                        db.execute('INSERT INTO independent_bridge_exit VALUES (?, ?, ?, ?)', (self._launch_id, drain_id, binding, endpoint_json))
-                return {'state': 'closed', 'duplicate': result['duplicate'], 'restart_safe': False}
+
+                verify_bridge_socket_removal(readonly_bridge_directory, saved_bridge_identity)
+                record_bridge_exit(registry_database_connection, self._launch_id, drain_id, original_exit_evidence)
+                return {'state': BRIDGE_STATE_CLOSED, 'duplicate': bridge_stop_result['duplicate'], 'restart_safe': False}
             except (OSError, ValueError, RuntimeError, sqlite3.Error):
-                return {'state': 'unconfirmed', 'reason': 'mcp_bridge_cleanup', 'restart_safe': False}
+                return _unconfirmed_retirement_result(BRIDGE_CLEANUP_FAILED)
 
     def _request_stop_if_needed(self, drain_id, timeout, saved_retirement_state):
         """관측을 이어갈 수 있으면 None을 반환한다. 불확실한 기록은 그대로 두고 신호를 보내지 않는다."""
