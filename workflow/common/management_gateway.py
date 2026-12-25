@@ -308,16 +308,23 @@ def reject_retired_hermes_target(command, payload):
         raise ValueError('폐기된 생성기의 명령을 지원하지 않습니다.')
 
 
-def resolve_management_command(service_command_name, operation_command_name, command_payload_value):
+def _validate_management_request(service_command_name, operation_command_name, command_payload_value) -> None:
+    """공통 정책을 먼저 적용해 폐기된 명령의 구체적인 거절 사유를 보존한다."""
     if service_command_name == 'openai-image':
         raise ValueError('OpenAI 이미지는 호스트 CLI 전용이며 HTTP에서 실행할 수 없습니다.')
-    current_policy_rejection=inspect_management_policy_rejection(service_command_name,operation_command_name)
-    if current_policy_rejection:
-        raise ValueError(current_policy_rejection)
-    if service_command_name not in MANAGEMENT_SERVICE_COMMANDS or operation_command_name not in MANAGEMENT_SERVICE_COMMANDS[service_command_name]:
+    policy_rejection_reason = inspect_management_policy_rejection(service_command_name, operation_command_name)
+    if policy_rejection_reason:
+        raise ValueError(policy_rejection_reason)
+    registered_service_commands = MANAGEMENT_SERVICE_COMMANDS.get(service_command_name, ())
+    if operation_command_name not in registered_service_commands:
         raise ValueError('지원하지 않는 관리 명령')
-    if not isinstance(command_payload_value,dict):
+    if not isinstance(command_payload_value, dict):
         raise ValueError('명령 입력은 JSON 객체여야 합니다.')
+
+
+def resolve_management_command(service_command_name, operation_command_name, command_payload_value):
+    """GUI와 CLI에 같은 입력 검사를 적용하고 실행할 HTTP 메서드와 경로를 결정한다."""
+    _validate_management_request(service_command_name, operation_command_name, command_payload_value)
     if service_command_name == 'game-admin':
         validate_review(operation_command_name, command_payload_value)
     if service_command_name == 'hermes-agent':

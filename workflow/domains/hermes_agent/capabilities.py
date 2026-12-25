@@ -450,7 +450,8 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['request'] = {'type':'object','validation':'해당 동작·영상 생성기의 validate_generation_request'}
         if 'service' in current_field_names and (current_command_name.startswith('hermes-audio-') or current_command_name == 'hermes-delegate-audio'):
             current_payload_schema['properties']['service'] = {'type':'string','enum':['music-heartmula','sfx-dasheng-audiogen']}
-        if current_command_name in ('hermes-delegate-audio','hermes-audio-proposal','hermes-audio-resume-preview','hermes-audio-resume-submit'):
+        # 제안 조회는 작업 ID만 받는다. 서비스 선택은 위임과 재개 요청에만 적용한다.
+        if current_command_name in ('hermes-delegate-audio', 'hermes-audio-resume-preview', 'hermes-audio-resume-submit'):
             current_payload_schema['properties']['service'] = {'type':'string','enum':['sfx-dasheng-audiogen']}
         if current_command_name == 'hermes-generator-source-history':
             from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
@@ -494,12 +495,37 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['cancel'] = {'const':True}
         if current_command_name in ('hermes-gpu-handoff-preview', 'hermes-gpu-handoff-approve'):
             current_payload_schema['properties']['request'] = {'type':'object', 'validation':'선택한 대상 생성기의 입력 계약'}
-        current_catalog_records.append({**current_capability_record, 'payload_schema':current_payload_schema, 'service':'hermes-agent', 'method':current_method_value, 'route':'/hermes-agent' + current_route_suffix})
-    current_catalog_commands=[current_record['command'] for current_record in current_catalog_records]
-    if len(current_catalog_commands)!=len(set(current_catalog_commands)):
+        current_catalog_records.append({
+            **current_capability_record,
+            'payload_schema': current_payload_schema,
+            'service': 'hermes-agent',
+            'method': current_method_value,
+            'route': '/hermes-agent' + current_route_suffix,
+        })
+    return _assemble_capability_catalog(current_catalog_records, MANAGEMENT_SERVICE_COMMANDS['hermes-agent'])
+
+
+def _assemble_capability_catalog(current_catalog_records, registered_command_names) -> dict:
+    """MCP 전용 도구는 게이트웨이 등록 대조에서 제외하고 호출마다 독립된 사본을 돌려준다."""
+    catalog_command_names = {catalog_command_record['command'] for catalog_command_record in current_catalog_records}
+    if len(catalog_command_names) != len(current_catalog_records):
         raise ValueError('Hermes 기능 목록에 중복 명령이 있습니다.')
-    current_unlisted_commands=sorted(set(MANAGEMENT_SERVICE_COMMANDS['hermes-agent'])-set(current_catalog_commands))
-    return deepcopy({'version':1, 'records':current_catalog_records, 'mcp_only_tools':[{**current_tool_record,'required':list(current_tool_record['required']),'optional':list(current_tool_record['optional'])} for current_tool_record in HERMES_MCP_ONLY_TOOLS], 'unlisted_commands':current_unlisted_commands, 'note':'목록에 없는 등록 명령은 지원이나 권한이 확인된 기능으로 간주하지 않는다. 표시된 인터페이스도 별도 사용자 인증·역할 권한 체계를 의미하지 않으며 입력 검증과 확인은 기존 서비스 및 클라이언트가 수행한다. MCP 표시는 서버 구현 기준이며 현재 연결된 Codex 세션의 도구 목록이 최신인지 확인해야 한다. 새 도구가 없으면 MCP 연결을 다시 시작한다.'})
+
+    mcp_only_tools = [
+        {
+            **current_tool_record,
+            'required': list(current_tool_record['required']),
+            'optional': list(current_tool_record['optional']),
+        }
+        for current_tool_record in HERMES_MCP_ONLY_TOOLS
+    ]
+    return deepcopy({
+        'version': 1,
+        'records': current_catalog_records,
+        'mcp_only_tools': mcp_only_tools,
+        'unlisted_commands': sorted(set(registered_command_names) - catalog_command_names),
+        'note': '목록에 없는 등록 명령은 지원이나 권한이 확인된 기능으로 간주하지 않는다. 표시된 인터페이스도 별도 사용자 인증·역할 권한 체계를 의미하지 않으며 입력 검증과 확인은 기존 서비스 및 클라이언트가 수행한다. MCP 표시는 서버 구현 기준이며 현재 연결된 Codex 세션의 도구 목록이 최신인지 확인해야 한다. 새 도구가 없으면 MCP 연결을 다시 시작한다.',
+    })
 
 
 def search_hermes_capability_catalog(current_search_request):

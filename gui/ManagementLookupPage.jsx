@@ -8,28 +8,34 @@ import usePageTitle from "./usePageTitle.js";
 
 export {managementLookupPages as lookupPages} from "./managementLookupPages.mjs";
 
-export default function ManagementLookupPage({page}) {
-  const params = new URLSearchParams(location.search);
-  const [search,setSearch] = useState(()=>params.get("search") || "");
-  const conversation = new URL("/management/frame/hermes-agent/",location.origin);
-  conversation.searchParams.set("project","ws_slime");
-  usePageTitle(page.label,false);
+const COMMAND_DRAFT_STORAGE_KEY = "ws_slime-command-draft";
+const PROJECT_CONVERSATION_PATH = "/management/frame/hermes-agent/?project=ws_slime";
 
-  function chooseCommand(label,command) {
-    const key = "ws_slime-command-draft";
-    const draft = sessionStorage.getItem(key);
-    sessionStorage.setItem(key,[draft,"사용할 도구: "+label+" ("+command+")\n"].filter(Boolean).join("\n"));
-    location.assign(conversation.href);
+export default function ManagementLookupPage({page}) {
+  const [lookupSearchText, setLookupSearchText] = useState(
+    () => new URLSearchParams(location.search).get("search") || ""
+  );
+  const projectConversationUrl = new URL(PROJECT_CONVERSATION_PATH, location.origin);
+  const showLookupSearch = page.id !== "content" && page.id !== "combat";
+  usePageTitle(page.label, false);
+
+  // 기존 초안을 보존한다. 저장에 실패하면 현재 화면에 머물고, 명령은 여기서 실행하지 않는다.
+  function appendCommandToDraft(commandDisplayLabel, capabilityCommandId) {
+    const previousConversationDraft = sessionStorage.getItem(COMMAND_DRAFT_STORAGE_KEY);
+    const selectedCommandLine = `사용할 도구: ${commandDisplayLabel} (${capabilityCommandId})\n`;
+    const updatedConversationDraft = [previousConversationDraft, selectedCommandLine].filter(Boolean).join("\n");
+    sessionStorage.setItem(COMMAND_DRAFT_STORAGE_KEY, updatedConversationDraft);
+    location.assign(projectConversationUrl.href);
   }
 
   return <article className="generator-page-common management-lookup-page">
-    <a href={conversation.href}>헤르메스 대화로 돌아가기</a>
+    <a href={projectConversationUrl.href}>헤르메스 대화로 돌아가기</a>
     <h1>{page.label}</h1>
-    {page.id!=="content" && page.id!=="combat" && <label>{page.id==="services" ? "서비스 검색" : "명령 검색"}
-      <input type="search" maxLength={100} value={search} onChange={event=>setSearch(event.target.value)}/>
+    {showLookupSearch && <label>{page.id==="services" ? "서비스 검색" : "명령 검색"}
+      <input type="search" maxLength={100} value={lookupSearchText} onChange={searchInputEvent => setLookupSearchText(searchInputEvent.target.value)}/>
     </label>}
-    {page.id==="capabilities" && <CapabilitySearch search={search} choose={chooseCommand}/>}
-    {page.id==="services" && <ServiceRegistry query={search}/>}
+    {page.id==="capabilities" && <CapabilitySearch search={lookupSearchText} choose={appendCommandToDraft}/>}
+    {page.id==="services" && <ServiceRegistry query={lookupSearchText}/>}
     {page.id==="combat" && <><GameAdmin/><CombatReviewPanel/></>}
     {page.id==="content" && <a href="?page=combat">검수 캐릭터 전투 진단</a>}
     {page.id==="content" && <ContentDatabaseStatus/>}

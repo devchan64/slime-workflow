@@ -3,8 +3,29 @@ import GalleryPagination from "./GalleryPagination.jsx";
 import React, {useEffect, useRef, useState} from "react";
 import {untilAborted} from "./managementCommand.js";
 
-export function validCapabilityCatalog(record){
-  return Boolean(record && typeof record.summary==="string" && Array.isArray(record.rows) && record.rows.every(row=>Array.isArray(row) && row.length===8 && row.every(value=>typeof value==="string") && row[0].trim() && row[1].trim()) && new Set(record.rows.map(row=>row[1])).size===record.rows.length);
+// format_capability_table의 첫 두 열은 표시 이름과 명령 ID다. 나머지 열은 아래 순서로 표시한다.
+const CAPABILITY_DETAIL_LABELS = ["연결", "입력", "영향", "GPU", "재시도", "확인 사항"];
+const CAPABILITIES_PER_PAGE = 20;
+
+export function validCapabilityCatalog(capabilityCatalogResponse) {
+  if (typeof capabilityCatalogResponse?.summary !== "string" || !Array.isArray(capabilityCatalogResponse.rows)) {
+    return false;
+  }
+
+  // 명령 ID는 검색 결과의 React 키이자 대화 초안에 삽입할 식별자다.
+  const seenCommandIds = new Set();
+  for (const capabilityTableRow of capabilityCatalogResponse.rows) {
+    if (!Array.isArray(capabilityTableRow) || capabilityTableRow.length !== 2 + CAPABILITY_DETAIL_LABELS.length) {
+      return false;
+    }
+    if (!capabilityTableRow.every(capabilityFieldValue => typeof capabilityFieldValue === "string")) return false;
+    const [commandDisplayLabel, capabilityCommandId] = capabilityTableRow;
+    if (!commandDisplayLabel.trim() || !capabilityCommandId.trim() || seenCommandIds.has(capabilityCommandId)) {
+      return false;
+    }
+    seenCommandIds.add(capabilityCommandId);
+  }
+  return true;
 }
 
 export default function CapabilitySearch({search, choose}) {
@@ -40,9 +61,10 @@ export default function CapabilitySearch({search, choose}) {
   const rows = catalog?.rows.filter(row => row.join(" ").toLowerCase().includes(query)) || [];
   useEffect(()=>{setPagination({query,page:0});},[query]);
   const currentPage=pagination.query===query?pagination.page:0;
-  const pageCount=Math.max(1,Math.ceil(rows.length/20));
+  const pageCount=Math.max(1,Math.ceil(rows.length / CAPABILITIES_PER_PAGE));
   const safePage=Math.min(currentPage,pageCount-1);
-  const visibleRows=rows.slice(safePage*20,(safePage+1)*20);
+  const firstVisibleIndex = safePage * CAPABILITIES_PER_PAGE;
+  const visibleRows = rows.slice(firstVisibleIndex, firstVisibleIndex + CAPABILITIES_PER_PAGE);
   useEffect(()=>{const origin=focusPage.current;focusPage.current=null;if(origin && (document.activeElement===document.body || document.activeElement===origin)){headingRef.current?.focus({preventScroll:true});headingRef.current?.scrollIntoView({block:"start",inline:"nearest"});}},[safePage]);
   function changePage(event,next){focusPage.current=document.activeElement===event.currentTarget ? event.currentTarget : null;setPagination({query,page:next});}
   function refreshCatalog(event){
@@ -64,7 +86,7 @@ export default function CapabilitySearch({search, choose}) {
       <GalleryList>{visibleRows.map(([label,command,...fields]) => <GalleryListItem key={command}>
         <button type="button" onClick={() => choose(label,command)}>{label}</button>
         <details><summary>{command}</summary><dl>
-          {["연결","입력","영향","GPU","재시도","확인 사항"].map((name,index) =>
+          {CAPABILITY_DETAIL_LABELS.map((name,index) =>
             <React.Fragment key={name}><dt>{name}</dt><dd>{fields[index]}</dd></React.Fragment>
           )}
         </dl></details>
