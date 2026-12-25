@@ -18,11 +18,23 @@ from workflow.domains.hermes_agent.independent_sandbox_command import build_sand
 from workflow.domains.hermes_agent.independent_sandbox_launch import SandboxLaunchAttempt, launch_reserved_sandbox
 from workflow.domains.hermes_agent.independent_secrets import open_sealed_server_secret
 from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME
+from workflow.domains.hermes_agent.independent_socket_cleanup import (
+    PROVISION_SOCKET_NAME, RPC_SOCKET_NAME, record_cleanup_sockets,
+)
 
-SUPERVISOR_RPC_PATH = 'sockets/rpc.sock'
+SUPERVISOR_SOCKET_DIRECTORY = Path('sockets')
+SUPERVISOR_RPC_PATH = SUPERVISOR_SOCKET_DIRECTORY / RPC_SOCKET_NAME
+SUPERVISOR_HOME_DIRECTORY = 'home'
+MCP_PYTHON_EXECUTABLE = 'bin/python'
+LAUNCH_DEPENDENCY_AVAILABLE = 'available'
+LAUNCH_REGISTRY_EMPTY = 'not_reserved'
+LAUNCH_STATE_PREPARED = 'prepared'
+LAUNCH_STATE_UNCONFIRMED = 'unconfirmed'
+ENDPOINT_RECORD_UNCONFIRMED = 'endpoint_record_unconfirmed'
+INTEGRATION_NOT_CONNECTED = 'not_connected'
 SERVER_IDENTITY_PATH = '/api/host/identity'
 READONLY_READY_PATH = '/api/slime/readonly-ready'
-READONLY_BRIDGE_DIRECTORY = 'sockets/readonly'
+READONLY_BRIDGE_DIRECTORY = SUPERVISOR_SOCKET_DIRECTORY / 'readonly'
 RUNTIME_METADATA_MATCHED = 'metadata_matched'
 GATEWAY_PING_METHOD = 'gateway.ping'
 GATEWAY_PING_TIMEOUT_SECONDS = 5
@@ -159,6 +171,39 @@ class IndependentRuntimeSupervisor:
         self.rpc_path = None
         self._launch_id = None
 
+    def _check_launch_environment(self, readonly_mcp: bool) -> dict:
+        """소켓을 만들기 전에 의존성을 확인하고 기동 직전에 대조할 실행본 정보를 반환한다."""
+        _private_directory(self.root)
+        if inspect_bubblewrap()['state'] != LAUNCH_DEPENDENCY_AVAILABLE:
+            raise ValueError('Hermes 격리 환경을 확인할 수 없습니다.')
+        if inspect_independent_lock(self.runtime)['state'] != RUNTIME_METADATA_MATCHED:
+            raise ValueError('Hermes 독립 실행 환경을 확인할 수 없습니다.')
+        if readonly_mcp:
+            mcp_python_status = inspect_mcp_python(self.environment / MCP_PYTHON_EXECUTABLE)
+            if mcp_python_status['state'] != LAUNCH_DEPENDENCY_AVAILABLE:
+                raise ValueError('Hermes MCP 의존성을 확인할 수 없습니다.')
+        return _runtime_binding(self.runtime, self.environment)
+
+    def _record_launch_endpoints(self, launch_id, control_socket_directory, created_socket_identities,
+                                 readonly_bridge_directory):
+        """기동 후 기록이 일부라도 실패하면 프로세스와 소켓을 보존하고 재기동을 막는다."""
+        try:
+            self.registry.require_runtime_binding(launch_id, _runtime_binding(self.runtime, self.environment))
+            self.registry.record_endpoint(
+                launch_id, self.rpc_path, self.attempt.identity,
+                readonly_mcp=readonly_bridge_directory is not None,
+                bridge_directory=readonly_bridge_directory,
+            )
+            record_cleanup_sockets(
+                self.registry, launch_id, control_socket_directory,
+                {created_socket_path.name: created_socket_identity
+                 for created_socket_path, created_socket_identity in created_socket_identities},
+                self.attempt.identity,
+            )
+        except (OSError, ValueError, sqlite3.Error):
+            self.attempt.state = LAUNCH_STATE_UNCONFIRMED
+            self.attempt.reason = ENDPOINT_RECORD_UNCONFIRMED
+
     def start(self, launch_id, *, readonly_mcp=False):
         """준비된 설정으로 한 번만 기동한다. 반환값에는 인증·프로세스 토큰이 없다."""
         if type(readonly_mcp) is not bool:
@@ -167,15 +212,8 @@ class IndependentRuntimeSupervisor:
             if self._started:
                 raise ValueError('이미 시도한 Hermes 감독기는 다시 기동하지 않습니다.')
             self._started = True
-            _private_directory(self.root)
-            if inspect_bubblewrap()['state'] != 'available':
-                raise ValueError('Hermes 격리 환경을 확인할 수 없습니다.')
-            if inspect_independent_lock(self.runtime)['state'] != RUNTIME_METADATA_MATCHED:
-                raise ValueError('Hermes 독립 실행 환경을 확인할 수 없습니다.')
-            if readonly_mcp and inspect_mcp_python(self.environment / 'bin/python')['state'] != 'available':
-                raise ValueError('Hermes MCP 의존성을 확인할 수 없습니다.')
-            runtime_binding = _runtime_binding(self.runtime, self.environment)
-            sockets = self.root / 'sockets'
+            runtime_binding = self._check_launch_environment(readonly_mcp)
+            sockets = self.root / SUPERVISOR_SOCKET_DIRECTORY
             sockets.mkdir(mode=0o700, exist_ok=True)
             _private_directory(sockets)
             config_fd = secret_fd = read_fd = write_fd = None
@@ -183,15 +221,15 @@ class IndependentRuntimeSupervisor:
             created = []
             attempted = False
             try:
-                config_fd, _config_selection = open_launch_config(self.root / 'home')
+                config_fd, _config_selection = open_launch_config(self.root / SUPERVISOR_HOME_DIRECTORY)
                 secret_fd = open_sealed_server_secret(self.root)
                 context = open_private_process_registry(self.root)
                 self.registry = context.__enter__()
                 self._registry_context = context
-                if self.registry.status()['state'] != 'not_reserved':
+                if self.registry.status()['state'] != LAUNCH_REGISTRY_EMPTY:
                     raise ValueError('기존 Hermes 기동 기록을 먼저 확인해야 합니다.')
-                provision_path = sockets / 'provision.sock'
-                self.rpc_path = sockets / 'rpc.sock'
+                provision_path = sockets / PROVISION_SOCKET_NAME
+                self.rpc_path = self.root / SUPERVISOR_RPC_PATH
                 provision = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
                 listener = socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
                 for sock, path in ((provision, provision_path), (listener, self.rpc_path)):
@@ -200,14 +238,14 @@ class IndependentRuntimeSupervisor:
                     created.append((path, (info.st_dev, info.st_ino)))
                     path.chmod(0o600)
                     sock.listen(8)
-                bridge_directory = sockets / 'readonly' if readonly_mcp else None
+                bridge_directory = self.root / READONLY_BRIDGE_DIRECTORY if readonly_mcp else None
                 if bridge_directory is not None:
                     bridge_directory.mkdir(mode=0o700, exist_ok=True)
                     _private_directory(bridge_directory)
                 bridge = (self.management_runtime.start_independent_readonly_bridge(bridge_directory, self.gateway_port)
                           if readonly_mcp else None)
                 read_fd, write_fd = os.pipe()
-                command = build_sandbox_command(self.runtime, self.environment, self.root / 'home', provision_path,
+                command = build_sandbox_command(self.runtime, self.environment, self.root / SUPERVISOR_HOME_DIRECTORY, provision_path,
                                                 config_fd, write_fd, readonly_bridge=bridge)
                 if _runtime_binding(self.runtime, self.environment) != runtime_binding:
                     raise ValueError('Hermes 기동 전에 실행본이 변경되었습니다.')
@@ -217,19 +255,10 @@ class IndependentRuntimeSupervisor:
                                                        provision, listener, secret_fd, extra_fds=(config_fd,),
                                                        runtime_binding=runtime_binding)
                 write_fd = None  # 예약 성공 후 기동 조합이 닫는다.
-                if self.attempt.state == 'prepared':
-                    try:
-                        self.registry.require_runtime_binding(launch_id, _runtime_binding(self.runtime, self.environment))
-                        self.registry.record_endpoint(launch_id, self.rpc_path, self.attempt.identity,
-                                                      readonly_mcp=readonly_mcp, bridge_directory=bridge_directory)
-                        from workflow.domains.hermes_agent.independent_socket_cleanup import record_cleanup_sockets
-                        record_cleanup_sockets(self.registry, launch_id, sockets,
-                                               {path.name: identity for path, identity in created}, self.attempt.identity)
-                    except (OSError, ValueError, sqlite3.Error):
-                        self.attempt.state = 'unconfirmed'
-                        self.attempt.reason = 'endpoint_record_unconfirmed'
+                if self.attempt.state == LAUNCH_STATE_PREPARED:
+                    self._record_launch_endpoints(launch_id, sockets, created, bridge_directory)
                 return {'state': self.attempt.state, 'reason': self.attempt.reason,
-                        'integration': 'not_connected', 'restart_safe': False}
+                        'integration': INTEGRATION_NOT_CONNECTED, 'restart_safe': False}
             finally:
                 for sock in (provision, listener):
                     if sock is not None:
@@ -294,11 +323,11 @@ class IndependentRuntimeSupervisor:
                         return {'state': 'unconfirmed', 'reason': 'mcp_bridge_unconfirmed', 'restart_safe': False}
                     self.registry.update_bridge_socket(launch_id, endpoint, bridge_path, proof)
                 attempt = SandboxLaunchAttempt()
-                attempt.state, attempt.reason = 'prepared', 'recovered_identity'
+                attempt.state, attempt.reason = LAUNCH_STATE_PREPARED, 'recovered_identity'
                 attempt.process_record, attempt.identity = record, proof
                 proof = None
                 self.attempt, self._launch_id = attempt, launch_id
-                return {'state': 'observed_live', 'integration': 'not_connected', 'restart_safe': False}
+                return {'state': 'observed_live', 'integration': INTEGRATION_NOT_CONNECTED, 'restart_safe': False}
             except (OSError, ValueError, RuntimeError, sqlite3.Error):
                 return {'state': 'unconfirmed', 'reason': 'recovery_failed', 'restart_safe': False}
             finally:
@@ -312,7 +341,7 @@ class IndependentRuntimeSupervisor:
         _validate_retirement_request(drain_id, timeout)
         with self._lock:
             attempt = self.attempt
-            if self.registry is None or attempt is None or attempt.state != 'prepared' or attempt.identity is None:
+            if self.registry is None or attempt is None or attempt.state != LAUNCH_STATE_PREPARED or attempt.identity is None:
                 return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
             recovered = self.registry.recover()
             if recovered is None:
@@ -341,7 +370,7 @@ class IndependentRuntimeSupervisor:
         IndependentAdmission._drain_id(drain_id)
         with self._lifecycle_lock, self._lock:
             attempt = self.attempt
-            if self.registry is None or attempt is None or attempt.state != 'prepared' or attempt.identity is None:
+            if self.registry is None or attempt is None or attempt.state != LAUNCH_STATE_PREPARED or attempt.identity is None:
                 return {'state': 'unconfirmed', 'reason': 'supervisor_identity'}
             proof = None
             try:
@@ -405,7 +434,7 @@ class IndependentRuntimeSupervisor:
             if self.registry is None or self._launch_id is None:
                 return {'state': 'unconfirmed', 'reason': 'supervisor_identity', 'restart_safe': False}
             try:
-                return cleanup_retired_sockets(self.registry, self._launch_id, drain_id, self.root / 'sockets')
+                return cleanup_retired_sockets(self.registry, self._launch_id, drain_id, self.root / SUPERVISOR_SOCKET_DIRECTORY)
             except (OSError, ValueError, sqlite3.Error):
                 return {'state': 'unconfirmed', 'reason': 'socket_cleanup', 'restart_safe': False}
 

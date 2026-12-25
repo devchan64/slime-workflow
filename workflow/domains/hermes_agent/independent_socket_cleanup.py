@@ -8,7 +8,9 @@ import stat
 
 from workflow.domains.hermes_agent.independent_handoff_verify import SandboxServerIdentity
 
-_NAMES = ('provision.sock', 'rpc.sock')
+PROVISION_SOCKET_NAME = 'provision.sock'
+RPC_SOCKET_NAME = 'rpc.sock'
+CONTROL_SOCKET_NAMES = (PROVISION_SOCKET_NAME, RPC_SOCKET_NAME)
 
 
 def _private_directory(path):
@@ -42,12 +44,12 @@ def _require_refused(path):
 def record_cleanup_sockets(registry, launch_id, directory, created, proof):
     """생성 당시의 소켓 신원만 준비된 기동에 연결한다."""
     registry._launch_id(launch_id)
-    if not isinstance(proof, SandboxServerIdentity) or not isinstance(created, dict) or set(created) != set(_NAMES):
+    if not isinstance(proof, SandboxServerIdentity) or not isinstance(created, dict) or set(created) != set(CONTROL_SOCKET_NAMES):
         raise ValueError('Hermes 소켓 기동 증거 오류')
     directory = Path(directory)
     parent = _private_directory(directory)
     entries = {}
-    for name in _NAMES:
+    for name in CONTROL_SOCKET_NAMES:
         info = _socket_info(directory / name)
         if (info.st_dev, info.st_ino) != created[name]:
             raise ValueError('기동 소켓 신원이 변경되었습니다.')
@@ -67,7 +69,7 @@ def record_cleanup_sockets(registry, launch_id, directory, created, proof):
         current = _private_directory(directory)
         if [current.st_dev, current.st_ino] != expected['directory'] or proof.binding() != binding:
             raise ValueError('Hermes 소켓 디렉터리 또는 프로세스가 변경되었습니다.')
-        for name in _NAMES:
+        for name in CONTROL_SOCKET_NAMES:
             current = _socket_info(directory / name)
             if [current.st_dev, current.st_ino] != entries[name]:
                 raise ValueError('Hermes 제어 소켓이 변경되었습니다.')
@@ -107,7 +109,7 @@ def cleanup_retired_sockets(registry, launch_id, drain_id, directory):
         value = json.loads(row[1])
         if (not isinstance(value, dict) or set(value) != {'directory', 'sockets'}
                 or not isinstance(value['directory'], list) or len(value['directory']) != 2
-                or not isinstance(value['sockets'], dict) or set(value['sockets']) != set(_NAMES)
+                or not isinstance(value['sockets'], dict) or set(value['sockets']) != set(CONTROL_SOCKET_NAMES)
                 or any(not isinstance(item, list) or len(item) != 2 or any(type(n) is not int or n < 0 for n in item)
                        for item in [value['directory'], *value['sockets'].values()])):
             raise ValueError('소켓 정리 기록 형식 오류')
@@ -116,7 +118,7 @@ def cleanup_retired_sockets(registry, launch_id, drain_id, directory):
             raise ValueError('소켓 디렉터리 신원이 다릅니다.')
         if row[2] == 'cleaned':
             return {'state': 'cleaned', 'duplicate': True, 'restart_safe': False}
-        for name in _NAMES:
+        for name in CONTROL_SOCKET_NAMES:
             path = directory / name
             try:
                 current = _socket_info(path)
@@ -149,7 +151,7 @@ def cleanup_retired_sockets(registry, launch_id, drain_id, directory):
         if [info.st_dev, info.st_ino] != value['directory']:
             raise ValueError('소켓 디렉터리 신원이 변경되었습니다.')
         existing = []
-        for name in _NAMES:
+        for name in CONTROL_SOCKET_NAMES:
             path = directory / name
             try:
                 current = _socket_info(path)
