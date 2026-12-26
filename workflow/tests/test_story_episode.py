@@ -1,4 +1,5 @@
 from io import StringIO
+import json
 from tempfile import TemporaryDirectory
 from pathlib import Path
 import re
@@ -7,13 +8,27 @@ from unittest import TestCase, skipUnless
 
 from workflow.common.story_episode import (
     EpisodeReviewError, asset_catalog, episode_review, pending_frames, production_frames,
-    resolve_locked_picture, story_progress, story_routes, verify_picture_file,
+    published_screen_pictures, resolve_locked_picture, story_progress, story_routes, verify_picture_file,
 )
 
 ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
 
 
 class PictureReleaseTest(TestCase):
+    def test_hold_preserves_route_and_explicit_narration_picture(self):
+        scene = dict(
+            pictures={'road': dict(asset='forest')},
+            bindings=dict(illustrations=dict(screens={'join': 'hold', 'go': 'road'}),
+                          narration={'join': [{}, {'picture': 'road'}], 'go': [{'picture': 'hold'}]}),
+        )
+        with TemporaryDirectory() as folder:
+            release = Path(folder) / 'slime-server/ledger/story/garam-main.json'
+            release.parent.mkdir(parents=True)
+            release.write_text(json.dumps(dict(scenes={'scene': scene})))
+            pictures, narration, _ = published_screen_pictures(Path(folder) / 'lore/world/story')
+        self.assertEqual(pictures, {('scene', 'go'): 'forest'})
+        self.assertEqual(narration, {('scene', 'join.2'): 'forest'})
+
     old = 'ep01/cs-garam-ep01-art-093-v1.webp'
     main = 'ep01/cs-garam-ep01-art-093-main.webp'
 

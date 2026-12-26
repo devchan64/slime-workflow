@@ -10,6 +10,7 @@ import yaml
 
 
 GAME_RELEASE = Path('slime-server/ledger/story/garam-main.json')
+HOLD_PICTURE = 'hold'
 MAIN_SUFFIX = '-main'
 LEGACY_SUFFIX = '-v1'
 ARCHIVED_ROUTES = 'routes.json'
@@ -184,6 +185,9 @@ def published_screen_pictures(root: Path) -> tuple[dict[tuple[str, str], str], d
     for scene_id, scene in document.get('scenes', {}).items():
         screens = scene.get('bindings', {}).get('illustrations', {}).get('screens', {})
         for screen, key in screens.items():
+            # 분기 직후에는 경로마다 직전 그림이 달라 명시적 교체가 없다.
+            if key == HOLD_PICTURE:
+                continue
             bindings[scene_id, screen] = scene['pictures'][key]['asset']
         # 대사 화면은 단계별로 1부터 번호를 매긴다. 별도 검수 구도가 있는 화면은 보존한다.
         for step, lines in scene.get('bindings', {}).get('narration', {}).items():
@@ -191,7 +195,7 @@ def published_screen_pictures(root: Path) -> tuple[dict[tuple[str, str], str], d
                 continue
             for index, line in enumerate(lines, 1):
                 picture = line.get('picture') or screens.get(step)
-                if picture:
+                if picture and picture != HOLD_PICTURE:
                     screen = f'{step}.{index}'
                     narration[scene_id, screen] = scene['pictures'][picture]['asset']
     return bindings, narration, set(document.get('assets', {}))
