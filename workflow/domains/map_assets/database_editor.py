@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlencode, quote
 from slime_engine.battlefield import (
     BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, OBSTACLE_LAYOUT, ROLE, PlacementIssue,
-    placement_issue, validate_explicit_field,
+    ObstacleCoverage, placement_issue, validate_explicit_field,
 )
 from slime_engine.billboard import BLOCKS_MOVEMENT, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
 from slime_engine.geometry import COLUMNS, ROWS, point
@@ -92,7 +92,7 @@ def battlefield_placement_warnings(
     blocked = terrain_blocked
     if blocked is None:
         blocked = {cell for record in current_object_records for cell in _declared_cells(record)}
-    claimed = set()
+    coverage = ObstacleCoverage()
     for record in current_object_records:
         properties = current_property_catalog[record[TEXTURE_KEY]]
         footprint = calculate_centered_footprint_cells(
@@ -102,12 +102,10 @@ def battlefield_placement_warnings(
         if issue is not None:
             warnings.append(f'{record[OBJECT_ID]} · {PLACEMENT_WARNINGS[issue]}')
         elif record.get(ROLE) == OBSTACLE:
-            cells = _declared_cells(record)
-            if cells & claimed:
+            if coverage.add(_declared_cells(record)):
                 warnings.append(f'{record[OBJECT_ID]} · 다른 장애물과 차단 좌표가 중복됩니다.')
-            claimed.update(cells)
     if terrain_blocked is not None:
-        missing = terrain_blocked - claimed
+        missing = coverage.missing(terrain_blocked)
         if missing:
             warnings.append(f'장애물 표시가 없는 전투필드 차단 칸이 {len(missing)}개 있습니다.')
     return warnings

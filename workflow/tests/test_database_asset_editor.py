@@ -115,6 +115,17 @@ class DatabaseAssetEditorTests(unittest.TestCase):
         self.assertIn('다른 장애물', ' '.join(warnings(first, second)))
         self.assertIn('통행 장식', ' '.join(warnings(dict(first, role='scenery'))))
 
+    def test_overlapping_obstacles_still_cover_their_distinct_cells(self):
+        rock = dict(kind='decoration', textureKey='rock', role='obstacle')
+        first = dict(rock, id='first', position=dict(column=0, row=0), blockedCells=[[0, 0], [1, 0]])
+        second = dict(rock, id='second', position=dict(column=1, row=0), blockedCells=[[1, 0], [2, 0]])
+        catalog = dict(rock=dict(groundFootprintColumns=2, groundFootprintRows=1))
+        warnings = database_editor.battlefield_placement_warnings(
+            [first, second], catalog, [[0, 0, 0, 0]], terrain_blocked={(0, 0), (1, 0), (2, 0), (3, 0)},
+        )
+        self.assertIn('second · 다른 장애물과 차단 좌표가 중복됩니다.', warnings)
+        self.assertIn('장애물 표시가 없는 전투필드 차단 칸이 1개 있습니다.', warnings)
+
     def test_explicit_battlefield_checks_real_terrain_before_and_after_edit(self):
         path = 'assets/maps/terrain/battlefields/test-field.yaml'
         assets = [dict(metadata=dict(mapReferences=[dict(path=path)]))]
