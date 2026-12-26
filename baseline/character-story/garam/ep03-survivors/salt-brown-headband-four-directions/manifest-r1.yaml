@@ -1,0 +1,57 @@
+version: r1
+status: review
+subject: 갈색 머리띠 짐꾼
+path: salt-brown-headband-four-directions-r1.png
+sha256: e6ce12684dd27ff15d7ee2372477506352abe57bce0c90de7e44c2f891ece975
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-34aa42c3-c7ab-4f50-a67a-36778d0dce55.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-668-main.webp
+    sha256: c1153af11bc64bb4326862d1aa37d7cc6431f4a1c88cdb32350083137883ccfc
+    role: 갈색 머리띠 짐꾼
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the bearded
+    adult porter at FAR LEFT in image 2 behind the foreground youth, now standing
+    upright WITHOUT load. Sun browned face with short patchy black beard, cropped
+    black hair and rust brown narrow cloth headband tied behind, tired open eyes,
+    broad nose. Loose off white linen work shirt rolled sleeves, faded rusty red cloth
+    waist sash tied at his left, dark cropped brown loose trousers, bare calves, woven
+    straw sandals. No harness, ropes or sacks. Compact adult with generous round head.
+    Keep head large, 16 percent of height excluding hairstyle. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 17
+  chin: 101
+  sole: 581
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.71
+range_heads:
+- 6.36
+- 7.11

@@ -458,3 +458,18 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 117 | SC0145 | [문 앞 묶음머리 남성 r2 채택](gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-main.png) | 6.5 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 115는 사선의 조끼 버클을 유지하고 등판 허리띠 버클을 없앤 r2, 117은 사선에서도 어깨에 비해 작았던 머리를 키운 r2를 채택했다. 116과 118은 사선에서 멜빵과 앞치마 매듭이 유지된 r1을 채택했다.
+
+## 소금여울 수레 작업과 문간 인물 검수본
+
+660 오른쪽, 661 오른쪽, 667 맨 오른쪽, 668 맨 왼쪽 순이다. 660의 가려진 얼굴은 새로 구성했다. 창과 포대, 판재는 기본본에서 제외했다. 이름은 임시 표기다.
+
+| 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
+|---|---|---|---|
+| 119 | SC0157 | [갈색 앞치마 작업자 r1](salt-brown-apron-four-directions/salt-brown-apron-four-directions-r1.png) | 7.3 |
+| 120 | SC0157 | [녹색 앞치마 작업자 r1 채택](salt-green-apron-four-directions/salt-green-apron-four-directions-main.png) | 6.5 |
+| 121 | SC0158 | [소금여울 문간 창병 r1](salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-r1.png) | 7.0 |
+| 122 | SC0158 | [갈색 머리띠 짐꾼 r1 채택](salt-brown-headband-four-directions/salt-brown-headband-four-directions-main.png) | 6.7 |
+| 119 | SC0157 | [갈색 앞치마 작업자 r2 채택](salt-brown-apron-four-directions/salt-brown-apron-four-directions-main.png) | 6.5 |
+| 121 | SC0158 | [소금여울 문간 창병 r2 채택](salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | 6.4 |
+
+정수리와 밑창 위치에 따른 오차가 있다. 119와 121은 사선에서도 어깨에 비해 작았던 머리를 보정한 r2를 채택했다. 120과 122는 사선에서 앞치마와 허리끈이 유지된 r1을 채택했다.

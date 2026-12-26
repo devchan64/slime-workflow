@@ -1,0 +1,48 @@
+version: main
+status: user_approved
+subject: 갈색 앞치마 작업자
+path: salt-brown-apron-four-directions-main.png
+sha256: 54f00783f57454e37db5ec147432da9b27941c976dac183e6e09c2c0fe0f6050
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-618af975-7ea7-4d83-84c1-69509641f12a.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/salt-brown-apron-four-directions/salt-brown-apron-four-directions-r1.png
+    sha256: 721ebcfc6264189ccf9ad49d5b45d999d7aed5595bd77f4e30c48bbbd7e9981e
+    role: 갈색 앞치마 작업자 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head with hair
+    and beard by 11 percent for compact 6.5 heads adult stature in every view excluding
+    beard. Keep his apron tied behind and wrist wraps on both wrists. Preserve the
+    same face, costume,  palette, full body square 2x2 views and pure white background.
+    Image 2 is only a guide to limb lengths and joint positions; ignore all mannequin
+    surfaces. Natural living human elbows and wrists with smooth skin, no mechanical
+    joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 21
+  chin: 109
+  sole: 591
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.48
+range_heads:
+- 6.15
+- 6.84
+reference_id: cs-garam-ep03-salt-brown-apron-four-directions
+approved_on: '2026-12-26'
+adopted_from: salt-brown-apron-four-directions-r2.png
