@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import urlencode, quote
 from slime_engine.battlefield import (
     BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, OBSTACLE_LAYOUT, ROLE, PlacementIssue,
-    explicit_grid, placement_issue, validate_spawns,
+    placement_issue, validate_explicit_field,
 )
 from slime_engine.billboard import BLOCKS_MOVEMENT, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
 from slime_engine.geometry import COLUMNS, ROWS, point
@@ -168,9 +168,8 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
         current_object_records=current_map_data.get('objects',[])
         terrain_blocked = None
         if is_battlefield_document and current_map_data.get(OBSTACLE_LAYOUT) == EXPLICIT_LAYOUT:
-            # 배치 속성을 바꿔도 지형과 스폰 후보는 같으므로 두 미리보기 전에 한 번만 검사한다.
-            columns, rows, terrain_blocked = explicit_grid(current_map_data)
-            validate_spawns(current_map_data, columns, rows, terrain_blocked)
+            # 배치 속성을 바꿔도 지형과 지면 외형, 스폰 후보는 같으므로 두 미리보기 전에 한 번만 검사한다.
+            _, _, terrain_blocked = validate_explicit_field(current_map_data)
         if current_relative_path.startswith('field_tiles/'):
             current_elevation_rows=current_documents_record['terrain/maps/'+current_map_identifier+'.yaml']['data'][ELEVATIONS]
         else:

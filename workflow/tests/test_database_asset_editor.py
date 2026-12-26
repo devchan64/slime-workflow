@@ -135,7 +135,12 @@ class DatabaseAssetEditorTests(unittest.TestCase):
                 _, warnings = database_editor.inspect_database_billboard_maps(assets, [])
             return [entry['message'] for entry in warnings]
 
+        tile = dict(position=dict(column=3, row=2), textureKey='grass')
+        self.assertEqual(preview('bggg', groundOverrides=[tile]), [])
         for changes, message in (
+            (dict(groundOverrides=[tile, tile]), '지면 외형 좌표'),
+            (dict(groundOverrides=[dict(tile, position=dict(column=4, row=0))]), '지면 외형 좌표'),
+            (dict(groundOverrides=[{}], allySpawns=[]), '지면 외형'),
             (dict(allySpawns=[]), 'allySpawns'),
             (dict(enemySpawns=field['enemySpawns'] * 2), '후보 중복'),
             (dict(enemySpawns=field['allySpawns']), '회전 대칭'),
