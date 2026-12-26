@@ -1407,6 +1407,9 @@ class HermesServiceManager:
             if set(hermes_payload_record)!={'request_id','job_id'}:raise ValueError('작가 접수 ID와 확인한 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.writer_operations import cancel_hermes_writer_request
             return cancel_hermes_writer_request(hermes_payload_record['request_id'],hermes_payload_record['job_id'])
+        from workflow.common import story_review_log
+        if hermes_command_name in story_review_log.COMMANDS:
+            return story_review_log.review_command(hermes_command_name, hermes_payload_record)
         if hermes_command_name == 'hermes-writer-search-paths':
             if set(hermes_payload_record) != {'request_id'}:raise ValueError('작가 위임 접수 ID만 전달하세요.')
             from workflow.domains.hermes_agent.writer_operations import read_hermes_writer_search_paths

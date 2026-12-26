@@ -13,9 +13,23 @@ sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from workflow.common import story_review_log
 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
 
 hermes_mcp_server = MCPServer('slime-hermes', instructions='Hermes는 관리도구 기능의 조회와 서비스별 위임을 지원합니다. 코드 작업은 설정된 실제 작업 공간을 수정합니다. diff와 로그를 검토하세요. 별도 관리 서비스 위임은 실제 생성기·데이터에 영향을 줄 수 있으므로 각 도구의 검토와 입력 계약을 확인하세요. 요청 식별자를 유지하고 결과가 불확실하면 원 서비스와 접수 기록을 확인하세요.')
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def read_hermes_story_review(episode: str) -> dict:
+    """에피소드 ID로 공용 삽화 검수 이력과 추가에 필요한 source_hash를 읽는다."""
+    return run_hermes_mcp_command(story_review_log.READ, {'episode': episode})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def append_hermes_story_review(episode: str, source_hash: str, note: str) -> dict:
+    """조회한 판본에만 검수 내용을 추가한다. 충돌하거나 결과가 불확실하면 이력을 다시 읽는다."""
+    return run_hermes_mcp_command(story_review_log.APPEND, {
+        'episode': episode, 'source_hash': source_hash, 'note': note})
 
 
 class RejectHermesGatewayRedirect(urllib.request.HTTPRedirectHandler):

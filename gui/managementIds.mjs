@@ -19,6 +19,8 @@ export const managementServiceIds = Object.freeze({
 });
 
 export const managementCommandIds = Object.freeze({
+  storyReviewRead: "hermes-story-review-read",
+  storyReviewAppend: "hermes-story-review-append",
   active: "active",
   agentHubAckMessages: "agent-hub-ack-messages",
   agentHubChatWithPeer: "agent-hub-chat-with-peer",

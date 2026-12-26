@@ -3,9 +3,26 @@ import ast
 from pathlib import Path
 import sys
 
+from workflow.common import story_review_log
 from workflow.domains.hermes_agent.capabilities import list_hermes_capability_catalog
 
 HERMES_MCP_DISPATCH_NAMES=frozenset({'run_hermes_mcp_command','execute_hermes_cancellation_command'})
+
+
+# 소스를 실행하지 않고 공용 검수 명령 상수와 기존 문자열 등록을 모두 해석한다.
+REVIEW_COMMANDS = {
+    'story_review_log.READ': story_review_log.READ,
+    'story_review_log.APPEND': story_review_log.APPEND,
+}
+
+
+def fixed_command(call):
+    if not call.args:
+        return None
+    first = call.args[0]
+    if isinstance(first, ast.Constant) and isinstance(first.value, str):
+        return first.value
+    return REVIEW_COMMANDS.get(ast.unparse(first))
 
 
 def inspect_hermes_mcp_command_coverage(current_source_text,current_capability_records):
@@ -26,10 +43,10 @@ def inspect_hermes_mcp_command_coverage(current_source_text,current_capability_r
                 current_read_only_value=any(current_option.arg=='read_only_hint' and isinstance(current_option.value,ast.Constant) and current_option.value.value is True for current_option in current_keyword.value.keywords)
         for current_call_node in ast.walk(current_function_node):
             if not isinstance(current_call_node,ast.Call) or not isinstance(current_call_node.func,ast.Name) or current_call_node.func.id not in HERMES_MCP_DISPATCH_NAMES:continue
-            if not current_call_node.args or not isinstance(current_call_node.args[0],ast.Constant) or not isinstance(current_call_node.args[0].value,str):
+            current_command_name = fixed_command(current_call_node)
+            if current_command_name is None:
                 current_dynamic_tools.append(current_function_node.name)
             else:
-                current_command_name=current_call_node.args[0].value
                 current_command_names.add(current_command_name)
                 current_contract_value=current_contract_map.get(current_command_name)
                 if current_read_only_value and current_contract_value is not None and current_contract_value.get('effect')!='read':current_unsafe_read_tools.append(current_function_node.name)

@@ -1,4 +1,5 @@
 """Hermes가 제공하는 주요 관리 기능의 범위와 영향 안내."""
+from workflow.common import story_review_log
 from copy import deepcopy
 from workflow.domains.hermes_agent.independent_commands import (
     INDEPENDENT_BOUNDARY_COMMAND, INDEPENDENT_PREPARE_COMMAND, INDEPENDENT_STATUS_COMMAND,
@@ -96,6 +97,12 @@ HERMES_CAPABILITY_RECORDS = (
     {'command': 'hermes-relation-retry', 'label': '문서 관계 재추출', 'required': ['id'], 'optional': [], 'effect': 'write', 'gpu': 'required', 'retry': 'inspect_before_retry', 'interfaces': ['mcp','isolated_fixed_bridge'], 'result': 'relation_review', 'note': 'queued는 접수 상태다. 목록에서 처리 결과를 확인한 뒤 재시도한다.'},
     {'command':'hermes-story-apply','label':'장면 본문 변경 적용','required':['id','proposal_hash'],'optional':[],'effect':'write','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'scene_edit_receipt','note':'검토한 장면 제안의 해시를 확인하고 같은 요청은 기존 적용 기록을 반환한다.'},
     {'command':'hermes-design-references','label':'설계 문서 참조 근거 조회','required':['target'],'optional':['offset'],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'design_references','note':'설계 경로 또는 규칙 ID로 유입·유출 참조의 원문 줄과 해시를 읽는다.'},
+    {'command':story_review_log.READ, 'label':'에피소드 삽화 검수 이력 조회',
+     'required':['episode'], 'optional':[], 'effect':'read', 'gpu':'none',
+     'retry':'safe', 'interfaces':['gui','mcp'], 'result':'story_review', 'note':'검수 내용과 기준 해시를 조회한다.'},
+    {'command':story_review_log.APPEND, 'label':'에피소드 삽화 검수 기록 추가',
+     'required':['episode','source_hash','note'], 'optional':[], 'effect':'write', 'gpu':'none',
+     'retry':'safe', 'interfaces':['gui','mcp'], 'result':'story_review', 'note':'해시가 일치할 때만 기록을 추가한다. 실패하면 다시 조회한다.'},
     {'command':'hermes-story-scene','label':'세계관 장면 원문 조회','required':['scene_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'scene_evidence','note':'현행 등록부와 원고에서 소속·순서·판본·원문을 읽는다.'},
     {'command':'hermes-writer-job-material','label':'작가 검색·제안 원본 페이지','required':['job_id','section'],'optional':['offset','limit','snapshot'],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'writer_material_page','note':'원 서비스가 제공한 검색 또는 제안 JSON을 잘라내지 않고 이어 읽는다. 실행·적용이나 현재 문서 일치는 확인하지 않는다.'},
     {'command':'hermes-writer-job-review','label':'작가 작업 상태·제안 조회','required':['job_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp','isolated_fixed_bridge'],'result':'writer_job_review','note':'직접 생성한 작업도 조회한다. 실패·중단의 원 서비스 오류와 제한된 로그 끝부분을 포함한다. 제안 diff와 근거에도 크기 제한이 있으며 적용하지 않는다.'},
@@ -221,6 +228,8 @@ HERMES_FIELD_SCHEMAS = {
     'account': {'type':'string','enum':[f'test{index:02d}' for index in range(10)]},
     'event_id': {'type':'string','pattern':'^CS-GARAM-EV[0-9]+$'},
     'target': {'type':'string','minLength':1,'maxLength':512},
+    'episode': {'type':'string','pattern':story_review_log.EPISODE_PATTERN},
+    'note': {'type':'string','minLength':1,'maxLength':story_review_log.MAX_NOTE},
     'scene_id': {'type':'string','pattern':'^CS-GARAM-SC[0-9]{4}$'},
     'source_hash': {'type':'string','pattern':'^[a-f0-9]{64}$'},
     'before': {'type':'string','minLength':1},

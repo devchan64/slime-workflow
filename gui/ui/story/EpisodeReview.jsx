@@ -1,3 +1,4 @@
+import SharedReview from "./SharedReview.jsx";
 import JobIdentifier from "../../JobIdentifier.jsx";
 import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
@@ -192,6 +193,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
       </div>
       <button disabled={!recorded} onClick={()=>download(episode,{episode,notes})}>검수 기록 내보내기</button>
     </div>
+    <SharedReview key={episode} episode={episode}/>
     <div className="episode-controls">
       <div className="story-toolbar">
         <select ref={filterSelect} aria-label="판정 필터" value={filter} onChange={e=>setFilter(e.target.value)}>
