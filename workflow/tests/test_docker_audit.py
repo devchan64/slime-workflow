@@ -28,6 +28,33 @@ class AssetEngineTests(unittest.TestCase):
                     audit_assets.install_asset_engine(asset_repository_root, asset_repository_root)
                 run_engine_install.assert_not_called()
 
+    def test_incomplete_install_cannot_fall_back_to_environment_engine(self):
+        with tempfile.TemporaryDirectory() as temporary_directory_name:
+            asset_repository_root = Path(temporary_directory_name)
+            engine_vendor_directory = asset_repository_root / 'vendor'
+            engine_vendor_directory.mkdir()
+            engine_wheel_path = engine_vendor_directory / 'slime_engine-1.0-py3-none-any.whl'
+            engine_wheel_path.write_bytes(b'fixture')
+            engine_wheel_digest = hashlib.sha256(engine_wheel_path.read_bytes()).hexdigest()
+            (engine_vendor_directory / 'SHA256SUMS').write_text(f'{engine_wheel_digest}  {engine_wheel_path.name}')
+            # 설치기가 성공을 반환했지만 임시 디렉터리가 비어 있는 상황이다.
+            (asset_repository_root / 'asset-engine').mkdir()
+            fallback_engine_directory = asset_repository_root / 'slime_engine'
+            fallback_engine_directory.mkdir()
+            (fallback_engine_directory / '__init__.py').touch()
+            (fallback_engine_directory / 'verify_install.py').touch()
+            original_process_runner = audit_assets.subprocess.run
+
+            def simulate_incomplete_install(command_arguments, **process_options):
+                if 'pip' in command_arguments:
+                    return
+                return original_process_runner(command_arguments, capture_output=True, **process_options)
+
+            with patch.dict(audit_assets.os.environ, {'PYTHONPATH': str(asset_repository_root)}), patch.object(
+                audit_assets.subprocess, 'run', side_effect=simulate_incomplete_install
+            ), self.assertRaises(audit_assets.subprocess.CalledProcessError):
+                audit_assets.install_asset_engine(asset_repository_root, asset_repository_root)
+
     def test_install_failure_stops_before_database_creation(self):
         with tempfile.TemporaryDirectory() as audit_report_directory, patch.object(
             audit_assets, 'REPORT', Path(audit_report_directory)

@@ -16,6 +16,7 @@ ENGINE_VENDOR_DIRECTORY = 'vendor'
 ENGINE_CHECKSUM_FILENAME = 'SHA256SUMS'
 ENGINE_WHEEL_PATTERN = 'slime_engine-*-py3-none-any.whl'
 ENGINE_INSTALL_DIRECTORY = 'asset-engine'
+ENGINE_VERIFICATION_MODULE = 'slime_engine.verify_install'
 ENGINE_INSTALL_STAGE = 'asset-engine-install'
 PYTHON_PATH_VARIABLE = 'PYTHONPATH'
 CASES = {
@@ -42,6 +43,11 @@ def install_asset_engine(asset_repository_root: Path, audit_scratch_directory: P
         [sys.executable, '-m', 'pip', 'install', '--no-index', '--no-deps', '--target',
          str(engine_install_path), str(engine_wheel_path)],
         check=True,
+    )
+    # 전역 설치본과 PYTHONPATH가 임시 설치의 누락을 가리지 않도록 표준 라이브러리만 허용한다.
+    subprocess.run(
+        [sys.executable, '-E', '-S', '-m', ENGINE_VERIFICATION_MODULE, str(engine_vendor_directory.resolve())],
+        cwd=engine_install_path, check=True,
     )
     return engine_install_path
 
