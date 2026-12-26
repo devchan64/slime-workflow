@@ -1,4 +1,5 @@
 """공용 빌보드 목록·일괄 속성 검증·저장. 기존 이미지 변경 잠금을 공유한다."""
+from slime_engine.city import city_elevations
 from slime_engine.geometry import COLUMNS, ROWS
 from slime_engine.terrain import ELEVATIONS, HEIGHT_MOVEMENT, MOVEMENT_VERSION, elevation_grid, field_elevations
 from slime_engine.battlefield import EXPLICIT_LAYOUT, OBSTACLE_LAYOUT
@@ -133,8 +134,10 @@ def prepare_editor_changes(current_request_payload,current_asset_root=None):
                 raise ValueError('사용 맵의 고도 데이터가 없습니다: ' + str(current_map_path))
             if directory == FIELD_TILE_DIRECTORY:
                 current_elevation_rows = preview_field_elevations(source)
+            elif is_city:
+                current_elevation_rows = city_elevations(source)
             else:
-                current_elevation_rows = preview_elevations(source, legacy_flat=is_city)
+                current_elevation_rows = preview_elevations(source)
             validate_scenery_object_collisions(current_map_objects,current_property_document['data'],current_elevation_rows)
         except (ValueError,KeyError,FileNotFoundError,TypeError,IndexError) as current_map_error:
             current_map_warnings.append({'map':current_relative_path,'message':str(current_map_error)})

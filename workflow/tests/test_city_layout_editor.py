@@ -17,6 +17,22 @@ class CityEditorTests(unittest.TestCase):
         for current_patch in [patch.dict(os.environ,{'SLIME_CONTENT_STORAGE':'database'}),patch.object(city_editor,'CITY_EDITOR_STORAGE_ROOT',Path(self.temporary.name)),patch.object(city_editor,'execute_content_api_request',side_effect=self.mock_api),patch.object(city_editor,'read_validated_city_editor_sources',side_effect=lambda current_bundle_value,current_document_name:(copy.deepcopy(current_bundle_value['documents'][current_document_name]),copy.deepcopy(current_bundle_value['documents']['sprite-display-properties.yaml']['data'])))]:
             current_patch.start();self.addCleanup(current_patch.stop)
         self.saved=[]
+    def test_grid_rejects_invalid_code_and_height_without_mutating_draft(self):
+        from workflow.domains.map_assets.city_layout_validation import validate_content_city_document
+
+        for change, message in (
+            (dict(terrainRows=['sspxs'] * 5), '도시 지형'),
+            (dict(elevations=['00000'] * 5), '도시 고도'),
+            (dict(elevations=[[21] * 5] * 5), '도시 고도'),
+        ):
+            candidate = copy.deepcopy(self.document)
+            candidate['data'].update(change)
+            before = copy.deepcopy(candidate)
+            with self.subTest(change=change):
+                with self.assertRaisesRegex(ValueError, message):
+                    validate_content_city_document(self.properties, candidate)
+                self.assertEqual(candidate, before)
+
     def test_city_blocks_all_decoration_cells_without_changing_input(self):
         from workflow.domains.map_assets.city_layout_validation import validate_content_city_document
 

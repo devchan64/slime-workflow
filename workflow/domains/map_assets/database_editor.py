@@ -5,13 +5,14 @@ import os
 import re
 from pathlib import Path
 from urllib.parse import urlencode, quote
+from slime_engine.city import city_elevations
 from slime_engine.battlefield import (
     BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, OBSTACLE_LAYOUT, ROLE,
     ObstacleCoverage, validate_explicit_field,
 )
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.editor import (
-    EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY, FIELD_TERRAIN_DIRECTORY, FIELD_TILE_DIRECTORY,
+    CITY_LAYOUT_DIRECTORY, EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY, FIELD_TERRAIN_DIRECTORY, FIELD_TILE_DIRECTORY,
     preview_elevations, preview_field_elevations, validate_placement_override,
 )
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
@@ -159,6 +160,8 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
         if directory == FIELD_TILE_DIRECTORY:
             terrain_path = f'{FIELD_TERRAIN_DIRECTORY}/{current_map_identifier}.yaml'
             current_elevation_rows = preview_field_elevations(current_documents_record[terrain_path]['data'])
+        elif directory == CITY_LAYOUT_DIRECTORY:
+            current_elevation_rows = city_elevations(current_map_data)
         else:
             current_elevation_rows = preview_elevations(current_map_data, legacy_flat=not explicit_battlefield)
         if is_battlefield_document:

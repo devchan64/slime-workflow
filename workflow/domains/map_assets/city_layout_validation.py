@@ -2,9 +2,10 @@
 import copy
 import re
 
-from slime_engine.geometry import COLUMN, ROW, distance, point, rectangle_cells
+from slime_engine.city import CITY_ID, PAVING as CITY_PAVING, TERRAIN_ROWS, city_grid
+from slime_engine.geometry import COLUMN, COLUMNS, ROW, ROWS, distance, point, rectangle_cells
 from slime_engine.layout import COMPASS, CONNECTIONS, DIRECTION, adjacent_to_side, on_edge
-from slime_engine.terrain import ELEVATIONS, is_map_elevation, reachable_cells, validate_elevation_shape
+from slime_engine.terrain import ELEVATIONS, ElevationGridError, reachable_cells
 from workflow.common.map_asset_sources import START_POINT
 from workflow.common.sprite_display_properties import (
     BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH, TEXTURE_KEY,
@@ -12,10 +13,7 @@ from workflow.common.sprite_display_properties import (
     calculate_billboard_blocking_state,
 )
 
-CITY_ALLOWED_TERRAIN_CODES = frozenset('dsgpwhqrvb')
-CITY_BLOCKED_TERRAIN_CODES = frozenset('whqb')
 CITY_ALLOWED_DIRECTIONS = frozenset(COMPASS)
-CITY_PAVING = 'p'
 ENTRANCE = 'entrance'
 FACING = 'facing'
 OBJECT_ID = 'id'
@@ -25,32 +23,24 @@ def validate_content_city_document(current_property_catalog, current_document_re
     if not isinstance(current_document_record, dict) or set(current_document_record) != {'managementId', 'data'} or not isinstance(current_document_record['data'], dict):
         raise ValueError('도시 원장 문서 형식 오류')
     current_city_data = copy.deepcopy(current_document_record['data'])
-    current_city_required_fields = {'version', 'cityId', 'columns', 'rows', 'safeTown', 'terrainRows', START_POINT, 'buildings', CONNECTIONS, 'objects'}
+    current_city_required_fields = {'version', CITY_ID, COLUMNS, ROWS, 'safeTown', TERRAIN_ROWS, START_POINT, 'buildings', CONNECTIONS, 'objects'}
     if not current_city_required_fields <= set(current_city_data) or set(current_city_data) - current_city_required_fields - {ELEVATIONS}:
         raise ValueError('도시 원장 필드 오류')
     if type(current_city_data['version']) is not int or current_city_data['version'] < 1:
         raise ValueError('도시 원장 버전 오류')
     apply_sprite_display_properties(copy.deepcopy(current_city_data), current_property_catalog)
-    current_city_identifier = current_city_data.get('cityId')
+    current_city_identifier = current_city_data.get(CITY_ID)
     if not isinstance(current_city_identifier, str) or not re.fullmatch(r'[a-z0-9-]+', current_city_identifier) or current_document_record['managementId'] != 'config.city-layouts.' + current_city_identifier:
         raise ValueError('도시 관리 ID 불일치')
-    current_column_count = current_city_data.get('columns'); current_row_count = current_city_data.get('rows')
+    current_column_count = current_city_data.get(COLUMNS)
+    current_row_count = current_city_data.get(ROWS)
     if any(type(current_count_value) is not int or current_count_value < 3 for current_count_value in (current_column_count, current_row_count)) or current_city_data.get('safeTown') is not True:
         raise ValueError('도시 크기 또는 안전 구역 오류')
-    current_terrain_rows = current_city_data.get('terrainRows')
-    if not isinstance(current_terrain_rows, list) or len(current_terrain_rows) != current_row_count or any(not isinstance(current_row_value, str) or len(current_row_value) != current_column_count or not set(current_row_value) <= CITY_ALLOWED_TERRAIN_CODES for current_row_value in current_terrain_rows):
-        raise ValueError('도시 지형 행 오류')
-    current_elevations = current_city_data.get(ELEVATIONS)
-    if current_elevations is not None:
-        try:
-            validate_elevation_shape(current_elevations, current_column_count, current_row_count)
-        except ValueError as error:
-            raise ValueError('도시 고도 오류') from error
-        # 도시 편집 원본은 문자열 행을 허용하지 않고 고도를 0~20으로 제한한다.
-        for row in current_elevations:
-            if not isinstance(row, list) or not all(map(is_map_elevation, row)):
-                raise ValueError('도시 고도 오류')
-    current_blocked_cells = {(current_column_index, current_row_index) for current_row_index, current_row_value in enumerate(current_terrain_rows) for current_column_index, current_terrain_code in enumerate(current_row_value) if current_terrain_code in CITY_BLOCKED_TERRAIN_CODES}
+    try:
+        current_blocked_cells, current_elevations = city_grid(current_city_data)
+    except ElevationGridError as error:
+        raise ValueError('도시 고도 오류') from error
+    current_terrain_rows = current_city_data[TERRAIN_ROWS]
     current_occupied_cells = set(); current_building_ids = set(); current_required_points = []
     def validate_grid_position(current_position_record):
         if not isinstance(current_position_record, dict) or any(type(current_position_record.get(current_axis_name)) is not int for current_axis_name in (COLUMN, ROW)):

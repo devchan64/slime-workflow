@@ -11,7 +11,8 @@ import json
 from urllib.parse import urlencode
 
 from slime_engine.terrain import ELEVATIONS, HEIGHT_MOVEMENT, field_elevations
-from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, point, rectangle_cells
+from slime_engine.city import TERRAIN_CODES as MAP_CITY_TERRAIN_CODES, TERRAIN_ROWS, city_grid
+from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, rectangle_cells
 from slime_engine.layout import CENTER, CONNECTIONS, DIRECTION, EAST, NORTH, SOUTH, TARGET, WEST, edge_position
 
 CURRENT_REVIEW_DATABASE_BUNDLE = ContextVar('review_database_bundle',default=None)
@@ -20,7 +21,8 @@ import yaml
 from workflow.common.map_tile_assets import registry_read_scope, load_registered_tiles, resolve_registered_asset
 
 START_POINT = 'startPoint'
-MAP_CITY_TERRAIN_CODES = dict(d='dry-soil-branches',s='stone',g='grass',p='paving',w='water',h='shallow-water',q='deep-water',r='reed-bed',v='gravel',b='boulder')
+TERRAIN_CODES = 'terrainCodes'
+FIELD_CODES_PATH = 'field_tiles/codes.yaml'
 MAP_BLOCKED_TERRAIN_NAMES = {'water','wall','boulder','tree-base','cactus','shallow-water','deep-water'}
 MAP_SOURCE_BLOCK_HEIGHT = 60
 EDGE_OFFSET = 'edgeOffset'
@@ -177,6 +179,20 @@ def _preview_gate_position(board: dict, gate: dict) -> tuple[int, int]:
     return edge_position(board, direction, offset)
 
 
+def field_review_blocked_cells(surface: dict) -> set[tuple[int, int]]:
+    """야외 맵은 선언한 차단 칸에 등록 지형의 이동 불가 칸을 더한다."""
+    blocked = {tuple(cell) for cell in surface[BLOCKED]}
+    for y, row in enumerate(surface[TERRAIN_ROWS]):
+        if len(row) != surface[COLUMNS]:
+            raise ValueError('맵 원본 행 길이 오류')
+        for x, code in enumerate(row):
+            if surface[TERRAIN_CODES][code] in MAP_BLOCKED_TERRAIN_NAMES:
+                blocked.add((x, y))
+    if len(surface[TERRAIN_ROWS]) != surface[ROWS]:
+        raise ValueError('맵 원본 행 수 오류')
+    return blocked
+
+
 def build_registered_map_review(map_identifier_value):
     current_source_catalog = load_registered_tiles()
     current_city_identifiers, current_map_identifiers = load_review_map_identifiers(current_source_catalog)
@@ -193,7 +209,7 @@ def build_registered_map_review(map_identifier_value):
         validate_terrain_ambient_tint(current_map_record)
         current_map_record['safeTown'] = False
         current_field_tile_data = read_map_source_data('field_tiles/'+map_identifier_value+'.yaml')
-        current_map_record['terrainRows'] = current_field_tile_data['rows']
+        current_map_record[TERRAIN_ROWS] = current_field_tile_data['rows']
         current_map_record['objects'] = current_field_tile_data.get('objects', [])
         from workflow.domains.map_assets.terrain_effects import validate_terrain_effect_records
         validate_terrain_effect_records(current_map_record.get('terrainEffects',[]),current_map_record['columns'],current_map_record['rows'],current_map_record['objects'])
@@ -217,7 +233,7 @@ def build_registered_map_review(map_identifier_value):
         current_map_record['groundOverrides'] = current_field_tile_data.get('groundOverrides', [])
         current_map_record['cliffOverrides'] = validate_map_cliff_overrides(current_field_tile_data.get('cliffOverrides', []),current_map_record['columns'],current_map_record['rows'])
         current_map_record['cliffTextureKey'] = validate_map_cliff_texture(current_field_tile_data.get('cliffTextureKey', 'cliff-wall'))
-        current_map_record['terrainCodes'] = read_map_source_data('field_tiles/codes.yaml')
+        current_map_record[TERRAIN_CODES] = read_map_source_data(FIELD_CODES_PATH)
         current_map_record.update(read_map_source_data('map_spawns/'+map_identifier_value+'.yaml'))
         current_map_record['buildings'] = []
         from workflow.common.guard_center_assets import load_guard_center_visuals
@@ -240,12 +256,12 @@ def build_registered_map_review(map_identifier_value):
                                     row=max(1, min(current_map_record[ROWS] - 2, y))),
                 **current_guard_catalog[GUARD_STYLES][style],
             ))
-        current_map_record['blocked'] = [dict(column=current_position[0],row=current_position[1]) for current_position in current_map_record['blocked']]
+        blocked_cells = field_review_blocked_cells(current_map_record)
     else:
         current_map_record = read_map_source_data('city_layouts/'+map_identifier_value+'.yaml')
         current_map_record['safeTown'] = True
-        current_map_record['terrainCodes'] = MAP_CITY_TERRAIN_CODES
-        current_map_record['blocked'] = []
+        current_map_record[TERRAIN_CODES] = MAP_CITY_TERRAIN_CODES
+        blocked_cells, _ = city_grid(current_map_record)
         for current_building_record in current_map_record['buildings']:
             if current_building_record.get('kind', 'facility') == 'residence':
                 if current_building_record.get('facilityId') is not None: raise ValueError('일반 주택에는 시설 ID를 지정할 수 없습니다.')
@@ -256,23 +272,20 @@ def build_registered_map_review(map_identifier_value):
                 if current_building_record['facilityKind'] not in {'guild','bookshop','inn','workshop','market'}: raise ValueError('등록되지 않은 건물 종류')
             cells = rectangle_cells(current_building_record[BUILDING_ORIGIN],
                                     current_building_record[BUILDING_WIDTH], current_building_record[BUILDING_HEIGHT])
-            current_map_record[BLOCKED].extend(dict(column=x, row=y) for x, y in cells)
+            blocked_cells.update(cells)
     for current_connection_record in current_map_record.get('connections',[]):
         current_connection_record['targetName'] = read_map_source_data('map_names/'+current_connection_record['target']+'.yaml')['ko']
     current_map_record.update(id=map_identifier_value,name=current_name_record['ko'],provenance=source_provenance_records)
-    for current_row_index,current_terrain_row in enumerate(current_map_record['terrainRows']):
-        if len(current_terrain_row)!=current_map_record['columns']: raise ValueError('맵 원본 행 길이 오류')
-        for current_column_index,current_code_value in enumerate(current_terrain_row):
-            if current_map_record['terrainCodes'][current_code_value] in MAP_BLOCKED_TERRAIN_NAMES:
-                current_map_record['blocked'].append(dict(column=current_column_index,row=current_row_index))
-    if len(current_map_record['terrainRows'])!=current_map_record['rows']: raise ValueError('맵 원본 행 수 오류')
     from workflow.common.sprite_display_properties import collect_billboard_blocked_cells
-    current_existing_cells = {point(cell) for cell in current_map_record[BLOCKED]}
-    current_existing_cells.update((current_column_value,current_row_value)
-        for current_column_value,current_row_value in collect_billboard_blocked_cells(current_map_record.get('objects', []))
-        if 0 <= current_column_value < current_map_record['columns'] and 0 <= current_row_value < current_map_record['rows'])
-    current_map_record['blocked'] = [dict(column=current_column_value,row=current_row_value) for current_column_value,current_row_value in sorted(current_existing_cells)]
-    current_map_record['terrainCodes'] = {current_code_value:current_terrain_name for current_code_value,current_terrain_name in current_map_record['terrainCodes'].items() if any(current_code_value in current_row_value for current_row_value in current_map_record['terrainRows'])}
+    blocked_cells.update(
+        (x, y) for x, y in collect_billboard_blocked_cells(current_map_record.get('objects', []))
+        if 0 <= x < current_map_record[COLUMNS] and 0 <= y < current_map_record[ROWS]
+    )
+    current_map_record[BLOCKED] = [dict(column=x, row=y) for x, y in sorted(blocked_cells)]
+    used_codes = set(''.join(current_map_record[TERRAIN_ROWS]))
+    current_map_record[TERRAIN_CODES] = {
+        code: name for code, name in current_map_record[TERRAIN_CODES].items() if code in used_codes
+    }
     current_used_textures = {current_object_record['textureKey'] for current_object_record in current_map_record.get('objects', []) if 'textureKey' in current_object_record}
     current_used_textures.update(current_building_record['sprite']['textureKey'] for current_building_record in current_map_record.get('buildings', []) if current_building_record.get('sprite'))
     current_shared_catalog = read_map_source_data('sprite-display-properties.yaml')
