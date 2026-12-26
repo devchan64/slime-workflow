@@ -7,6 +7,27 @@ from workflow.domains.map_assets import palette_editor
 
 
 class PaletteEditorTests(unittest.TestCase):
+    def test_battle_routes_use_linked_cells_only_after_palette_validation(self):
+        from slime_engine.battle_routes import battle_routes
+        from slime_engine.battlefield import explicit_movement_grid
+
+        rock = dict(id='rock', role='obstacle', textureKey='stone', position=dict(column=2, row=0),
+                    blockedCells=[[2, 0]])
+        field = dict(columns=4, rows=3, terrain=['ggbg', 'gggg', 'gggg'], obstacleLayout='explicit',
+                     allySpawns=[[0, 0], [1, 0], [0, 1], [1, 1]],
+                     enemySpawns=[[3, 2], [2, 2], [3, 1], [2, 1]], objects=[rock])
+        catalog = dict(stone=dict(groundFootprintColumns=2, groundFootprintRows=1))
+        with patch('workflow.maintenance.sync_billboard_catalog.load_unique_yaml_document', return_value=dict(data=catalog)), \
+                patch('workflow.common.sprite_display_properties.validate_sprite_display_properties', return_value=catalog):
+            palette_editor.validate_palette_placement(Path('.'), {}, 'terrain/battlefields/shore.yaml', dict(data=field))
+
+        columns, rows, blocked, heights = explicit_movement_grid(field)
+        board = dict(columns=columns, rows=rows, elevations=heights)
+        actor = dict(position=dict(column=3, row=1))
+        choices = [pos for _, pos, _ in battle_routes(board, actor, blocked)]
+        self.assertIn(dict(column=3, row=0), choices)
+        self.assertNotIn(dict(column=2, row=0), choices)
+
     def test_explicit_palette_checks_spawn_links_and_replacement_footprint(self):
         path = 'terrain/battlefields/shore.yaml'
         rock = dict(id='rock', role='obstacle', textureKey='stone', position=dict(column=2, row=0),
