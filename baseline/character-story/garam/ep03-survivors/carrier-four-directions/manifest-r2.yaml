@@ -1,0 +1,54 @@
+version: r2
+subject: 운송인
+status: review
+path: carrier-four-directions-r2.png
+sha256: 0a43aefa144e23757db2578cec1595bd11788d5142056bfaee503cc5753c4336
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-9cca2083-1142-465d-9628-3a111230d39f.png
+  inputs:
+  - index: 1
+    role: 신체 비율과 방향, 관절 위치
+    id: female-broad-sturdy-body
+    path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+  prompt: Edit Image 1, the body template. Draw a fully clothed ordinary background
+    villager for a Korean pastoral fantasy RPG. Trace EXACTLY Image 1's 2x2 square
+    turnaround, skeletal crown, chin, shoulder, waist, knee and foot positions. Same
+    compact 6.5-head adult body, keep head generously sized, avoid elongated heroic
+    proportions. Top left front, top right 3/4 facing screen right, bottom left pure
+    right profile, bottom right straight back. Same neutral pose, human hands relaxed.
+    Replace all mannequin surfaces and joints with natural human anatomy and clothing.
+    A weathered sturdy woman freight hauler about 42 with strong forearms, deep warm
+    bronze complexion, square jaw, small narrow dark eyes, flat thick brows and broad
+    nose. Her distinctive cropped charcoal-black hair is cut short above the ears
+    with uneven blunt fringe, a little grey at both temples. No ponytail, no olive
+    green, no armor. Brick red short sleeveless work jacket with three horizontal
+    wooden toggles over rolled-up unbleached linen sleeves, faded indigo wide work
+    trousers tapered at the ankles, narrow dark leather belt, plain brown ankle boots.
+    Practical, calm and unsmiling. Match across all 4 angles. Clean warm dark fine
+    ink contours, natural expressive hand painted anime JRPG character art, soft cel
+    shading with restrained textile detail and muted earth tones. Perfect plain WHITE
+    background, no shadows, no floor, no text, no lines between cells, no props in
+    hands. Four equally tall full figures, clear small white margins above hair and
+    below shoes, no crop.
+front_landmarks_y_px:
+  crown: 14
+  chin: 100
+  sole: 595
+estimated_error_px:
+  crown: 3
+  chin: 1
+  sole: 2
+estimated_heads: 6.76
+range_heads:
+- 6.47
+- 7.07

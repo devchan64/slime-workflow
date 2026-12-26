@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 녹색 조끼 기록 담당
+path: green-vest-recorder-four-directions-r2.png
+sha256: b7aa42e00ab99d9afd258000b0d8b9099d198a056b168c8db05e2861f83c97fc
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-e0f6a78f-41de-42de-888e-abbb6968e439.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/green-vest-recorder-four-directions/green-vest-recorder-four-directions-r1.png
+    sha256: c9a2be94af056ce18001c4c9ce4b13616619cd42e58d1e8426876c4417ace086
+    role: 녹색 조끼 기록 담당 이전본 외형과 복장
+  - index: 2
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  prompt: 'Retouch the human character turnaround image 1. Increase head size by 5
+    percent for 6.5 heads total. Correct the rear view hairstyle: short low brown
+    ponytail clearly visible below ivory bow reaching the top of the upper back, same
+    length as side view. Preserve the same face, costume,  palette, full body square
+    2x2 views and pure white background. Image 2 is only a guide to limb lengths and
+    joint positions; ignore all mannequin surfaces. Natural living human elbows and
+    wrists with smooth skin, no mechanical joints or seams. No text or ground shadows.'
+front_landmarks_y_px:
+  crown: 16
+  chin: 102
+  sole: 581
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.57
+range_heads:
+- 6.23
+- 6.95

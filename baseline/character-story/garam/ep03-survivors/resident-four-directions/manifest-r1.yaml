@@ -1,0 +1,28 @@
+version: r1
+status: review
+subject: 주민1
+path: resident-four-directions-r1.png
+sha256: 11c9a17185195ba96c2a5937f94ecba9fad146e8d1bfa1ec6f660d62865291cd
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-d158eb92-5773-4edc-a26f-4c76fdad0c26.png
+  reference: cs-garam-ep03-art-043-v1
+  sha256: d35dc61c80945ad547dc6c595b1a3d8d8b91473ce417283be0e7e2ff9c19f11f
+  prompt: 'Create a standalone clean landscape character turnaround sheet, aspect
+    3:2. Use reference for exact costume, face, hair, colors and Korean fantasy RPG
+    anime painted linework. Isolate ONLY the mature resident woman listening by the
+    door, mid forties, kind tired round face, short low tied auburn hair at the nape,
+    muted grey mauve rolled sleeves, plain long sand-colored linen vest belted with
+    a thin brown belt over a faded slate-blue ankle length skirt, plain brown slip-on
+    shoes. Draw this same adult exactly FOUR times full body head to boots in one
+    horizontal row, equally sized 6.6 heads tall, evenly spaced. Left to right: straight
+    FRONT, three-quarter facing toward viewer RIGHT, exact right profile facing screen
+    RIGHT, straight BACK. Standing relaxed neutral A pose, empty hands separated from
+    hips, feet parallel at shoulder width. Same outfit in every view. Flat pure solid
+    white #ffffff background. Crisp closed outlines, warm restrained cel shading.
+    No scenery, props, floor, shadow, text, lines or labels. Leave clear white margins.'

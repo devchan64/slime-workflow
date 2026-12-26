@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 뚜껑 그릇 주민
+path: lidded-bowl-resident-four-directions-r1.png
+sha256: ed8107ce86d95247ffef77aa96e3e0d05c8b309e4390e306dd3f52392db61d2d
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-2724998a-27ba-4a04-b700-a3eeb6b5f1a9.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-640-v1.webp
+    sha256: 565a08226cc094c912e7711a8439505e02bb94bbc5909a39cd63497534130550
+    role: 뚜껑 그릇 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the resident
+    on the RIGHT wearing the golden ochre bib apron tied only at left hip over rolled
+    cream shirt, muted brown calf-length skirt and lace up shoes. Complete the missing
+    head as an adult woman with straight short chin-length black bob, wispy bangs,
+    round cheeks, freckles, gentle smile. No bowl, no backpack. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 103
+  sole: 582
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.84
+range_heads:
+- 6.47
+- 7.26

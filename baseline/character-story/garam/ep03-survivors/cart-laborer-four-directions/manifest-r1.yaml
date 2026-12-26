@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 흰 두건 수레 인부
+path: cart-laborer-four-directions-r1.png
+sha256: 04def112fea0ae00a4861196119fcb1eda2c0d5c54365af8cb09e5f10fb936a8
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-8baf5197-f237-4494-9439-414ab663aeb6.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-576-v1.webp
+    sha256: 9471f15148c6089c7ed7b2cb27c25c6ca2c9d888d0e4ac0dd5b1247230b8ac28
+    role: 흰 두건 수레 인부
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the stout cart
+    worker on RIGHT in off-white tied head kerchief with short black fringe, round
+    clean shaven face, thick brows, dusty gray rolled linen shirt and plain muted
+    mustard knee-length bib apron with crossed straps tied at center back only, brown
+    trousers and brown boots. No cart, no armor. Generously sized head and natural
+    human wrists. Show the same person four times standing relaxed with arms down
+    and empty hands in image 1's square 2x2 arrangement. Top left straight front,
+    top right three-quarter toward screen RIGHT, bottom left exact profile toward
+    screen RIGHT, bottom right straight back. Entire hair and shoes visible in each
+    with clear white margins. Clean solid white backdrop. No shadows on ground, no
+    text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 17
+  chin: 111
+  sole: 588
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.07
+range_heads:
+- 5.67
+- 6.54

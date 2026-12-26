@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 감금 수레 구조자
+path: rescued-passenger-four-directions-r1.png
+sha256: f14f994628a771b95e7258921a82135feba6911227a8750fb5044c04fdbfccc0
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-fd1fc873-3f91-4277-9143-0be0971c58df.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-376-v1.webp
+    sha256: 2c2d08beaeaed137b34be2dd32cac40ed92fc753c84b57ab507b6070285fa161
+    role: 감금 수레 구조자
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the rescued
+    adult passenger represented by the pointing arm at far right. Invent his unseen
+    appearance: lean tired man about 38 with wavy cropped dark ash hair, angular face
+    with stubble, cautious expression, worn faded slate blue loose linen shirt sleeves
+    rolled up as in illustration, frayed hem, simple rope belt, dark umber trousers
+    and worn low leather slip on shoes. Civilian, no armor, no straps, no jewelry,
+    no gloves. Do not depict blonde woman. Show the same person four times standing
+    relaxed with arms down and empty hands in image 1''s square 2x2 arrangement. Top
+    left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.'
+front_landmarks_y_px:
+  crown: 16
+  chin: 88
+  sole: 579
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.82
+range_heads:
+- 7.34
+- 8.37

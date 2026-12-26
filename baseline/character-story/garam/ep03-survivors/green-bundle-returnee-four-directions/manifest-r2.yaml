@@ -1,0 +1,44 @@
+version: r2
+status: review
+subject: 녹색 보따리 귀환자
+path: green-bundle-returnee-four-directions-r2.png
+sha256: f9ed9173b408a2ebef207a7e1476d0bb1e3f80b3fde79865757dc15b9e8b9437
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-2bd6e226-3fec-43ed-8ca8-2cb6c3f55c58.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-r1.png
+    sha256: f6ec4bb5dd50bb56857ea1619622b09bcaa00700c865ea9e2c67acda503f33ed
+    role: 녹색 보따리 귀환자 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head and hair size
+    by 12 percent to 6.5 heads stature in all views. Keep olive pack and crossed tan
+    ropes identical. Preserve the same face, costume,  palette, full body square 2x2
+    views and pure white background. Image 2 is only a guide to limb lengths and joint
+    positions; ignore all mannequin surfaces. Natural living human elbows and wrists
+    with smooth skin, no mechanical joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 21
+  chin: 103
+  sole: 567
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.66
+range_heads:
+- 6.3
+- 7.06

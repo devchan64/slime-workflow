@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 밀짚모자 밭 작업자
+path: straw-hat-farmer-four-directions-r1.png
+sha256: 036f8a137a086f204102324a4e4577485abe0004a6412c75b5bbc3ebf63ae997
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-1496621d-8a7a-4cea-b100-dd85c5246998.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-608-v1.webp
+    sha256: d6c9bf5aaf047eec1f129c4f15d8f8051a93939780fd7fcdf76b889d837804b4
+    role: 밀짚모자 밭 작업자
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the farmer
+    at far RIGHT. Wide woven conical straw sun hat, warm weathered face with friendly
+    visible eyes, dark brown short full beard, rolled oat linen sleeves, deep brown
+    work vest, beige sash tied at center back only, loose brown trousers, boots. Preserve
+    adult head size under hat. Empty hands without hoe. Show the same person four
+    times standing relaxed with arms down and empty hands in image 1's square 2x2
+    arrangement. Top left straight front, top right three-quarter toward screen RIGHT,
+    bottom left exact profile toward screen RIGHT, bottom right straight back. Entire
+    hair and shoes visible in each with clear white margins. Clean solid white backdrop.
+    No shadows on ground, no text, panel lines, furniture, other people, weapons or
+    hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 105
+  sole: 590
+estimated_error_px:
+  crown: 8
+  chin: 4
+  sole: 2
+estimated_heads: 6.71
+range_heads:
+- 5.94
+- 7.73

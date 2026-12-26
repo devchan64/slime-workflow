@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 모자 주민
+path: cap-resident-four-directions-r1.png
+sha256: 82a441d37f3b3ff7e0f21333cf407348af130fdb528b1e9f6fc878fdc9b10212
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-6816ddd9-6e4a-4af4-9c90-cdc083f4a34e.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-214-v1.webp
+    sha256: 3ca44542cdad3af144480cb2de4c229b863f7e21248b79b95471a9069e036582
+    role: 모자 주민
+  prompt: Edit the adult anatomy mannequin IMAGE 1 into a fully dressed ordinary background
+    character turnaround for a warm Korean pastoral fantasy RPG. Copy the exact 2x2
+    square layout, joint placement, compact torso and neutral standing poses. Anatomical
+    head height without hair and footwear 1/6.5 of full body height, generous skull
+    size. Replace all mannequin joints with natural human anatomy. IMAGE 2 is the
+    costume, identity, palette and delicate painted anime ink style reference ONLY.
+    Render ONLY the seated older village man with the flat cap in the BACKGROUND LEFT
+    in image 2, now STANDING upright with arms relaxed, empty hands. A stocky ordinary
+    man in his fifties with round belly, cheerful cheeks, warm eyes, distinctive wide
+    dark moustache and no beard, brown tweed flat cap over short dark hair greying
+    at sides. Dark walnut buttoned vest over rolled cream linen shirt, plain belt,
+    loose charcoal brown work trousers and worn low leather shoes. No cloak, luggage,
+    cane or bandages, no weapons. Broad round face and stout limbs. Show the SAME
+    person and clothes at same size four times. Top left straight front, top right
+    three quarters facing screen right, bottom left exact right facing profile, bottom
+    right straight back. Leave white space all around each complete figure, no clipping
+    of hair or shoes. Pure white background no shadows, text, dividers, scenery or
+    other people.
+front_landmarks_y_px:
+  crown: 29
+  chin: 116
+  sole: 585
+estimated_error_px:
+  crown: 4
+  chin: 2
+  sole: 2
+estimated_heads: 6.39
+range_heads:
+- 6.0
+- 6.84

@@ -1,0 +1,57 @@
+version: r1
+status: review
+subject: 언니
+path: elder-sister-four-directions-r1.png
+sha256: 897a933f073916cf1c67596981aeb3a189270e76cf063d8b69e0fd6f771e3e54
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-93a67599-f347-4891-8e12-747e898ec30a.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-222-v1.webp
+    sha256: 5bace5de4c6773a73a37cb260a885ebc8e4d7a8002a2df9842d300fbb15a4c9d
+    role: 왼쪽 보라색 옷 여성
+  prompt: Edit Image 1 the adult anatomical mannequin into a clean square 2x2 character
+    turnaround for a Korean pastoral fantasy RPG. Preserve exactly the four poses,
+    compact skeletal proportions, joint landmarks, actual head size and spacing of
+    image 1. Anatomical head from skull crown to chin EXCLUDING hair occupies 15.4
+    percent of full height. Keep head generously sized under hair. Replace all mannequin
+    parts with a fully dressed natural human. Image 2 provides the character design,
+    color palette and warm painted anime ink style only. Draw ONLY the older sister
+    on the LEFT in Image 2. Warm and protective woman about 34 with dark chestnut
+    hair loosely swept upward into a single high messy bun in back, a few long curled
+    strands framing her cheeks, warm arched brows, thoughtful eyes and a kind smile.
+    Dusty violet peasant dress, slightly puffed three quarter sleeves, cream trim
+    along square neckline with a tiny brown lace closure exactly as in image 2, narrow
+    brown belt, full ankle length purple skirt, weathered dark leather shoes. No apron,
+    no braid. Do not show the woman in red. Same person, face, outfit in all four
+    panels. Straight front upper left, three-quarter facing screen right upper right,
+    right profile lower left, straight back lower right. Neutral standing posture
+    arms relaxed down, empty hands. Show entire figure from hair to soles in each
+    cell with clear white margins. Pure white background, no shadows, scenery, other
+    people, text, panel lines or props in hands.
+front_landmarks_y_px:
+  crown: 30
+  chin: 116
+  sole: 591
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.52
+range_heads:
+- 6.19
+- 6.9

@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 땋은 머리 자루 주민
+path: braided-sack-resident-four-directions-r1.png
+sha256: a48f137cd68d260e50d43dcfa659ca0387fa325cd91ad6d90353183a6ab0d50d
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-db260b9a-b322-42a4-b0ab-ab2069da98cb.png
+  inputs:
+  - index: 1
+    id: female-broad-sturdy-body
+    path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-641-v1.webp
+    sha256: 3429b36d5283938d0008f980d174ffee6b1cf45e319b6558117174ac6018e016
+    role: 땋은 머리 자루 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult woman
+    at center left, seen from behind with brown braided low bun tied in an ivory ribbon
+    and small drawstring linen sack backpack. Age 38, warm tan skin, round cheeks
+    with freckles, arched brows, wide-set hazel eyes. Chocolate fitted bodice, rolled
+    ivory sleeves, full muted teal ankle skirt and sturdy brown shoes. Small cream
+    drawstring sack worn on both shoulders by two cord straps visible consistently
+    across views. Generous adult head 16 percent height. Show the same person four
+    times standing relaxed with arms down and empty hands in image 1's square 2x2
+    arrangement. Top left straight front, top right three-quarter toward screen RIGHT,
+    bottom left exact profile toward screen RIGHT, bottom right straight back. Entire
+    hair and shoes visible in each with clear white margins. Clean solid white backdrop.
+    No shadows on ground, no text, panel lines, furniture, other people, weapons or
+    hand props.
+front_landmarks_y_px:
+  crown: 16
+  chin: 103
+  sole: 587
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.56
+range_heads:
+- 6.23
+- 6.94

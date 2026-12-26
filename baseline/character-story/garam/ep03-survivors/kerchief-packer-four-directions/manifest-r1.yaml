@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 흰 두건 포장 담당
+path: kerchief-packer-four-directions-r1.png
+sha256: 583679988ebbb28c6317a29a5e8b42ba042b85ac4c844e76ea23dea5c37c8a8a
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-ff68111b-e8f4-47e5-9b71-496be2cd181a.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-393-v1.webp
+    sha256: c1186665c88aea4cb9267334cba3200514d08e161ced62bf490b9645d756ac6c
+    role: 흰 두건 포장 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult woman
+    on RIGHT tying the parcel in image 2. Preserve the wide ivory head kerchief with
+    dark brown hair gathered into bun protruding at back, soft wisps framing her warm
+    round face, kind chestnut eyes, brown bodice over cream gathered sleeves rolled
+    to elbow, natural linen long apron tied with bow at back over umber calf length
+    skirt, practical dark ankle shoes. No parcels. Sturdy compact adult woman age
+    35. Keep head large, 16 percent of height excluding hairstyle. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 24
+  chin: 116
+  sole: 582
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.07
+range_heads:
+- 5.77
+- 6.39

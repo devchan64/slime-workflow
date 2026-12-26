@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 팔짱 낀 창고 일꾼
+path: warehouse-hand-four-directions-r1.png
+sha256: 5c050abfbd372df96d4e1eed4ceda42d9fa33477ac1d434969faca71527cf544
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-abd539b8-ea94-4ed3-a304-33855d545102.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-343-v1.webp
+    sha256: e2a6a28cf5b3cb15fabc3fda6625f56e9e8078d40b5ab81b7ffa71ccca741c13
+    role: 팔짱 낀 창고 일꾼
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the dark haired
+    adult warehouse worker with folded arms standing behind the redhead at left in
+    image 2, now arms lowered relaxed. Sturdy thickset adult man aged 38 with short
+    straight black hair, wide jaw, broad nose, serious dark eyes and thick brows.
+    Sleeveless charcoal brown work vest over ivory rolled sleeves, wide leather belt,
+    slate brown work trousers tucked into brown boots. No armor, no bag. Generous
+    skull, short sturdy legs. Keep head large, 16 percent of height excluding hairstyle.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1's square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 100
+  sole: 589
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.11
+range_heads:
+- 6.72
+- 7.56

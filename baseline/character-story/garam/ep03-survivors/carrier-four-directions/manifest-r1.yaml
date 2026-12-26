@@ -1,0 +1,27 @@
+version: r1
+status: review
+subject: 운송인1
+path: carrier-four-directions-r1.png
+sha256: 0628fdd1cff1f7ee05eb81731824e5b1982e1929f59b3d357306a43332df9598
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-a7a759ce-1be1-4ba6-91ad-794a36259dda.png
+  reference: cs-garam-ep03-art-123-v1
+  sha256: 3c227922ab88db9f17bbe715a8827e5cc5244ecfd760743b677232a3480d4447
+  prompt: 'Create a standalone clean landscape character turnaround sheet, aspect
+    3:2. Use reference for exact costume, face, hair, colors and Korean fantasy RPG
+    anime painted linework. Isolate ONLY the woman transport worker on the LEFT in
+    olive green laced tunic, brown waist sash, leather elbow pads and loose brown
+    pants tucked in brown leather calf boots, low chestnut ponytail. Omit the man
+    and cart. Draw this same adult exactly FOUR times full body head to boots in one
+    horizontal row, equally sized 6.6 heads tall, evenly spaced. Left to right: straight
+    FRONT, three-quarter facing toward viewer RIGHT, exact right profile facing screen
+    RIGHT, straight BACK. Standing relaxed neutral A pose, empty hands separated from
+    hips, feet parallel at shoulder width. Same outfit in every view. Flat pure solid
+    white #ffffff background. Crisp closed outlines, warm restrained cel shading.
+    No scenery, props, floor, shadow, text, lines or labels. Leave clear white margins.'

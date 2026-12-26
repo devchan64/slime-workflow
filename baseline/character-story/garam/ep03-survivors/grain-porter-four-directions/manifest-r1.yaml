@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 곡온벌 운송인
+path: grain-porter-four-directions-r1.png
+sha256: 64b49ce5046703ae7f033b2a55b404e6e9d0adcf32c3bb58571fdada8d1df898
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-a27f603b-d1ca-4ac8-b93b-a8ad98ce792f.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-450-v1.webp
+    sha256: 277c674cbc8bbbdff4f31989182ed2258224a6f45332c202399311d583a842a3
+    role: 곡온벌 운송인
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the stocky
+    adult grain porter. Short tousled deep brown hair, square tanned face with dark
+    stubble, sturdy heavy build, grey patched work shirt with rolled sleeves and light
+    square repair patch on lower back, faded rusty red waist sash knotted behind,
+    brown trousers, boots. Empty hands, omit the grain sack. Show the same person
+    four times standing relaxed with arms down, retaining only the specified cane
+    if applicable in image 1's square 2x2 arrangement. Top left straight front, top
+    right three-quarter toward screen RIGHT, bottom left exact profile toward screen
+    RIGHT, bottom right straight back. Entire hair and shoes visible in each with
+    clear white margins. Clean solid white backdrop. No shadows on ground, no text,
+    panel lines, furniture, other people, weapons or extra props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 100
+  sole: 589
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.19
+range_heads:
+- 6.79
+- 7.65

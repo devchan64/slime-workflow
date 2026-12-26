@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 돌담 할머니
+path: wall-grandmother-four-directions-r1.png
+sha256: 2e708656b1688de8bbed49d41954ee2507e889249e0042bf60f9a464ef9f08b6
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-9591298b-ff7a-46d4-a1e7-7b44a4b8f2dc.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-418-v1.webp
+    sha256: 4046708d95a4e1fb9871d8255b458c2b10b57b3e8c11896466e10e116ce1183c
+    role: 돌담 할머니
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the elderly
+    woman seated by stone wall in middle distance in image 2, now standing for reference
+    sheet. Small, age 76, white wispy swept back hair tied into tiny low bun, fine
+    wrinkles around sleepy eyes, patient closed mouth expression, brown knitted shawl
+    over cream blouse, dusty purple ankle length skirt, dark soft cloth shoes. Very
+    slightly rounded shoulders, generous head for compact 6.4 head adult stature.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1's square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 113
+  sole: 582
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.1
+range_heads:
+- 5.8
+- 6.43

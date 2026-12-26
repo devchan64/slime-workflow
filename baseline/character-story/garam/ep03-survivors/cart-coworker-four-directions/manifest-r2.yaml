@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 소매 걷는 동료
+path: cart-coworker-four-directions-r2.png
+sha256: 7b1b87db75f1c05b326310dc5feebd8fdd5af450cb5b8db9e0d1e657a94debf2
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-4d20f84f-63fd-494c-a256-a15315953adc.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/cart-coworker-four-directions/cart-coworker-four-directions-r1.png
+    sha256: 40c35118a04552584f05e9c2d56fa9a0aa5a92667f45d419ba73a9798e8bba7f
+    role: 소매 걷는 동료 이전본 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Remove sweat drops on cheeks,
+    make expression a relaxed closed-mouth smile. Increase head size just 4 percent
+    to 6.5 heads adult stature. Keep clothing intact. Preserve the same face, costume,
+    expression, palette, full body square 2x2 views and pure white background. Image
+    2 is only a guide to limb lengths and joint positions; ignore all mannequin surfaces.
+    Natural living human elbows and wrists with smooth skin, no mechanical joints
+    or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 19
+  chin: 105
+  sole: 590
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.64
+range_heads:
+- 6.3
+- 7.02

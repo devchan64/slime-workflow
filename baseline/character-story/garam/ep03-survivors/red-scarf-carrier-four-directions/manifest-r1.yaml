@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 붉은 목수건 운송인
+path: red-scarf-carrier-four-directions-r1.png
+sha256: e717f9e2f0e4d456c2e852dd201c4210a4512a766ff683927dd173c4efc3bde1
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-0294ddd9-ca7d-4bdd-980d-4c544054910c.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-697-v1.webp
+    sha256: 89e3eff67ae8769bf6e7479c639fcf479fde0b9eb08decb50adc5a3ae4e7ffb3
+    role: 붉은 목수건 운송인
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult man
+    pulling a cart in image 2, now at rest without cart. Rust red scarf draped over
+    shoulders and trailing down the back, tousled short dark curls, warm brown skin,
+    wide upbeat grin, clean shaven, early thirties, rolled ivory shirt under brown
+    leather harness straps, burgundy sash, brown pants and sturdy leather boots. Large
+    adult head, 6.4 heads total height. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 96
+  sole: 567
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.2
+range_heads:
+- 6.78
+- 7.68

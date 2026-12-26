@@ -1,0 +1,46 @@
+version: r2
+status: review
+subject: 창고 투구 경비
+path: warehouse-helmet-guard-four-directions-r2.png
+sha256: 7f5e11d52effb6509272b85edc7cfa77a62c35cc93c03b7c07cf2f88f962e061
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-1f740af3-741f-45c7-9c4c-e0c929e25943.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/warehouse-helmet-guard-four-directions/warehouse-helmet-guard-four-directions-r1.png
+    sha256: ed490d52a028746c19af78cb97d011999b68e6615a6b106f11aca711955c4dab
+    role: 창고 투구 경비 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: 'Retouch the human character turnaround image 1. Fix bottom left profile:
+    show FOUR small projecting brass vest fasteners evenly spaced down the chest ABOVE
+    the separate waist belt buckle, exactly like the four closures of front and three
+    quarter views. Keep helmet, body and face identical. Preserve the same face, costume,  palette,
+    full body square 2x2 views and pure white background. Image 2 is only a guide
+    to limb lengths and joint positions; ignore all mannequin surfaces. Natural living
+    human elbows and wrists with smooth skin, no mechanical joints or seams. No text
+    or ground shadows.'
+front_landmarks_y_px:
+  crown: 20
+  chin: 107
+  sole: 591
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.56
+range_heads:
+- 6.23
+- 6.94

@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 갈색 조끼 첫 수령 담당
+path: first-recipient-four-directions-r1.png
+sha256: 067133a27cc025de15028bea9f461a9acd6dd0c8a309b650391063736faa126a
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-d316dda4-4e7b-4c3d-b74e-4a7068e2b30d.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-689-v1.webp
+    sha256: 614e074fd8df8bc60a0e03f856ab94b914102c18ab5ae2fc33ff6be4ed65c98d
+    role: 갈색 조끼 첫 수령 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the middle
+    aged man on the RIGHT handling cord in reference 2. He is standing now. Fuller
+    round weathered face, prominent drooping thick brown mustache and short beard,
+    salt and pepper curly brown hair, gentle worried eyes, brick brown buttoned vest,
+    collarless cream shirt rolled sleeves, dark olive work pants, small tied leather
+    purse at belt, worn chestnut boots. Broad rounded belly, generous head size, six
+    and a half heads tall. Show the same person four times standing relaxed with arms
+    down and empty hands in image 1's square 2x2 arrangement. Top left straight front,
+    top right three-quarter toward screen RIGHT, bottom left exact profile toward
+    screen RIGHT, bottom right straight back. Entire hair and shoes visible in each
+    with clear white margins. Clean solid white backdrop. No shadows on ground, no
+    text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 23
+  chin: 112
+  sole: 587
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.34
+range_heads:
+- 5.9
+- 6.85

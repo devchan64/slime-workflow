@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 주황 앞치마 담당
+path: orange-apron-four-directions-r1.png
+sha256: 1b8425b1dc5eb988ed0988f57191ee6bfcdf98f83e2e89864ac1bc822a65c9dc
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-36738123-1647-47ca-8932-d7215ea1072d.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-420-v1.webp
+    sha256: e8823bbd230b1f514cf32a16f0270e7a4f7c9df461a45cd472ed3d82977836f8
+    role: 주황 앞치마 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult female
+    grain sorter of image 2. Preserve her warm brown skin, dark wavy hair swept into
+    a low loose ponytail with curled wisps, dark eyebrows, focused amber eyes, gray
+    taupe collared work shirt with rolled sleeves, vivid ochre orange bib apron with
+    straps crossing and tying at back over dark brown loose trousers and dark ankle
+    boots. No grain, no tools. Sturdy compact mature woman. Keep head large, 16 percent
+    of height excluding hairstyle. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 110
+  sole: 586
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.29
+range_heads:
+- 5.98
+- 6.64

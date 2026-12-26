@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 녹색 조끼 기록 담당
+path: green-vest-recorder-four-directions-r1.png
+sha256: c9a2be94af056ce18001c4c9ce4b13616619cd42e58d1e8426876c4417ace086
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-2f33bd7f-7ea8-4927-82bc-52a6b669cb20.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-616-v1.webp
+    sha256: dccaca3ef61f2170c01cffaa3f52c7c25c4c79715cd5b3d9802fb7318c23da13
+    role: 녹색 조끼 기록 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult records
+    clerk seated at RIGHT in image 2 now standing. Smooth dark chestnut hair tied
+    with ivory ribbon in low ponytail, long side bangs, composed intelligent eyes,
+    dark green fitted vest, ivory blouse, long brown skirt and simple dark leather
+    shoes. No papers. Generous head 16 percent of height. Show the same person four
+    times standing relaxed with arms down and empty hands in image 1's square 2x2
+    arrangement. Top left straight front, top right three-quarter toward screen RIGHT,
+    bottom left exact profile toward screen RIGHT, bottom right straight back. Entire
+    hair and shoes visible in each with clear white margins. Clean solid white backdrop.
+    No shadows on ground, no text, panel lines, furniture, other people, weapons or
+    hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 102
+  sole: 579
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.82
+range_heads:
+- 6.45
+- 7.23

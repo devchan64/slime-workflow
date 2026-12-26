@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 통 운반 일꾼
+path: barrel-worker-four-directions-r1.png
+sha256: 815d7c930b080d1658a827e5eed5f56cd18360d73c3c162c8cb38dd66f8f56b3
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-b273209d-471d-4990-b434-20e10a2c336c.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-544-v1.webp
+    sha256: 4eb87c44b68493a82dec7a442a1a19bb59f8125c064b8af560f932c277dce001
+    role: 통 운반 일꾼
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult worker
+    moving the large wooden barrel at center of reference 2, now upright without barrel.
+    Mature man age 45, sunbaked skin, short salt and pepper cropped hair, broad square
+    jaw, thin gray chin stubble, raised eyebrows. Plain brown work vest, rolled ivory
+    sleeves, green sash, slate work pants and brown ankle boots. Generous head size
+    of 16 percent adult height. Show the same person four times standing relaxed with
+    arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 22
+  chin: 98
+  sole: 567
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 7.17
+range_heads:
+- 6.59
+- 7.87

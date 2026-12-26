@@ -1,0 +1,53 @@
+version: r3
+subject: 운송인
+status: review
+path: carrier-four-directions-r3.png
+sha256: 1e1b4862ffe4e55f37bf01e83fa1538b3c50fde6ddfe364114d246146eb5fc94
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-25ee8881-372f-4d0a-8d32-d055c526751b.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/carrier-four-directions/carrier-four-directions-r2.png
+    sha256: 0a43aefa144e23757db2578cec1595bd11788d5142056bfaee503cc5753c4336
+    role: r2 외형과 복장
+  - index: 2
+    role: 신체 비율과 방향, 관절 위치
+    id: female-broad-sturdy-body
+    path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+  prompt: Precision proportional edit to IMAGE 1, the finished 2x2 character sheet.
+    IMAGE 2 is the body mannequin, use only for anatomy landmarks, limb lengths and
+    alignment. Preserve exactly the mature woman's distinctive identity in image 1,
+    same age, expression, skin tone, haircut, garment cuts, palette, fastenings, proportions
+    of features within her face, line quality and warm painted shading. Maintain the
+    same poses and orientations and scale of the whole body. In all FOUR views correct
+    the ratio of anatomical head (skull crown to chin, excluding hair) to barefoot
+    stature to 1:6.5. Slightly ENLARGE the entire head including hair by 5 percent
+    relative to the same body in image 1, bringing chin slightly lower while keeping
+    space for neck. Keep her very short dark hair flecked with grey, square jaw, broad
+    shoulders, muscular forearms, three toggles on brick waistcoat, indigo pants and
+    ankle boots. Keep the four complete figures as a 2x2 turnaround, front upper left,
+    right-facing three-quarter upper right, right profile lower left, back lower right.
+    Square white canvas. Leave clear white margins at hair and soles, no clipping,
+    no ground shadows, no writing or guidelines. No mannequin parts.
+front_landmarks_y_px:
+  crown: 16
+  chin: 108
+  sole: 595
+estimated_error_px:
+  crown: 3
+  chin: 1
+  sole: 2
+estimated_heads: 6.29
+range_heads:
+- 6.04
+- 6.57

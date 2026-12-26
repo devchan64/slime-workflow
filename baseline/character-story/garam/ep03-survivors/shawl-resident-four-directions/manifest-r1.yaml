@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 은발 주민
+path: shawl-resident-four-directions-r1.png
+sha256: d6ddb95c4948ce18048a305168a645c9aa9cd97729cc4983bbc81a44719fb255
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-36f944cb-33b9-407f-a0e7-fa936d18c26e.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-214-v1.webp
+    sha256: 3ca44542cdad3af144480cb2de4c229b863f7e21248b79b95471a9069e036582
+    role: 은발 주민
+  prompt: Edit the adult anatomy mannequin IMAGE 1 into a fully dressed ordinary background
+    character turnaround for a warm Korean pastoral fantasy RPG. Copy the exact 2x2
+    square layout, joint placement, compact torso and neutral standing poses. Anatomical
+    head height without hair and footwear 1/6.5 of full body height, generous skull
+    size. Replace all mannequin joints with natural human anatomy. IMAGE 2 is the
+    costume, identity, palette and delicate painted anime ink style reference ONLY.
+    Render ONLY the elderly woman seated at the far LEFT of image 2 behind the travelers,
+    now STANDING upright, hands empty relaxed at sides. Short sturdy older villager
+    with a kindly smile, soft wrinkles, silver hair neatly swept into a low round
+    bun, small russet dusty rose wool shawl fastened with a round bronze clasp over
+    a long plain warm ivory linen dress with gathered cuffs, ankle length hem and
+    simple dark brown walking shoes. No other clothing layers over skirt. No luggage
+    or cane. Gentle dignified face. Show the SAME person and clothes at same size
+    four times. Top left straight front, top right three quarters facing screen right,
+    bottom left exact right facing profile, bottom right straight back. Leave white
+    space all around each complete figure, no clipping of hair or shoes. Pure white
+    background no shadows, text, dividers, scenery or other people.
+front_landmarks_y_px:
+  crown: 32
+  chin: 125
+  sole: 576
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 5.85
+range_heads:
+- 5.57
+- 6.16

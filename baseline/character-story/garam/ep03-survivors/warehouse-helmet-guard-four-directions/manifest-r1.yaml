@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 창고 투구 경비
+path: warehouse-helmet-guard-four-directions-r1.png
+sha256: ed490d52a028746c19af78cb97d011999b68e6615a6b106f11aca711955c4dab
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-c2ada180-8682-4da9-a5b6-773a6abbbaee.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-520-main.webp
+    sha256: ea4f2088ea280c1ab0ef0fc88a3702b4607fb7734bcc44327bae61a8c1f37c4f
+    role: 창고 투구 경비
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the warehouse
+    guard in image 2. Preserve olive domed helmet with ear guards, short black hair,
+    open eyes, stern clean shaven face, sleeveless dark olive leather vest with FOUR
+    brass front buckles above brown waist belt, rolled charcoal sleeves, dark brown
+    trousers and knee high plain boots. Strong compact adult build, generously sized
+    head even without helmet. No weapons. Keep head large, 16 percent of height excluding
+    hairstyle. Show the same person four times standing relaxed with arms down and
+    empty hands in image 1's square 2x2 arrangement. Top left straight front, top
+    right three-quarter toward screen RIGHT, bottom left exact profile toward screen
+    RIGHT, bottom right straight back. Entire hair and shoes visible in each with
+    clear white margins. Clean solid white backdrop. No shadows on ground, no text,
+    panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 107
+  sole: 591
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.56
+range_heads:
+- 6.23
+- 6.94

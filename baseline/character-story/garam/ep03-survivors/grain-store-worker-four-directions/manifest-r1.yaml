@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 곡온벌 창고 작업자
+path: grain-store-worker-four-directions-r1.png
+sha256: fc23fdeae0c86adcd369b7d2b8ddc634f2acf96754c6d0602e67a4ecd2bc17b2
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-80eb5e37-0ce4-484c-9c07-71eb5c21f6eb.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-443-v1.webp
+    sha256: 98df024fb85dc255f1ec9ef024d52156cec008d91bb355cdc2f777ef67238749
+    role: 곡온벌 창고 작업자
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY a sturdy middle
+    aged grain warehouse worker based on the person presenting open palm at left of
+    image 2. Original face with a square forehead, short cropped dark hair, receding
+    temples, broad nose, thoughtful deep set eyes, thick short mustache. Rolled ivory
+    sleeves, brown vest, straw colored short work apron over slate trousers, rough
+    laceup shoes. Bare hands. Generously sized head 16 percent of height. Show the
+    same person four times standing relaxed with arms down and empty hands in image
+    1's square 2x2 arrangement. Top left straight front, top right three-quarter toward
+    screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight
+    back. Entire hair and shoes visible in each with clear white margins. Clean solid
+    white backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 16
+  chin: 96
+  sole: 589
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.16
+range_heads:
+- 6.76
+- 7.61

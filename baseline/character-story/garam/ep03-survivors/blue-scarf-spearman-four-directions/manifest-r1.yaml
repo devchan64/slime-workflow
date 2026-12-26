@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 푸른 목수건 창병
+path: blue-scarf-spearman-four-directions-r1.png
+sha256: a3b5afd67e0ee2dede47c1bc4763a1589af2c2ad86019954e8840486a88b955e
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-209c8d43-9be8-4485-af24-6a0cba98c058.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-559-main.webp
+    sha256: ca18076078245651c636a13399b0af419cd2b7386a8bf16bba06a16556903b1d
+    role: 푸른 목수건 창병
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult spear
+    guard at FAR RIGHT of image 2 now unarmed with both arms down. Stern dark angular
+    eyebrows, short spiky dark hair, square clean shaven jaw, blue short neck scarf
+    knotted at chest, ivory rolled sleeves, brown wrist cuffs, dark brown wrap tunic
+    with ochre geometric trim, rust waist sash tied on his left hip, brown baggy trousers
+    tucked into wrapped shin high boots. Athletic compact adult with generous skull
+    size. No spear, no luggage. Keep head large, 16 percent of height excluding hairstyle.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1's square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 27
+  chin: 103
+  sole: 567
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.11
+range_heads:
+- 6.69
+- 7.58

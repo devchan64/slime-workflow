@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 물지게꾼
+path: water-carrier-four-directions-r1.png
+sha256: 0eaf83a9a70c0100c654f4cf2756e2b6efc0d9e58426eb7d9fd440309cb224e5
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-02ddd58b-cfad-4e17-978a-e052785b287f.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-304-v1.webp
+    sha256: f89a6bb2827f33d3e2485feeaacdf1a2ae8ae206f8e0c9fa61ff02adfcf77610
+    role: 물지게꾼
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the middle
+    aged adult water carrier in the distance on the right of image 2, now standing
+    without yoke or buckets. Tanned broad square face, kindly eyes, sparse dark mustache,
+    black hair tied in a small high topknot with a narrow ivory headband. Loose ecru
+    wrap work shirt rolled sleeves, thick dark brown fabric sash, cocoa cropped trousers,
+    off white calf bindings and straw shoes. Compact strong adult, generous head 16
+    percent height excluding topknot. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 31
+  chin: 110
+  sole: 588
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.05
+range_heads:
+- 6.65
+- 7.5

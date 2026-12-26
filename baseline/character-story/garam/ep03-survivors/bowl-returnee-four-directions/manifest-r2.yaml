@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 붉은 소매 귀환자
+path: bowl-returnee-four-directions-r2.png
+sha256: fa6ee3d6405e47f6666d2c3bb32e1a0e10bac0526769f4b7b29b845eb9043fe3
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-330e2d2c-a280-4f41-abe5-e9bf0dcad688.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/bowl-returnee-four-directions/bowl-returnee-four-directions-r1.png
+    sha256: 643691e7ac0242eb98c262870c22de88e962820109545554fe41fe3b55e5e296
+    role: 붉은 소매 귀환자 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Enlarge head and hair by
+    9 percent across views for 6.5 heads tall, keeping body intact. Relax the smile
+    to a friendly closed mouth. Preserve the same face, costume,  palette, full body
+    square 2x2 views and pure white background. Image 2 is only a guide to limb lengths
+    and joint positions; ignore all mannequin surfaces. Natural living human elbows
+    and wrists with smooth skin, no mechanical joints or seams. No text or ground
+    shadows.
+front_landmarks_y_px:
+  crown: 20
+  chin: 108
+  sole: 578
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.34
+range_heads:
+- 6.02
+- 6.7

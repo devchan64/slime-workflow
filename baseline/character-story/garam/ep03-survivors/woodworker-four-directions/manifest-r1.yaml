@@ -1,0 +1,30 @@
+version: r1
+status: review
+subject: 작업자1
+path: woodworker-four-directions-r1.png
+sha256: 57e6a67420615fdb03dacad5974e58bf20d0da540449eb1844b02f0f25a102a3
+views:
+- 정면
+- 우측 3/4
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-2ef4d314-62a4-4b4e-8fd2-46bc1feb36d8.png
+  reference: cs-garam-ep03-art-059-v1
+  sha256: 7fd6f970f577316896c0587dff5e95ee199685007d53b845cf547f97c407eddb
+  prompt: 'Create a standalone clean landscape character turnaround sheet, aspect
+    3:2. Use reference for exact costume, face, hair, colors and Korean fantasy RPG
+    anime painted linework. Isolate ONLY the stocky male woodshop worker pushing the
+    crate, adult man in his thirties with short dark tousled brown hair, broad jaw,
+    thick brows, warm tan skin, sturdy forearms, chestnut vest over light ochre rolled
+    sleeve linen shirt, sand colored short work apron tied at back, leather pouch
+    on his own LEFT hip, dark loose knee trousers, cream linen wrapped gaiters, brown
+    work shoes. Draw this same adult exactly FOUR times full body head to boots in
+    one horizontal row, equally sized 6.6 heads tall, evenly spaced. Left to right:
+    straight FRONT, three-quarter facing toward viewer RIGHT, exact right profile
+    facing screen RIGHT, straight BACK. Standing relaxed neutral A pose, empty hands
+    separated from hips, feet parallel at shoulder width. Same outfit in every view.
+    Flat pure solid white #ffffff background. Crisp closed outlines, warm restrained
+    cel shading. No scenery, props, floor, shadow, text, lines or labels. Leave clear
+    white margins.'

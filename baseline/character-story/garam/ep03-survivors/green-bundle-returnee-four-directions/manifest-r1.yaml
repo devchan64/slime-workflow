@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 녹색 보따리 귀환자
+path: green-bundle-returnee-four-directions-r1.png
+sha256: f6ec4bb5dd50bb56857ea1619622b09bcaa00700c865ea9e2c67acda503f33ed
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-fb1840f7-c6b9-45d5-9d0a-33b724b78c7d.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-326-v1.webp
+    sha256: 64999b48bb51ce0e01f18f9309f73b0bce46c8489ec6a67de0b982d055ed0d4e
+    role: 녹색 보따리 귀환자
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult male
+    returnee seen from behind going through a doorway in reference 2. Keep a bulky
+    olive green fabric bundle wrapped in crossed tan rope on his back, two rope shoulder
+    straps in all angles. Wavy brown hair, slight unshaven cheeks, tired but relieved
+    brown eyes, age 35. Oatmeal sleeves, brown work waistcoat, charcoal work pants
+    and boots. Generous adult head 16 percent of height. Show the same person four
+    times standing relaxed with arms down and empty hands in image 1's square 2x2
+    arrangement. Top left straight front, top right three-quarter toward screen RIGHT,
+    bottom left exact profile toward screen RIGHT, bottom right straight back. Entire
+    hair and shoes visible in each with clear white margins. Clean solid white backdrop.
+    No shadows on ground, no text, panel lines, furniture, other people, weapons or
+    hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 94
+  sole: 566
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.38
+range_heads:
+- 6.94
+- 7.88

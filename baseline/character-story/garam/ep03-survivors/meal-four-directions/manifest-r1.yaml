@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 식사 담당
+path: meal-four-directions-r1.png
+sha256: e48920dc0e0f3ead006599530b74d8f2e20159b231978ac76d03356f986ce6d9
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5da3c21d-7ebc-4400-baaa-6ae2d6f06043.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-114-v1.webp
+    sha256: e60b82d377883217603fb35611972fa77ce884abd37130d5f7114f4e7df88e58
+    role: 오른쪽 그릇을 든 여성
+  prompt: Edit Image 1, the square four-pose anatomical template, dressing it as one
+    ordinary adult background character in the warm hand-inked anime fantasy RPG painting
+    style of Image 2. Keep the EXACT 2x2 placement, stance, arm and leg lengths and
+    substantial skull size from Image 1; anatomical crown to chin excluding hair must
+    be 1/6.5 of total barefoot height. No elongated fashion proportions. Replace all
+    mannequin anatomy with fully clothed natural human figure. Image 2 supplies face,
+    clothes, palette, artistic style ONLY. Depict just the kitchen worker on the far
+    RIGHT holding a basket in image 2, without the basket or dishes. A compact sturdy
+    woman in her thirties, gentle friendly round face, rosy cheeks, curly dark chestnut
+    hair swept up under cream triangular kerchief tied at the nape. A faded indigo
+    blue mid-calf dress with rolled cream undersleeves, ivory half apron with one
+    square pocket on her own right and a bow in the back, earth brown lace-up boots.
+    Do not depict the woman in green. Same person, same face and outfit all four angles.
+    Top left exact front, top right three quarter facing screen right, bottom left
+    exact profile facing screen right, bottom right back. Neutral standing position,
+    fingers relaxed at sides, empty hands. No other people, scenery, props, shadows,
+    dividers or writing. Plain pure white background, full body with clear white space
+    around each including hair and boots.
+front_landmarks_y_px:
+  crown: 16
+  chin: 102
+  sole: 568
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.42
+range_heads:
+- 6.09
+- 6.79

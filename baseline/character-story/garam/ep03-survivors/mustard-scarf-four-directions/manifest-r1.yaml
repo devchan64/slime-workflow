@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 노란 목수건 주민
+path: mustard-scarf-four-directions-r1.png
+sha256: e7faf1e30aba28c7537dbad95e275711250ef9237f194c4e08b20580cdee8f89
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-3b15522c-1109-4585-9877-9f77f16c48d1.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-382-v1.webp
+    sha256: 6db17d73af7a24687e731758e99dd18fe0d3bf12de8bd283badb6677f8870b56
+    role: 노란 목수건 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the bearded
+    villager on the LEFT of image 2. Warm smile, short swept brown hair and neatly
+    trimmed full brown beard, strong nose, sun browned face. Golden mustard yellow
+    scarf knotted at chest, cream rolled shirt, dark brown open vest, broad leather
+    belt, brown trousers and plain tan work boots. No bag or pack. Sturdy mature man
+    with a large round skull and compact limbs, avoid tall fashion proportions. Keep
+    head large, 16 percent of height excluding hairstyle. Show the same person four
+    times standing relaxed with arms down and empty hands in image 1's square 2x2
+    arrangement. Top left straight front, top right three-quarter toward screen RIGHT,
+    bottom left exact profile toward screen RIGHT, bottom right straight back. Entire
+    hair and shoes visible in each with clear white margins. Clean solid white backdrop.
+    No shadows on ground, no text, panel lines, furniture, other people, weapons or
+    hand props.
+front_landmarks_y_px:
+  crown: 26
+  chin: 113
+  sole: 592
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.51
+range_heads:
+- 6.17
+- 6.88

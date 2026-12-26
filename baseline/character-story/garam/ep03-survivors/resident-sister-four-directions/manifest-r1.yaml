@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 주민2 · 동생
+path: resident-sister-four-directions-r1.png
+sha256: e9c32b5d62c56b1f3e3d2dedbb28903b40038c7b5adcf35015b0d50a73cb7bae
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-7e9e148f-cd78-470a-8a76-e43d77646065.png
+  inputs:
+  - index: 1
+    id: female-body
+    path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-222-v1.webp
+    sha256: 5bace5de4c6773a73a37cb260a885ebc8e4d7a8002a2df9842d300fbb15a4c9d
+    role: 오른쪽 땋은 머리 여성
+  prompt: Edit Image 1 the adult anatomical mannequin into a clean square 2x2 character
+    turnaround for a Korean pastoral fantasy RPG. Preserve exactly the four poses,
+    compact skeletal proportions, joint landmarks, actual head size and spacing of
+    image 1. Anatomical head from skull crown to chin EXCLUDING hair occupies 15.4
+    percent of full height. Keep head generously sized under hair. Replace all mannequin
+    parts with a fully dressed natural human. Image 2 provides the character design,
+    color palette and warm painted anime ink style only. Draw ONLY the younger adult
+    sister on the RIGHT in image 2. A modest adult village resident in her mid twenties,
+    gentle, pensive, with soft oval cheeks and arched brows. Long dark chestnut hair
+    gathered into ONE substantial plait with a plain ivory ribbon, falling over her
+    OWN LEFT shoulder to the front. Earthy madder-red long dress with elbow length
+    sleeves, ivory linen bib apron knotted at back, brown flat shoes. Do not include
+    the woman in purple. No spoon or bowl. Same person, face, outfit in all four panels.
+    Straight front upper left, three-quarter facing screen right upper right, right
+    profile lower left, straight back lower right. Neutral standing posture arms relaxed
+    down, empty hands. Show entire figure from hair to soles in each cell with clear
+    white margins. Pure white background, no shadows, scenery, other people, text,
+    panel lines or props in hands.
+front_landmarks_y_px:
+  crown: 21
+  chin: 108
+  sole: 567
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.28
+range_heads:
+- 5.96
+- 6.63

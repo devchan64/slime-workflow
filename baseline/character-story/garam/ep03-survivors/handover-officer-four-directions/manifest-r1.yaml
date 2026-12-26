@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 가죽 장갑 인수 담당
+path: handover-officer-four-directions-r1.png
+sha256: f59fcb7376d4caecc58d7e1f717e7a2949ff29a497bce314d3dde442e569b4bb
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-51f33619-119a-40af-94a9-4ff9ce4a7b81.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-593-v1.webp
+    sha256: 80567dcd2e619819aae812782cbd5d61e1b4fb35103ff713a82f3617a72799d1
+    role: 가죽 장갑 인수 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the receiving
+    officer cropped at the far LEFT with dark brown leather gloves, rolled ivory sleeves,
+    structured chestnut leather waistcoat, belt with small document case, dark slate
+    trousers and high boots. Complete his unseen face as a mature man, compact short
+    black hair greying at temples, clipped black moustache, alert narrow eyes, square
+    jaw and generous skull size. Empty gloved hands, no papers. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 19
+  chin: 96
+  sole: 577
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.25
+range_heads:
+- 6.83
+- 7.72

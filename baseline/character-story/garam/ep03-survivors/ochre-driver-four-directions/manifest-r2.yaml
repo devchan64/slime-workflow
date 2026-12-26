@@ -1,0 +1,44 @@
+version: r2
+status: review
+subject: 황토색 조끼 마부
+path: ochre-driver-four-directions-r2.png
+sha256: ee0354a52dae8a420b5cf30ac033d31309d69e65504db1dc9808ff1b4dbb6340
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-ea61d42c-5b98-4206-a4f4-dc3f30fb5b3f.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/ochre-driver-four-directions/ochre-driver-four-directions-r1.png
+    sha256: f80ee88a2914d41e9cc795ff521d7eb7ffd2bcc07b6dc3b411ec8ab04943af57
+    role: 황토색 조끼 마부 이전본 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Enlarge the head and hair
+    by 11 percent across all views for 6.5 heads stature. Same body. Preserve the
+    same face, costume,  palette, full body square 2x2 views and pure white background.
+    Image 2 is only a guide to limb lengths and joint positions; ignore all mannequin
+    surfaces. Natural living human elbows and wrists with smooth skin, no mechanical
+    joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 25
+  chin: 111
+  sole: 580
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.45
+range_heads:
+- 5.99
+- 7.0

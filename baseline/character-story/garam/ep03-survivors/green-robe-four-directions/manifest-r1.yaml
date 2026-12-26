@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 녹색 옷 서류 전달자
+path: green-robe-four-directions-r1.png
+sha256: b66b0831dcbc9268d6feb78b70b6ff1baaeab37360317d1894a5234a74bf663f
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-ed725b1f-a751-4d68-af85-a1f8798c92bd.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-349-v1.webp
+    sha256: ded97541485dc266213e9b331a082b4c8b6f4c4d4779d779bdb2fb05b4ce9254
+    role: 녹색 옷 서류 전달자
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult on
+    far left of image 2 behind the papers wearing moss green open robe rolled sleeves,
+    beige undershirt, burnt orange cloth sash, leather wrist wraps. Middle aged lean
+    man with a long face, calm narrow eyes, swept back salt and pepper hair tied low
+    at nape, graying sideburns and short pointed goatee. Charcoal trousers, worn oxblood
+    shoes. Generous head and compact adult build. No bag or documents. Keep head large,
+    16 percent of height excluding hairstyle. Show the same person four times standing
+    relaxed with arms down and empty hands in image 1's square 2x2 arrangement. Top
+    left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 18
+  chin: 97
+  sole: 582
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.14
+range_heads:
+- 6.74
+- 7.59

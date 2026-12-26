@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 붉은 조끼 동료
+path: red-vest-four-directions-r1.png
+sha256: 7b219967e7a72aa0ebd4b7e322b421b989f517a8127ea5ff361fc3c22af1cf72
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-39fda96d-ad45-4c95-9887-d7a44d5b47d7.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-480-v1.webp
+    sha256: 258279b95db038dc2c07393c4fb91744c71c32b0f01f2b26d8efd016b9ca8e4b
+    role: 붉은 조끼 동료
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the young adult
+    man at RIGHT in the fitted brick red buttoned waistcoat with high ivory collar,
+    rolled sleeves and plain dark trousers tucked into scuffed brown work boots. Clean
+    shaven, swept back wavy chestnut hair, determined brown eyes. Generous head size.
+    No apron, no headwear. Natural human arms. Show the same person four times standing
+    relaxed with arms down and empty hands in image 1's square 2x2 arrangement. Top
+    left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 98
+  sole: 568
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.1
+range_heads:
+- 6.7
+- 7.57

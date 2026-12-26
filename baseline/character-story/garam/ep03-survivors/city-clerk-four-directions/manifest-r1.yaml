@@ -1,0 +1,53 @@
+version: r1
+status: review
+subject: 도시 인수 담당
+path: city-clerk-four-directions-r1.png
+sha256: 4a054c7743642cce93919862490f52a731847071b85628238515f1c2a1fbd42a
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-46350364-b772-45ba-86e7-afc25c204ce7.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-322-v1.webp
+    sha256: 8886c3d868ae3f45414d0c9e1a06c79428da8aa04be182d291afbe01d20fee62
+    role: 도시 인수 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the civic attendant
+    on the left in blue gold-edged tabard and white neckerchief over rolled ivory
+    sleeves, brown sash, charcoal trousers and work boots. Complete the unseen face
+    as a middle-aged sturdy man with receding salt and pepper hair, neat mustache,
+    attentive eyes and broad nose. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 12
+  chin: 95
+  sole: 589
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.95
+range_heads:
+- 6.58
+- 7.37

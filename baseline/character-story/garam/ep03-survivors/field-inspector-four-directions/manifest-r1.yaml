@@ -1,0 +1,53 @@
+version: r1
+status: review
+subject: 현장 확인 담당
+path: field-inspector-four-directions-r1.png
+sha256: 69076eb1a3064a16510a9169a9ffbc87256e057ec551fc9e8276657943c739a0
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-22fd69b4-b955-4eb4-a455-e38c0b2f85ab.png
+  inputs:
+  - index: 1
+    id: female-body
+    path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-345-v1.webp
+    sha256: 4fa26cdf5458947a221a5a2cb533c7b0e0b1856c54591dcf0907df4c729ed122
+    role: 현장 확인 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the stern female
+    inspector at LEFT, sharp brows, nearly black hair pulled into a simple low bun,
+    tawny wrap vest tied with a tan cloth belt over rolled cream sleeves, loose trousers
+    tucked into leather boots. A practical adult in her thirties. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 100
+  sole: 574
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.0
+range_heads:
+- 6.61
+- 7.45

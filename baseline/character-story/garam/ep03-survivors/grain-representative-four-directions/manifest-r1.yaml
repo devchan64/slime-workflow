@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 곡온벌 주민 대표
+path: grain-representative-four-directions-r1.png
+sha256: e87f9b42fe698ce0854e70d946d737322a44ea5d76b9550d2a97964acd48b4ad
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-2628fc36-e38c-496d-8456-04a49a68a27c.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-600-v1.webp
+    sha256: 13c37f3610b684293cd23243c5cc2ba8c5838ecdee87784276d3ec42fb3c8e53
+    role: 곡온벌 주민 대표
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the smiling
+    resident representative at right, clean shaven round face, short side-parted dark
+    brown hair, rust red short neckerchief over cream collared shirt with rolled sleeves,
+    cropped open chestnut vest, tan sash tied at his left hip only, brown trousers
+    and boots. Natural human skin, generous head size. Show the same person four times
+    standing relaxed with arms down and empty hands in image 1's square 2x2 arrangement.
+    Top left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 22
+  chin: 111
+  sole: 592
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.4
+range_heads:
+- 6.09
+- 6.76

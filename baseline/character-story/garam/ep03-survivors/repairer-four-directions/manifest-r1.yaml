@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 수선공
+path: repairer-four-directions-r1.png
+sha256: 3fc7dae1c77d54eeb6f003c478724566cd02e4b55c6b1bb357f74a7c30d1d200
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-66eb48a5-9b5b-4507-918f-189e09d24fef.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-063-v1.webp
+    sha256: 4edec0ce42ed414ac645381e268e49d1d62c5b8314438f8a3c10ef042a277569
+    role: 왼쪽 수선공
+  prompt: Create one production RPG background character turnaround. Follow image
+    1, the anatomical mannequin, for precise 2x2 square layout, neutral relaxed standing
+    poses, 6.5-head adult anatomy and limb lengths. Replace all mannequin surfaces
+    and joints with natural clothed human anatomy. Image 2 supplies character design
+    and art style ONLY. Draw just the repairman at LEFT of image 2, an ordinary adult
+    man around thirty, mild, tired eyes under a messy dark umber wavy fringe, softly
+    rounded plain face, clean shaven. Dusty red terracotta hooded scarf folded behind
+    neck, grey rolled sleeves, ochre canvas bib apron with one brass-buttoned flap
+    chest pocket and waist tie, short wooden folding rule tucked into his own right
+    hip apron pocket, charcoal trousers and worn brown ankle boots. Preserve the slim
+    average build of image 1. Same individual in every panel. Upper left straight
+    front, upper right three quarter facing screen RIGHT, lower left pure right profile,
+    lower right directly from behind. Align feet and head heights within rows. Show
+    all four figures fully, modest clear margins around hair and soles. Hands resting
+    open at sides. Clean finely outlined Korean pastoral fantasy game anime art, softly
+    painted cel shading, subtle warm fabric texture. Isolated on pure flat white,
+    no shadow, text, panel borders, props in hands, maps, scenery or other people.
+front_landmarks_y_px:
+  crown: 20
+  chin: 99
+  sole: 584
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.14
+range_heads:
+- 6.74
+- 7.59

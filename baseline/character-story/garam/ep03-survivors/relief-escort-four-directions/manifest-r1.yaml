@@ -1,0 +1,57 @@
+version: r1
+status: review
+subject: 교대 호위
+path: relief-escort-four-directions-r1.png
+sha256: b111151719569a71a80a532e99d3795d9b8f368605081ffbc543a444096964ad
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-d87b69dd-1b70-4119-86c1-8ed9251a499b.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-242-v1.webp
+    sha256: e86c739f2d4bddfbc325c0c1ea0414bd236a86c4b4e8d32ba17cfd83d68b1d1d
+    role: 오른쪽 인물 · 교대 호위
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the relief
+    escort on the RIGHT of image 2, a weathered athletic man in his late thirties
+    with dark brown straight hair in a single short low ponytail secured with leather
+    cord, strong cheekbones and angular jaw with short stubble, dark steady eyes,
+    broad nose, faint sun lines. Chestnut stitched sleeveless riding vest over cream
+    shirt sleeves rolled to elbows, wide ochre cloth sash tied at back, charcoal riding
+    breeches with tall dark riding boots. Plain experienced worker, compact body,
+    substantial head, no armor or bag or cape. Show the same person four times standing
+    relaxed with arms down and empty hands in image 1's square 2x2 arrangement. Top
+    left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 99
+  sole: 574
+estimated_error_px:
+  crown: 4
+  chin: 2
+  sole: 2
+estimated_heads: 7.01
+range_heads:
+- 6.54
+- 7.56

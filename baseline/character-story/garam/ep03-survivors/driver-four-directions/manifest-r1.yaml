@@ -1,0 +1,57 @@
+version: r1
+status: review
+subject: 마부
+path: driver-four-directions-r1.png
+sha256: 17414e111fc2ddb94c5a052fc2d5447665c28f2fe3c0f7eb5ae7100ef6d936a2
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-c19e61d5-a326-497a-8ee2-55298917bf82.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-308-v1.webp
+    sha256: 05c31df0d223289f16ca30be5ca918ac9950c921ed972aedd70088f72ad9b37b
+    role: 오른쪽 인물 · 마부
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the carriage
+    driver on the RIGHT in image 2. A sturdy broad adult working man with a weathered
+    tan face, dark short beard framing chin, prominent nose, bushy eyebrows and an
+    attentive expression. Wear the identical brown flat driving cap, brick red neckerchief
+    knotted neatly at the back with two pointed tails, dark umber waistcoat over collarless
+    cream rolled sleeve shirt, brown leather gloves on both hands, plain belt, loose
+    grey-brown trousers tucked into knee high work boots. Keep a broad strong build,
+    natural head and short legs. No horse, cart, reins or stone. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 108
+  sole: 592
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.56
+range_heads:
+- 6.1
+- 7.11

@@ -1,0 +1,44 @@
+version: r2
+status: review
+subject: 곡온벌 운송인
+path: grain-porter-four-directions-r2.png
+sha256: 939477a4486ccd187c601bbc11cb0345d43650a348dbcdc4791567bfcb2b2317
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-e4e06275-f064-4e9a-9830-1a3f77d4fa42.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/grain-porter-four-directions/grain-porter-four-directions-r1.png
+    sha256: 64b49ce5046703ae7f033b2a55b404e6e9d0adcf32c3bb58571fdada8d1df898
+    role: 곡온벌 운송인 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Precisely edit image 1, keeping the clothed adult character's identity,
+    face, style and clothing. Use image 2 mannequin for limb and joint proportions
+    only. Enlarge the whole head very slightly, by 6 percent, in each view keeping
+    all other sizes intact for 6.5 heads stature. Keep four full figures straight
+    front, three-quarter right, exact right profile and back in square 2x2 with ample
+    white margins. Pure white background, no text, no shadow.
+front_landmarks_y_px:
+  crown: 22
+  chin: 109
+  sole: 591
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.54
+range_heads:
+- 6.21
+- 6.91

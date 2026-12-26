@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 붉은 소매 귀환자
+path: bowl-returnee-four-directions-r1.png
+sha256: 643691e7ac0242eb98c262870c22de88e962820109545554fe41fe3b55e5e296
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-81196186-ef07-49b5-a1e1-0d9b84883fce.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-702-v1.webp
+    sha256: b467cba2c87d54732335effb1ff213490a160ab039ff07a922b7cac5c951170d
+    role: 붉은 소매 귀환자
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult male
+    returnee whose bare hand in a red sleeve holds a small bowl on RIGHT of image
+    2, now with no props. Original character aged 40, medium brown skin, close cropped
+    curly black hair, strong round jaw and dimpled smile, lively eyes. Rich brick
+    red long sleeved tunic with narrow golden piping on cuffs, navy belt, dark olive
+    pants and low leather shoes. Generous head size 16 percent of height. Show the
+    same person four times standing relaxed with arms down and empty hands in image
+    1's square 2x2 arrangement. Top left straight front, top right three-quarter toward
+    screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight
+    back. Entire hair and shoes visible in each with clear white margins. Clean solid
+    white backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 100
+  sole: 578
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.05
+range_heads:
+- 6.65
+- 7.5

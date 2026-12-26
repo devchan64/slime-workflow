@@ -1,0 +1,54 @@
+version: r1
+status: review
+subject: 식사 준비 주민
+path: meal-preparer-four-directions-r1.png
+sha256: 8f85f320407a0fc087802725e0ab59d14e11bee1a24c3110ec6bf4523324424a
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5ca2734f-3063-43ac-a66c-ebcc1d310165.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-705-v1.webp
+    sha256: 32e48d5056f0cf23b29b43972ef9960d790c40521a211fa1261c9c64426aabc6
+    role: 식사 준비 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult woman
+    at right preparing a meal in reference 2, dark brown hair in a high tidy bun,
+    wispy bangs, small crimson hair tie, gentle oval face, dark russet shoulder shawl,
+    cream blouse, brown fitted bodice and long muted walnut skirt, natural linen half
+    apron, brown low leather shoes. No sack. Six and a half heads tall excluding bun.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1's square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 36
+  chin: 121
+  sole: 588
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.49
+range_heads:
+- 6.02
+- 7.05

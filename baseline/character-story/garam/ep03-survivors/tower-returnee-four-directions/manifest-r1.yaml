@@ -1,0 +1,57 @@
+version: r1
+status: review
+subject: 진청색 소매의 귀환자
+path: tower-returnee-four-directions-r1.png
+sha256: 2773ac5d7e23d8d26e5352539e3602aa27ffaddd8ec6af20ea9e9b4a89dd1687
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-3b43aa86-fecd-430e-9d69-9b42e72af49d.png
+  inputs:
+  - index: 1
+    id: female-body
+    path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-292-v1.webp
+    sha256: 3e93d1b4310a2defc1af9d0467a0869a01d65a9c1684c0447efcab65e252e94a
+    role: 오른쪽 인물 · 진청색 소매의 귀환자
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult woman
+    seated on the RIGHT of image 2. She has a serious hesitant expression, a low chestnut
+    ponytail tied with a plain linen ribbon, loose bangs and two side locks. Use the
+    script''s important costume details: DEEP INDIGO BLUE sleeves rolled up to below
+    elbows, and a single small brown leather drawstring pouch suspended from her neck
+    by a long thin cord at mid chest, visible in front. Preserve the rust scarf, short
+    chestnut shoulder cape, simple belt, charcoal ankle length travel skirt and brown
+    boots. No extra bags or straps, no documents. Not the clerk. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1''s square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.'
+front_landmarks_y_px:
+  crown: 16
+  chin: 101
+  sole: 581
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.65
+range_heads:
+- 6.3
+- 7.04

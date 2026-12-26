@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 귀환자
+path: homebound-four-directions-r1.png
+sha256: 3068ac07537b4e9c550b96ee581bee0fa309e9b163b7ce733f2e7c01f5d9e6ae
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-dfefa8bf-8996-495c-bf08-f176ed46d1d8.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-203-v1.webp
+    sha256: 9c7e0d92fcd3032ab149f5b9806a28c5b62d2ecacaad2412251cae1b623c02ff
+    role: 문밖의 남성
+  prompt: Edit Image 1 the adult anatomical mannequin into a clean square 2x2 character
+    turnaround for a Korean pastoral fantasy RPG. Preserve exactly the four poses,
+    compact skeletal proportions, joint landmarks, actual head size and spacing of
+    image 1. Anatomical head from skull crown to chin EXCLUDING hair occupies 15.4
+    percent of full height. Keep head generously sized under hair. Replace all mannequin
+    parts with a fully dressed natural human. Image 2 provides the character design,
+    color palette and warm painted anime ink style only. Draw ONLY the adult man OUTSIDE
+    on the LEFT of image 2, a plain returning traveler in his early thirties. Solid
+    build, short tousled dark chestnut hair, broad cheeks, slightly melancholy thoughtful
+    brown eyes, clean shaven. Distinctive rust brown hooded short shoulder cape with
+    hood down, loose cream rolled sleeves, leather wrist cuffs, plain belt, small
+    square leather pouch on own left hip, dark brown traveling trousers, simple sturdy
+    calf boots. No weapon or armor. Make the head full, face broad, legs compact.
+    Same person, face, outfit in all four panels. Straight front upper left, three-quarter
+    facing screen right upper right, right profile lower left, straight back lower
+    right. Neutral standing posture arms relaxed down, empty hands. Show entire figure
+    from hair to soles in each cell with clear white margins. Pure white background,
+    no shadows, scenery, other people, text, panel lines or props in hands.
+front_landmarks_y_px:
+  crown: 25
+  chin: 98
+  sole: 566
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.41
+range_heads:
+- 6.96
+- 7.93

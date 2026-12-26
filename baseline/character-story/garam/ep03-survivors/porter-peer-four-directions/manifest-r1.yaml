@@ -1,0 +1,58 @@
+version: r1
+status: review
+subject: 동료
+path: porter-peer-four-directions-r1.png
+sha256: 92ed329ea38b6d7705440ac060c7c55719c72817eac284dd3dffd564fdd82ca5
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-fe926009-cbec-475b-9618-3645f4107f13.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-166-v1.webp
+    sha256: 318dce40f43e086ca7c08ce547cf43d9ed5c7d0dc7dec1ca9594005daea52a47
+    role: 왼쪽 첫 번째 갈색 머리 동료
+  prompt: Edit Image 1, the square four-pose anatomical template, dressing it as one
+    ordinary adult background character in the warm hand-inked anime fantasy RPG painting
+    style of Image 2. Keep the EXACT 2x2 placement, stance, arm and leg lengths and
+    substantial skull size from Image 1; anatomical crown to chin excluding hair must
+    be 1/6.5 of total barefoot height. No elongated fashion proportions. Replace all
+    mannequin anatomy with fully clothed natural human figure. Image 2 supplies face,
+    clothes, palette, artistic style ONLY. Depict just the dark brown haired warehouse
+    worker on the far LEFT of image 2. A fit, broad shouldered working man around
+    thirty with short thick wavy very dark umber hair, long sideburns, light jaw stubble,
+    no beard, slightly angular cheeks, a blunt nose, easy restrained smile. Rolled
+    up cream shirt with open collar, mustard ochre canvas apron above the knees with
+    crossed leather braces joined by a brass ring on the back, yellow ochre bow at
+    rear waist, deep brown trousers tucked into buckled brown mid calf work boots.
+    Plain village extra. Keep head generously sized and legs compact. No armor, no
+    weapons. Same person, same face and outfit all four angles. Top left exact front,
+    top right three quarter facing screen right, bottom left exact profile facing
+    screen right, bottom right back. Neutral standing position, fingers relaxed at
+    sides, empty hands. No other people, scenery, props, shadows, dividers or writing.
+    Plain pure white background, full body with clear white space around each including
+    hair and boots.
+front_landmarks_y_px:
+  crown: 21
+  chin: 100
+  sole: 563
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.86
+range_heads:
+- 6.48
+- 7.3
