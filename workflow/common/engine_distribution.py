@@ -1,12 +1,17 @@
 """설치 전에는 표준 라이브러리만 사용해 소비 저장소의 엔진 배포본을 확인한다."""
 
 from hashlib import sha256
+from importlib.machinery import PathFinder
+from importlib.metadata import distributions
 from pathlib import Path
+from zipfile import ZipFile
 
 ENGINE_MODULE = 'slime_engine'
 ENGINE_VERIFIER = f'{ENGINE_MODULE}.verify_install'
 ENGINE_VENDOR = 'vendor'
-WHEEL_PATTERN = f'{ENGINE_MODULE}-*-py3-none-any.whl'
+WHEEL_SUFFIX = '-py3-none-any.whl'
+WHEEL_PATTERN = f'{ENGINE_MODULE}-*{WHEEL_SUFFIX}'
+SOURCE_SUFFIX = '.py'
 CHECKSUM_FILE = 'SHA256SUMS'
 REQUIREMENTS = 'requirements.txt'
 PIN_PREFIX = f'./{ENGINE_VENDOR}/{ENGINE_MODULE}-'
@@ -33,3 +38,29 @@ def management_engine_wheel(repository: Path) -> Path:
     if pins != [f'./{wheel.relative_to(repository).as_posix()}']:
         raise ValueError('관리 도구의 requirements.txt와 엔진 Wheel이 일치하지 않습니다.')
     return wheel
+
+
+def check_management_engine(repository: Path, site_paths: list[str]) -> None:
+    """진단 중 대상 환경의 패키지나 .pth 코드를 실행하지 않고 설치 경로와 소스를 대조한다."""
+    wheel = management_engine_wheel(repository)
+    spec = PathFinder.find_spec(ENGINE_MODULE, site_paths)
+    if spec is None or not spec.origin:
+        raise ValueError('엔진 패키지 위치를 확인할 수 없습니다.')
+    package = Path(spec.origin).parent
+    installed = next(distributions(name=ENGINE_MODULE, path=site_paths), None)
+    if installed is None or not installed.version:
+        raise ValueError('엔진 설치 정보가 없습니다.')
+    if wheel.name != f'{ENGINE_MODULE}-{installed.version}{WHEEL_SUFFIX}':
+        raise ValueError(f'설치된 엔진 {installed.version}과 배포본 {wheel.name}의 버전이 다릅니다.')
+    if package.resolve() != installed.locate_file(ENGINE_MODULE).resolve():
+        raise ValueError('다른 경로의 엔진이 설치본을 가립니다.')
+
+    prefix = ENGINE_MODULE + '/'
+    with ZipFile(wheel) as archive:
+        expected = {name for name in archive.namelist() if name.startswith(prefix) and name.endswith(SOURCE_SUFFIX)}
+        actual = {prefix + path.relative_to(package).as_posix(): path for path in package.rglob('*' + SOURCE_SUFFIX)}
+        if not expected or expected != actual.keys():
+            raise ValueError('엔진 설치 파일 목록이 배포본과 다릅니다.')
+        for name, path in actual.items():
+            if path.read_bytes() != archive.read(name):
+                raise ValueError(f'엔진 설치 파일이 배포본과 다릅니다. {name}')

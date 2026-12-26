@@ -76,3 +76,35 @@ class ManagementEngineTests(TestCase):
             with self.assertRaisesRegex(ValueError, 'requirements.txt'):
                 docker_audit.prepare_image_context(root, root / 'build')
             self.assertFalse((root / 'build').exists())
+
+    def test_read_only_probe_detects_stale_modified_and_incomplete_engines(self):
+        from zipfile import ZipFile
+        from workflow.common.engine_distribution import management_engine_wheel
+
+        wheel = management_engine_wheel(management_diagnostics.WORKFLOW_ROOT_DIRECTORY)
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            site = root / 'lib/python3/site-packages'
+            site.mkdir(parents=True)
+            (root / 'bin').mkdir()
+            (root / 'bin/python').symlink_to(sys.executable)
+            with ZipFile(wheel) as archive:
+                archive.extractall(site)
+
+            def probe():
+                return management_diagnostics.inspect_management_python(root, ('slime_engine',))
+
+            self.assertEqual(probe()['status'], 'present')
+            metadata, = site.glob('*.dist-info/METADATA')
+            original = metadata.read_bytes()
+            metadata.write_text('Name: slime-engine\nVersion: 0.0.1\n')
+            self.assertEqual(probe()['status'], 'engine_mismatch')
+            metadata.write_bytes(original)
+            marker = root / 'imported'
+            source = site / 'slime_engine/__init__.py'
+            source.write_text(f'open({str(marker)!r}, "w").close()')
+            self.assertEqual(probe()['status'], 'engine_mismatch')
+            self.assertFalse(marker.exists())
+            source.unlink()
+            self.assertEqual(probe()['status'], 'engine_mismatch')
+            self.assertFalse(list(root.rglob('__pycache__')))

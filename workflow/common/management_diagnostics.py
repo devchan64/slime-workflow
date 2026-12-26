@@ -8,10 +8,13 @@ import subprocess
 import sys
 from urllib.request import ProxyHandler, build_opener
 
-from workflow.common.engine_distribution import ENGINE_MODULE
+from zipfile import BadZipFile
+
+from workflow.common.engine_distribution import ENGINE_MODULE, check_management_engine
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 
 
+ENGINE_MISMATCH = 'engine_mismatch'
 MANAGEMENT_MODULES = ('yaml', 'jsonschema', ENGINE_MODULE)
 UI_MODULES = ('fastapi', 'uvicorn', 'psutil', ENGINE_MODULE)
 
@@ -33,7 +36,14 @@ def inspect_management_python(environment_directory_path, required_module_names)
     missing_module_names = [current_module_name for current_module_name, current_module_value in environment_module_values.items() if not current_module_value]
     environment_probe_incomplete = bool(environment_reference_record['executable_lines'] or environment_reference_record['unreadable'])
     environment_probe_status = ('unknown' if missing_module_names and environment_probe_incomplete else 'missing_packages' if missing_module_names else 'present')
-    return {'status': environment_probe_status, 'path': str(environment_directory_path), 'missing_modules': missing_module_names, 'path_setup_code_skipped': environment_probe_incomplete}
+    result = dict(status=environment_probe_status, path=str(environment_directory_path),
+                  missing_modules=missing_module_names, path_setup_code_skipped=environment_probe_incomplete)
+    if ENGINE_MODULE in required_module_names and not missing_module_names:
+        try:
+            check_management_engine(WORKFLOW_ROOT_DIRECTORY, environment_path_values)
+        except (OSError, ValueError, BadZipFile) as error:
+            result.update(status=ENGINE_MISMATCH, detail=str(error))
+    return result
 
 
 def inspect_registered_model_inventory(environment_python_path):

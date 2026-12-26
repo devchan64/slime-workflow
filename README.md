@@ -10,7 +10,7 @@
 
 맵 검증용 Python 엔진은 이 저장소의 `vendor/`에서 설치한다. 처음 설치하거나 엔진이 변경되면 아래 관리 도구 설치를 실행한다. `./scripts/workflow.sh setup --scope management --plan`은 설치할 엔진 경로를 `engine_wheel`에 표시한다. 파일이 없거나 체크섬·설치 경로가 맞지 않으면 `missing_requirements`에 원인이 표시된다. 설치는 가상환경을 준비하기 전에 이 오류를 거부하고, 설치 후 배포 파일과 설치된 모듈을 대조한다.
 
-`./scripts/workflow.sh doctor`는 관리 및 UI 환경에서 엔진 모듈을 찾을 수 있는지 확인한다. 수동 검사는 저장소 루트에서 `.venv/bin/python -I -m slime_engine.verify_install vendor`로 실행한다.
+`./scripts/workflow.sh doctor`는 관리 및 UI 환경에서 엔진을 불러오지 않고 설치 버전·경로·Python 소스와 배포본을 대조한다. 차이가 있으면 `engine_mismatch`와 원인을 표시하고 실패로 종료한다. 수동 검사는 저장소 루트에서 `.venv/bin/python -I -m slime_engine.verify_install vendor`로 실행한다.
 
 엔진을 갱신할 때는 기존 Wheel을 새 배포본으로 교체하고 `vendor/SHA256SUMS`와 루트 `requirements.txt`의 파일명을 함께 갱신한다. Docker 검수도 같은 파일을 사용한다.
 
