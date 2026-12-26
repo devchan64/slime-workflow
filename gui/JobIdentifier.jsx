@@ -41,7 +41,7 @@ function JobIdentifierForValue({ id, compact = false, label = '작업 ID', actio
     try {
       await writeClipboardText(id);
       if (currentId.current === id && request.current === sequence) {
-        setNotice(label + '를 복사했습니다.');
+        setNotice(label + ' 복사 완료');
         timer.current = setTimeout(() => setNotice(''), 3000);
       }
     } catch {

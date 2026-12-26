@@ -27,6 +27,21 @@ export const routeKey=r=>r.scene+"/"+r.route;
 
 export const reviewKind=note=>note?.kind||"";
 
+export const reviewState={unchecked:"미검토",waiting:"작업 대기",fixed:"수정 완료",complete:"검수 완료",held:"보류"};
+export const markedOnly="판정만";
+export const reviewStatus=note=>note?.status||reviewState.unchecked;
+
+// 장면·경로로 좁힌 목록에서 현재 검수 기록만 판정에 반영한다.
+export function filterReviewScreens(screens,notes,filter){
+  if(!filter)return screens;
+  return screens.filter(screen=>{
+    const note=notes[screenKey(screen)];
+    const kind=reviewKind(note);
+    if(filter===markedOnly)return Boolean(kind);
+    return filter===kind||filter===reviewStatus(note);
+  });
+}
+
 export function productionRequest(episode,row,note,context,candidate){
   return {episode,kind:reviewKind(note),context:context.map(({prior,...screen})=>screen),
     reference:row.asset,instructions:note?.memo||"",proposal:candidate};

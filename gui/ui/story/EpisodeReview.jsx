@@ -1,33 +1,11 @@
-import {writeClipboardText} from "../../clipboardWrite.mjs";
+import JobIdentifier from "../../JobIdentifier.jsx";
 import {storySpeakerName} from "../../storyEditorState.mjs";
 import StoryImage,{ImageRevision} from "./StoryImage.jsx";
 import React,{useEffect,useLayoutEffect,useMemo,useRef,useState} from "react";
-import {readEpisodeResponse,storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,needsIllustration,groups,routeKey,screenKey,screenLabel,displayScreenFor,screens,reviewStep,changePictures} from "./episode.mjs";
+import {filterReviewScreens,markedOnly,reviewState,reviewStatus,readEpisodeResponse,storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,currentReviewAssets,readNotes,needsIllustration,groups,routeKey,screenKey,screenLabel,displayScreenFor,screens,reviewStep,changePictures} from "./episode.mjs";
 
+const states=Object.values(reviewState);
 const kinds=["유지 확인","연결 수정","재생성","신규 제작","보완 선택"];
-const states=["미검토","작업 대기","수정 완료","검수 완료","보류"];
-
-function CopyLabel({value,label=value,kind}){
-  const [message,setMessage]=useState("");
-  const timer=useRef();
-  useEffect(()=>()=>clearTimeout(timer.current),[]);
-  async function copy(){
-    clearTimeout(timer.current);
-    setMessage("복사 중");
-    try{
-      await writeClipboardText(value);
-      setMessage(label===value?"복사됨":value+" 복사됨");
-    }catch{
-      setMessage("복사 실패 · 클립보드 권한을 확인하세요.");
-    }
-    timer.current=setTimeout(()=>setMessage(""),3000);
-  }
-  return <>
-    <button type="button" className="episode-copy" title={kind+" 복사 · "+value} aria-label={label===kind+" 복사"?label+" · "+value:label+" · "+kind+" 복사"}
-      disabled={message==="복사 중"} onClick={copy}>{label}</button>
-    <span role="status">{message}</span>
-  </>;
-}
 
 function RefreshButton({disabled,onClick}){
   return <button type="button" className="episode-refresh" title={disabled?"새로고침 중입니다. 잠시 기다려 주세요.":"에피소드 대사와 삽화 새로고침"} aria-label="에피소드 대사와 삽화 새로고침" disabled={disabled} onClick={onClick}>
@@ -73,6 +51,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   const {assets,rows,scenes}=data;
   const storage="story-review-v1/"+episode;
   const reader=useRef(null);
+  const filterSelect=useRef(null);
   const display=useMemo(()=>displayScreenFor(rows),[rows]);
   const all=useMemo(()=>screens(rows),[rows]);
   const {questions,branchNumber}=useMemo(()=>choiceDisplay(all),[all]);
@@ -143,12 +122,12 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     try{localStorage.setItem(storage,JSON.stringify(next));setNotes(next);setMessage("");setError("");}
     catch{setError("검수 기록을 복원하지 못했습니다.");}
   }
-  const status=r=>notes[screenKey(r)]?.status||states[0];
+  const status=r=>reviewStatus(notes[screenKey(r)]);
   const kind=r=>reviewKind(notes[screenKey(r)]);
   const ordered=route?rows.filter(r=>r.scene===scene&&r.route===route)
     .map(r=>all.find(x=>x.scene===scene&&x.screen===r.screen&&x.asset===r.asset)):all;
-  const visible=ordered.filter(r=>(!search.trim()||matches.includes(r.scene))&&(!scene||r.scene===scene)&&(!route||r.routes.includes(route))
-    &&(!filter||(filter==="판정만"?kind(r):filter===kind(r)||filter===status(r))));
+  const inScope=ordered.filter(r=>(!search.trim()||matches.includes(r.scene))&&(!scene||r.scene===scene)&&(!route||r.routes.includes(route)));
+  const visible=filterReviewScreens(inScope,notes,filter);
   const blocks=groups(visible,notes,episode);
   const battles=visible.filter(r=>r.battle);
   const marked=visible.filter(kind);
@@ -202,14 +181,21 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   }
   return <ImageRevision.Provider value={data.revision}><div ref={reader} className="episode-reader">
     {active&&<RefreshButton disabled={refreshing} onClick={refresh}/>}
-    <div className="story-toolbar">
-        <span>{all.length}화면 · 삽화 {new Set(all.map(r=>r.asset).filter(Boolean)).size}점 · {routes.length}경로 · 과거 권고 {data.archiveUnavailable?"조회 불가":all.filter(r=>r.prior).length+"건"} · 검수 완료 {all.filter(r=>status(r)==="검수 완료").length}건</span>
-        <button disabled={!recorded} onClick={()=>download(episode,{episode,notes})}>검수 기록 내보내기</button>
+    <div className="episode-overview">
+      <h2>{storyLabel(episode)} 검수</h2>
+      <div className="story-toolbar">
+        <span>전체 {all.length}화면</span>
+        <span>삽화 {new Set(all.map(r=>r.asset).filter(Boolean)).size}점</span>
+        <span>경로 {routes.length}개</span>
+        <span>과거 권고 {data.archiveUnavailable?"조회 불가":all.filter(r=>r.prior).length+"건"}</span>
+        {recorded&&<strong>검수 완료 {all.filter(r=>status(r)===reviewState.complete).length}건</strong>}
       </div>
+      <button disabled={!recorded} onClick={()=>download(episode,{episode,notes})}>검수 기록 내보내기</button>
+    </div>
     <div className="episode-controls">
       <div className="story-toolbar">
-        <select aria-label="판정 필터" value={filter} onChange={e=>setFilter(e.target.value)}>
-          <option value="">전체 보기</option>{["판정만",...kinds,...states].map(x=><option key={x}>{x}</option>)}
+        <select ref={filterSelect} aria-label="판정 필터" value={filter} onChange={e=>setFilter(e.target.value)}>
+          <option value="">전체 보기</option>{[markedOnly,...kinds,...states].map(x=><option key={x}>{x}</option>)}
         </select>
         {starts.size>1&&<select aria-label="장면 바로가기" value="" onChange={e=>{
           const heading=document.getElementById("review-"+e.target.value);
@@ -229,7 +215,8 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
         </select>}
         {!!marked.length&&<> <button onClick={()=>jump(-1)}>이전 판정</button>
         <button onClick={()=>jump(1)}>다음 판정</button></>}
-        <span>{visible.length}화면</span>
+        <span role="status">탐색 범위 {inScope.length}화면 중 {visible.length}개 표시 · 판정 {marked.length}건</span>
+        {filter&&<button type="button" onClick={()=>{setFilter("");filterSelect.current?.focus();}}>판정 필터 해제</button>}
         {undo&&undo.after===result&&<button disabled={busy} onClick={async()=>{
           if(await restore(undo.source)){setUndo(null);setMessage("직전 적용을 되돌렸습니다. 교체안은 남아 있습니다.");}
         }}>대본 적용 되돌리기</button>}
@@ -244,10 +231,10 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
       {error&&<p role="alert">{error}</p>}
     </div>
     {!!visible.length&&<p>대사를 선택하면 작업 도구가 열립니다.</p>}
-    {!visible.length&&<p>선택한 조건에 맞는 화면이 없습니다.</p>}
+    {!visible.length&&<p>{inScope.length?"이 판정에 해당하는 화면이 없습니다. 판정 필터를 해제하세요.":"표시할 화면이 없습니다. 장면 검색어나 검수 경로를 확인하세요."}</p>}
     {blocks.map(({scene,asset,pending,items},i)=><React.Fragment key={screenKey(items[0])}>
       {blocks[i-1]?.scene!==scene&&<h3 tabIndex={-1} id={"review-"+scene} className="episode-heading">
-        <span><CopyLabel kind="장면 ID와 제목" value={scenes[scene]}/></span>
+        <JobIdentifier compact label="장면 ID와 제목" id={scenes[scene]}/>
       </h3>}
       {items.map((r,index)=>{
         const key=screenKey(r),note=notes[key]||{};
@@ -255,10 +242,15 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
         const step=reviewStep(r);
         const choice=questions.get(r);
         const reviewing=selected===key&&panel==="review";
-        const summary=[!reviewing&&kind(r),!reviewing&&status(r)!=="미검토"&&status(r),note.asset&&"교체안 있음"].filter(Boolean).join(" · ");
+        const summary=[!reviewing&&kind(r),!reviewing&&status(r)!==reviewState.unchecked&&status(r),note.asset&&"교체안 있음"].filter(Boolean).join(" · ");
         return <div className="episode-line" key={key} id={key}>
           {labels.has(r)&&<strong className="episode-branch">{labels.get(r)}</strong>}
-          <small className="episode-screen"><CopyLabel kind="단계 ID" value={r.screen} label={display(r)}/> {r.victory&&" · 전투 승리 후 진행 · "+r.victory}{summary&&" · "+summary}</small>
+          <small className="episode-screen">
+            {display(r)!==r.screen&&<span>표시 순서 {display(r)}</span>}
+            <JobIdentifier compact label="단계 ID" id={r.screen}/>
+            {r.victory&&<span>전투 승리 후 진행 · {r.victory}</span>}
+            {summary&&<span>{summary}</span>}
+          </small>
           <button type="button" className="episode-dialogue" aria-expanded={selected===key}
             onClick={()=>toggleLine(key)}>
             {r.battle?<span className="episode-battle">
@@ -280,9 +272,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           {index===0&&asset&&<div className="episode-art">
             <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
               onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
-            <span className="episode-art-copy">
-              <CopyLabel key={asset} kind="삽화 ID" label="삽화 ID 복사" value={asset}/>
-            </span>
+            <JobIdentifier compact label="삽화 ID" id={asset}/>
             <details>
               <summary>삽화 정보</summary>
               <div className="episode-heading"><span>{storyLabel(asset)}</span>
@@ -348,7 +338,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
       <select aria-label="판정" value={kind} onChange={e=>patch({kind:e.target.value})}>
         <option value="" disabled>판정 선택</option>{kinds.map(x=><option key={x}>{x}</option>)}
       </select>
-      <select aria-label="처리 상태" value={note.status||states[0]} onChange={e=>patch({status:e.target.value})}>{states.map(x=><option key={x}>{x}</option>)}</select>
+      <select aria-label="처리 상태" value={reviewStatus(note)} onChange={e=>patch({status:e.target.value})}>{states.map(x=><option key={x}>{x}</option>)}</select>
     </div>
     <label>검수 의견 · 제작 시 유지하거나 변경할 요소
       <textarea value={note.memo||""} onChange={e=>save([[key,{memo:e.target.value}]],false)}/>
@@ -386,10 +376,10 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
         {candidate===r.asset&&<small>현재 그림과 다른 교체 후보를 선택하세요.</small>}
         <button disabled={!hasCandidate} onClick={()=>{
           const count=Math.max(1,range.findIndex(x=>x.screen===end)+1);
-          save(range.slice(0,count).map(x=>[screenKey(x),{asset:candidate,kind:"연결 수정",status:"작업 대기"}]));
+          save(range.slice(0,count).map(x=>[screenKey(x),{asset:candidate,kind:"연결 수정",status:reviewState.waiting}]));
         }}>교체안 저장</button>
       </>}
-      {note.asset&&<button onClick={()=>{patch({asset:"",status:"미검토"});pick("");}}>교체안 취소</button>}
+      {note.asset&&<button onClick={()=>{patch({asset:"",status:reviewState.unchecked});pick("");}}>교체안 취소</button>}
     </div>
     </>}
   </div>;

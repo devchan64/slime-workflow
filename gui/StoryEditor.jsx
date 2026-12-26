@@ -362,7 +362,7 @@ function Workbench(){
   const currentSceneTitle=result?.header.title??loadedSceneInfo?.title;
   return <article className="generator-page-common story-workbench">
     <header><h1>캐릭터 스토리 편집기</h1>
-      {!reviewing&&<>
+      {reviewing?<p>장면과 경로를 고른 뒤 대사를 선택해 검수하거나 해당 단계부터 재생하세요.</p>:<>
       <p>장면을 편집하고 검수합니다. 초안 저장과 검수 입력은 서버 원본·캐릭터 진행·보상을 변경하지 않습니다.</p>
       <div className="story-toolbar">
         <strong>열린 대본 · {[currentSceneId,currentSceneTitle].filter(Boolean).join(" · ")||"장면 미확인"}</strong>
@@ -371,9 +371,10 @@ function Workbench(){
       </div>
       </>}
     </header>
-    <GeneratorSectionCard title="생성기 변경 기록" summary="업데이트 내역"><div className="assistant-markdown"><Markdown>{storyChangelog}</Markdown></div></GeneratorSectionCard>
+    <GeneratorSectionCard title="편집기 변경 기록" summary="업데이트 내역"><div className="assistant-markdown"><Markdown>{storyChangelog}</Markdown></div></GeneratorSectionCard>
     <GeneratorSectionCard title="사용설명서" summary="사용 방법과 제한 사항"><div className="assistant-markdown"><Markdown>{storyUsage}</Markdown></div></GeneratorSectionCard>
     <section className="story-workbench-panel" aria-label="장면 탐색">
+      <h2>장면 탐색</h2>
       <div className="story-scene-picker">
         <label>에피소드<select value={selection} onChange={e=>changeScope(e.target.value)}>
           <option value="opening">오프닝</option>
@@ -387,7 +388,7 @@ function Workbench(){
         </select></label>
         </>}
         {scope==="episode"&&<label>검수 경로<select disabled={!scene} value={validRoute} onChange={e=>setRoute(e.target.value)}>
-          <option value="">{scene?"모든 경로":"장면 선택 후 선택"}</option>
+          <option value="">{scene?"모든 경로":"먼저 장면을 선택하세요"}</option>
           {routes.map(r=><option key={r}>{r}</option>)}
         </select></label>}
         {!reviewing&&<button ref={sceneLoadRef} disabled={busy||running||!selectedSceneOption||selectedSceneOption.missing}
@@ -397,6 +398,7 @@ function Workbench(){
       {!!sceneSearchText.trim()&&!sceneOptions.length&&<p role="status">검색 결과가 없습니다. 검색어를 지우거나 장면 ID를 확인하세요.</p>}
       {selectedSceneOption?.missing&&<p role="status">이 장면의 대본이 콘텐츠 목록에 없습니다.</p>}
       {scope==="episode"&&!data&&(episodeError?<p role="alert">{episodeError} <button onClick={retry}>다시 시도</button></p>:<p role="status">경로표와 대본을 읽고 있습니다…</p>)}
+      {busy&&<p role="status">현재 작업이 끝나면 모드를 바꿀 수 있습니다.</p>}
       <SegmentedControl label="작업 모드" value={mode} options={[
         {value:"review",label:"검수",disabled:busy},
         {value:"edit",label:"편집",disabled:busy},

@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,changePictures,groups,displayScreenFor,screens,screenKey,screenLabel,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
+import {filterReviewScreens,storyLabel,matchesStoryImage,reviewKind,productionRequest,choiceDisplay,changePictures,groups,displayScreenFor,screens,screenKey,screenLabel,reviewStep,playbackPath,followPlaybackPath} from "../../gui/ui/story/episode.mjs";
 
 const row={scene:"CS-GARAM-SC0015",route:"DSL-01",screen:"step-04",asset:"a"};
 test("같은 그림은 경로를 합치고 분기별 그림은 따로 보존한다",()=>{
@@ -194,4 +194,20 @@ test("가람편 프롤로그는 077이 들어갈 화면만 제작 대기로 구�
   assert.deepEqual(blocks({}).map(b=>b.pending),[false,true,false]);
   assert.ok(!blocks({[screenKey(rows[1])]:{asset:"077"}}).some(b=>b.pending));
   assert.equal(groups(rows,{},"CS-GARAM-EP01")[0].pending,true);
+});
+
+test("판정 필터는 현재 탐색 범위에서 과거 권고와 처리 상태를 구분하고 해제하면 원래 순서를 유지한다",()=>{
+  const prior={...row,prior:"재생성"};
+  const checked={...row,screen:"step-05"};
+  const scope=[prior,checked];
+  const notes={
+    [screenKey(checked)]:{kind:"연결 수정",status:"검수 완료"},
+    [screenKey({...row,scene:"다른 장면"})]:{kind:"재생성"},
+  };
+  assert.deepEqual(filterReviewScreens(scope,notes,"판정만"),[checked]);
+  assert.deepEqual(filterReviewScreens(scope,notes,"재생성"),[]);
+  assert.deepEqual(filterReviewScreens(scope,notes,"연결 수정"),[checked]);
+  assert.deepEqual(filterReviewScreens(scope,notes,"검수 완료"),[checked]);
+  assert.deepEqual(filterReviewScreens(scope,notes,"미검토"),[prior]);
+  assert.deepEqual(filterReviewScreens(scope,notes,""),[prior,checked]);
 });
