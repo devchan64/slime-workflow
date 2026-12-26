@@ -272,13 +272,16 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           {index===0&&asset&&<div className="episode-art">
             <StoryImage loading="lazy" asset={asset} alt={assets[asset]?.frame}
               onZoom={()=>{setZoom(asset);dialog.current.showModal();}}/>
-            <JobIdentifier compact label="삽화 ID" id={asset}/>
-            <details>
-              <summary>삽화 정보</summary>
-              <div className="episode-heading"><span>{storyLabel(asset)}</span>
-              </div>
-              <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
-            </details>
+            <div className="episode-art-info">
+              <JobIdentifier compact label="삽화 ID" id={asset}/>
+              <details>
+                <summary>삽화 정보</summary>
+                <div className="episode-heading"><span>{storyLabel(asset)}</span>
+                </div>
+                <strong>전체 사용처 {assets[asset]?.uses.length}곳</strong>
+                <div>{assets[asset]?.uses.join(" · ")}</div>
+              </details>
+            </div>
           </div>}
           {index===0&&pending&&<small className="episode-screen">삽화 제작 대기</small>}
           {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={screenLabel({...r,screen:display(r)})+" 대사 작업"}>

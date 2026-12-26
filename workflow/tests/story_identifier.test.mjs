@@ -30,8 +30,10 @@ test('장면·단계·삽화는 실제 복사값과 아이콘을 한 버튼에 �
   }));
   const html = renderToStaticMarkup(React.createElement(loadEpisodeReview(), {
     episode: 'CS-GARAM-EP07', position: {}, search: '',
-    data: {rows, scenes: {[scene]: title}, assets: {[asset]: {uses: []}}},
+    data: {rows, scenes: {[scene]: title}, assets: {[asset]: {uses: rows.map(row => scene + "/" + row.screen)}}},
   }));
+  assert.doesNotMatch(html, /<summary>전체 사용처/);
+  assert.ok(html.includes('<strong>전체 사용처 2곳</strong><div>' + scene + '/step-08.6 · ' + scene + '/step-08</div>'));
   const buttons = html.match(/<button [^>]*identifier-copy-button[^>]*>.*?<\/button>/gs);
   assert.equal(buttons.length, 4);
   for (const [label, value] of [['장면 ID와 제목', title], ['단계 ID', 'step-08.6'], ['단계 ID', 'step-08'], ['삽화 ID', asset]]) {
