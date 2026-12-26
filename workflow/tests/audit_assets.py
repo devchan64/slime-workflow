@@ -6,12 +6,13 @@ import secrets
 import subprocess
 import sys
 import tempfile
-from workflow.common.engine_distribution import ENGINE_VERIFIER, verified_engine_wheel
+from workflow.common.engine_distribution import ENGINE_VERIFIER, pinned_engine_wheel
 from workflow.tests.audit_timing import stage
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT.parent / 'slime-assets'
 REPORT = Path('/report')
+ASSET_REQUIREMENTS = Path('asset_service/requirements.txt')
 ENGINE_INSTALL_DIRECTORY = 'asset-engine'
 ENGINE_INSTALL_STAGE = 'asset-engine-install'
 PYTHON_PATH_VARIABLE = 'PYTHONPATH'
@@ -24,8 +25,8 @@ CASES = {
 
 
 def install_asset_engine(asset_repository_root: Path, audit_scratch_directory: Path) -> Path:
-    """DB를 만들기 전에 에셋 스냅샷의 배포본만 검증해 임시 경로에 설치한다."""
-    engine_wheel_path = verified_engine_wheel(asset_repository_root)
+    """DB를 만들기 전에 에셋 설치 목록과 스냅샷의 배포본을 대조해 임시 경로에 설치한다."""
+    engine_wheel_path = pinned_engine_wheel(asset_repository_root, ASSET_REQUIREMENTS)
     engine_vendor_directory = engine_wheel_path.parent
     engine_install_path = audit_scratch_directory / ENGINE_INSTALL_DIRECTORY
     subprocess.run(

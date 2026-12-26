@@ -44,6 +44,25 @@ class AssetEngineTests(unittest.TestCase):
                     audit_assets.install_asset_engine(asset_repository_root, asset_repository_root)
                 run_engine_install.assert_not_called()
 
+    def test_stale_asset_pin_stops_before_pip_even_when_workflow_pin_matches(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            vendor = root / 'vendor'
+            vendor.mkdir()
+            wheel = vendor / 'slime_engine-1.0-py3-none-any.whl'
+            wheel.write_bytes(b'fixture')
+            digest = hashlib.sha256(wheel.read_bytes()).hexdigest()
+            (vendor / 'SHA256SUMS').write_text(f'{digest}  {wheel.name}')
+            (root / 'requirements.txt').write_text(f'./vendor/{wheel.name}')
+            requirements = root / 'asset_service/requirements.txt'
+            requirements.parent.mkdir()
+            requirements.write_text('./vendor/slime_engine-old-py3-none-any.whl')
+            with patch.object(audit_assets.subprocess, 'run') as run:
+                with self.assertRaisesRegex(ValueError, 'asset_service/requirements.txt'):
+                    audit_assets.install_asset_engine(root, root)
+                run.assert_not_called()
+            self.assertFalse((root / 'asset-engine').exists())
+
     def test_incomplete_install_cannot_fall_back_to_environment_engine(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             asset_repository_root = Path(temporary_directory_name)
@@ -53,6 +72,9 @@ class AssetEngineTests(unittest.TestCase):
             engine_wheel_path.write_bytes(b'fixture')
             engine_wheel_digest = hashlib.sha256(engine_wheel_path.read_bytes()).hexdigest()
             (engine_vendor_directory / 'SHA256SUMS').write_text(f'{engine_wheel_digest}  {engine_wheel_path.name}')
+            requirements = asset_repository_root / 'asset_service/requirements.txt'
+            requirements.parent.mkdir()
+            requirements.write_text(f'./vendor/{engine_wheel_path.name}')
             # 설치기가 성공을 반환했지만 임시 디렉터리가 비어 있는 상황이다.
             (asset_repository_root / 'asset-engine').mkdir()
             fallback_engine_directory = asset_repository_root / 'slime_engine'

@@ -6,15 +6,20 @@ from pathlib import Path
 
 from vendor.engine_distribution import (
     CHECKSUM_FILE, ENGINE_MODULE, ENGINE_VENDOR, ENGINE_VERIFIER, REQUIREMENTS, WHEEL_SUFFIX,
-    EngineSourceMismatch, check_engine_sources, pinned_engine_wheel as management_engine_wheel,
+    EngineSourceMismatch, check_engine_sources, pinned_engine_wheel,
     repair_engine_sources, verified_engine_wheel,
 )
 
 __all__ = (
     'CHECKSUM_FILE', 'ENGINE_MODULE', 'ENGINE_VENDOR', 'ENGINE_VERIFIER', 'REQUIREMENTS',
     'EngineSourceMismatch', 'check_management_engine', 'management_engine_wheel',
-    'repair_engine_sources', 'verified_engine_wheel',
+    'pinned_engine_wheel', 'repair_engine_sources', 'verified_engine_wheel',
 )
+
+
+def management_engine_wheel(repository: Path) -> Path:
+    """관리 도구는 저장소 루트의 설치 목록을 사용한다."""
+    return pinned_engine_wheel(repository)
 
 
 def check_management_engine(repository: Path, site_paths: list[str]) -> None:
