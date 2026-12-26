@@ -71,7 +71,7 @@
 .story-edges label{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:10px;padding-left:10px;border-left:2px solid var(--accent);overflow-wrap:anywhere}
 .story-edges select{min-width:0;max-width:63%}
 
-.episode-reader{position:relative;margin-top:12px}
+.episode-reader{position:relative;margin-top:12px;padding-bottom:76px}
 .episode-controls{position:sticky;top:0;background:var(--canvas,var(--page));z-index:2;padding:8px 0}
 .episode-controls,.episode-inspector,.episode-inspector label{display:grid;gap:8px;min-width:0;grid-template-columns:minmax(0,1fr)}
 .episode-block{display:grid;grid-template-columns:minmax(0,40%) minmax(0,1fr);gap:20px;padding:16px 0;border-top:1px solid var(--line)}
@@ -114,7 +114,7 @@
 @media(min-width:901px){.story-scene-picker{grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) minmax(0,2fr) minmax(0,1fr) auto}}
 @media(min-width:601px) and (max-width:900px){.story-scene-picker{grid-template-columns:repeat(2,minmax(0,1fr))}}
 .episode-heading{display:flex;align-items:center;justify-content:space-between;gap:8px}
-.story-workbench .episode-heading>button{display:grid;place-items:center;flex:none;width:40px;height:40px;padding:0}
+.story-workbench button.episode-refresh{position:fixed;right:20px;bottom:20px;z-index:3;display:grid;place-items:center;width:48px;height:48px;padding:0;border-radius:50%}
 .story-workbench .episode-heading button.episode-copy{min-height:44px;text-align:left;white-space:normal;overflow-wrap:anywhere}
 .episode-heading>span{min-width:0;overflow-wrap:anywhere}
 .episode-reader h3.episode-heading{scroll-margin-top:calc(var(--controls,120px) + 8px)}

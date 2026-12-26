@@ -29,8 +29,8 @@ function CopyLabel({value,label=value,kind}){
   </>;
 }
 
-function RefreshButton({title,label,disabled,onClick}){
-  return <button type="button" title={title} aria-label={label} disabled={disabled} onClick={onClick}>
+function RefreshButton({disabled,onClick}){
+  return <button type="button" className="episode-refresh" title={disabled?"새로고침 중입니다. 잠시 기다려 주세요.":"에피소드 대사와 삽화 새로고침"} aria-label="에피소드 대사와 삽화 새로고침" disabled={disabled} onClick={onClick}>
     <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
       <path d="M21 4v6h-6M21 10a9 9 0 1 0 0 5"/>
     </svg>
@@ -46,7 +46,7 @@ function download(name,value){
 }
 
 export function useEpisode(initial){
-  const [episode,setEpisode]=useState(initial),[retry,reload]=useState(null);
+  const [episode,setEpisode]=useState(initial),[retry,reload]=useState(0);
   const [loading,setLoading]=useState(false);
   const [data,setData]=useState(null),[error,setError]=useState("");
   useEffect(()=>{
@@ -61,24 +61,16 @@ export function useEpisode(initial){
           setEpisode("CS-GARAM-EP01");
           return;
         }
-        const revision=Date.now();
-        setData(previous=>({...value,episode,revision:retry?.imageOnly&&previous?.episode===episode
-          ?previous.revision:retry?revision:0}));
+        setData({...value,episode,revision:retry?Date.now():0});
       }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof TypeError?episode+" · 관리 서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.":e.message);})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
   },[episode,retry]);
-  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"","CS-GARAM-EP01":""},data:data?.episode===episode?data:null,error,retry:(imageOnly=false)=>reload({imageOnly:imageOnly===true})};
+  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"","CS-GARAM-EP01":""},data:data?.episode===episode?data:null,error,retry:()=>reload(count=>count+1)};
 }
 
 export default function EpisodeReview({refresh,refreshing,refreshError,episode,position,active,data,scene,route,search,matches,openScene,busy,result,apply,restore}){
   const {assets,rows,scenes}=data;
-  const [revisions,setRevisions]=useState({});
-  function refreshImage(asset){
-    refresh(true);
-    const revision=Date.now();
-    setRevisions(previous=>({...previous,[asset]:revision}));
-  }
   const storage="story-review-v1/"+episode;
   const reader=useRef(null);
   const display=useMemo(()=>displayScreenFor(rows),[rows]);
@@ -208,7 +200,8 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     }
     catch(e){setError(e.message);}
   }
-  return <ImageRevision.Provider value={{episode:data.revision,images:revisions}}><div ref={reader} className="episode-reader">
+  return <ImageRevision.Provider value={data.revision}><div ref={reader} className="episode-reader">
+    {active&&<RefreshButton disabled={refreshing} onClick={refresh}/>}
     <div className="story-toolbar">
         <span>{all.length}화면 · 삽화 {new Set(all.map(r=>r.asset).filter(Boolean)).size}점 · {routes.length}경로 · 과거 권고 {data.archiveUnavailable?"조회 불가":all.filter(r=>r.prior).length+"건"} · 검수 완료 {all.filter(r=>status(r)==="검수 완료").length}건</span>
         <button disabled={!recorded} onClick={()=>download(episode,{episode,notes})}>검수 기록 내보내기</button>
@@ -255,8 +248,6 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
     {blocks.map(({scene,asset,pending,items},i)=><React.Fragment key={screenKey(items[0])}>
       {blocks[i-1]?.scene!==scene&&<h3 tabIndex={-1} id={"review-"+scene} className="episode-heading">
         <span><CopyLabel kind="장면 ID와 제목" value={scenes[scene]}/></span>
-        <RefreshButton title="에피소드 검수 내용 새로고침" label={scenes[scene]+" 검수 내용 새로고침"}
-          disabled={refreshing} onClick={refresh}/>
       </h3>}
       {items.map((r,index)=>{
         const key=screenKey(r),note=notes[key]||{};
@@ -295,8 +286,6 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
             <details>
               <summary>삽화 정보</summary>
               <div className="episode-heading"><span>{storyLabel(asset)}</span>
-                <RefreshButton title="삽화 새로고침" label={storyLabel(asset)+" 삽화 새로고침"}
-                  disabled={refreshing} onClick={()=>refreshImage(asset)}/>
               </div>
               <details><summary>전체 사용처 {assets[asset]?.uses.length}곳</summary>{assets[asset]?.uses.join(" · ")}</details>
             </details>
