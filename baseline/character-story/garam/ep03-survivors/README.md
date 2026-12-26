@@ -428,3 +428,18 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 109 | SC0143 | [푸른 목수건 창병 r2 채택](blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 107은 사선과 측면 모두 조끼 버클이 네 개인 r2, 109는 사선에서도 어깨에 비해 작았던 머리를 보정한 r2를 채택했다. 108과 110은 사선에서도 숄과 앞치마의 형태가 유지된 r1을 채택했다.
+
+## 문 앞 대치와 천막 인계 검수본
+
+573의 문 앞 세 명 중 중앙과 오른쪽, 586 오른쪽, 591 오른쪽 순이다. 591과 592의 황토색 허리띠 남성은 586과 같은 인물로 보고 결박 전 자세를 사용했다. 이름은 임시 표기다.
+
+| 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
+|---|---|---|---|
+| 111 | SC0145 | [짙은 목도리 남성 r1](gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-r1.png) | 7.1 |
+| 112 | SC0145 | [갈색 머리띠 남성 r1 채택](gate-brown-headband-four-directions/gate-brown-headband-four-directions-main.png) | 6.5 |
+| 113 | SC0147·0148 | [황토색 허리띠 남성 r1](ochre-sash-man-four-directions/ochre-sash-man-four-directions-r1.png) | 7.0 |
+| 114 | SC0147·0148 | [청록색 제복 경비 r1 채택](teal-uniform-guard-four-directions/teal-uniform-guard-four-directions-main.png) | 6.7 |
+| 111 | SC0145 | [짙은 목도리 남성 r2 채택](gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | 6.5 |
+| 113 | SC0147·0148 | [황토색 허리띠 남성 r2 채택](ochre-sash-man-four-directions/ochre-sash-man-four-directions-main.png) | 6.5 |
+
+정수리와 밑창 위치에 따른 오차가 있다. 111은 사선의 주머니 방향과 머리 크기를 수정한 r2, 113은 사선에서 어깨에 비해 작던 머리를 키운 r2를 채택했다. 112와 114는 사선에서 머리띠와 제복 어깨끈이 유지된 r1을 채택했다.

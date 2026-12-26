@@ -1,0 +1,60 @@
+version: main
+status: user_approved
+subject: 청록색 제복 경비
+path: teal-uniform-guard-four-directions-main.png
+sha256: bdfa6d42115fd42ec3fccb2af6c058f770aeea6c7bee79da5729d2654ffb641a
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-6bd383bb-6c12-4ecf-b1e8-694b547096cc.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-591-main.webp
+    sha256: d7eb075beb1a55bb098d564e95ee17521e589f8398152fe61a627644da772ab4
+    role: 청록색 제복 경비
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult uniformed
+    guard walking at FAR RIGHT in image 2, now standing upright. Match steel kettle
+    helmet with flared brim, short black hair, serious open dark eyes and strong clean
+    shaven chin, deep teal knee length tunic with ivory edging and split front hem,
+    leather diagonal strap from HIS RIGHT shoulder to left hip, plain brown belt with
+    brass buckle, dark bracers, bare hands, brown trousers tucked into tall leather
+    boots. No weapon. Strong compact adult with substantial head even without helmet.
+    Keep head large, 16 percent of height excluding hairstyle. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 23
+  chin: 104
+  sole: 566
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.7
+range_heads:
+- 6.34
+- 7.12
+reference_id: cs-garam-ep03-teal-uniform-guard-four-directions
+approved_on: '2026-12-26'
+adopted_from: teal-uniform-guard-four-directions-r1.png

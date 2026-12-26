@@ -1,0 +1,59 @@
+version: main
+status: user_approved
+subject: 갈색 머리띠 남성
+path: gate-brown-headband-four-directions-main.png
+sha256: 9b944746331152c837a4386a3251d1d320d319ecfe5fe2ee7f5ee229883a6756
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-fcc1b459-39c5-4ed1-8332-90df5a00fab4.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-573-v1.webp
+    sha256: 6d0581715a2b9224a6249650b63cd3be5236ab4aec87be5731715574f5f46a94
+    role: 갈색 머리띠 남성
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult man
+    on the FAR RIGHT of image 2, brown cloth headband tied behind with two short tails,
+    spiky swept up medium brown hair, straight brows, narrow eyes, determined clean
+    shaven face. Ochre brown fitted vest with crossed leather straps, cream sleeves
+    rolled up, dark brown gloves and bracers, plain belt without pouches, loose dark
+    brown trousers, dark boots. Compact adult with generous skull, no scarf. Keep
+    head large, 16 percent of height excluding hairstyle. Show the same person four
+    times standing relaxed with arms down and empty hands in image 1's square 2x2
+    arrangement. Top left straight front, top right three-quarter toward screen RIGHT,
+    bottom left exact profile toward screen RIGHT, bottom right straight back. Entire
+    hair and shoes visible in each with clear white margins. Clean solid white backdrop.
+    No shadows on ground, no text, panel lines, furniture, other people, weapons or
+    hand props.
+front_landmarks_y_px:
+  crown: 25
+  chin: 110
+  sole: 579
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.52
+range_heads:
+- 6.18
+- 6.9
+reference_id: cs-garam-ep03-gate-brown-headband-four-directions
+approved_on: '2026-12-26'
+adopted_from: gate-brown-headband-four-directions-r1.png

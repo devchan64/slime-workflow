@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 황토색 허리띠 남성
+path: ochre-sash-man-four-directions-r2.png
+sha256: 4de7c3499815f75e7dba04ad49bc11cc3f9b26f03698950a2f25157995d250aa
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-53bfe2fe-97d1-49f8-aa75-4421bd54086a.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/ochre-sash-man-four-directions/ochre-sash-man-four-directions-r1.png
+    sha256: 69452cc3997c5c9c62deec347279474450cee7b8878bcc6c35ad0f6e269b878e
+    role: 황토색 허리띠 남성 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head and hair by
+    9 percent for a sturdy 6.5 heads adult stature all views. Preserve high collar,
+    side lacing and ochre knot on his left. Preserve the same face, costume,  palette,
+    full body square 2x2 views and pure white background. Image 2 is only a guide
+    to limb lengths and joint positions; ignore all mannequin surfaces. Natural living
+    human elbows and wrists with smooth skin, no mechanical joints or seams. No text
+    or ground shadows.
+front_landmarks_y_px:
+  crown: 22
+  chin: 109
+  sole: 588
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.51
+range_heads:
+- 6.17
+- 6.88
