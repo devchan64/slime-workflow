@@ -118,6 +118,19 @@ def replaced_frame_ids(root: Path, missing: set[str]) -> set[str]:
     return replaced - unresolved
 
 
+def additional_release_locks(locked, published, catalog_releases):
+    """보관본 이후 추가된 채택본은 게임과 에셋 양쪽의 발행 경로와 해시가 같아야 잠근다."""
+    additions = set()
+    for filename, digest in published.items():
+        key = Path(filename).stem
+        if key in locked or not key.endswith(MAIN_SUFFIX):
+            continue
+        if not digest or catalog_releases.get(filename) != digest:
+            raise EpisodeReviewError(ASSET_MISMATCH, f'{key} 신규 삽화의 게임과 에셋 발행 경로·해시가 일치하지 않습니다.')
+        additions.add(key)
+    return additions
+
+
 def review_catalog(root, *, verify_files=False):
     locks = reference_root() / 'ledger/character-story/asset-locks'
     if not any(locks.glob('ep*.yaml')):
@@ -171,6 +184,7 @@ def review_catalog(root, *, verify_files=False):
             previous = Path(filename).stem
             if previous != current:
                 replacements[previous] = current
+    effective.update(additional_release_locks(effective, published, catalog_releases))
     return {Path(filename).stem for filename in registered}, effective, replacements
 
 

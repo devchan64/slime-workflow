@@ -7,8 +7,8 @@ from unittest.mock import patch
 from unittest import TestCase, skipUnless
 
 from workflow.common.story_episode import (
-    EpisodeReviewError, asset_catalog, episode_review, pending_frames, production_frames,
-    published_screen_pictures, resolve_locked_picture, story_progress, story_routes, verify_picture_file,
+    EpisodeReviewError, additional_release_locks, asset_catalog, episode_review, pending_frames, production_frames,
+    published_pictures, published_screen_pictures, resolve_locked_picture, story_progress, story_routes, verify_picture_file,
 )
 
 ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
@@ -31,6 +31,14 @@ class PictureReleaseTest(TestCase):
 
     old = 'ep01/cs-garam-ep01-art-093-v1.webp'
     main = 'ep01/cs-garam-ep01-art-093-main.webp'
+
+    def test_new_lock_requires_both_releases(self):
+        game = {self.main: 'adopted'}
+        self.assertEqual(additional_release_locks(set(), game, game), {Path(self.main).stem})
+        self.assertEqual(additional_release_locks(set(), {}, game), set())
+        for catalog in ({}, {self.main: 'different'}, {self.old: 'adopted'}):
+            with self.assertRaises(EpisodeReviewError):
+                additional_release_locks(set(), game, catalog)
 
     def test_only_retired_picture_can_be_absent(self):
         with TemporaryDirectory() as folder:
@@ -215,10 +223,15 @@ class EpisodeReviewTest(TestCase):
 
     def test_branch_pictures_and_victories(self):
         rows = episode_review('CS-GARAM-EP03', ROOT)['rows']
-        pictures = {r['route']: r['asset'] for r in rows
-                    if r['scene'] == 'CS-GARAM-SC0078' and r['screen'] == 's11'}
-        self.assertEqual(pictures, {'DSL-01': 'cs-garam-ep03-art-047-v1',
-                                    'DSL-02': 'cs-garam-ep03-art-059-v1'})
+        # 분기별 그림은 s07과 s09에서 끝나고 s11은 양쪽 모두 합류 그림이다.
+        pictures = {(r['route'], r['screen']): r['asset'] for r in rows
+                    if r['scene'] == 'CS-GARAM-SC0078' and r['screen'] in ('s07', 's09', 's11')}
+        self.assertEqual(pictures, {
+            ('DSL-01', 's07'): 'cs-garam-ep03-art-047-main',
+            ('DSL-02', 's09'): 'cs-garam-ep03-art-059-main',
+            ('DSL-01', 's11'): 'cs-garam-ep03-art-060-main',
+            ('DSL-02', 's11'): 'cs-garam-ep03-art-060-main',
+        })
         rows = episode_review('CS-GARAM-EP02', ROOT)['rows']
         self.assertTrue(any(r['scene'] == 'CS-GARAM-SC0037' and r['victory'] == 'entrance;exit'
                             for r in rows))
@@ -247,7 +260,13 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(report['registered_versions'], len(registered))
         self.assertEqual(set(report['first']) | set(report['unused']), locked)
         self.assertFalse(set(report['first']) & set(report['unused']))
-        self.assertEqual(len(report['first']), 2924)
+        self.assertEqual(len(report['first']), 2785)
+        published = {Path(filename).stem for filename in published_pictures(ROOT)}
+        self.assertEqual(set(report['first']), published - {'cs-garam-ep02-art-176-main'})
+        self.assertEqual(report['first']['cs-garam-ep05-art-658-main'], {
+            'CS-GARAM-SC0270/DSL-01': 's01',
+            'CS-GARAM-SC0270/DSL-02': 's01',
+        })
         self.assertEqual(report['first']['cs-garam-ep00-art-001-main']['opening'], 'sunrise')
         prologue = report['episodes']['CS-GARAM-EP00']
         self.assertEqual((prologue['planned'], prologue['registered'], prologue['percent']), (78, 78, 100.0))
