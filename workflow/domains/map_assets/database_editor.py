@@ -6,7 +6,8 @@ import re
 from pathlib import Path
 from urllib.parse import urlencode, quote
 from slime_engine.battlefield import (
-    BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, ROLE, TERRAIN, PlacementIssue, explicit_blocked_cells, placement_issue,
+    BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, OBSTACLE_LAYOUT, ROLE, PlacementIssue,
+    explicit_grid, placement_issue, validate_spawns,
 )
 from slime_engine.billboard import BLOCKS_MOVEMENT, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
 from slime_engine.geometry import COLUMNS, ROWS, point
@@ -20,7 +21,6 @@ from workflow.common.sprite_display_properties import (
 
 
 OBJECT_ID = 'id'
-OBSTACLE_LAYOUT = 'obstacleLayout'
 SCENERY_WARNING = '통행 장식이 이동을 차단하거나 차단 칸과 겹칩니다.'
 PLACEMENT_WARNINGS = {
     PlacementIssue.UNKNOWN_ROLE: '알 수 없는 전장 배치 역할입니다.',
@@ -168,9 +168,9 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
         current_object_records=current_map_data.get('objects',[])
         terrain_blocked = None
         if is_battlefield_document and current_map_data.get(OBSTACLE_LAYOUT) == EXPLICIT_LAYOUT:
-            terrain_blocked = explicit_blocked_cells(
-                current_map_data.get(TERRAIN), current_map_data.get(COLUMNS), current_map_data.get(ROWS),
-            )
+            # 배치 속성을 바꿔도 지형과 스폰 후보는 같으므로 두 미리보기 전에 한 번만 검사한다.
+            columns, rows, terrain_blocked = explicit_grid(current_map_data)
+            validate_spawns(current_map_data, columns, rows, terrain_blocked)
         if current_relative_path.startswith('field_tiles/'):
             current_elevation_rows=current_documents_record['terrain/maps/'+current_map_identifier+'.yaml']['data'][ELEVATIONS]
         else:

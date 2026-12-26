@@ -121,24 +121,37 @@ class DatabaseAssetEditorTests(unittest.TestCase):
         props = dict(groundFootprintColumns=1, groundFootprintRows=1)
         rock = dict(id='rock', kind='decoration', textureKey='rock', position=dict(column=0, row=0),
                     role='obstacle', blockedCells=[[0, 0]])
-        field = dict(columns=2, rows=1, obstacleLayout='explicit', objects=[rock])
+        field = dict(columns=4, rows=3, obstacleLayout='explicit', objects=[rock],
+                     allySpawns=[[2, 0], [3, 0], [2, 1], [3, 1]],
+                     enemySpawns=[[1, 2], [0, 2], [1, 1], [0, 1]])
 
-        def preview(terrain):
+        def preview(first_row, **changes):
+            terrain = [first_row, 'gggg', 'gggg']
             responses = [
                 dict(generation=5), dict(data=dict(includes=dict(battlefields={'test-field': 'battlefields/test-field.yaml'}))),
-                dict(data=dict(rock=props)), dict(data=dict(field, terrain=terrain)), dict(generation=5),
+                dict(data=dict(rock=props)), dict(data=dict(field, terrain=terrain, **changes)), dict(generation=5),
             ]
             with patch.object(database_editor, 'execute_content_api_request', side_effect=responses):
                 _, warnings = database_editor.inspect_database_billboard_maps(assets, [])
             return [entry['message'] for entry in warnings]
 
-        self.assertEqual(preview(['bg']), [])
-        self.assertIn('지형과 일치하지 않습니다', preview(['gg'])[0])
-        self.assertIn('표시가 없는', preview(['bb'])[0])
+        for changes, message in (
+            (dict(allySpawns=[]), 'allySpawns'),
+            (dict(enemySpawns=field['enemySpawns'] * 2), '후보 중복'),
+            (dict(enemySpawns=field['allySpawns']), '회전 대칭'),
+            (dict(bridges=[{}]), '교량'),
+        ):
+            with self.subTest(change=changes), self.assertRaisesRegex(ValueError, message):
+                preview('bggg', **changes)
+        with self.assertRaisesRegex(ValueError, '스폰 후보가 차단'):
+            preview('bgbg')
+        self.assertEqual(preview('bggg'), [])
+        self.assertIn('지형과 일치하지 않습니다', preview('gggg')[0])
+        self.assertIn('표시가 없는', preview('bbgg')[0])
         rock.update(role='scenery', blockedCells=[])
-        self.assertIn('통행 장식', preview(['bg'])[0])
+        self.assertIn('통행 장식', preview('bggg')[0])
         with self.assertRaisesRegex(ValueError, '크기 불일치'):
-            preview(['g'])
+            preview('g')
 
     def test_battlefield_review_checks_changed_footprint_and_generation(self):
         current_map_path='assets/maps/terrain/battlefields/test-field.yaml'
