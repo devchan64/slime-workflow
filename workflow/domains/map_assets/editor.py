@@ -1,12 +1,13 @@
 """공용 빌보드 목록·일괄 속성 검증·저장. 기존 이미지 변경 잠금을 공유한다."""
 from slime_engine.city import city_elevations
 from slime_engine.geometry import COLUMNS, ROWS
-from slime_engine.terrain import ELEVATIONS, HEIGHT_MOVEMENT, MOVEMENT_VERSION, elevation_grid, field_elevations
+from slime_engine.terrain import ELEVATIONS, HEIGHT_MOVEMENT, MOVEMENT_VERSION, elevation_grid
 from slime_engine.battlefield import EXPLICIT_LAYOUT, OBSTACLE_LAYOUT
 from slime_engine.billboard import (
     ANCHOR_MODE, ANCHOR_X, ANCHOR_Y, CONTACT_MODES, INTERSECTION, MOVEMENT_FIELDS, PLACEMENT_ANCHOR,
 )
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
+from workflow.common.map_asset_sources import checked_field_elevations
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
@@ -47,7 +48,7 @@ def preview_elevations(data: dict, *, legacy_flat: bool = False) -> list[list[in
 def preview_field_elevations(data: dict) -> list[list[int]]:
     """야외 원본만 이동 버전별로 검사한다. 이전 응답은 크기가 생략될 수 있다."""
     if data.get(MOVEMENT_VERSION) == HEIGHT_MOVEMENT:
-        return field_elevations(data)
+        return checked_field_elevations(data)
     return preview_elevations(data)
 
 

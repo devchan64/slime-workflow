@@ -29,7 +29,7 @@ class MapLayoutEditorTests(unittest.TestCase):
 
     def test_bridge_preview_opens_deck_but_keeps_ground_blocked_in_source(self):
         terrain = self.current_map_documents[1]['data']
-        bridge = dict(start=dict(column=0, row=1), end=dict(column=2, row=1), elevation=3)
+        bridge = dict(id='sample', material='stone', start=dict(column=0, row=1), end=dict(column=2, row=1), elevation=3)
         terrain.update(bridges=[bridge], blocked=[[1, 1]], elevations=[[3, 3, 3], [3, 0, 3], [3, 3, 3]])
         self.current_source_paths[1].write_text(yaml.safe_dump(self.current_map_documents[1]))
         self.current_render_record.update(startPoint=dict(column=0, row=1), bridges=[bridge])
@@ -42,6 +42,23 @@ class MapLayoutEditorTests(unittest.TestCase):
         self.assertEqual(snapshot[2][1]['data']['blocked'], [[1, 1]])
         self.assertEqual(snapshot[2][1]['data']['elevations'][1][1], 0)
         self.assertFalse(preview['changed'])
+
+    def test_edited_bridge_checks_final_heights_without_changing_source(self):
+        terrain = self.current_map_documents[1]['data']
+        bridge = dict(id='sample', material='stone', start=dict(column=0, row=0), end=dict(column=2, row=0), elevation=2)
+        terrain.update(bridges=[bridge], blocked=[[1, 0]], elevations=[[2, 0, 2], [2, 2, 2], [2, 2, 2]])
+        path = self.current_source_paths[1]
+        path.write_text(yaml.safe_dump(self.current_map_documents[1]))
+        original = path.read_bytes()
+        with patch.object(map_editor, 'read_map_editor_billboard_identifiers', return_value=set()):
+            for column, height, message in ((0, 0, '진입점'), (1, 2, '상판')):
+                cell = dict(column=column, row=0, height=height, blocked=column == 1, tile='K')
+                with self.subTest(cell=cell), self.assertRaisesRegex(ValueError, message):
+                    map_editor.validate_map_editor_changes(dict(self.current_input_payload, cells=[cell]))
+            cell = dict(column=1, row=0, height=1, blocked=True, tile='K')
+            _, preview = map_editor.validate_map_editor_changes(dict(self.current_input_payload, cells=[cell]))
+            self.assertEqual(preview['reachable'], 9)
+        self.assertEqual(path.read_bytes(), original)
 
     def test_bridge_side_does_not_connect_an_isolated_exit(self):
         bridge = dict(start=dict(column=0, row=0), end=dict(column=2, row=0), elevation=1)

@@ -10,6 +10,7 @@ import hashlib
 import json
 from urllib.parse import urlencode
 
+from slime_engine.bridges import validate_field_bridges
 from slime_engine.terrain import ELEVATIONS, FIELD_BLOCKED_TILES, HEIGHT_MOVEMENT, field_blocked_cells, field_elevations
 from slime_engine.city import TERRAIN_CODES as MAP_CITY_TERRAIN_CODES, TERRAIN_ROWS, city_grid
 from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, rectangle_cells
@@ -33,9 +34,16 @@ GUARD_STYLES = 'styles'
 
 
 
+def checked_field_elevations(data: dict) -> list[list[int]]:
+    """지면과 교량을 같은 원본에서 검사한 후 편집용 고도 사본을 반환한다."""
+    heights = field_elevations(data)
+    validate_field_bridges(data)
+    return heights
+
+
 def normalize_field_surface_data(current_map_record):
     """고도와 이동 규칙을 모두 확인한 뒤 행을 교체한다. 실패한 원본은 그대로 둔다."""
-    current_map_record[ELEVATIONS] = field_elevations(current_map_record)
+    current_map_record[ELEVATIONS] = checked_field_elevations(current_map_record)
 
 
 class UniqueMapSourceLoader(getattr(yaml, 'CSafeLoader', yaml.SafeLoader)):

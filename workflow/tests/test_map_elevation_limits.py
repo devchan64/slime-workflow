@@ -34,3 +34,14 @@ class MapElevationLimitTests(unittest.TestCase):
         self.assertEqual(preview_field_elevations(field), [[1, 2]])
         with self.assertRaises(ValueError):
             preview_field_elevations(dict(field, terrainMovementVersion=2))
+
+    def test_overlapping_bridge_rejected_without_converting_source(self):
+        from workflow.domains.map_assets.editor import preview_field_elevations
+
+        bridge = dict(id='crossing', start=dict(column=0, row=0), end=dict(column=2, row=0), elevation=2)
+        field = dict(columns=3, rows=1, elevations=['202'], terrainMovementVersion=2,
+                     bridges=[bridge, dict(bridge, id='other')])
+        for check in (normalize_field_surface_data, preview_field_elevations):
+            with self.subTest(check=check.__name__), self.assertRaisesRegex(ValueError, '겹칩니다'):
+                check(field)
+            self.assertEqual(field['elevations'], ['202'])

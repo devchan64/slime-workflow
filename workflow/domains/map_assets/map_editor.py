@@ -12,6 +12,7 @@ import os
 import re
 from pathlib import Path
 import yaml
+from slime_engine.bridges import validate_field_bridges
 from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, point
 from slime_engine.layout import CONNECTIONS, DIRECTION
 from slime_engine.terrain import BRIDGES, ELEVATIONS, field_blocked_cells, is_map_elevation, reachable_cells
@@ -156,6 +157,8 @@ def validate_map_editor_changes(current_request_payload):
         current_terrain_data[ELEVATIONS][current_cell_row][current_cell_column]=current_cell_record['height']
         if current_cell_record['blocked']:current_blocked_positions.add(current_cell_position)
         else:current_blocked_positions.discard(current_cell_position)
+    # 원본 검사를 통과한 교량도 편집한 지면과 다시 대조해야 한다.
+    validate_field_bridges(current_terrain_data)
     validate_map_cliff_overrides(current_tile_data.get('cliffOverrides',[]),current_column_count,current_row_count)
     current_terrain_data['blocked']=[list(current_position) for current_position in sorted(current_blocked_positions,key=lambda current_position:(current_position[1],current_position[0]))]
     current_object_records=current_request_payload['objects']
