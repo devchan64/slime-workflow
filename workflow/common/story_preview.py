@@ -10,6 +10,7 @@ import yaml
 
 from workflow.common.content_launch_config import DEFAULT_CONTENT_CONFIG_PATH, read_content_launch_environment
 from workflow.common.story_episode import GAME_RELEASE, MAIN_SUFFIX, STORY_PREFIX
+from workflow.common.story_revision_preview import RevisionPreviewError, preview_with_revision
 from workflow.domains.map_assets.database_client import execute_content_api_request
 
 
@@ -84,7 +85,11 @@ def request_story_preview(*, payload=None, asset=None):
         return base64.b64decode(current_asset_data['image'], validate=True)
     if not isinstance(payload, dict):
         raise ValueError('대본 검수 요청 형식을 확인하세요.')
-    return execute_content_api_request('POST', '/internal/v1/content/story/preview', payload, **current_service_options)
+
+    def render(request):
+        return execute_content_api_request('POST', '/internal/v1/content/story/preview', request, **current_service_options)
+
+    return preview_with_revision(payload, render)
 
 
 
@@ -110,6 +115,8 @@ def story_validation_message(problem):
     """콘텐츠 API의 대본 검증 상세만 전달한다. 전송 오류·파일 경로는 보내지 않는다."""
     from workflow.domains.map_assets.database_client import ContentAPIError
 
+    if isinstance(problem, RevisionPreviewError):
+        return str(problem)
     if not isinstance(problem, ContentAPIError) or problem.status != 422:
         return None
     try:

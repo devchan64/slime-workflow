@@ -18,7 +18,7 @@ import Markdown from "react-markdown";
 import storyUsage from "../docs/tools/story-editor/README.md";
 import storyChangelog from "../docs/tools/story-editor/CHANGELOG.md";
 import {ReviewActions,ReviewLayout} from "./ReviewLayout.jsx";
-import {restoreStoryPortraits,storyPreviewPage,storyNavigationOptions,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
+import {previewRevision,restoreStoryPortraits,storyPreviewPage,storyNavigationOptions,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "./storyEditorState.mjs";
 import "./storyEditor.css";
 import {managementCommand} from "./managementCommand.js";
 import {createStoryDraftQueue} from "./storyDraftQueue.mjs";
@@ -229,11 +229,14 @@ function Workbench(){
         if(id!==requestNumber.current)return;
         script=workspaceResult.source;
       }
+      const revision=sceneOption
+        ? previewRevision(sceneWorkspaceKey,workspaceResult)
+        : previewRevision(currentWorkspaceData?.sceneWorkspaceKey,currentWorkspaceData);
       async function preview(entries,target){
         if(id!==requestNumber.current)throw Error("검수가 취소됐습니다.");
         const response=await fetch(managementRequestPaths.storyPreview,{
           method:"POST",headers:{"Content-Type":"application/json"},
-          body:JSON.stringify({sceneId:sceneOption?.sceneId,routeRequest,audit,seekStep:target,draft:sceneOption?.draft,
+          body:JSON.stringify({previewRevision:revision,sceneId:sceneOption?.sceneId,routeRequest,audit,seekStep:target,draft:sceneOption?.draft,
             rehearsal:sceneWorkspaceKey?undefined:sceneOption?.rehearsal,source:script===null?undefined:script,facts:parsedFacts,inputs:entries}),
         });
         return readStoryPreviewResult(response);

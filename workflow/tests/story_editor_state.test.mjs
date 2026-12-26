@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {storySpeakerName,openingRows,restoreStoryPortraits,storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
+import {previewRevision,storySpeakerName,openingRows,restoreStoryPortraits,storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
 
 test("장면 교체 응답은 오류와 필수 데이터 누락을 반영 전에 거부한다",async()=>{
   const validPreviewResult={source:"sceneId: opening",header:{sceneId:"opening"},steps:[],view:{status:"COMPLETED"}};
@@ -171,4 +171,14 @@ test("검수 화자 키 주인공만 가람으로 표시하고 본문과 원본�
   assert.equal(storySpeakerName("도윤"),"도윤");
   assert.equal(storyPreviewPage({readingTurns:[turn]},0).text,"가람 · 주인공은 누구야?");
   assert.equal(turn.speaker,"주인공");
+});
+
+test("장면 초안 재생만 열린 장면의 최신 내보내기 지문을 보낸다",()=>{
+  const key={sceneId:"CS-GARAM-SC0123",kind:"preview"};
+  const latest={revision:5,direction:"export",contentHash:"digest"};
+  const workspace={revisions:[latest,{...latest,revision:4}]};
+  assert.deepEqual(previewRevision(key,workspace),{sceneId:key.sceneId,revision:5,contentHash:"digest"});
+  for(const kind of ["rehearsal","registered"])assert.equal(previewRevision({...key,kind},workspace),undefined);
+  assert.equal(previewRevision(null,null),undefined);
+  assert.equal(previewRevision(key,{revisions:[{direction:"import"},latest]}),undefined);
 });

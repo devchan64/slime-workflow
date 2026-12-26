@@ -1,3 +1,13 @@
+const previewKind = "preview";
+const exportDirection = "export";
+
+// 자동 저장은 대사만 바꾸므로 열어 둔 장면의 마지막 내보내기에서 삽화 연결을 가져온다.
+export function previewRevision(key, workspace) {
+  const latest = workspace?.revisions?.[0];
+  if (key?.kind !== previewKind || latest?.direction !== exportDirection) return undefined;
+  return {sceneId:key.sceneId, revision:latest.revision, contentHash:latest.contentHash};
+}
+
 const openingSceneOption = {key:"opening",label:"오프닝",kind:"원본",sceneId:"opening"};
 
 export function buildStorySceneOptions(sceneCatalog, searchText) {
