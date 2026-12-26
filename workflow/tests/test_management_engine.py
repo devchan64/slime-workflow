@@ -100,6 +100,16 @@ class ManagementEngineTests(TestCase):
             metadata.write_text('Name: slime-engine\nVersion: 0.0.1\n')
             self.assertEqual(probe()['status'], 'engine_mismatch')
             metadata.write_bytes(original)
+            # 버전과 패키지 진입점이 같아도 이전 이동 규칙이 남아 있으면 사용할 수 없다.
+            for name in ('costs.py', 'battle_routes.py', 'terrain_costs.py'):
+                with self.subTest(module=name):
+                    module = site / 'slime_engine' / name
+                    installed = module.read_bytes()
+                    module.write_bytes(installed + b'\n')
+                    self.assertEqual(probe()['status'], 'engine_mismatch')
+                    module.write_bytes(installed)
+                    self.assertEqual(probe()['status'], 'present')
+
             marker = root / 'imported'
             source = site / 'slime_engine/__init__.py'
             source.write_text(f'open({str(marker)!r}, "w").close()')
