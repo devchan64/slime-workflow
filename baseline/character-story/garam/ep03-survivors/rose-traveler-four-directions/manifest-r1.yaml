@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 장밋빛 원피스 여행자
+path: rose-traveler-four-directions-r1.png
+sha256: 7bf9a6a82512e11e84aad9ceb4edd596423dc9c070382a68ef6599cc116122d5
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5c9cf4c4-7f77-41c7-8747-d0ce71a0f9e8.png
+  inputs:
+  - index: 1
+    id: female-body
+    path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-709-main.webp
+    sha256: a880504632e7bee7cf7c672ef2f7a4c0b5d5dfd98d0d7d97b83b558a49af25a8
+    role: 장밋빛 원피스 여행자
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the far left
+    adult female traveler, 30, dark wavy low bun, soft oval face, warm eyes. Dusty
+    rose short sleeve long dress over ivory undersleeves, cream bloomers, dark boots,
+    brown belt and right hip satchel. A snug brown backpack topped with horizontal
+    tan bedroll on her back, both straps worn, same pack in all views. Relaxed hands
+    at sides. No spear or weapon. Make the actual head generously sized, 16 percent
+    of total height excluding headgear. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 103
+  sole: 560
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.57
+range_heads:
+- 6.22
+- 6.97

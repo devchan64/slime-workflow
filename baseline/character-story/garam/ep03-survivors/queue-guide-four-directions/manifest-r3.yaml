@@ -1,0 +1,45 @@
+version: r3
+status: review
+subject: 붉은 후드 대기열 안내인
+path: queue-guide-four-directions-r3.png
+sha256: 3ffcc9da8df56859568d48c332213e5b8d890006d2653118683244a5b59dcb3a
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-548dbc93-cc12-4ecd-ac0a-16720376f0a8.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/queue-guide-four-directions/queue-guide-four-directions-r1.png
+    sha256: 182b2d15f0ae2a78ac7c91e8044687c4a7830eebd49c08f021fe7e4234ef2d60
+    role: 붉은 후드 대기열 안내인 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Only slightly increase head
+    size in each view, by 6 percent. Target a mature 6.6 heads adult (chin to crown
+    15 percent of height). Keep same shoulders and body, freckles and satchel. Preserve
+    the same face, costume,  palette, full body square 2x2 views and pure white background.
+    Image 2 is only a guide to limb lengths and joint positions; ignore all mannequin
+    surfaces. Natural living human elbows and wrists with smooth skin, no mechanical
+    joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 18
+  chin: 100
+  sole: 565
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.67
+range_heads:
+- 6.31
+- 7.08

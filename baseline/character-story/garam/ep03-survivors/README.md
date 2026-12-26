@@ -505,3 +505,19 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 130 | 삽화 708 | [갈색 후드 창병 r2 채택](counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png) | 6.5 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 127과 129는 r1, 128은 왼쪽 가방 위치와 머리 크기를 수정한 r2, 130은 머리 크기를 보정한 r2를 채택했다.
+
+## 창구 여행자와 대기열 안내인 및 적재대 무장조원 검수본
+
+709 왼쪽 두 사람, 707 오른쪽, 672 적재대 위 순이다. 뒤돌아선 두 인물의 얼굴은 새로 구성했다. 이름은 임시 표기다.
+
+| 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
+|---|---|---|---|
+| 131 | 삽화 709 | [장밋빛 원피스 여행자 r1 채택](rose-traveler-four-directions/rose-traveler-four-directions-main.png) | 6.6 |
+| 132 | 삽화 709 | [녹색 망토 여행자 r1 채택](green-cape-traveler-four-directions/green-cape-traveler-four-directions-main.png) | 6.7 |
+| 133 | SC0163 | [붉은 후드 대기열 안내인 r1](queue-guide-four-directions/queue-guide-four-directions-r1.png) | 7.3 |
+| 134 | SC0158 | [적재대 상투 무장조원 r1](platform-lookout-four-directions/platform-lookout-four-directions-r1.png) | 8.0 |
+| 133 | SC0163 | [붉은 후드 대기열 안내인 r2](queue-guide-four-directions/queue-guide-four-directions-r2.png) | 5.3 |
+| 134 | SC0158 | [적재대 상투 무장조원 r2 채택](platform-lookout-four-directions/platform-lookout-four-directions-main.png) | 6.4 |
+| 133 | SC0163 | [붉은 후드 대기열 안내인 r3 채택](queue-guide-four-directions/queue-guide-four-directions-main.png) | 6.7 |
+
+정수리와 밑창 위치에 따른 오차가 있다. 131과 132는 배낭과 허리 가방이 유지된 r1, 133은 r1과 r2 중간 비율인 r3, 134는 상투를 제외하고 머리 크기를 보정한 r2를 채택했다.
