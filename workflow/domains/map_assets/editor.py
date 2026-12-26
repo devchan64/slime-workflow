@@ -1,4 +1,7 @@
 """공용 빌보드 목록·일괄 속성 검증·저장. 기존 이미지 변경 잠금을 공유한다."""
+from slime_engine.geometry import COLUMNS, ROWS
+from slime_engine.terrain import ELEVATIONS, elevation_grid
+from slime_engine.battlefield import EXPLICIT_LAYOUT, OBSTACLE_LAYOUT
 from slime_engine.billboard import (
     ANCHOR_MODE, ANCHOR_X, ANCHOR_Y, CONTACT_MODES, INTERSECTION, MOVEMENT_FIELDS, PLACEMENT_ANCHOR,
 )
@@ -16,6 +19,10 @@ import yaml
 from workflow.common.sprite_display_properties import validate_sprite_display_properties, calculate_billboard_blocking_state, calculate_billboard_intersection_properties
 from workflow.maintenance.sync_billboard_catalog import build_catalog_reference, load_unique_yaml_document
 
+FIELD_TILE_DIRECTORY = 'field_tiles'
+CITY_LAYOUT_DIRECTORY = 'city_layouts'
+FIELD_TERRAIN_DIRECTORY = 'terrain/maps'
+MAP_ROOT = 'assets/maps'
 EDITOR_GRADIENT_FIELDS = {'shadowGradientStart','shadowLengthRatio','shadowOpacity'}
 EDITOR_REQUIRED_FIELDS = {
     *MOVEMENT_FIELDS, ANCHOR_X, ANCHOR_Y, 'displayHeight',
@@ -23,6 +30,17 @@ EDITOR_REQUIRED_FIELDS = {
 }
 EDITOR_MUTABLE_FIELDS = EDITOR_REQUIRED_FIELDS | EDITOR_GRADIENT_FIELDS | {PLACEMENT_ANCHOR}
 EDITOR_STORAGE_DIRECTORY = Path(__file__).resolve().parents[3]/'.tmp/map-asset-editor'
+
+
+def preview_elevations(data: dict, *, legacy_flat: bool = False) -> list[list[int]]:
+    """이전 미리보기 응답에 크기가 없으면 고도표에서만 추론한다. 선언한 크기는 우선한다."""
+    heights = data.get(ELEVATIONS)
+    source = {} if legacy_flat and heights is None else data
+    columns, rows = data.get(COLUMNS), data.get(ROWS)
+    if isinstance(heights, list) and heights and isinstance(heights[0], (list, str)):
+        columns = data.get(COLUMNS, len(heights[0]))
+        rows = data.get(ROWS, len(heights))
+    return elevation_grid(source, columns, rows)
 
 
 def read_editor_snapshot(current_asset_root=None,current_category_name=None):
@@ -87,7 +105,7 @@ def prepare_editor_changes(current_request_payload,current_asset_root=None):
     # 실제 사용 맵의 선언 접지·고도를 재검수한다. 이미지 실루엣을 접지로 오인하지 않는다.
     from workflow.domains.map_assets.placement import validate_scenery_object_collisions
     current_affected_maps=[];current_map_warnings=[]
-    for current_map_path in sorted((current_asset_root/'assets/maps').rglob('*.yaml')):
+    for current_map_path in sorted((current_asset_root/MAP_ROOT).rglob('*.yaml')):
         if current_map_path==current_source_paths[0]:continue
         current_map_document=load_unique_yaml_document(current_map_path)
         if not isinstance(current_map_document,dict):continue
@@ -98,13 +116,15 @@ def prepare_editor_changes(current_request_payload,current_asset_root=None):
         current_relative_path=str(current_map_path.relative_to(current_asset_root))
         current_affected_maps.append(current_relative_path)
         try:
-            current_elevation_rows=current_map_values.get('elevations')
-            if current_elevation_rows is None and current_map_path.parent.name=='field_tiles':
-                current_surface_path=current_asset_root/'assets/maps/terrain/maps'/current_map_path.name
-                current_elevation_rows=load_unique_yaml_document(current_surface_path)['data']['elevations']
-            if current_elevation_rows is None and current_map_path.parent.name=='city_layouts':
-                current_elevation_rows=[[0]*current_map_values['columns'] for current_row_index in range(current_map_values['rows'])]
-            if current_elevation_rows is None:raise ValueError('사용 맵의 고도 데이터가 없습니다: '+str(current_map_path))
+            directory = current_map_path.parent.name
+            source = current_map_values
+            if directory == FIELD_TILE_DIRECTORY and source.get(ELEVATIONS) is None:
+                surface_path = current_asset_root / MAP_ROOT / FIELD_TERRAIN_DIRECTORY / current_map_path.name
+                source = load_unique_yaml_document(surface_path)['data']
+            is_city = directory == CITY_LAYOUT_DIRECTORY
+            if ELEVATIONS not in source and not is_city and source.get(OBSTACLE_LAYOUT) != EXPLICIT_LAYOUT:
+                raise ValueError('사용 맵의 고도 데이터가 없습니다: ' + str(current_map_path))
+            current_elevation_rows = preview_elevations(source, legacy_flat=is_city)
             validate_scenery_object_collisions(current_map_objects,current_property_document['data'],current_elevation_rows)
         except (ValueError,KeyError,FileNotFoundError,TypeError,IndexError) as current_map_error:
             current_map_warnings.append({'map':current_relative_path,'message':str(current_map_error)})

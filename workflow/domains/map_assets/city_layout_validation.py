@@ -4,7 +4,7 @@ import re
 
 from slime_engine.geometry import COLUMN, ROW, distance, point, rectangle_cells
 from slime_engine.layout import COMPASS, CONNECTIONS, DIRECTION, adjacent_to_side, on_edge
-from slime_engine.terrain import ELEVATIONS, reachable_cells
+from slime_engine.terrain import ELEVATIONS, reachable_cells, validate_elevation_shape
 from workflow.common.map_asset_sources import START_POINT
 from workflow.common.sprite_display_properties import (
     BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH, TEXTURE_KEY,
@@ -41,8 +41,15 @@ def validate_content_city_document(current_property_catalog, current_document_re
     if not isinstance(current_terrain_rows, list) or len(current_terrain_rows) != current_row_count or any(not isinstance(current_row_value, str) or len(current_row_value) != current_column_count or not set(current_row_value) <= CITY_ALLOWED_TERRAIN_CODES for current_row_value in current_terrain_rows):
         raise ValueError('도시 지형 행 오류')
     current_elevations = current_city_data.get(ELEVATIONS)
-    if current_elevations is not None and (not isinstance(current_elevations, list) or len(current_elevations) != current_row_count or any(not isinstance(current_row_value, list) or len(current_row_value) != current_column_count or any(type(current_height_value) is not int or not 0 <= current_height_value <= 20 for current_height_value in current_row_value) for current_row_value in current_elevations)):
-        raise ValueError('도시 고도 오류')
+    if current_elevations is not None:
+        try:
+            validate_elevation_shape(current_elevations, current_column_count, current_row_count)
+        except ValueError as error:
+            raise ValueError('도시 고도 오류') from error
+        # 도시 편집 원본은 문자열 행을 허용하지 않고 고도를 0~20으로 제한한다.
+        for row in current_elevations:
+            if not isinstance(row, list) or any(type(value) is not int or not 0 <= value <= 20 for value in row):
+                raise ValueError('도시 고도 오류')
     current_blocked_cells = {(current_column_index, current_row_index) for current_row_index, current_row_value in enumerate(current_terrain_rows) for current_column_index, current_terrain_code in enumerate(current_row_value) if current_terrain_code in CITY_BLOCKED_TERRAIN_CODES}
     current_occupied_cells = set(); current_building_ids = set(); current_required_points = []
     def validate_grid_position(current_position_record):

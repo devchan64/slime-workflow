@@ -126,6 +126,15 @@ class DatabaseAssetEditorTests(unittest.TestCase):
         self.assertIn('second · 다른 장애물과 차단 좌표가 중복됩니다.', warnings)
         self.assertIn('장애물 표시가 없는 전투필드 차단 칸이 1개 있습니다.', warnings)
 
+    def test_preview_normalizes_legacy_rows_without_changing_source(self):
+        from workflow.domains.map_assets.editor import preview_elevations
+
+        source = dict(elevations=['01', [0, '1']])
+        self.assertEqual(preview_elevations(source), [[0, 1], [0, 1]])
+        self.assertEqual(source['elevations'], ['01', [0, '1']])
+        city = dict(columns=2, rows=1, elevations=None)
+        self.assertEqual(preview_elevations(city, legacy_flat=True), [[0, 0]])
+
     def test_explicit_battlefield_checks_real_terrain_before_and_after_edit(self):
         path = 'assets/maps/terrain/battlefields/test-field.yaml'
         assets = [dict(metadata=dict(mapReferences=[dict(path=path)]))]
@@ -149,6 +158,9 @@ class DatabaseAssetEditorTests(unittest.TestCase):
         tile = dict(position=dict(column=3, row=2), textureKey='grass')
         self.assertEqual(preview('bggg', groundOverrides=[tile]), [])
         for changes, message in (
+            (dict(elevations=None), '높이 격자'),
+            (dict(elevations=['0000']), '높이 격자'),
+            (dict(elevations=['0000', '0000', '000x']), '정수'),
             (dict(groundOverrides=[tile, tile]), '지면 외형 좌표'),
             (dict(groundOverrides=[dict(tile, position=dict(column=4, row=0))]), '지면 외형 좌표'),
             (dict(groundOverrides=[{}], allySpawns=[]), '지면 외형'),
