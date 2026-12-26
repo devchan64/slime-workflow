@@ -56,8 +56,8 @@ class EpisodeReviewTest(TestCase):
         rows = episode_review('CS-GARAM-EP01', ROOT)['rows']
         images = {(row['scene'], row['screen']): row['asset'] for row in rows}
         self.assertEqual(images['CS-GARAM-SC0021', 'step-03.10'], 'cs-garam-ep01-art-109-main')
-        self.assertEqual(images['CS-GARAM-SC0023', 'step-01.2'], 'cs-garam-ep01-art-036-v1')
-        self.assertEqual(images['CS-GARAM-SC0024', 'step-04.8'], 'cs-garam-ep01-art-041-v1')
+        self.assertEqual(images['CS-GARAM-SC0023', 'step-01.2'], 'cs-garam-ep01-art-036-main')
+        self.assertEqual(images['CS-GARAM-SC0024', 'step-04.8'], 'cs-garam-ep01-art-041-main')
 
     def test_prologue_battle_flow(self):
         rows = episode_review('CS-GARAM-EP00', ROOT)['rows']
