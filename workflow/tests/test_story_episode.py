@@ -1,4 +1,5 @@
 from io import StringIO
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import re
 from unittest.mock import patch
@@ -6,7 +7,7 @@ from unittest import TestCase, skipUnless
 
 from workflow.common.story_episode import (
     EpisodeReviewError, asset_catalog, episode_review, pending_frames, production_frames,
-    resolve_locked_picture, story_progress, story_routes,
+    resolve_locked_picture, story_progress, story_routes, verify_picture_file,
 )
 
 ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
@@ -15,6 +16,18 @@ ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
 class PictureReleaseTest(TestCase):
     old = 'ep01/cs-garam-ep01-art-093-v1.webp'
     main = 'ep01/cs-garam-ep01-art-093-main.webp'
+
+    def test_only_retired_picture_can_be_absent(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            item = dict(path='old.webp', sha256='0' * 64, source={})
+            with self.assertRaises(FileNotFoundError):
+                verify_picture_file(root, item)
+            item['source']['lifecycle_status'] = 'retired'
+            verify_picture_file(root, item)
+            (root / item['path']).write_bytes(b'changed')
+            with self.assertRaisesRegex(ValueError, '해시 불일치'):
+                verify_picture_file(root, item)
 
     def test_registration_alone_does_not_promote_a_candidate(self):
         registered = {self.old: 'original', self.main: 'candidate'}

@@ -13,6 +13,7 @@ GAME_RELEASE = Path('slime-server/ledger/story/garam-main.json')
 MAIN_SUFFIX = '-main'
 STORY_PREFIX = 'cs-garam-'
 ASSET_MISMATCH = 'asset_mismatch'
+RETIRED_STATUS = 'retired'
 
 
 class EpisodeReviewError(ValueError):
@@ -69,6 +70,22 @@ def asset_catalog(root, *, verify_files=False):
     return registered, locked
 
 
+def verify_picture_file(assets: Path, item: dict) -> None:
+    """폐기 이력은 파일을 삭제해도 남는다. 남아 있는 실물은 폐기 여부와 관계없이 대조한다."""
+    filename = item['path']
+    path = (assets / filename).resolve()
+    if not path.is_relative_to(assets.resolve()):
+        raise ValueError(f'삽화 등록 경로 오류 {filename}')
+    try:
+        body = path.read_bytes()
+    except FileNotFoundError:
+        if item.get('source', {}).get('lifecycle_status') == RETIRED_STATUS:
+            return
+        raise
+    if hashlib.sha256(body).hexdigest() != item['sha256']:
+        raise ValueError(f'삽화 실물 해시 불일치 {filename}')
+
+
 def review_catalog(root, *, verify_files=False):
     locks = reference_root() / 'ledger/character-story/asset-locks'
     if not any(locks.glob('ep*.yaml')):
@@ -84,9 +101,7 @@ def review_catalog(root, *, verify_files=False):
             if Path(filename).stem != key or filename in registered:
                 raise EpisodeReviewError('invalid_asset', f'{path.name} · {Path(filename).name} — 삽화 등록 경로와 관리 ID, 버전을 확인하세요.')
             if verify_files:
-                path = (assets / filename).resolve()
-                if not path.is_relative_to(assets.resolve()) or hashlib.sha256(path.read_bytes()).hexdigest() != item['sha256']:
-                    raise ValueError(f'삽화 실물 해시 불일치 {filename}')
+                verify_picture_file(assets, item)
             registered[filename] = item['sha256']
     published = published_pictures(root)
     excluded = set()
