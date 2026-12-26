@@ -4,21 +4,19 @@ import math
 import re
 
 from slime_engine.billboard import (
-    ANCHOR_MODE, ANCHOR_X, ANCHOR_Y, CONTACT_MODES, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS,
+    ANCHOR_MODE, ANCHOR_X, ANCHOR_Y, BLOCKS_MOVEMENT, CONTACT_MODES, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS,
+    PLACEMENT_ANCHOR, PLACEMENT_ANCHORS, POSITION, blocked_cells, display_record,
 )
-from slime_engine.geometry import rectangle_cells
 
-POSITION = 'position'
 TEXTURE_KEY = 'textureKey'
 BUILDING_ORIGIN = 'origin'
 BUILDING_WIDTH = 'width'
 BUILDING_HEIGHT = 'height'
-BLOCKS_MOVEMENT = 'billboardBlocksMovement'
 
 SPRITE_ANCHOR_FIELD_NAMES = {ANCHOR_X, ANCHOR_Y}
 BUILDING_SIZE_FIELD_NAMES = {'displayWidthAdjustment', 'displayHeightAdjustment'}
 SPRITE_LAYOUT_FIELD_NAMES = {FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, 'displayHeight'}
-BILLBOARD_PLACEMENT_FIELD_NAMES = {'billboardPlacementAnchor', BLOCKS_MOVEMENT}
+BILLBOARD_PLACEMENT_FIELD_NAMES = {PLACEMENT_ANCHOR, BLOCKS_MOVEMENT}
 BUILDING_GRADIENT_LIMITS = {'shadowGradientStart': 1.5, 'shadowLength': 256, 'shadowOpacity': 1}
 BILLBOARD_SHADOW_DEFAULTS = {'shadowOffsetColumn':0, 'shadowOffsetRow':0, 'shadowScaleX':1, 'shadowScaleY':1}
 BILLBOARD_GRADIENT_LIMITS = {'shadowGradientStart': 1.5, 'shadowLengthRatio': 1, 'shadowOpacity': 1}
@@ -61,7 +59,7 @@ def validate_sprite_display_properties(current_property_catalog):
         if BLOCKS_MOVEMENT in current_property_values:
             if type(current_property_values[BLOCKS_MOVEMENT]) is not bool:
                 raise ValueError('빌보드 통행 차단 속성은 불리언이어야 합니다.')
-        if 'billboardPlacementAnchor' in current_property_values and current_property_values['billboardPlacementAnchor'] not in ('top','bottom'):
+        if PLACEMENT_ANCHOR in current_property_values and current_property_values[PLACEMENT_ANCHOR] not in PLACEMENT_ANCHORS:
             raise ValueError('빌보드 배치 앵커는 top 또는 bottom이어야 합니다.')
         if ANCHOR_MODE in current_property_values and current_property_values[ANCHOR_MODE] not in CONTACT_MODES:
             raise ValueError('알 수 없는 빌보드 앵커 규격')
@@ -117,11 +115,7 @@ def apply_sprite_display_properties(current_map_data, current_property_catalog):
         current_override_fields = set(current_object_record) & (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES | BILLBOARD_SHADOW_FIELD_NAMES | {ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'})
         if current_override_fields:
             raise ValueError(f'맵별 빌보드 공용 속성 재정의 금지: {current_texture_key}: {sorted(current_override_fields)}')
-        current_shared_properties = calculate_billboard_intersection_properties(current_shared_properties)
-        current_object_record.update(current_shared_properties)
-        current_object_record.setdefault(BLOCKS_MOVEMENT, False)
-        if current_shared_properties.get(ANCHOR_MODE) in CONTACT_MODES:
-            current_object_record['billboardPlacementAnchor'] = 'top' if current_shared_properties[ANCHOR_Y] < .5 else 'bottom'
+        current_object_record.update(display_record(current_object_record, current_shared_properties))
     for current_ground_record in current_map_data.get('groundOverrides', []):
         if set(current_ground_record) - {POSITION, TEXTURE_KEY}:
             raise ValueError('타일 배치는 위치·원본 선택만 지정할 수 있습니다. 표시 속성은 공용 렌더러를 사용합니다.')
@@ -138,13 +132,4 @@ def apply_sprite_display_properties(current_map_data, current_property_catalog):
 
 def collect_billboard_blocked_cells(current_object_records):
     """통행 차단을 선택한 빌보드의 점유 셀 전체를 차단한다."""
-    current_blocked_cells = set()
-    for current_object_record in current_object_records:
-        if not calculate_billboard_blocking_state(current_object_record):
-            continue
-        current_blocked_cells.update(rectangle_cells(
-            current_object_record[POSITION],
-            current_object_record[FOOTPRINT_COLUMNS],
-            current_object_record[FOOTPRINT_ROWS],
-        ))
-    return current_blocked_cells
+    return {cell for record in current_object_records for cell in blocked_cells(record)}

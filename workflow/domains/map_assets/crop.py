@@ -1,5 +1,6 @@
 """투명 여백 크롭과 표시 위치 보존을 한 트랜잭션으로 저장한다."""
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
+from slime_engine.billboard import ANCHOR_MODE, INTERSECTION
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
 import hashlib
 from workflow.domains.map_assets.display_lock import prepare_display_lock
@@ -68,7 +69,7 @@ def prepare_billboard_crop(current_request_payload):
         current_output_stream = io.BytesIO()
         current_output_image.save(current_output_stream, format='PNG')
     current_original_values = current_property_document['data'][current_texture_key]
-    if current_original_values.get('billboardAnchorMode') != 'tile-intersection':
+    if current_original_values.get(ANCHOR_MODE) != INTERSECTION:
         raise ValueError('하단 교차점 방식 빌보드만 크롭할 수 있습니다.')
     current_crop_left, current_crop_top, current_crop_right, current_crop_bottom = current_crop_bounds
     current_pixel_scale = current_original_values['displayHeight'] / current_source_height

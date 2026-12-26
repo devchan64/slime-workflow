@@ -6,7 +6,7 @@ import re
 from pathlib import Path
 from urllib.parse import urlencode, quote
 from workflow.domains.map_assets.database_client import execute_content_api_request
-from workflow.domains.map_assets.editor import EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY
+from workflow.domains.map_assets.editor import EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY, validate_placement_override
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision, calculate_billboard_intersection_properties
 
@@ -173,9 +173,7 @@ def preview_database_editor_changes(current_request_payload):
         current_original_values=current_asset_record['properties']
         if not isinstance(current_original_values,dict):
             raise ValueError('공용 속성이 없는 에셋은 최초 등록 절차를 확인하세요.')
-        if (current_original_values.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection')
-                and 'billboardPlacementAnchor' in current_change_record['values']):
-            raise ValueError('상하 배치는 앵커에서 자동 판정됩니다.')
+        validate_placement_override(current_original_values, current_change_record['values'])
         current_updated_values=normalize_sprite_property_precision(calculate_billboard_intersection_properties(
             {**current_original_values,**current_change_record['values']}))
         if current_updated_values==current_original_values:

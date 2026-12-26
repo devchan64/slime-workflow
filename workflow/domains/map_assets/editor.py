@@ -1,4 +1,7 @@
 """공용 빌보드 목록·일괄 속성 검증·저장. 기존 이미지 변경 잠금을 공유한다."""
+from slime_engine.billboard import (
+    ANCHOR_MODE, ANCHOR_X, ANCHOR_Y, CONTACT_MODES, INTERSECTION, MOVEMENT_FIELDS, PLACEMENT_ANCHOR,
+)
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
@@ -14,7 +17,11 @@ from workflow.common.sprite_display_properties import validate_sprite_display_pr
 from workflow.maintenance.sync_billboard_catalog import build_catalog_reference, load_unique_yaml_document
 
 EDITOR_GRADIENT_FIELDS = {'shadowGradientStart','shadowLengthRatio','shadowOpacity'}
-EDITOR_MUTABLE_FIELDS = EDITOR_GRADIENT_FIELDS | {'billboardBlocksMovement','anchorX','anchorY','groundFootprintColumns','groundFootprintRows','displayHeight','billboardPlacementAnchor','shadowOffsetColumn','shadowOffsetRow','shadowScaleX','shadowScaleY'}
+EDITOR_REQUIRED_FIELDS = {
+    *MOVEMENT_FIELDS, ANCHOR_X, ANCHOR_Y, 'displayHeight',
+    'shadowOffsetColumn', 'shadowOffsetRow', 'shadowScaleX', 'shadowScaleY',
+}
+EDITOR_MUTABLE_FIELDS = EDITOR_REQUIRED_FIELDS | EDITOR_GRADIENT_FIELDS | {PLACEMENT_ANCHOR}
 EDITOR_STORAGE_DIRECTORY = Path(__file__).resolve().parents[3]/'.tmp/map-asset-editor'
 
 
@@ -44,6 +51,12 @@ def load_editor_catalog(current_request_payload, current_asset_root=None):
     return {'revision':current_revision_hash,'assets':current_asset_rows}
 
 
+def validate_placement_override(original: dict, changes: dict) -> None:
+    """수동 앵커의 표시 방향은 조회할 때 정하므로 편집 값으로 저장할 수 없다."""
+    if original.get(ANCHOR_MODE) in CONTACT_MODES and PLACEMENT_ANCHOR in changes:
+        raise ValueError('상하 배치는 앵커에서 자동 판정됩니다.')
+
+
 def prepare_editor_changes(current_request_payload,current_asset_root=None):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'revision','changes'}:raise ValueError('revision·changes가 필요합니다.')
     current_snapshot_values=read_editor_snapshot(current_asset_root)
@@ -60,10 +73,10 @@ def prepare_editor_changes(current_request_payload,current_asset_root=None):
         if not isinstance(current_input_values,dict) or not current_input_values or set(current_input_values)-EDITOR_MUTABLE_FIELDS:raise ValueError('수정할 속성 필드 오류')
         current_original_values=current_property_document['data'].get(current_texture_key)
         if current_original_values is None:
-            current_required_fields={'anchorX','anchorY','groundFootprintColumns','groundFootprintRows','displayHeight','shadowOffsetColumn','shadowOffsetRow','shadowScaleX','shadowScaleY','billboardBlocksMovement'}
-            if set(current_input_values)-EDITOR_GRADIENT_FIELDS!=current_required_fields:raise ValueError('최초 등록에는 앵커·점유·높이·그림자·통행 속성을 모두 지정하세요.')
-            current_original_values={'billboardAnchorMode':'tile-intersection','shadowCoordinateVersion':2,'shadowSizeVersion':2}
-        if current_original_values.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection') and 'billboardPlacementAnchor' in current_input_values:raise ValueError('상하 배치는 앵커에서 자동 판정됩니다.')
+            if set(current_input_values) - EDITOR_GRADIENT_FIELDS != EDITOR_REQUIRED_FIELDS:
+                raise ValueError('최초 등록에는 앵커·점유·높이·그림자·통행 속성을 모두 지정하세요.')
+            current_original_values={ANCHOR_MODE: INTERSECTION,'shadowCoordinateVersion':2,'shadowSizeVersion':2}
+        validate_placement_override(current_original_values, current_input_values)
         current_updated_values={**current_original_values,**current_input_values}
         validate_sprite_display_properties({current_texture_key:current_updated_values})
         current_updated_values=normalize_sprite_property_precision(calculate_billboard_intersection_properties(current_updated_values))

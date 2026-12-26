@@ -1,7 +1,7 @@
 """중심 앵커 장식의 접지 영역을 보수적으로 검사한다."""
 from math import isfinite
 
-from slime_engine.billboard import ANCHOR_X, contact_cells
+from slime_engine.billboard import ANCHOR_MODE, ANCHOR_X, CONTACT_MODES, contact_cells
 from slime_engine.geometry import point, rectangle_cells
 from workflow.common.sprite_display_properties import FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
 
@@ -77,7 +77,11 @@ SCENERY_ALPHA_VISIBLE_THRESHOLD = 16
 def validate_scenery_image_footprint(current_texture_key, current_source_image, current_property_values, current_tile_width):
     """이미지 유효성만 확인한다. 입체 실루엣을 바닥 접촉면으로 추정하지 않는다."""
     current_numeric_values = (current_property_values['displayHeight'], current_property_values[ANCHOR_X], current_tile_width)
-    if any(type(current_value) not in (int, float) or not isfinite(current_value) for current_value in current_numeric_values) or current_numeric_values[0] <= 0 or current_tile_width <= 0 or not ((-16 <= current_numeric_values[1] <= 16) if current_property_values.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection') else (0 <= current_numeric_values[1] <= 1)):
+    manual = current_property_values.get(ANCHOR_MODE) in CONTACT_MODES
+    minimum, maximum = (-16, 16) if manual else (0, 1)
+    height, anchor_x, tile_width = current_numeric_values
+    if (any(type(value) not in (int, float) or not isfinite(value) for value in current_numeric_values)
+            or height <= 0 or tile_width <= 0 or not minimum <= anchor_x <= maximum):
         raise ValueError('이미지 접지 검사 크기·앵커 값이 잘못되었습니다.')
     calculate_centered_footprint_cells((0, 0), current_property_values[FOOTPRINT_COLUMNS], current_property_values[FOOTPRINT_ROWS])
     current_alpha_image = current_source_image.convert('RGBA').getchannel('A').point(lambda current_alpha_value: 255 if current_alpha_value >= SCENERY_ALPHA_VISIBLE_THRESHOLD else 0)

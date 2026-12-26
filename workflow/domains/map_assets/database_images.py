@@ -11,6 +11,7 @@ from PIL import Image
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.editor import EDITOR_STORAGE_DIRECTORY
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
+from slime_engine.billboard import ANCHOR_MODE, INTERSECTION
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
 from workflow.domains.map_assets.crop import resolve_crop_alpha_threshold,CROP_ALPHA_THRESHOLD,CROP_REFERENCE_TILE_WIDTH,CROP_REFERENCE_TILE_HEIGHT
 
@@ -62,7 +63,8 @@ def preview_database_image_crop(current_request_payload):
     current_asset_root,current_asset_record,current_image_bytes=read_database_image_source(current_request_payload)
     current_alpha_threshold=resolve_crop_alpha_threshold(current_request_payload)
     current_original_values=current_asset_record['properties']
-    if current_original_values.get('billboardAnchorMode')!='tile-intersection':raise ValueError('하단 교차점 방식만 크롭할 수 있습니다.')
+    if current_original_values.get(ANCHOR_MODE) != INTERSECTION:
+        raise ValueError('하단 교차점 방식만 크롭할 수 있습니다.')
     with Image.open(io.BytesIO(current_image_bytes)) as current_source_image:
         current_source_image=current_source_image.convert('RGBA')
         current_alpha_threshold=resolve_crop_alpha_threshold(current_request_payload,current_source_image)
