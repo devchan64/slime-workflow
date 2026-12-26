@@ -3,6 +3,8 @@
 const SPRITE_MANAGEMENT_ENDPOINT = '/management/command';
 const SPRITE_ANIMATION_SERVICE = 'character-animation';
 const SPRITE_CATALOG_ENDPOINT = '/sprite-assets.json';
+const SPRITE_DEFAULT_SOURCE_ID = 'asset:character.default.white-shirt.idle';
+const SPRITE_PANE_HIDDEN_EVENT = 'review-pane-hidden';
 const SPRITE_SELECTED_SOURCE_KEY = 'sprite-editor-selected-source';
 const REGISTERED_SPRITE_PREFIX = 'asset:';
 const SPRITE_SOURCE_COMMAND = 'sprite-source';
@@ -290,8 +292,29 @@ function prepareSpriteProjectDocument(
   return loadedProjectDocument;
 }
 
+function selectInitialSpriteAsset(catalogAssets, savedAssetIdentifier) {
+  const availableAssetIds = new Set(catalogAssets.map((assetRecord) => assetRecord.id));
+  if (availableAssetIds.has(savedAssetIdentifier)) return savedAssetIdentifier;
+  return availableAssetIds.has(SPRITE_DEFAULT_SOURCE_ID) ? SPRITE_DEFAULT_SOURCE_ID : null;
+}
+
+// 문서당 한 번 초기화한다. 검수 창을 숨겨도 편집 내용은 유지하고 재생만 멈춘다.
+function bindSpriteEditorLifecycle(editorWindow, editorDocument, { hasUnsavedChanges, stopPlayback }) {
+  editorWindow.addEventListener('beforeunload', (unloadEvent) => {
+    if (!hasUnsavedChanges()) return;
+    unloadEvent.preventDefault();
+    unloadEvent.returnValue = '';
+  });
+  editorDocument.addEventListener(SPRITE_PANE_HIDDEN_EVENT, () => stopPlayback());
+  editorDocument.addEventListener('visibilitychange', () => {
+    if (editorDocument.hidden) stopPlayback();
+  });
+}
+
 if (typeof module !== 'undefined')
   module.exports = {
+    bindSpriteEditorLifecycle,
+    selectInitialSpriteAsset,
     prepareSpriteProjectDocument,
     calculateSpriteCenterSettings,
     calculateSpriteFloorSettings,
@@ -1834,16 +1857,10 @@ if (typeof document !== 'undefined')
       spriteDragOrigin = null;
       refreshSpriteEditedViews();
     };
-    window.addEventListener('beforeunload', (currentUnloadEvent) => {
-      if (spriteDirtyState) {
-        currentUnloadEvent.preventDefault();
-        currentUnloadEvent.returnValue = '';
-      }
+    bindSpriteEditorLifecycle(window, document, {
+      hasUnsavedChanges: () => spriteDirtyState,
+      stopPlayback: stopSpritePlayback,
     });
-    for (const currentEventName of ['review-pane-hidden', 'visibilitychange'])
-      document.addEventListener(currentEventName, () => {
-        if (currentEventName === 'review-pane-hidden' || document.hidden) stopSpritePlayback();
-      });
     updateSpriteControlStates();
     try {
       const catalogResponseValue = await fetch(resolveSpriteUrl(SPRITE_CATALOG_ENDPOINT), {
@@ -1863,16 +1880,8 @@ if (typeof document !== 'undefined')
           ),
         );
       const savedAssetIdentifier = localStorage.getItem(SPRITE_SELECTED_SOURCE_KEY);
-      const defaultAssetIdentifier = sourceCatalogRecord.assets.some(
-        (currentAssetRecord) => currentAssetRecord.id === savedAssetIdentifier,
-      )
-        ? savedAssetIdentifier
-        : 'asset:character.default.white-shirt.idle';
-      if (
-        sourceCatalogRecord.assets.some(
-          (currentAssetRecord) => currentAssetRecord.id === defaultAssetIdentifier,
-        )
-      ) {
+      const defaultAssetIdentifier = selectInitialSpriteAsset(sourceCatalogRecord.assets, savedAssetIdentifier);
+      if (defaultAssetIdentifier !== null) {
         if (findSpriteElement('asset')) findSpriteElement('asset').value = defaultAssetIdentifier;
         await openSpriteSourceDocument(defaultAssetIdentifier);
       } else appendSpriteStatusMessage('검수할 에셋을 선택하세요.');

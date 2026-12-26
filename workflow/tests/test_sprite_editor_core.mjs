@@ -159,3 +159,35 @@ test('새 문서는 원본 기준점과 몸체를 사용하고 복원은 저장�
   assert.equal(restoredSpriteProject.frames[sampleSourceFrame.frameId].x,17);
   assert.throws(()=>prepareSpriteProjectDocument(spriteSourceRecord,{version:3,frames:{}},'asset:sample',spriteBodyBounds),/프레임이 다릅니다/);
 });
+
+test('목록에 남은 선택을 우선하고 기본 에셋도 없으면 자동으로 열지 않는다', () => {
+  const { selectInitialSpriteAsset } = coreModule.exports;
+  const defaultAssetId = 'asset:character.default.white-shirt.idle';
+  const catalogAssets = [{ id: defaultAssetId }, { id: 'saved' }];
+  assert.equal(selectInitialSpriteAsset(catalogAssets, 'saved'), 'saved');
+  assert.equal(selectInitialSpriteAsset(catalogAssets, 'removed'), defaultAssetId);
+  assert.equal(selectInitialSpriteAsset(catalogAssets.slice(1), null), null);
+});
+
+test('창 숨김은 재생만 멈추고 이탈 경고는 최신 편집 상태를 읽는다', () => {
+  const editorWindow = new EventTarget();
+  const editorDocument = new EventTarget();
+  let pendingChanges = false;
+  let playbackStops = 0;
+  coreModule.exports.bindSpriteEditorLifecycle(editorWindow, editorDocument, {
+    hasUnsavedChanges: () => pendingChanges,
+    stopPlayback: () => playbackStops++,
+  });
+  const canLeaveEditor = () => editorWindow.dispatchEvent(new Event('beforeunload', { cancelable: true }));
+  assert.equal(canLeaveEditor(), true);
+  pendingChanges = true;
+  editorDocument.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(playbackStops, 0);
+  editorDocument.dispatchEvent(new Event('review-pane-hidden'));
+  editorDocument.hidden = true;
+  editorDocument.dispatchEvent(new Event('visibilitychange'));
+  assert.equal(playbackStops, 2);
+  assert.equal(canLeaveEditor(), false);
+  pendingChanges = false;
+  assert.equal(canLeaveEditor(), true);
+});
