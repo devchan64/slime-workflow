@@ -17,6 +17,21 @@ class CityEditorTests(unittest.TestCase):
         for current_patch in [patch.dict(os.environ,{'SLIME_CONTENT_STORAGE':'database'}),patch.object(city_editor,'CITY_EDITOR_STORAGE_ROOT',Path(self.temporary.name)),patch.object(city_editor,'execute_content_api_request',side_effect=self.mock_api),patch.object(city_editor,'read_validated_city_editor_sources',side_effect=lambda current_bundle_value,current_document_name:(copy.deepcopy(current_bundle_value['documents'][current_document_name]),copy.deepcopy(current_bundle_value['documents']['sprite-display-properties.yaml']['data'])))]:
             current_patch.start();self.addCleanup(current_patch.stop)
         self.saved=[]
+    def test_city_blocks_all_decoration_cells_without_changing_input(self):
+        from workflow.domains.map_assets.city_layout_validation import validate_content_city_document
+
+        data = self.document['data']
+        data['terrainRows'] = ['sssss'] * 5
+        data['objects'] = [dict(id='oak', textureKey='tree', position=dict(column=0, row=3))]
+        self.properties['tree'] = dict(anchorX=0.5, anchorY=1, displayHeight=2, groundFootprintColumns=3,
+                                       groundFootprintRows=1, billboardBlocksMovement=True)
+        original = copy.deepcopy(self.document)
+        with self.assertRaisesRegex(ValueError, '시작점·출입구·출구가 차단'):
+            validate_content_city_document(self.properties, self.document)
+        self.assertEqual(self.document, original)
+        self.properties['tree']['billboardBlocksMovement'] = False
+        self.assertEqual(validate_content_city_document(self.properties, self.document)['objects'], 1)
+
     def mock_api(self,current_method,current_route,current_payload=None):
         if 'review-bundle' in current_route:return copy.deepcopy(self.bundle)
         if current_route.endswith('map-changes'):

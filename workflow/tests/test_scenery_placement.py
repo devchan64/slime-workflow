@@ -94,3 +94,15 @@ class SceneryGroundPlacementTests(unittest.TestCase):
         self.assertIn('고도 불일치',validate_billboard_support_elevations(current_object_record,current_property_values,current_elevation_rows))
         current_property_values.update(anchorX=0,anchorY=0)
         self.assertIsNone(validate_billboard_support_elevations(current_object_record,current_property_values,current_elevation_rows))
+
+
+class FootprintContractTests(unittest.TestCase):
+    def test_outside_cells_are_kept_for_boundary_validation(self):
+        self.assertEqual(calculate_centered_footprint_cells((-1, 2), 3, 1), {(-1, 2), (0, 2), (1, 2)})
+
+    def test_invalid_dimensions_fail_before_position_access(self):
+        for size in (True, 1.0, 0, -1, None):
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, '양의 정수'):
+                calculate_centered_footprint_cells(None, size, 1)
+            with self.subTest(size=size), self.assertRaisesRegex(ValueError, '양의 정수'):
+                calculate_centered_footprint_cells(None, 1, size)
