@@ -1,5 +1,7 @@
 # EP03 인물 베이스라인
 
+[공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 이 문서의 이름과 번호는 제작 당시 기록이다.
+
 문서 버전: main
 
 [작업자 채택본](woodworker-four-directions/woodworker-four-directions-main.png)은 [r2](review-r2.md)와 동일하다. 발밑의 옅은 그림자는 시트 제작 시 확인한다.

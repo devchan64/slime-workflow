@@ -11,6 +11,10 @@ SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r
 
 slime-workflow의 `docs/character-baseline-body-first.md`에서 ‘전신과 야외 대기 검수’를 읽는다. NPC는 `baseline/npc/<id>/manifest.yaml`, 인간형 적은 `baseline/human-enemies/manifest.json`에서 현재 채택 파일과 해시를 확인한다.
 
+## 엑스트라 선택과 채택
+
+엑스트라 제작·배치 전 [재사용 정책](../../../baseline/character-story/README.md)과 [공용 목록](../../../baseline/character-story/extras-main.md)을 확인한다. 기존 외형으로 가능한 배역은 재사용한다. 동작 부족은 별도로 구분한다. 새 외형이 꼭 필요할 때만 아래 마네킨 절차를 진행하고, 사용자 채택 후 공용 목록에 유형과 외형으로 만든 관리명, 용도, 제작명과 main 링크를 한 번만 기록한다.
+
 ## 생성 전 필수 확인 — 체형 마네킨 이미지
 
 신규·재제작 전신, 4방향 원화, 야외·전투 시작 이미지에 적용한다. 에피소드 인물을 삽화에서 분리해 그릴 때도 인물별로 매 생성 요청에서 확인한다.
