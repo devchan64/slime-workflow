@@ -1,0 +1,4 @@
+interface:
+  display_name: "MiniMax 게임 배경음악"
+  short_description: "MiniMax 게임 배경음악 생성과 원곡 및 MR 비교 검수"
+  default_prompt: "$slime-minimax-bgm으로 게임 배경음악 원곡과 분리된 MR을 검수해 주세요."
