@@ -1,0 +1,58 @@
+version: main
+status: user_approved
+subject: 방앗간 황토색 앞치마 주민
+path: mill-ochre-apron-four-directions-main.png
+sha256: 83e53eaadf3c431a6917ffcef909d84b6dd190fc6d2f7ab37332fbc64efb7ced
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-0b8edee0-2836-4d1b-8baf-a2652afbc8e3.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-594-main.webp
+    sha256: f3ec3b1aeca13b4120f121b010d5c0eb987ac354a1ec481274934ded2d497912
+    role: 방앗간 황토색 앞치마 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult woman
+    on far RIGHT in image 2, warm chestnut bangs under an ivory kerchief tied behind,
+    open brown eyes and calm expression. Ivory collared blouse rolled sleeves, mustard
+    ochre bib apron with two rectangular pockets, waist bow only in FRONT, crossed
+    straps behind over long dark russet skirt, short laced brown boots. Compact adult.
+    No props. Keep head large, 16 percent of height excluding hairstyle. Show the
+    same person four times standing relaxed with arms down and empty hands in image
+    1's square 2x2 arrangement. Top left straight front, top right three-quarter toward
+    screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight
+    back. Entire hair and shoes visible in each with clear white margins. Clean solid
+    white backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 23
+  chin: 113
+  sole: 587
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.27
+range_heads:
+- 5.96
+- 6.61
+reference_id: cs-garam-ep03-mill-ochre-apron-four-directions
+approved_on: '2026-12-26'
+adopted_from: mill-ochre-apron-four-directions-r1.png

@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 문 앞 묶음머리 남성
+path: gate-low-ponytail-four-directions-r2.png
+sha256: a6fcb3bfb534b6abfe3a5cd8f3d2df865f79894924ee88a8811cc59bc8596603
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-df54fd3a-2ebd-49f8-bb8b-8cdb635ca216.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-r1.png
+    sha256: 32c8f54977f53c88197d5b0c8f75a1fc2c0db12650a0902f144d786f6012ad47
+    role: 문 앞 묶음머리 남성 이전본 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head including
+    hair by 9 percent in all views for 6.5 heads adult stature. Keep low tied ponytail,
+    scarf, fingerless gloves and crossed straps. Preserve the same face, costume,  palette,
+    full body square 2x2 views and pure white background. Image 2 is only a guide
+    to limb lengths and joint positions; ignore all mannequin surfaces. Natural living
+    human elbows and wrists with smooth skin, no mechanical joints or seams. No text
+    or ground shadows.
+front_landmarks_y_px:
+  crown: 19
+  chin: 105
+  sole: 576
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.48
+range_heads:
+- 6.14
+- 6.85

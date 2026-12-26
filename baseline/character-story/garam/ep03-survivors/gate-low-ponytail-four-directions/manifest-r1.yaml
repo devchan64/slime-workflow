@@ -1,0 +1,57 @@
+version: r1
+status: review
+subject: 문 앞 묶음머리 남성
+path: gate-low-ponytail-four-directions-r1.png
+sha256: 32c8f54977f53c88197d5b0c8f75a1fc2c0db12650a0902f144d786f6012ad47
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-588840cf-5571-4a14-8313-456172b65072.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-573-main.webp
+    sha256: 6d0581715a2b9224a6249650b63cd3be5236ab4aec87be5731715574f5f46a94
+    role: 문 앞 묶음머리 남성
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the lean adult
+    man standing furthest LEFT among the THREE brown clad men by the wooden gate in
+    the BACKGROUND of image 2, behind their leader. Not foreground youth. Light chestnut
+    hair loosely tied into a low short ponytail at nape, narrow face, watchful amber
+    eyes. Charcoal neck scarf, dark brown fitted vest, crossed leather straps, rolled
+    cream sleeves, leather wrist wraps and bare fingers, belt with no pouch, loose
+    charcoal trousers, high brown boots. Compact young adult with generous round skull.
+    Keep head large, 16 percent of height excluding hairstyle. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 19
+  chin: 98
+  sole: 576
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.05
+range_heads:
+- 6.65
+- 7.5
