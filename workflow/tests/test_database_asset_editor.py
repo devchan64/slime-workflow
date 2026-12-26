@@ -98,6 +98,23 @@ class DatabaseAssetEditorTests(unittest.TestCase):
             with self.subTest(metadata=current_metadata_record), self.assertRaises(ValueError):
                 database_editor.inspect_database_billboard_maps([{'metadata':current_metadata_record}],[])
 
+    def test_battlefield_review_reports_invalid_obstacle_links_before_save(self):
+        rock = dict(id='rock', kind='decoration', textureKey='rock', role='obstacle',
+                    position=dict(column=0, row=0))
+        catalog = dict(rock=dict(groundFootprintColumns=2, groundFootprintRows=1))
+
+        def warnings(*objects):
+            return database_editor.battlefield_placement_warnings(objects, catalog, [[0, 0, 0]])
+
+        for cells in ([], [[1, 0]], [[0, 0], [0, 0]], [[False, 0]], None):
+            with self.subTest(cells=cells):
+                self.assertIn('차단 좌표', ' '.join(warnings(dict(rock, blockedCells=cells))))
+        self.assertEqual(warnings(dict(rock, blockedCells=[[0, 0]])), [])
+        first = dict(rock, blockedCells=[[0, 0], [1, 0]])
+        second = dict(rock, id='other', position=dict(column=1, row=0), blockedCells=[[1, 0]])
+        self.assertIn('다른 장애물', ' '.join(warnings(first, second)))
+        self.assertIn('통행 장식', ' '.join(warnings(dict(first, role='scenery'))))
+
     def test_battlefield_review_checks_changed_footprint_and_generation(self):
         current_map_path='assets/maps/terrain/battlefields/test-field.yaml'
         current_asset_records=[{'metadata':{'mapReferences':[{'path':current_map_path}]}}]

@@ -5,10 +5,27 @@ import os
 import re
 from pathlib import Path
 from urllib.parse import urlencode, quote
+from slime_engine.battlefield import BLOCKED_CELLS, OBSTACLE, ROLE, PlacementIssue, placement_issue
+from slime_engine.billboard import BLOCKS_MOVEMENT, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
+from slime_engine.geometry import point
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.editor import EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY, validate_placement_override
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
-from workflow.common.sprite_display_properties import normalize_sprite_property_precision, calculate_billboard_intersection_properties
+from workflow.common.sprite_display_properties import (
+    TEXTURE_KEY, calculate_billboard_intersection_properties, normalize_sprite_property_precision,
+)
+
+
+OBJECT_ID = 'id'
+SCENERY_WARNING = '통행 장식이 이동을 차단하거나 차단 칸과 겹칩니다.'
+PLACEMENT_WARNINGS = {
+    PlacementIssue.UNKNOWN_ROLE: '알 수 없는 전장 배치 역할입니다.',
+    PlacementIssue.SCENERY_BLOCKS: SCENERY_WARNING,
+    PlacementIssue.SCENERY_OVERLAP: SCENERY_WARNING,
+    PlacementIssue.INVALID_LINKS: '장애물 차단 좌표의 형식·중복·배치 원점 포함 여부를 확인하세요.',
+    PlacementIssue.OUTSIDE_FOOTPRINT: '장애물의 차단 칸이 점유 범위를 벗어납니다.',
+    PlacementIssue.NOT_BLOCKED: '장애물의 차단 칸이 지형과 일치하지 않습니다.',
+}
 
 
 def load_database_editor_catalog(current_request_payload):
@@ -44,28 +61,43 @@ def load_database_editor_catalog(current_request_payload):
 
 
 
-def battlefield_placement_warnings(current_object_records,current_property_catalog,current_elevation_rows):
-    """공용 접지 검사와 전장에 명시된 차단 칸의 점유 관계를 함께 확인한다."""
+def _declared_cells(record: dict) -> set[tuple[int, int]]:
+    """미리보기에서 다른 배치와 대조할 좌표만 추린다. 오류 판정에는 원래 목록을 전달한다."""
+    coordinates = record.get(BLOCKED_CELLS)
+    if not isinstance(coordinates, list):
+        return set()
+    return {
+        tuple(cell) for cell in coordinates
+        if isinstance(cell, list) and len(cell) == 2 and all(type(axis) is int for axis in cell)
+    }
+
+
+def battlefield_placement_warnings(current_object_records, current_property_catalog, current_elevation_rows):
+    """선언된 차단 칸과 배치의 관계를 검사한다. 실제 지형과의 대조는 에셋 저장 단계에서 수행한다."""
     from workflow.domains.map_assets.placement import calculate_centered_footprint_cells, validate_scenery_object_collisions
-    current_validation_messages=[]
+
+    warnings = []
     try:
-        validate_scenery_object_collisions(current_object_records,current_property_catalog,current_elevation_rows)
-    except ValueError as current_collision_error:
-        current_validation_messages.append(str(current_collision_error))
-    current_blocked_positions={tuple(current_blocked_cell) for current_object_record in current_object_records
-                               for current_blocked_cell in current_object_record.get('blockedCells',[])}
-    for current_object_record in current_object_records:
-        current_asset_properties=current_property_catalog[current_object_record['textureKey']]
-        current_object_position=current_object_record['position']
-        current_ground_cells=calculate_centered_footprint_cells(
-            (current_object_position['column'],current_object_position['row']),
-            current_asset_properties['groundFootprintColumns'],current_asset_properties['groundFootprintRows'])
-        if current_object_record.get('role','scenery')=='scenery':
-            if current_asset_properties.get('billboardBlocksMovement') or current_ground_cells & current_blocked_positions:
-                current_validation_messages.append(current_object_record['id']+' · 통행 장식이 이동을 차단하거나 차단 칸과 겹칩니다.')
-        elif any(tuple(current_blocked_cell) not in current_ground_cells for current_blocked_cell in current_object_record['blockedCells']):
-            current_validation_messages.append(current_object_record['id']+' · 장애물의 차단 칸이 점유 범위를 벗어납니다.')
-    return current_validation_messages
+        validate_scenery_object_collisions(current_object_records, current_property_catalog, current_elevation_rows)
+    except ValueError as error:
+        warnings.append(str(error))
+
+    blocked = {cell for record in current_object_records for cell in _declared_cells(record)}
+    claimed = set()
+    for record in current_object_records:
+        properties = current_property_catalog[record[TEXTURE_KEY]]
+        footprint = calculate_centered_footprint_cells(
+            point(record[POSITION]), properties[FOOTPRINT_COLUMNS], properties[FOOTPRINT_ROWS],
+        )
+        issue = placement_issue(record, footprint, blocked, blocks_movement=properties.get(BLOCKS_MOVEMENT, False))
+        if issue is not None:
+            warnings.append(f'{record[OBJECT_ID]} · {PLACEMENT_WARNINGS[issue]}')
+        elif record.get(ROLE) == OBSTACLE:
+            cells = _declared_cells(record)
+            if cells & claimed:
+                warnings.append(f'{record[OBJECT_ID]} · 다른 장애물과 차단 좌표가 중복됩니다.')
+            claimed.update(cells)
+    return warnings
 
 
 def inspect_database_billboard_maps(current_asset_records, current_preview_changes):
