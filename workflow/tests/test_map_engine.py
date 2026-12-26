@@ -62,6 +62,20 @@ class MapEngineTests(TestCase):
               patch('workflow.common.guard_center_assets.load_guard_center_visuals', return_value=({}, []))):
             return maps.build_registered_map_review('a')['connections'][0]
 
+    def test_review_preserves_water_below_road_deck(self):
+        from slime_engine.terrain_costs import field_tile_at
+
+        rows = ['gwst', 'gwwg']
+        codes = dict(g='grass', w='water', s='stone', t='tree-base')
+        bridge = dict(start=dict(column=2, row=0), end=dict(column=0, row=0), elevation=1)
+        surface = dict(columns=4, rows=2, terrainRows=rows, terrainCodes=codes,
+                       blocked=[[1, 0]], bridges=[bridge])
+        self.assertEqual(maps.field_review_blocked_cells(surface), {(3, 0), (1, 1), (2, 1)})
+        tiles = [field_tile_at(surface, rows, codes, dict(column=x, row=0)) for x in range(3)]
+        self.assertEqual(tiles, ['grass', 'road', 'stone'])
+        self.assertEqual(surface['blocked'], [[1, 0]])
+        self.assertEqual(surface['terrainRows'][0], 'gwst')
+
     def test_preview_preserves_unknown_direction_and_uses_east_edge(self):
         for direction, expected in [('north', (3, 0)), ('south', (3, 3)), ('west', (0, 2)),
                                     ('east', (5, 2)), ('unknown', (5, 2))]:

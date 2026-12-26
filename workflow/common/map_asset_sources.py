@@ -10,6 +10,7 @@ import hashlib
 import json
 from urllib.parse import urlencode
 
+from slime_engine.battlefield import TREE_BASE
 from slime_engine.bridges import validate_field_bridges
 from slime_engine.field import OBJECTS, tower_cells
 from slime_engine.terrain import ELEVATIONS, FIELD_BLOCKED_TILES, HEIGHT_MOVEMENT, field_blocked_cells, field_elevations
@@ -25,7 +26,7 @@ from workflow.common.map_tile_assets import registry_read_scope, load_registered
 START_POINT = 'startPoint'
 TERRAIN_CODES = 'terrainCodes'
 FIELD_CODES_PATH = 'field_tiles/codes.yaml'
-MAP_BLOCKED_TERRAIN_NAMES = FIELD_BLOCKED_TILES | {'tree-base'}
+MAP_BLOCKED_TERRAIN_NAMES = FIELD_BLOCKED_TILES | {TREE_BASE}
 MAP_SOURCE_BLOCK_HEIGHT = 60
 EDGE_OFFSET = 'edgeOffset'
 FIELD_WAYPOINT_PATH = 'field_waypoints/{}.yaml'
