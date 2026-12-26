@@ -1,10 +1,11 @@
 """등록 원본에서 월드맵 읽기 전용 검수 계약을 구성한다."""
 import yaml
+from slime_engine.layout import COMPASS, CONNECTIONS, DIRECTION, OPPOSITE_DIRECTION, TARGET, matches_direction
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset, UniqueAssetYamlLoader
 from workflow.common.map_asset_sources import read_registered_map_data, load_review_map_identifiers
 
-WORLD_MAP_DIRECTION_OFFSETS = {'north':(0,-1),'south':(0,1),'west':(-1,0),'east':(1,0)}
-WORLD_MAP_REVERSE_DIRECTIONS = {'north':'south','south':'north','west':'east','east':'west'}
+IDENTIFIER = 'id'
+TARGET_WAYPOINT = 'targetWaypointId'
 WORLD_THUMBNAIL_CATALOG_PATH = 'assets/ui/world-map/thumbnails.yaml'
 
 
@@ -50,27 +51,41 @@ def build_world_asset_catalog():
         current_safe_town = current_map_identifier in current_city_identifiers
         current_connection_source = read_registered_map_data(('city_layouts/' if current_safe_town else 'field_waypoints/')+current_map_identifier+'.yaml',current_provenance_records,current_source_catalog)
         current_world_nodes.append(dict(id=current_map_identifier,name=current_name_record['ko'],nameTranslations=current_name_record,safeTown=current_safe_town,
-            **current_display_node,connections=[{current_field_name:current_link_record[current_field_name] for current_field_name in ('id','target','direction')} | ({'targetWaypointId':current_link_record['targetWaypointId']} if 'targetWaypointId' in current_link_record else {}) for current_link_record in current_connection_source['connections']],
+            **current_display_node,connections=[{current_field_name:current_link_record[current_field_name] for current_field_name in (IDENTIFIER, TARGET, DIRECTION)} | ({TARGET_WAYPOINT: current_link_record[TARGET_WAYPOINT]} if TARGET_WAYPOINT in current_link_record else {}) for current_link_record in current_connection_source[CONNECTIONS]],
             thumbnail=dict(current_thumbnail_record,url='/management/map-assets/thumbnails/'+current_image_path.name+'?v='+current_thumbnail_record['sha256'])))
-    current_world_lookup = {current_world_node['id']:current_world_node for current_world_node in current_world_nodes}
-    for current_world_node in current_world_nodes:
-        current_seen_targets = set()
-        current_seen_waypoints = set()
-        for current_world_link in current_world_node['connections']:
-            if current_world_link['target'] not in current_world_lookup or current_world_link['direction'] not in WORLD_MAP_DIRECTION_OFFSETS or current_world_link['target'] in current_seen_targets or current_world_link['id'] in current_seen_waypoints:
-                raise ValueError('월드맵 연결 대상·방향·중복 오류')
-            current_seen_targets.add(current_world_link['target']);current_seen_waypoints.add(current_world_link['id'])
-            current_target_node = current_world_lookup[current_world_link['target']]
-            current_reverse_links = [current_reverse_link for current_reverse_link in current_target_node['connections'] if current_reverse_link['target']==current_world_node['id'] and current_reverse_link['direction']==WORLD_MAP_REVERSE_DIRECTIONS[current_world_link['direction']]]
-            if len(current_reverse_links)!=1: raise ValueError('월드맵 상대 웨이포인트 누락·중복')
-            if 'targetWaypointId' in current_world_link and current_world_link['targetWaypointId']!=current_reverse_links[0]['id']: raise ValueError('월드맵 상대 웨이포인트 불일치')
-            current_world_link['targetWaypointId'] = current_reverse_links[0]['id']
-            current_coordinate_delta = (current_target_node['column']-current_world_node['column'],current_target_node['row']-current_world_node['row'])
-            if tuple((current_axis_value>0)-(current_axis_value<0) for current_axis_value in current_coordinate_delta)!=WORLD_MAP_DIRECTION_OFFSETS[current_world_link['direction']]: raise ValueError('월드맵 표시 좌표와 이동 방향이 다릅니다.')
-    current_reachable_maps = {current_world_nodes[0]['id']};current_pending_maps = list(current_reachable_maps)
+    current_world_lookup = {node[IDENTIFIER]: node for node in current_world_nodes}
+    for node in current_world_nodes:
+        _resolve_links(node, current_world_lookup)
+    current_reachable_maps = {current_world_nodes[0][IDENTIFIER]};current_pending_maps = list(current_reachable_maps)
     for current_map_identifier in current_pending_maps:
-        for current_world_link in current_world_lookup[current_map_identifier]['connections']:
-            if current_world_link['target'] not in current_reachable_maps:
-                current_reachable_maps.add(current_world_link['target']);current_pending_maps.append(current_world_link['target'])
+        for current_world_link in current_world_lookup[current_map_identifier][CONNECTIONS]:
+            if current_world_link[TARGET] not in current_reachable_maps:
+                current_reachable_maps.add(current_world_link[TARGET]);current_pending_maps.append(current_world_link[TARGET])
     if current_reachable_maps!=set(current_world_lookup): raise ValueError('월드맵에 고립된 맵이 있습니다.')
     return dict(version=3,maps=current_world_nodes,provenance=current_provenance_records)
+
+
+def _resolve_links(node: dict, nodes: dict[str, dict]) -> None:
+    """검수용 사본에서 상대 관문 ID를 채운다. 오류가 나면 호출부는 전체 사본을 폐기한다."""
+    seen_targets = set()
+    seen_waypoints = set()
+    for link in node[CONNECTIONS]:
+        target = link[TARGET]
+        direction = link[DIRECTION]
+        if (target not in nodes or direction not in COMPASS
+                or target in seen_targets or link[IDENTIFIER] in seen_waypoints):
+            raise ValueError('월드맵 연결 대상·방향·중복 오류')
+        seen_targets.add(target)
+        seen_waypoints.add(link[IDENTIFIER])
+
+        destination = nodes[target]
+        reverse = [gate for gate in destination[CONNECTIONS]
+                   if gate[TARGET] == node[IDENTIFIER] and gate[DIRECTION] == OPPOSITE_DIRECTION[direction]]
+        if len(reverse) != 1:
+            raise ValueError('월드맵 상대 웨이포인트 누락·중복')
+        reverse_id = reverse[0][IDENTIFIER]
+        if TARGET_WAYPOINT in link and link[TARGET_WAYPOINT] != reverse_id:
+            raise ValueError('월드맵 상대 웨이포인트 불일치')
+        link[TARGET_WAYPOINT] = reverse_id
+        if not matches_direction(node, destination, direction):
+            raise ValueError('월드맵 표시 좌표와 이동 방향이 다릅니다.')
