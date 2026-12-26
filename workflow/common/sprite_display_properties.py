@@ -3,10 +3,17 @@ from decimal import Decimal, ROUND_HALF_UP
 import math
 import re
 
+from slime_engine.geometry import rectangle_cells
+
+POSITION = 'position'
+FOOTPRINT_COLUMNS = 'groundFootprintColumns'
+FOOTPRINT_ROWS = 'groundFootprintRows'
+BLOCKS_MOVEMENT = 'billboardBlocksMovement'
+
 SPRITE_ANCHOR_FIELD_NAMES = {'anchorX', 'anchorY'}
 BUILDING_SIZE_FIELD_NAMES = {'displayWidthAdjustment', 'displayHeightAdjustment'}
-SPRITE_LAYOUT_FIELD_NAMES = {'groundFootprintColumns', 'groundFootprintRows', 'displayHeight'}
-BILLBOARD_PLACEMENT_FIELD_NAMES = {'billboardPlacementAnchor', 'billboardBlocksMovement'}
+SPRITE_LAYOUT_FIELD_NAMES = {FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, 'displayHeight'}
+BILLBOARD_PLACEMENT_FIELD_NAMES = {'billboardPlacementAnchor', BLOCKS_MOVEMENT}
 BUILDING_GRADIENT_LIMITS = {'shadowGradientStart': 1.5, 'shadowLength': 256, 'shadowOpacity': 1}
 BILLBOARD_SHADOW_DEFAULTS = {'shadowOffsetColumn':0, 'shadowOffsetRow':0, 'shadowScaleX':1, 'shadowScaleY':1}
 BILLBOARD_GRADIENT_LIMITS = {'shadowGradientStart': 1.5, 'shadowLengthRatio': 1, 'shadowOpacity': 1}
@@ -29,13 +36,13 @@ def normalize_sprite_property_precision(current_property_values):
 
 def calculate_billboard_blocking_state(current_property_values):
     """에셋 공용 통행 차단 선택을 점유 크기와 무관하게 보존한다."""
-    return current_property_values.get('billboardBlocksMovement', False)
+    return current_property_values.get(BLOCKS_MOVEMENT, False)
 
 
 def calculate_billboard_intersection_properties(current_property_values):
     """수동 앵커와 명시적인 통행 차단 선택을 보존한다."""
     return {**current_property_values,
-            'billboardBlocksMovement': calculate_billboard_blocking_state(current_property_values)}
+            BLOCKS_MOVEMENT: calculate_billboard_blocking_state(current_property_values)}
 
 
 def validate_sprite_display_properties(current_property_catalog):
@@ -44,10 +51,10 @@ def validate_sprite_display_properties(current_property_catalog):
     for current_texture_key, current_property_values in current_property_catalog.items():
         if not isinstance(current_texture_key, str) or not re.fullmatch('[a-z][a-z0-9-]*', current_texture_key):
             raise ValueError('공통 속성의 텍스처 ID 오류')
-        if not isinstance(current_property_values, dict) or (set(current_property_values)-BUILDING_GRADIENT_LIMITS.keys()-BILLBOARD_SHADOW_FIELD_NAMES-{'billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | BUILDING_SIZE_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {'billboardBlocksMovement'}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
+        if not isinstance(current_property_values, dict) or (set(current_property_values)-BUILDING_GRADIENT_LIMITS.keys()-BILLBOARD_SHADOW_FIELD_NAMES-{'billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | BUILDING_SIZE_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
             raise ValueError('공통 속성 필드 오류')
-        if 'billboardBlocksMovement' in current_property_values:
-            if type(current_property_values['billboardBlocksMovement']) is not bool:
+        if BLOCKS_MOVEMENT in current_property_values:
+            if type(current_property_values[BLOCKS_MOVEMENT]) is not bool:
                 raise ValueError('빌보드 통행 차단 속성은 불리언이어야 합니다.')
         if 'billboardPlacementAnchor' in current_property_values and current_property_values['billboardPlacementAnchor'] not in ('top','bottom'):
             raise ValueError('빌보드 배치 앵커는 top 또는 bottom이어야 합니다.')
@@ -100,14 +107,14 @@ def apply_sprite_display_properties(current_map_data, current_property_catalog):
         if current_texture_key is None:
             continue
         current_shared_properties = current_property_catalog.get(current_texture_key)
-        if current_shared_properties is None or (set(current_shared_properties)-BILLBOARD_SHADOW_FIELD_NAMES-{'billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {'billboardBlocksMovement'}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
+        if current_shared_properties is None or (set(current_shared_properties)-BILLBOARD_SHADOW_FIELD_NAMES-{'billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
             raise ValueError(f'빌보드 공용 속성 누락: {current_texture_key}')
         current_override_fields = set(current_object_record) & (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES | BILLBOARD_SHADOW_FIELD_NAMES | {'billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'})
         if current_override_fields:
             raise ValueError(f'맵별 빌보드 공용 속성 재정의 금지: {current_texture_key}: {sorted(current_override_fields)}')
         current_shared_properties = calculate_billboard_intersection_properties(current_shared_properties)
         current_object_record.update(current_shared_properties)
-        current_object_record.setdefault('billboardBlocksMovement', False)
+        current_object_record.setdefault(BLOCKS_MOVEMENT, False)
         if current_shared_properties.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection'):
             current_object_record['billboardPlacementAnchor'] = 'top' if current_shared_properties['anchorY'] < .5 else 'bottom'
     for current_ground_record in current_map_data.get('groundOverrides', []):
@@ -130,8 +137,9 @@ def collect_billboard_blocked_cells(current_object_records):
     for current_object_record in current_object_records:
         if not calculate_billboard_blocking_state(current_object_record):
             continue
-        current_cell_position = current_object_record['position']
-        current_blocked_cells.update((current_cell_position['column'] + current_column_offset, current_cell_position['row'] + current_row_offset)
-            for current_column_offset in range(current_object_record['groundFootprintColumns'])
-            for current_row_offset in range(current_object_record['groundFootprintRows']))
+        current_blocked_cells.update(rectangle_cells(
+            current_object_record[POSITION],
+            current_object_record[FOOTPRINT_COLUMNS],
+            current_object_record[FOOTPRINT_ROWS],
+        ))
     return current_blocked_cells

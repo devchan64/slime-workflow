@@ -1,14 +1,16 @@
 """중심 앵커 장식의 접지 영역을 보수적으로 검사한다."""
 from math import ceil, floor, isfinite
 
+from slime_engine.geometry import rectangle_cells
+from workflow.common.sprite_display_properties import FOOTPRINT_COLUMNS, FOOTPRINT_ROWS
+
 
 def calculate_centered_footprint_cells(current_cell_position, current_footprint_columns, current_footprint_rows):
     """기준 셀부터 열·행 증가 방향으로 선언한 개수만큼 반환한다."""
     if any(type(current_dimension_value) is not int or current_dimension_value < 1 for current_dimension_value in (current_footprint_columns, current_footprint_rows)):
         raise ValueError('장식 점유 폭은 양의 정수여야 합니다.')
-    return {(current_cell_position[0] + current_column_offset, current_cell_position[1] + current_row_offset)
-            for current_column_offset in range(current_footprint_columns)
-            for current_row_offset in range(current_footprint_rows)}
+    origin = dict(column=current_cell_position[0], row=current_cell_position[1])
+    return set(rectangle_cells(origin, current_footprint_columns, current_footprint_rows))
 
 
 def validate_scenery_ground_placement(current_ground_cells, current_elevation_rows, current_reserved_cells):
@@ -31,8 +33,8 @@ def calculate_billboard_support_cells(current_object_record, current_property_va
     """렌더러의 교차점과 수동 아랫변 중심이 닿는 지면 셀을 반환한다."""
     current_column_origin = current_object_record['position']['column']
     current_row_origin = current_object_record['position']['row']
-    current_column_count = current_property_values['groundFootprintColumns']
-    current_row_count = current_property_values['groundFootprintRows']
+    current_column_count = current_property_values[FOOTPRINT_COLUMNS]
+    current_row_count = current_property_values[FOOTPRINT_ROWS]
     current_support_cells = calculate_centered_footprint_cells((current_column_origin, current_row_origin), current_column_count, current_row_count)
     current_anchor_mode = current_property_values.get('billboardAnchorMode')
     if current_anchor_mode not in ('tile-intersection', 'tile-bottom-center'):
@@ -75,7 +77,7 @@ def validate_scenery_object_collisions(current_object_records, current_property_
         current_property_values = current_property_catalog[current_object_record['textureKey']]
         current_ground_cells = calculate_centered_footprint_cells(
             (current_object_position['column'], current_object_position['row']),
-            current_property_values['groundFootprintColumns'], current_property_values['groundFootprintRows'])
+            current_property_values[FOOTPRINT_COLUMNS], current_property_values[FOOTPRINT_ROWS])
         current_failure_reason = validate_billboard_support_elevations(current_object_record, current_property_values, current_elevation_rows)
         if current_failure_reason:
             current_error_messages.append(f"{current_object_record['id']}: {current_failure_reason} · {current_object_position}")
@@ -95,7 +97,7 @@ def validate_scenery_image_footprint(current_texture_key, current_source_image, 
     current_numeric_values = (current_property_values['displayHeight'], current_property_values['anchorX'], current_tile_width)
     if any(type(current_value) not in (int, float) or not isfinite(current_value) for current_value in current_numeric_values) or current_numeric_values[0] <= 0 or current_tile_width <= 0 or not ((-16 <= current_numeric_values[1] <= 16) if current_property_values.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection') else (0 <= current_numeric_values[1] <= 1)):
         raise ValueError('이미지 접지 검사 크기·앵커 값이 잘못되었습니다.')
-    calculate_centered_footprint_cells((0, 0), current_property_values['groundFootprintColumns'], current_property_values['groundFootprintRows'])
+    calculate_centered_footprint_cells((0, 0), current_property_values[FOOTPRINT_COLUMNS], current_property_values[FOOTPRINT_ROWS])
     current_alpha_image = current_source_image.convert('RGBA').getchannel('A').point(lambda current_alpha_value: 255 if current_alpha_value >= SCENERY_ALPHA_VISIBLE_THRESHOLD else 0)
     if current_alpha_image.getbbox() is None:
         raise ValueError(f'{current_texture_key}: 불투명 영역이 없는 이미지')
@@ -162,7 +164,7 @@ def validate_image_contact_elevations(current_object_record, current_source_imag
     validate_scenery_image_footprint(current_object_record['textureKey'], current_source_image, current_property_values, current_tile_width)
     current_ground_cells = calculate_centered_footprint_cells(
         (current_object_record['position']['column'], current_object_record['position']['row']),
-        current_property_values['groundFootprintColumns'], current_property_values['groundFootprintRows'])
+        current_property_values[FOOTPRINT_COLUMNS], current_property_values[FOOTPRINT_ROWS])
     current_failure_reason = validate_billboard_support_elevations(current_object_record, current_property_values, current_elevation_rows)
     if current_failure_reason:
         raise ValueError(f"{current_object_record['id']} / {current_object_record['textureKey']}: 타일 {current_failure_reason} · 점유 셀 {sorted(current_ground_cells)}")
