@@ -1,0 +1,60 @@
+version: main
+status: user_approved
+subject: 인부
+path: porter-four-directions-main.png
+sha256: 3109151efac0339bbdfc9a44a66ece7549079a6f41b18126615b607bdb5cafc9
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-727bad86-bb47-41fa-b3b3-acc7576055b1.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-166-v1.webp
+    sha256: 318dce40f43e086ca7c08ce547cf43d9ed5c7d0dc7dec1ca9594005daea52a47
+    role: 왼쪽 두 번째 붉은 머리 인부
+  prompt: Edit Image 1, the square four-pose anatomical template, dressing it as one
+    ordinary adult background character in the warm hand-inked anime fantasy RPG painting
+    style of Image 2. Keep the EXACT 2x2 placement, stance, arm and leg lengths and
+    substantial skull size from Image 1; anatomical crown to chin excluding hair must
+    be 1/6.5 of total barefoot height. No elongated fashion proportions. Replace all
+    mannequin anatomy with fully clothed natural human figure. Image 2 supplies face,
+    clothes, palette, artistic style ONLY. Depict just the portly ginger bearded warehouse
+    laborer second from left in image 2. Sturdy stocky man about forty with a broad
+    belly, curly copper-red hair, close full ginger beard and moustache, amiable tired
+    eyes, warm complexion. Cream work shirt with rolled sleeves, warm brown leather
+    knee length bib apron with two brass buckles on the front and crossed leather
+    straps on back, umber baggy trousers tucked into sturdy buckled brown work boots.
+    Maintain a full size head under the hair and compact body. No armoured parts.
+    Same person, same face and outfit all four angles. Top left exact front, top right
+    three quarter facing screen right, bottom left exact profile facing screen right,
+    bottom right back. Neutral standing position, fingers relaxed at sides, empty
+    hands. No other people, scenery, props, shadows, dividers or writing. Plain pure
+    white background, full body with clear white space around each including hair
+    and boots.
+front_landmarks_y_px:
+  crown: 20
+  chin: 105
+  sole: 585
+estimated_error_px:
+  crown: 4
+  chin: 4
+  sole: 2
+estimated_heads: 6.65
+range_heads:
+- 6.1
+- 7.31
+reference_id: cs-garam-ep03-porter-four-directions
+approved_on: '2026-12-26'
+adopted_from: porter-four-directions-r1.png

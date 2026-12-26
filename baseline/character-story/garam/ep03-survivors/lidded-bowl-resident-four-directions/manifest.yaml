@@ -1,0 +1,47 @@
+version: main
+status: user_approved
+subject: 뚜껑 그릇 주민
+path: lidded-bowl-resident-four-directions-main.png
+sha256: 0d934a215618527b92e2f257005e49897bfc9924948d048135f8b7d4222991c3
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-63714ad6-4458-47ce-a45e-5e71914dce8e.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-r1.png
+    sha256: ed8107ce86d95247ffef77aa96e3e0d05c8b309e4390e306dd3f52392db61d2d
+    role: 뚜껑 그릇 주민 이전본 외형과 복장
+  - index: 2
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head including
+    hair by 4 percent for 6.5 heads adult stature in all views. Keep body intact.
+    Preserve the same face, costume, expression, palette, full body square 2x2 views
+    and pure white background. Image 2 is only a guide to limb lengths and joint positions;
+    ignore all mannequin surfaces. Natural living human elbows and wrists with smooth
+    skin, no mechanical joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 20
+  chin: 107
+  sole: 582
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.46
+range_heads:
+- 6.13
+- 6.83
+reference_id: cs-garam-ep03-lidded-bowl-resident-four-directions
+approved_on: '2026-12-26'
+adopted_from: lidded-bowl-resident-four-directions-r2.png

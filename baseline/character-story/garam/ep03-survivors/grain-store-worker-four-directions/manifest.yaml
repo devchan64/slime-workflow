@@ -1,0 +1,47 @@
+version: main
+status: user_approved
+subject: 곡온벌 창고 작업자
+path: grain-store-worker-four-directions-main.png
+sha256: 98b40a1abfef656cd8e84dcefe6e78dade085a5e0f5fadc35a95e5780dbd6aa1
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-a96cf0f6-1003-4fe8-9a72-e8c1c6ff856b.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/grain-store-worker-four-directions/grain-store-worker-four-directions-r1.png
+    sha256: fc23fdeae0c86adcd369b7d2b8ddc634f2acf96754c6d0602e67a4ecd2bc17b2
+    role: 곡온벌 창고 작업자 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Enlarge head and hair by
+    11 percent across views for 6.5 heads tall, keeping body intact. Preserve the
+    same face, costume,  palette, full body square 2x2 views and pure white background.
+    Image 2 is only a guide to limb lengths and joint positions; ignore all mannequin
+    surfaces. Natural living human elbows and wrists with smooth skin, no mechanical
+    joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 16
+  chin: 105
+  sole: 589
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.44
+range_heads:
+- 6.12
+- 6.8
+reference_id: cs-garam-ep03-grain-store-worker-four-directions
+approved_on: '2026-12-26'
+adopted_from: grain-store-worker-four-directions-r2.png

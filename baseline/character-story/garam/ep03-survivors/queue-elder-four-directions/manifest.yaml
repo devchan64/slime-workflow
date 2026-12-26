@@ -1,0 +1,58 @@
+version: main
+status: user_approved
+subject: 배급 줄 노인
+path: queue-elder-four-directions-main.png
+sha256: ac65f14cb128ee6fdb248684cd7c57a84fbea8bf7abd10ef4b664d64f7cf8bc0
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-452a5e5e-6df1-4700-addd-bc4d1472b8f8.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-417-v1.webp
+    sha256: d4e68bbda8abd4041d5375f6c287a0c6ce65f6773de0c1817ad71476877ebcff
+    role: 배급 줄 노인
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the elderly
+    man at the far right end of the queue, with brown flat cap, white hair, short
+    white beard and mustache, lined face, cream sleeves, brown vest, baggy trousers,
+    ankle wraps, shoes. Slight stoop, supports himself with one straight wooden cane
+    firmly grasped in HIS RIGHT hand in every view, free left hand rests down. Cane
+    on viewer left in front and viewer right in rear, grounded by his right shoe.
+    Show the same person four times standing relaxed with arms down, retaining only
+    the specified cane if applicable in image 1's square 2x2 arrangement. Top left
+    straight front, top right three-quarter toward screen RIGHT, bottom left exact
+    profile toward screen RIGHT, bottom right straight back. Entire hair and shoes
+    visible in each with clear white margins. Clean solid white backdrop. No shadows
+    on ground, no text, panel lines, furniture, other people, weapons or extra props.
+front_landmarks_y_px:
+  crown: 32
+  chin: 123
+  sole: 588
+estimated_error_px:
+  crown: 7
+  chin: 6
+  sole: 2
+estimated_heads: 6.11
+range_heads:
+- 5.4
+- 7.1
+reference_id: cs-garam-ep03-queue-elder-four-directions
+approved_on: '2026-12-26'
+adopted_from: queue-elder-four-directions-r1.png

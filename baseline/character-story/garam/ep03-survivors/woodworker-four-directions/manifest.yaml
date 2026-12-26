@@ -1,0 +1,56 @@
+version: main
+subject: 작업자
+status: user_approved
+path: woodworker-four-directions-main.png
+sha256: 046f8d7b8b8b84f60cd79e92b42a4990965ff271f1b1c43e660f921dc5f1948f
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-90ccb521-4c3f-41d8-90f2-ae1e28aa0f4c.png
+  inputs:
+  - index: 1
+    role: 신체 비율과 방향, 관절 위치
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  prompt: Edit Image 1, the body template. Draw a fully clothed ordinary background
+    villager for a Korean pastoral fantasy RPG. Trace EXACTLY Image 1's 2x2 square
+    turnaround, skeletal crown, chin, shoulder, waist, knee and foot positions. Same
+    compact 6.5-head adult body, keep head generously sized, avoid elongated heroic
+    proportions. Top left front, top right 3/4 facing screen right, bottom left pure
+    right profile, bottom right straight back. Same neutral pose, human hands relaxed.
+    Replace all mannequin surfaces and joints with natural human anatomy and clothing.
+    An unassuming stocky middle aged male carpenter, broad belly, powerful arms, slightly
+    balding with closely cropped dark brown hair at sides and bare crown, thick short
+    dark moustache, clean shaven chin, wide nose, sunburnt cheeks, patient expression.
+    Faded dark teal shirt with sleeves rolled to elbows, sturdy tan short canvas waist
+    apron with a square sewn patch on the front, tied at back, small dark brown leather
+    pouch on his own LEFT hip, umber work trousers, cream cloth gaiters, dark brown
+    leather work shoes, no weapons or jewelry. Match across all 4 angles. Clean warm
+    dark fine ink contours, natural expressive hand painted anime JRPG character art,
+    soft cel shading with restrained textile detail and muted earth tones. Perfect
+    plain WHITE background, no shadows, no floor, no text, no lines between cells,
+    no props in hands. Four equally tall full figures, clear small white margins above
+    hair and below shoes, no crop.
+front_landmarks_y_px:
+  crown: 15
+  chin: 103
+  sole: 588
+estimated_error_px:
+  crown: 0
+  chin: 2
+  sole: 2
+estimated_heads: 6.51
+range_heads:
+- 6.34
+- 6.69
+reference_id: cs-garam-ep03-woodworker-four-directions
+approved_on: '2026-12-26'
+adopted_from: woodworker-four-directions-r2.png

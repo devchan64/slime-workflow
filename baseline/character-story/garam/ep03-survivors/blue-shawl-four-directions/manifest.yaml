@@ -1,0 +1,57 @@
+version: main
+status: user_approved
+subject: 푸른 숄 할머니
+path: blue-shawl-four-directions-main.png
+sha256: fb9fc39497520fa36b3a4ba94a6105814250e3f5c89f8589b43169c8399e2282
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-6aadd292-37bd-4afa-93a8-0ad6444c8dba.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-550-v1.webp
+    sha256: 2231b0140c069c4777d615e4befd5b3cc052aa4e4a2ee49dc78d4fbf58dccf21
+    role: 푸른 숄 할머니
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the smiling
+    elderly grandmother in the CENTER with wrinkled cheeks and silver hair in a low
+    bun, soft indigo blue fringed shawl with delicate gold wheat sprig embroidery
+    draped over both shoulders, beige apron over dark plum brown ankle-length dress
+    and brown shoes. Keep hands visible, no bowl. Show the same person four times
+    standing relaxed with arms down and empty hands in image 1's square 2x2 arrangement.
+    Top left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 22
+  chin: 110
+  sole: 576
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.3
+range_heads:
+- 5.98
+- 6.65
+reference_id: cs-garam-ep03-blue-shawl-four-directions
+approved_on: '2026-12-26'
+adopted_from: blue-shawl-four-directions-r1.png

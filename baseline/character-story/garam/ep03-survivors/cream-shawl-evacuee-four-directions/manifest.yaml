@@ -1,0 +1,57 @@
+version: main
+status: user_approved
+subject: 크림색 숄 피신 주민
+path: cream-shawl-evacuee-four-directions-main.png
+sha256: f9cf1f2ba8030ccdec733c6babf1d7b94b555a52d24a7ecd35e7134d7d7e568b
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-b70bf55f-4292-4ff3-bc97-3bd70377ba98.png
+  inputs:
+  - index: 1
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-673-v1.webp
+    sha256: b152dc9b51085e0e991b692a9b40644e9b7ad2a0eeb39dbce2da75e090834d1a
+    role: 크림색 숄 피신 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult woman
+    in mauve and cream at left with her back to us, now standing alone without pack.
+    Age 37, petite with tired kind dark eyes, pronounced cheekbones and dark brown
+    hair neatly wound into a low bun, loose side wisps. Cream shawl over dusty plum
+    dress with sleeves rolled to elbows, simple rope belt and dark leather slippers.
+    Generous head size for 6.4 heads. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 18
+  chin: 102
+  sole: 579
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.68
+range_heads:
+- 6.33
+- 7.08
+reference_id: cs-garam-ep03-cream-shawl-evacuee-four-directions
+approved_on: '2026-12-26'
+adopted_from: cream-shawl-evacuee-four-directions-r1.png

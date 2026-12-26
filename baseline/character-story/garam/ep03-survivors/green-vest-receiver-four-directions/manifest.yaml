@@ -1,0 +1,57 @@
+version: main
+status: user_approved
+subject: 녹색 조끼 인수 담당
+path: green-vest-receiver-four-directions-main.png
+sha256: 392abe7b113b40210d4a484e11e587e83f084efef778330922153f334f0af53b
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-617009a3-1565-463a-997b-6e046ecb44a0.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-677-v1.webp
+    sha256: 57c8c180def2e9db741850007fbd76be3d2381f0bed8aede5fa265761ab0863d
+    role: 녹색 조끼 인수 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the older silver
+    haired cargo receiver at left in image 2. Strong square jaw with short neat silver
+    beard, swept back gray hair and thick eyebrows, olive green buttoned waistcoat,
+    ivory rolled sleeves, cocoa trousers and plain dark short boots. Firm and dependable,
+    age 58. Sturdy with generous head size, six and a half heads tall. Show the same
+    person four times standing relaxed with arms down and empty hands in image 1's
+    square 2x2 arrangement. Top left straight front, top right three-quarter toward
+    screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight
+    back. Entire hair and shoes visible in each with clear white margins. Clean solid
+    white backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 108
+  sole: 594
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.52
+range_heads:
+- 6.06
+- 7.06
+reference_id: cs-garam-ep03-green-vest-receiver-four-directions
+approved_on: '2026-12-26'
+adopted_from: green-vest-receiver-four-directions-r1.png

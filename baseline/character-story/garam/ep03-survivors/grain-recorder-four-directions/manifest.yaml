@@ -1,0 +1,58 @@
+version: main
+status: user_approved
+subject: 곡온벌 기록 담당
+path: grain-recorder-four-directions-main.png
+sha256: 3d0baead527e181d51fb4130fc0d27a460eb304a92674ddb3aa15edbc95af8a0
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-ac4c0175-446c-48c4-b695-fe50e5600ad3.png
+  inputs:
+  - index: 1
+    id: female-broad-sturdy-body
+    path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-400-v1.webp
+    sha256: efc1b6f8f4e878fe9c049696c7e8f1d58dfa36924a52d77f9a1c95a1f62c51d0
+    role: 곡온벌 기록 담당
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY an original
+    mature female records official aged 52, wearing the formal asymmetric brass-buttoned
+    charcoal brown vest and high collar cream blouse from image 2 with a dark slate
+    ankle length skirt and black leather shoes. Deliberately differentiate her from
+    redhead Tesa: broad square face, grey streaked charcoal hair in a tight braided
+    low bun without tendrils, small round bronze wire eyeglasses, crow''s feet, quiet
+    authority. No red hair. Show the same person four times standing relaxed with
+    arms down and empty hands in image 1''s square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.'
+front_landmarks_y_px:
+  crown: 17
+  chin: 107
+  sole: 602
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.5
+range_heads:
+- 6.18
+- 6.86
+reference_id: cs-garam-ep03-grain-recorder-four-directions
+approved_on: '2026-12-26'
+adopted_from: grain-recorder-four-directions-r1.png

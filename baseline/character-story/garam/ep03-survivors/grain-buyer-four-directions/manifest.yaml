@@ -1,0 +1,50 @@
+version: main
+status: user_approved
+subject: 남색 소매 구매자
+path: grain-buyer-four-directions-main.png
+sha256: d25e8a82b10da6f5c4105b2acb7a08506b475251fe314dee4d6064d0e45ebb57
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-def71797-8e6b-4eae-95ca-5e6202428436.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/grain-buyer-four-directions/grain-buyer-four-directions-r1.png
+    sha256: 998a38910858003ab0d8c9d474005e3ed50d7ab896900cd83400dc281e2188ef
+    role: 남색 소매 구매자 이전본 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: 'Retouch the human character turnaround image 1. Enlarge head including
+    hair by 8 percent in every view for adult 6.5 heads stature. Correct bag strap
+    continuity: in bottom right rear view ONLY reroute the leather strap vertically
+    up from bag to screen RIGHT shoulder, no diagonal across back, same-side shoulder
+    bag as the front. Retain bag on his right hip. Preserve the same face, costume,
+    expression, palette, full body square 2x2 views and pure white background. Image
+    2 is only a guide to limb lengths and joint positions; ignore all mannequin surfaces.
+    Natural living human elbows and wrists with smooth skin, no mechanical joints
+    or seams. No text or ground shadows.'
+front_landmarks_y_px:
+  crown: 17
+  chin: 104
+  sole: 576
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.43
+range_heads:
+- 6.1
+- 6.79
+reference_id: cs-garam-ep03-grain-buyer-four-directions
+approved_on: '2026-12-26'
+adopted_from: grain-buyer-four-directions-r2.png

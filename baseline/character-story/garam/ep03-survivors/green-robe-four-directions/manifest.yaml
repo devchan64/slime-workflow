@@ -1,0 +1,48 @@
+version: main
+status: user_approved
+subject: 녹색 옷 서류 전달자
+path: green-robe-four-directions-main.png
+sha256: 75293b79829dd8a1d3e55a5e9d5934b0f7f21010d96f1a6386eefcf680528390
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-147e0ad2-188e-4141-b37c-6d98597e525d.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/green-robe-four-directions/green-robe-four-directions-r1.png
+    sha256: b66b0831dcbc9268d6feb78b70b6ff1baaeab37360317d1894a5234a74bf663f
+    role: 녹색 옷 서류 전달자 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Add brown leather wrist
+    wraps on BOTH wrists in every view, especially the bare wrist in the bottom left
+    profile. Enlarge head by 8 percent in all four views to 6.5 heads adult stature
+    excluding goatee. Preserve the same face, costume,  palette, full body square
+    2x2 views and pure white background. Image 2 is only a guide to limb lengths and
+    joint positions; ignore all mannequin surfaces. Natural living human elbows and
+    wrists with smooth skin, no mechanical joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 16
+  chin: 104
+  sole: 583
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.44
+range_heads:
+- 6.12
+- 6.81
+reference_id: cs-garam-ep03-green-robe-four-directions
+approved_on: '2026-12-26'
+adopted_from: green-robe-four-directions-r2.png

@@ -1,0 +1,49 @@
+version: main
+status: user_approved
+subject: 주황 앞치마 담당
+path: orange-apron-four-directions-main.png
+sha256: a1cb200e5ec0ee49bfd34de3992ff00a5725135429f7cdf00bd8365fdf463533
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-15b18601-233d-46c0-a460-5a52079f2305.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/orange-apron-four-directions/orange-apron-four-directions-r1.png
+    sha256: 1b8425b1dc5eb988ed0988f57191ee6bfcdf98f83e2e89864ac1bc822a65c9dc
+    role: 주황 앞치마 담당 이전본 외형과 복장
+  - index: 2
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Remove the orange bow and
+    dangling ribbons on FRONT of waist in upper left, upper right and lower left.
+    The apron has a plain flat belt across the stomach and is tied ONLY behind her
+    back like lower right. Keep both pockets, same proportions and ponytail. Preserve
+    the same face, costume,  palette, full body square 2x2 views and pure white background.
+    Image 2 is only a guide to limb lengths and joint positions; ignore all mannequin
+    surfaces. Natural living human elbows and wrists with smooth skin, no mechanical
+    joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 20
+  chin: 110
+  sole: 586
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.29
+range_heads:
+- 5.98
+- 6.64
+reference_id: cs-garam-ep03-orange-apron-four-directions
+approved_on: '2026-12-26'
+adopted_from: orange-apron-four-directions-r2.png

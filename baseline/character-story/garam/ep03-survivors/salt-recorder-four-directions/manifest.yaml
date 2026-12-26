@@ -1,0 +1,57 @@
+version: main
+status: user_approved
+subject: 소금여울 기록 담당
+path: salt-recorder-four-directions-main.png
+sha256: 8108951bd0627e48eb48e763aab49b9b0e8f182c83443c4b5ebb6635ac88484b
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-6badf377-fbeb-4208-8fe1-1d5994baf609.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-001-v1.webp
+    sha256: 5abf041ced74902385a0652259647a3a7a9b1f4d4fdf4740714ef64ae457c85e
+    role: 소금여울 기록 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the mature
+    salt port records clerk on LEFT in image 2, male adult with a pale beige cloth
+    tied over his head, thick gray eyebrows, trimmed graying beard, brown sleeveless
+    vest, ivory rolled sleeves, tobacco brown sash, dark trousers, plain brown shoes,
+    calm observant eyes, compact sturdy build. Generous head size for 6.4 heads. No
+    papers or tools. Show the same person four times standing relaxed with arms down
+    and empty hands in image 1's square 2x2 arrangement. Top left straight front,
+    top right three-quarter toward screen RIGHT, bottom left exact profile toward
+    screen RIGHT, bottom right straight back. Entire hair and shoes visible in each
+    with clear white margins. Clean solid white backdrop. No shadows on ground, no
+    text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 20
+  chin: 109
+  sole: 597
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.48
+range_heads:
+- 6.03
+- 7.01
+reference_id: cs-garam-ep03-salt-recorder-four-directions
+approved_on: '2026-12-26'
+adopted_from: salt-recorder-four-directions-r1.png

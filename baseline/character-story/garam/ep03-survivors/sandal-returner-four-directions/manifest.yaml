@@ -1,0 +1,47 @@
+version: main
+status: user_approved
+subject: 짚신 돌려주는 뒷사람
+path: sandal-returner-four-directions-main.png
+sha256: ee47e1c4e0dd7b6e2d84d34560f45c6a21c42ba25e9792d1443803dd76150bbe
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-4d38966c-4fea-4b1d-b2f3-51a301425b86.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/sandal-returner-four-directions/sandal-returner-four-directions-r1.png
+    sha256: 1f4a98940cbba27b5aa483f0389e6cd964c95818f4e700fff2e948c233680fd2
+    role: 짚신 돌려주는 뒷사람 이전본 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Both eyes OPEN, matching
+    brown eyes in front view, calm and friendly, no wink. Enlarge head by 6 percent
+    for 6.5 heads total. Preserve the same face, costume,  palette, full body square
+    2x2 views and pure white background. Image 2 is only a guide to limb lengths and
+    joint positions; ignore all mannequin surfaces. Natural living human elbows and
+    wrists with smooth skin, no mechanical joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 17
+  chin: 106
+  sole: 590
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.44
+range_heads:
+- 6.12
+- 6.8
+reference_id: cs-garam-ep03-sandal-returner-four-directions
+approved_on: '2026-12-26'
+adopted_from: sandal-returner-four-directions-r2.png

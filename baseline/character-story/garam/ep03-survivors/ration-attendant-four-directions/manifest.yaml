@@ -1,0 +1,58 @@
+version: main
+status: user_approved
+subject: 배분 담당
+path: ration-attendant-four-directions-main.png
+sha256: 27ec11a671826f71644439473c2181511d1db2312a1c21a2a41f8581e894d01d
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-16a3cf92-9e3f-4d83-a0c2-fd5891dc611d.png
+  inputs:
+  - index: 1
+    id: female-broad-sturdy-body
+    path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-604-v1.webp
+    sha256: f5fa5b6a97667c3715a7ebfc3e60f5a2b3969a5b5d43e109b3b32e3153f93462
+    role: 화풍과 직물
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY an ORIGINAL
+    grain distribution attendant, separate from the people pictured in image 2 which
+    is for art style and local textiles only. Mature sturdy woman about 48 with a
+    kind weathered face, silver-streaked black hair under a muted sage triangular
+    kerchief tied at nape, rolled linen sleeves, wheat ochre bib apron over long dark
+    green dress, practical brown shoes. Empty hands. No bowl. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1's square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 108
+  sole: 581
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.44
+range_heads:
+- 6.11
+- 6.8
+reference_id: cs-garam-ep03-ration-attendant-four-directions
+approved_on: '2026-12-26'
+adopted_from: ration-attendant-four-directions-r1.png

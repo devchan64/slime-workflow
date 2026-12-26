@@ -1,0 +1,48 @@
+version: main
+status: user_approved
+subject: 흰 수염 작업조 담당
+path: mill-foreman-four-directions-main.png
+sha256: 01d804c0819ba26c073a67cf235b9438c8d7b38ea77351114430ae1afe85c995
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-d728b3e9-9bd4-4a50-b98d-18113ec4fd03.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/mill-foreman-four-directions/mill-foreman-four-directions-r1.png
+    sha256: c6809fb79ce9804f56dc739af7442d81a649b5fb18ca5ca792975d0b4e516b17
+    role: 흰 수염 작업조 담당 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head size very
+    slightly by 4 percent including hair and beard for 6.5 heads stature. Keep feet
+    completely free from shadows on flat white. Preserve the same face, costume, expression,
+    palette, full body square 2x2 views and pure white background. Image 2 is only
+    a guide to limb lengths and joint positions; ignore all mannequin surfaces. Natural
+    living human elbows and wrists with smooth skin, no mechanical joints or seams.
+    No text or ground shadows.
+front_landmarks_y_px:
+  crown: 18
+  chin: 104
+  sole: 589
+estimated_error_px:
+  crown: 4
+  chin: 5
+  sole: 2
+estimated_heads: 6.64
+range_heads:
+- 6.03
+- 7.39
+reference_id: cs-garam-ep03-mill-foreman-four-directions
+approved_on: '2026-12-26'
+adopted_from: mill-foreman-four-directions-r2.png

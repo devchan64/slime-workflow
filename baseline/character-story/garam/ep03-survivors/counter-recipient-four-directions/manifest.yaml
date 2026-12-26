@@ -1,0 +1,58 @@
+version: main
+status: user_approved
+subject: 흰 두건 창구 수령인
+path: counter-recipient-four-directions-main.png
+sha256: 235b6c1920fa79af866821a8700e0859475e21f759ba1c325cdd49e473ac2bdb
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-f3c40194-ade4-4c11-ad09-c650ce8cac1a.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-707-v1.webp
+    sha256: c9a6bba2487595deae3cfe035daab1f65968cfdad4de6e89bcf8aabe7e16a536
+    role: 흰 두건 창구 수령인
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the civilian
+    waiting in line with a white kerchief on the head and a moss green vest in reference
+    2. Adult man in his 50s, narrow jaw and long nose, kindly brown eyes, small gray
+    mustache, gray sideburns under a soft ivory cloth headwrap knotted at back. Moss
+    green waistcoat, cream sleeves, wide blue waist sash, charcoal cropped breeches,
+    brown leather shoes. No luggage. Generous head size for compact 6.4 heads stature.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1's square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 17
+  chin: 106
+  sole: 580
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.33
+range_heads:
+- 5.89
+- 6.84
+reference_id: cs-garam-ep03-counter-recipient-four-directions
+approved_on: '2026-12-26'
+adopted_from: counter-recipient-four-directions-r1.png

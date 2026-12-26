@@ -1,0 +1,50 @@
+version: main
+status: user_approved
+subject: 귀환자
+path: homebound-four-directions-main.png
+sha256: 0598f459f158f1ad3104d8f2a5f3ee9d6b6acf80c3afc1822fadee029087ad32
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-24a99c38-0baa-4102-9956-237bd4ab4764.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/homebound-four-directions/homebound-four-directions-r1.png
+    sha256: 3068ac07537b4e9c550b96ee581bee0fa309e9b163b7ce733f2e7c01f5d9e6ae
+    role: 귀환자 r1 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Precise edit of image 1, the existing character sheet. Image 2 is the reference
+    skeleton for natural adult proportions and relative skull size. Adjust all four
+    views to a slightly more compact adult build by increasing the entire head including
+    hair by 9 percent and shortening the legs by 2 percent. Keep the same adult face,
+    expression, clothing, hairstyle, footwear, posture, 2x2 placement and directions,
+    colors, clean painted outline art. Aim for 6.5 heads excluding hair and footwear.
+    Preserve rust shoulder cape, the single small bag on his anatomical LEFT hip.
+    Allow space around each full body, no cropped hairs or feet. Pure white background,
+    no shadows or text.
+front_landmarks_y_px:
+  crown: 29
+  chin: 113
+  sole: 563
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.36
+range_heads:
+- 6.02
+- 6.73
+reference_id: cs-garam-ep03-homebound-four-directions
+approved_on: '2026-12-26'
+adopted_from: homebound-four-directions-r2.png

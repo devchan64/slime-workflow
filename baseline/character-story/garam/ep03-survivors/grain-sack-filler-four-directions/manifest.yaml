@@ -1,0 +1,59 @@
+version: main
+status: user_approved
+subject: 곡식 포대 일꾼
+path: grain-sack-filler-four-directions-main.png
+sha256: 0756d6061ba950ff7e5a27574667bafd1b05b6969430d97e561b06d821add50c
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-cf8f7451-15b9-4c07-bba9-3bb4ae34094b.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-569-v1.webp
+    sha256: c0566b189dbe77ee01a9ebf0096f3a64c4c860e1071c05da53a1ec5777ccecee
+    role: 곡식 포대 일꾼
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the young adult
+    male filling a sack from a bowl in CENTER of image 2, now upright empty handed.
+    Short wavy dark brown hair, warm brown eyes, round clean shaven freckled face,
+    slight smile, cream shirt with rolled sleeves, dark walnut button vest, knee length
+    ochre tan half apron knotted at back ONLY with two short ties, brown trousers,
+    low leather boots. No tools or bags. Generous round head compact adult. Keep head
+    large, 16 percent of height excluding hairstyle. Show the same person four times
+    standing relaxed with arms down and empty hands in image 1's square 2x2 arrangement.
+    Top left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 111
+  sole: 586
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.28
+range_heads:
+- 5.97
+- 6.62
+reference_id: cs-garam-ep03-grain-sack-filler-four-directions
+approved_on: '2026-12-26'
+adopted_from: grain-sack-filler-four-directions-r1.png

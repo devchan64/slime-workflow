@@ -1,0 +1,60 @@
+version: main
+status: user_approved
+subject: 배급 줄 갈색 조끼 주민
+path: grain-queue-brown-vest-four-directions-main.png
+sha256: 2d70d9baf512fa416d36dc89107c39ab59508045e9a8207d1cf8ff86539c2795
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-e3ae215c-90fd-4e6d-9f28-3fe5749b47b5.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-417-v1.webp
+    sha256: d4e68bbda8abd4041d5375f6c287a0c6ce65f6773de0c1817ad71476877ebcff
+    role: 배급 줄 갈색 조끼 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult man
+    in plain dark brown vest in the queue immediately ahead of woman carrying basket,
+    behind russet shawl woman in image 2. Short soft walnut brown hair with a cowlick,
+    lean clean shaven angular face, dark drooping eyes, light freckles, adult aged
+    thirty, quiet weary expression. Cream shirt rolled to elbows, buttoned dark chocolate
+    waistcoat, brown fabric waistband, taupe brown trousers tucked into dark leather
+    boots. No scarf, no bag, no armor. Large skull and compact adult frame. Keep head
+    large, 16 percent of height excluding hairstyle. Show the same person four times
+    standing relaxed with arms down and empty hands in image 1's square 2x2 arrangement.
+    Top left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 24
+  chin: 111
+  sole: 579
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.38
+range_heads:
+- 6.05
+- 6.74
+reference_id: cs-garam-ep03-grain-queue-brown-vest-four-directions
+approved_on: '2026-12-26'
+adopted_from: grain-queue-brown-vest-four-directions-r1.png

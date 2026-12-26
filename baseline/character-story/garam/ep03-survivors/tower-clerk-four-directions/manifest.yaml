@@ -1,0 +1,59 @@
+version: main
+status: user_approved
+subject: 결계탑 인계 담당
+path: tower-clerk-four-directions-main.png
+sha256: b540ae1374af2c6f8ebefb262d1958a036333425f3f1d63efa3899c26c686730
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-19f06dc1-1ac0-4660-97e9-ea997ed890f0.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-290-v1.webp
+    sha256: cd5d520faa10dc6c4c9384b7b91a9984f85f371dd353b485026b18573cf0118c
+    role: 오른쪽 인물 · 결계탑 인계 담당
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the male intake
+    clerk writing at the RIGHT of image 2, in his early thirties, dark neatly combed
+    wavy brown hair parted centrally, clean-shaven face, thoughtful eyes, straight
+    brows. Matching navy knee-length wrap robe with antique gold piping and warm grey
+    crossed inner collar, distinctive brick red stole with gold wheat design on his
+    own LEFT lapel, narrow belt, straight dark trousers and low dark leather shoes.
+    No purse or pendant. Compact ordinary civil servant with a generous head size
+    and short legs, not heroic. Show the same person four times standing relaxed with
+    arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 18
+  chin: 106
+  sole: 588
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.48
+range_heads:
+- 6.15
+- 6.84
+reference_id: cs-garam-ep03-tower-clerk-four-directions
+approved_on: '2026-12-26'
+adopted_from: tower-clerk-four-directions-r1.png

@@ -1,0 +1,59 @@
+version: main
+status: user_approved
+subject: 침구 배낭 청년
+path: bedroll-traveler-four-directions-main.png
+sha256: 819d93e6ade054c0333d4535f3e365f0703d362814a1872ed6acf349b7a665fb
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5d4b014f-772e-405e-9941-b07e8ebe2173.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-641-v1.webp
+    sha256: 3429b36d5283938d0008f980d174ffee6b1cf45e319b6558117174ac6018e016
+    role: 침구 배낭 청년
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult traveler
+    on the extreme LEFT seen from behind in image 2. Young man 25, neatly short straight
+    dark brown side-parted hair, long friendly face with prominent ears, dark eyebrows
+    and soft brown eyes. Charcoal collar on a walnut sleeveless vest, cream shirt
+    rolled sleeves, slate trousers and dark ankle boots. Keep his small tan canvas
+    backpack with a horizontal rolled sleeping mat strapped across the top, both shoulder
+    straps consistent in every view. Generously sized head for a compact adult 6.5
+    heads tall. Show the same person four times standing relaxed with arms down and
+    empty hands in image 1's square 2x2 arrangement. Top left straight front, top
+    right three-quarter toward screen RIGHT, bottom left exact profile toward screen
+    RIGHT, bottom right straight back. Entire hair and shoes visible in each with
+    clear white margins. Clean solid white backdrop. No shadows on ground, no text,
+    panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 110
+  sole: 587
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.36
+range_heads:
+- 6.04
+- 6.71
+reference_id: cs-garam-ep03-bedroll-traveler-four-directions
+approved_on: '2026-12-26'
+adopted_from: bedroll-traveler-four-directions-r1.png

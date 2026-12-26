@@ -1,0 +1,57 @@
+version: main
+status: user_approved
+subject: 보라색 숄 주민
+path: violet-shawl-four-directions-main.png
+sha256: 0f483279393e6641c9008270302ed72de3e3b2b84ad42ed205067eb79e1941e2
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-c6d2550a-1474-4a5b-8f8f-956d28d3da30.png
+  inputs:
+  - index: 1
+    id: female-broad-sturdy-body
+    path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-546-v1.webp
+    sha256: f35a15f58931b4e1880d833ca40f056fc1f3902a3c7f75386d5f8833ae756840
+    role: 보라색 숄 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the woman in
+    a purple shawl waiting behind the male customer on right in reference 2. Mature
+    sturdy woman with quiet patient eyes, auburn hair neatly plaited into a low coil,
+    short bangs, warm olive complexion. Dusty violet shoulder shawl, oatmeal sleeves,
+    charcoal skirt, plum waist sash and plain leather slip-on shoes. Generously sized
+    adult head for 6.4 heads stature. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 22
+  chin: 114
+  sole: 602
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.3
+range_heads:
+- 6.0
+- 6.64
+reference_id: cs-garam-ep03-violet-shawl-four-directions
+approved_on: '2026-12-26'
+adopted_from: violet-shawl-four-directions-r1.png
