@@ -8,6 +8,10 @@
 
 ### 1. 관리 도구 설치
 
+맵 검증용 Python 엔진은 이 저장소의 `vendor/`에서 설치한다. 처음 설치하거나 엔진이 변경되면 아래 관리 도구 설치를 실행한다. 설치 과정에서 배포 파일과 설치된 모듈을 대조한다. 수동 검사는 저장소 루트에서 `.venv/bin/python -I -m slime_engine.verify_install vendor`로 실행한다.
+
+엔진을 갱신할 때는 기존 Wheel을 새 배포본으로 교체하고 `vendor/SHA256SUMS`와 루트 `requirements.txt`의 파일명을 함께 갱신한다. Docker 검수도 같은 파일을 사용한다.
+
 Linux에서 Git, Bash, curl, Python 3.12 이상의 venv·pip, Node.js 22와 npm을 준비한다. 각 명령은 slime-workflow 루트에서 실행한다. 같은 상위 폴더의 slime-frontend와 slime-assets를 사용한다. 기본 맵 잠금은 인접한 slime-server에서 읽는다.
 
 ```bash

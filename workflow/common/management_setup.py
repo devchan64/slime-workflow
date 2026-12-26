@@ -15,6 +15,9 @@ IMAGE_ENVIRONMENT_PATH = WORKFLOW_ROOT_DIRECTORY / '.venv'
 IMAGE_CONSTRAINTS_PATH = WORKFLOW_ROOT_DIRECTORY / 'generators/image/constraints-rocm.txt'
 IMAGE_REQUIREMENTS_PATH = WORKFLOW_ROOT_DIRECTORY / 'generators/image/requirements-runtime.txt'
 
+ENGINE_VERIFIER = 'slime_engine.verify_install'
+ENGINE_VENDOR = WORKFLOW_ROOT_DIRECTORY / 'vendor'
+
 MANAGEMENT_ENVIRONMENT_RECORDS = (
     ('VIRTUAL_ENVIRONMENT_PATH', '.venv', 'workflow/requirements.txt'),
 )
@@ -176,6 +179,9 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
             current_install_command += ['-c', str(IMAGE_CONSTRAINTS_PATH)]
         current_install_command += ['-r', str(WORKFLOW_ROOT_DIRECTORY / dependency_manifest_path)]
         run_logged_management_command(current_install_command, launcher_trace_logger)
+        run_logged_management_command(
+            [str(selected_python_path), '-I', '-m', ENGINE_VERIFIER, str(ENGINE_VENDOR)], launcher_trace_logger,
+        )
         run_logged_management_command([str(selected_python_path), '-m', 'pip', 'check'], launcher_trace_logger)
     if selected_setup_scope == "legacy":
         prepare_management_renderer(launcher_trace_logger)

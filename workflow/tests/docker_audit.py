@@ -19,7 +19,11 @@ if str(ROOT) not in sys.path:
 from workflow.tests.audit_timing import stage, write_stages
 
 RUNS = ROOT / '.tmp/test/docker-audit'
+ENGINE_VENDOR = ROOT / 'vendor'
+ENGINE_PATTERN = 'slime_engine-*-py3-none-any.whl'
 IMAGE_FILES = (
+    'vendor/SHA256SUMS',
+    *(wheel.relative_to(ROOT).as_posix() for wheel in ENGINE_VENDOR.glob(ENGINE_PATTERN)),
     'workflow/domains/hermes_agent/documents/requirements-ontology.txt',
     'requirements.txt', 'workflow/requirements.txt', 'generators/hermes_agent/requirements-mcp.lock',
     'gui/package.json', 'gui/package-lock.json',

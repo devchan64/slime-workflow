@@ -11,6 +11,18 @@ from unittest.mock import patch
 from workflow.tests import docker_audit as audit, audit_assets, audit_groups
 
 
+class WorkflowEngineTests(unittest.TestCase):
+    def test_build_context_contains_the_pinned_distribution(self):
+        from slime_engine.verify_install import verified_wheel
+
+        wheel = verified_wheel(audit.ROOT / 'vendor')
+        relative_path = wheel.relative_to(audit.ROOT).as_posix()
+        requirements = (audit.ROOT / 'requirements.txt').read_text().splitlines()
+        self.assertIn('./' + relative_path, requirements)
+        self.assertIn(relative_path, audit.IMAGE_FILES)
+        self.assertIn('vendor/SHA256SUMS', audit.IMAGE_FILES)
+
+
 class AssetEngineTests(unittest.TestCase):
     def test_invalid_snapshot_never_invokes_installer(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:

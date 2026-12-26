@@ -259,6 +259,10 @@ class ManagementLauncherTests(unittest.TestCase):
             image_prepare_mock.assert_not_called()
             renderer_prepare_mock.assert_not_called()
             self.assertTrue(any('requirements.txt' in str(current_call.args[0]) for current_call in run_command_mock.call_args_list))
+            commands = [call.args[0] for call in run_command_mock.call_args_list]
+            self.assertTrue(any(command[1:] == ['-I', '-m', 'slime_engine.verify_install',
+                                                str(management_setup.WORKFLOW_ROOT_DIRECTORY / 'vendor')]
+                                for command in commands))
 
     def test_image_scope_does_not_prepare_gui_or_renderer(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name, \
