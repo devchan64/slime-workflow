@@ -6,13 +6,13 @@ from pathlib import Path
 
 import yaml
 
-from workflow.common.story_episode import asset_catalog, reference_root, story_routes
+from workflow.common.story_episode import GAME_RELEASE as GAME_RELEASE_PATH, asset_catalog, reference_root, story_routes
 from workflow.common.story_preview import request_story_preview
 from workflow.domains.hermes_agent.documents.documents import STORY_REGISTER_PATH, UniqueDocumentLoader
 from workflow.domains.hermes_agent.documents.story_ontology import ordered_story_records
 
 WORKSPACE = Path(__file__).resolve().parents[2]
-GAME_RELEASE = WORKSPACE / 'slime-server/story/garam-main.json'
+GAME_RELEASE = WORKSPACE / GAME_RELEASE_PATH
 MANUSCRIPT = WORKSPACE / 'slime-lore/world/character-story'
 DESIGN_ROOT = 'docs/design'
 SCENE_LEVEL = 'scene'

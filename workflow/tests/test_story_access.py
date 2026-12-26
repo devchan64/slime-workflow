@@ -102,7 +102,7 @@ class PublishedPictureTest(TestCase):
         with TemporaryDirectory() as folder, patch.dict('os.environ', {'SLIME_ASSETS_ROOT': folder + '/slime-assets'}):
             root = Path(folder)
             image = root / 'slime-assets' / filename
-            release = root / 'slime-server/story/garam-main.json'
+            release = root / 'slime-server/ledger/story/garam-main.json'
             catalog = root / 'slime-assets/ledger/catalog/story-garam-ep01.yaml'
             for path in (image, release, catalog):
                 path.parent.mkdir(parents=True, exist_ok=True)

@@ -9,7 +9,7 @@ from pathlib import Path
 import yaml
 
 
-GAME_RELEASE = Path('slime-server/story/garam-main.json')
+GAME_RELEASE = Path('slime-server/ledger/story/garam-main.json')
 MAIN_SUFFIX = '-main'
 STORY_PREFIX = 'cs-garam-'
 ASSET_MISMATCH = 'asset_mismatch'
