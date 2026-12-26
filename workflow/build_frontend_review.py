@@ -29,6 +29,13 @@ WORKFLOW_REPO_ROOT = Path(__file__).resolve().parents[1]
 REVIEW_DIRECTION_NAMES = ('down_left', 'down_right', 'up_left', 'up_right')
 REVIEW_IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
 REVIEW_HEARTBEAT_SECONDS = 5
+ACTOR_KIND = 'actorKind'
+SCENERY_KIND = 'scenery'
+REST_KIND = 'human-rest'
+MONSTER_KIND = 'monster'
+MONSTER_PREFIX = MONSTER_KIND + '.'
+SLIME_SPECIES = 'slime'
+MONSTER_BASE_HEIGHT = 80
 DEFAULT_MANAGEMENT_TOOL_PAGE_RECORDS = (
     {'id':'writer-agent','label':'헤르메스 문서 작업','path':'/writer-agent/','anchorEditor':False,'category':'writer-agent','uiMode':'react','description':'React · 문서 학습 · 아이디어 작성 · 실행 기록'},
     {'id':'expression-generator','label':'Qwen 2.1 표정 생성기','path':'/expression-generator/','category':'image-generation','uiMode':'react','description':'Qwen 2.1 · AU 표정 39종 · 참조 1~3장'},
@@ -106,6 +113,25 @@ def resolve_review_label(identifier, labels):
     if label:
         return label
     raise ValueError(f'한국어 라벨 누락: {identifier} / slime-assets/assets/ui/animation-labels.yaml')
+
+
+def monster_review_scale(animation_id: str, body_height: float | None) -> dict:
+    """등록 높이에 이미 포함된 체급 배율을 검수 화면에서 한 번만 적용한다."""
+    from slime_engine.units import HUGE, LARGE, MEDIUM, SMALL, resolve_size
+
+    registered_sizes = {40: SMALL, MONSTER_BASE_HEIGHT: MEDIUM, 120: LARGE, 160: HUGE}
+    if body_height is None:
+        # 높이가 없는 이전 슬라임 검수본만 소형으로 표시한다.
+        species = animation_id.split('.')[1]
+        size = SMALL if species == SLIME_SPECIES else resolve_size(None, species)
+        base_height = MONSTER_BASE_HEIGHT
+    elif body_height in registered_sizes:
+        size = registered_sizes[body_height]
+        base_height = MONSTER_BASE_HEIGHT
+    else:
+        size = MEDIUM
+        base_height = body_height
+    return dict(actorKind=MONSTER_KIND, baseHeight=base_height, defaultSizeClass=size)
 
 
 def load_animation_review(frontend_asset_root, animation_metadata_path):
@@ -297,17 +323,11 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     if animation_identifier_text.startswith('character.') and any(current_clip_record['action']=='rest-entry' for current_clip_record in animation_source_data['clips']):
         if type(source_reference_body_height) not in (int, float) or not math.isfinite(source_reference_body_height) or source_reference_body_height <= 0:
             raise ValueError('휴식 에셋의 referenceBodyHeight가 필요합니다.')
-        runtime_scale_metadata = {'actorKind': 'human-rest', 'baseHeight': source_game_body_height or 80, 'sourceHeight': source_reference_body_height, 'defaultSizeClass': 'medium'}
+        runtime_scale_metadata = {ACTOR_KIND: REST_KIND, 'baseHeight': source_game_body_height or 80, 'sourceHeight': source_reference_body_height, 'defaultSizeClass': 'medium'}
     elif animation_identifier_text.startswith('scenery.'):
-        runtime_scale_metadata = {'actorKind': 'scenery', 'baseHeight': 80, 'sourceHeight': animation_source_data['frames'][0]['rect']['height'], 'defaultSizeClass': 'medium'}
-    elif animation_identifier_text.startswith('monster.'):
-        # 등록 높이는 체급 배율이 이미 적용된 값이다. 검수기의 체급 선택에서 한 번만 곱한다.
-        size_classes = {40: 'small', 80: 'medium', 120: 'large', 160: 'huge'}
-        default_size_class = size_classes.get(source_game_body_height, 'medium')
-        if source_game_body_height is None:
-            default_size_class = {'slime': 'small', 'giant': 'large'}.get(animation_identifier_text.split('.')[1], 'medium')
-        runtime_scale_metadata = {'actorKind': 'monster', 'baseHeight': 80 if source_game_body_height in size_classes else source_game_body_height or 80,
-                                  'defaultSizeClass': default_size_class}
+        runtime_scale_metadata = {ACTOR_KIND: SCENERY_KIND, 'baseHeight': 80, 'sourceHeight': animation_source_data['frames'][0]['rect']['height'], 'defaultSizeClass': 'medium'}
+    elif animation_identifier_text.startswith(MONSTER_PREFIX):
+        runtime_scale_metadata = monster_review_scale(animation_identifier_text, source_game_body_height)
         if source_reference_body_height is None:
             runtime_scale_metadata['sourceHeightMultiplier'] = 0.75
         elif type(source_reference_body_height) in (int, float) and math.isfinite(source_reference_body_height) and source_reference_body_height > 0:
@@ -447,8 +467,8 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
             }
             review_source_metadata['gameRenderMetrics'] = game_render_metrics
             runtime_scale_metadata = review_source_metadata['runtimeScale']
-            if runtime_scale_metadata['actorKind'] not in ('scenery', 'monster'):
-                runtime_scale_metadata['baseHeight'] = game_render_metrics['characterHeight'] * (game_render_metrics['restHeightRatio'] if runtime_scale_metadata['actorKind'] == 'human-rest' else 1)
+            if runtime_scale_metadata[ACTOR_KIND] not in (SCENERY_KIND, MONSTER_KIND):
+                runtime_scale_metadata['baseHeight'] = game_render_metrics['characterHeight'] * (game_render_metrics['restHeightRatio'] if runtime_scale_metadata[ACTOR_KIND] == REST_KIND else 1)
             animation_identifier_text = review_source_metadata['animationId']
             review_source_metadata['displayNameKo'] = resolve_review_label(animation_identifier_text, animation_label_lookup)
             page_identifier_text = f'animation-{animation_sequence_index+1}'

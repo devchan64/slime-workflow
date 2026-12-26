@@ -68,8 +68,17 @@ class FrontendReviewTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, '이력 ID'):
                 load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
 
+    def test_legacy_monster_review_size_without_registered_height(self):
+        for species, size in [('slime', 'small'), ('giant', 'large'), ('unknown', 'medium')]:
+            with self.subTest(species=species):
+                self.animation_source_data['animationId'] = f'monster.{species}.idle'
+                self.write_source_fixture()
+                _, metadata, _ = load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+                self.assertEqual(metadata['runtimeScale']['defaultSizeClass'], size)
+                self.assertEqual(metadata['runtimeScale']['baseHeight'], 80)
+
     def test_monster_review_uses_registered_size_once(self):
-        for height, size, base in [(40, 'small', 80), (80, 'medium', 80), (120, 'large', 80), (92, 'medium', 92)]:
+        for height, size, base in [(40, 'small', 80), (80, 'medium', 80), (120, 'large', 80), (160, 'huge', 80), (92, 'medium', 92)]:
             (self.frontend_asset_root/'idle.source.yaml').write_text(f'gameBodyHeight: {height}\nreferenceBodyHeight: 11.25\n')
             _, metadata, _ = load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
             self.assertEqual(metadata['runtimeScale'], {'actorKind': 'monster', 'sourceHeight': 11.25,
