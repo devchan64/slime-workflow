@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 붉은 목도리 창병
+path: counter-red-scarf-four-directions-r1.png
+sha256: 9344f38843bca0b732ed3e88a0789f24771017c5086ba87c247e0436869bfd22
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-7f729445-2942-462f-984a-bc9ae3220570.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-708-main.webp
+    sha256: ce064a2a28a26858ec500e8e6967aa2eea88eae6ab2d543df4dea18596062aa9
+    role: 붉은 목도리 창병
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the nearest
+    foreground guard in the rust red triangular scarf, soft gray cap, ivory thigh-length
+    belted tunic, leather cross strap and belt pouch on his left hip, dark breeches,
+    calf high boots, leather wrist cuffs. Athletic tan adult male age 38, thick black
+    brows, blunt short black moustache and brown eyes, strong jaw. Keep his mouth
+    visible. No spear or weapon. Make the actual head generously sized, 16 percent
+    of total height excluding headgear. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 18
+  chin: 98
+  sole: 572
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.92
+range_heads:
+- 6.54
+- 7.36

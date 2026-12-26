@@ -490,3 +490,18 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 125 | SC0158 | [짚신 돌려받는 짐꾼 r3 채택](sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 123과 124는 머리 크기를 보정한 r2를 채택했다. 124는 수염 아래 턱 위치를 추정했다. 125는 r1의 왼쪽 사선과 r2의 중복 측면을 바로잡은 r3, 126은 사선에서도 단추 네 개가 유지된 r1을 채택했다.
+
+## 해안길 수레 인부와 창구 통로 창병 검수본
+
+694 오른쪽 수레 인부와 708 앞쪽, 가운데, 오른쪽 창병 순이다. 원경과 뒷모습에서 보이지 않는 얼굴은 새로 구성했고 창은 제외했다. 이름은 임시 표기다.
+
+| 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
+|---|---|---|---|
+| 127 | SC0161 | [베이지 모자 수레 인부 r1 채택](coast-cart-worker-four-directions/coast-cart-worker-four-directions-main.png) | 6.7 |
+| 128 | 삽화 708 | [붉은 목도리 창병 r1](counter-red-scarf-four-directions/counter-red-scarf-four-directions-r1.png) | 6.9 |
+| 129 | 삽화 708 | [올리브색 후드 창병 r1 채택](counter-olive-hood-four-directions/counter-olive-hood-four-directions-main.png) | 6.5 |
+| 130 | 삽화 708 | [갈색 후드 창병 r1](counter-brown-hood-four-directions/counter-brown-hood-four-directions-r1.png) | 7.4 |
+| 128 | 삽화 708 | [붉은 목도리 창병 r2 채택](counter-red-scarf-four-directions/counter-red-scarf-four-directions-main.png) | 6.0 |
+| 130 | 삽화 708 | [갈색 후드 창병 r2 채택](counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png) | 6.5 |
+
+정수리와 밑창 위치에 따른 오차가 있다. 127과 129는 r1, 128은 왼쪽 가방 위치와 머리 크기를 수정한 r2, 130은 머리 크기를 보정한 r2를 채택했다.

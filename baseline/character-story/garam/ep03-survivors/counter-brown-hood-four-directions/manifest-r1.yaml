@@ -1,0 +1,55 @@
+version: r1
+status: review
+subject: 갈색 후드 창병
+path: counter-brown-hood-four-directions-r1.png
+sha256: d9207f6e5e05e5b38a4e1d3dca2f1160b4fee0e35df7dd3b6fd1b52305eb53c1
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-9fbfb3f8-15dd-42d6-892f-610217462850.png
+  inputs:
+  - index: 1
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-708-main.webp
+    sha256: ce064a2a28a26858ec500e8e6967aa2eea88eae6ab2d543df4dea18596062aa9
+    role: 갈색 후드 창병
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the far RIGHT
+    guard, a lean young adult man age 26, short uneven black bangs under a brown hooded
+    cowl, smooth long face no beard, watchful dark eyes, tan long belted tunic, two
+    brown leather shoulder straps crossing in an X on his back, dark leather bracers,
+    brown trousers and tall boots. Hood up in all views. No bags. No spear or weapon.
+    Make the actual head generously sized, 16 percent of total height excluding headgear.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1's square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 17
+  chin: 93
+  sole: 577
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.37
+range_heads:
+- 6.94
+- 7.86

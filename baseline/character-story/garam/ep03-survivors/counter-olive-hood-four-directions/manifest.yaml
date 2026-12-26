@@ -1,0 +1,58 @@
+version: main
+status: user_approved
+subject: 올리브색 후드 창병
+path: counter-olive-hood-four-directions-main.png
+sha256: 40321dfbaa76643c0f16bf01919743db46f03c520673f1a3c54bf93537085318
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-c0488385-5f06-49fd-9cae-4cc257b224d0.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-708-main.webp
+    sha256: ce064a2a28a26858ec500e8e6967aa2eea88eae6ab2d543df4dea18596062aa9
+    role: 올리브색 후드 창병
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the stocky
+    distant middle guard in muted olive green short shoulder cape with hood UP, belted
+    long taupe tunic, wide dark trousers tucked into black leather boots. Broad adult
+    man age 48 with weathered round face, cropped steel-gray beard, wide nose and
+    alert open eyes visible inside hood. Brown wrist wraps. No bags. No spear or weapon.
+    Make the actual head generously sized, 16 percent of total height excluding headgear.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1's square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 21
+  chin: 108
+  sole: 590
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.54
+range_heads:
+- 6.21
+- 6.91
+reference_id: cs-garam-ep03-counter-olive-hood-four-directions
+approved_on: '2026-12-26'
+adopted_from: counter-olive-hood-four-directions-r1.png
