@@ -61,6 +61,26 @@ class MapLayoutEditorTests(unittest.TestCase):
             self.assertEqual(preview['render']['blocked'], [dict(column=1, row=1)])
         self.assertEqual(path.read_bytes(), original)
 
+    def test_editor_and_field_steps_agree_on_bridge_height_and_side_exit(self):
+        from slime_engine.terrain import permits_field_step
+
+        start = dict(column=0, row=0)
+        end = dict(column=2, row=0)
+        middle = dict(column=1, row=0)
+        side = dict(column=1, row=1)
+        bridge = dict(start=start, end=end, elevation=2)
+        terrain = dict(columns=3, rows=2, terrainMovementVersion=2,
+                       bridges=[bridge], elevations=[[2, 0, 2], [2, 2, 2]])
+        cells = {(0, 0), (1, 0), (2, 0), (1, 1)}
+        self.assertTrue(permits_field_step(terrain, start, middle, walkable=cells))
+        self.assertFalse(permits_field_step(terrain, middle, side, walkable=cells))
+        render = dict(startPoint=start, connections=[dict(end, direction='east')])
+        blocked = {(0, 1), (2, 1)}
+        self.assertEqual(map_editor.validate_field_connectivity(render, terrain, blocked | {(1, 1)}), 3)
+        render['connections'].append(dict(side, direction='south'))
+        with self.assertRaisesRegex(ValueError, '출구 연결이 끊어집니다: south'):
+            map_editor.validate_field_connectivity(render, terrain, blocked)
+
     def test_center_barrier_disconnects_exit_without_blocking_cells(self):
         wall = dict(kind='decoration', position=dict(column=0, row=0), groundFootprintColumns=3,
                     groundFootprintRows=2, billboardBlocksMovement=False)

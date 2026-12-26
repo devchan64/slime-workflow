@@ -3,14 +3,14 @@ import copy
 import re
 
 from slime_engine.city import CITY_ID, PAVING as CITY_PAVING, TERRAIN_ROWS, city_grid
+from slime_engine.field import object_obstacles
 from slime_engine.geometry import COLUMN, COLUMNS, ROW, ROWS, distance, point, rectangle_cells
 from slime_engine.layout import COMPASS, CONNECTIONS, DIRECTION, adjacent_to_side, on_edge
 from slime_engine.terrain import ELEVATIONS, ElevationGridError, reachable_cells
 from workflow.common.map_asset_sources import START_POINT
 from workflow.common.sprite_display_properties import (
     BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH, TEXTURE_KEY,
-    FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION, apply_sprite_display_properties,
-    calculate_billboard_blocking_state,
+    POSITION, apply_sprite_display_properties,
 )
 
 CITY_ALLOWED_DIRECTIONS = frozenset(COMPASS)
@@ -101,11 +101,7 @@ def validate_content_city_document(current_property_catalog, current_document_re
             raise ValueError('도시 장식 위치·속성 오류')
         current_object_ids.add(object_id)
         current_object_positions.add(cell)
-        properties = current_property_catalog[texture]
-        if calculate_billboard_blocking_state(properties):
-            current_blocked_cells.update(rectangle_cells(
-                position, properties[FOOTPRINT_COLUMNS], properties[FOOTPRINT_ROWS],
-            ))
+        current_blocked_cells.update(object_obstacles(current_object_record, current_property_catalog))
     if any(current_point in current_blocked_cells for current_point in current_required_points): raise ValueError('시작점·출입구·출구가 차단되었습니다.')
     current_reachable_cells = reachable_cells(
         start, current_column_count, current_row_count, current_blocked_cells, elevations=current_elevations,
