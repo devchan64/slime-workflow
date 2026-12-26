@@ -1,0 +1,11 @@
+revision: r1
+species: spore-snail
+direction: down_left
+source:
+  service: image_gen
+  id: exec-294117e2-1579-4a2b-ae83-fa6e0668e28e
+  file: idle-r1.png
+  sha256: 2d262186a2ee7626fc2247b45b48ef4b9e29a155d16f1a5133d4755845f6f430
+  width: 1536
+  height: 1024
+review: 야외 대기 시작 원화 후보. 황금빛 눈 두 개와 이끼 낀 나선형 껍데기, 크기가 다른 붉은 갓 세 개를 유지한다. 동작 제작 시 위아래 여백을 확보한다.
