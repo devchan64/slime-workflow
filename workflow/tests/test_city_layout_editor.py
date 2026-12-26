@@ -53,6 +53,20 @@ class CityEditorTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '도시 통행 공간이 단절'):
             validate_content_city_document(self.properties, self.document)
 
+    def test_entrance_must_touch_the_named_side_without_crossing_the_corner(self):
+        from workflow.domains.map_assets.city_layout_validation import validate_content_city_document
+
+        building = self.document['data']['buildings'][0]
+        building.update(origin=dict(column=1, row=1), width=2, height=2)
+        for side, x, y in [('north', 1, 0), ('east', 3, 2), ('south', 2, 3), ('west', 0, 1)]:
+            with self.subTest(side=side):
+                building.update(facing=side, entrance=dict(column=x, row=y))
+                validate_content_city_document(self.properties, self.document)
+                for x_bad, y_bad in [(0, 0), (3, 3), (1, 1), (4, 1)]:
+                    building['entrance'] = dict(column=x_bad, row=y_bad)
+                    with self.assertRaisesRegex(ValueError, '건물 출입구 방향 오류'):
+                        validate_content_city_document(self.properties, self.document)
+
     def mock_api(self,current_method,current_route,current_payload=None):
         if 'review-bundle' in current_route:return copy.deepcopy(self.bundle)
         if current_route.endswith('map-changes'):

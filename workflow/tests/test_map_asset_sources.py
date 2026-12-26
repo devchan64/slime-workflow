@@ -105,6 +105,17 @@ class MapAssetSourceTests(unittest.TestCase):
             validate_ground_decal_records([current_valid_record,current_valid_record],4,4)
 
 
+    def test_decal_may_touch_but_not_cross_the_tile_boundary(self):
+        from math import nextafter
+        from workflow.domains.map_assets.decals import validate_ground_decal_records
+
+        decal = dict(id='print', textureKey='boar-hoof-pair-v1', position=dict(column=0, row=0),
+                     offsetX=0.25, offsetY=0.75, scale=0.5, rotation=0, opacity=1, order=0)
+        validate_ground_decal_records([decal], 1, 1)
+        for change in (dict(offsetX=nextafter(0.25, 0)), dict(offsetY=nextafter(0.75, 1)), dict(rotation=45)):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, '한 타일 안에'):
+                validate_ground_decal_records([decal | change], 1, 1)
+
     def test_field_height_movement_contract(self):
         current_map_bytes,_ = read_map_asset_response('/management/map-assets/maps/meadow')
         current_map_record = json.loads(current_map_bytes)
