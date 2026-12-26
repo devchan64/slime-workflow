@@ -1,11 +1,41 @@
 """버전 선택 시 맵 범위와 미리보기 유효성을 확인한다."""
 import unittest
 from copy import deepcopy
+from pathlib import Path
 from unittest.mock import patch
 from workflow.domains.map_assets import palette_editor
 
 
 class PaletteEditorTests(unittest.TestCase):
+    def test_explicit_palette_checks_spawn_links_and_replacement_footprint(self):
+        path = 'terrain/battlefields/shore.yaml'
+        rock = dict(id='rock', role='obstacle', textureKey='stone', position=dict(column=2, row=0),
+                    blockedCells=[[2, 0], [3, 0]])
+        field = dict(columns=4, rows=3, terrain=['ggbb', 'gggg', 'gggg'], obstacleLayout='explicit',
+                     allySpawns=[[0,0],[1,0],[0,1],[1,1]], enemySpawns=[[3,2],[2,2],[3,1],[2,1]], objects=[rock])
+        catalog = dict(stone=dict(groundFootprintColumns=2, groundFootprintRows=1))
+
+        def preview(**changes):
+            palette_editor.validate_palette_placement(Path('.'), {}, path, dict(data=dict(field, **changes)))
+
+        with patch('workflow.maintenance.sync_billboard_catalog.load_unique_yaml_document', return_value=dict(data=catalog)), \
+                patch('workflow.common.sprite_display_properties.validate_sprite_display_properties', return_value=catalog):
+            preview()
+            for changes in (dict(objects=[]), dict(allySpawns=[]), dict(elevations=['0']),
+                            dict(objects=[dict(rock, textureKey='missing')]),
+                            dict(objects=[rock, dict(textureKey='stone', position=None)])):
+                with self.subTest(changes=changes), self.assertRaises(ValueError):
+                    preview(**changes)
+            catalog['stone']['groundFootprintColumns'] = 1
+            with self.assertRaisesRegex(ValueError, '점유 범위'):
+                preview()
+            catalog['stone']['groundFootprintColumns'] = 3
+            with self.assertRaisesRegex(ValueError, '필드 밖'):
+                preview()
+
+    def test_legacy_battlefield_palette_keeps_server_validation(self):
+        palette_editor.validate_palette_placement(Path('.'), {}, 'terrain/battlefields/old.yaml', dict(data={}))
+
     @patch.object(palette_editor, 'validate_palette_placement', lambda *_: None)
     def test_selected_binding_and_revision(current_test_case):
         current_document_path = 'city_layouts/example.yaml'

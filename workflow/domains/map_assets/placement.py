@@ -1,9 +1,43 @@
 """중심 앵커 장식의 접지 영역을 보수적으로 검사한다."""
 from math import isfinite
 
-from slime_engine.billboard import ANCHOR_MODE, ANCHOR_X, CONTACT_MODES, contact_cells
-from slime_engine.geometry import point, rectangle_cells
-from workflow.common.sprite_display_properties import FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
+from slime_engine.battlefield import PlacementIssue, placement_issue
+from slime_engine.billboard import BLOCKS_MOVEMENT, ANCHOR_MODE, ANCHOR_X, CONTACT_MODES, contact_cells
+from slime_engine.geometry import COLUMN, ROW, point, rectangle_cells
+from workflow.common.sprite_display_properties import FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION, TEXTURE_KEY
+
+
+SCENERY_WARNING = '통행 장식이 이동을 차단하거나 차단 칸과 겹칩니다.'
+PLACEMENT_WARNINGS = {
+    PlacementIssue.UNKNOWN_ROLE: '알 수 없는 전장 배치 역할입니다.',
+    PlacementIssue.SCENERY_BLOCKS: SCENERY_WARNING,
+    PlacementIssue.SCENERY_OVERLAP: SCENERY_WARNING,
+    PlacementIssue.INVALID_LINKS: '장애물 차단 좌표의 형식·중복·배치 원점 포함 여부를 확인하세요.',
+    PlacementIssue.OUTSIDE_FOOTPRINT: '장애물의 차단 칸이 점유 범위를 벗어납니다.',
+    PlacementIssue.NOT_BLOCKED: '장애물의 차단 칸이 지형과 일치하지 않습니다.',
+}
+
+
+def battlefield_placement_warning(
+    record: dict, catalog: dict, blocked: set[tuple[int, int]], *, bounds: tuple[int, int] | None = None,
+) -> str | None:
+    """팔레트 후보와 속성 미리보기에 같은 전장 규칙을 적용한다. 크기를 넘기면 경계도 검사한다."""
+    texture = record.get(TEXTURE_KEY)
+    properties = catalog.get(texture) if isinstance(texture, str) else None
+    if not properties or FOOTPRINT_COLUMNS not in properties or FOOTPRINT_ROWS not in properties:
+        return f'전투필드 빌보드 점유 정보가 없습니다: {texture}'
+    position = record.get(POSITION)
+    if not isinstance(position, dict) or any(type(position.get(axis)) is not int for axis in (COLUMN, ROW)):
+        return f'전투필드 빌보드 위치 오류: {texture}'
+    footprint = calculate_centered_footprint_cells(
+        point(position), properties[FOOTPRINT_COLUMNS], properties[FOOTPRINT_ROWS],
+    )
+    if bounds is not None:
+        columns, rows = bounds
+        if any(not (0 <= x < columns and 0 <= y < rows) for x, y in footprint):
+            return f'전투필드 빌보드 점유 범위가 필드 밖입니다: {texture}'
+    issue = placement_issue(record, footprint, blocked, blocks_movement=properties.get(BLOCKS_MOVEMENT, False))
+    return PLACEMENT_WARNINGS[issue] if issue is not None else None
 
 
 def calculate_centered_footprint_cells(current_cell_position, current_footprint_columns, current_footprint_rows):

@@ -5,6 +5,10 @@ from hashlib import sha256
 from pathlib import PurePosixPath
 from urllib.parse import urlencode
 
+from slime_engine.battlefield import (
+    EXPLICIT_LAYOUT, OBJECTS, OBSTACLE_LAYOUT, validate_explicit_field, validate_obstacle_links,
+)
+from slime_engine.terrain import elevation_grid
 from workflow.common.map_ledger import canonical_map_bytes, read_map_ledger
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.database_snapshot import execute_content_snapshot_cycle
@@ -120,15 +124,27 @@ def validate_palette_placement(root, documents, path, candidate):
         validate_sprite_display_properties,
     )
     from workflow.domains.map_assets.city_layout_validation import validate_content_city_document
-    from workflow.domains.map_assets.placement import validate_scenery_object_collisions
+    from workflow.domains.map_assets.placement import battlefield_placement_warning, validate_scenery_object_collisions
 
-    if path.startswith(BATTLEFIELD_DOCUMENT_PREFIX):
-        return  # 저장 시 게임 서버가 명시적 차단 칸과 점유 범위를 검증한다.
+    battlefield = path.startswith(BATTLEFIELD_DOCUMENT_PREFIX)
+    data = candidate['data']
+    if battlefield and data.get(OBSTACLE_LAYOUT) != EXPLICIT_LAYOUT:
+        return  # 이전 형식은 기존 저장 시점의 서버 검증을 유지한다.
     from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_document
 
     current_sprite_properties = validate_sprite_display_properties(
         load_unique_yaml_document(root / SPRITE_PROPERTIES_PATH)['data']
     )
+    if battlefield:
+        columns, rows, blocked = validate_explicit_field(data)
+        validate_obstacle_links(data, blocked)
+        elevation_grid(data, columns, rows)
+        # 전투필드는 빌보드 전체가 아니라 명시적으로 연결된 칸만 차단한다.
+        for record in data.get(OBJECTS, []):
+            warning = battlefield_placement_warning(record, current_sprite_properties, blocked, bounds=(columns, rows))
+            if warning:
+                raise ValueError(warning)
+        return
     if path.startswith(CITY_LAYOUT_PREFIX):
         validate_content_city_document(current_sprite_properties, candidate)
     elif path.startswith(FIELD_TILE_PREFIX):

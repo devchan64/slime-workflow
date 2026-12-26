@@ -6,11 +6,9 @@ import re
 from pathlib import Path
 from urllib.parse import urlencode, quote
 from slime_engine.battlefield import (
-    BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, OBSTACLE_LAYOUT, ROLE, PlacementIssue,
-    ObstacleCoverage, placement_issue, validate_explicit_field,
+    BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, OBSTACLE_LAYOUT, ROLE,
+    ObstacleCoverage, validate_explicit_field,
 )
-from slime_engine.billboard import BLOCKS_MOVEMENT, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
-from slime_engine.geometry import point
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.editor import (
     EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY, FIELD_TERRAIN_DIRECTORY, FIELD_TILE_DIRECTORY,
@@ -18,20 +16,11 @@ from workflow.domains.map_assets.editor import (
 )
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
 from workflow.common.sprite_display_properties import (
-    TEXTURE_KEY, calculate_billboard_intersection_properties, normalize_sprite_property_precision,
+    calculate_billboard_intersection_properties, normalize_sprite_property_precision,
 )
 
 
 OBJECT_ID = 'id'
-SCENERY_WARNING = '통행 장식이 이동을 차단하거나 차단 칸과 겹칩니다.'
-PLACEMENT_WARNINGS = {
-    PlacementIssue.UNKNOWN_ROLE: '알 수 없는 전장 배치 역할입니다.',
-    PlacementIssue.SCENERY_BLOCKS: SCENERY_WARNING,
-    PlacementIssue.SCENERY_OVERLAP: SCENERY_WARNING,
-    PlacementIssue.INVALID_LINKS: '장애물 차단 좌표의 형식·중복·배치 원점 포함 여부를 확인하세요.',
-    PlacementIssue.OUTSIDE_FOOTPRINT: '장애물의 차단 칸이 점유 범위를 벗어납니다.',
-    PlacementIssue.NOT_BLOCKED: '장애물의 차단 칸이 지형과 일치하지 않습니다.',
-}
 
 
 def load_database_editor_catalog(current_request_payload):
@@ -83,7 +72,7 @@ def battlefield_placement_warnings(
     *, terrain_blocked: set[tuple[int, int]] | None = None,
 ):
     """명시적 전장은 지형과 대조한다. 지형 정보가 없는 이전 입력만 선언 좌표로 검사한다."""
-    from workflow.domains.map_assets.placement import calculate_centered_footprint_cells, validate_scenery_object_collisions
+    from workflow.domains.map_assets.placement import battlefield_placement_warning, validate_scenery_object_collisions
 
     warnings = []
     try:
@@ -96,13 +85,9 @@ def battlefield_placement_warnings(
         blocked = {cell for record in current_object_records for cell in _declared_cells(record)}
     coverage = ObstacleCoverage()
     for record in current_object_records:
-        properties = current_property_catalog[record[TEXTURE_KEY]]
-        footprint = calculate_centered_footprint_cells(
-            point(record[POSITION]), properties[FOOTPRINT_COLUMNS], properties[FOOTPRINT_ROWS],
-        )
-        issue = placement_issue(record, footprint, blocked, blocks_movement=properties.get(BLOCKS_MOVEMENT, False))
-        if issue is not None:
-            warnings.append(f'{record[OBJECT_ID]} · {PLACEMENT_WARNINGS[issue]}')
+        warning = battlefield_placement_warning(record, current_property_catalog, blocked)
+        if warning:
+            warnings.append(f'{record[OBJECT_ID]} · {warning}')
         elif record.get(ROLE) == OBSTACLE:
             if coverage.add(_declared_cells(record)):
                 warnings.append(f'{record[OBJECT_ID]} · 다른 장애물과 차단 좌표가 중복됩니다.')
