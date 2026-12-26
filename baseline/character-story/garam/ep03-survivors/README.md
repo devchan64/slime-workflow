@@ -521,3 +521,20 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 133 | SC0163 | [붉은 후드 대기열 안내인 r3 채택](queue-guide-four-directions/queue-guide-four-directions-main.png) | 6.7 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 131과 132는 배낭과 허리 가방이 유지된 r1, 133은 r1과 r2 중간 비율인 r3, 134는 상투를 제외하고 머리 크기를 보정한 r2를 채택했다.
+
+## 공동 식탁 주민 검수본
+
+삽화 217의 두건 쓴 여성, 맨 왼쪽 청년, 등 보인 남성, 맞은편 수염 남성 순이다. 가려진 하의와 신발, 137의 얼굴은 새로 구성했다. 이름은 임시 표기다.
+
+| 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
+|---|---|---|---|
+| 135 | SC0100 | [식탁 흰 두건 주민 r1 채택](table-kerchief-four-directions/table-kerchief-four-directions-main.png) | 6.6 |
+| 136 | SC0100 | [자주색 조끼 청년 r1](table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-r1.png) | 7.1 |
+| 137 | SC0100 | [천 허리띠 콧수염 주민 r1](table-sash-four-directions/table-sash-four-directions-r1.png) | 7.3 |
+| 138 | SC0100 | [웃는 회색 수염 주민 r1](table-grey-beard-four-directions/table-grey-beard-four-directions-r1.png) | 6.0 |
+| 136 | SC0100 | [자주색 조끼 청년 r2](table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-r2.png) | 6.6 |
+| 137 | SC0100 | [천 허리띠 콧수염 주민 r2 채택](table-sash-four-directions/table-sash-four-directions-main.png) | 6.4 |
+| 138 | SC0100 | [웃는 회색 수염 주민 r2 채택](table-grey-beard-four-directions/table-grey-beard-four-directions-main.png) | 6.6 |
+| 136 | SC0100 | [자주색 조끼 청년 r3 채택](table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-main.png) | 6.6 |
+
+정수리와 밑창 위치에 따른 오차가 있다. 135는 r1, 136은 후면 버클 중복과 허리띠 누락을 바로잡은 r3, 137과 138은 머리 크기를 보정한 r2를 채택했다. 138의 턱은 수염 아래 위치를 추정했다.

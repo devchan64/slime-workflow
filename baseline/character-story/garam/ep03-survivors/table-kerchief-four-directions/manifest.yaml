@@ -1,0 +1,59 @@
+version: main
+status: user_approved
+subject: 식탁 흰 두건 주민
+path: table-kerchief-four-directions-main.png
+sha256: 3eaffba49c1e1c86870c3629fa091abe59ffe8924ef2031e9391c5430fdd3e7b
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-75a7d0fe-10d6-441b-a336-98e2596c04a3.png
+  inputs:
+  - index: 1
+    id: female-body
+    path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-217-main.webp
+    sha256: 84ed14f8dc0265ba59919e970565f30d4a78783c6f6b7cf09024d6a2dc7ad25a
+    role: 식탁 흰 두건 주민
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the middle
+    aged woman at table just to right of foreground protagonist in image 2. White
+    linen head kerchief knotted at nape with two short tails, dark brown hair tucked
+    in with a curl at ear, gentle smile and fine laugh lines. Cinnamon brown fitted
+    bodice, ivory blouse sleeves, long muted ochre skirt to ankle, flat brown shoes.
+    No apron or bags. No spear or weapon. Make the actual head generously sized, 16
+    percent of total height excluding headgear. Show the same person four times standing
+    relaxed with arms down and empty hands in image 1's square 2x2 arrangement. Top
+    left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 18
+  chin: 102
+  sole: 569
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.56
+range_heads:
+- 6.21
+- 6.95
+reference_id: cs-garam-ep03-table-kerchief-four-directions
+approved_on: '2026-12-26'
+adopted_from: table-kerchief-four-directions-r1.png
