@@ -18,6 +18,8 @@ class WorkflowEngineTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             build = Path(directory)
             audit.prepare_image_context(audit.ROOT, build)
+            tool = Path('vendor/engine_distribution.py')
+            self.assertEqual((build / tool).read_bytes(), (audit.ROOT / tool).read_bytes())
             wheel = verified_wheel(build / 'vendor')
             relative_path = wheel.relative_to(build).as_posix()
             requirements = (build / 'requirements.txt').read_text().splitlines()

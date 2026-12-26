@@ -204,7 +204,8 @@ class ManagementLauncherTests(unittest.TestCase):
             selected_environment_path = management_launcher.resolve_management_environment('MANAGEMENT_VIRTUAL_ENVIRONMENT_PATH', '.venv-management')
         self.assertEqual(selected_environment_path, management_launcher.WORKFLOW_ROOT_DIRECTORY/'.tmp/custom environment')
 
-    def test_setup_prepares_image_and_separate_management_environment(self):
+    @patch.object(management_setup, 'repair_engine_sources')
+    def test_setup_prepares_image_and_separate_management_environment(self, repair_engine):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             current_root_path = Path(temporary_directory_name)
             current_image_path = current_root_path / 'image'
@@ -220,6 +221,7 @@ class ManagementLauncherTests(unittest.TestCase):
                     patch.object(management_setup, 'IMAGE_ENVIRONMENT_PATH', current_image_path), \
                     patch.object(management_setup, 'run_logged_management_command') as run_command_mock:
                 management_launcher.prepare_management_environments(None)
+                repair_engine.assert_called_once()
         command_argument_records = [current_call_value.args[0] for current_call_value in run_command_mock.call_args_list]
         current_image_commands = [current_command for current_command in command_argument_records if current_command[0] == str(current_image_path / 'bin/python')]
         current_shared_commands = [current_command for current_command in command_argument_records if current_command[0] == str(current_shared_path / 'bin/python')]
@@ -230,7 +232,8 @@ class ManagementLauncherTests(unittest.TestCase):
         self.assertFalse(any(management_setup.IMAGE_ROCM_INDEX_URL in current_command for current_command in current_shared_commands))
         self.assertIn(['npm', '--prefix', str(current_frontend_path), 'run', 'build:field-renderer'], command_argument_records)
 
-    def test_setup_uses_constraints_for_shared_image_environment(self):
+    @patch.object(management_setup, 'repair_engine_sources')
+    def test_setup_uses_constraints_for_shared_image_environment(self, repair_engine):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             current_image_path = Path(temporary_directory_name) / 'image'
             current_frontend_path = Path(temporary_directory_name) / 'frontend'
@@ -244,18 +247,21 @@ class ManagementLauncherTests(unittest.TestCase):
                     patch.object(management_setup, 'IMAGE_ENVIRONMENT_PATH', current_image_path), \
                     patch.object(management_setup, 'run_logged_management_command') as run_command_mock:
                 management_launcher.prepare_management_environments(None)
+                repair_engine.assert_called_once()
         command_argument_records = [current_call_value.args[0] for current_call_value in run_command_mock.call_args_list]
         current_gui_install = next(current_command for current_command in command_argument_records if str(management_setup.WORKFLOW_ROOT_DIRECTORY / 'workflow/requirements.txt') in current_command)
         self.assertIn(str(management_setup.IMAGE_CONSTRAINTS_PATH), current_gui_install)
         self.assertEqual(sum('venv' in current_command for current_command in command_argument_records), 1)
 
-    def test_management_only_setup_skips_gpu_and_renderer(self):
+    @patch.object(management_setup, 'repair_engine_sources')
+    def test_management_only_setup_skips_gpu_and_renderer(self, repair_engine):
         with tempfile.TemporaryDirectory() as temporary_directory_name, \
                 patch.dict(os.environ, {'VIRTUAL_ENVIRONMENT_PATH': temporary_directory_name}, clear=True), \
                 patch.object(management_setup, 'prepare_image_runtime_environment') as image_prepare_mock, \
                 patch.object(management_setup, 'prepare_management_renderer') as renderer_prepare_mock, \
                 patch.object(management_setup, 'run_logged_management_command') as run_command_mock:
             management_setup.prepare_management_environments(None, 'management')
+            repair_engine.assert_called_once()
             image_prepare_mock.assert_not_called()
             renderer_prepare_mock.assert_not_called()
             self.assertTrue(any('requirements.txt' in str(current_call.args[0]) for current_call in run_command_mock.call_args_list))

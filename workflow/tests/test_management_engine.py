@@ -118,6 +118,10 @@ class ManagementEngineTests(TestCase):
         with TemporaryDirectory() as directory, patch.object(management_setup, 'run_logged_management_command') as run:
             root = Path(directory)
             python = root / 'bin/python'
+            (root / 'pyvenv.cfg').touch()
+            with self.assertRaisesRegex(ValueError, '설치 정보'):
+                management_setup.verify_management_engine(python, None)
+            run.assert_not_called()
             site = root / 'lib/python3/site-packages'
             with ZipFile(wheel) as archive:
                 archive.extractall(site)

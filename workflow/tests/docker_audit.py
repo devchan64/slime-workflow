@@ -21,7 +21,7 @@ from workflow.tests.audit_timing import stage, write_stages
 
 RUNS = ROOT / '.tmp/test/docker-audit'
 IMAGE_FILES = (
-    f'{ENGINE_VENDOR}/{CHECKSUM_FILE}',
+    f'{ENGINE_VENDOR}/{CHECKSUM_FILE}', f'{ENGINE_VENDOR}/engine_distribution.py',
     'workflow/domains/hermes_agent/documents/requirements-ontology.txt',
     REQUIREMENTS, 'workflow/requirements.txt', 'generators/hermes_agent/requirements-mcp.lock',
     'gui/package.json', 'gui/package-lock.json',

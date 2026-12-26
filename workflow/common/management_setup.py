@@ -8,7 +8,7 @@ import uuid
 from contextlib import contextmanager
 from pathlib import Path
 from workflow.common.engine_distribution import (
-    ENGINE_VERIFIER, EngineSourceMismatch, check_engine_sources, local_engine_package, management_engine_wheel,
+    ENGINE_VERIFIER, management_engine_wheel, repair_engine_sources,
 )
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 from workflow.common.management_process import run_logged_management_command
@@ -122,17 +122,9 @@ def prepare_management_environments(launcher_trace_logger, selected_setup_scope=
 def verify_management_engine(python: Path, launcher_trace_logger) -> None:
     """같은 버전이라 pip가 건너뛴 손상 파일만 한 번 복구한다. 마지막 검증 실패는 전달한다."""
     wheel = management_engine_wheel(WORKFLOW_ROOT_DIRECTORY)
-    environment = python.parent.parent
-    package = local_engine_package(environment, wheel)
-    if package is not None:
-        try:
-            check_engine_sources(package, wheel)
-        except EngineSourceMismatch:
-            run_logged_management_command(
-                [str(python), '-I', '-m', 'pip', 'install', '--no-index', '--no-deps',
-                 '--force-reinstall', str(wheel)], launcher_trace_logger,
-            )
-            check_engine_sources(package, wheel)
+    repair_engine_sources(
+        python, wheel, lambda command: run_logged_management_command(command, launcher_trace_logger),
+    )
     run_logged_management_command(
         [str(python), '-I', '-m', ENGINE_VERIFIER, str(wheel.parent)], launcher_trace_logger,
     )
