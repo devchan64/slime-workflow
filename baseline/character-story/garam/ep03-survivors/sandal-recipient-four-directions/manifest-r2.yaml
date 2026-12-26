@@ -1,0 +1,47 @@
+version: r2
+status: review
+subject: 짚신 돌려받는 짐꾼
+path: sandal-recipient-four-directions-r2.png
+sha256: 02d76460f3737281577b130ca7471281aa4f35bef7f2f09c686b867520306330
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 측면
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-55715403-be9f-4019-b6e0-dab9582187d9.png
+  inputs:
+  - index: 1
+    path: baseline/character-story/garam/ep03-survivors/sandal-recipient-four-directions/sandal-recipient-four-directions-r1.png
+    sha256: 0a9d1b19ed048964f12d940a2f5aa0a1493afcac765279d1369058a989fdc500
+    role: 짚신 돌려받는 짐꾼 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: 'Retouch the human character turnaround image 1. Correct ONLY upper right
+    three quarter pose: turn whole figure to face SCREEN RIGHT, nose, eyes, feet pointing
+    right like upper right mannequin in image 2. Show his right cheek. Headband ends
+    must trail to screen left. Keep sash knot at his anatomical left (viewer right).
+    Other three views unchanged. Preserve the same face, costume,  palette, full body
+    square 2x2 views and pure white background. Image 2 is only a guide to limb lengths
+    and joint positions; ignore all mannequin surfaces. Natural living human elbows
+    and wrists with smooth skin, no mechanical joints or seams. No text or ground
+    shadows.'
+front_landmarks_y_px:
+  crown: 28
+  chin: 112
+  sole: 566
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.4
+range_heads:
+- 6.07
+- 6.78

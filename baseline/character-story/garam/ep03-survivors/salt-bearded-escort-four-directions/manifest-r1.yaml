@@ -1,0 +1,57 @@
+version: r1
+status: review
+subject: 소금여울 검은 수염 호위
+path: salt-bearded-escort-four-directions-r1.png
+sha256: d6abd835e99b28fbc19b75ab0ceb7f421c3cf8a87dc01df5a78475cde4c30bb0
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-2b0026b6-259e-43ef-bbcd-267ba93f670f.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-667-main.webp
+    sha256: 1dced518015c80ac01c265434e13aacd1d7323535fe9cfda7e2d4113cec248be
+    role: 소금여울 검은 수염 호위
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the bearded
+    walking escort in the CENTER foreground of image 2. Rugged stocky man age 44 with
+    full dark beard, short dark hair beneath a brown kerchief knotted at nape, broad
+    cheekbones and thick brows, firm calm eyes. Dark walnut sleeveless tunic with
+    golden hem trim and two brass toggles, ivory rolled sleeves, brown wrist guards,
+    bare fingers, dark leather belt, baggy charcoal pants and tall wrapped leather
+    boots. Omit sword and sheath for neutral model. Generously sized skull excluding
+    beard, compact body. Keep head large, 16 percent of height excluding hairstyle.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1's square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 18
+  chin: 96
+  sole: 586
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 7.28
+range_heads:
+- 6.87
+- 7.75

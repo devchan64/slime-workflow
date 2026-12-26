@@ -473,3 +473,20 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 121 | SC0158 | [소금여울 문간 창병 r2 채택](salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 119와 121은 사선에서도 어깨에 비해 작았던 머리를 보정한 r2를 채택했다. 120과 122는 사선에서 앞치마와 허리끈이 유지된 r1을 채택했다.
+
+## 소금여울 행렬 호위와 짚신 반환 검수본
+
+667 왼쪽과 중앙의 걷는 호위, 671 오른쪽, 673 중앙 왼쪽 순이다. 호위의 검과 칼집은 기본본에서 제외했다. 125는 673처럼 양발에 짚신을 신겼다. 이름은 임시 표기다.
+
+| 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
+|---|---|---|---|
+| 123 | SC0158 | [소금여울 묶음머리 호위 r1](salt-ponytail-escort-four-directions/salt-ponytail-escort-four-directions-r1.png) | 7.0 |
+| 124 | SC0158 | [소금여울 검은 수염 호위 r1](salt-bearded-escort-four-directions/salt-bearded-escort-four-directions-r1.png) | 7.3 |
+| 125 | SC0158 | [짚신 돌려받는 짐꾼 r1](sandal-recipient-four-directions/sandal-recipient-four-directions-r1.png) | 6.4 |
+| 126 | SC0158 | [청록색 조끼 안내인 r1 채택](salt-teal-guide-four-directions/salt-teal-guide-four-directions-main.png) | 6.6 |
+| 123 | SC0158 | [소금여울 묶음머리 호위 r2 채택](salt-ponytail-escort-four-directions/salt-ponytail-escort-four-directions-main.png) | 6.4 |
+| 124 | SC0158 | [소금여울 검은 수염 호위 r2 채택](salt-bearded-escort-four-directions/salt-bearded-escort-four-directions-main.png) | 6.7 |
+| 125 | SC0158 | [짚신 돌려받는 짐꾼 r2](sandal-recipient-four-directions/sandal-recipient-four-directions-r2.png) | 6.4 |
+| 125 | SC0158 | [짚신 돌려받는 짐꾼 r3 채택](sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | 6.4 |
+
+정수리와 밑창 위치에 따른 오차가 있다. 123과 124는 머리 크기를 보정한 r2를 채택했다. 124는 수염 아래 턱 위치를 추정했다. 125는 r1의 왼쪽 사선과 r2의 중복 측면을 바로잡은 r3, 126은 사선에서도 단추 네 개가 유지된 r1을 채택했다.

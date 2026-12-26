@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 짚신 돌려받는 짐꾼
+path: sandal-recipient-four-directions-r1.png
+sha256: 0a9d1b19ed048964f12d940a2f5aa0a1493afcac765279d1369058a989fdc500
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 좌측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-f9bbda5b-6bac-439b-9132-c99e07955344.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-671-main.webp
+    sha256: 5ee2252f4958298675ac6684569cc525ee3911faf0919db4b55ddba35e8bd1ec
+    role: 짚신 돌려받는 짐꾼
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult porter
+    on RIGHT receiving his sandal in image 2. Now BOTH feet wearing a matching pair
+    of straw sandals, bare calves and empty hands. Very short spiky black hair, white
+    narrow cloth headband knotted behind, open cheerful eyes and bright clean shaven
+    smile. Preserve loose ivory crossover shirt with rolled sleeves, brick red sash
+    knotted at his own left, dark cropped loose brown trousers. No bag or rope. Large
+    round head and compact young adult proportions. Keep head large, 16 percent of
+    height excluding hairstyle. Show the same person four times standing relaxed with
+    arms down and empty hands in image 1's square 2x2 arrangement. Top left straight
+    front, top right three-quarter toward screen RIGHT, bottom left exact profile
+    toward screen RIGHT, bottom right straight back. Entire hair and shoes visible
+    in each with clear white margins. Clean solid white backdrop. No shadows on ground,
+    no text, panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 28
+  chin: 112
+  sole: 566
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.4
+range_heads:
+- 6.07
+- 6.78
