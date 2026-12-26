@@ -9,6 +9,62 @@ const MAP_TEXTURE_CATALOG_PATH = '/management/map-assets/textures';
 const MAP_FIT_HORIZONTAL_PADDING=160,MAP_FIT_VERTICAL_PADDING=80,MAP_FIT_BOTTOM_MARGIN=40,FIELD_FIT_TOP_MARGIN=160;
 const MIN_MAP_SCALE=0.05,MAX_MAP_SCALE=4,MAP_ZOOM_FACTOR=1.25,MAP_DRAG_THRESHOLD=4,MAP_KEYBOARD_PAN_DISTANCE=48;
 const CHARACTER_CELL_KEY_OFFSETS={ArrowLeft:[-1,0],ArrowRight:[1,0],ArrowUp:[0,-1],ArrowDown:[0,1]};
+const STORY_MODULE_QUERY='story';
+const STORY_MAP_PARAMETER='map';
+const REVIEW_CLOSE_EVENT='pagehide';
+
+// 독립 지도는 기존 모듈 진입점에서 한 번 열고, 스토리 지도는 React가 캔버스별로 연다.
+const standalone=new URL(import.meta.url).searchParams.has(STORY_MODULE_QUERY)
+ ? null : await initializeMapReview(document,window,location);
+export const mapGridSize=standalone?.mapGridSize;
+
+// 편집 도구와 문서 제목은 공유하지 않는다. 언마운트와 로딩 실패 모두 같은 정리 경로를 거친다.
+export async function mountStoryField(root,mapId,signal){
+ signal.throwIfAborted();
+ const controls=new EventTarget();
+ const scope={
+  querySelector:selector=>root.querySelector(selector),
+  getElementById:id=>root.querySelector('#'+CSS.escape(id)),
+  createElement:tag=>root.ownerDocument.createElement(tag),
+ };
+ const mapUrl=new URL(location.href);
+ mapUrl.search=new URLSearchParams({[STORY_MAP_PARAMETER]:mapId});
+ const close=()=>controls.dispatchEvent(new Event(REVIEW_CLOSE_EVENT));
+ signal.addEventListener('abort',close,{once:true});
+ try{
+  const review=await initializeMapReview(scope,controls,mapUrl,signal);
+  signal.throwIfAborted();
+  const field=review.storyField();
+  field.fit();
+  return field;
+ }catch(error){
+  signal.removeEventListener('abort',close);
+  close();
+  throw error;
+ }
+}
+
+// 검수 모드에서 복구된 장면은 편집·재생 모드가 표시될 때까지 캔버스의 크기가 0이다.
+function waitForStoryViewport(canvas,signal){
+ signal.throwIfAborted();
+ if(canvas.clientWidth&&canvas.clientHeight)return;
+ return new Promise((resolve,reject)=>{
+  const observer=new ResizeObserver(()=>{
+   if(!canvas.clientWidth||!canvas.clientHeight)return;
+   observer.disconnect();
+   signal.removeEventListener('abort',cancel);
+   resolve();
+  });
+  function cancel(){
+   observer.disconnect();
+   reject(signal.reason);
+  }
+  signal.addEventListener('abort',cancel,{once:true});
+  observer.observe(canvas.parentElement);
+ });
+}
+
+async function initializeMapReview(document,window,location,signal){
 let activeMapPointer=null,suppressMarkerClick=false;
 const currentMapCanvas=document.querySelector('#map');
 const MAP_REVIEW_PROGRESS_EVENT = 'map-review-load-progress';
@@ -26,8 +82,9 @@ async function fetchMapReviewRecord(currentFilePath) {
   document.querySelector('#status').textContent = '지도 데이터 요청 중 · ' + currentRequestUrl.pathname;
   let currentFetchResponse;
   try {
-    currentFetchResponse = await fetch(currentRequestUrl, {cache:'no-store'});
+    currentFetchResponse = await fetch(currentRequestUrl, {cache:'no-store',signal});
   } catch (currentNetworkError) {
+    signal?.throwIfAborted();
     throw Error(`맵 서버 연결 실패: ${currentRequestUrl.pathname}. 서버 실행 상태를 확인한 뒤 검수 화면을 새로고침하세요.`, {cause:currentNetworkError});
   }
   if (!currentFetchResponse.ok) {
@@ -64,7 +121,8 @@ if(!selectedMapRecord)throw Error('등록되지 않은 맵입니다. 목록에�
 const currentDisplayOptions={'show-character':true,'show-safe-boundary':true,edges:false,'tile-edges':false,'blocked-areas':false,'shadow-profile':ACTOR_CONTACT_SHADOW_CONTRACT.profile};
 function readReviewOption(currentOptionName){return document.getElementById(currentOptionName)?.checked??currentDisplayOptions[currentOptionName];}
 const currentMapRecord=prepareBridgeTraversalSurface(await fetchMapReviewRecord(selectedMapRecord.path));
-export const mapGridSize={columns:currentMapRecord.columns,rows:currentMapRecord.rows};
+const mapGridSize={columns:currentMapRecord.columns,rows:currentMapRecord.rows};
+signal?.throwIfAborted();
 const currentMapLoadController=new AbortController();
 window.addEventListener('pagehide',()=>currentMapLoadController.abort(),{once:true});
 const isFieldMapReview=currentMapRecord.safeTown===false;
@@ -78,7 +136,7 @@ const loadedGuardImages=await loadMapResourceImages((currentMapRecord.guardCente
 let currentFieldFrame=null;
 const currentReviewTitle=currentMapRecord.name+' · '+currentMapRecord.reviewLabel;
 document.querySelector('#map-title').textContent=currentReviewTitle;
-document.title=currentReviewTitle;
+if(!currentMapCanvas.dataset.storyStage)document.title=currentReviewTitle;
 document.querySelector('.map-toolbar')?.setAttribute('aria-label',currentMapRecord.reviewLabel+' 도구');
 const currentKeyboardHelpId='map-keyboard-help';
 const hasKeyboardDescription=(currentMapCanvas.getAttribute('aria-describedby') || '').split(/\s+/).includes(currentKeyboardHelpId) && document.getElementById(currentKeyboardHelpId);
@@ -105,7 +163,9 @@ for(const currentResourceKey of currentResourceKeys){
  currentSelectedTextureRecords[currentCatalogEntry[0]]=currentCatalogEntry[1];currentSelectedGameKeys[currentResourceKey]=currentCatalogEntry[0];
 }
 const loadedTextureImages=await loadMapResourceImages(Object.entries(currentSelectedTextureRecords).map(([currentTextureKey,currentTextureRecord])=>({key:currentTextureKey,url:new URL(currentTextureRecord.path,import.meta.url).href})),{signal:currentMapLoadController.signal,onProgress:currentLoadProgress=>{document.querySelector('#status').textContent=`선택 맵 리소스 불러오는 중 · ${currentLoadProgress.completed} / ${currentLoadProgress.total}`;window.dispatchEvent(new Event('map-review-load-progress'));}});
+if(!currentMapCanvas.dataset.storyStage){
 const currentResourceSummary=document.createElement('p');currentResourceSummary.setAttribute('role','status');currentResourceSummary.textContent=`선택 맵 타일·오브젝트 ${Object.keys(currentSelectedTextureRecords).length}종 로드 · 전체 카탈로그 ${Object.keys(currentTextureRecords).length}종`;document.querySelector('#status').after(currentResourceSummary);
+}
 document.querySelector('#status').textContent='가람 원본 불러오는 중';
 const reviewCharacterRecord=await fetchMapReviewRecord('review-character.json');
 document.querySelector('#status').textContent='가람 이미지 불러오는 중';
@@ -117,7 +177,9 @@ if(currentMapCanvas.dataset.storyStage){
 const {character:reviewCharacterImage}=await loadMapResourceImages([{key:'character',url:new URL(reviewCharacterRecord.image,import.meta.url).href}],{signal:currentMapLoadController.signal});
 document.querySelector('#status').textContent='맵 렌더러 초기화 중';
 const currentSharedFieldModule=await import('./field-map-view.js');
-const currentSharedFieldView=await currentSharedFieldModule.createSharedFieldReview(currentMapCanvas,loadedTextureImages,reviewCharacterImage,reviewCharacterRecord,loadedGuardImages,currentSafeVisualImages,currentTextureRecords,currentSelectedGameKeys,isFieldMapReview);
+if(signal)await waitForStoryViewport(currentMapCanvas,signal);
+const currentSharedFieldView=await currentSharedFieldModule.createSharedFieldReview(currentMapCanvas,loadedTextureImages,reviewCharacterImage,reviewCharacterRecord,loadedGuardImages,currentSafeVisualImages,currentTextureRecords,currentSelectedGameKeys,isFieldMapReview,signal);
+if(signal)await waitForStoryViewport(currentMapCanvas,signal);
 // 로더의 공통 준비 타일과 실제 배치 타일을 구분한다.
 const currentAppliedGroundKeys=new Set();
 for(const [currentRowIndex,currentTerrainRow] of currentMapRecord.terrainRows.entries()){
@@ -130,7 +192,7 @@ for(const [currentRowIndex,currentTerrainRow] of currentMapRecord.terrainRows.en
  }
 }
 const currentAppliedGameKeys=Object.fromEntries(Object.entries(currentSelectedGameKeys).filter(([currentGameKey])=>!currentGameKey.startsWith('terrain-source-')||currentAppliedGroundKeys.has(currentGameKey)));
-installSourceSizePreview(currentTextureRecords,currentAppliedGameKeys,currentMapRecord,currentMapRenderOptions);
+if(!currentMapCanvas.dataset.storyStage)installSourceSizePreview(currentTextureRecords,currentAppliedGameKeys,currentMapRecord,currentMapRenderOptions);
 let currentAppliedSourceSignature=null;
 function renderAppliedTileSourceList(){
  if(currentMapCanvas.dataset.storyStage)return;
@@ -324,7 +386,7 @@ currentMapCanvas.onkeydown=currentKeyboardEvent=>{
  if(currentKeyboardEvent.key==='-'){currentKeyboardEvent.preventDefault();changeMapZoom(1/MAP_ZOOM_FACTOR);return}
  if(currentKeyboardEvent.key==='0'){currentKeyboardEvent.preventDefault();renderBlockMap(true)}
 };
-currentMapCanvas.addEventListener('wheel',currentPointerEvent=>{currentPointerEvent.preventDefault();const currentCanvasBounds=currentMapCanvas.getBoundingClientRect();changeMapZoom(Math.exp(-Math.max(-100,Math.min(100,currentPointerEvent.deltaY))*0.002),currentPointerEvent.clientX-currentCanvasBounds.left,currentPointerEvent.clientY-currentCanvasBounds.top)},{passive:false});
+currentMapCanvas.addEventListener('wheel',currentPointerEvent=>{currentPointerEvent.preventDefault();const currentCanvasBounds=currentMapCanvas.getBoundingClientRect();changeMapZoom(Math.exp(-Math.max(-100,Math.min(100,currentPointerEvent.deltaY))*0.002),currentPointerEvent.clientX-currentCanvasBounds.left,currentPointerEvent.clientY-currentCanvasBounds.top)},{passive:false,signal});
 function resolveEditorPointerTarget(currentPointerEvent,currentToolName,currentIncludeGeometry=false){
  if(!isFieldMapReview||!currentFieldFrame)return null;
  const currentCanvasBounds=currentMapCanvas.getBoundingClientRect();
@@ -332,20 +394,20 @@ function resolveEditorPointerTarget(currentPointerEvent,currentToolName,currentI
  if(currentToolName==='delete')return currentSharedFieldView.pickEditorBillboard(currentWorldPoint,currentIncludeGeometry);
  return pickFieldReviewSurface(currentWorldPoint,currentFieldFrame,currentToolName==='wall',currentIncludeGeometry);
 }
-const currentBrushControls=installMapBrushControls(currentMapCanvas,resolveEditorPointerTarget);
+const currentBrushControls=currentMapCanvas.dataset.storyStage?null:installMapBrushControls(currentMapCanvas,resolveEditorPointerTarget);
 window.mapReviewClearHover=()=>currentSharedFieldView?.showEditorHover(null);
 function updateEditorHoverTarget(currentPointerEvent){
  const currentTargetRecord=window.mapReviewEditingEnabled?resolveEditorPointerTarget(currentPointerEvent,window.mapReviewBrushTool,true):null;
  currentSharedFieldView?.showEditorHover(currentTargetRecord);
 }
 currentMapCanvas.onpointerleave=()=>window.mapReviewClearHover();
-currentMapCanvas.onpointerdown=currentPointerEvent=>{if(currentPointerEvent.button!==0 || activeMapPointer || window.mapReviewBrushActive)return;if(currentBrushControls.beginBrushStroke(currentPointerEvent)){suppressMarkerClick=true;return;}suppressMarkerClick=false;activeMapPointer={id:currentPointerEvent.pointerId,x:currentPointerEvent.clientX,y:currentPointerEvent.clientY,offsetX:currentOffsetX,offsetY:currentOffsetY};currentMapCanvas.setPointerCapture(currentPointerEvent.pointerId)};
+currentMapCanvas.onpointerdown=currentPointerEvent=>{if(currentPointerEvent.button!==0 || activeMapPointer || window.mapReviewBrushActive)return;if(currentBrushControls?.beginBrushStroke(currentPointerEvent)){suppressMarkerClick=true;return;}suppressMarkerClick=false;activeMapPointer={id:currentPointerEvent.pointerId,x:currentPointerEvent.clientX,y:currentPointerEvent.clientY,offsetX:currentOffsetX,offsetY:currentOffsetY};currentMapCanvas.setPointerCapture(currentPointerEvent.pointerId)};
 let pendingMapDragFrame=null;
 function scheduleMapDragRender(){if(pendingMapDragFrame!==null)return;pendingMapDragFrame=requestAnimationFrame(()=>{pendingMapDragFrame=null;renderBlockMap();});}
 window.addEventListener('pagehide',()=>{if(pendingMapDragFrame!==null)cancelAnimationFrame(pendingMapDragFrame);},{once:true});
-currentMapCanvas.onpointermove=currentPointerEvent=>{updateEditorHoverTarget(currentPointerEvent);if(currentBrushControls.moveBrushStroke(currentPointerEvent))return;if(!activeMapPointer||activeMapPointer.id!==currentPointerEvent.pointerId)return;const currentDeltaX=currentPointerEvent.clientX-activeMapPointer.x,currentDeltaY=currentPointerEvent.clientY-activeMapPointer.y;if(!suppressMarkerClick&&Math.hypot(currentDeltaX,currentDeltaY)<MAP_DRAG_THRESHOLD)return;suppressMarkerClick=true;currentMapCanvas.style.cursor='grabbing';currentOffsetX=activeMapPointer.offsetX+currentDeltaX;currentOffsetY=activeMapPointer.offsetY+currentDeltaY;scheduleMapDragRender()};
+currentMapCanvas.onpointermove=currentPointerEvent=>{updateEditorHoverTarget(currentPointerEvent);if(currentBrushControls?.moveBrushStroke(currentPointerEvent))return;if(!activeMapPointer||activeMapPointer.id!==currentPointerEvent.pointerId)return;const currentDeltaX=currentPointerEvent.clientX-activeMapPointer.x,currentDeltaY=currentPointerEvent.clientY-activeMapPointer.y;if(!suppressMarkerClick&&Math.hypot(currentDeltaX,currentDeltaY)<MAP_DRAG_THRESHOLD)return;suppressMarkerClick=true;currentMapCanvas.style.cursor='grabbing';currentOffsetX=activeMapPointer.offsetX+currentDeltaX;currentOffsetY=activeMapPointer.offsetY+currentDeltaY;scheduleMapDragRender()};
 function finishMapDrag(currentPointerEvent){if(activeMapPointer && activeMapPointer.id!==currentPointerEvent.pointerId)return;activeMapPointer=null;currentMapCanvas.style.cursor='grab'}
-currentMapCanvas.onpointerup=currentPointerEvent=>{currentBrushControls.finishBrushStroke(false,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};currentMapCanvas.onpointercancel=currentPointerEvent=>{currentBrushControls.finishBrushStroke(true,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};currentMapCanvas.onlostpointercapture=currentPointerEvent=>{currentBrushControls.finishBrushStroke(false,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};
+currentMapCanvas.onpointerup=currentPointerEvent=>{currentBrushControls?.finishBrushStroke(false,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};currentMapCanvas.onpointercancel=currentPointerEvent=>{currentBrushControls?.finishBrushStroke(true,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};currentMapCanvas.onlostpointercapture=currentPointerEvent=>{currentBrushControls?.finishBrushStroke(false,currentPointerEvent.pointerId);finishMapDrag(currentPointerEvent);};
 
 if(document.querySelector('#show-character'))document.querySelector('#show-character').onchange=()=>renderBlockMap();
 if(document.querySelector('#actor-shadow-profile'))document.querySelector('#actor-shadow-profile').onchange=currentEvent=>window.mapReviewDisplayOptions(readReviewOption('show-character'),readReviewOption('show-safe-boundary'),readReviewOption('edges'),currentEvent.target.value);
@@ -457,8 +519,8 @@ window.mapReviewApplyDraft=async(currentDraftRecord,{signal}={})=>{
  }
 };
 
-// Same-origin review frame only. No map draft or save operations.
-export function storyField(){
+// 스토리 검수에는 편집 원장이나 저장 명령을 노출하지 않는다.
+function storyField(){
  if(!currentMapCanvas.dataset.storyStage)throw Error('스토리 검수 지도를 선택하세요.');
  const point=([column,row])=>({column,row});
  const centers=new Map(currentFieldFrame?.cells.map(({cell,center})=>[[cell.column,cell.row].join(),center]));
@@ -507,4 +569,7 @@ export function storyField(){
    renderSharedReviewMap(false);
   }
  };
+}
+
+return {mapGridSize,storyField};
 }

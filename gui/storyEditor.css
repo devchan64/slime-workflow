@@ -37,7 +37,7 @@
 .story-columns form>button{justify-self:start;max-width:100%}
 .story-columns form label,.story-columns form input{display:block;width:100%;box-sizing:border-box;margin:6px 0}
 .story-columns form textarea{height:160px}
-.story-timeline{margin:16px 0;min-width:0;border:1px solid #708d9366;padding:12px;border-radius:10px}
+.story-timeline{margin:16px 0;min-width:0;border:1px solid var(--line);padding:12px;border-radius:10px}
 .story-timeline summary{cursor:pointer;font-weight:bold}
 .story-timeline-navigation{display:flex;align-items:end;flex-wrap:wrap;gap:8px;margin:12px 0}
 .story-timeline-navigation label{display:grid;gap:8px;flex:1 1 12rem;min-width:0}
@@ -47,21 +47,21 @@
 .story-track-scroll{overflow:auto;max-width:100%;max-height:340px}
 .story-track-scroll table{border-spacing:4px;width:100%}
 .story-track-scroll td,.story-track-scroll th{white-space:nowrap;padding:3px}
-.story-track-scroll td{background:#708d9310}
-.story-track-scroll td button{display:block;width:100%;margin:3px 0;background:linear-gradient(to right,#429b9850 var(--portion),transparent var(--portion))}
-.story-track-scroll button[aria-pressed=true]{outline:2px solid #54bfb7}
+.story-track-scroll td{background:var(--input-bg)}
+.story-track-scroll td button{display:block;width:100%;margin:3px 0;background:linear-gradient(to right,color-mix(in srgb,var(--accent) 31%,transparent) var(--portion),transparent var(--portion))}
+.story-track-scroll button[aria-pressed=true]{outline:2px solid var(--accent)}
 .story-timeline fieldset{min-width:0;max-width:100%;margin-top:12px}
-.story-track{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid #708d9355;margin-bottom:8px;overflow-wrap:anywhere}
+.story-track{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,2fr);align-items:center;gap:8px;padding:12px 0;border-bottom:1px solid var(--line);margin-bottom:8px;overflow-wrap:anywhere}
 @media(max-width:600px){.story-track{grid-template-columns:minmax(0,1fr)}}
 .story-track .story-toolbar{grid-column:1/-1}
 .story-track label{display:grid;gap:8px;min-width:0;max-width:100%}
 .story-track input{width:125px;max-width:100%;padding:5px}
-.story-track-time{position:relative;background:#708d931a;text-align:center;line-height:24px}
-.story-track-time i{position:absolute;inset:0 auto 0 0;background:#429b9866;border-right:2px solid #429b98}
+.story-track-time{position:relative;background:var(--input-bg);text-align:center;line-height:24px}
+.story-track-time i{position:absolute;inset:0 auto 0 0;background:color-mix(in srgb,var(--accent) 40%,transparent);border-right:2px solid var(--accent)}
 .story-track-time span{position:relative}
-.story-bindings{margin-block:14px;padding:12px;border:1px solid #708d9366;border-radius:10px}
+.story-bindings{margin-block:14px;padding:12px;border:1px solid var(--line);border-radius:10px}
 .story-bindings summary{cursor:pointer;font-weight:bold;padding:6px}
-.story-bindings fieldset{display:flex;flex-wrap:wrap;align-items:flex-start;gap:10px;border:1px solid #708d9355;min-width:0;padding:12px}
+.story-bindings fieldset{display:flex;flex-wrap:wrap;align-items:flex-start;gap:8px;border:1px solid var(--line);min-width:0;padding:12px}
 .story-bindings details,.story-bindings form>fieldset>p{width:100%}
 .story-bindings label{display:grid;gap:8px;min-width:120px;max-width:100%;flex:1}
 .story-bindings input,.story-bindings select{box-sizing:border-box;width:100%;min-width:0;padding:6px}
@@ -90,7 +90,11 @@
 .episode-inspector{margin:12px 0}
 .episode-inspector textarea{min-height:5rem}
 .episode-strip{display:flex;gap:8px}
-.episode-strip>div{flex:1;min-width:0}
+.episode-strip>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.episode-strip img{display:block;width:100%;height:auto;object-fit:contain}
+.story-field-view{position:relative;height:52vh;background:var(--canvas)}
+.story-field-view canvas{display:block;width:100%;height:100%;touch-action:none}
+.story-field-view .story-field-status{position:absolute;bottom:0;max-width:100%;overflow-wrap:anywhere;pointer-events:none;background:var(--surface);font-size:var(--ui-font-label)}
 .episode-reader dialog img{display:block;max-width:85vw;max-height:80vh}
 .episode-controls{max-height:32vh;overflow:auto;border-bottom:1px solid var(--line)}
 .episode-reader .episode-block img{aspect-ratio:16/9;object-fit:contain}

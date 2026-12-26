@@ -128,7 +128,8 @@ function registerReviewImages(currentFieldScene, reviewImageRecords, textureName
   }
 }
 
-export async function createSharedFieldReview(currentMapCanvas,currentTextureImages,currentCharacterImage,currentCharacterRecord,currentGuardImages,currentSafeImages,currentTextureRecords=null,currentSelectedGameKeys={},currentFieldMapMode=false){
+export async function createSharedFieldReview(currentMapCanvas,currentTextureImages,currentCharacterImage,currentCharacterRecord,currentGuardImages,currentSafeImages,currentTextureRecords=null,currentSelectedGameKeys={},currentFieldMapMode=false,signal){
+ signal?.throwIfAborted();
  let currentFieldScene;
  let currentHoverGraphic=null;
  let currentHoverLabel=null;
@@ -143,10 +144,12 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  function disposeSharedFieldReview(){
   if(currentReviewDisposed)return;
   currentReviewDisposed=true;
+  signal?.removeEventListener('abort',disposeSharedFieldReview);
   window.removeEventListener('pagehide',disposeSharedFieldReview);
   currentFieldGame.destroy(false);
   currentRejectReady(Error('맵 검수 화면이 닫혔습니다.'));
  }
+ signal?.addEventListener('abort',disposeSharedFieldReview,{once:true});
  window.addEventListener('pagehide',disposeSharedFieldReview,{once:true});
  try{
  await currentReadyPromise;

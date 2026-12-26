@@ -29,34 +29,51 @@ async function loadDirector(steps,cast){
   return {...director,bundleManifestHash,storyActorNames:module.storyActorNames??Object.keys(module.storyActorClips).filter(name=>/[가-힣]/.test(name)),storyActorClips:module.storyActorClips,drawActor:await module.loadStoryActors([...names,...Object.keys(cast??{})])};
 }
 
-export function FieldFrame(){
-  const canvas=useRef(null);
+const STORY_MAP_MODULE="/isloon-map-review/block-map-review.js?story";
+const STORY_CELL_EVENT="story-cell";
+const STORY_MAP_PARAMETER="map";
+
+// 지도 교체·재시도 시 이전 렌더러와 대기 중인 요청을 함께 종료한다.
+export function StoryField({mapId=new URLSearchParams(location.search).get(STORY_MAP_PARAMETER),onReady,onError,onPick}){
+  const root=useRef(null),canvas=useRef(null);
+  const [failure,setFailure]=useState("");
   useEffect(()=>{
-    let alive=true;
-    import(new URL("/isloon-map-review/block-map-review.js",location.origin).href).then(module=>{
-      if(!alive)return;
-      const field=module.storyField();
-      field.fit();
-      canvas.current.addEventListener("story-cell",event=>window.frameElement?.dispatchEvent(new CustomEvent("pick",{detail:event.detail})));
-      window.frameElement?.dispatchEvent(new CustomEvent("ready",{detail:field}));
-    }).catch(error=>{
-      if(!alive)return;
-      document.querySelector("#status").textContent=error.message;
-      window.frameElement?.dispatchEvent(new CustomEvent("map-error",{detail:error.message}));
-    });
-    return ()=>{alive=false;};
-  },[]);
-  return <div style={{position:"fixed",inset:0,background:"#111"}}>
-    <canvas id="map" data-story-stage="true" ref={canvas} width="768" height="576" tabIndex="0" style={{display:"block",width:"100%",height:"100%"}}/>
-    <div style={{position:"absolute",bottom:0,pointerEvents:"none",background:"#091b22dd",color:"white",fontSize:12}}>
+    const controller=new AbortController();
+    const {signal}=controller;
+    const host=root.current;
+    async function load(){
+      try{
+        const renderer=await import(new URL(STORY_MAP_MODULE,location.origin).href);
+        const field=await renderer.mountStoryField(host,mapId,signal);
+        if(!signal.aborted)onReady?.(field);
+      }catch(error){
+        if(signal.aborted)return;
+        setFailure(error.message);
+        onError?.(error.message);
+        controller.abort();
+      }
+    }
+    load();
+    return ()=>controller.abort();
+  },[mapId,onReady,onError]);
+  useEffect(()=>{
+    const element=canvas.current;
+    const pick=event=>onPick?.(event.detail);
+    element.addEventListener(STORY_CELL_EVENT,pick);
+    return ()=>element.removeEventListener(STORY_CELL_EVENT,pick);
+  },[onPick]);
+  return <div className="story-field-view" ref={root}>
+    <canvas id="map" data-story-stage="true" aria-label="스토리 필드" ref={canvas} width="768" height="576" tabIndex={0}/>
+    <div className="story-field-status">
       <span id="map-title"/> · <span id="zoom-level"/> · <span id="status"/>
+      {failure&&!onError&&<span role="alert">{failure}</span>}
     </div>
   </div>;
 }
 
 export function StoryStage({mode,result,history,busy,apply,advance,blocked,requestRoute,audit}){
   const {stage,view}=result;
-  const frame=useRef(null),clock=useRef(0),audio=useRef(null);
+  const clock=useRef(0),audio=useRef(null);
   const tracks=useRef(new Map()),music=useRef(null),effects=useRef(new Set());
   const [playerMode,setPlayerMode]=useState("auto");
   const [showMarkers,setShowMarkers]=useState(true);
@@ -149,15 +166,6 @@ export function StoryStage({mode,result,history,busy,apply,advance,blocked,reque
   }
   const route=group==="paths"?stage.paths[key]:null;
   const length=director?.duration(view)||500;
-  useEffect(()=>{
-    const element=frame.current;
-    const ready=e=>{setMapProblem("");setField(e.detail);};
-    const failed=e=>{setField(null);setMapProblem(e.detail);};
-    element.addEventListener("map-error",failed);
-    element.addEventListener("ready",ready);
-
-    return ()=>{element.removeEventListener("ready",ready);element.removeEventListener("map-error",failed);};
-  },[mapRevision]);
   useEffect(()=>()=>{stopAudio();tracks.current.forEach(track=>URL.revokeObjectURL(track.src));audio.current?.close();},[]);
   useEffect(()=>{
     let active=true;
@@ -216,13 +224,9 @@ export function StoryStage({mode,result,history,busy,apply,advance,blocked,reque
       place(route?[...route,cellCoordinate]:cellCoordinate);
     } catch(error){setHint(error.message);}
   }
+  const reviewing=mode==="review";
   useEffect(()=>{
-    const element=frame.current;
-    function pick(event){placeStoryCell(event.detail);}
-    element.addEventListener("pick",pick);
-    return ()=>element.removeEventListener("pick",pick);
-  });
-  useEffect(()=>{
+    if(reviewing)return;
     clock.current=0;setElapsed(0);setPlaying(false);
     if(!field||!director)return;
     field.begin();
@@ -238,7 +242,7 @@ export function StoryStage({mode,result,history,busy,apply,advance,blocked,reque
         draw(previous,0);
       }catch{draw({actors:[],fade:0},0);}
     }
-  },[field,director,result,playerMode,target,showMarkers]);
+  },[field,director,result,playerMode,target,showMarkers,reviewing]);
   const unavailable=!field||!director||!!problem||!!mapProblem;
   useEffect(()=>blocked(unavailable||playing),[unavailable,playing,result]);
   function draw(state,time){
@@ -415,7 +419,7 @@ export function StoryStage({mode,result,history,busy,apply,advance,blocked,reque
       src={"/management/assistant/story-image/"+encodeURIComponent(picture.asset)}/>)}
     {storyCaption&&<p role="status">{storyCaption}</p>}
     {mapProblem&&<p role="alert">{mapProblem} · 대본과 진행 위치는 유지됩니다. 지도 다시 불러오기를 눌러 주세요.</p>}
-    <iframe key={mapRevision} ref={frame} title="스토리 필드" src={location.pathname+"?storyStage=1&map="+encodeURIComponent(stage.mapId)} style={{width:"100%",height:"52vh",border:0}}/>
+    <StoryField key={mapRevision} mapId={stage.mapId} onReady={setField} onError={setMapProblem} onPick={placeStoryCell}/>
   </section>;
 }
 
@@ -423,6 +427,7 @@ export function StepForm({step,apply,busy}){
   const [error,setError]=useState("");
   return <form onSubmit={event=>{
     event.preventDefault();
+    if(busy)return;
     const values=new FormData(event.currentTarget);
     try{
       const updated=Object.fromEntries(Object.entries(step).map(([key,value])=>[key,!values.has(key)?value:

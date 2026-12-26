@@ -353,7 +353,7 @@ const createTerrainAtlas=()=>{if(currentFailAtlas)throw Error('atlas failure');}
 ADAPTER_SOURCE
 const currentCanvasElement={clientWidth:100,clientHeight:100,parentElement:{getBoundingClientRect:()=>({width:100,height:100})},style:{}};
 const currentCharacterRecord={frame:{rect:{x:0,y:0,width:1,height:1}}};
-const createTestReview=()=>createSharedFieldReview(currentCanvasElement,{}, {},currentCharacterRecord,{}, {},{});
+const createTestReview=signal=>createSharedFieldReview(currentCanvasElement,{}, {},currentCharacterRecord,{}, {},{}, {},false,signal);
 (async()=>{
  currentFailAtlas=true;
  let currentPendingReview=createTestReview();currentBootCallback();
@@ -370,6 +370,15 @@ const createTestReview=()=>createSharedFieldReview(currentCanvasElement,{}, {},c
  assert.throws(()=>currentReadyReview.render({}, {}, {}),/맵 검수 화면이 닫혔습니다/);
  assert.throws(()=>currentReadyReview.renderTown({}, {}, ()=>({})),/맵 검수 화면이 닫혔습니다/);
  assert.equal(currentDestroyCount,3);assert.equal(currentEventHandlers.size,0);
+ const loading=new AbortController();
+ currentPendingReview=createTestReview(loading.signal);
+ loading.abort();
+ await assert.rejects(currentPendingReview,/닫혔습니다/);
+ const mounted=new AbortController();
+ currentPendingReview=createTestReview(mounted.signal);currentBootCallback();
+ const mountedReview=await currentPendingReview;
+ mounted.abort();mountedReview.destroy();
+ assert.equal(currentDestroyCount,5);assert.equal(currentEventHandlers.size,0);
 })().catch(error=>{console.error(error);process.exitCode=1;});
 """.replace('ADAPTER_SOURCE',current_adapter_source)
         current_test_result=subprocess.run(['node','-e',current_script_source],capture_output=True,text=True,timeout=10)
@@ -377,11 +386,17 @@ const createTestReview=()=>createSharedFieldReview(currentCanvasElement,{}, {},c
 
     def test_texture_progress_preserves_failure_during_other_completions(self):
         current_loader_path = (Path(__file__).resolve().parents[2] / 'gui/ui/map/vendor/field-renderer/town-renderer.mjs').resolve()
-        current_loader_source = 'var MAP_RESOURCE_CONCURRENCY = ' + current_loader_path.read_text().split('var MAP_RESOURCE_CONCURRENCY = ', 1)[1].split('function collectMapResourceKeys', 1)[0]
+        # 압축 과정에서 바뀌는 내부 변수명 대신 배포본의 공개 로더를 검사한다.
         current_script_source = r"""
 const assert=require('node:assert/strict');
-SOURCE
+global.localStorage={getItem:()=>null};
+global.document={documentElement:{}};
+require('node:module').registerHooks({resolve(specifier,context,next){
+ if(specifier.endsWith('/phaser.mjs'))return {shortCircuit:true,url:'data:text/javascript,export default {}'};
+ return next(specifier,context);
+}});
 (async()=>{
+ const {loadMapResourceImages}=await import(require('node:url').pathToFileURL(process.argv[1]));
  const currentProgressRecords=[],currentPendingLoads={};
  const currentResourceRecords=[{key:'a',url:'a.png'},{key:'b',url:'b.png'}];
  const currentLoadPromise=loadMapResourceImages(currentResourceRecords,{onProgress:currentProgressRecord=>currentProgressRecords.push(currentProgressRecord),loadImage:(currentImageUrl)=>new Promise((resolveImage,rejectImage)=>{currentPendingLoads[currentImageUrl]={resolveImage,rejectImage};})});
@@ -396,8 +411,8 @@ SOURCE
  assert.deepEqual(currentImages,{a:'a.png',b:'b.png'});
  assert.deepEqual(currentSuccessProgress,[{completed:0,total:2},{completed:1,total:2},{completed:2,total:2}]);
 })().catch(currentError=>{console.error(currentError);process.exitCode=1;});
-""".replace('SOURCE', current_loader_source)
-        current_test_result = subprocess.run(['node', '-e', current_script_source], capture_output=True, text=True, timeout=10)
+"""
+        current_test_result = subprocess.run(['node', '-e', current_script_source, str(current_loader_path)], capture_output=True, text=True, timeout=10)
         self.assertEqual(current_test_result.returncode, 0, current_test_result.stderr)
 
     def test_resize_uses_parent_bounds_and_rejects_zero_area(self):

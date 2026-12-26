@@ -10,10 +10,10 @@ const React = require('react');
 const {renderToStaticMarkup} = require('react-dom/server');
 const {buildSync} = require('esbuild');
 
-function loadEpisodeReview() {
+function loadStoryComponent(entry='ui/story/EpisodeReview.jsx') {
   const bundle = buildSync({
     absWorkingDir: fileURLToPath(gui),
-    entryPoints: ['ui/story/EpisodeReview.jsx'],
+    entryPoints: [entry],
     bundle: true, platform: 'node', external: ['react'], write: false,
   });
   const module = {exports: {}};
@@ -28,7 +28,7 @@ test('장면·단계·삽화는 실제 복사값과 아이콘을 한 버튼에 �
   const rows = ['step-08.6', 'step-08'].map(screen => ({
     scene, screen, asset, route: 'DSL-01', actor: '가람', text: '대사',
   }));
-  const html = renderToStaticMarkup(React.createElement(loadEpisodeReview(), {
+  const html = renderToStaticMarkup(React.createElement(loadStoryComponent(), {
     episode: 'CS-GARAM-EP07', position: {}, search: '',
     data: {rows, scenes: {[scene]: title}, assets: {[asset]: {uses: rows.map(row => scene + "/" + row.screen)}}},
   }));
@@ -43,4 +43,29 @@ test('장면·단계·삽화는 실제 복사값과 아이콘을 한 버튼에 �
     assert.match(button, /<svg aria-hidden="true"/);
   }
   assert.match(html, /표시 순서 step-08\.7/);
+});
+
+test('등록 삽화 후보가 없으면 저장 버튼 옆에 선택 방법을 표시한다',()=>{
+  const scene='CS-GARAM-SC0015',asset='cs-garam-ep07-art-003-main';
+  const row={scene,screen:'step-08',route:'DSL-01',asset,actor:'가람',text:'대사'};
+  const html=renderToStaticMarkup(React.createElement(loadStoryComponent(),{
+    episode:'CS-GARAM-EP07',position:{selected:scene+'/step-08',panel:'picture'},search:'',
+    data:{rows:[row],scenes:{[scene]:scene},assets:{[asset]:{uses:[]}}},
+  }));
+  assert.match(html,/등록 삽화를 검색하고 교체 후보를 선택하세요.*<button disabled="">교체안 저장/);
+});
+
+test('타임라인 변경이 남으면 원장 동기화와 구간 이동을 잠그고 해결 방법을 알린다',()=>{
+  const panel=loadStoryComponent('StoryDraftPanel.jsx');
+  const timeline=loadStoryComponent('StoryTimeline.jsx');
+  const workspace={revisions:[],savedSceneSource:'draft',changed:true};
+  const result={steps:[{id:'a',op:'wait',durationMs:500},{id:'b',op:'wait',durationMs:750}]};
+  for(const dirty of [true,false]){
+    const draft=renderToStaticMarkup(React.createElement(panel,{workspace,source:'draft',timelineDirty:dirty}));
+    assert.equal(draft.includes('타임라인 변경을 적용하거나 수정 취소하세요.'),dirty);
+    assert.equal((draft.match(/<button disabled/g)??[]).length,dirty?3:0);
+    const html=renderToStaticMarkup(React.createElement(timeline,{result,dirty}));
+    assert.equal(html.includes('<button type="button" disabled="">다음 구간'),dirty);
+    assert.equal(html.includes('다른 구간으로 이동하려면'),dirty);
+  }
 });

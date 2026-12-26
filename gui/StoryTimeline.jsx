@@ -115,11 +115,10 @@ function StoryDirectionInsert({result,busy,apply,select}){
   </form>;
 }
 
-export default function StoryTimeline({result,busy,apply}){
+export default function StoryTimeline({result,busy,apply,dirty,setDirty}){
   const steps=result.steps.filter(step=>step.children||Object.hasOwn(labels,step.op)&&step.op!=="say");
   const [selected,select]=useState("");
-  const [dirty,setDirty]=useState(false);
-  useEffect(()=>setDirty(false),[result.digest]);
+  useEffect(()=>setDirty(false),[result.digest,setDirty]);
   const insert=<StoryDirectionInsert result={result} busy={busy||dirty} apply={apply} select={select}/>;
   if(!steps.length)return result.field?<details className="story-timeline"><summary>배우별 타임라인 · 병렬 구간 편집</summary>{insert}</details>:null;
   const current=steps.find(s=>s.id===selected)??steps.find(s=>s.id===result.cursor)??steps[0];

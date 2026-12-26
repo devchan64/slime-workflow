@@ -376,7 +376,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
           <option value="">이 화면만</option>
           {range.slice(1).map(x=><option key={x.screen} value={x.screen}>{x.screen}까지</option>)}
         </select>}
-        {candidate===r.asset&&<small>현재 그림과 다른 교체 후보를 선택하세요.</small>}
+        {!hasCandidate&&<small>{candidate?"현재 그림과 다른 교체 후보를 선택하세요.":"등록 삽화를 검색하고 교체 후보를 선택하세요."}</small>}
         <button disabled={!hasCandidate} onClick={()=>{
           const count=Math.max(1,range.findIndex(x=>x.screen===end)+1);
           save(range.slice(0,count).map(x=>[screenKey(x),{asset:candidate,kind:"연결 수정",status:reviewState.waiting}]));

@@ -11,7 +11,7 @@ import StoryBindings from "./StoryBindings.jsx";
 import StoryTimeline from "./StoryTimeline.jsx";
 import ToggleSwitch from "./ToggleSwitch.jsx";
 import React,{useEffect,useRef,useState} from "react";
-import {FieldFrame,StoryStage,StepForm} from "./StoryStage.jsx";
+import {StoryField,StoryStage,StepForm} from "./StoryStage.jsx";
 import usePageTitle from "./usePageTitle.js";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import Markdown from "react-markdown";
@@ -59,7 +59,7 @@ function StoryPreviewPage({view}) {
 }
 
 export default function StoryEditor() {
-  if(new URLSearchParams(location.search).get("storyStage")==="1")return <FieldFrame/>;
+  if(new URLSearchParams(location.search).get("storyStage")==="1")return <StoryField/>;
   return <Workbench/>;
 }
 function Workbench(){
@@ -82,7 +82,11 @@ function Workbench(){
   const [selectedMapId,setSelectedMapId]=useState("");
   const selectedMapView=currentStoryMapView(result,history,selectedMapId);
   const activeStageView=result?.stage??selectedMapView;
-  const [busy,setBusy]=useState(false),[error,setError]=useState(null),[notice,setNotice]=useState("");
+  const stageResult=React.useMemo(()=>result?.stage?result:activeStageView?{...result,stage:activeStageView}:null,[result,activeStageView]);
+  const [timelineDirty,setTimelineDirty]=useState(false);
+  const [requestBusy,setBusy]=useState(false),[error,setError]=useState(null),[notice,setNotice]=useState("");
+  // 미적용 구간은 타임라인 내부에만 있으므로 결과를 교체하는 조작을 잠근다.
+  const busy=requestBusy||timelineDirty;
   const [running,setRunning]=useState(false),[stops,setStops]=useState([]);
   const [needsStoryCheck,setNeedsStoryCheck]=useState(false);
   const [sceneSearchText,setSceneSearchText]=useState(""),[sceneOptionKey,setSceneOptionKey]=useState(initial.scene);
@@ -97,11 +101,12 @@ function Workbench(){
   const draftSnapshot=JSON.stringify({source,facts,inputs:history,stops,scene:loadedSceneInfo});
   const isBrowserDraftSaved=draftSnapshot===savedDraftSnapshot;
   useEffect(()=>{
-    if(!currentWorkspaceData||isBrowserDraftSaved||(!currentWorkspaceData.saving&&!currentWorkspaceData.saveErrorMessage&&source===currentWorkspaceData.savedSceneSource))return;
+    const savedInWorkspace=currentWorkspaceData&&!currentWorkspaceData.saving&&!currentWorkspaceData.saveErrorMessage&&source===currentWorkspaceData.savedSceneSource;
+    if(!timelineDirty&&(!currentWorkspaceData||isBrowserDraftSaved||savedInWorkspace))return;
     function confirmLeavingEditor(currentUnloadEvent){currentUnloadEvent.preventDefault();currentUnloadEvent.returnValue=true;}
     window.addEventListener("beforeunload",confirmLeavingEditor);
     return ()=>window.removeEventListener("beforeunload",confirmLeavingEditor);
-  },[source,currentWorkspaceData,isBrowserDraftSaved]);
+  },[source,currentWorkspaceData,isBrowserDraftSaved,timelineDirty]);
   const {episode,setEpisode,episodes,data,error:episodeError,retry,loading}=useEpisode(initial.episode);
   const [mode,setMode]=useState(initial.mode),[scope,setScope]=useState(initial.scope),[route,setRoute]=useState("");
   const selection=scope==="episode"?episode:scope;
@@ -199,7 +204,8 @@ function Workbench(){
     requestNumber.current++;
     setBusy(false);setRunning(false);setResult(null);setHistory([]);setError(null);setNotice("");setNeedsStoryCheck(true);
   }
-  async function run(inputs=[],script=source,conditions=facts,{sceneOption,routeRequest,audit=false,restoredStops,seekStep,path,restoreSource=false,workspaceResult}={}) {
+  async function run(inputs=[],script=source,conditions=facts,{sceneOption,routeRequest,audit=false,restoredStops,seekStep,path,restoreSource=false,workspaceResult,fromTimeline=false}={}) {
+    if(timelineDirty&&!fromTimeline)return;
     clearTimeout(previewChangeTimer.current);
     if(sceneOption&&currentWorkspaceData?.saving){
       setError({area:"load",message:"현재 장면 저장이 끝나면 다시 불러오세요."});return;
@@ -292,7 +298,7 @@ function Workbench(){
   }
   function closeSceneReview() {
     setSceneReplacement(null);
-    const trigger=sceneReplacement?.trigger;
+    const trigger=sceneReplacement?.trigger??sceneReplacement?.reloadTrigger;
     (trigger?.isConnected?trigger:sceneLoadRef.current)?.focus();
   }
   function saveBrowserDraft() {
@@ -311,8 +317,14 @@ function Workbench(){
     return ()=>clearTimeout(timer);
   },[busy,running,result]);
   function apply(changes,preserveStoryHistory=false){
+    return applyStoryChanges(changes,preserveStoryHistory,false);
+  }
+  function applyTimeline(changes){
+    return applyStoryChanges(changes,false,true);
+  }
+  function applyStoryChanges(changes,preserveStoryHistory,fromTimeline){
     setRunning(false);
-    return run(changes.stage||preserveStoryHistory?history:[],{...result.header,...(result.field?{field:result.field}:{}),...(result.stage?{stage:result.stage}:{}),steps:result.steps,...changes});
+    return run(changes.stage||preserveStoryHistory?history:[],{...result.header,...(result.field?{field:result.field}:{}),...(result.stage?{stage:result.stage}:{}),steps:result.steps,...changes},facts,{fromTimeline});
   }
   function focusStorySource(sourceLocation) {
     const sourceInput=editor.current;
@@ -376,7 +388,7 @@ function Workbench(){
     <section className="story-workbench-panel" aria-label="장면 탐색">
       <h2>장면 탐색</h2>
       <div className="story-scene-picker">
-        <label>에피소드<select value={selection} onChange={e=>changeScope(e.target.value)}>
+        <label>에피소드<select disabled={timelineDirty} value={selection} onChange={e=>changeScope(e.target.value)}>
           <option value="opening">오프닝</option>
           {Object.entries(episodes??{[episode]:""}).map(([id,title])=><option key={id} value={id}>{storyLabel(id)} {title}</option>)}
           <option value="all">전체 대본</option><option value="special">오프닝 · 초안 · 검수본</option>
@@ -398,7 +410,8 @@ function Workbench(){
       {!!sceneSearchText.trim()&&!sceneOptions.length&&<p role="status">검색 결과가 없습니다. 검색어를 지우거나 장면 ID를 확인하세요.</p>}
       {selectedSceneOption?.missing&&<p role="status">이 장면의 대본이 콘텐츠 목록에 없습니다.</p>}
       {scope==="episode"&&!data&&(episodeError?<p role="alert">{episodeError} <button onClick={retry}>다시 시도</button></p>:<p role="status">경로표와 대본을 읽고 있습니다…</p>)}
-      {busy&&<p role="status">현재 작업이 끝나면 모드를 바꿀 수 있습니다.</p>}
+      {requestBusy&&<p role="status">현재 작업이 끝나면 모드를 바꿀 수 있습니다.</p>}
+      {timelineDirty&&<p role="status">타임라인 변경을 적용하거나 수정 취소하면 장면과 모드를 바꿀 수 있습니다.</p>}
       <SegmentedControl label="작업 모드" value={mode} options={[
         {value:"review",label:"검수",disabled:busy},
         {value:"edit",label:"편집",disabled:busy},
@@ -423,16 +436,16 @@ function Workbench(){
       {error?.area==="load"&&<p role="alert" tabIndex={-1} ref={loadError}>장면 불러오기: {error.message}{source&&" 기존 대본과 검수 위치는 바뀌지 않았습니다."}</p>}
     </section>
     {!reviewing&&<section className="story-workbench-panel" aria-label="검사와 초안 작업">
-      <StoryDraftPanel workspace={currentWorkspaceData} source={source} busy={busy||running} syncing={syncWorkspaceBusy}
+      <StoryDraftPanel workspace={currentWorkspaceData} source={source} busy={requestBusy||running} timelineDirty={timelineDirty} syncing={syncWorkspaceBusy}
         onRetry={()=>run()} onSync={synchronizeDialogueWorkspace}
-        onReload={()=>setSceneReplacement({...currentSceneOption.current,trigger:undefined})}/>
+        onReload={event=>setSceneReplacement({...currentSceneOption.current,reloadTrigger:event.currentTarget})}/>
       {!currentWorkspaceData&&source&&<p>브라우저에서만 편집 중입니다. DEV DB에 저장하려면 등록 장면·초안·검수본을 목록에서 여세요. 오프닝은 별도 파일입니다.</p>}
       <div className="story-toolbar">
         <button disabled={busy||!source.trim()} onClick={()=>{setRunning(false);run();}}>검사 후 처음부터</button>
-        <button disabled={!source} onClick={saveBrowserDraft}>브라우저에 초안 저장</button>
-        <button disabled={!source} onClick={()=>{const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([source],{type:"text/yaml"}));link.download="story.yaml";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}>장면 대본 YAML 내보내기</button>
+        <button disabled={!source||timelineDirty} onClick={saveBrowserDraft}>브라우저에 초안 저장</button>
+        <button disabled={!source||timelineDirty} onClick={()=>{const link=document.createElement("a");link.href=URL.createObjectURL(new Blob([source],{type:"text/yaml"}));link.download="story.yaml";link.click();setTimeout(()=>URL.revokeObjectURL(link.href),1000);}}>장면 대본 YAML 내보내기</button>
       </div>
-      <p role="status">{busy?"검수 요청 처리 중…":!source.trim()?"장면을 불러오거나 대본을 입력하면 검사할 수 있습니다.":needsStoryCheck||!result?"재검사 필요 · 대본 또는 조건을 확인한 뒤 ‘편집’에서 ‘검사 후 처음부터’를 실행하세요.":error?.area==="preview"?"요청 실패 · 마지막으로 성공한 검수 위치를 표시합니다.":"검사 완료 · 단계별로 검수할 수 있습니다."}{notice&&<> · {notice}</>}</p>
+      <p role="status">{requestBusy?"검수 요청 처리 중…":timelineDirty?"타임라인 변경을 적용하거나 수정 취소한 뒤 검사·저장·내보내기를 진행하세요.":!source.trim()?"장면을 불러오거나 대본을 입력하면 검사할 수 있습니다.":needsStoryCheck||!result?"재검사 필요 · 대본 또는 조건을 확인한 뒤 ‘편집’에서 ‘검사 후 처음부터’를 실행하세요.":error?.area==="preview"?"요청 실패 · 마지막으로 성공한 검수 위치를 표시합니다.":"검사 완료 · 단계별로 검수할 수 있습니다."}{notice&&<> · {notice}</>}</p>
     </section>}
     {reviewing&&currentWorkspaceData?.saveErrorMessage&&<p role="alert">{currentWorkspaceData.saveErrorMessage} 편집 모드에서 다시 저장하세요.</p>}
     {error?.area==="save"&&<p role="alert">{error.message}</p>}
@@ -451,7 +464,7 @@ function Workbench(){
     {result&&<StoryConnections key={result.digest} result={result} busy={busy||running} apply={apply} select={locate}
       seek={async seekStep=>{if(await run([],source,facts,{seekStep})){switchMode("play");requestAnimationFrame(()=>playback.current?.focus());}}}/>}
     <div className="story-columns">
-      <section><h2>장면 대본</h2><textarea ref={editor} spellCheck={false} aria-label="장면 대본 YAML" aria-describedby={error?.location?"story-yaml-error":undefined} value={source} readOnly={syncWorkspaceBusy} onChange={e=>{
+      <section><h2>장면 대본</h2><textarea ref={editor} spellCheck={false} aria-label="장면 대본 YAML" aria-invalid={!!error?.location} aria-describedby={error?.location?"story-yaml-error":undefined} value={source} readOnly={syncWorkspaceBusy||timelineDirty} onChange={e=>{
         const nextSceneSource=e.target.value;
         invalidate();setSource(nextSceneSource);
         if(currentDraftQueue.current&&nextSceneSource.trim()){
@@ -459,7 +472,7 @@ function Workbench(){
         }
       }}/>
         {error?.location&&<div id="story-yaml-error"><p role="alert">{error.message}</p><button onClick={()=>focusStorySource(findStorySourceLocation(source,undefined,error.location.line,error.location.column))}>YAML {error.location.line}행으로 이동</button></div>}
-        <label>검수 조건 (JSON)<textarea aria-invalid={error?.area==="facts"} aria-describedby={error?.area==="facts"?"story-facts-error":undefined} value={facts} onChange={e=>{const value=e.target.value;invalidate();setFacts(value);try{parseStoryPreviewFacts(value);}catch(problem){setError({area:"facts",message:problem instanceof SyntaxError?"검수 조건의 JSON 문법을 확인하세요.":problem.message});}}}/></label>
+        <label>검수 조건 (JSON)<textarea readOnly={timelineDirty} aria-invalid={error?.area==="facts"} aria-describedby={error?.area==="facts"?"story-facts-error":undefined} value={facts} onChange={e=>{const value=e.target.value;invalidate();setFacts(value);try{parseStoryPreviewFacts(value);}catch(problem){setError({area:"facts",message:problem instanceof SyntaxError?"검수 조건의 JSON 문법을 확인하세요.":problem.message});}}}/></label>
         {error?.area==="facts"&&<p id="story-facts-error" role="alert">{error.message}</p>}
       </section>
       <section><h2>단계와 연결</h2><p>단계 이름을 누르면 대본에서 해당 단계를 찾습니다.</p>
@@ -501,13 +514,14 @@ function Workbench(){
         {result.mapViews.map(item=><option key={item.mapId} value={item.mapId}>{item.mapKind==="town"?"마을":"야외필드"} · {item.mapId} · 지점 {Object.keys(item.anchors).length}개</option>)}
       </select></label>
     </section>}
-    {activeStageView&&<StoryStage mode={mode} key={activeStageView.mapId} result={result.stage?result:{...result,stage:activeStageView}} history={history} apply={apply} busy={busy} blocked={setBlocked}
+    {activeStageView&&<StoryStage mode={mode} key={activeStageView.mapId} result={stageResult} history={history} apply={apply} busy={busy} blocked={setBlocked}
       audit={()=>run(history,source,facts,{audit:true})}
       requestRoute={request=>run(history,source,facts,{routeRequest:request})}
       advance={()=>current.children?run([...history,...current.children.map(child=>({step:result.cursor,event:"child",value:child.id}))]):step("shown")}/>}
     <div hidden={!editing}>
     {result?.field&&<StoryBindings result={result} busy={busy||running} apply={apply}/>}
-    {result&&<StoryTimeline result={result} busy={busy||running} apply={apply}/>}
+    {result&&<StoryTimeline result={result} busy={requestBusy||running||syncWorkspaceBusy} apply={applyTimeline}
+        dirty={timelineDirty} setDirty={setTimelineDirty}/>}
     </div>
     </div>
   </article>;
