@@ -1,6 +1,6 @@
 # 엑스트라 채택본
 
-[관리 정책과 명명 규칙](README.md) · [에피소드 03 제작 이력](garam/ep03-survivors/README.md)
+[관리 정책과 명명 규칙](README.md) · [에피소드 03 제작 이력](garam/ep03-survivors/README.md) · [EP04](garam/ep04-divided-roads/README.md) · [EP05](garam/ep05-manifestation/README.md) · [EP06](garam/ep06-return/README.md) · [EP07](garam/ep07-epilogue/README.md)
 
 [공용 원본](../extras/README.md)은 조연과 분리해 보관한다. 전용 표시는 배치 후보에서 제외한다. 관리명을 누르면 4방향 원화가 열린다. 용도나 이전 제작명은 페이지 내 검색으로 찾는다.
 
@@ -53,6 +53,7 @@
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
 | [여행자 / 갈색 조끼·침구 배낭](../extras/bedroll-traveler-four-directions/bedroll-traveler-four-directions-main.png) | 이동·귀환 | 침구 배낭 청년 |  |
+| [여행자 / 청록 목수건·황토 조끼](../extras/extra-traveler-teal-scarf-ochre-vest-four-directions/extra-traveler-teal-scarf-ochre-vest-four-directions-main.png) | 이동·귀환 | 첫 호위 초보 | 짐을 내려놓은 상태, 배낭 착용은 별도 |
 | [여행자 / 금발·갈색 망토](../extras/blond-cape-four-directions/blond-cape-four-directions-main.png) | 이동·귀환 | 금발 망토 청년 |  |
 | [여행자 / 땋은 머리·청록 치마](../extras/braided-sack-resident-four-directions/braided-sack-resident-four-directions-main.png) | 이동·귀환 | 땋은 머리 자루 주민 |  |
 | [여행자 / 녹색 망토·침구 배낭](../extras/green-cape-traveler-four-directions/green-cape-traveler-four-directions-main.png) | 이동·귀환 | 녹색 망토 여행자 |  |
@@ -70,6 +71,7 @@
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
 | [운송인 / 회색 머리·녹색 허리띠](../extras/barrel-worker-four-directions/barrel-worker-four-directions-main.png) | 운반 | 통 운반 일꾼 |  |
+| [운송인 / 회색 머리·녹색 망토](../extras/extra-carrier-silver-olive-cape-four-directions/extra-carrier-silver-olive-cape-four-directions-main.png) | 안내·운반 | 흰마루 녹색 망토 안내자 | 자루와 빈 짐틀은 장면에 따라 교체 |
 | [운송인 / 푸른 목수건](../extras/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) | 운반 | 푸른 목수건 운송인 |  |
 | [운송인 / 붉은 조끼·남색 바지](../extras/carrier-four-directions/carrier-four-directions-main.png) | 운반 | 운송인 |  |
 | [운송인 / 흰 두건·황토 앞치마](../extras/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 운반 | 흰 두건 수레 인부 |  |
@@ -95,6 +97,7 @@
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
 | [일꾼 / 흰 앞치마·흰 머리](../extras/field-farmer-four-directions/field-farmer-four-directions-main.png) | 농사 | 농작업자 |  |
+| [일꾼 / 밝은 머리띠·공구 앞치마](../extras/extra-worker-headband-tool-apron-four-directions/extra-worker-headband-tool-apron-four-directions-main.png) | 수선·정비 | 온새김 수선 담당 | 오른쪽 공구 주머니 유지 |
 | [일꾼 / 해진 밀짚모자·녹색 조끼](../extras/frayed-hat-farmer-four-directions/frayed-hat-farmer-four-directions-main.png) | 농사 | 해진 밀짚모자 농부 |  |
 | [일꾼 / 녹색 두건·갈색 앞치마](../extras/green-kerchief-four-directions/green-kerchief-four-directions-main.png) | 농사 | 녹색 두건 일꾼 |  |
 | [일꾼 / 갈색 모자·짙은 수염](../extras/mill-flat-cap-four-directions/mill-flat-cap-four-directions-main.png) | 농사 | 방앗간 갈색 모자 일꾼 |  |
@@ -124,6 +127,10 @@
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
 | [담당자 / 콧수염·남색 조끼](../extras/city-clerk-four-directions/city-clerk-four-directions-main.png) | 인수·검수 | 도시 인수 담당 |  |
+| [담당자 / 묶음머리·녹색 망토](../extras/extra-staff-bun-green-cape-four-directions/extra-staff-bun-green-cape-four-directions-main.png) | 연락·전달 | 반환 연락인 | 반환 측 붉은 머리끈 유지 |
+| [담당자 / 짧은 갈색 머리·붉은 어깨망토](../extras/extra-staff-short-hair-red-cape-four-directions/extra-staff-short-hair-red-cape-four-directions-main.png) | 연락·전달 | 통행 연락인 | 통행 측 붉은 망토 유지 |
+| [담당자 / 긴 곱슬머리·금장 녹색 겉옷](../extras/extra-staff-waves-gold-trim-four-directions/extra-staff-waves-gold-trim-four-directions-main.png) | 기록·접수 | 재울 지도 보관자 | 안경은 장면 소품 |
+| [담당자 / 넓은 챙모자·교차 가죽끈](../extras/extra-staff-sunhat-crossed-straps-four-directions/extra-staff-sunhat-crossed-straps-four-directions-main.png) | 인수·검수 | 산비탈 인수 담당 | 모자 착용 기준, 탈의는 삽화 유지 |
 | [담당자 / 갈색 조끼·짧은 장화](../extras/field-inspector-four-directions/field-inspector-four-directions-main.png) | 인수·검수 | 현장 확인 담당 |  |
 | [담당자 / 갈색 조끼·회색 수염](../extras/first-recipient-four-directions/first-recipient-four-directions-main.png) | 인수·검수 | 갈색 조끼 첫 수령 담당 |  |
 | [담당자 / 짙은 수염·갈색 조끼](../extras/grain-intake-clerk-four-directions/grain-intake-clerk-four-directions-main.png) | 인수·검수 | 곡식 인수 담당 |  |
@@ -156,6 +163,7 @@
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
 | [경비 / 푸른 목수건·갈색 조끼](../extras/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png) | 경계·호위 | 푸른 목수건 창병 |  |
+| [경비 / 이마 붕대·적갈색 튜닉](../extras/extra-guard-bandage-rust-tunic-four-directions/extra-guard-bandage-rust-tunic-four-directions-main.png) | 호위·부상 | 라온의 옛 동료 | 부축과 착석은 삽화 유지 |
 | [경비 / 갈색 후드·교차 가죽끈](../extras/counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png) | 경계·호위 | 갈색 후드 창병 |  |
 | [경비 / 올리브 후드·회색 수염](../extras/counter-olive-hood-four-directions/counter-olive-hood-four-directions-main.png) | 경계·호위 | 올리브색 후드 창병 |  |
 | [경비 / 붉은 목도리·콧수염](../extras/counter-red-scarf-four-directions/counter-red-scarf-four-directions-main.png) | 경계·호위 | 붉은 목도리 창병 |  |

@@ -1,0 +1,56 @@
+version: main
+status: adopted
+subject: 반환 연락인
+path: extra-staff-bun-green-cape-four-directions-main.png
+sha256: 484313bde9c99e9beef657c29aed2c0d295b2835f786a28a1c43d6f53bb36557
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-4cbf0146-88b2-42ad-8049-e08bf0301ea2.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형과 방향
+    id: female-body
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-100-main.webp
+    sha256: b73e8f4f4cb2becbab6454d56807598c1e99b8cded90bfb2e1802c0f4566abf0
+    role: 외형과 복색
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the adult woman
+    green cloak messenger with brown updo tied with red ribbon, dark forest green
+    hooded cape hood down rolled ivory sleeves brown trousers boots. Important: top
+    RIGHT figure must look OUTWARD toward the RIGHT edge of the canvas, nose points
+    RIGHT just like the lower left profile. Increase skull size slightly so anatomical
+    head without hair measures 15.6% of total standing height. BOTH eyes clearly visible
+    in three quarter view. Keep adult head including hair approximately 100px tall
+    on 1254 square canvas with each full figure 560px high. Keep red ribbon visible,
+    brown leather bracers. Large adult head, compact stature. Show the same person
+    four times standing relaxed with arms down and empty hands in image 1''s square
+    2x2 arrangement. Top left straight front, top right three-quarter toward screen
+    RIGHT, bottom left exact profile toward screen RIGHT, bottom right straight back.
+    Entire hair and shoes visible in each with clear white margins. Clean solid white
+    backdrop. No shadows on ground, no text, panel lines, furniture, other people,
+    weapons or hand props.'
+front_landmarks_y_px:
+  crown: 27
+  chin: 111
+  sole: 573
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 6.5
+range_heads:
+- 6.29
+- 6.73
+review: 채택. 측면에서 뒤쪽 묶음과 윗머리를 구별해 가르마 아래 정수리를 추정하고 밑창 6px 제외. 사선과 측면, 붉은 리본과 등 후드,
+  손목 보호대 및 손발 확인.
+adopted_from: extra-staff-bun-green-cape-four-directions-r1.png

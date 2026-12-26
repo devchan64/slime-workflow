@@ -1,0 +1,41 @@
+version: r3
+status: rejected
+subject: 흰마루 녹색 망토 안내자
+path: extra-carrier-silver-olive-cape-four-directions-r3.png
+sha256: 94f2d4886a32a43717976952ea6c15c0966e91a065c9c8b1347b3b8f76cfae7c
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-c2d38948-4f87-478a-a8bf-58835fec595b.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/extras/extra-carrier-silver-olive-cape-four-directions/extra-carrier-silver-olive-cape-four-directions-r2.png
+    sha256: 0d1fa97c57c494aee4e96a1d08fe82721de341f07166fe19edc95890e49b8a5c
+    role: 외형과 복색
+  - index: 2
+    path: slime-workflow/baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형과 방향
+    id: male-body
+  prompt: Edit image 1 precisely. Enlarge his entire head including face and hair
+    by 11% relative to the body in all four views, shorten the legs very slightly,
+    aiming at compact 6.5 heads tall adult. Keep enough white margin above hair. Image
+    2 is mandatory adult body mannequin for joint levels, limb length and angles.
+    Keep the same face, hair, clothes, colors, clean ink and shading, empty hands,
+    four complete views front, looking diagonally toward right edge, right profile,
+    rear. Pure white background. No text or additions.
+front_landmarks_y_px:
+  crown: 33
+  chin: 127
+  sole: 572
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 5.7
+range_heads:
+- 5.57
+- 5.91
+review: 머리 확대 과다

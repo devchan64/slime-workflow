@@ -1,0 +1,43 @@
+version: main
+status: adopted
+subject: 흰마루 녹색 망토 안내자
+path: extra-carrier-silver-olive-cape-four-directions-main.png
+sha256: dc8b9b8437580966190581aff2de9415372ef163880de28177542dc90216715b
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-7b7e3f3a-0104-4f40-9b55-346c4b8cdfc3.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/extras/extra-carrier-silver-olive-cape-four-directions/extra-carrier-silver-olive-cape-four-directions-r3.png
+    sha256: 94f2d4886a32a43717976952ea6c15c0966e91a065c9c8b1347b3b8f76cfae7c
+    role: 외형과 복색
+  - index: 2
+    path: slime-workflow/baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형과 방향
+    id: male-body
+  prompt: Edit image 1 precisely. Refine the oversized heads to be a little smaller
+    in all views, reducing each from 120 pixels high including hair to 103 pixels
+    including hair, keeping hair top and soles in place. Let neck and shoulders move
+    slightly upward. Image 2 is mandatory adult body mannequin for joint levels, limb
+    length and angles. Keep the same face, hair, clothes, colors, clean ink and shading,
+    empty hands, four complete views front, looking diagonally toward right edge,
+    right profile, rear. Pure white background. No text or additions.
+front_landmarks_y_px:
+  crown: 34
+  chin: 117
+  sole: 572
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 6.5
+range_heads:
+- 6.27
+- 6.71
+review: 채택. 옆머리 곡선과 가르마로 두개골 상단을 추정하고 턱수염 끝 10px와 장화 밑창 6px를 제외했다. 우측 사선과 측면, 등 망토,
+  금장 테두리와 원형 브로치, 손발 확인. 짐틀은 장면 소품으로 분리.
+adopted_from: extra-carrier-silver-olive-cape-four-directions-r4.png

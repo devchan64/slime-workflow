@@ -1,0 +1,44 @@
+version: main
+status: adopted
+subject: 산비탈 인수 담당
+path: extra-staff-sunhat-crossed-straps-four-directions-main.png
+sha256: 2599e82bb734d9bbdd8623c8f70343b0636e54e15e320147481ffe775f20891d
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-ec12e488-cfd6-40b6-9d97-b6a0a312cc42.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/extras/extra-staff-sunhat-crossed-straps-four-directions/extra-staff-sunhat-crossed-straps-four-directions-r1.png
+    sha256: 1d69b09b2adfe8a4db1467d818505c42e99163965326b5e329903259e43c652e
+    role: 외형과 복색
+  - index: 2
+    path: slime-workflow/baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형과 방향
+    id: female-body
+  prompt: Edit image 1 precisely. Only correct the upper right view. Turn her face
+    much more toward the viewer into a genuine three-quarter face angled 35 degrees
+    toward screen RIGHT with BOTH eyes clearly visible and looking diagonally right.
+    Match torso angle. Keep other three panels unchanged. Image 2 is mandatory adult
+    body mannequin for joint levels, limb length and angles. Keep the same face, hair,
+    clothes, colors, clean ink and shading, empty hands, four complete views front,
+    looking diagonally toward right edge, right profile, rear. Pure white background.
+    No text or additions.
+front_landmarks_y_px:
+  crown: 24
+  chin: 108
+  sole: 569
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 6.5
+range_heads:
+- 6.28
+- 6.72
+review: 채택. 측면 이마와 귀, 밀착된 모자 띠 위쪽 곡선으로 정수리를 추정해 모자 상단 15px와 밑창 6px 제외. 사선에서 두 눈 확인.
+  앞뒤 교차끈과 모자 띠, 주머니 및 손발 일치.
+adopted_from: extra-staff-sunhat-crossed-straps-four-directions-r2.png

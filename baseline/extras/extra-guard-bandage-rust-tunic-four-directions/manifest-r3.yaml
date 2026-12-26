@@ -1,0 +1,41 @@
+version: r3
+status: selected
+subject: 라온의 옛 동료
+path: extra-guard-bandage-rust-tunic-four-directions-r3.png
+sha256: f314aad00687dd41ce0a644ee4587874691dfc301c3ebb67c422ce9d8733cce8
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-9dd47817-f80b-435c-8f92-dbc02e2ed034.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/extras/extra-guard-bandage-rust-tunic-four-directions/extra-guard-bandage-rust-tunic-four-directions-r2.png
+    sha256: 6ee94176ff3b431f0973f63da93ef6cf569a36675777f923039a7dab4c695bb3
+    role: 외형과 복색
+  - index: 2
+    path: slime-workflow/baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형과 방향
+    id: male-athletic-body
+  prompt: Edit image 1 precisely. Adjust the head subtly larger, 7 percent larger
+    in all four views. Maintain white margin around hair and shoes. Keep powerful
+    muscular adult build. Image 2 is mandatory adult body mannequin for joint levels,
+    limb length and angles. Keep the same face, hair, clothes, colors, clean ink and
+    shading, empty hands, four complete views front, looking diagonally toward right
+    edge, right profile, rear. Pure white background. No text or additions.
+front_landmarks_y_px:
+  crown: 15
+  chin: 101
+  sole: 574
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 6.5
+range_heads:
+- 6.29
+- 6.72
+review: 채택. 붕대 위 가르마와 옆머리 곡선에서 정수리를 추정하고 수염 3px와 장화 밑창 7px 제외. 이마 붕대와 적갈색 교차 튜닉, 허리
+  매듭, 우측 사선과 측면, 손발과 후면 확인.

@@ -1,0 +1,41 @@
+version: r2
+status: rejected
+subject: 라온의 옛 동료
+path: extra-guard-bandage-rust-tunic-four-directions-r2.png
+sha256: 6ee94176ff3b431f0973f63da93ef6cf569a36675777f923039a7dab4c695bb3
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-28c67232-dadd-4f4d-a3da-cddd43aedd0e.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/extras/extra-guard-bandage-rust-tunic-four-directions/extra-guard-bandage-rust-tunic-four-directions-r1.png
+    sha256: ed2084a0d3e38ddf1343b188cce1479c95d3fbf3f45b08ad65fef1b51779af7f
+    role: 외형과 복색
+  - index: 2
+    path: slime-workflow/baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형과 방향
+    id: male-athletic-body
+  prompt: Edit image 1 precisely. Adjust the small head subtly to measure 100px including
+    hair instead of 87px on a 1254 square canvas. Maintain full white margin around
+    hair and shoes. Keep powerful muscular adult build. Image 2 is mandatory adult
+    body mannequin for joint levels, limb length and angles. Keep the same face, hair,
+    clothes, colors, clean ink and shading, empty hands, four complete views front,
+    looking diagonally toward right edge, right profile, rear. Pure white background.
+    No text or additions.
+front_landmarks_y_px:
+  crown: 17
+  chin: 97
+  sole: 574
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 7.0
+range_heads:
+- 6.72
+- 7.22
+review: 정면 머리 크기 부족

@@ -1,0 +1,41 @@
+version: r2
+status: selected
+subject: 온새김 수선 담당
+path: extra-worker-headband-tool-apron-four-directions-r2.png
+sha256: d12bdb90ff3505548b0762f686fe011301e9decd26fd0f17bb6092cd2ec4b605
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-f6033069-b808-412a-82fa-a9a606e55d86.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/extras/extra-worker-headband-tool-apron-four-directions/extra-worker-headband-tool-apron-four-directions-r1.png
+    sha256: 1fab4f0c5406a3e4bf201f0ea99566fdd6f487d2562a5338dd9945df92af2284
+    role: 외형과 복색
+  - index: 2
+    path: slime-workflow/baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형과 방향
+    id: male-body
+  prompt: Edit image 1 precisely. Make the head just 8 percent larger on all four
+    views. Keep the tool pouch on his right hip and ivory headband, ample white margins
+    around hair and boots. Image 2 is mandatory adult body mannequin for joint levels,
+    limb length and angles. Keep the same face, hair, clothes, colors, clean ink and
+    shading, empty hands, four complete views front, looking diagonally toward right
+    edge, right profile, rear. Pure white background. No text or additions.
+front_landmarks_y_px:
+  crown: 21
+  chin: 107
+  sole: 580
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 6.5
+range_heads:
+- 6.29
+- 6.72
+review: 채택. 머리띠 위 모근과 측면 두상 기준으로 윗머리 16px, 장화 밑창 6px 제외. 오른쪽 공구 주머니와 띠 매듭, 우측 사선과
+  측면, 손발 확인.

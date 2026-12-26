@@ -1,0 +1,52 @@
+version: r1
+status: rejected
+subject: 온새김 수선 담당
+path: extra-worker-headband-tool-apron-four-directions-r1.png
+sha256: 1fab4f0c5406a3e4bf201f0ea99566fdd6f487d2562a5338dd9945df92af2284
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-185511c5-eee8-4c4f-80e2-b9184178bcd7.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형과 방향
+    id: male-body
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-489-main.webp
+    sha256: d4ac72abea5e7bb6b09703a21ec822ce1fb6dc1f1e0dd8da1ca9a7c5eee20a14
+    role: 외형과 복색
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the young adult
+    craftsman on LEFT. Short messy brown hair ivory headband tied behind, rolled ivory
+    sleeves brown leather apron with tool pockets and small tools at hip brown trousers
+    boots. Important: top RIGHT figure must look OUTWARD toward the RIGHT edge of
+    the canvas, nose points RIGHT just like the lower left profile. Increase skull
+    size slightly so anatomical head without hair measures 15.6% of total standing
+    height. Tool pouch only on his anatomical right hip (viewer left in front, viewer
+    right in rear). Show the same person four times standing relaxed with arms down
+    and empty hands in image 1''s square 2x2 arrangement. Top left straight front,
+    top right three-quarter toward screen RIGHT, bottom left exact profile toward
+    screen RIGHT, bottom right straight back. Entire hair and shoes visible in each
+    with clear white margins. Clean solid white backdrop. No shadows on ground, no
+    text, panel lines, furniture, other people, weapons or hand props.'
+front_landmarks_y_px:
+  crown: 22
+  chin: 101
+  sole: 579
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 7.1
+range_heads:
+- 6.8
+- 7.32
+review: 정면 머리 크기 부족

@@ -1,0 +1,52 @@
+version: r2
+status: rejected
+subject: 흰마루 녹색 망토 안내자
+path: extra-carrier-silver-olive-cape-four-directions-r2.png
+sha256: 0d1fa97c57c494aee4e96a1d08fe82721de341f07166fe19edc95890e49b8a5c
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-a1e4a8c4-34c0-4ef0-ad6d-970a7edef5b8.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형과 방향
+    id: male-body
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-133-main.webp
+    sha256: eb7db1d60d8f3579da3cf08951f8d9516884beda5e56214b671f40667a440204
+    role: 외형과 복색
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the gray-haired
+    man on RIGHT. Mature 55 year old guide, wavy silver hair short full gray beard,
+    round brass clasp with gold edging on long olive green cape, rolled ivory sleeves,
+    brown belted trousers boots. Omit wooden pack frame. Important: top RIGHT figure
+    must look OUTWARD toward the RIGHT edge of the canvas, nose points RIGHT just
+    like the lower left profile. Increase skull size slightly so anatomical head without
+    hair measures 15.6% of total standing height. Show the same person four times
+    standing relaxed with arms down and empty hands in image 1''s square 2x2 arrangement.
+    Top left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.'
+front_landmarks_y_px:
+  crown: 23
+  chin: 97
+  sole: 576
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 7.5
+range_heads:
+- 7.19
+- 7.77
+review: 머리가 작고 다리가 길다

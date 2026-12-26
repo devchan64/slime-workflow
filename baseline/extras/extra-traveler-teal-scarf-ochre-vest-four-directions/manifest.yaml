@@ -1,0 +1,56 @@
+version: main
+status: adopted
+subject: 첫 호위 초보
+path: extra-traveler-teal-scarf-ochre-vest-four-directions-main.png
+sha256: 4716affde176614d77a4257cb102fe9289cad03f4a4a7e06c74afcbb26960aaa
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-5958ddce-aa91-4196-8056-1c51eb5d10ec.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형과 방향
+    id: male-body
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep07-epilogue/cs-garam-ep07-art-046-main.webp
+    sha256: 745207b55a8f6105e71ef742681416937b5a1946927409be5830fe1ec9c11e42
+    role: 외형과 복색
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the young adult
+    novice on RIGHT black curly hair teal neck scarf mustard vest ivory rolled sleeves
+    wrist wraps dark brown trousers boots. No backpack in neutral base. Important:
+    top RIGHT figure must look OUTWARD toward the RIGHT edge of the canvas, nose points
+    RIGHT just like the lower left profile. Increase skull size slightly so anatomical
+    head without hair measures 15.6% of total standing height. BOTH eyes clearly visible
+    in three quarter view. Keep adult head including hair approximately 100px tall
+    on 1254 square canvas with each full figure 560px high. Generous slightly oversized
+    skull, compact stature, mustard yellow sleeveless vest and teal scarf prominent.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1''s square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.'
+front_landmarks_y_px:
+  crown: 37
+  chin: 121
+  sole: 582
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 6.5
+range_heads:
+- 6.28
+- 6.72
+review: 채택. 측면 두상과 곱슬머리 안쪽을 기준으로 윗머리 22px와 밑창 8px 제외. 사선과 측면, 목수건 매듭과 후면, 손목과 장화 확인.
+  배낭을 내려놓은 상태.
+adopted_from: extra-traveler-teal-scarf-ochre-vest-four-directions-r1.png

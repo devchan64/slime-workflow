@@ -1,0 +1,52 @@
+version: r1
+status: rejected
+subject: 재울 지도 보관자
+path: extra-staff-waves-gold-trim-four-directions-r1.png
+sha256: 627d33dfb2530fb63d583d5c4e8c47c2f617414947691bff7fcab5f69a63c126
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-35ff5697-9156-435a-9677-d924b5fe7b1d.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형과 방향
+    id: female-body
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-172-main.webp
+    sha256: 615b05664eb7da493043916e9aa94a517aa710022102915f046482941306a884
+    role: 외형과 복색
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the woman LEFT
+    with long flowing wavy chestnut hair, dark forest green gold edged academic coat,
+    white cravat, long skirt and boots. Important: top RIGHT figure must look OUTWARD
+    toward the RIGHT edge of the canvas, nose points RIGHT just like the lower left
+    profile. Increase skull size slightly so anatomical head without hair measures
+    15.6% of total standing height. BOTH eyes clearly visible in three quarter view.
+    Keep adult head including hair approximately 100px tall on 1254 square canvas
+    with each full figure 560px high. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1''s square 2x2 arrangement. Top left
+    straight front, top right three-quarter toward screen RIGHT, bottom left exact
+    profile toward screen RIGHT, bottom right straight back. Entire hair and shoes
+    visible in each with clear white margins. Clean solid white backdrop. No shadows
+    on ground, no text, panel lines, furniture, other people, weapons or hand props.'
+front_landmarks_y_px:
+  crown: 25
+  chin: 103
+  sole: 581
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 7.1
+range_heads:
+- 6.88
+- 7.4
+review: 작은 머리와 사선 얼굴 각도 수정 필요

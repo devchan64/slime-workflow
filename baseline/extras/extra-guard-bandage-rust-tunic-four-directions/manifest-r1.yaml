@@ -1,0 +1,51 @@
+version: r1
+status: rejected
+subject: 라온의 옛 동료
+path: extra-guard-bandage-rust-tunic-four-directions-r1.png
+sha256: ed2084a0d3e38ddf1343b188cce1479c95d3fbf3f45b08ad65fef1b51779af7f
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-659226a8-1c10-4d42-ba47-eda8a15b790b.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형과 방향
+    id: male-athletic-body
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-232-main.webp
+    sha256: 85d34affaf246667314239ae92adb127b07b6e69e547f7c785599cb16ffa96f1
+    role: 외형과 복색
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the injured
+    powerful middle aged man on RIGHT, tousled salt pepper hair short dark beard white
+    forehead bandage, faded rust red crossover tunic, dark sash baggy brown trousers
+    wrapped boots. Stand independently. Important: top RIGHT figure must look OUTWARD
+    toward the RIGHT edge of the canvas, nose points RIGHT just like the lower left
+    profile. Increase skull size slightly so anatomical head without hair measures
+    15.6% of total standing height. Show the same person four times standing relaxed
+    with arms down and empty hands in image 1''s square 2x2 arrangement. Top left
+    straight front, top right three-quarter toward screen RIGHT, bottom left exact
+    profile toward screen RIGHT, bottom right straight back. Entire hair and shoes
+    visible in each with clear white margins. Clean solid white backdrop. No shadows
+    on ground, no text, panel lines, furniture, other people, weapons or hand props.'
+front_landmarks_y_px:
+  crown: 15
+  chin: 90
+  sole: 574
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 7.5
+range_heads:
+- 7.18
+- 7.75
+review: 머리가 작음

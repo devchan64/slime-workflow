@@ -1,0 +1,52 @@
+version: r1
+status: rejected
+subject: 산비탈 인수 담당
+path: extra-staff-sunhat-crossed-straps-four-directions-r1.png
+sha256: 1d69b09b2adfe8a4db1467d818505c42e99163965326b5e329903259e43c652e
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-7f96596d-4ce1-4459-a685-212f9814405b.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형과 방향
+    id: female-body
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-584-main.webp
+    sha256: ef98fdc6c96762f19e7a457590137b7cb308e2c056b3895fc3ba10ddcfeb9ddb
+    role: 외형과 복색
+  prompt: 'Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the young adult
+    woman RIGHT with short brown bob broad tan sunhat brick red band crossed brown
+    leather straps ivory rolled sleeves brown apron loose brown trousers and wrapped
+    boots. Important: top RIGHT figure must look OUTWARD toward the RIGHT edge of
+    the canvas, nose points RIGHT just like the lower left profile. Increase skull
+    size slightly so anatomical head without hair measures 15.6% of total standing
+    height. Fitted shallow crown sunhat. Generous head size. Keep shoulders relaxed.
+    Show the same person four times standing relaxed with arms down and empty hands
+    in image 1''s square 2x2 arrangement. Top left straight front, top right three-quarter
+    toward screen RIGHT, bottom left exact profile toward screen RIGHT, bottom right
+    straight back. Entire hair and shoes visible in each with clear white margins.
+    Clean solid white backdrop. No shadows on ground, no text, panel lines, furniture,
+    other people, weapons or hand props.'
+front_landmarks_y_px:
+  crown: 24
+  chin: 108
+  sole: 569
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 6.5
+range_heads:
+- 6.28
+- 6.72
+review: 사선 얼굴이 정측면에 가까움

@@ -1,0 +1,43 @@
+version: main
+status: adopted
+subject: 재울 지도 보관자
+path: extra-staff-waves-gold-trim-four-directions-main.png
+sha256: b4b921d4fe6fe84a4abb5d3d60ff674f298d466be4a3881343f9a3af0a4dbb1c
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  artifact: exec-3f790347-808d-40ca-b0ec-df1b0f347f98.png
+  inputs:
+  - index: 1
+    path: slime-workflow/baseline/extras/extra-staff-waves-gold-trim-four-directions/extra-staff-waves-gold-trim-four-directions-r1.png
+    sha256: 627d33dfb2530fb63d583d5c4e8c47c2f617414947691bff7fcab5f69a63c126
+    role: 외형과 복색
+  - index: 2
+    path: slime-workflow/baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형과 방향
+    id: female-body
+  prompt: Edit image 1 precisely. Enlarge the head slightly by 9 percent in all panels.
+    Upper right face MUST turn toward viewer to show both eyes clearly, 35 degrees
+    from front toward screen RIGHT. Preserve her mature elegant look. Image 2 is mandatory
+    adult body mannequin for joint levels, limb length and angles. Keep the same face,
+    hair, clothes, colors, clean ink and shading, empty hands, four complete views
+    front, looking diagonally toward right edge, right profile, rear. Pure white background.
+    No text or additions.
+front_landmarks_y_px:
+  crown: 22
+  chin: 108
+  sole: 581
+estimated_error_px:
+  crown: 2
+  chin: 1
+  sole: 1
+estimated_heads: 6.5
+range_heads:
+- 6.29
+- 6.72
+review: 채택. 가르마와 옆머리 곡선 기준 윗머리 12px와 밑창 8px 제외. 사선 얼굴과 몸의 회전, 후면 반묶음, 금장과 장화, 양손 확인.
+  안경은 장면 소품으로 분리.
+adopted_from: extra-staff-waves-gold-trim-four-directions-r2.png
