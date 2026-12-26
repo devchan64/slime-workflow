@@ -1,0 +1,12 @@
+revision: r1
+species: spore-snail
+direction: down_left
+source:
+  service: image_gen
+  id: exec-c809410e-b867-4cb6-b1a6-7c8be606111e
+  reference: idle-r1.png
+  file: warning-r1.png
+  sha256: 797a5c1d77a41e27710eb56205404e2237463c12047f0c722c11f1546dc889b5
+  width: 1536
+  height: 1024
+review: 머리와 눈자루가 숨고 갓 세 개가 뒤집혀 밝은 주름이 보이는 예고 자세. 숨기 마지막과 방출 첫 프레임을 공유한다.
