@@ -3,6 +3,9 @@ from decimal import Decimal, ROUND_HALF_UP
 import math
 import re
 
+from slime_engine.billboard import (
+    ANCHOR_MODE, ANCHOR_X, ANCHOR_Y, CONTACT_MODES, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS,
+)
 from slime_engine.geometry import rectangle_cells
 
 POSITION = 'position'
@@ -10,11 +13,9 @@ TEXTURE_KEY = 'textureKey'
 BUILDING_ORIGIN = 'origin'
 BUILDING_WIDTH = 'width'
 BUILDING_HEIGHT = 'height'
-FOOTPRINT_COLUMNS = 'groundFootprintColumns'
-FOOTPRINT_ROWS = 'groundFootprintRows'
 BLOCKS_MOVEMENT = 'billboardBlocksMovement'
 
-SPRITE_ANCHOR_FIELD_NAMES = {'anchorX', 'anchorY'}
+SPRITE_ANCHOR_FIELD_NAMES = {ANCHOR_X, ANCHOR_Y}
 BUILDING_SIZE_FIELD_NAMES = {'displayWidthAdjustment', 'displayHeightAdjustment'}
 SPRITE_LAYOUT_FIELD_NAMES = {FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, 'displayHeight'}
 BILLBOARD_PLACEMENT_FIELD_NAMES = {'billboardPlacementAnchor', BLOCKS_MOVEMENT}
@@ -55,14 +56,14 @@ def validate_sprite_display_properties(current_property_catalog):
     for current_texture_key, current_property_values in current_property_catalog.items():
         if not isinstance(current_texture_key, str) or not re.fullmatch('[a-z][a-z0-9-]*', current_texture_key):
             raise ValueError('공통 속성의 텍스처 ID 오류')
-        if not isinstance(current_property_values, dict) or (set(current_property_values)-BUILDING_GRADIENT_LIMITS.keys()-BILLBOARD_SHADOW_FIELD_NAMES-{'billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | BUILDING_SIZE_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
+        if not isinstance(current_property_values, dict) or (set(current_property_values)-BUILDING_GRADIENT_LIMITS.keys()-BILLBOARD_SHADOW_FIELD_NAMES-{ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | BUILDING_SIZE_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
             raise ValueError('공통 속성 필드 오류')
         if BLOCKS_MOVEMENT in current_property_values:
             if type(current_property_values[BLOCKS_MOVEMENT]) is not bool:
                 raise ValueError('빌보드 통행 차단 속성은 불리언이어야 합니다.')
         if 'billboardPlacementAnchor' in current_property_values and current_property_values['billboardPlacementAnchor'] not in ('top','bottom'):
             raise ValueError('빌보드 배치 앵커는 top 또는 bottom이어야 합니다.')
-        if 'billboardAnchorMode' in current_property_values and current_property_values['billboardAnchorMode'] not in ('tile-bottom-center','tile-intersection'):
+        if ANCHOR_MODE in current_property_values and current_property_values[ANCHOR_MODE] not in CONTACT_MODES:
             raise ValueError('알 수 없는 빌보드 앵커 규격')
         if 'shadowCoordinateVersion' in current_property_values and (type(current_property_values['shadowCoordinateVersion']) is not int or current_property_values['shadowCoordinateVersion'] not in (1,2)):
             raise ValueError('지원하지 않는 그림자 좌표 버전')
@@ -71,7 +72,7 @@ def validate_sprite_display_properties(current_property_catalog):
         if 'shadowShape' in current_property_values and current_property_values['shadowShape'] not in ('circle','rectangle'):
             raise ValueError('그림자 형태는 circle 또는 rectangle이어야 합니다.')
         for current_property_name, current_property_value in current_property_values.items():
-            if current_property_name in BILLBOARD_PLACEMENT_FIELD_NAMES or current_property_name in ('billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'):
+            if current_property_name in BILLBOARD_PLACEMENT_FIELD_NAMES or current_property_name in (ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'):
                 continue
             if type(current_property_value) not in (int, float) or not math.isfinite(current_property_value):
                 raise ValueError('공통 속성은 유한한 숫자여야 합니다.')
@@ -84,7 +85,7 @@ def validate_sprite_display_properties(current_property_catalog):
                     raise ValueError('그림자 대상 속성이 누락되었습니다.')
                 if current_property_name not in current_gradient_limits or not 0 <= current_property_value <= current_gradient_limits[current_property_name]:
                     raise ValueError('그림자 그라데이션 범위 오류')
-            if current_property_name in SPRITE_ANCHOR_FIELD_NAMES and not ((-16 <= current_property_value <= 16) if current_property_values.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection') else (0 <= current_property_value <= 16 if set(current_property_values)-BUILDING_GRADIENT_LIMITS.keys()-BILLBOARD_SHADOW_FIELD_NAMES-{'shadowShape'} in (SPRITE_ANCHOR_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | BUILDING_SIZE_FIELD_NAMES) else 0 <= current_property_value <= 1)):
+            if current_property_name in SPRITE_ANCHOR_FIELD_NAMES and not ((-16 <= current_property_value <= 16) if current_property_values.get(ANCHOR_MODE) in CONTACT_MODES else (0 <= current_property_value <= 16 if set(current_property_values)-BUILDING_GRADIENT_LIMITS.keys()-BILLBOARD_SHADOW_FIELD_NAMES-{'shadowShape'} in (SPRITE_ANCHOR_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | BUILDING_SIZE_FIELD_NAMES) else 0 <= current_property_value <= 1)):
                 raise ValueError('앵커 범위 오류')
             if current_property_name in BUILDING_SIZE_FIELD_NAMES and (type(current_property_value) is not int or not -2048 <= current_property_value <= 2048):
                 raise ValueError('건물 크기 보정은 -2048~2048 정수여야 합니다.')
@@ -111,16 +112,16 @@ def apply_sprite_display_properties(current_map_data, current_property_catalog):
         if current_texture_key is None:
             continue
         current_shared_properties = current_property_catalog.get(current_texture_key)
-        if current_shared_properties is None or (set(current_shared_properties)-BILLBOARD_SHADOW_FIELD_NAMES-{'billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
+        if current_shared_properties is None or (set(current_shared_properties)-BILLBOARD_SHADOW_FIELD_NAMES-{ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
             raise ValueError(f'빌보드 공용 속성 누락: {current_texture_key}')
-        current_override_fields = set(current_object_record) & (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES | BILLBOARD_SHADOW_FIELD_NAMES | {'billboardAnchorMode','shadowCoordinateVersion','shadowSizeVersion','shadowShape'})
+        current_override_fields = set(current_object_record) & (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES | BILLBOARD_SHADOW_FIELD_NAMES | {ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'})
         if current_override_fields:
             raise ValueError(f'맵별 빌보드 공용 속성 재정의 금지: {current_texture_key}: {sorted(current_override_fields)}')
         current_shared_properties = calculate_billboard_intersection_properties(current_shared_properties)
         current_object_record.update(current_shared_properties)
         current_object_record.setdefault(BLOCKS_MOVEMENT, False)
-        if current_shared_properties.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection'):
-            current_object_record['billboardPlacementAnchor'] = 'top' if current_shared_properties['anchorY'] < .5 else 'bottom'
+        if current_shared_properties.get(ANCHOR_MODE) in CONTACT_MODES:
+            current_object_record['billboardPlacementAnchor'] = 'top' if current_shared_properties[ANCHOR_Y] < .5 else 'bottom'
     for current_ground_record in current_map_data.get('groundOverrides', []):
         if set(current_ground_record) - {POSITION, TEXTURE_KEY}:
             raise ValueError('타일 배치는 위치·원본 선택만 지정할 수 있습니다. 표시 속성은 공용 렌더러를 사용합니다.')

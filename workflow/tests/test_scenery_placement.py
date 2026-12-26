@@ -85,6 +85,27 @@ class SceneryGroundPlacementTests(unittest.TestCase):
         current_elevation_rows[1][1] = 0
         self.assertIsNone(validate_billboard_support_elevations(current_object_record,current_property_values,current_elevation_rows))
 
+    def test_bottom_contact_outside_map_does_not_expand_blocked_cells(self):
+        from workflow.common.sprite_display_properties import collect_billboard_blocked_cells
+        from workflow.domains.map_assets.placement import (
+            calculate_billboard_support_cells, validate_billboard_support_elevations,
+        )
+
+        record = dict(position=dict(column=0, row=0))
+        properties = dict(groundFootprintColumns=2, groundFootprintRows=1, billboardBlocksMovement=True,
+                          billboardAnchorMode='tile-bottom-center', anchorX=0.5, anchorY=0)
+        self.assertEqual(calculate_billboard_support_cells(record, properties),
+                         {(-1, -1), (-1, 0), (0, -1), (0, 0), (1, 0)})
+        self.assertIn('맵 경계 침범', validate_billboard_support_elevations(record, properties, [[0, 0]]))
+        self.assertEqual(collect_billboard_blocked_cells([{**record, **properties}]), {(0, 0), (1, 0)})
+
+    def test_legacy_support_needs_only_declared_dimensions(self):
+        from workflow.domains.map_assets.placement import calculate_billboard_support_cells
+
+        record = dict(position=dict(column=3, row=4))
+        properties = dict(groundFootprintColumns=1, groundFootprintRows=2)
+        self.assertEqual(calculate_billboard_support_cells(record, properties), {(3, 4), (3, 5)})
+
     def test_manual_anchor_checks_displaced_support(self):
         from workflow.domains.map_assets.placement import validate_billboard_support_elevations
         current_object_record = dict(position=dict(column=2, row=2))

@@ -1,8 +1,9 @@
 """중심 앵커 장식의 접지 영역을 보수적으로 검사한다."""
-from math import ceil, floor, isfinite
+from math import isfinite
 
-from slime_engine.geometry import rectangle_cells
-from workflow.common.sprite_display_properties import FOOTPRINT_COLUMNS, FOOTPRINT_ROWS
+from slime_engine.billboard import ANCHOR_X, contact_cells
+from slime_engine.geometry import point, rectangle_cells
+from workflow.common.sprite_display_properties import FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
 
 
 def calculate_centered_footprint_cells(current_cell_position, current_footprint_columns, current_footprint_rows):
@@ -31,31 +32,12 @@ def validate_scenery_ground_placement(current_ground_cells, current_elevation_ro
 
 def calculate_billboard_support_cells(current_object_record, current_property_values):
     """렌더러의 교차점과 수동 아랫변 중심이 닿는 지면 셀을 반환한다."""
-    current_column_origin = current_object_record['position']['column']
-    current_row_origin = current_object_record['position']['row']
-    current_column_count = current_property_values[FOOTPRINT_COLUMNS]
-    current_row_count = current_property_values[FOOTPRINT_ROWS]
-    current_support_cells = calculate_centered_footprint_cells((current_column_origin, current_row_origin), current_column_count, current_row_count)
-    current_anchor_mode = current_property_values.get('billboardAnchorMode')
-    if current_anchor_mode not in ('tile-intersection', 'tile-bottom-center'):
-        return current_support_cells
-    current_anchor_horizontal = current_property_values['anchorX']
-    current_anchor_vertical = current_property_values['anchorY']
-    if current_anchor_mode == 'tile-intersection':
-        current_column_offset = 0.5 if current_column_count == 1 else current_column_count - 1
-        current_row_offset = 0.5 if current_row_count == 1 else current_row_count - 1
-        current_contact_points = [(current_column_origin + current_column_offset, current_row_origin + current_row_offset),
-            (current_column_origin + current_column_offset + current_anchor_horizontal + current_anchor_vertical,
-             current_row_origin + current_row_offset + current_anchor_vertical - current_anchor_horizontal)]
-    else:
-        current_contact_points = [(current_column_origin + current_anchor_horizontal + current_anchor_vertical - 1,
-                                   current_row_origin + current_anchor_vertical - current_anchor_horizontal)]
-    # 셀 중심은 정수, 경계는 반정수다. 경계에서는 양쪽, 교차점에서는 네 셀을 검사한다.
-    for current_column_point, current_row_point in current_contact_points:
-        current_column_cells = range(ceil(current_column_point - 0.5 - 1e-8), floor(current_column_point + 0.5 + 1e-8) + 1)
-        current_row_cells = range(ceil(current_row_point - 0.5 - 1e-8), floor(current_row_point + 0.5 + 1e-8) + 1)
-        current_support_cells.update((current_column_index, current_row_index) for current_column_index in current_column_cells for current_row_index in current_row_cells)
-    return current_support_cells
+    origin = point(current_object_record[POSITION])
+    footprint = calculate_centered_footprint_cells(
+        origin, current_property_values[FOOTPRINT_COLUMNS], current_property_values[FOOTPRINT_ROWS],
+    )
+    # 추가 접지점은 고도 검사에만 사용하며 이동 차단 영역을 넓히지 않는다.
+    return footprint | contact_cells(origin, current_property_values)
 
 
 def validate_billboard_support_elevations(current_object_record, current_property_values, current_elevation_rows):
@@ -73,10 +55,10 @@ def validate_scenery_object_collisions(current_object_records, current_property_
     for current_object_record in current_object_records:
         if current_object_record['kind'] not in ('decoration', 'billboard'):
             continue
-        current_object_position = current_object_record['position']
+        current_object_position = current_object_record[POSITION]
         current_property_values = current_property_catalog[current_object_record['textureKey']]
         current_ground_cells = calculate_centered_footprint_cells(
-            (current_object_position['column'], current_object_position['row']),
+            point(current_object_position),
             current_property_values[FOOTPRINT_COLUMNS], current_property_values[FOOTPRINT_ROWS])
         current_failure_reason = validate_billboard_support_elevations(current_object_record, current_property_values, current_elevation_rows)
         if current_failure_reason:
@@ -94,7 +76,7 @@ SCENERY_ALPHA_VISIBLE_THRESHOLD = 16
 
 def validate_scenery_image_footprint(current_texture_key, current_source_image, current_property_values, current_tile_width):
     """이미지 유효성만 확인한다. 입체 실루엣을 바닥 접촉면으로 추정하지 않는다."""
-    current_numeric_values = (current_property_values['displayHeight'], current_property_values['anchorX'], current_tile_width)
+    current_numeric_values = (current_property_values['displayHeight'], current_property_values[ANCHOR_X], current_tile_width)
     if any(type(current_value) not in (int, float) or not isfinite(current_value) for current_value in current_numeric_values) or current_numeric_values[0] <= 0 or current_tile_width <= 0 or not ((-16 <= current_numeric_values[1] <= 16) if current_property_values.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection') else (0 <= current_numeric_values[1] <= 1)):
         raise ValueError('이미지 접지 검사 크기·앵커 값이 잘못되었습니다.')
     calculate_centered_footprint_cells((0, 0), current_property_values[FOOTPRINT_COLUMNS], current_property_values[FOOTPRINT_ROWS])
@@ -163,7 +145,7 @@ def validate_image_contact_elevations(current_object_record, current_source_imag
         raise ValueError('바닥 타일 높이는 양수여야 합니다.')
     validate_scenery_image_footprint(current_object_record['textureKey'], current_source_image, current_property_values, current_tile_width)
     current_ground_cells = calculate_centered_footprint_cells(
-        (current_object_record['position']['column'], current_object_record['position']['row']),
+        point(current_object_record[POSITION]),
         current_property_values[FOOTPRINT_COLUMNS], current_property_values[FOOTPRINT_ROWS])
     current_failure_reason = validate_billboard_support_elevations(current_object_record, current_property_values, current_elevation_rows)
     if current_failure_reason:
