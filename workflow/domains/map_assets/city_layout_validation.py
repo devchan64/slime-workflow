@@ -5,8 +5,9 @@ from collections import deque
 
 from slime_engine.facing import FACING_VECTORS
 from slime_engine.geometry import COLUMN, ROW, bounded_neighbors, distance, point, rectangle_cells
-from slime_engine.layout import COMPASS, DIRECTION, on_edge
+from slime_engine.layout import COMPASS, DIRECTION, adjacent_to_side, on_edge
 from workflow.common.sprite_display_properties import (
+    BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH, TEXTURE_KEY,
     FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION, apply_sprite_display_properties,
     calculate_billboard_blocking_state,
 )
@@ -16,8 +17,8 @@ CITY_BLOCKED_TERRAIN_CODES = frozenset('whqb')
 CITY_ALLOWED_DIRECTIONS = frozenset(COMPASS)
 CITY_PAVING = 'p'
 START_POINT = 'startPoint'
-BUILDING_ORIGIN = 'origin'
-TEXTURE_KEY = 'textureKey'
+ENTRANCE = 'entrance'
+FACING = 'facing'
 OBJECT_ID = 'id'
 
 
@@ -80,18 +81,24 @@ def validate_content_city_document(current_property_catalog, current_document_re
         if not isinstance(current_building_record.get('name'), str) or not current_building_record['name'].strip() or type(current_building_record.get('floors', 1)) is not int or current_building_record.get('floors', 1) < 1: raise ValueError('건물 이름·층수 오류')
         current_sprite_record = current_building_record.get('sprite')
         if not isinstance(current_sprite_record, dict) or set(current_sprite_record) != {'textureKey', 'contentWidth'} or type(current_sprite_record['contentWidth']) not in (int, float) or not 0 < current_sprite_record['contentWidth'] <= 1: raise ValueError('건물 스프라이트 오류')
-        current_building_id = current_building_record.get('id'); current_origin = validate_grid_position(current_building_record.get(BUILDING_ORIGIN)); current_entrance = validate_grid_position(current_building_record.get('entrance'))
-        current_width = current_building_record.get('width'); current_height = current_building_record.get('height'); current_direction = current_building_record.get('facing')
+        current_building_id = current_building_record.get(OBJECT_ID)
+        origin = current_building_record.get(BUILDING_ORIGIN)
+        entrance = current_building_record.get(ENTRANCE)
+        validate_grid_position(origin)
+        current_entrance = validate_grid_position(entrance)
+        current_width = current_building_record.get(BUILDING_WIDTH)
+        current_height = current_building_record.get(BUILDING_HEIGHT)
+        current_direction = current_building_record.get(FACING)
         if not isinstance(current_building_id, str) or current_building_id in current_building_ids or any(type(current_size_value) is not int or current_size_value < 1 for current_size_value in (current_width, current_height)) or current_direction not in CITY_ALLOWED_DIRECTIONS:
             raise ValueError('도시 건물 ID·크기·방향 오류')
         current_building_ids.add(current_building_id)
-        current_texture_key = current_building_record.get('sprite', {}).get('textureKey')
+        current_texture_key = current_sprite_record[TEXTURE_KEY]
         if current_texture_key not in current_property_catalog: raise ValueError('건물 공용 속성 누락: ' + str(current_texture_key))
-        current_cells = set(rectangle_cells(current_building_record[BUILDING_ORIGIN], current_width, current_height))
+        current_cells = set(rectangle_cells(origin, current_width, current_height))
         if any(current_column_index >= current_column_count or current_row_index >= current_row_count for current_column_index, current_row_index in current_cells) or current_cells & (current_occupied_cells | current_blocked_cells): raise ValueError('건물 점유 충돌 또는 범위 오류')
         current_occupied_cells.update(current_cells)
-        current_entrance_sides = {'north': current_origin[1]-1 == current_entrance[1] and current_origin[0] <= current_entrance[0] < current_origin[0]+current_width, 'south': current_origin[1]+current_height == current_entrance[1] and current_origin[0] <= current_entrance[0] < current_origin[0]+current_width, 'west': current_origin[0]-1 == current_entrance[0] and current_origin[1] <= current_entrance[1] < current_origin[1]+current_height, 'east': current_origin[0]+current_width == current_entrance[0] and current_origin[1] <= current_entrance[1] < current_origin[1]+current_height}
-        if not current_entrance_sides[current_direction]: raise ValueError('건물 출입구 방향 오류')
+        if not adjacent_to_side(origin, current_width, current_height, entrance, current_direction):
+            raise ValueError('건물 출입구 방향 오류')
         current_required_points.append(current_entrance)
     current_blocked_cells |= current_occupied_cells
     start = validate_grid_position(current_city_data.get(START_POINT))

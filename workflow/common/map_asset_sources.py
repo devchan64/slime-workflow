@@ -1,5 +1,6 @@
 """에셋 저장소의 맵 YAML을 요청마다 검증해 검수 화면 데이터로 해석한다."""
 from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.sprite_display_properties import BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from pathlib import Path
 from contextlib import contextmanager
@@ -21,9 +22,6 @@ MAP_CITY_TERRAIN_CODES = dict(d='dry-soil-branches',s='stone',g='grass',p='pavin
 MAP_BLOCKED_TERRAIN_NAMES = {'water','wall','boulder','tree-base','cactus','shallow-water','deep-water'}
 MAP_SOURCE_BLOCK_HEIGHT = 60
 EDGE_OFFSET = 'edgeOffset'
-BUILDING_ORIGIN = 'origin'
-BUILDING_WIDTH = 'width'
-BUILDING_HEIGHT = 'height'
 FIELD_WAYPOINT_PATH = 'field_waypoints/{}.yaml'
 GUARD_CENTERS = 'guardCenters'
 GUARD_CITIES = 'cities'

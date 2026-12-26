@@ -6,6 +6,10 @@ import re
 from slime_engine.geometry import rectangle_cells
 
 POSITION = 'position'
+TEXTURE_KEY = 'textureKey'
+BUILDING_ORIGIN = 'origin'
+BUILDING_WIDTH = 'width'
+BUILDING_HEIGHT = 'height'
 FOOTPRINT_COLUMNS = 'groundFootprintColumns'
 FOOTPRINT_ROWS = 'groundFootprintRows'
 BLOCKS_MOVEMENT = 'billboardBlocksMovement'
@@ -103,7 +107,7 @@ def apply_sprite_display_properties(current_map_data, current_property_catalog):
             if current_tower_properties is not None:
                 current_object_record.update(current_tower_properties)
             continue
-        current_texture_key = current_object_record.get('textureKey')
+        current_texture_key = current_object_record.get(TEXTURE_KEY)
         if current_texture_key is None:
             continue
         current_shared_properties = current_property_catalog.get(current_texture_key)
@@ -118,11 +122,11 @@ def apply_sprite_display_properties(current_map_data, current_property_catalog):
         if current_shared_properties.get('billboardAnchorMode') in ('tile-bottom-center','tile-intersection'):
             current_object_record['billboardPlacementAnchor'] = 'top' if current_shared_properties['anchorY'] < .5 else 'bottom'
     for current_ground_record in current_map_data.get('groundOverrides', []):
-        if set(current_ground_record) - {'position', 'textureKey'}:
+        if set(current_ground_record) - {POSITION, TEXTURE_KEY}:
             raise ValueError('타일 배치는 위치·원본 선택만 지정할 수 있습니다. 표시 속성은 공용 렌더러를 사용합니다.')
     for current_building_record in current_map_data.get('buildings', []):
         current_sprite_record = current_building_record.get('sprite', {})
-        current_texture_key = current_sprite_record.get('textureKey')
+        current_texture_key = current_sprite_record.get(TEXTURE_KEY)
         current_shared_properties = current_property_catalog.get(current_texture_key)
         if current_shared_properties is None or not SPRITE_ANCHOR_FIELD_NAMES <= set(current_shared_properties):
             raise ValueError(f'건물 공용 속성 누락: {current_texture_key}')
