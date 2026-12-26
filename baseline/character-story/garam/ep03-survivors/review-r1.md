@@ -6,9 +6,9 @@
 
 | 번호 | 화자 | 기준 장면 | 삽화 | 식별 요소 |
 |---|---|---|---|---|
-| 01 | [운송인1](carrier-four-directions/carrier-four-directions-r1.png) | SC0087 | 123 | 받침틀 왼쪽의 올리브색 상의와 팔꿈치 보호대 |
-| 02 | [주민1](resident-four-directions/resident-four-directions-r1.png) | SC0076 | 043 | 문에 귀를 기울이는 주민의 짧게 묶은 머리와 모래색 조끼 |
-| 03 | [작업자1](woodworker-four-directions/woodworker-four-directions-r1.png) | SC0078 | 059 | 상자를 옮기는 작업자의 각반과 왼쪽 허리 주머니 |
+| 01 | [운송인1](../../../extras/carrier-four-directions/carrier-four-directions-r1.png) | SC0087 | 123 | 받침틀 왼쪽의 올리브색 상의와 팔꿈치 보호대 |
+| 02 | [주민1](../../../extras/resident-four-directions/resident-four-directions-r1.png) | SC0076 | 043 | 문에 귀를 기울이는 주민의 짧게 묶은 머리와 모래색 조끼 |
+| 03 | [작업자1](../../../extras/woodworker-four-directions/woodworker-four-directions-r1.png) | SC0078 | 059 | 상자를 옮기는 작업자의 각반과 왼쪽 허리 주머니 |
 
 삽화 021의 양팔을 벌린 인물은 가람과 외형이 같아 운송인 참조에서 제외했다. 주민의 치마와 신발, 뒷모습만 보인 인물의 얼굴은 검수용으로 보완했다.
 
@@ -26,10 +26,10 @@ SC0070~0164 편집본 95개에서 지문을 제외한 화자 표기별로 집계
 | 모라 | 1 | 70 | [기존 4방향](../../../npc/mora/character-mora-four-directions-v1.png) |
 | 라온 | 36 | 71, 73, 74, 80, 86, 87, 93, 94, 96, 97, 102, 106, 107, 109, 110, 111, 112, 114, 116, 118, 119, 125, 127, 128, 129, 136, 138, 143, 145, 146, 153, 154, 158, 161, 163, 164 | [기존 4방향](../../../npc/raon/character-raon-four-directions-v1.png) |
 | 나린 | 19 | 72, 74, 75, 76, 78, 79, 81, 82, 83, 85, 87, 91, 92, 95, 96, 97, 98, 99, 101 | [기존 4방향](../../../npc/narin/character-narin-four-directions-v1.png) |
-| 운송인1 | 15 | 73, 74, 81, 86, 87, 90, 99, 125, 128, 129, 130, 134, 141, 157, 161 | [01 검수본](carrier-four-directions/carrier-four-directions-r1.png) |
+| 운송인1 | 15 | 73, 74, 81, 86, 87, 90, 99, 125, 128, 129, 130, 134, 141, 157, 161 | [01 검수본](../../../extras/carrier-four-directions/carrier-four-directions-r1.png) |
 | 미레 | 38 | 73, 74, 78, 80, 89, 90, 91, 106, 110, 112, 114, 115, 116, 117, 118, 119, 120, 122, 123, 126, 134, 135, 137, 138, 139, 142, 143, 144, 146, 148, 152, 155, 156, 157, 159, 162, 163, 164 | [기존 4방향](../../../npc/mire/character-mire-four-directions-v1.png) |
-| 주민1 | 12 | 76, 78, 83, 85, 92, 94, 98, 101, 105, 141, 155, 162 | [02 검수본](resident-four-directions/resident-four-directions-r1.png) |
-| 작업자1 | 9 | 76, 77, 78, 84, 91, 92, 98, 127, 128 | [03 검수본](woodworker-four-directions/woodworker-four-directions-r1.png) |
+| 주민1 | 12 | 76, 78, 83, 85, 92, 94, 98, 101, 105, 141, 155, 162 | [02 검수본](../../../extras/resident-four-directions/resident-four-directions-r1.png) |
+| 작업자1 | 9 | 76, 77, 78, 84, 91, 92, 98, 127, 128 | [03 검수본](../../../extras/woodworker-four-directions/woodworker-four-directions-r1.png) |
 | 수선공1 | 2 | 79, 89 | 장면별 외형 대조 필요 |
 | 벌목 담당1 | 1 | 79 | 장면별 외형 대조 필요 |
 | 고람 | 4 | 82, 83, 92, 94 | [기존 4방향](../../../npc/goram/character-goram-four-directions-v1.png) |

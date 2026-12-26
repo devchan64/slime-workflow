@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 콧수염 문간 인부
+path: gate-worker-four-directions-r2.png
+sha256: 9e2fa54a0dff61a6694da19ef99b923a6cface70ff291472647297ca6a6f6fc0
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-d2711e83-9cee-412c-9b1a-1d48b585d7ee.png
+  inputs:
+  - index: 1
+    path: baseline/extras/gate-worker-four-directions/gate-worker-four-directions-r1.png
+    sha256: dfc9e7a84f7f1f0d011d63e2ef1df5734e71c7c8e24aa42db696a663bde495c4
+    role: 콧수염 문간 인부 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Give him clearly open natural
+    dark brown eyes looking straight ahead, even gaze in each view. Enlarge head size
+    by 5 percent to reach 6.5 heads adult proportions. Preserve the same face, costume,  palette,
+    full body square 2x2 views and pure white background. Image 2 is only a guide
+    to limb lengths and joint positions; ignore all mannequin surfaces. Natural living
+    human elbows and wrists with smooth skin, no mechanical joints or seams. No text
+    or ground shadows.
+front_landmarks_y_px:
+  crown: 21
+  chin: 112
+  sole: 583
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.18
+range_heads:
+- 5.88
+- 6.51

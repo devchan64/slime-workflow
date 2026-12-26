@@ -1,0 +1,49 @@
+version: main
+status: user_approved
+subject: 자주색 조끼 청년
+path: table-burgundy-youth-four-directions-main.png
+sha256: 2ea8f57ffc9359e64ceafd53fd24626b6d6d87955041a23ce969357afcc43a3f
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5b3cccb0-5141-4aee-8cda-013a2ab8625a.png
+  inputs:
+  - index: 1
+    path: baseline/extras/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-r2.png
+    sha256: c71e9437d27708750a92743c92e617e574e6856beff28eab511f17fd0c2c376f
+    role: 자주색 조끼 청년 이전본 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Only change the BOTTOM RIGHT
+    rear view by drawing the missing thin plain dark brown leather belt horizontally
+    across the waist on top of the vest at elbow level. Continuous smooth narrow stripe
+    with no metal on the back. Leave all other details untouched. Preserve the same
+    face, costume,  palette, full body square 2x2 views and pure white background.
+    Image 2 is only a guide to limb lengths and joint positions; ignore all mannequin
+    surfaces. Natural living human elbows and wrists with smooth skin, no mechanical
+    joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 16
+  chin: 101
+  sole: 580
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.64
+range_heads:
+- 6.29
+- 7.03
+reference_id: cs-garam-ep03-table-burgundy-youth-four-directions
+approved_on: '2026-12-26'
+adopted_from: table-burgundy-youth-four-directions-r3.png

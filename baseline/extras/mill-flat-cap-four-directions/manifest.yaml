@@ -1,0 +1,49 @@
+version: main
+status: user_approved
+subject: 방앗간 갈색 모자 일꾼
+path: mill-flat-cap-four-directions-main.png
+sha256: 4695c7ac59f0d0c5cfbe134301efacf110943c9f226938a29cd5584e07bd995f
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5e582f8f-d7fb-4dbc-97e4-f1e664e1f09a.png
+  inputs:
+  - index: 1
+    path: baseline/extras/mill-flat-cap-four-directions/mill-flat-cap-four-directions-r1.png
+    sha256: 50848eedc93b963269fbad6ca75e1f0dd0337374e451b404eb948f602d548fa3
+    role: 방앗간 갈색 모자 일꾼 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Give him clearly OPEN brown
+    eyes with visible irises and white sclera, relaxed attentive gaze and slight friendly
+    smile in front, three-quarter and profile. Increase head size 5 percent assuming
+    6.5 heads excluding the cap and beard. Preserve apron knot at back. Preserve the
+    same face, costume,  palette, full body square 2x2 views and pure white background.
+    Image 2 is only a guide to limb lengths and joint positions; ignore all mannequin
+    surfaces. Natural living human elbows and wrists with smooth skin, no mechanical
+    joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 20
+  chin: 109
+  sole: 596
+estimated_error_px:
+  crown: 4
+  chin: 5
+  sole: 2
+estimated_heads: 6.47
+range_heads:
+- 5.9
+- 7.17
+reference_id: cs-garam-ep03-mill-flat-cap-four-directions
+approved_on: '2026-12-26'
+adopted_from: mill-flat-cap-four-directions-r2.png

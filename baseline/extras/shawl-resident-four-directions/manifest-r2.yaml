@@ -1,0 +1,46 @@
+version: r2
+status: review
+subject: 은발 주민
+path: shawl-resident-four-directions-r2.png
+sha256: 14d96b017ded5f3212a6517631fb026aa8ad691c0d3ca1ba11e10b70cf56ad03
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-38dafe65-da7e-47f4-b56e-033a56556380.png
+  inputs:
+  - index: 1
+    path: baseline/extras/shawl-resident-four-directions/shawl-resident-four-directions-r1.png
+    sha256: d6ddb95c4948ce18048a305168a645c9aa9cd97729cc4983bbc81a44719fb255
+    role: 은발 주민 r1 외형과 복장
+  - index: 2
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  prompt: Carefully edit the finished 2x2 character sheet in image 1, preserving identity,
+    age, expression, costumes, and identical warm ink line and color style. Image
+    2 is a skeletal reference for natural adult proportions of 6.5 anatomical heads,
+    align shoulders, knees, arms. In all four full body angles make the head with
+    hair 8 percent smaller relative to total height. Raise chin slightly. Keep the
+    same sweet old grandmother face, wrinkles, low silver bun, russet shawl, brooch,
+    ivory dress and shoes. Keep same stance, same 2x2 orientation order as image 1,
+    heads and feet fully visible, plain pure white canvas, no lettering or floor shadows.
+front_landmarks_y_px:
+  crown: 34
+  chin: 118
+  sole: 576
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.45
+range_heads:
+- 6.11
+- 6.84

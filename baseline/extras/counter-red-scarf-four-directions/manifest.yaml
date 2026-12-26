@@ -1,0 +1,49 @@
+version: main
+status: user_approved
+subject: 붉은 목도리 창병
+path: counter-red-scarf-four-directions-main.png
+sha256: be507e177f5c926fdfd665dab762bcde996568d81974052d083c15d7b71a6e7e
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-b37bab77-fbf7-41ae-842f-b3cd3365a900.png
+  inputs:
+  - index: 1
+    path: baseline/extras/counter-red-scarf-four-directions/counter-red-scarf-four-directions-r1.png
+    sha256: 9344f38843bca0b732ed3e88a0789f24771017c5086ba87c247e0436869bfd22
+    role: 붉은 목도리 창병 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head by 9 percent
+    including cap. Swap bag and strap sides in EVERY view, keeping poses unchanged.
+    Front and three-quarter pouch must be on SCREEN RIGHT, strap from upper screen
+    left to lower screen right. Back pouch on SCREEN LEFT. Profile hides pouch on
+    far hip. Preserve the same face, costume,  palette, full body square 2x2 views
+    and pure white background. Image 2 is only a guide to limb lengths and joint positions;
+    ignore all mannequin surfaces. Natural living human elbows and wrists with smooth
+    skin, no mechanical joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 15
+  chin: 109
+  sole: 575
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 5.96
+range_heads:
+- 5.68
+- 6.27
+reference_id: cs-garam-ep03-counter-red-scarf-four-directions
+approved_on: '2026-12-26'
+adopted_from: counter-red-scarf-four-directions-r2.png

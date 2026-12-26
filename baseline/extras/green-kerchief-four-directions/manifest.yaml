@@ -1,0 +1,49 @@
+version: main
+status: user_approved
+subject: 녹색 두건 일꾼
+path: green-kerchief-four-directions-main.png
+sha256: 7e1071cc9c50bae8eb52c65a7325a6b3a6b36604a37b070f857d81fd39d6da1b
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-e5c838a8-e367-4a26-8789-dfccd88db125.png
+  inputs:
+  - index: 1
+    path: baseline/extras/green-kerchief-four-directions/green-kerchief-four-directions-r1.png
+    sha256: d21b39d778fef695084d3843d64da6a3292aeec1172a5a8532cc825a572a2ccb
+    role: 녹색 두건 일꾼 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Remove the apron bow and
+    dangling straps in the first three views, leaving a plain flat brown waistband.
+    Keep only one bow at center back, visible in the back view. Maintain original
+    head size and green headscarf. Preserve the same face, costume, expression, palette,
+    full body square 2x2 views and pure white background. Image 2 is only a guide
+    to limb lengths and joint positions; ignore all mannequin surfaces. Natural living
+    human elbows and wrists with smooth skin, no mechanical joints or seams. No text
+    or ground shadows.
+front_landmarks_y_px:
+  crown: 16
+  chin: 103
+  sole: 596
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.67
+range_heads:
+- 6.33
+- 7.05
+reference_id: cs-garam-ep03-green-kerchief-four-directions
+approved_on: '2026-12-26'
+adopted_from: green-kerchief-four-directions-r2.png

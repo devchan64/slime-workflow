@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 돌담 할머니
+path: wall-grandmother-four-directions-r2.png
+sha256: daa2aefd67514520044e925fffb7ebbce458b22776d7215e1c52f09a5bc5d194
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-bffbada4-c581-4c87-8387-b0664e619117.png
+  inputs:
+  - index: 1
+    path: baseline/extras/wall-grandmother-four-directions/wall-grandmother-four-directions-r1.png
+    sha256: 2e708656b1688de8bbed49d41954ee2507e889249e0042bf60f9a464ef9f08b6
+    role: 돌담 할머니 이전본 외형과 복장
+  - index: 2
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Reduce the entire head including
+    hair by only 5 percent for a 6.4 heads tall elderly woman. Preserve her original
+    rounded shoulders, wrinkles, calm expression and body. Preserve the same face,
+    costume,  palette, full body square 2x2 views and pure white background. Image
+    2 is only a guide to limb lengths and joint positions; ignore all mannequin surfaces.
+    Natural living human elbows and wrists with smooth skin, no mechanical joints
+    or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 27
+  chin: 111
+  sole: 582
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.61
+range_heads:
+- 6.26
+- 7.0

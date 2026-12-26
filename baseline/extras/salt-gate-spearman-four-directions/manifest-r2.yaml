@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 소금여울 문간 창병
+path: salt-gate-spearman-four-directions-r2.png
+sha256: 7d16741709e428c4027b628a209f7cbd530d0b38ebee69d9aae2444a5d213d75
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-4533c308-8200-4c6a-8a62-9f90eb8bee5e.png
+  inputs:
+  - index: 1
+    path: baseline/extras/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-r1.png
+    sha256: 208dd54546ff46e913e35fb2d1ab9b2d95b752eb25a7381b20167c6ffbccf707
+    role: 소금여울 문간 창병 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head with kerchief
+    by 8 percent in every view for a 6.5 heads adult stature. Keep exactly two golden
+    toggles and boot straps, moustache and empty hands. Preserve the same face, costume,  palette,
+    full body square 2x2 views and pure white background. Image 2 is only a guide
+    to limb lengths and joint positions; ignore all mannequin surfaces. Natural living
+    human elbows and wrists with smooth skin, no mechanical joints or seams. No text
+    or ground shadows.
+front_landmarks_y_px:
+  crown: 15
+  chin: 103
+  sole: 574
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.35
+range_heads:
+- 6.03
+- 6.71

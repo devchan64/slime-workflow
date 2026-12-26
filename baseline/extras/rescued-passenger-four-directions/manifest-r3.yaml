@@ -1,0 +1,45 @@
+version: r3
+status: review
+subject: 감금 수레 구조자
+path: rescued-passenger-four-directions-r3.png
+sha256: fafc3e2081b993e8bc1bf7659682b149908be630b49296e80ad652bb4dbae134
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-08c8cf2c-2306-4a52-a5b2-ac8e01d95508.png
+  inputs:
+  - index: 1
+    path: baseline/extras/rescued-passenger-four-directions/rescued-passenger-four-directions-r2.png
+    sha256: bc88e29a1e2f7e4b913461094bd68029898938800dc3343dea485113d431bb0d
+    role: 감금 수레 구조자 이전본 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: Create a clean square 2x2 adult character turnaround. Use image 1 as identity,
+    exact costume, style, views and pose. Use image 2 as anatomical mannequin for
+    joints and adult proportions. Slightly reduce size of entire head including hair
+    from image 1 by about 14 percent keeping original body, hands, legs and shoes
+    unchanged. Crown to chin height should be 1/6.5 of total standing height. Four
+    full figures, straight front, right three-quarter, right profile, back, pure white
+    background no text, no shadows.
+front_landmarks_y_px:
+  crown: 40
+  chin: 124
+  sole: 581
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.44
+range_heads:
+- 6.1
+- 6.82

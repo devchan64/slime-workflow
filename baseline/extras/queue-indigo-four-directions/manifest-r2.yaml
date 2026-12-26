@@ -1,0 +1,44 @@
+version: r2
+status: review
+subject: 남색 옷 수령인
+path: queue-indigo-four-directions-r2.png
+sha256: 70269b16556fc9e2a11ce5005d85b2cb526bfc182b437424e86f7920345be168
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-0ac5a592-7468-44fc-8420-f67c958287d8.png
+  inputs:
+  - index: 1
+    path: baseline/extras/queue-indigo-four-directions/queue-indigo-four-directions-r1.png
+    sha256: 2c6c7fbbe5acaf2072cf85c27de1841fd50d3e852828461018225cb91bb18c17
+    role: 남색 옷 수령인 이전본 외형과 복장
+  - index: 2
+    id: female-broad-sturdy-body
+    path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase head including
+    hair by 8 percent in every view for 6.5 heads stature, leave body unchanged. Preserve
+    the same face, costume, expression, palette, full body square 2x2 views and pure
+    white background. Image 2 is only a guide to limb lengths and joint positions;
+    ignore all mannequin surfaces. Natural living human elbows and wrists with smooth
+    skin, no mechanical joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 17
+  chin: 107
+  sole: 589
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.36
+range_heads:
+- 5.92
+- 6.87

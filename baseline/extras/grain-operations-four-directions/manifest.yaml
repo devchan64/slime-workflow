@@ -1,0 +1,47 @@
+version: main
+status: user_approved
+subject: 곡온벌 운영 담당
+path: grain-operations-four-directions-main.png
+sha256: 14f710f68388215706a1ad68710b7e700fa4d35af453df8a09399338353c0172
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-985e3095-7771-4a17-af89-62087a1b6cf2.png
+  inputs:
+  - index: 1
+    path: baseline/extras/grain-operations-four-directions/grain-operations-four-directions-r1.png
+    sha256: ade1506288230aa31a8e7a364c5d31cc57d62d767ec8aef526deb196aa85bb51
+    role: 곡온벌 운영 담당 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Enlarge the head and hair
+    by 10 percent for 6.5 heads stature across all four views. Keep the body unchanged.
+    Preserve the same face, costume, expression, palette, full body square 2x2 views
+    and pure white background. Image 2 is only a guide to limb lengths and joint positions;
+    ignore all mannequin surfaces. Natural living human elbows and wrists with smooth
+    skin, no mechanical joints or seams. No text or ground shadows.
+front_landmarks_y_px:
+  crown: 19
+  chin: 106
+  sole: 569
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.32
+range_heads:
+- 6.0
+- 6.68
+reference_id: cs-garam-ep03-grain-operations-four-directions
+approved_on: '2026-12-26'
+adopted_from: grain-operations-four-directions-r2.png

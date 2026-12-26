@@ -1,0 +1,46 @@
+version: r2
+status: review
+subject: 가죽 장갑 인수 담당
+path: handover-officer-four-directions-r2.png
+sha256: df2c24accaca33f7279b68061203297f03de89118c662587eee89b4ffc36412a
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-a3f47fee-b7a4-48ae-9430-08a114d3bb4a.png
+  inputs:
+  - index: 1
+    path: baseline/extras/handover-officer-four-directions/handover-officer-four-directions-r1.png
+    sha256: f59fcb7376d4caecc58d7e1f717e7a2949ff29a497bce314d3dde442e569b4bb
+    role: 가죽 장갑 인수 담당 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase the entire head
+    by 10 percent to 6.5 heads adult stature. Remove the gold buckle from the BACK
+    VIEW belt only, replace with continuous brown leather across his lower back. Retain
+    front buckle and pouch on his right hip. Preserve the same face, costume, expression,
+    palette, full body square 2x2 views and pure white background. Image 2 is only
+    a guide to limb lengths and joint positions; ignore all mannequin surfaces. Natural
+    living human elbows and wrists with smooth skin, no mechanical joints or seams.
+    No text or ground shadows.
+front_landmarks_y_px:
+  crown: 18
+  chin: 105
+  sole: 577
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.43
+range_heads:
+- 6.1
+- 6.79

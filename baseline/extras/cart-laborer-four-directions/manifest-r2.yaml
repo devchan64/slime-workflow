@@ -1,0 +1,45 @@
+version: r2
+status: review
+subject: 흰 두건 수레 인부
+path: cart-laborer-four-directions-r2.png
+sha256: b5ae49894d858e9f5777ee3073c8326294605153ad98ce16d691ddc18f840e63
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-dee92320-7977-4be0-bb64-d240264c2b27.png
+  inputs:
+  - index: 1
+    path: baseline/extras/cart-laborer-four-directions/cart-laborer-four-directions-r1.png
+    sha256: 04def112fea0ae00a4861196119fcb1eda2c0d5c54365af8cb09e5f10fb936a8
+    role: 흰 두건 수레 인부 이전본 외형과 복장
+  - index: 2
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Reduce the whole head including
+    kerchief by just 5 percent in each view, to 6.5 heads stature. Keep stocky adult
+    body and apron exactly intact. Preserve the same face, costume, expression, palette,
+    full body square 2x2 views and pure white background. Image 2 is only a guide
+    to limb lengths and joint positions; ignore all mannequin surfaces. Natural living
+    human elbows and wrists with smooth skin, no mechanical joints or seams. No text
+    or ground shadows.
+front_landmarks_y_px:
+  crown: 23
+  chin: 108
+  sole: 589
+estimated_error_px:
+  crown: 4
+  chin: 3
+  sole: 2
+estimated_heads: 6.66
+range_heads:
+- 6.17
+- 7.23

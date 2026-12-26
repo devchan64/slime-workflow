@@ -25,6 +25,10 @@ SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r
 
 실제 사용한 경로와 생성한 결과, 보관 경로, 검수 결과, 실패·미완료 항목을 간결하게 보고한다.
 
+## SLIME 엑스트라 참조
+
+스토리 삽화에 엑스트라가 등장하면 [기존 외형 목록](../../../baseline/character-story/extras-main.md)과 [지역별 복색 기준](../../../baseline/character-story/README.md#지역과-인물-연속성)을 확인한다. 재등장 인물은 공용 외형의 `baseline/extras/<외형 ID>/manifest.yaml` 또는 실제 배정된 조연의 `baseline/npc/<인물 ID>/manifest.yaml`에서 채택본을 찾는다. 배경 군중에 개별 원화를 일괄 생성하지 않는다.
+
 ## SLIME 이미지 작업
 
 스토리 삽화는 [준비·생성·검수 범위](../../../docs/story-illustration-rules.md#다음-삽화-준비)를 먼저 확인한다. 화풍, 이슬온, 운송대, 결계탑은 [장면별 검수](../../../docs/story-image-review.md)를 따른다. 채택본 등록과 교체는 [원장 편집](../../shared/slime-ledger-edit/SKILL.md)으로 진행한다.

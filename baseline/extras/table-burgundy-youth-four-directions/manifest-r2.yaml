@@ -1,0 +1,46 @@
+version: r2
+status: review
+subject: 자주색 조끼 청년
+path: table-burgundy-youth-four-directions-r2.png
+sha256: c71e9437d27708750a92743c92e617e574e6856beff28eab511f17fd0c2c376f
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-852aa45b-6485-4ac3-8447-b2ba4f6ba2f2.png
+  inputs:
+  - index: 1
+    path: baseline/extras/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-r1.png
+    sha256: 11a12c53a70c13ca7ed8e36ece18e0868fe8a512758a365d0ceec495f2b99cee
+    role: 자주색 조끼 청년 이전본 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Increase skull and face
+    size slightly by 7 percent for a mature 6.6 heads tall man. Remove duplicate belt
+    buckle from bottom right back view, plain uninterrupted leather there. Keep four
+    buttons and clear white margins. Preserve the same face, costume,  palette, full
+    body square 2x2 views and pure white background. Image 2 is only a guide to limb
+    lengths and joint positions; ignore all mannequin surfaces. Natural living human
+    elbows and wrists with smooth skin, no mechanical joints or seams. No text or
+    ground shadows.
+front_landmarks_y_px:
+  crown: 16
+  chin: 101
+  sole: 580
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.64
+range_heads:
+- 6.29
+- 7.03

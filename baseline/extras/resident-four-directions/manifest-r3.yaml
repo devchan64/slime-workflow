@@ -1,0 +1,76 @@
+version: r3
+subject: 주민
+status: review
+path: resident-four-directions-r3.png
+sha256: ed3d4227d29a29918d0fc861ce1ad665a542af9a38fec843ee11b4df11516cf3
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-4cfc9783-2cf7-4387-a94f-1f96cbcb91db.png
+  inputs:
+  - index: 1
+    path: baseline/extras/resident-four-directions/resident-four-directions-r2.png
+    sha256: 87c41bf61c7c4b524165d7043e58aad347484fb706080fc96de6851d0e704695
+    role: r2 외형과 복장
+  - index: 2
+    role: 신체 비율과 방향, 관절 위치
+    id: female-body
+    path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  prompt: 'Precision proportional edit to IMAGE 1, the finished 2x2 character sheet.
+    IMAGE 2 is the body mannequin, use only for anatomy landmarks, limb lengths and
+    alignment. Preserve exactly the mature woman''s distinctive identity in image
+    1, same age, expression, skin tone, haircut, garment cuts, palette, fastenings,
+    proportions of features within her face, line quality and warm painted shading.
+    Maintain the same poses and orientations and scale of the whole body. In all FOUR
+    views correct the ratio of anatomical head (skull crown to chin, excluding hair)
+    to barefoot stature to 1:6.5. Keep her r2 head width and hair silhouette almost
+    unchanged. Apply only a tiny correction: shorten the vertical head height by just
+    3 percent (3 pixels on a 1254px sheet) by lifting the chin from row 108 to 105
+    while keeping top of hair at row 11, soles at 575. Preserve gentle rounded cheeks,
+    silver center part hair with low knot, dusty mauve shirt, beige wrap vest and
+    tie, slate blue skirt and brown flats. Do not slim the face or lengthen legs.
+    Match this very subtle change across poses. Keep the four complete figures as
+    a 2x2 turnaround, front upper left, right-facing three-quarter upper right, right
+    profile lower left, back lower right. Square white canvas. Leave clear white margins
+    at hair and soles, no clipping, no ground shadows, no writing or guidelines. No
+    mannequin parts.'
+  discarded_trial:
+    artifact: exec-0d302e9e-e26e-4b84-bf02-c25ccb07ba3f.png
+    prompt: Precision proportional edit to IMAGE 1, the finished 2x2 character sheet.
+      IMAGE 2 is the body mannequin, use only for anatomy landmarks, limb lengths
+      and alignment. Preserve exactly the mature woman's distinctive identity in image
+      1, same age, expression, skin tone, haircut, garment cuts, palette, fastenings,
+      proportions of features within her face, line quality and warm painted shading.
+      Maintain the same poses and orientations and scale of the whole body. In all
+      FOUR views correct the ratio of anatomical head (skull crown to chin, excluding
+      hair) to barefoot stature to 1:6.5. Slightly REDUCE the head and hair together
+      by 5 percent relative to the same body in image 1, lifting the chin a little,
+      so the head height matches Image 2. Keep her gentle round cheeks, silver hair
+      neatly center parted with a small low bun, mauve shirt, long sand wrap vest
+      with brown tie, slate blue skirt and brown flats. Leave enough white space between
+      rows especially above profile and back hair. Keep the four complete figures
+      as a 2x2 turnaround, front upper left, right-facing three-quarter upper right,
+      right profile lower left, back lower right. Square white canvas. Leave clear
+      white margins at hair and soles, no clipping, no ground shadows, no writing
+      or guidelines. No mannequin parts.
+    reason: 머리 과소 보정으로 약 7등신
+front_landmarks_y_px:
+  crown: 19
+  chin: 106
+  sole: 571
+estimated_error_px:
+  crown: 3
+  chin: 1
+  sole: 2
+estimated_heads: 6.34
+range_heads:
+- 6.08
+- 6.64

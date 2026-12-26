@@ -1,0 +1,50 @@
+version: main
+status: user_approved
+subject: 짙은 목도리 남성
+path: gate-dark-cowl-four-directions-main.png
+sha256: 83a50936d0ed3daa1f90caede93ba5c8215b4e90810b6ef136a23695dfc112ea
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-9982e073-6d33-4558-ad20-24c867d2bef0.png
+  inputs:
+  - index: 1
+    path: baseline/extras/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-r1.png
+    sha256: d88ed0a6b9d7574f90daa72f5676b13d413a90dc57bbacc7270ab6de4268bad4
+    role: 짙은 목도리 남성 이전본 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: 'Retouch the human character turnaround image 1. Increase head 9 percent
+    in all views to 6.5 heads stature. Correct belt pouch continuity: keep single
+    pouch on anatomical left hip. Upper left pouch at viewer RIGHT, lower right pouch
+    at viewer LEFT unchanged. In upper RIGHT move pouch to viewer RIGHT behind far
+    arm. In lower LEFT remove pouch completely as hidden on far side. Plain belt on
+    near hip. Preserve the same face, costume,  palette, full body square 2x2 views
+    and pure white background. Image 2 is only a guide to limb lengths and joint positions;
+    ignore all mannequin surfaces. Natural living human elbows and wrists with smooth
+    skin, no mechanical joints or seams. No text or ground shadows.'
+front_landmarks_y_px:
+  crown: 20
+  chin: 106
+  sole: 577
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.48
+range_heads:
+- 6.14
+- 6.85
+reference_id: cs-garam-ep03-gate-dark-cowl-four-directions
+approved_on: '2026-12-26'
+adopted_from: gate-dark-cowl-four-directions-r2.png

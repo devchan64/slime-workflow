@@ -1,4 +1,4 @@
 interface:
   display_name: "SLIME 인간형 캐릭터 베이스라인"
-  short_description: "체형별 마네킨을 첨부해 인물 원화를 제작하고 신체 비율과 동작을 검수합니다"
+  short_description: "엑스트라 재사용과 지역별 복색을 검토하고 마네킨 기준으로 인물 원화와 동작을 검수합니다"
   default_prompt: "$slime-human-enemy-baseline 스킬로 캐릭터 베이스라인을 제작할 때 체형별 마네킨 PNG를 실제 입력에 첨부하고 신체 비율을 검수해 주세요."

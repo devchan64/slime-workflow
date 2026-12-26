@@ -1,0 +1,50 @@
+version: main
+status: user_approved
+subject: 높은 묶음머리 배낭 주민
+path: ponytail-backpacker-four-directions-main.png
+sha256: be17a1e5450cfa64fe7ea27b9fdbcbdc6c29be7a0282dee68a39f501e921374c
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-450c9e33-ef99-4475-8437-1c5f8d051f8d.png
+  inputs:
+  - index: 1
+    path: baseline/extras/ponytail-backpacker-four-directions/ponytail-backpacker-four-directions-r1.png
+    sha256: 9ab49233b2ab0996037fb176aba31854a45a96dc811c1a659031a266761acf4b
+    role: 높은 묶음머리 배낭 주민 이전본 외형과 복장
+  - index: 2
+    id: female-compact-sturdy-body
+    path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+    sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+    role: 체형, 관절과 방향
+  prompt: Retouch the human character turnaround image 1. Reduce head including hair
+    by 6 percent for 6.5 heads adult height excluding ponytail. Center the backpack
+    precisely behind her spine. In the straight front view at top left only the two
+    shoulder straps should be visible, no bag sticking out on one side. Keep pack
+    visible on other views as before. Preserve the same face, costume,  palette, full
+    body square 2x2 views and pure white background. Image 2 is only a guide to limb
+    lengths and joint positions; ignore all mannequin surfaces. Natural living human
+    elbows and wrists with smooth skin, no mechanical joints or seams. No text or
+    ground shadows.
+front_landmarks_y_px:
+  crown: 37
+  chin: 120
+  sole: 584
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.59
+range_heads:
+- 6.24
+- 6.99
+reference_id: cs-garam-ep03-ponytail-backpacker-four-directions
+approved_on: '2026-12-26'
+adopted_from: ponytail-backpacker-four-directions-r2.png

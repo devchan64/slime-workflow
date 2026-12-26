@@ -1,0 +1,50 @@
+version: main
+status: user_approved
+subject: 수선공
+path: repairer-four-directions-main.png
+sha256: 3dd36cb4c33030fe7d1134e8078190ce221cc4e5c45ccdfb4b6b9792151956cc
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-4634a014-062e-4e10-90a8-573cac18e576.png
+  inputs:
+  - index: 1
+    path: baseline/extras/repairer-four-directions/repairer-four-directions-r1.png
+    sha256: 3fc7dae1c77d54eeb6f003c478724566cd02e4b55c6b1bb357f74a7c30d1d200
+    role: 외형과 복장
+  - index: 2
+    id: male-body
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 체형, 관절과 방향
+  prompt: Proportion correction of Image 1 only. Image 2 is an anatomy reference for
+    compact adult 6.5 head proportions, especially the size of the skull and length
+    of the legs. Retain EXACT face, expression, hairstyle, natural adult hands, costume,
+    colors, art style and four orientations in the original 2x2 layout of Image 1.
+    In ALL FOUR poses, increase skull, hair and face size by 8 percent. Shorten the
+    legs slightly for a more compact ordinary adult physique. Anatomical head from
+    skull crown to chin should fill 15.4 percent of standing height. Maintain full
+    body visibility with ample white space at top of each cell so hair and shoes are
+    not cut. Plain pure white, no text, no borders, no shadows.
+front_landmarks_y_px:
+  crown: 30
+  chin: 116
+  sole: 573
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.31
+range_heads:
+- 5.99
+- 6.68
+reference_id: cs-garam-ep03-repairer-four-directions
+approved_on: '2026-12-26'
+adopted_from: repairer-four-directions-r2.png

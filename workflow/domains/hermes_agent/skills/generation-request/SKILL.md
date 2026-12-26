@@ -14,6 +14,8 @@ description: 이미지, 동작, 영상, 음향 등 생성 요청을 검토하고
 
 제작용 베이스라인은 `baseline/README.md`에 따라 영상 생성 24fps, 시트 재생 12fps를 적용하고 원본 셀 크기와 여백을 유지한다.
 
+공용 엑스트라는 `baseline/character-story/extras-main.md`에서 유형과 용도로 찾고 `baseline/character-story/README.md`의 지역별 복색과 재사용 기준을 따른다. 공용 외형은 `baseline/extras/<외형 ID>/manifest.yaml`, 고유 조연은 `baseline/npc/<인물 ID>/manifest.yaml`에서 채택본과 해시를 확인한다. 지역을 이동하는 동일인은 복색을 유지한다.
+
 인간형 NPC와 인간형 적의 전신·시작 프레임 제작 및 검수는 `docs/character-baseline-body-first.md`의 ‘전신과 야외 대기 검수’를 따른다. 생성 입력에 체형 마네킨 PNG를 첨부하고 정면 측정과 사선 비교를 각각 기록한다. 기존 외형과 복장을 유지하며 후보 채택 전에는 원장과 영상 입력을 바꾸지 않는다. 재제작 요청만으로 기존 영상 작업을 중지하거나 삭제하지 않는다.
 
 ### 게임용 시트 준비

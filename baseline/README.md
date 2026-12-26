@@ -2,6 +2,8 @@
 
 ## 엑스트라
 
+[공용 엑스트라 원본](extras/README.md)은 `baseline/extras/`에서 관리한다. [고유 조연](npc/README.md)은 `baseline/npc/`에 둔다. 장면에서 조연 시트를 재사용해도 엑스트라 폴더에 복사하지 않는다.
+
 [유형·용도별 채택본](character-story/extras-main.md)에서 기존 외형을 먼저 찾는다. [재사용 정책과 이름 규칙](character-story/README.md)을 따른다.
 
 ## 자료 버전 규칙

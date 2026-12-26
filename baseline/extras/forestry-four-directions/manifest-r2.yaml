@@ -1,0 +1,48 @@
+version: r2
+status: review
+subject: 벌목 담당
+path: forestry-four-directions-r2.png
+sha256: a6f43613e38d116efbb1fa8cac1a908a32ce3449a6ba496a0486586a889cb3d9
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-47e1a6f1-9463-4cf9-8ecf-df0689f93dbe.png
+  inputs:
+  - index: 1
+    path: baseline/extras/forestry-four-directions/forestry-four-directions-r1.png
+    sha256: c098c61c28ab3fe797ca302f4636b1d8df113e152adca24fbc2f98970f8df0e4
+    role: 외형과 복장
+  - index: 2
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  prompt: Proportion correction of Image 1 only. Image 2 is an anatomy reference for
+    compact adult 6.5 head proportions, especially the size of the skull and length
+    of the legs. Retain EXACT face, expression, hairstyle, natural adult hands, costume,
+    colors, art style and four orientations in the original 2x2 layout of Image 1.
+    In ALL FOUR poses, increase the skull and face size by 14 percent with the top
+    knot held close to his head. Exclude the ponytail from head height. Shorten the
+    legs slightly for a more compact ordinary adult physique. Anatomical head from
+    skull crown to chin should fill 15.4 percent of standing height. Maintain full
+    body visibility with ample white space at top of each cell so hair and shoes are
+    not cut. Plain pure white, no text, no borders, no shadows.
+front_landmarks_y_px:
+  crown: 32
+  chin: 119
+  sole: 581
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.31
+range_heads:
+- 5.99
+- 6.67
