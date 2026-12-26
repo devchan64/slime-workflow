@@ -115,6 +115,31 @@ class DatabaseAssetEditorTests(unittest.TestCase):
         self.assertIn('다른 장애물', ' '.join(warnings(first, second)))
         self.assertIn('통행 장식', ' '.join(warnings(dict(first, role='scenery'))))
 
+    def test_explicit_battlefield_checks_real_terrain_before_and_after_edit(self):
+        path = 'assets/maps/terrain/battlefields/test-field.yaml'
+        assets = [dict(metadata=dict(mapReferences=[dict(path=path)]))]
+        props = dict(groundFootprintColumns=1, groundFootprintRows=1)
+        rock = dict(id='rock', kind='decoration', textureKey='rock', position=dict(column=0, row=0),
+                    role='obstacle', blockedCells=[[0, 0]])
+        field = dict(columns=2, rows=1, obstacleLayout='explicit', objects=[rock])
+
+        def preview(terrain):
+            responses = [
+                dict(generation=5), dict(data=dict(includes=dict(battlefields={'test-field': 'battlefields/test-field.yaml'}))),
+                dict(data=dict(rock=props)), dict(data=dict(field, terrain=terrain)), dict(generation=5),
+            ]
+            with patch.object(database_editor, 'execute_content_api_request', side_effect=responses):
+                _, warnings = database_editor.inspect_database_billboard_maps(assets, [])
+            return [entry['message'] for entry in warnings]
+
+        self.assertEqual(preview(['bg']), [])
+        self.assertIn('지형과 일치하지 않습니다', preview(['gg'])[0])
+        self.assertIn('표시가 없는', preview(['bb'])[0])
+        rock.update(role='scenery', blockedCells=[])
+        self.assertIn('통행 장식', preview(['bg'])[0])
+        with self.assertRaisesRegex(ValueError, '크기 불일치'):
+            preview(['g'])
+
     def test_battlefield_review_checks_changed_footprint_and_generation(self):
         current_map_path='assets/maps/terrain/battlefields/test-field.yaml'
         current_asset_records=[{'metadata':{'mapReferences':[{'path':current_map_path}]}}]

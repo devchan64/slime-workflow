@@ -5,9 +5,12 @@ import os
 import re
 from pathlib import Path
 from urllib.parse import urlencode, quote
-from slime_engine.battlefield import BLOCKED_CELLS, OBSTACLE, ROLE, PlacementIssue, placement_issue
+from slime_engine.battlefield import (
+    BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, ROLE, TERRAIN, PlacementIssue, explicit_blocked_cells, placement_issue,
+)
 from slime_engine.billboard import BLOCKS_MOVEMENT, FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION
-from slime_engine.geometry import point
+from slime_engine.geometry import COLUMNS, ROWS, point
+from slime_engine.terrain import ELEVATIONS
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.editor import EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY, validate_placement_override
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
@@ -17,6 +20,7 @@ from workflow.common.sprite_display_properties import (
 
 
 OBJECT_ID = 'id'
+OBSTACLE_LAYOUT = 'obstacleLayout'
 SCENERY_WARNING = '통행 장식이 이동을 차단하거나 차단 칸과 겹칩니다.'
 PLACEMENT_WARNINGS = {
     PlacementIssue.UNKNOWN_ROLE: '알 수 없는 전장 배치 역할입니다.',
@@ -72,8 +76,11 @@ def _declared_cells(record: dict) -> set[tuple[int, int]]:
     }
 
 
-def battlefield_placement_warnings(current_object_records, current_property_catalog, current_elevation_rows):
-    """선언된 차단 칸과 배치의 관계를 검사한다. 실제 지형과의 대조는 에셋 저장 단계에서 수행한다."""
+def battlefield_placement_warnings(
+    current_object_records, current_property_catalog, current_elevation_rows,
+    *, terrain_blocked: set[tuple[int, int]] | None = None,
+):
+    """명시적 전장은 지형과 대조한다. 지형 정보가 없는 이전 입력만 선언 좌표로 검사한다."""
     from workflow.domains.map_assets.placement import calculate_centered_footprint_cells, validate_scenery_object_collisions
 
     warnings = []
@@ -82,7 +89,9 @@ def battlefield_placement_warnings(current_object_records, current_property_cata
     except ValueError as error:
         warnings.append(str(error))
 
-    blocked = {cell for record in current_object_records for cell in _declared_cells(record)}
+    blocked = terrain_blocked
+    if blocked is None:
+        blocked = {cell for record in current_object_records for cell in _declared_cells(record)}
     claimed = set()
     for record in current_object_records:
         properties = current_property_catalog[record[TEXTURE_KEY]]
@@ -97,6 +106,10 @@ def battlefield_placement_warnings(current_object_records, current_property_cata
             if cells & claimed:
                 warnings.append(f'{record[OBJECT_ID]} · 다른 장애물과 차단 좌표가 중복됩니다.')
             claimed.update(cells)
+    if terrain_blocked is not None:
+        missing = terrain_blocked - claimed
+        if missing:
+            warnings.append(f'장애물 표시가 없는 전투필드 차단 칸이 {len(missing)}개 있습니다.')
     return warnings
 
 
@@ -153,18 +166,27 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
             current_property_catalog[current_change_record['texture']]=current_change_record['after']
         current_map_data=current_documents_record[current_relative_path]['data']
         current_object_records=current_map_data.get('objects',[])
+        terrain_blocked = None
+        if is_battlefield_document and current_map_data.get(OBSTACLE_LAYOUT) == EXPLICIT_LAYOUT:
+            terrain_blocked = explicit_blocked_cells(
+                current_map_data.get(TERRAIN), current_map_data.get(COLUMNS), current_map_data.get(ROWS),
+            )
         if current_relative_path.startswith('field_tiles/'):
-            current_elevation_rows=current_documents_record['terrain/maps/'+current_map_identifier+'.yaml']['data']['elevations']
+            current_elevation_rows=current_documents_record['terrain/maps/'+current_map_identifier+'.yaml']['data'][ELEVATIONS]
         else:
-            current_elevation_rows=current_map_data.get('elevations')
+            current_elevation_rows = current_map_data.get(ELEVATIONS)
             if current_elevation_rows is None:
-                current_elevation_rows=[[0]*current_map_data['columns'] for current_row_index in range(current_map_data['rows'])]
+                current_elevation_rows = [[0] * current_map_data[COLUMNS] for _ in range(current_map_data[ROWS])]
         if is_battlefield_document:
-            # 기존 경계·고도 경고를 그림자 편집으로 생긴 오류와 구별한다.
-            current_previous_warnings=battlefield_placement_warnings(
-                current_object_records,battlefield_property_document['data'],current_elevation_rows)
+            # 같은 지형을 기준으로 속성 변경 전부터 있던 경고를 구별한다.
+            current_previous_warnings = battlefield_placement_warnings(
+                current_object_records, battlefield_property_document['data'], current_elevation_rows,
+                terrain_blocked=terrain_blocked,
+            )
             for current_validation_message in battlefield_placement_warnings(
-                    current_object_records,current_property_catalog,current_elevation_rows):
+                current_object_records, current_property_catalog, current_elevation_rows,
+                terrain_blocked=terrain_blocked,
+            ):
                 current_warning_label='변경 전과 동일한 경고' if current_validation_message in current_previous_warnings else '변경 후 경고'
                 current_map_warnings.append({'map':current_map_path,'message':current_warning_label+' · '+current_validation_message})
             continue
