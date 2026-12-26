@@ -8,7 +8,40 @@ import tempfile
 import unittest
 from unittest.mock import patch
 
-from workflow.tests import docker_audit as audit, audit_groups
+from workflow.tests import docker_audit as audit, audit_assets, audit_groups
+
+
+class AssetEngineTests(unittest.TestCase):
+    def test_invalid_snapshot_never_invokes_installer(self):
+        with tempfile.TemporaryDirectory() as temporary_directory_name:
+            asset_repository_root = Path(temporary_directory_name)
+            engine_vendor_directory = asset_repository_root / 'vendor'
+            engine_vendor_directory.mkdir()
+            engine_wheel_path = engine_vendor_directory / 'slime_engine-1.0-py3-none-any.whl'
+            engine_checksum_path = engine_vendor_directory / 'SHA256SUMS'
+            engine_checksum_path.write_text(f'{hashlib.sha256(b"original").hexdigest()}  {engine_wheel_path.name}')
+            with patch.object(audit_assets.subprocess, 'run') as run_engine_install:
+                with self.assertRaises(ValueError):
+                    audit_assets.install_asset_engine(asset_repository_root, asset_repository_root)
+                engine_wheel_path.write_bytes(b'changed')
+                with self.assertRaises(ValueError):
+                    audit_assets.install_asset_engine(asset_repository_root, asset_repository_root)
+                run_engine_install.assert_not_called()
+
+    def test_install_failure_stops_before_database_creation(self):
+        with tempfile.TemporaryDirectory() as audit_report_directory, patch.object(
+            audit_assets, 'REPORT', Path(audit_report_directory)
+        ), patch.object(audit_assets, 'install_asset_engine', side_effect=RuntimeError('install failed')), patch.object(
+            audit_assets.subprocess, 'run'
+        ) as run_database_command:
+            with self.assertRaisesRegex(RuntimeError, 'install failed'):
+                audit_assets.run_assets(audit_assets.CASES)
+            run_database_command.assert_not_called()
+
+    def test_engine_path_precedes_existing_fixture_modules(self):
+        with patch.dict(audit_assets.os.environ, {'PYTHONPATH': '/previous'}):
+            self.assertEqual(audit_assets.asset_fixture_python_path(Path('/engine')), '/engine:/previous')
+            self.assertEqual(audit_assets.os.environ['PYTHONPATH'], '/previous')
 
 
 class DockerAuditTests(unittest.TestCase):
@@ -185,8 +218,10 @@ class DockerAuditTests(unittest.TestCase):
                 self.assertEqual(record['status'], {0:'passed', 1:'failed', 125:'error'}[code])
                 self.assertEqual(record['exit_code'], code)
                 if code != 125:
-                    self.assertEqual(record['passed'], 11-code)
+                    registered_case_count = len(json.loads((run / 'artifacts/inventory.json').read_text()))
+                    self.assertEqual(record['passed'], registered_case_count - code)
                     self.assertIn('snapshot', record['stages'])
                     self.assertIn('host-hermes', record['stages'])
-                    self.assertEqual(len((run / 'artifacts/cases.csv').read_text().splitlines()), 12)
+                    self.assertEqual(len((run / 'artifacts/cases.csv').read_text().splitlines()),
+                                     registered_case_count + 1)
                     self.assertIn('max_seconds', (run / 'artifacts/modules.csv').read_text())

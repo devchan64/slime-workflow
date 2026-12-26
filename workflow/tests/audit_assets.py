@@ -1,4 +1,5 @@
 """Run asset-service fixtures against a fresh PostgreSQL cluster inside the audit container."""
+from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -11,6 +12,12 @@ from workflow.tests.audit_timing import stage
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT.parent / 'slime-assets'
 REPORT = Path('/report')
+ENGINE_VENDOR_DIRECTORY = 'vendor'
+ENGINE_CHECKSUM_FILENAME = 'SHA256SUMS'
+ENGINE_WHEEL_PATTERN = 'slime_engine-*-py3-none-any.whl'
+ENGINE_INSTALL_DIRECTORY = 'asset-engine'
+ENGINE_INSTALL_STAGE = 'asset-engine-install'
+PYTHON_PATH_VARIABLE = 'PYTHONPATH'
 CASES = {
     'asset-http': ('test_management_gateway_over_real_http',
                    'workflow.tests.test_asset_service_http.AssetServiceHttpTests'),
@@ -19,7 +26,35 @@ CASES = {
 }
 
 
-def seed_bundle():
+def install_asset_engine(asset_repository_root: Path, audit_scratch_directory: Path) -> Path:
+    """DB를 만들기 전에 에셋 스냅샷의 배포본만 검증해 임시 경로에 설치한다."""
+    engine_vendor_directory = asset_repository_root / ENGINE_VENDOR_DIRECTORY
+    engine_wheel_paths = list(engine_vendor_directory.glob(ENGINE_WHEEL_PATTERN))
+    if len(engine_wheel_paths) != 1:
+        raise ValueError('에셋 검사에 사용할 엔진 Wheel이 하나여야 합니다.')
+    engine_wheel_path = engine_wheel_paths[0]
+    engine_checksum_path = engine_vendor_directory / ENGINE_CHECKSUM_FILENAME
+    expected_engine_digest = sha256(engine_wheel_path.read_bytes()).hexdigest()
+    if engine_checksum_path.read_text(encoding='ascii').split() != [expected_engine_digest, engine_wheel_path.name]:
+        raise ValueError('에셋 엔진 Wheel의 파일명 또는 체크섬이 일치하지 않습니다.')
+    engine_install_path = audit_scratch_directory / ENGINE_INSTALL_DIRECTORY
+    subprocess.run(
+        [sys.executable, '-m', 'pip', 'install', '--no-index', '--no-deps', '--target',
+         str(engine_install_path), str(engine_wheel_path)],
+        check=True,
+    )
+    return engine_install_path
+
+
+def asset_fixture_python_path(engine_install_path: Path) -> str:
+    """하위 API 검사도 원장 준비와 같은 엔진을 먼저 읽고, 기존 모듈 경로는 보존한다."""
+    original_python_path = os.environ.get(PYTHON_PATH_VARIABLE)
+    if not original_python_path:
+        return str(engine_install_path)
+    return os.pathsep.join((str(engine_install_path), original_python_path))
+
+
+def seed_bundle(engine_install_path: Path):
     from workflow.common.actor_ledger import read_asset_bytes
     from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
     from workflow.domains.map_assets.database_seed import build_billboard_database_seed, build_map_database_seed
@@ -30,14 +65,14 @@ def seed_bundle():
         if effect['renderer'] == 'waypoint-animation':
             path, metadata = resolve_registered_asset(effect['animation'], *registry, 'assets/sprites/effects')
             effect['animationData'] = json.loads(read_asset_bytes(path, metadata['sha256']))
-    sys.path.insert(0, str(ASSETS))
+    sys.path[:0] = [str(ASSETS), str(engine_install_path)]
     try:
         from asset_service.table_ledger import ACTOR_TABLE_NAMES
         from asset_service.registrations import read_catalog
         paths = {effect[key] for effect in effects for key in ('image', 'animation') if key in effect}
         registrations = [row for row in read_catalog(ASSETS)['assets'] if row['path'] in paths]
     finally:
-        sys.path.pop(0)
+        del sys.path[:2]
     return {'registrations': registrations, 'spriteTables': {name: [] for name in ACTOR_TABLE_NAMES},
             'billboards': build_billboard_database_seed(ASSETS, '/assets'),
             'maps': build_map_database_seed(ASSETS), 'effects': effects}
@@ -46,6 +81,8 @@ def seed_bundle():
 def run_assets(groups):
     with tempfile.TemporaryDirectory() as scratch:
         tmp = Path(scratch)
+        with stage(REPORT, ENGINE_INSTALL_STAGE):
+            engine_install_path = install_asset_engine(ASSETS, tmp)
         # Docker uses the submitting user's numeric uid, which may have no passwd entry.
         passwd = tmp / 'passwd'
         passwd.write_text(f'audit:x:{os.getuid()}:{os.getgid()}:audit:/tmp:/bin/sh\n')
@@ -63,7 +100,7 @@ def run_assets(groups):
             seed = tmp / 'seed.json'
             if 'asset-ledger' in groups:
                 with stage(REPORT, 'seed'):
-                    seed.write_text(json.dumps(seed_bundle(), ensure_ascii=False))
+                    seed.write_text(json.dumps(seed_bundle(engine_install_path), ensure_ascii=False))
             # The upstream fixtures invoke the workflow interpreter only while their API is live.
             client = tmp / 'workflow-client'
             client.write_text('#!/bin/sh\nexec python -m workflow.tests.audit_assets client "$@"\n')
@@ -71,6 +108,7 @@ def run_assets(groups):
             env = dict(os.environ, ASSET_TEST_DATABASE_PORT='55432', ASSET_TEST_PASSWORD_FILE=str(password),
                        ASSET_TEST_WORKFLOW_ROOT=str(ROOT), ASSET_TEST_WORKFLOW_PYTHON=str(client),
                        ASSET_TEST_LEDGER_SOURCE_ROOT=str(ASSETS), ASSET_TEST_SEED_FILE=str(seed))
+            env[PYTHON_PATH_VARIABLE] = asset_fixture_python_path(engine_install_path)
             failed = False
             for group in groups:
                 case, _ = CASES[group]
