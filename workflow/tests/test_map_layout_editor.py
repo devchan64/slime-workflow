@@ -27,6 +27,29 @@ class MapLayoutEditorTests(unittest.TestCase):
           assert.equal(validMapDraftPreview(preview),true);"""
         subprocess.run(['node','--input-type=module','-e',script],input=json.dumps({'source':source,'preview':preview}),cwd=root,check=True,capture_output=True,text=True)
 
+    def test_bridge_preview_opens_deck_but_keeps_ground_blocked_in_source(self):
+        terrain = self.current_map_documents[1]['data']
+        bridge = dict(start=dict(column=0, row=1), end=dict(column=2, row=1), elevation=3)
+        terrain.update(bridges=[bridge], blocked=[[1, 1]], elevations=[[3, 3, 3], [3, 0, 3], [3, 3, 3]])
+        self.current_source_paths[1].write_text(yaml.safe_dump(self.current_map_documents[1]))
+        self.current_render_record.update(startPoint=dict(column=0, row=1), bridges=[bridge])
+        self.current_map_documents[0]['data']['objects'] = []
+        self.current_source_paths[0].write_text(yaml.safe_dump(self.current_map_documents[0]))
+        with patch.object(map_editor, 'read_map_editor_billboard_identifiers', return_value=set()):
+            snapshot, preview = map_editor.validate_map_editor_changes(dict(self.current_input_payload, cells=[]))
+        self.assertEqual(preview['reachable'], 9)
+        self.assertEqual(preview['render']['blocked'], [])
+        self.assertEqual(snapshot[2][1]['data']['blocked'], [[1, 1]])
+        self.assertEqual(snapshot[2][1]['data']['elevations'][1][1], 0)
+        self.assertFalse(preview['changed'])
+
+    def test_bridge_side_does_not_connect_an_isolated_exit(self):
+        bridge = dict(start=dict(column=0, row=0), end=dict(column=2, row=0), elevation=1)
+        terrain = dict(columns=3, rows=2, bridges=[bridge], elevations=[[1, 0, 1], [0, 1, 0]])
+        render = dict(startPoint=dict(column=0, row=0), connections=[dict(column=1, row=1, direction='south')])
+        with self.assertRaisesRegex(ValueError, '출구 연결이 끊어집니다: south'):
+            map_editor.validate_field_connectivity(render, terrain, {(0, 1), (2, 1)})
+
     def test_field_connectivity_preserves_exit_priority_and_isolated_count(self):
         cases = (
             (1, 1, 0, True, '시작점은 통행 가능해야'),

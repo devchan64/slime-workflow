@@ -10,7 +10,7 @@ import hashlib
 import json
 from urllib.parse import urlencode
 
-from slime_engine.terrain import ELEVATIONS, HEIGHT_MOVEMENT, field_elevations
+from slime_engine.terrain import ELEVATIONS, FIELD_BLOCKED_TILES, HEIGHT_MOVEMENT, field_blocked_cells, field_elevations
 from slime_engine.city import TERRAIN_CODES as MAP_CITY_TERRAIN_CODES, TERRAIN_ROWS, city_grid
 from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, rectangle_cells
 from slime_engine.layout import CENTER, CONNECTIONS, DIRECTION, EAST, NORTH, SOUTH, TARGET, WEST, edge_position
@@ -23,7 +23,7 @@ from workflow.common.map_tile_assets import registry_read_scope, load_registered
 START_POINT = 'startPoint'
 TERRAIN_CODES = 'terrainCodes'
 FIELD_CODES_PATH = 'field_tiles/codes.yaml'
-MAP_BLOCKED_TERRAIN_NAMES = {'water','wall','boulder','tree-base','cactus','shallow-water','deep-water'}
+MAP_BLOCKED_TERRAIN_NAMES = FIELD_BLOCKED_TILES | {'tree-base'}
 MAP_SOURCE_BLOCK_HEIGHT = 60
 EDGE_OFFSET = 'edgeOffset'
 FIELD_WAYPOINT_PATH = 'field_waypoints/{}.yaml'
@@ -180,17 +180,10 @@ def _preview_gate_position(board: dict, gate: dict) -> tuple[int, int]:
 
 
 def field_review_blocked_cells(surface: dict) -> set[tuple[int, int]]:
-    """야외 맵은 선언한 차단 칸에 등록 지형의 이동 불가 칸을 더한다."""
-    blocked = {tuple(cell) for cell in surface[BLOCKED]}
-    for y, row in enumerate(surface[TERRAIN_ROWS]):
-        if len(row) != surface[COLUMNS]:
-            raise ValueError('맵 원본 행 길이 오류')
-        for x, code in enumerate(row):
-            if surface[TERRAIN_CODES][code] in MAP_BLOCKED_TERRAIN_NAMES:
-                blocked.add((x, y))
-    if len(surface[TERRAIN_ROWS]) != surface[ROWS]:
-        raise ValueError('맵 원본 행 수 오류')
-    return blocked
+    """지면 차단 정보는 유지하고 미리보기에서만 교량 상판을 연다."""
+    return field_blocked_cells(
+        surface, surface[TERRAIN_ROWS], surface[TERRAIN_CODES], blocked_tiles=MAP_BLOCKED_TERRAIN_NAMES,
+    )
 
 
 def build_registered_map_review(map_identifier_value):

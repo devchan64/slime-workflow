@@ -12,9 +12,9 @@ import os
 import re
 from pathlib import Path
 import yaml
-from slime_engine.geometry import COLUMNS, ROWS, point
+from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, point
 from slime_engine.layout import CONNECTIONS, DIRECTION
-from slime_engine.terrain import ELEVATIONS, is_map_elevation, reachable_cells
+from slime_engine.terrain import BRIDGES, ELEVATIONS, field_blocked_cells, is_map_elevation, reachable_cells
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
 from workflow.common.map_asset_sources import START_POINT, load_registered_map_review, normalize_field_surface_data, map_wall_tile_records, MAP_BLOCKED_TERRAIN_NAMES, validate_map_cliff_overrides
 from workflow.common.sprite_display_properties import apply_sprite_display_properties, collect_billboard_blocked_cells
@@ -101,7 +101,9 @@ def validate_field_connectivity(render: dict, terrain: dict, blocked: set[tuple[
         raise ValueError('시작점은 통행 가능해야 합니다.')
 
     columns, rows = terrain[COLUMNS], terrain[ROWS]
-    reached = reachable_cells(start, columns, rows, blocked, elevations=terrain[ELEVATIONS])
+    reached = reachable_cells(
+        start, columns, rows, blocked, elevations=terrain[ELEVATIONS], bridges=terrain.get(BRIDGES, []),
+    )
     for connection in render[CONNECTIONS]:
         if point(connection) not in reached:
             raise ValueError('출구 연결이 끊어집니다: ' + connection[DIRECTION])
@@ -186,12 +188,21 @@ def validate_map_editor_changes(current_request_payload):
     if 'terrainEffects' in current_request_payload:
         current_terrain_data['terrainEffects']=copy.deepcopy(current_effect_records)
     current_render_record['terrainEffects']=copy.deepcopy(current_effect_records)
-    current_render_record.update(elevations=current_terrain_data[ELEVATIONS],terrainRows=current_tile_data['rows'],objects=copy.deepcopy(current_tile_data['objects']),blocked=[{'column':current_column,'row':current_row} for current_column,current_row in current_blocked_positions])
+    # 편집 원본에는 상판 아래의 지면 차단을 남긴다. 장식 점유는 상판을 연 후에 적용한다.
+    movement_blocked = field_blocked_cells(
+        current_terrain_data, current_tile_data[ROWS], current_allowed_codes,
+        blocked_tiles=MAP_BLOCKED_TERRAIN_NAMES,
+    )
+    current_render_record.update(
+        elevations=current_terrain_data[ELEVATIONS], terrainRows=current_tile_data[ROWS],
+        objects=copy.deepcopy(current_tile_data['objects']),
+    )
     current_render_record['cliffOverrides']=copy.deepcopy(current_tile_data.get('cliffOverrides',[]))
     apply_sprite_display_properties(current_render_record,current_property_data)
     current_render_record['spriteProperties']={current_record['textureKey']:current_property_data[current_record['textureKey']] for current_record in current_object_records}
-    current_blocked_positions|=collect_billboard_blocked_cells(current_render_record['objects'])
-    reachable_count = validate_field_connectivity(current_render_record, current_terrain_data, current_blocked_positions)
+    movement_blocked.update(collect_billboard_blocked_cells(current_render_record['objects']))
+    current_render_record[BLOCKED] = [dict(column=x, row=y) for x, y in sorted(movement_blocked)]
+    reachable_count = validate_field_connectivity(current_render_record, current_terrain_data, movement_blocked)
     current_documents_changed=any(current_document!=yaml.safe_load(current_source_bytes[current_source_path]) for current_source_path,current_document in zip(current_source_paths,current_documents))
     current_preview_result={'changed':current_documents_changed,'render':current_render_record,'reachable':reachable_count,'objects':len(current_object_records),'cells':changed_cell_count}
     return (current_asset_root,current_source_paths,current_documents,current_source_bytes),current_preview_result
