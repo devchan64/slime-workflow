@@ -11,6 +11,11 @@ from urllib.request import ProxyHandler, build_opener
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 
 
+ENGINE_MODULE = 'slime_engine'
+MANAGEMENT_MODULES = ('yaml', 'jsonschema', ENGINE_MODULE)
+UI_MODULES = ('fastapi', 'uvicorn', 'psutil', ENGINE_MODULE)
+
+
 def inspect_management_python(environment_directory_path, required_module_names):
     """대상 가상환경에서 패키지 발견 여부만 확인하고 파일을 생성하지 않는다."""
     environment_python_path = environment_directory_path / 'bin/python'
@@ -294,8 +299,8 @@ def inspect_management_environment(include_model_inventory=False, include_depend
     current_uv_path = current_runtime_path / 'bin/uv'
     current_checks_record = {
         'python': {'status': 'available', 'version': sys.version.split()[0]},
-        'management_python': {**inspect_management_python(current_runtime_path, ('yaml', 'jsonschema')), 'next': './scripts/workflow.sh setup --scope management'},
-        'management_ui_python': inspect_management_python(current_ui_path, ('fastapi', 'uvicorn', 'psutil')),
+        'management_python': {**inspect_management_python(current_runtime_path, MANAGEMENT_MODULES), 'next': './scripts/workflow.sh setup --scope management'},
+        'management_ui_python': inspect_management_python(current_ui_path, UI_MODULES),
         'image_worker_python': inspect_image_worker_environment(include_dependency_check),
         'frontend_source': {'status': 'present' if (current_frontend_path / 'packages/field-renderer/package.json').is_file() else 'missing', 'path': str(current_frontend_path)},
         'bubblewrap': {'status': 'present' if shutil.which('bwrap') else 'missing', 'optional_for': 'hermes'},
