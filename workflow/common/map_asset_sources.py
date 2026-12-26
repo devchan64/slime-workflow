@@ -9,6 +9,9 @@ import hashlib
 import json
 from urllib.parse import urlencode
 
+from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, point, rectangle_cells
+from slime_engine.layout import CENTER, CONNECTIONS, DIRECTION, EAST, NORTH, SOUTH, TARGET, WEST, edge_position
+
 CURRENT_REVIEW_DATABASE_BUNDLE = ContextVar('review_database_bundle',default=None)
 CURRENT_REVIEW_ASSET_SOURCE = ContextVar('review_asset_source',default=False)
 import yaml
@@ -17,6 +20,15 @@ from workflow.common.map_tile_assets import registry_read_scope, load_registered
 MAP_CITY_TERRAIN_CODES = dict(d='dry-soil-branches',s='stone',g='grass',p='paving',w='water',h='shallow-water',q='deep-water',r='reed-bed',v='gravel',b='boulder')
 MAP_BLOCKED_TERRAIN_NAMES = {'water','wall','boulder','tree-base','cactus','shallow-water','deep-water'}
 MAP_SOURCE_BLOCK_HEIGHT = 60
+EDGE_OFFSET = 'edgeOffset'
+BUILDING_ORIGIN = 'origin'
+BUILDING_WIDTH = 'width'
+BUILDING_HEIGHT = 'height'
+FIELD_WAYPOINT_PATH = 'field_waypoints/{}.yaml'
+GUARD_CENTERS = 'guardCenters'
+GUARD_CITIES = 'cities'
+GUARD_STYLES = 'styles'
+
 
 
 def normalize_field_surface_data(current_map_record):
@@ -173,6 +185,21 @@ def load_registered_map_review(map_identifier_value):
         return build_registered_map_review(map_identifier_value)
 
 
+def _preview_gate_position(board: dict, gate: dict) -> tuple[int, int]:
+    """미리보기는 미등록 방향을 동쪽에 표시하되 원본 방향은 응답에 유지한다."""
+    direction = gate[DIRECTION]
+    if direction not in (NORTH, SOUTH, WEST, EAST):
+        direction = EAST
+    offset = gate[EDGE_OFFSET]
+    length = board[COLUMNS] if direction in (NORTH, SOUTH) else board[ROWS]
+    if offset == CENTER:
+        if length <= 0:
+            raise ValueError('경비센터 관문 좌표 오류')
+    elif type(offset) is not int or not 0 <= offset < length:
+        raise ValueError('경비센터 관문 좌표 오류')
+    return edge_position(board, direction, offset)
+
+
 def build_registered_map_review(map_identifier_value):
     current_source_catalog = load_registered_tiles()
     current_city_identifiers, current_map_identifiers = load_review_map_identifiers(current_source_catalog)
@@ -219,22 +246,23 @@ def build_registered_map_review(map_identifier_value):
         from workflow.common.guard_center_assets import load_guard_center_visuals
         current_guard_catalog,current_guard_provenance = load_guard_center_visuals(current_source_catalog)
         current_map_record['guardCenterProvenance'] = current_guard_provenance
-        current_map_record['guardCenters'] = []
-        current_map_record['connections'] = []
-        for current_connection_record in read_map_source_data('field_waypoints/'+map_identifier_value+'.yaml')['connections']:
-            current_horizontal_edge = current_connection_record['direction'] in ('north','south')
-            current_edge_length = current_map_record['columns'] if current_horizontal_edge else current_map_record['rows']
-            current_edge_offset = current_connection_record['edgeOffset']
-            if current_edge_offset == 'center': current_edge_offset = current_edge_length//2
-            if type(current_edge_offset) is not int or not 0<=current_edge_offset<current_edge_length:
-                raise ValueError('경비센터 관문 좌표 오류')
-            current_column_value = current_edge_offset if current_horizontal_edge else (0 if current_connection_record['direction']=='west' else current_map_record['columns']-1)
-            current_row_value = (0 if current_connection_record['direction']=='north' else current_map_record['rows']-1) if current_horizontal_edge else current_edge_offset
-            current_map_record['connections'].append(dict(current_connection_record,column=current_column_value,row=current_row_value))
-            if current_connection_record['target'] not in current_city_identifiers:
+        current_map_record[GUARD_CENTERS] = []
+        current_map_record[CONNECTIONS] = []
+        waypoints = read_map_source_data(FIELD_WAYPOINT_PATH.format(map_identifier_value))
+        for gate in waypoints[CONNECTIONS]:
+            x, y = _preview_gate_position(current_map_record, gate)
+            current_map_record[CONNECTIONS].append(dict(gate, column=x, row=y))
+            city_id = gate[TARGET]
+            if city_id not in current_city_identifiers:
                 continue
-            current_style_name = current_guard_catalog['cities'][current_connection_record['target']]
-            current_map_record['guardCenters'].append(dict(cityId=current_connection_record['target'],position=dict(column=current_column_value,row=current_row_value),renderPosition=dict(column=max(1,min(current_map_record['columns']-2,current_column_value)),row=max(1,min(current_map_record['rows']-2,current_row_value))),**current_guard_catalog['styles'][current_style_name]))
+            style = current_guard_catalog[GUARD_CITIES][city_id]
+            current_map_record[GUARD_CENTERS].append(dict(
+                cityId=city_id,
+                position=dict(column=x, row=y),
+                renderPosition=dict(column=max(1, min(current_map_record[COLUMNS] - 2, x)),
+                                    row=max(1, min(current_map_record[ROWS] - 2, y))),
+                **current_guard_catalog[GUARD_STYLES][style],
+            ))
         current_map_record['blocked'] = [dict(column=current_position[0],row=current_position[1]) for current_position in current_map_record['blocked']]
     else:
         current_map_record = read_map_source_data('city_layouts/'+map_identifier_value+'.yaml')
@@ -249,9 +277,9 @@ def build_registered_map_review(map_identifier_value):
                 if current_building_record.get('kind', 'facility') != 'facility': raise ValueError('등록되지 않은 건물 용도')
                 current_building_record['facilityKind'] = current_building_record['facilityId'].rsplit('-',1)[-1]
                 if current_building_record['facilityKind'] not in {'guild','bookshop','inn','workshop','market'}: raise ValueError('등록되지 않은 건물 종류')
-            for current_row_index in range(current_building_record['height']):
-                for current_column_index in range(current_building_record['width']):
-                    current_map_record['blocked'].append(dict(column=current_building_record['origin']['column']+current_column_index,row=current_building_record['origin']['row']+current_row_index))
+            cells = rectangle_cells(current_building_record[BUILDING_ORIGIN],
+                                    current_building_record[BUILDING_WIDTH], current_building_record[BUILDING_HEIGHT])
+            current_map_record[BLOCKED].extend(dict(column=x, row=y) for x, y in cells)
     for current_connection_record in current_map_record.get('connections',[]):
         current_connection_record['targetName'] = read_map_source_data('map_names/'+current_connection_record['target']+'.yaml')['ko']
     current_map_record.update(id=map_identifier_value,name=current_name_record['ko'],provenance=source_provenance_records)
@@ -262,7 +290,7 @@ def build_registered_map_review(map_identifier_value):
                 current_map_record['blocked'].append(dict(column=current_column_index,row=current_row_index))
     if len(current_map_record['terrainRows'])!=current_map_record['rows']: raise ValueError('맵 원본 행 수 오류')
     from workflow.common.sprite_display_properties import collect_billboard_blocked_cells
-    current_existing_cells = {(current_cell_record['column'],current_cell_record['row']) for current_cell_record in current_map_record['blocked']}
+    current_existing_cells = {point(cell) for cell in current_map_record[BLOCKED]}
     current_existing_cells.update((current_column_value,current_row_value)
         for current_column_value,current_row_value in collect_billboard_blocked_cells(current_map_record.get('objects', []))
         if 0 <= current_column_value < current_map_record['columns'] and 0 <= current_row_value < current_map_record['rows'])

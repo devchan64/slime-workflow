@@ -5,7 +5,7 @@ from collections import deque
 
 from slime_engine.facing import FACING_VECTORS
 from slime_engine.geometry import COLUMN, ROW, bounded_neighbors, distance, point, rectangle_cells
-from slime_engine.layout import COMPASS, DIRECTION, NORTH, SOUTH, edge_position
+from slime_engine.layout import COMPASS, DIRECTION, on_edge
 from workflow.common.sprite_display_properties import (
     FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION, apply_sprite_display_properties,
     calculate_billboard_blocking_state,
@@ -99,9 +99,7 @@ def validate_content_city_document(current_property_catalog, current_document_re
     for current_connection_record in current_connections:
         current_connection_point = validate_grid_position(current_connection_record)
         current_direction = current_connection_record.get(DIRECTION)
-        offset = current_connection_point[0 if current_direction in (NORTH, SOUTH) else 1]
-        if (current_direction not in CITY_ALLOWED_DIRECTIONS
-                or edge_position(current_city_data, current_direction, offset) != current_connection_point):
+        if not on_edge(current_city_data, current_connection_record, current_direction):
             raise ValueError('도시 출구 경계 오류')
         current_required_points.append(current_connection_point)
     current_object_positions = set(); current_object_ids = set()
