@@ -11,6 +11,12 @@ import yaml
 
 GAME_RELEASE = Path('slime-server/ledger/story/garam-main.json')
 MAIN_SUFFIX = '-main'
+LEGACY_SUFFIX = '-v1'
+ARCHIVED_ROUTES = 'routes.json'
+ASSET_MANIFEST = Path('ledger/manifest.yaml')
+REGISTRATION_TABLE = 'asset_registrations'
+ASSET_CATALOG = Path('ledger/catalog')
+STORY_CATALOG_PATTERN = 'story-garam-ep*.yaml'
 STORY_PREFIX = 'cs-garam-'
 ASSET_MISMATCH = 'asset_mismatch'
 RETIRED_STATUS = 'retired'
@@ -46,19 +52,24 @@ def published_pictures(root: Path) -> dict[str, str]:
 
 
 def resolve_locked_picture(filename: str, digest: str, registered: dict[str, str],
-                           published: dict[str, str]) -> str:
-    """같은 경로의 main 재채택도 발행 해시와 등록 해시가 일치해야 반영한다."""
+                           published: dict[str, str], *, catalog_releases: dict[str, str] | None = None) -> str:
+    """구버전이 정리된 검수 전용 삽화는 에셋 발행 매니페스트로 채택본을 확인한다."""
     path = Path(filename)
     key = path.stem
-    if key.endswith(MAIN_SUFFIX):
-        digest = published.get(filename, digest)
-    if not digest or registered.get(filename) != digest:
-        raise EpisodeReviewError(ASSET_MISMATCH, f'{key} 삽화 등록 원장과 발행본 또는 잠금 해시가 다릅니다.')
-    if key.endswith(MAIN_SUFFIX) or filename in published:
-        return key
     current = key.rsplit('-', 1)[0] + MAIN_SUFFIX
     target = str(path.with_name(current + path.suffix))
-    if target not in published:
+    if key.endswith(MAIN_SUFFIX):
+        digest = published.get(filename, digest)
+    elif key.endswith(LEGACY_SUFFIX) and filename not in registered and filename not in published:
+        # 게임 발행본이 있으면 에셋 발행 정보로 불일치를 덮지 않는다.
+        if digest:
+            asset_digest = (catalog_releases or {}).get(target, digest)
+            digest = published.get(target, asset_digest)
+        filename = target
+        key = current
+    if not digest or registered.get(filename) != digest:
+        raise EpisodeReviewError(ASSET_MISMATCH, f'{key} 삽화 등록 원장과 발행본 또는 잠금 해시가 다릅니다.')
+    if key.endswith(MAIN_SUFFIX) or filename in published or target not in published:
         return key
     if not published[target] or registered.get(target) != published[target]:
         raise EpisodeReviewError(ASSET_MISMATCH, f'{current} 발행본과 삽화 등록 경로·해시가 일치하지 않습니다.')
@@ -86,16 +97,45 @@ def verify_picture_file(assets: Path, item: dict) -> None:
         raise ValueError(f'삽화 실물 해시 불일치 {filename}')
 
 
+def replaced_frame_ids(root: Path, missing: set[str]) -> set[str]:
+    """제작 지시가 사라져도 보관 화면 전체가 다른 발행 삽화로 교체된 경우만 제외한다."""
+    archive = json.loads((reference_root() / ARCHIVED_ROUTES).read_bytes())
+    screens, narration, _ = published_screen_pictures(root)
+    replaced = set()
+    unresolved = {asset.rsplit('-', 1)[0] for asset in archive['opening'].values()}
+    for scene, rows in archive['routes'].items():
+        for row in rows:
+            picture_id = (row['asset'] or '').rsplit('-', 1)[0]
+            if picture_id not in missing:
+                continue
+            screen = scene, row['screen']
+            current = screens.get(screen) or narration.get(screen)
+            if current and current.rsplit('-', 1)[0] != picture_id:
+                replaced.add(picture_id)
+            else:
+                unresolved.add(picture_id)
+    return replaced - unresolved
+
+
 def review_catalog(root, *, verify_files=False):
     locks = reference_root() / 'ledger/character-story/asset-locks'
     if not any(locks.glob('ep*.yaml')):
         raise ValueError('삽화 잠금 보관본 누락')
     loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
     assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[2] / 'slime-assets'))
-    catalog = assets / 'ledger/catalog'
+    catalog = assets / ASSET_CATALOG
+    manifest = assets / ASSET_MANIFEST
+    files = {}
+    if manifest.is_file():
+        tables = yaml.load(manifest.read_bytes(), Loader=loader)['tables']
+        files = tables[REGISTRATION_TABLE]['files']
+    catalog_releases = {}
     registered = {}
-    for path in sorted(catalog.glob('story-garam-ep*.yaml')):
-        for item in yaml.load(path.read_bytes(), Loader=loader)['registrations']:
+    for path in sorted(catalog.glob(STORY_CATALOG_PATTERN)):
+        body = path.read_bytes()
+        expected = files.get(path.relative_to(manifest.parent).as_posix())
+        released = expected == hashlib.sha256(body).hexdigest()
+        for item in yaml.load(body, Loader=loader)['registrations']:
             filename = item['path']
             key = item['managementId'].removeprefix('image.backend.story.') + '-' + item['version']
             if Path(filename).stem != key or filename in registered:
@@ -103,10 +143,18 @@ def review_catalog(root, *, verify_files=False):
             if verify_files:
                 verify_picture_file(assets, item)
             registered[filename] = item['sha256']
+            if released and item.get('source', {}).get('lifecycle_status') != RETIRED_STATUS:
+                catalog_releases[filename] = item['sha256']
     published = published_pictures(root)
     excluded = set()
-    production_frames(root, excluded=excluded)
+    frames = production_frames(root, excluded=excluded)
     published_ids = {Path(name).stem.rsplit('-', 1)[0] for name in published}
+    missing = {Path(name).stem.rsplit('-', 1)[0] for name in registered} - frames.keys() - published_ids
+    if missing and published:
+        removed = replaced_frame_ids(root, missing)
+        excluded.update(removed)
+        registered = {name: digest for name, digest in registered.items()
+                      if Path(name).stem.rsplit('-', 1)[0] not in removed}
     effective = set()
     replacements = {}
     for path in sorted(locks.glob('ep*.yaml')):
@@ -116,7 +164,8 @@ def review_catalog(root, *, verify_files=False):
             picture_id = Path(filename).stem.rsplit('-', 1)[0]
             if published and picture_id in excluded and picture_id not in published_ids:
                 continue
-            current = resolve_locked_picture(filename, digest, registered, published)
+            current = resolve_locked_picture(filename, digest, registered, published,
+                                             catalog_releases=catalog_releases)
             effective.add(current)
             previous = Path(filename).stem
             if previous != current:
@@ -152,7 +201,7 @@ def story_routes(root, *, review_episode=None, replacements=None):
     if replacements is None:
         _, _, replacements = review_catalog(root)
     reference = reference_root()
-    data = json.loads((reference / 'routes.json').read_bytes())
+    data = json.loads((reference / ARCHIVED_ROUTES).read_bytes())
     for source, title in data.pop('sources').items():
         path = root / source
         if not path.is_file() or not path.resolve().is_relative_to(root.resolve()) or path.resolve() != root.resolve() / source:

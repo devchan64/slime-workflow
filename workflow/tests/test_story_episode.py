@@ -35,6 +35,18 @@ class PictureReleaseTest(TestCase):
             self.assertEqual(resolve_locked_picture(self.old, 'original', registered, published),
                              'cs-garam-ep01-art-093-v1')
 
+    def test_removed_version_requires_matching_main_evidence(self):
+        registered = {self.main: 'new'}
+        expected = 'cs-garam-ep01-art-093-main'
+        self.assertEqual(resolve_locked_picture(self.old, 'original', registered, registered), expected)
+        self.assertEqual(resolve_locked_picture(self.old, 'new', registered, {}), expected)
+        self.assertEqual(resolve_locked_picture(self.old, 'original', registered, {},
+                                                catalog_releases=registered), expected)
+        for published, catalog in (({}, {}), ({self.main: 'other'}, registered),
+                                   ({self.old: 'original'}, registered), ({}, {self.main: 'other'})):
+            with self.assertRaises(EpisodeReviewError):
+                resolve_locked_picture(self.old, 'original', registered, published, catalog_releases=catalog)
+
     def test_repeated_main_adoption_requires_matching_release(self):
         registered = {self.main: 'new'}
         self.assertEqual(resolve_locked_picture(self.main, 'previous', registered, {self.main: 'new'}),
@@ -51,6 +63,12 @@ class PictureReleaseTest(TestCase):
 
 @skipUnless(ROOT.is_dir(), '공식 대본이 있는 작업공간에서 검사')
 class EpisodeReviewTest(TestCase):
+    def test_prologue_rename_and_removed_frame_in_episode_one(self):
+        review = episode_review('CS-GARAM-EP01', ROOT)
+        self.assertIn('CS-GARAM-SC0004/step-02', review['assets']['cs-garam-ep00-art-029-main']['uses'])
+        self.assertNotIn('cs-garam-ep00-art-029-v1', review['assets'])
+        self.assertNotIn('cs-garam-ep01-art-121-v1', review['assets'])
+
     def test_reused_picture_at_relay_scene_boundary(self):
         rows = episode_review('CS-GARAM-EP01', ROOT)['rows']
         steps = {('CS-GARAM-SC0021', 'step-05'), ('CS-GARAM-SC0022', 'step-01')}
@@ -70,7 +88,7 @@ class EpisodeReviewTest(TestCase):
         images = {(row['scene'], row['screen']): row['asset'] for row in rows}
         self.assertEqual(images['CS-GARAM-SC0021', 'step-03.10'], 'cs-garam-ep01-art-109-main')
         self.assertEqual(images['CS-GARAM-SC0023', 'step-01.2'], 'cs-garam-ep01-art-036-main')
-        self.assertEqual(images['CS-GARAM-SC0024', 'step-04.8'], 'cs-garam-ep01-art-041-main')
+        self.assertEqual(images['CS-GARAM-SC0024', 'step-04.8'], 'cs-garam-ep01-art-120-main')
 
     def test_prologue_battle_flow(self):
         rows = episode_review('CS-GARAM-EP00', ROOT)['rows']
@@ -214,8 +232,8 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(report['registered_versions'], len(registered))
         self.assertEqual(set(report['first']) | set(report['unused']), locked)
         self.assertFalse(set(report['first']) & set(report['unused']))
-        self.assertEqual(len(report['first']), 2926)
-        self.assertEqual(report['first']['cs-garam-ep00-art-001-v1']['opening'], 'sunrise')
+        self.assertEqual(len(report['first']), 2924)
+        self.assertEqual(report['first']['cs-garam-ep00-art-001-main']['opening'], 'sunrise')
         prologue = report['episodes']['CS-GARAM-EP00']
         self.assertEqual((prologue['planned'], prologue['registered'], prologue['percent']), (78, 78, 100.0))
         self.assertFalse(any('garam-ep00-' in key for key in report['unused']))
