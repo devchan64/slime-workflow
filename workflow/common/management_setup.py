@@ -7,6 +7,7 @@ import fcntl
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
+from workflow.common.engine_distribution import ENGINE_VERIFIER, management_engine_wheel
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 from workflow.common.management_process import run_logged_management_command
 
@@ -14,9 +15,6 @@ IMAGE_ROCM_INDEX_URL = 'https://stable.repo.amd.com/rocm/whl-next/'
 IMAGE_ENVIRONMENT_PATH = WORKFLOW_ROOT_DIRECTORY / '.venv'
 IMAGE_CONSTRAINTS_PATH = WORKFLOW_ROOT_DIRECTORY / 'generators/image/constraints-rocm.txt'
 IMAGE_REQUIREMENTS_PATH = WORKFLOW_ROOT_DIRECTORY / 'generators/image/requirements-runtime.txt'
-
-ENGINE_VERIFIER = 'slime_engine.verify_install'
-ENGINE_VENDOR = WORKFLOW_ROOT_DIRECTORY / 'vendor'
 
 MANAGEMENT_ENVIRONMENT_RECORDS = (
     ('VIRTUAL_ENVIRONMENT_PATH', '.venv', 'workflow/requirements.txt'),
@@ -157,6 +155,8 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
     if selected_setup_scope == "image":
         current_image_python = prepare_virtual_environment(IMAGE_ENVIRONMENT_PATH, launcher_trace_logger)
         return prepare_image_runtime_environment(current_image_python, launcher_trace_logger)
+    # 관리 환경과 legacy의 이미지 환경을 변경하기 전에 설치 입력부터 검사한다.
+    engine_vendor = management_engine_wheel(WORKFLOW_ROOT_DIRECTORY).parent
     current_environment_records = list(MANAGEMENT_ENVIRONMENT_RECORDS)
     if 'MANAGEMENT_VIRTUAL_ENVIRONMENT_PATH' in os.environ:
         current_shared_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
@@ -180,7 +180,7 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
         current_install_command += ['-r', str(WORKFLOW_ROOT_DIRECTORY / dependency_manifest_path)]
         run_logged_management_command(current_install_command, launcher_trace_logger)
         run_logged_management_command(
-            [str(selected_python_path), '-I', '-m', ENGINE_VERIFIER, str(ENGINE_VENDOR)], launcher_trace_logger,
+            [str(selected_python_path), '-I', '-m', ENGINE_VERIFIER, str(engine_vendor)], launcher_trace_logger,
         )
         run_logged_management_command([str(selected_python_path), '-m', 'pip', 'check'], launcher_trace_logger)
     if selected_setup_scope == "legacy":

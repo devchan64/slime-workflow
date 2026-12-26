@@ -38,3 +38,20 @@ class ManagementEngineTests(TestCase):
                 self.assertEqual(checks[key]['status'], 'missing_packages')
                 self.assertEqual(checks[key]['missing_modules'], ['slime_engine'])
             self.assertFalse(list(root.rglob('__pycache__')))
+
+    def test_damaged_wheel_stops_before_preparing_any_environment(self):
+        from workflow.common import management_setup
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            vendor = root / 'vendor'
+            vendor.mkdir()
+            wheel = vendor / 'slime_engine-1.0-py3-none-any.whl'
+            wheel.write_bytes(b'changed')
+            (vendor / 'SHA256SUMS').write_text(f'invalid  {wheel.name}')
+            with (patch.object(management_setup, 'WORKFLOW_ROOT_DIRECTORY', root),
+                  patch.object(management_setup, 'prepare_virtual_environment') as prepare):
+                for scope in ('management', 'legacy'):
+                    with self.subTest(scope=scope), self.assertRaisesRegex(ValueError, '체크섬'):
+                        management_setup.prepare_selected_management_environment(None, scope)
+                prepare.assert_not_called()

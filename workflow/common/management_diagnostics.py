@@ -8,10 +8,10 @@ import subprocess
 import sys
 from urllib.request import ProxyHandler, build_opener
 
+from workflow.common.engine_distribution import ENGINE_MODULE
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 
 
-ENGINE_MODULE = 'slime_engine'
 MANAGEMENT_MODULES = ('yaml', 'jsonschema', ENGINE_MODULE)
 UI_MODULES = ('fastapi', 'uvicorn', 'psutil', ENGINE_MODULE)
 

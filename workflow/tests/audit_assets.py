@@ -1,5 +1,4 @@
 """Run asset-service fixtures against a fresh PostgreSQL cluster inside the audit container."""
-from hashlib import sha256
 import json
 import os
 from pathlib import Path
@@ -7,16 +6,13 @@ import secrets
 import subprocess
 import sys
 import tempfile
+from workflow.common.engine_distribution import ENGINE_VERIFIER, verified_engine_wheel
 from workflow.tests.audit_timing import stage
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT.parent / 'slime-assets'
 REPORT = Path('/report')
-ENGINE_VENDOR_DIRECTORY = 'vendor'
-ENGINE_CHECKSUM_FILENAME = 'SHA256SUMS'
-ENGINE_WHEEL_PATTERN = 'slime_engine-*-py3-none-any.whl'
 ENGINE_INSTALL_DIRECTORY = 'asset-engine'
-ENGINE_VERIFICATION_MODULE = 'slime_engine.verify_install'
 ENGINE_INSTALL_STAGE = 'asset-engine-install'
 PYTHON_PATH_VARIABLE = 'PYTHONPATH'
 CASES = {
@@ -29,15 +25,8 @@ CASES = {
 
 def install_asset_engine(asset_repository_root: Path, audit_scratch_directory: Path) -> Path:
     """DB를 만들기 전에 에셋 스냅샷의 배포본만 검증해 임시 경로에 설치한다."""
-    engine_vendor_directory = asset_repository_root / ENGINE_VENDOR_DIRECTORY
-    engine_wheel_paths = list(engine_vendor_directory.glob(ENGINE_WHEEL_PATTERN))
-    if len(engine_wheel_paths) != 1:
-        raise ValueError('에셋 검사에 사용할 엔진 Wheel이 하나여야 합니다.')
-    engine_wheel_path = engine_wheel_paths[0]
-    engine_checksum_path = engine_vendor_directory / ENGINE_CHECKSUM_FILENAME
-    expected_engine_digest = sha256(engine_wheel_path.read_bytes()).hexdigest()
-    if engine_checksum_path.read_text(encoding='ascii').split() != [expected_engine_digest, engine_wheel_path.name]:
-        raise ValueError('에셋 엔진 Wheel의 파일명 또는 체크섬이 일치하지 않습니다.')
+    engine_wheel_path = verified_engine_wheel(asset_repository_root)
+    engine_vendor_directory = engine_wheel_path.parent
     engine_install_path = audit_scratch_directory / ENGINE_INSTALL_DIRECTORY
     subprocess.run(
         [sys.executable, '-m', 'pip', 'install', '--no-index', '--no-deps', '--target',
@@ -46,7 +35,7 @@ def install_asset_engine(asset_repository_root: Path, audit_scratch_directory: P
     )
     # 전역 설치본과 PYTHONPATH가 임시 설치의 누락을 가리지 않도록 표준 라이브러리만 허용한다.
     subprocess.run(
-        [sys.executable, '-E', '-S', '-m', ENGINE_VERIFICATION_MODULE, str(engine_vendor_directory.resolve())],
+        [sys.executable, '-E', '-S', '-m', ENGINE_VERIFIER, str(engine_vendor_directory.resolve())],
         cwd=engine_install_path, check=True,
     )
     return engine_install_path
