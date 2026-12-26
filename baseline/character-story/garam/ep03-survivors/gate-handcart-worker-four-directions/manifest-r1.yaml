@@ -1,0 +1,57 @@
+version: r1
+status: review
+subject: 멜빵 손수레 인부
+path: gate-handcart-worker-four-directions-r1.png
+sha256: 686e11395e45d89f6c1a4633a58700bae3ab9297b557f2c92c84fa78e3648f38
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-85c716d4-409c-4a58-b52e-888596804e34.png
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-571-main.webp
+    sha256: 7c2df41228b83a72475db46f41f8405e4c7aa2d550d71476580abc0f8167d419
+    role: 멜빵 손수레 인부
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the tiny adult
+    man pushing the handcart near the gate in background center of image 2. White
+    cloth headband tied at nape, short dark cropped hair, strong tan broad face, thick
+    eyebrows and sideburns, clean shaven, weary but friendly open eyes. Loose ivory
+    work shirt rolled sleeves, crossed walnut suspenders over his chest and back,
+    wide dark leather belt, olive drab work trousers, weathered brown short boots.
+    Sturdy adult, large skull and compact limbs. No cart or sack. Keep head large,
+    16 percent of height excluding hairstyle. Show the same person four times standing
+    relaxed with arms down and empty hands in image 1's square 2x2 arrangement. Top
+    left straight front, top right three-quarter toward screen RIGHT, bottom left
+    exact profile toward screen RIGHT, bottom right straight back. Entire hair and
+    shoes visible in each with clear white margins. Clean solid white backdrop. No
+    shadows on ground, no text, panel lines, furniture, other people, weapons or hand
+    props.
+front_landmarks_y_px:
+  crown: 23
+  chin: 114
+  sole: 593
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.26
+range_heads:
+- 5.96
+- 6.6

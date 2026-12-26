@@ -443,3 +443,18 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 113 | SC0147·0148 | [황토색 허리띠 남성 r2 채택](ochre-sash-man-four-directions/ochre-sash-man-four-directions-main.png) | 6.5 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 111은 사선의 주머니 방향과 머리 크기를 수정한 r2, 113은 사선에서 어깨에 비해 작던 머리를 키운 r2를 채택했다. 112와 114는 사선에서 머리띠와 제복 어깨끈이 유지된 r1을 채택했다.
+
+## 성문 통행과 방앗간 인물 검수본
+
+571 성문 오른쪽 경비와 손수레 인부, 573 문 앞 세 명 중 왼쪽, 594 오른쪽 순이다. 571의 두 인물 얼굴은 새로 구성했다. 이름은 임시 표기다.
+
+| 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
+|---|---|---|---|
+| 115 | SC0145 | [콧수염 성문 경비 r1](gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-r1.png) | 6.4 |
+| 116 | SC0145 | [멜빵 손수레 인부 r1 채택](gate-handcart-worker-four-directions/gate-handcart-worker-four-directions-main.png) | 6.3 |
+| 117 | SC0145 | [문 앞 묶음머리 남성 r1](gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-r1.png) | 7.1 |
+| 118 | SC0148 | [방앗간 황토색 앞치마 주민 r1 채택](mill-ochre-apron-four-directions/mill-ochre-apron-four-directions-main.png) | 6.3 |
+| 115 | SC0145 | [콧수염 성문 경비 r2 채택](gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 6.4 |
+| 117 | SC0145 | [문 앞 묶음머리 남성 r2 채택](gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-main.png) | 6.5 |
+
+정수리와 밑창 위치에 따른 오차가 있다. 115는 사선의 조끼 버클을 유지하고 등판 허리띠 버클을 없앤 r2, 117은 사선에서도 어깨에 비해 작았던 머리를 키운 r2를 채택했다. 116과 118은 사선에서 멜빵과 앞치마 매듭이 유지된 r1을 채택했다.

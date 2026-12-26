@@ -1,0 +1,56 @@
+version: r1
+status: review
+subject: 콧수염 성문 경비
+path: gate-moustache-sentry-four-directions-r1.png
+sha256: 1e36b4182d74a2dff0fccb6f71302f6b4fca3a4832f1e6c5e3acca2fc12a145d
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-be16971a-9d93-459a-8e19-0a20b12d302e.png
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형, 관절과 방향
+  - index: 2
+    path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-571-main.webp
+    sha256: 7c2df41228b83a72475db46f41f8405e4c7aa2d550d71476580abc0f8167d419
+    role: 콧수염 성문 경비
+  prompt: Edit image 1, an anatomical mannequin, into a finished fully clothed fantasy
+    village NPC model sheet. Keep the same compact adult skeleton, generous skull
+    height from crown to chin excluding hair exactly 15.4 percent of barefoot stature
+    (6.5 heads), knee and elbow levels. Replace all mannequin joints with natural
+    anatomy. Use image 2 ONLY for identity, dress and warm clean hand inked Korean
+    fantasy RPG anime style with soft painterly cel shadows. Draw ONLY the tiny adult
+    sentry on far RIGHT beside stone gate wearing dark iron flared brim kettle helmet,
+    brown leather waistcoat over ivory long sleeves, brown belt, charcoal trousers
+    and calf high boots. NOT the large foreground characters. Mature man age 40, lean
+    weathered rectangular face, black close cropped hair and short neat black moustache,
+    watchful dark eyes. No shoulder armor or scarf. Compact sturdy frame, large head
+    even under helmet. Omit spear. Keep head large, 16 percent of height excluding
+    hairstyle. Show the same person four times standing relaxed with arms down and
+    empty hands in image 1's square 2x2 arrangement. Top left straight front, top
+    right three-quarter toward screen RIGHT, bottom left exact profile toward screen
+    RIGHT, bottom right straight back. Entire hair and shoes visible in each with
+    clear white margins. Clean solid white backdrop. No shadows on ground, no text,
+    panel lines, furniture, other people, weapons or hand props.
+front_landmarks_y_px:
+  crown: 22
+  chin: 107
+  sole: 570
+estimated_error_px:
+  crown: 4
+  chin: 1
+  sole: 2
+estimated_heads: 6.45
+range_heads:
+- 6.11
+- 6.83
