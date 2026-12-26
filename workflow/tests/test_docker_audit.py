@@ -15,12 +15,14 @@ class WorkflowEngineTests(unittest.TestCase):
     def test_build_context_contains_the_pinned_distribution(self):
         from slime_engine.verify_install import verified_wheel
 
-        wheel = verified_wheel(audit.ROOT / 'vendor')
-        relative_path = wheel.relative_to(audit.ROOT).as_posix()
-        requirements = (audit.ROOT / 'requirements.txt').read_text().splitlines()
-        self.assertIn('./' + relative_path, requirements)
-        self.assertIn(relative_path, audit.IMAGE_FILES)
-        self.assertIn('vendor/SHA256SUMS', audit.IMAGE_FILES)
+        with tempfile.TemporaryDirectory() as directory:
+            build = Path(directory)
+            audit.prepare_image_context(audit.ROOT, build)
+            wheel = verified_wheel(build / 'vendor')
+            relative_path = wheel.relative_to(build).as_posix()
+            requirements = (build / 'requirements.txt').read_text().splitlines()
+            self.assertIn('./' + relative_path, requirements)
+            self.assertEqual(wheel.read_bytes(), (audit.ROOT / relative_path).read_bytes())
 
 
 class AssetEngineTests(unittest.TestCase):

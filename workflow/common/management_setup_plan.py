@@ -3,11 +3,16 @@ import json
 import os
 from pathlib import Path
 import shutil
+from workflow.common.engine_distribution import management_engine_wheel
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 from workflow.common.model_storage_layout import resolve_writer_embedding_directory
 
 
 from generators.common.setup_rocm import ROCM_ENVIRONMENT_PATH
+
+ENGINE_SETUP_SCOPES = frozenset(('management', 'legacy'))
+ENGINE_PLAN_FIELD = 'engine_wheel'
+
 
 def describe_management_setup(selected_setup_scope, *, update=False, register_bashrc=False):
     if update and selected_setup_scope not in ('hermes-agent', 'hermes-official'):
@@ -96,6 +101,13 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
             'limitations': ('업데이트 후보만 준비하며 운영 실행본에 적용하거나 서버를 재시작하지 않습니다. ' if update else
                             'SLIME 대화는 공식 사용자 경로의 Hermes를 기본으로 사용합니다. 공식 설치기가 사용자 셸 설정을 변경할 수 있습니다. ' if selected_setup_scope == 'hermes-official' else '') +
                            '경로는 저장소 기준이며 일부 로그·캐시·잠금 파일이 추가됩니다. 여유 공간은 워크플로우 저장소 기준이며 다른 저장 위치·캐시의 공간이나 설치 성공을 보장하지 않습니다.'}
+    if selected_setup_scope in ENGINE_SETUP_SCOPES:
+        try:
+            wheel = management_engine_wheel(WORKFLOW_ROOT_DIRECTORY)
+        except (OSError, ValueError) as error:
+            current_missing_requirements.append(f'엔진 배포본 확인 실패 — {error}')
+        else:
+            result[ENGINE_PLAN_FIELD] = wheel.relative_to(WORKFLOW_ROOT_DIRECTORY).as_posix()
     if update and selected_setup_scope == 'hermes-official':
         from workflow.domains.hermes_agent.official_install import describe_official_update
         result['downloads'] = '계획 조회에서 설치·업데이트 다운로드 없음'

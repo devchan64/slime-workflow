@@ -16,18 +16,26 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[2]
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+from workflow.common.engine_distribution import CHECKSUM_FILE, ENGINE_VENDOR, REQUIREMENTS, management_engine_wheel
 from workflow.tests.audit_timing import stage, write_stages
 
 RUNS = ROOT / '.tmp/test/docker-audit'
-ENGINE_VENDOR = ROOT / 'vendor'
-ENGINE_PATTERN = 'slime_engine-*-py3-none-any.whl'
 IMAGE_FILES = (
-    'vendor/SHA256SUMS',
-    *(wheel.relative_to(ROOT).as_posix() for wheel in ENGINE_VENDOR.glob(ENGINE_PATTERN)),
+    f'{ENGINE_VENDOR}/{CHECKSUM_FILE}',
     'workflow/domains/hermes_agent/documents/requirements-ontology.txt',
-    'requirements.txt', 'workflow/requirements.txt', 'generators/hermes_agent/requirements-mcp.lock',
+    REQUIREMENTS, 'workflow/requirements.txt', 'generators/hermes_agent/requirements-mcp.lock',
     'gui/package.json', 'gui/package-lock.json',
 )
+
+
+def prepare_image_context(root: Path, build: Path) -> None:
+    """작업 접수 후 배포본이 바뀔 수 있으므로 복사 시점에 선택하고 복사본도 대조한다."""
+    wheel = management_engine_wheel(root)
+    for name in (*IMAGE_FILES, wheel.relative_to(root)):
+        (build / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(root / name, build / name)
+    shutil.copyfile(root / 'workflow/tests/docker/Dockerfile', build / 'Dockerfile')
+    management_engine_wheel(build)
 
 
 def publish(path, record):
@@ -204,10 +212,7 @@ def worker(run_id):
         with tempfile.TemporaryDirectory(dir=run) as scratch:
             work = Path(scratch)
             build = work / 'build'
-            for name in IMAGE_FILES:
-                (build / name).parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(ROOT / name, build / name)
-            shutil.copyfile(ROOT / 'workflow/tests/docker/Dockerfile', build / 'Dockerfile')
+            prepare_image_context(ROOT, build)
             image_id = work / 'image-id'
             with stage(artifacts, 'image'):
                 subprocess.run(['docker', 'build', '--iidfile', str(image_id), '-t', 'slime-workflow-audit:local',

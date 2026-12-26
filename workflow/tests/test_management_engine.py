@@ -55,3 +55,24 @@ class ManagementEngineTests(TestCase):
                     with self.subTest(scope=scope), self.assertRaisesRegex(ValueError, '체크섬'):
                         management_setup.prepare_selected_management_environment(None, scope)
                 prepare.assert_not_called()
+
+    def test_plan_and_build_reject_a_stale_pin_without_writing(self):
+        from shutil import copytree
+        from workflow.common import management_setup_plan
+        from workflow.tests import docker_audit
+
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            copytree(docker_audit.ROOT / 'vendor', root / 'vendor')
+            (root / 'requirements.txt').write_text('./vendor/slime_engine-0.0.0-py3-none-any.whl\n')
+            with patch.object(management_setup_plan, 'WORKFLOW_ROOT_DIRECTORY', root):
+                for scope in ('management', 'legacy'):
+                    plan = management_setup_plan.describe_management_setup(scope)
+                    self.assertNotIn('engine_wheel', plan)
+                    self.assertTrue(any('requirements.txt' in issue for issue in plan['missing_requirements']))
+                image = management_setup_plan.describe_management_setup('image')
+                self.assertNotIn('engine_wheel', image)
+                self.assertFalse(any('requirements.txt' in issue for issue in image['missing_requirements']))
+            with self.assertRaisesRegex(ValueError, 'requirements.txt'):
+                docker_audit.prepare_image_context(root, root / 'build')
+            self.assertFalse((root / 'build').exists())
