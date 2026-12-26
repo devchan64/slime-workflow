@@ -200,6 +200,8 @@ def load_hermes_field_region_source(current_map_identifier):
 
 def read_hermes_field_region(current_request_record):
     """원본 리비전에 고정한 제한 영역과 장식 목록 일부를 반환한다."""
+    from slime_engine.terrain import is_map_elevation
+
     current_allowed_fields = {'map','column','row','width','height','offset','limit','revision'}
     if not isinstance(current_request_record,dict) or 'map' not in current_request_record or set(current_request_record)-current_allowed_fields:
         raise ValueError('맵과 영역·페이지 조회 필드만 지정하세요.')
@@ -247,7 +249,7 @@ def read_hermes_field_region(current_request_record):
             raise ValueError('맵 행 형식 오류')
         for current_column_index in range(current_column_start,current_column_end):
             current_height_number = current_elevation_line[current_column_index]
-            if type(current_height_number) is not int or not 0<=current_height_number<=20:
+            if not is_map_elevation(current_height_number):
                 raise ValueError('맵 고도 형식 오류')
             current_tile_code = current_tile_line[current_column_index]
             current_codes_value = current_map_value['codes']

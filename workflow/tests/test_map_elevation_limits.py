@@ -17,3 +17,20 @@ class MapElevationLimitTests(unittest.TestCase):
         for current_invalid_value in (21,-1,True,20.0,'20'):
             with self.subTest(value=current_invalid_value), self.assertRaises(ValueError):
                 normalize_field_surface_data(dict(columns=1,rows=1,elevations=[[current_invalid_value]],terrainMovementVersion=2))
+
+    def test_failed_movement_validation_keeps_original_rows(self):
+        for change in (dict(terrainMovementVersion=1), dict(ramps=[{}]), dict(elevationTiles=[{}])):
+            field = dict(columns=2, rows=1, elevations=['09'], terrainMovementVersion=2)
+            field.update(change)
+            with self.subTest(change=change):
+                with self.assertRaises(ValueError):
+                    normalize_field_surface_data(field)
+                self.assertEqual(field['elevations'], ['09'])
+
+    def test_field_preview_does_not_coerce_version_two_numeric_strings(self):
+        from workflow.domains.map_assets.editor import preview_field_elevations
+
+        field = dict(columns=2, rows=1, elevations=[['1', 2]])
+        self.assertEqual(preview_field_elevations(field), [[1, 2]])
+        with self.assertRaises(ValueError):
+            preview_field_elevations(dict(field, terrainMovementVersion=2))

@@ -132,11 +132,13 @@ def validate_palette_placement(root, documents, path, candidate):
     if path.startswith(CITY_LAYOUT_PREFIX):
         validate_content_city_document(current_sprite_properties, candidate)
     elif path.startswith(FIELD_TILE_PREFIX):
+        from workflow.domains.map_assets.editor import preview_field_elevations
+
         current_field_terrain = documents[path.replace(FIELD_TILE_PREFIX, FIELD_TERRAIN_PREFIX, 1)]['data']
         validate_scenery_object_collisions(
             candidate['data'].get('objects', []),
             current_sprite_properties,
-            current_field_terrain['elevations'],
+            preview_field_elevations(current_field_terrain),
         )
     else:
         raise ValueError('팔레트를 적용할 수 없는 맵입니다.')

@@ -14,7 +14,7 @@ from slime_engine.geometry import point
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.editor import (
     EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY, FIELD_TERRAIN_DIRECTORY, FIELD_TILE_DIRECTORY,
-    preview_elevations, validate_placement_override,
+    preview_elevations, preview_field_elevations, validate_placement_override,
 )
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
 from workflow.common.sprite_display_properties import (
@@ -173,7 +173,7 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
             _, _, terrain_blocked = validate_explicit_field(current_map_data)
         if directory == FIELD_TILE_DIRECTORY:
             terrain_path = f'{FIELD_TERRAIN_DIRECTORY}/{current_map_identifier}.yaml'
-            current_elevation_rows = preview_elevations(current_documents_record[terrain_path]['data'])
+            current_elevation_rows = preview_field_elevations(current_documents_record[terrain_path]['data'])
         else:
             current_elevation_rows = preview_elevations(current_map_data, legacy_flat=not explicit_battlefield)
         if is_battlefield_document:

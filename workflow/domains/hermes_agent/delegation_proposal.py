@@ -133,6 +133,8 @@ def parse_hermes_city_proposal(current_answer_text):
 
 def parse_hermes_field_proposal(current_answer_text):
     """미신뢰 답변에서 야외 셀 변경 제안만 추출한다. 원본 검증은 별도다."""
+    from slime_engine.terrain import is_map_elevation
+
     from workflow.common.management_gateway import parse_management_request_json
     from workflow.domains.hermes_agent.field_map_operations import HERMES_FIELD_MAP_PATTERN
     if not isinstance(current_answer_text,str) or len(current_answer_text)>8000:
@@ -158,7 +160,7 @@ def parse_hermes_field_proposal(current_answer_text):
             raise ValueError('셀 변경 필드 오류')
         if any(type(current_cell_value[key]) is not int or not 0<=current_cell_value[key]<=10000 for key in ('column','row')):
             raise ValueError('셀 좌표 형식 오류')
-        if type(current_cell_value['height']) is not int or not 0<=current_cell_value['height']<=20 or type(current_cell_value['blocked']) is not bool:
+        if not is_map_elevation(current_cell_value['height']) or type(current_cell_value['blocked']) is not bool:
             raise ValueError('셀 고도 또는 차단 값 오류')
         if not isinstance(current_cell_value['tile'],str) or len(current_cell_value['tile'])!=1:
             raise ValueError('셀 타일 코드 형식 오류')

@@ -14,7 +14,7 @@ from pathlib import Path
 import yaml
 from slime_engine.geometry import COLUMNS, ROWS, point
 from slime_engine.layout import CONNECTIONS, DIRECTION
-from slime_engine.terrain import ELEVATIONS, reachable_cells
+from slime_engine.terrain import ELEVATIONS, is_map_elevation, reachable_cells
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
 from workflow.common.map_asset_sources import START_POINT, load_registered_map_review, normalize_field_surface_data, map_wall_tile_records, MAP_BLOCKED_TERRAIN_NAMES, validate_map_cliff_overrides
 from workflow.common.sprite_display_properties import apply_sprite_display_properties, collect_billboard_blocked_cells
@@ -133,7 +133,10 @@ def validate_map_editor_changes(current_request_payload):
         current_cell_position=(current_cell_column,current_cell_row)
         if current_cell_position in current_seen_positions:raise ValueError('중복 셀 변경')
         current_seen_positions.add(current_cell_position)
-        if current_cell_record['tile'] not in current_allowed_codes or type(current_cell_record['height']) is not int or not 0<=current_cell_record['height']<=20 or type(current_cell_record['blocked']) is not bool:raise ValueError('타일·고도(0~20)·통행 차단 값 오류')
+        if (current_cell_record['tile'] not in current_allowed_codes
+                or not is_map_elevation(current_cell_record['height'])
+                or type(current_cell_record['blocked']) is not bool):
+            raise ValueError('타일·고도(0~20)·통행 차단 값 오류')
         if current_allowed_codes[current_cell_record['tile']] in MAP_BLOCKED_TERRAIN_NAMES and not current_cell_record['blocked']:raise ValueError('물·벽·바위 등 차단 타일은 통행 차단을 켜세요.')
         position={'column':current_cell_column,'row':current_cell_row}
         wall_changed=('wall' in current_cell_record and

@@ -10,6 +10,7 @@ import hashlib
 import json
 from urllib.parse import urlencode
 
+from slime_engine.terrain import ELEVATIONS, HEIGHT_MOVEMENT, field_elevations
 from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, point, rectangle_cells
 from slime_engine.layout import CENTER, CONNECTIONS, DIRECTION, EAST, NORTH, SOUTH, TARGET, WEST, edge_position
 
@@ -31,31 +32,8 @@ GUARD_STYLES = 'styles'
 
 
 def normalize_field_surface_data(current_map_record):
-    """현행 원본의 고도 문자열을 숫자 격자로 전달하고 폐기된 연결은 거절한다."""
-    current_height_rows = current_map_record['elevations']
-    if len(current_height_rows) != current_map_record['rows']:
-        raise ValueError('필드 고도 행 수 오류')
-    current_normalized_rows = []
-    current_legacy_rows = all(isinstance(current_height_row,str) for current_height_row in current_height_rows)
-    current_numeric_rows = all(isinstance(current_height_row,list) for current_height_row in current_height_rows)
-    if not (current_legacy_rows or current_numeric_rows):
-        raise ValueError('고도 행은 문자열 또는 정수 배열로 통일해야 합니다.')
-    for current_height_row in current_height_rows:
-        if len(current_height_row)!=current_map_record['columns']:
-            raise ValueError('필드 고도 행 길이 오류')
-        if current_legacy_rows:
-            if any(current_height_code not in '0123456789' for current_height_code in current_height_row):
-                raise ValueError('기존 고도 문자열은 0~9만 허용합니다. 10~20은 정수 배열을 사용하세요.')
-            current_height_row = [int(current_height_code) for current_height_code in current_height_row]
-        if any(type(current_height_value) is not int or not 0<=current_height_value<=20 for current_height_value in current_height_row):
-            raise ValueError('필드 고도는 0~20 정수여야 합니다.')
-        current_normalized_rows.append(list(current_height_row))
-    current_map_record['elevations'] = current_normalized_rows
-    if current_map_record.get('terrainMovementVersion') != 2:
-        raise ValueError('맵 검수 원본은 지형 이동 버전 2여야 합니다.')
-    if current_map_record.get('elevationTiles') or current_map_record.get('ramps'):
-        raise ValueError('맵 검수 원본은 폐기된 계단·경사로 연결을 허용하지 않습니다.')
-
+    """고도와 이동 규칙을 모두 확인한 뒤 행을 교체한다. 실패한 원본은 그대로 둔다."""
+    current_map_record[ELEVATIONS] = field_elevations(current_map_record)
 
 
 class UniqueMapSourceLoader(getattr(yaml, 'CSafeLoader', yaml.SafeLoader)):
@@ -210,7 +188,7 @@ def build_registered_map_review(map_identifier_value):
         current_map_record = read_map_source_data('terrain/maps/'+map_identifier_value+'.yaml')
         normalize_field_surface_data(current_map_record)
         # 기존 응답의 빈 연결 필드는 클라이언트 계약 호환을 위해 유지한다.
-        current_map_record.update(terrainMovementVersion=2, ramps=[], elevationTiles=[])
+        current_map_record.update(terrainMovementVersion=HEIGHT_MOVEMENT, ramps=[], elevationTiles=[])
         from workflow.domains.map_assets.terrain_ambient import validate_terrain_ambient_tint
         validate_terrain_ambient_tint(current_map_record)
         current_map_record['safeTown'] = False

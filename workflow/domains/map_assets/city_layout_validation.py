@@ -4,7 +4,7 @@ import re
 
 from slime_engine.geometry import COLUMN, ROW, distance, point, rectangle_cells
 from slime_engine.layout import COMPASS, CONNECTIONS, DIRECTION, adjacent_to_side, on_edge
-from slime_engine.terrain import ELEVATIONS, reachable_cells, validate_elevation_shape
+from slime_engine.terrain import ELEVATIONS, is_map_elevation, reachable_cells, validate_elevation_shape
 from workflow.common.map_asset_sources import START_POINT
 from workflow.common.sprite_display_properties import (
     BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH, TEXTURE_KEY,
@@ -48,7 +48,7 @@ def validate_content_city_document(current_property_catalog, current_document_re
             raise ValueError('도시 고도 오류') from error
         # 도시 편집 원본은 문자열 행을 허용하지 않고 고도를 0~20으로 제한한다.
         for row in current_elevations:
-            if not isinstance(row, list) or any(type(value) is not int or not 0 <= value <= 20 for value in row):
+            if not isinstance(row, list) or not all(map(is_map_elevation, row)):
                 raise ValueError('도시 고도 오류')
     current_blocked_cells = {(current_column_index, current_row_index) for current_row_index, current_row_value in enumerate(current_terrain_rows) for current_column_index, current_terrain_code in enumerate(current_row_value) if current_terrain_code in CITY_BLOCKED_TERRAIN_CODES}
     current_occupied_cells = set(); current_building_ids = set(); current_required_points = []

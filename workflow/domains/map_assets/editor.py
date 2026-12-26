@@ -1,6 +1,6 @@
 """공용 빌보드 목록·일괄 속성 검증·저장. 기존 이미지 변경 잠금을 공유한다."""
 from slime_engine.geometry import COLUMNS, ROWS
-from slime_engine.terrain import ELEVATIONS, elevation_grid
+from slime_engine.terrain import ELEVATIONS, HEIGHT_MOVEMENT, MOVEMENT_VERSION, elevation_grid, field_elevations
 from slime_engine.battlefield import EXPLICIT_LAYOUT, OBSTACLE_LAYOUT
 from slime_engine.billboard import (
     ANCHOR_MODE, ANCHOR_X, ANCHOR_Y, CONTACT_MODES, INTERSECTION, MOVEMENT_FIELDS, PLACEMENT_ANCHOR,
@@ -41,6 +41,13 @@ def preview_elevations(data: dict, *, legacy_flat: bool = False) -> list[list[in
         columns = data.get(COLUMNS, len(heights[0]))
         rows = data.get(ROWS, len(heights))
     return elevation_grid(source, columns, rows)
+
+
+def preview_field_elevations(data: dict) -> list[list[int]]:
+    """야외 원본만 이동 버전별로 검사한다. 이전 응답은 크기가 생략될 수 있다."""
+    if data.get(MOVEMENT_VERSION) == HEIGHT_MOVEMENT:
+        return field_elevations(data)
+    return preview_elevations(data)
 
 
 def read_editor_snapshot(current_asset_root=None,current_category_name=None):
@@ -124,7 +131,10 @@ def prepare_editor_changes(current_request_payload,current_asset_root=None):
             is_city = directory == CITY_LAYOUT_DIRECTORY
             if ELEVATIONS not in source and not is_city and source.get(OBSTACLE_LAYOUT) != EXPLICIT_LAYOUT:
                 raise ValueError('사용 맵의 고도 데이터가 없습니다: ' + str(current_map_path))
-            current_elevation_rows = preview_elevations(source, legacy_flat=is_city)
+            if directory == FIELD_TILE_DIRECTORY:
+                current_elevation_rows = preview_field_elevations(source)
+            else:
+                current_elevation_rows = preview_elevations(source, legacy_flat=is_city)
             validate_scenery_object_collisions(current_map_objects,current_property_document['data'],current_elevation_rows)
         except (ValueError,KeyError,FileNotFoundError,TypeError,IndexError) as current_map_error:
             current_map_warnings.append({'map':current_relative_path,'message':str(current_map_error)})
