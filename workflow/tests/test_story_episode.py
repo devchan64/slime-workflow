@@ -258,7 +258,15 @@ class EpisodeReviewTest(TestCase):
         report = story_progress(ROOT)
         registered, locked = asset_catalog(ROOT)
         self.assertEqual(report['registered_versions'], len(registered))
-        self.assertEqual(set(report['first']) | set(report['unused']), locked)
+        # 폐기 이력은 남아 있지만 검수 화면에서는 실물이 있는 채택본만 선택할 수 있다.
+        for frame in ('cs-garam-ep03-art-281', 'cs-garam-ep05-art-001', 'cs-garam-ep07-art-001'):
+            self.assertNotIn(frame + '-v1', registered)
+            self.assertNotIn(frame + '-v1', locked)
+            self.assertIn(frame + '-main', locked)
+        self.assertEqual(report['published_only'], ['cs-garam-ep02-art-176-main'])
+        self.assertEqual(set(report['first']) | set(report['unused']) | set(report['published_only']), locked)
+        self.assertTrue(set(report['unused']).isdisjoint(report['published_only']))
+        self.assertEqual(len(report['unused']), 142)
         self.assertFalse(set(report['first']) & set(report['unused']))
         self.assertEqual(len(report['first']), 2785)
         published = {Path(filename).stem for filename in published_pictures(ROOT)}

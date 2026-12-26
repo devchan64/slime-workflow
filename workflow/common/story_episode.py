@@ -145,6 +145,7 @@ def review_catalog(root, *, verify_files=False):
         files = tables[REGISTRATION_TABLE]['files']
     catalog_releases = {}
     registered = {}
+    retired = set()
     for path in sorted(catalog.glob(STORY_CATALOG_PATTERN)):
         body = path.read_bytes()
         expected = files.get(path.relative_to(manifest.parent).as_posix())
@@ -152,14 +153,20 @@ def review_catalog(root, *, verify_files=False):
         for item in yaml.load(body, Loader=loader)['registrations']:
             filename = item['path']
             key = item['managementId'].removeprefix('image.backend.story.') + '-' + item['version']
-            if Path(filename).stem != key or filename in registered:
+            if Path(filename).stem != key or filename in registered or filename in retired:
                 raise EpisodeReviewError('invalid_asset', f'{path.name} · {Path(filename).name} — 삽화 등록 경로와 관리 ID, 버전을 확인하세요.')
             if verify_files:
                 verify_picture_file(assets, item)
+            # 폐기 이력의 실물 검사는 유지하되 보관 잠금은 현행 등록으로만 해석한다.
+            if item.get('source', {}).get('lifecycle_status') == RETIRED_STATUS:
+                retired.add(filename)
+                continue
             registered[filename] = item['sha256']
-            if released and item.get('source', {}).get('lifecycle_status') != RETIRED_STATUS:
+            if released:
                 catalog_releases[filename] = item['sha256']
     published = published_pictures(root)
+    if retired.intersection(published):
+        raise EpisodeReviewError(ASSET_MISMATCH, f'게임 발행본이 폐기된 삽화를 참조합니다. {sorted(retired.intersection(published))}')
     excluded = set()
     frames = production_frames(root, excluded=excluded)
     published_ids = {Path(name).stem.rsplit('-', 1)[0] for name in published}
@@ -343,8 +350,11 @@ def story_progress(root, *, verify_files=False):
     for episode, summary in result.items():
         summary['provided'] = sorted({asset for other, items in used.items() if other != episode
                                       for asset in items if asset.startswith(episode.lower() + '-')})
+    # 보관 경로에 없는 발행 화면은 첫 노출 위치를 추정하지 않고 별도로 집계한다.
+    published = {Path(filename).stem for filename in published_pictures(root)}
+    outside_routes = locked - first.keys()
     return dict(episodes=result, first=first, pending=pending_frames(root, story['routes'], frames.keys() - excluded),
-                unused=sorted(locked - first.keys()),
+                published_only=sorted(outside_routes & published), unused=sorted(outside_routes - published),
                 registered_versions=len(registered), locked_versions=len(locked))
 
 
