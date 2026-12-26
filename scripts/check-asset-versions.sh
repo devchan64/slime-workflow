@@ -64,9 +64,15 @@ if [[ ${1:-} == --workflow-only ]]; then
   exit "$audit_failure_count"
 fi
 check_game_release() (
-  local interpreter="$PWD/.venv/bin/python"
-  cd ../slime-server || exit 1
-  "$interpreter" -m app.content_release
+  local server_root=../slime-server
+  local server_python=.venv/bin/python
+  local release_module=app.content_release
+  cd "$server_root" || exit 1
+  if [[ ! -x $server_python ]]; then
+    echo "slime-server에서 .venv를 만들고 requirements.txt를 설치하세요." >&2
+    exit 1
+  fi
+  "$server_python" -m "$release_module"
 )
 run_audit_stage 게임발행 check_game_release
 for repo in slime-lore slime-system-docs; do

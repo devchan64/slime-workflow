@@ -1,5 +1,6 @@
 # 도시·야외 필드 원화 — 구도별 비교
 
+문서 버전: main
 신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 `v1` 채택본도 수정 저장하거나 재채택할 때 `main`으로 바꾸고 참조를 갱신한다. 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
 
 같은 구도의 원화를 도시와 야외 필드에서 나란히 찾는 제작용 색인이다. 그림의 기능과 화면에서 차지하는 영역에 따라 묶었으며 픽셀 단위로 동일하다는 뜻은 아니다. 파일 원본과 관리 ID는 각 지역에 그대로 둔다.
@@ -56,7 +57,7 @@
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
 | [푸른 숲](field/grove/README.md) | — | [v1](field/grove/grove-eagle-view-v1.png) | [운반길과 짐승의 영역](field/grove/grove-world-scene-v1.png) | — |
-| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) · [외부 투상도](field/meadow/meadow-ward-tower-elevations-v1.png) · [단면도](field/meadow/meadow-ward-tower-section-v1.png) · [평면도](field/meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](field/meadow/meadow-handover-v1.html) · [저장고 v1](field/meadow/meadow-prologue-depot-v1.html) | [아침 갈림길](field/meadow/meadow-first-light-v1.webp) |
+| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) · [외부 투상도](field/meadow/meadow-ward-tower-elevations-v1.png) · [단면도](field/meadow/meadow-ward-tower-section-v1.png) · [평면도](field/meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](field/meadow/meadow-handover-v1.html) · [저장고 v1](field/meadow/meadow-prologue-depot-v1.html) | [아침 갈림길](field/meadow/meadow-first-light-main.webp) |
 | [마른 개울](field/dry-creek/README.md) | — | [v1](field/dry-creek/dry-creek-eagle-view-v1.png) | [물이 옮겨 간 자리](field/dry-creek/dry-creek-world-scene-v1.png) | — |
 | [뿌리 오솔길](field/root-trail/README.md) | — | [v1](field/root-trail/root-trail-eagle-view-v1.png) | [뿌리 아래 남은 옛 수레 홈](field/root-trail/root-trail-world-scene-v1.png) | — |
 | [바람 구릉](field/wind-hills/README.md) | — | [v1](field/wind-hills/wind-hills-eagle-view-v1.png) | [바람에 노출된 운반길](field/wind-hills/wind-hills-world-scene-v1.png) | — |

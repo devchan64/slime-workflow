@@ -199,7 +199,7 @@ GUI는 작업과 검수 화면을 제공한다. 게이트웨이가 작업 요청
 
 야외·도시의 DB 편집은 `SLIME_CONTENT_STORAGE=database`, `SLIME_ASSETS_ROOT`, `SLIME_CONTENT_SERVICE_ORIGIN`을 설정하고 해당 에셋 저장소의 맵별 원장을 발행하는 API에 연결한다. 토큰 인증을 사용하는 경우 `SLIME_CONTENT_SERVICE_SECRET_FILE`도 지정한다. 공개 에셋만 사용하는 환경의 파일 조회에는 DB 연결이 필요 없다.
 
-게임 실행 데이터 검사는 인접한 `slime-server`에서 `python -m app.content_release`를 실행한다. 워크플로우는 공개 배포본을 검증하고 편집 DB를 변경하지 않는다. 기존 비공개 설계 문서 검사는 해당 저장소가 있을 때 별도로 실행한다.
+게임 실행 데이터 검사는 인접한 `slime-server`에서 `.venv/bin/python -m app.content_release`를 실행한다. 먼저 서버 루트에서 `python3 -m venv .venv`와 `.venv/bin/python -m pip install -r requirements.txt`로 서버용 엔진을 준비한다. 워크플로우는 공개 배포본을 검증하고 편집 DB를 변경하지 않는다. 기존 비공개 설계 문서 검사는 해당 저장소가 있을 때 별도로 실행한다.
 
 맵 조회와 편집은 등록부와 소비자의 맵 잠금 목록을 대조한다. 별도 소비자 저장소를 사용하는 환경에서는 `SLIME_MAP_CONSUMER_LOCK`에 해당 소비자의 `map-data.lock.yaml` 절대 경로를 지정한다. 파일은 기존 `schema_version: 1`, `repository: slime-assets`, `files`의 경로·SHA-256 계약을 따라야 하며 실제 에셋 원본 및 등록부와 일치해야 한다. 설정하지 않으면 공식 개발 환경의 인접 `slime-server/map-data.lock.yaml`을 사용한다. 경로가 잘못됐거나 잠금이 없으면 검증을 생략하지 않고 실패한다.
 
