@@ -108,3 +108,33 @@ class ManagementEngineTests(TestCase):
             source.unlink()
             self.assertEqual(probe()['status'], 'engine_mismatch')
             self.assertFalse(list(root.rglob('__pycache__')))
+
+    def test_setup_retries_only_damaged_sources_once_and_keeps_foreign_files(self):
+        from zipfile import ZipFile
+        from workflow.common import management_setup
+        from workflow.common.engine_distribution import EngineSourceMismatch, management_engine_wheel
+
+        wheel = management_engine_wheel(management_setup.WORKFLOW_ROOT_DIRECTORY)
+        with TemporaryDirectory() as directory, patch.object(management_setup, 'run_logged_management_command') as run:
+            root = Path(directory)
+            python = root / 'bin/python'
+            site = root / 'lib/python3/site-packages'
+            with ZipFile(wheel) as archive:
+                archive.extractall(site)
+            management_setup.verify_management_engine(python, None)
+            self.assertEqual(run.call_count, 1)
+            self.assertIn('slime_engine.verify_install', run.call_args.args[0])
+            run.reset_mock()
+            package = site / 'slime_engine'
+            (package / 'routes.py').write_text('changed')
+            with self.assertRaises(EngineSourceMismatch):
+                management_setup.verify_management_engine(python, None)
+            self.assertEqual(run.call_count, 1)
+            self.assertEqual(run.call_args.args[0][-4:], ['--no-index', '--no-deps', '--force-reinstall', str(wheel)])
+            run.reset_mock()
+            extra = package / 'untracked.py'
+            extra.touch()
+            with self.assertRaisesRegex(ValueError, '목록'):
+                management_setup.verify_management_engine(python, None)
+            run.assert_not_called()
+            self.assertTrue(extra.exists())

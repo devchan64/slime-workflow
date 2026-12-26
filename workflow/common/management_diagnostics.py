@@ -7,7 +7,6 @@ import socket
 import subprocess
 import sys
 from urllib.request import ProxyHandler, build_opener
-
 from zipfile import BadZipFile
 
 from workflow.common.engine_distribution import ENGINE_MODULE, check_management_engine

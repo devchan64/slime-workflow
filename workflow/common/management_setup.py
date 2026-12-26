@@ -7,7 +7,9 @@ import fcntl
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
-from workflow.common.engine_distribution import ENGINE_VERIFIER, management_engine_wheel
+from workflow.common.engine_distribution import (
+    ENGINE_VERIFIER, EngineSourceMismatch, check_engine_sources, local_engine_package, management_engine_wheel,
+)
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 from workflow.common.management_process import run_logged_management_command
 
@@ -117,6 +119,25 @@ def prepare_management_environments(launcher_trace_logger, selected_setup_scope=
     return prepare_selected_management_environment(launcher_trace_logger, selected_setup_scope)
 
 
+def verify_management_engine(python: Path, launcher_trace_logger) -> None:
+    """같은 버전이라 pip가 건너뛴 손상 파일만 한 번 복구한다. 마지막 검증 실패는 전달한다."""
+    wheel = management_engine_wheel(WORKFLOW_ROOT_DIRECTORY)
+    environment = python.parent.parent
+    package = local_engine_package(environment, wheel)
+    if package is not None:
+        try:
+            check_engine_sources(package, wheel)
+        except EngineSourceMismatch:
+            run_logged_management_command(
+                [str(python), '-I', '-m', 'pip', 'install', '--no-index', '--no-deps',
+                 '--force-reinstall', str(wheel)], launcher_trace_logger,
+            )
+            check_engine_sources(package, wheel)
+    run_logged_management_command(
+        [str(python), '-I', '-m', ENGINE_VERIFIER, str(wheel.parent)], launcher_trace_logger,
+    )
+
+
 def prepare_selected_management_environment(launcher_trace_logger, selected_setup_scope):
     if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-agent", "hermes-runtime", "hermes-independent", "hermes-mcp", "shared-rocm", "sfx-runtime", "kimodo-runtime", "demucs-runtime", "writer-runtime"):
         raise ValueError(f"지원하지 않는 준비 범위: {selected_setup_scope}")
@@ -156,7 +177,7 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
         current_image_python = prepare_virtual_environment(IMAGE_ENVIRONMENT_PATH, launcher_trace_logger)
         return prepare_image_runtime_environment(current_image_python, launcher_trace_logger)
     # 관리 환경과 legacy의 이미지 환경을 변경하기 전에 설치 입력부터 검사한다.
-    engine_vendor = management_engine_wheel(WORKFLOW_ROOT_DIRECTORY).parent
+    management_engine_wheel(WORKFLOW_ROOT_DIRECTORY)
     current_environment_records = list(MANAGEMENT_ENVIRONMENT_RECORDS)
     if 'MANAGEMENT_VIRTUAL_ENVIRONMENT_PATH' in os.environ:
         current_shared_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
@@ -179,9 +200,7 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
             current_install_command += ['-c', str(IMAGE_CONSTRAINTS_PATH)]
         current_install_command += ['-r', str(WORKFLOW_ROOT_DIRECTORY / dependency_manifest_path)]
         run_logged_management_command(current_install_command, launcher_trace_logger)
-        run_logged_management_command(
-            [str(selected_python_path), '-I', '-m', ENGINE_VERIFIER, str(engine_vendor)], launcher_trace_logger,
-        )
+        verify_management_engine(selected_python_path, launcher_trace_logger)
         run_logged_management_command([str(selected_python_path), '-m', 'pip', 'check'], launcher_trace_logger)
     if selected_setup_scope == "legacy":
         prepare_management_renderer(launcher_trace_logger)
