@@ -8,7 +8,7 @@ from urllib.parse import urlencode, quote
 from slime_engine.city import city_elevations
 from slime_engine.battlefield import (
     BLOCKED_CELLS, EXPLICIT_LAYOUT, OBSTACLE, OBSTACLE_LAYOUT, ROLE,
-    ObstacleCoverage, validate_explicit_field,
+    ObstacleCoverage, explicit_movement_grid,
 )
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.editor import (
@@ -156,14 +156,14 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
         explicit_battlefield = is_battlefield_document and current_map_data.get(OBSTACLE_LAYOUT) == EXPLICIT_LAYOUT
         if explicit_battlefield:
             # 배치 속성을 바꿔도 지형과 지면 외형, 스폰 후보는 같으므로 두 미리보기 전에 한 번만 검사한다.
-            _, _, terrain_blocked = validate_explicit_field(current_map_data)
-        if directory == FIELD_TILE_DIRECTORY:
+            _, _, terrain_blocked, current_elevation_rows = explicit_movement_grid(current_map_data)
+        elif directory == FIELD_TILE_DIRECTORY:
             terrain_path = f'{FIELD_TERRAIN_DIRECTORY}/{current_map_identifier}.yaml'
             current_elevation_rows = preview_field_elevations(current_documents_record[terrain_path]['data'])
         elif directory == CITY_LAYOUT_DIRECTORY:
             current_elevation_rows = city_elevations(current_map_data)
         else:
-            current_elevation_rows = preview_elevations(current_map_data, legacy_flat=not explicit_battlefield)
+            current_elevation_rows = preview_elevations(current_map_data, legacy_flat=True)
         if is_battlefield_document:
             # 같은 지형을 기준으로 속성 변경 전부터 있던 경고를 구별한다.
             current_previous_warnings = battlefield_placement_warnings(

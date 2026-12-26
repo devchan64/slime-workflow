@@ -6,9 +6,8 @@ from pathlib import PurePosixPath
 from urllib.parse import urlencode
 
 from slime_engine.battlefield import (
-    EXPLICIT_LAYOUT, OBJECTS, OBSTACLE_LAYOUT, validate_explicit_field, validate_obstacle_links,
+    EXPLICIT_LAYOUT, OBJECTS, OBSTACLE_LAYOUT, explicit_movement_grid,
 )
-from slime_engine.terrain import elevation_grid
 from workflow.common.map_ledger import canonical_map_bytes, read_map_ledger
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.database_snapshot import execute_content_snapshot_cycle
@@ -136,9 +135,7 @@ def validate_palette_placement(root, documents, path, candidate):
         load_unique_yaml_document(root / SPRITE_PROPERTIES_PATH)['data']
     )
     if battlefield:
-        columns, rows, blocked = validate_explicit_field(data)
-        validate_obstacle_links(data, blocked)
-        elevation_grid(data, columns, rows)
+        columns, rows, blocked, _ = explicit_movement_grid(data, check_links=True)
         # 전투필드는 빌보드 전체가 아니라 명시적으로 연결된 칸만 차단한다.
         for record in data.get(OBJECTS, []):
             warning = battlefield_placement_warning(record, current_sprite_properties, blocked, bounds=(columns, rows))

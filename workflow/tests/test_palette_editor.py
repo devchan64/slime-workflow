@@ -21,7 +21,11 @@ class PaletteEditorTests(unittest.TestCase):
         with patch('workflow.maintenance.sync_billboard_catalog.load_unique_yaml_document', return_value=dict(data=catalog)), \
                 patch('workflow.common.sprite_display_properties.validate_sprite_display_properties', return_value=catalog):
             preview()
-            for changes in (dict(objects=[]), dict(allySpawns=[]), dict(elevations=['0']),
+            with self.assertRaisesRegex(ValueError, '장애물 표시가 없는'):
+                preview(objects=[], elevations=['0'])
+            with self.assertRaisesRegex(ValueError, '지면 높이'):
+                preview(elevations=['0'])
+            for changes in (dict(objects=[]), dict(allySpawns=[]),
                             dict(objects=[dict(rock, textureKey='missing')]),
                             dict(objects=[rock, dict(textureKey='stone', position=None)])):
                 with self.subTest(changes=changes), self.assertRaises(ValueError):
