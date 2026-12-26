@@ -32,6 +32,27 @@ class CityEditorTests(unittest.TestCase):
         self.properties['tree']['billboardBlocksMovement'] = False
         self.assertEqual(validate_content_city_document(self.properties, self.document)['objects'], 1)
 
+    def test_exit_must_match_direction_and_height_must_allow_reachability(self):
+        from workflow.domains.map_assets.city_layout_validation import validate_content_city_document
+
+        data = self.document['data']
+        gate = data['connections'][0]
+        for direction, column, row in [('east', 4, 3), ('west', 0, 4), ('north', 3, 0), ('south', 1, 4)]:
+            with self.subTest(direction=direction):
+                gate.update(direction=direction, column=column, row=row)
+                validate_content_city_document(self.properties, self.document)
+                gate.update(column=2, row=2)
+                with self.assertRaisesRegex(ValueError, '도시 출구 경계 오류'):
+                    validate_content_city_document(self.properties, self.document)
+
+        gate.update(direction='east', column=4, row=4)
+        data['elevations'] = [[0] * 5 for _ in range(5)]
+        data['elevations'][4][4] = 1
+        validate_content_city_document(self.properties, self.document)
+        data['elevations'][4][4] = 2
+        with self.assertRaisesRegex(ValueError, '도시 통행 공간이 단절'):
+            validate_content_city_document(self.properties, self.document)
+
     def mock_api(self,current_method,current_route,current_payload=None):
         if 'review-bundle' in current_route:return copy.deepcopy(self.bundle)
         if current_route.endswith('map-changes'):
