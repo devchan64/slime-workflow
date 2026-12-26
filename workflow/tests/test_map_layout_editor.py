@@ -57,8 +57,28 @@ class MapLayoutEditorTests(unittest.TestCase):
                     map_editor.validate_map_editor_changes(dict(self.current_input_payload, cells=[cell]))
             cell = dict(column=1, row=0, height=1, blocked=True, tile='K')
             _, preview = map_editor.validate_map_editor_changes(dict(self.current_input_payload, cells=[cell]))
-            self.assertEqual(preview['reachable'], 9)
+            self.assertEqual(preview['reachable'], 8)
+            self.assertEqual(preview['render']['blocked'], [dict(column=1, row=1)])
         self.assertEqual(path.read_bytes(), original)
+
+    def test_center_barrier_disconnects_exit_without_blocking_cells(self):
+        wall = dict(kind='decoration', position=dict(column=0, row=0), groundFootprintColumns=3,
+                    groundFootprintRows=2, billboardBlocksMovement=False)
+        render = dict(objects=[wall], startPoint=dict(column=1, row=0),
+                      connections=[dict(column=1, row=1, direction='south')])
+        terrain = dict(columns=3, rows=2, elevations=[[0] * 3 for _ in range(2)])
+        with self.assertRaisesRegex(ValueError, '출구 연결이 끊어집니다: south'):
+            map_editor.validate_field_connectivity(render, terrain, {(0, 0), (0, 1), (2, 0), (2, 1)})
+
+    def test_tower_is_not_a_shortcut_or_a_return_cell(self):
+        center = dict(column=1, row=0)
+        render = dict(objects=[dict(kind='ward-tower', position=center)], startPoint=center,
+                      connections=[dict(column=0, row=0, direction='west')])
+        terrain = dict(columns=3, rows=1, elevations=[[0, 0, 0]])
+        with self.assertRaisesRegex(ValueError, '출구 연결이 끊어집니다: west'):
+            map_editor.validate_field_connectivity(render, terrain, {(1, 0)})
+        with self.assertRaisesRegex(ValueError, '귀환 가능한 칸'):
+            map_editor.validate_field_connectivity(render, terrain, {(0, 0), (1, 0), (2, 0)})
 
     def test_bridge_side_does_not_connect_an_isolated_exit(self):
         bridge = dict(start=dict(column=0, row=0), end=dict(column=2, row=0), elevation=1)
@@ -82,7 +102,8 @@ class MapLayoutEditorTests(unittest.TestCase):
             cells = [dict(column=2, row=1, tile='K', height=2, blocked=False),
                      dict(column=2, row=0, tile='K', height=1, blocked=False)]
             _, preview = map_editor.validate_map_editor_changes(dict(self.current_input_payload, cells=cells))
-            self.assertEqual(preview['reachable'], 9)
+            self.assertEqual(preview['reachable'], 8)
+            self.assertEqual(preview['render']['blocked'], [dict(column=1, row=1)])
 
     def test_preview_counts_only_cells_different_from_source(self):
         unchanged={'column':2,'row':2,'tile':'K','height':0,'blocked':False}

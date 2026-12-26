@@ -13,7 +13,8 @@ import re
 from pathlib import Path
 import yaml
 from slime_engine.bridges import validate_field_bridges
-from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, point
+from slime_engine.field import OBJECTS, field_blocked_edges, tower_cells, tower_start
+from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, board_cells, point
 from slime_engine.layout import CONNECTIONS, DIRECTION
 from slime_engine.terrain import BRIDGES, ELEVATIONS, field_blocked_cells, is_map_elevation, reachable_cells
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
@@ -98,12 +99,20 @@ def load_map_editor_document(current_request_payload):
 def validate_field_connectivity(render: dict, terrain: dict, blocked: set[tuple[int, int]]) -> int:
     """장식 점유까지 반영한 뒤 출구 단절을 고립 칸 수보다 먼저 알린다."""
     start = point(render[START_POINT])
-    if start in blocked:
+    objects = render.get(OBJECTS, [])
+    towers = tower_cells(objects)
+    if start in blocked and start not in towers:
         raise ValueError('시작점은 통행 가능해야 합니다.')
 
     columns, rows = terrain[COLUMNS], terrain[ROWS]
+    if start in towers:
+        walkable = set(board_cells(columns, rows)) - blocked
+        start = tower_start(start, walkable)
+        if start is None:
+            raise ValueError('결계탑 주변에 귀환 가능한 칸이 없습니다.')
     reached = reachable_cells(
         start, columns, rows, blocked, elevations=terrain[ELEVATIONS], bridges=terrain.get(BRIDGES, []),
+        blocked_edges=field_blocked_edges(objects),
     )
     for connection in render[CONNECTIONS]:
         if point(connection) not in reached:
@@ -203,7 +212,12 @@ def validate_map_editor_changes(current_request_payload):
     current_render_record['cliffOverrides']=copy.deepcopy(current_tile_data.get('cliffOverrides',[]))
     apply_sprite_display_properties(current_render_record,current_property_data)
     current_render_record['spriteProperties']={current_record['textureKey']:current_property_data[current_record['textureKey']] for current_record in current_object_records}
-    movement_blocked.update(collect_billboard_blocked_cells(current_render_record['objects']))
+    objects = current_render_record[OBJECTS]
+    movement_blocked.update(collect_billboard_blocked_cells(objects))
+    # 탑 자체의 점유를 적용하기 전에 원본 시작 지면의 차단 오류를 구분한다.
+    if point(current_render_record[START_POINT]) in movement_blocked:
+        raise ValueError('시작점은 통행 가능해야 합니다.')
+    movement_blocked.update(tower_cells(objects))
     current_render_record[BLOCKED] = [dict(column=x, row=y) for x, y in sorted(movement_blocked)]
     reachable_count = validate_field_connectivity(current_render_record, current_terrain_data, movement_blocked)
     current_documents_changed=any(current_document!=yaml.safe_load(current_source_bytes[current_source_path]) for current_source_path,current_document in zip(current_source_paths,current_documents))

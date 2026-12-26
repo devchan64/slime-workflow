@@ -11,6 +11,7 @@ import json
 from urllib.parse import urlencode
 
 from slime_engine.bridges import validate_field_bridges
+from slime_engine.field import OBJECTS, tower_cells
 from slime_engine.terrain import ELEVATIONS, FIELD_BLOCKED_TILES, HEIGHT_MOVEMENT, field_blocked_cells, field_elevations
 from slime_engine.city import TERRAIN_CODES as MAP_CITY_TERRAIN_CODES, TERRAIN_ROWS, city_grid
 from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, rectangle_cells
@@ -258,6 +259,7 @@ def build_registered_map_review(map_identifier_value):
                 **current_guard_catalog[GUARD_STYLES][style],
             ))
         blocked_cells = field_review_blocked_cells(current_map_record)
+        blocked_cells.update(tower_cells(current_map_record[OBJECTS]))
     else:
         current_map_record = read_map_source_data('city_layouts/'+map_identifier_value+'.yaml')
         current_map_record['safeTown'] = True
