@@ -23,15 +23,31 @@ class MapMovementPolicyTests(TestCase):
         self.current_terrain_codes = dict(g='grass', b='boulder', y='tree-base')
         self.enterContext(patch.object(map_editor, 'read_map_editor_source_data', return_value=self.current_terrain_codes))
 
-    def write_movement_policy(self, blocked_tile_names):
+    def write_movement_policy(self, blocked_tile_names, *, battle_base_cost=1):
         current_tile_rows = []
         for current_tile_name in sorted(set(MOVEMENT_TILES.values())):
             current_tile_allowed = current_tile_name not in blocked_tile_names
             current_tile_rule = dict(baseCost=1, extraCost=0, extraChanceBasisPoints=0) if current_tile_allowed else None
+            battle_tile_rule = dict(current_tile_rule, baseCost=battle_base_cost) if current_tile_allowed else None
             current_tile_rows.append(dict(tileId=current_tile_name, walkable=current_tile_allowed,
-                                          fp=current_tile_rule, ap=current_tile_rule))
+                                          fp=current_tile_rule, ap=battle_tile_rule))
         current_policy_data = dict(version=4, rollTarget='destination_tile', rows=current_tile_rows)
         self.current_policy_path.write_text(yaml.safe_dump(dict(data=current_policy_data)))
+
+    def test_battle_cost_changes_revision_without_blocking_field(self):
+        self.write_movement_policy(set())
+        _, initial_blocked_tiles, initial_policy_revision = map_editor.editor_movement_policy(
+            self.current_server_root, 'file',
+        )
+        self.write_movement_policy(set(), battle_base_cost=3)
+        _, updated_blocked_tiles, updated_policy_revision = map_editor.editor_movement_policy(
+            self.current_server_root, 'file',
+        )
+        self.assertEqual(initial_blocked_tiles, updated_blocked_tiles)
+        self.assertNotEqual(initial_policy_revision, updated_policy_revision)
+        self.write_movement_policy(set(), battle_base_cost=0)
+        with self.assertRaises(ValueError):
+            map_editor.editor_movement_policy(self.current_server_root, 'file')
 
     def test_preview_and_revision_follow_policy_changes(self):
         current_map_surface = dict(columns=3, rows=1, blocked=[], terrainCodes=self.current_terrain_codes,

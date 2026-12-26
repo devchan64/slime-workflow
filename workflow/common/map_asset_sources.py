@@ -215,6 +215,7 @@ def field_movement_policy(current_asset_root: Path, current_terrain_codes: dict)
     current_field_tiles = set(current_terrain_codes.values()) - {TREE_BASE}
     current_cost_table = read_terrain_costs(
         current_policy_document[TERRAIN_POLICY_DATA], field_tiles=current_field_tiles, blocked_tiles=None,
+        required_base_ap=None,
     )
     return current_cost_table.blocked_tiles | {TREE_BASE}, hashlib.sha256(current_policy_bytes).hexdigest()
 
