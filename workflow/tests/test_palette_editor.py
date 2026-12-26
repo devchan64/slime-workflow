@@ -8,7 +8,10 @@ from workflow.domains.map_assets import palette_editor
 
 class PaletteEditorTests(unittest.TestCase):
     def test_battle_routes_use_linked_cells_only_after_palette_validation(self):
+        from operator import itemgetter
         from slime_engine.battle_routes import battle_routes
+        from slime_engine.routes import best_approach
+        from slime_engine.targeting import in_attack_range
         from slime_engine.battlefield import explicit_movement_grid
 
         rock = dict(id='rock', role='obstacle', textureKey='stone', position=dict(column=2, row=0),
@@ -23,10 +26,21 @@ class PaletteEditorTests(unittest.TestCase):
 
         columns, rows, blocked, heights = explicit_movement_grid(field)
         board = dict(columns=columns, rows=rows, elevations=heights)
-        actor = dict(position=dict(column=3, row=1))
-        choices = [pos for _, pos, _ in battle_routes(board, actor, blocked)]
+        actor = dict(position=dict(column=3, row=1), range=[2, 2])
+        routes = list(battle_routes(board, actor, blocked))
+        choices = [pos for _, pos, _ in routes]
         self.assertIn(dict(column=3, row=0), choices)
         self.assertNotIn(dict(column=2, row=0), choices)
+
+        # 바위 외형의 오른쪽 칸은 차단 목록에 없으므로 사거리 확보에 사용할 수 있다.
+        enemy = dict(id='enemy', position=dict(column=1, row=0))
+        self.assertFalse(in_attack_range(actor, actor['position'], enemy))
+        plan = best_approach(routes, [enemy], [actor['range']],
+                             position=itemgetter('position'), priority=itemgetter('id'))
+        self.assertIsNotNone(plan)
+        _, _, step, target = plan
+        self.assertEqual(step, dict(column=3, row=0))
+        self.assertTrue(in_attack_range(actor, step, target))
 
     def test_explicit_palette_checks_spawn_links_and_replacement_footprint(self):
         path = 'terrain/battlefields/shore.yaml'
