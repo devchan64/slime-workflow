@@ -11,6 +11,7 @@ import json
 from urllib.parse import urlencode
 
 from slime_engine.battlefield import TREE_BASE
+from slime_engine.terrain_costs import read_terrain_costs
 from slime_engine.bridges import validate_field_bridges
 from slime_engine.field import OBJECTS, tower_cells
 from slime_engine.terrain import ELEVATIONS, FIELD_BLOCKED_TILES, HEIGHT_MOVEMENT, field_blocked_cells, field_elevations
@@ -27,6 +28,11 @@ START_POINT = 'startPoint'
 TERRAIN_CODES = 'terrainCodes'
 FIELD_CODES_PATH = 'field_tiles/codes.yaml'
 MAP_BLOCKED_TERRAIN_NAMES = FIELD_BLOCKED_TILES | {TREE_BASE}
+SERVER_REFERENCE_VARIABLE = 'SLIME_SERVER_REFERENCE_ROOT'
+SERVER_LEDGER_DIRECTORY = 'ledger'
+TERRAIN_COST_DOCUMENT = 'ledger/movement/terrain-costs.yaml'
+TERRAIN_POLICY_DATA = 'data'
+TERRAIN_POLICY_REVISION = 'terrainPolicySha256'
 MAP_SOURCE_BLOCK_HEIGHT = 60
 EDGE_OFFSET = 'edgeOffset'
 FIELD_WAYPOINT_PATH = 'field_waypoints/{}.yaml'
@@ -189,10 +195,34 @@ def _preview_gate_position(board: dict, gate: dict) -> tuple[int, int]:
     return edge_position(board, direction, offset)
 
 
-def field_review_blocked_cells(surface: dict) -> set[tuple[int, int]]:
+def field_movement_policy(current_asset_root: Path, current_terrain_codes: dict) -> tuple[frozenset[str], str | None]:
+    """서버 참조본을 읽기만 한다. 서버가 없는 독립 편집 환경에서만 기존 차단 목록을 사용한다."""
+    configured_server_root = os.environ.get(SERVER_REFERENCE_VARIABLE)
+    current_server_root = (
+        Path(configured_server_root) if configured_server_root
+        else resolve_map_consumer_lock(current_asset_root).parent
+    )
+    try:
+        current_policy_bytes = (current_server_root / TERRAIN_COST_DOCUMENT).read_bytes()
+    except FileNotFoundError as error:
+        if configured_server_root or (current_server_root / SERVER_LEDGER_DIRECTORY).is_dir():
+            raise ValueError('서버 참조본에 지형 비용 원장이 없습니다.') from error
+        return MAP_BLOCKED_TERRAIN_NAMES, None
+    current_policy_document = yaml.load(current_policy_bytes, Loader=UniqueMapSourceLoader)
+    if not isinstance(current_policy_document, dict) or not isinstance(current_policy_document.get(TERRAIN_POLICY_DATA), dict):
+        raise ValueError('지형 비용 원장 형식 오류')
+    # 나무 밑동은 편집기 전용 분류라서 서버의 지형 비용 행을 요구하지 않는다.
+    current_field_tiles = set(current_terrain_codes.values()) - {TREE_BASE}
+    current_cost_table = read_terrain_costs(
+        current_policy_document[TERRAIN_POLICY_DATA], field_tiles=current_field_tiles, blocked_tiles=None,
+    )
+    return current_cost_table.blocked_tiles | {TREE_BASE}, hashlib.sha256(current_policy_bytes).hexdigest()
+
+
+def field_review_blocked_cells(surface: dict, *, blocked_terrain_names=MAP_BLOCKED_TERRAIN_NAMES) -> set[tuple[int, int]]:
     """지면 차단 정보는 유지하고 미리보기에서만 교량 상판을 연다."""
     return field_blocked_cells(
-        surface, surface[TERRAIN_ROWS], surface[TERRAIN_CODES], blocked_tiles=MAP_BLOCKED_TERRAIN_NAMES,
+        surface, surface[TERRAIN_ROWS], surface[TERRAIN_CODES], blocked_tiles=blocked_terrain_names,
     )
 
 
@@ -259,7 +289,8 @@ def build_registered_map_review(map_identifier_value):
                                     row=max(1, min(current_map_record[ROWS] - 2, y))),
                 **current_guard_catalog[GUARD_STYLES][style],
             ))
-        blocked_cells = field_review_blocked_cells(current_map_record)
+        blocked_terrain_names, _ = field_movement_policy(current_source_catalog[0], current_map_record[TERRAIN_CODES])
+        blocked_cells = field_review_blocked_cells(current_map_record, blocked_terrain_names=blocked_terrain_names)
         blocked_cells.update(tower_cells(current_map_record[OBJECTS]))
     else:
         current_map_record = read_map_source_data('city_layouts/'+map_identifier_value+'.yaml')

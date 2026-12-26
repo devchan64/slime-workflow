@@ -18,7 +18,8 @@ from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, board_cells, point
 from slime_engine.layout import CONNECTIONS, DIRECTION
 from slime_engine.terrain import BRIDGES, ELEVATIONS, field_blocked_cells, is_map_elevation, reachable_cells
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
-from workflow.common.map_asset_sources import START_POINT, load_registered_map_review, normalize_field_surface_data, map_wall_tile_records, MAP_BLOCKED_TERRAIN_NAMES, validate_map_cliff_overrides
+from workflow.common.map_asset_sources import START_POINT, load_registered_map_review, normalize_field_surface_data, map_wall_tile_records, validate_map_cliff_overrides
+from workflow.common.map_asset_sources import FIELD_CODES_PATH, TERRAIN_POLICY_REVISION, field_movement_policy
 from workflow.common.sprite_display_properties import apply_sprite_display_properties, collect_billboard_blocked_cells
 from workflow.domains.map_assets.map_ledger_save import configured_map_repository, save_published_map_changes
 from workflow.domains.map_assets.placement import validate_scenery_object_collisions
@@ -84,16 +85,33 @@ def read_map_editor_snapshot(current_map_identifier):
     return current_asset_root,current_source_paths,current_documents,current_source_bytes,current_revision_hash
 
 
+def editor_movement_policy(current_asset_root, current_revision_hash):
+    """편집 중 통행 정책이 바뀌면 이전 초안의 미리보기와 저장을 거부하도록 리비전에 포함한다."""
+    current_allowed_codes = read_map_editor_source_data(current_asset_root, FIELD_CODES_PATH)
+    blocked_terrain_names, current_policy_digest = field_movement_policy(current_asset_root, current_allowed_codes)
+    if current_policy_digest is not None:
+        if current_revision_hash.startswith('{'):
+            current_revision_record = json.loads(current_revision_hash)
+            current_revision_record[TERRAIN_POLICY_REVISION] = current_policy_digest
+            current_revision_hash = json.dumps(current_revision_record, sort_keys=True)
+        else:
+            current_revision_hash = hashlib.sha256((current_revision_hash + current_policy_digest).encode()).hexdigest()
+    return current_allowed_codes, blocked_terrain_names, current_revision_hash
+
+
 def load_map_editor_document(current_request_payload):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'map'}:raise ValueError('map ID만 지정하세요. 현재 야외필드 편집을 지원합니다.')
     current_asset_root,current_source_paths,current_documents,current_source_bytes,current_revision_hash=read_map_editor_snapshot(current_request_payload['map'])
+    current_allowed_codes, blocked_terrain_names, current_revision_hash = editor_movement_policy(
+        current_asset_root, current_revision_hash,
+    )
     current_render_record=load_registered_map_review(current_request_payload['map'])
-    current_render_record['terrainCodes']=read_map_editor_source_data(current_asset_root,'field_tiles/codes.yaml')
+    current_render_record['terrainCodes'] = current_allowed_codes
     current_terrain_data=current_documents[1]['data']
     normalize_field_surface_data(current_terrain_data)
     return {'map':current_request_payload['map'],'revision':current_revision_hash,'tiles':current_documents[0]['data'],'terrain':current_terrain_data,'render':current_render_record,'textures':sorted(read_map_editor_billboard_identifiers(current_asset_root)),'codes':current_render_record['terrainCodes'],
             'wall_tiles':list(map_wall_tile_records()),
-            'blocked_tile_codes':[code for code,name in current_render_record['terrainCodes'].items() if name in MAP_BLOCKED_TERRAIN_NAMES]}
+            'blocked_tile_codes':[code for code,name in current_render_record['terrainCodes'].items() if name in blocked_terrain_names]}
 
 
 def validate_field_connectivity(render: dict, terrain: dict, blocked: set[tuple[int, int]]) -> int:
@@ -127,13 +145,15 @@ def validate_field_connectivity(render: dict, terrain: dict, blocked: set[tuple[
 def validate_map_editor_changes(current_request_payload):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)-{'terrainEffects','ambientTint'}!={'map','revision','cells','objects'}:raise ValueError('map·revision·cells·objects가 필요합니다.')
     current_asset_root,current_source_paths,current_documents,current_source_bytes,current_revision_hash=read_map_editor_snapshot(current_request_payload['map'])
+    current_allowed_codes, blocked_terrain_names, current_revision_hash = editor_movement_policy(
+        current_asset_root, current_revision_hash,
+    )
     if current_request_payload['revision']!=current_revision_hash:raise ValueError('맵 또는 에셋 속성이 변경되었습니다. 초안은 유지됩니다. 원본을 다시 불러오기 전에 변경 내용을 보관하세요.')
     current_tile_data,current_terrain_data=(current_document['data'] for current_document in current_documents)
     normalize_field_surface_data(current_terrain_data)
     current_column_count=current_terrain_data[COLUMNS];current_row_count=current_terrain_data[ROWS]
     current_render_record=load_registered_map_review(current_request_payload['map'])
-    current_render_record['terrainCodes']=read_map_editor_source_data(current_asset_root,'field_tiles/codes.yaml')
-    current_allowed_codes=current_render_record['terrainCodes']
+    current_render_record['terrainCodes'] = current_allowed_codes
     current_changed_cells=current_request_payload['cells']
     if not isinstance(current_changed_cells,list) or len(current_changed_cells)>current_column_count*current_row_count:raise ValueError('셀 변경 목록 오류')
     current_seen_positions=set();current_blocked_positions={tuple(current_position) for current_position in current_terrain_data['blocked']}
@@ -149,7 +169,7 @@ def validate_map_editor_changes(current_request_payload):
                 or not is_map_elevation(current_cell_record['height'])
                 or type(current_cell_record['blocked']) is not bool):
             raise ValueError('타일·고도(0~20)·통행 차단 값 오류')
-        if current_allowed_codes[current_cell_record['tile']] in MAP_BLOCKED_TERRAIN_NAMES and not current_cell_record['blocked']:raise ValueError('물·벽·바위 등 차단 타일은 통행 차단을 켜세요.')
+        if current_allowed_codes[current_cell_record['tile']] in blocked_terrain_names and not current_cell_record['blocked']:raise ValueError('차단 타일은 통행 차단을 켜세요.')
         position={'column':current_cell_column,'row':current_cell_row}
         wall_changed=('wall' in current_cell_record and
                       {'position':position,'textureKey':current_cell_record['wall']} not in current_tile_data.get('cliffOverrides',[]))
@@ -203,7 +223,7 @@ def validate_map_editor_changes(current_request_payload):
     # 편집 원본에는 상판 아래의 지면 차단을 남긴다. 장식 점유는 상판을 연 후에 적용한다.
     movement_blocked = field_blocked_cells(
         current_terrain_data, current_tile_data[ROWS], current_allowed_codes,
-        blocked_tiles=MAP_BLOCKED_TERRAIN_NAMES,
+        blocked_tiles=blocked_terrain_names,
     )
     current_render_record.update(
         elevations=current_terrain_data[ELEVATIONS], terrainRows=current_tile_data[ROWS],

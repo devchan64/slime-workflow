@@ -55,6 +55,7 @@ class MapEngineTests(TestCase):
             'field_waypoints/a.yaml': dict(connections=[dict(direction=direction, edgeOffset=offset, target='b')]),
         }
         with (patch.object(maps, 'load_registered_tiles', return_value=(None, {})),
+              patch.object(maps, 'field_movement_policy', return_value=(frozenset(), None)),
               patch.object(maps, 'load_review_map_identifiers', return_value=([], ['a'])),
               patch.object(maps, 'read_registered_map_data', side_effect=lambda path, *_: sources.get(path, {})),
               patch.object(maps, 'normalize_field_surface_data'),
