@@ -1,0 +1,74 @@
+"""월드맵은 연결 방향을 검증하고 필드 미리보기는 기존 관문 좌표를 보존한다."""
+
+from pathlib import Path
+from unittest import TestCase
+from unittest.mock import Mock, patch
+
+from workflow.common import map_asset_sources as maps
+from workflow.domains.world_map import catalog
+
+
+class MapEngineTests(TestCase):
+    def world(self, direction='east', row=0, reverse='west', **link):
+        nodes = dict(a=dict(column=0, row=0), b=dict(column=4, row=row))
+        sources = {
+            'world-map.yaml': dict(version=1, maps=nodes),
+            'field_waypoints/a.yaml': dict(connections=[dict(id='out', target='b', direction=direction, **link)]),
+            'field_waypoints/b.yaml': dict(connections=[dict(id='back', target='a', direction=reverse)]),
+        }
+        thumbnails = {}
+        for name, node in nodes.items():
+            node['thumbnailId'] = 'image.ui.world-map.' + name
+            sources[f'map_names/{name}.yaml'] = dict(ko=name, en=name)
+            thumbnails[name] = dict(managementId=node['thumbnailId'], version=1, sha256=name,
+                                    width=256, height=256, path=name + '.png')
+        assets = [(Mock(), {})] + [(Path(item['path']), item) for item in thumbnails.values()]
+        with (patch.object(catalog, 'load_registered_tiles', return_value=(None, {})),
+              patch.object(catalog, 'load_review_map_identifiers', return_value=([], list(nodes))),
+              patch.object(catalog, 'read_registered_map_data', side_effect=lambda path, *_: sources[path]),
+              patch.object(catalog, 'resolve_registered_asset', side_effect=assets),
+              patch.object(catalog.yaml, 'load', return_value=dict(schema_version=1, maps=thumbnails))):
+            return catalog.build_world_asset_catalog()['maps']
+
+    def test_world_links_allow_gaps_and_resolve_reverse_ids(self):
+        a, b = self.world()
+        self.assertEqual(a['connections'][0]['targetWaypointId'], 'back')
+        self.assertEqual(b['connections'][0]['targetWaypointId'], 'out')
+
+    def test_world_rejects_invalid_links_before_coordinate_mismatch(self):
+        with self.assertRaisesRegex(ValueError, '연결 대상·방향'):
+            self.world(direction='unknown')
+        with self.assertRaisesRegex(ValueError, '상대 웨이포인트 누락'):
+            self.world(reverse='north')
+        with self.assertRaisesRegex(ValueError, '상대 웨이포인트 불일치'):
+            self.world(row=1, targetWaypointId='wrong')
+        with self.assertRaisesRegex(ValueError, '표시 좌표와 이동 방향'):
+            self.world(row=1)
+
+    def field_gate(self, direction, offset):
+        sources = {
+            'map_names/a.yaml': dict(ko='A'),
+            'map_names/b.yaml': dict(ko='B'),
+            'terrain/maps/a.yaml': dict(columns=6, rows=4, blocked=[]),
+            'field_tiles/a.yaml': dict(rows=['gggggg'] * 4),
+            'field_tiles/codes.yaml': dict(g='grass'),
+            'field_waypoints/a.yaml': dict(connections=[dict(direction=direction, edgeOffset=offset, target='b')]),
+        }
+        with (patch.object(maps, 'load_registered_tiles', return_value=(None, {})),
+              patch.object(maps, 'load_review_map_identifiers', return_value=([], ['a'])),
+              patch.object(maps, 'read_registered_map_data', side_effect=lambda path, *_: sources.get(path, {})),
+              patch.object(maps, 'normalize_field_surface_data'),
+              patch.object(maps, 'validate_map_cliff_texture'),
+              patch('workflow.common.guard_center_assets.load_guard_center_visuals', return_value=({}, []))):
+            return maps.build_registered_map_review('a')['connections'][0]
+
+    def test_preview_preserves_unknown_direction_and_uses_east_edge(self):
+        for direction, expected in [('north', (3, 0)), ('south', (3, 3)), ('west', (0, 2)),
+                                    ('east', (5, 2)), ('unknown', (5, 2))]:
+            with self.subTest(direction=direction):
+                gate = self.field_gate(direction, 'center')
+                self.assertEqual((gate['column'], gate['row']), expected)
+                self.assertEqual(gate['direction'], direction)
+        for offset in (True, -1, 4, '2'):
+            with self.subTest(offset=offset), self.assertRaisesRegex(ValueError, '관문 좌표 오류'):
+                self.field_gate('east', offset)
