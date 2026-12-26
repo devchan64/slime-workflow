@@ -18,6 +18,7 @@ CURRENT_REVIEW_ASSET_SOURCE = ContextVar('review_asset_source',default=False)
 import yaml
 from workflow.common.map_tile_assets import registry_read_scope, load_registered_tiles, resolve_registered_asset
 
+START_POINT = 'startPoint'
 MAP_CITY_TERRAIN_CODES = dict(d='dry-soil-branches',s='stone',g='grass',p='paving',w='water',h='shallow-water',q='deep-water',r='reed-bed',v='gravel',b='boulder')
 MAP_BLOCKED_TERRAIN_NAMES = {'water','wall','boulder','tree-base','cactus','shallow-water','deep-water'}
 MAP_SOURCE_BLOCK_HEIGHT = 60

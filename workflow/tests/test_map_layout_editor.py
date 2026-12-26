@@ -27,6 +27,23 @@ class MapLayoutEditorTests(unittest.TestCase):
           assert.equal(validMapDraftPreview(preview),true);"""
         subprocess.run(['node','--input-type=module','-e',script],input=json.dumps({'source':source,'preview':preview}),cwd=root,check=True,capture_output=True,text=True)
 
+    def test_field_connectivity_preserves_exit_priority_and_isolated_count(self):
+        cases = (
+            (1, 1, 0, True, '시작점은 통행 가능해야'),
+            (2, 1, 2, False, '출구 연결이 끊어집니다: east'),
+            (0, 0, 2, False, '고립된 통행 셀 1칸'),
+        )
+        with patch.object(map_editor, 'read_map_editor_billboard_identifiers', return_value=set()):
+            for x, y, height, blocked, message in cases:
+                cell = dict(column=x, row=y, tile='K', height=height, blocked=blocked)
+                with self.subTest(cell=cell), self.assertRaisesRegex(ValueError, message):
+                    map_editor.validate_map_editor_changes(dict(self.current_input_payload, cells=[cell]))
+
+            cells = [dict(column=2, row=1, tile='K', height=2, blocked=False),
+                     dict(column=2, row=0, tile='K', height=1, blocked=False)]
+            _, preview = map_editor.validate_map_editor_changes(dict(self.current_input_payload, cells=cells))
+            self.assertEqual(preview['reachable'], 9)
+
     def test_preview_counts_only_cells_different_from_source(self):
         unchanged={'column':2,'row':2,'tile':'K','height':0,'blocked':False}
         with patch.object(map_editor,'read_map_editor_billboard_identifiers',return_value=set()):

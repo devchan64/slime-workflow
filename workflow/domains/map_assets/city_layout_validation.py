@@ -1,11 +1,11 @@
 """도시 원장 편집 시 건물 점유와 이동 연결을 검증한다."""
 import copy
 import re
-from collections import deque
 
-from slime_engine.facing import FACING_VECTORS
-from slime_engine.geometry import COLUMN, ROW, bounded_neighbors, distance, point, rectangle_cells
-from slime_engine.layout import COMPASS, DIRECTION, adjacent_to_side, on_edge
+from slime_engine.geometry import COLUMN, ROW, distance, point, rectangle_cells
+from slime_engine.layout import COMPASS, CONNECTIONS, DIRECTION, adjacent_to_side, on_edge
+from slime_engine.terrain import ELEVATIONS, reachable_cells
+from workflow.common.map_asset_sources import START_POINT
 from workflow.common.sprite_display_properties import (
     BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH, TEXTURE_KEY,
     FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION, apply_sprite_display_properties,
@@ -16,36 +16,17 @@ CITY_ALLOWED_TERRAIN_CODES = frozenset('dsgpwhqrvb')
 CITY_BLOCKED_TERRAIN_CODES = frozenset('whqb')
 CITY_ALLOWED_DIRECTIONS = frozenset(COMPASS)
 CITY_PAVING = 'p'
-START_POINT = 'startPoint'
 ENTRANCE = 'entrance'
 FACING = 'facing'
 OBJECT_ID = 'id'
-
-
-def _reachable_cells(start, columns, rows, blocked, elevations):
-    """고도표가 없는 도시는 평지로 보고 한 칸 높이 차이까지 연결한다."""
-    reached = {start}
-    pending = deque([start])
-    while pending:
-        current = pending.popleft()
-        x, y = current
-        for _, neighbor in bounded_neighbors(current, columns, rows, FACING_VECTORS):
-            if neighbor in blocked or neighbor in reached:
-                continue
-            nx, ny = neighbor
-            if elevations is not None and abs(elevations[ny][nx] - elevations[y][x]) > 1:
-                continue
-            reached.add(neighbor)
-            pending.append(neighbor)
-    return reached
 
 
 def validate_content_city_document(current_property_catalog, current_document_record):
     if not isinstance(current_document_record, dict) or set(current_document_record) != {'managementId', 'data'} or not isinstance(current_document_record['data'], dict):
         raise ValueError('도시 원장 문서 형식 오류')
     current_city_data = copy.deepcopy(current_document_record['data'])
-    current_city_required_fields = {'version', 'cityId', 'columns', 'rows', 'safeTown', 'terrainRows', 'startPoint', 'buildings', 'connections', 'objects'}
-    if not current_city_required_fields <= set(current_city_data) or set(current_city_data) - current_city_required_fields - {'elevations'}:
+    current_city_required_fields = {'version', 'cityId', 'columns', 'rows', 'safeTown', 'terrainRows', START_POINT, 'buildings', CONNECTIONS, 'objects'}
+    if not current_city_required_fields <= set(current_city_data) or set(current_city_data) - current_city_required_fields - {ELEVATIONS}:
         raise ValueError('도시 원장 필드 오류')
     if type(current_city_data['version']) is not int or current_city_data['version'] < 1:
         raise ValueError('도시 원장 버전 오류')
@@ -59,7 +40,7 @@ def validate_content_city_document(current_property_catalog, current_document_re
     current_terrain_rows = current_city_data.get('terrainRows')
     if not isinstance(current_terrain_rows, list) or len(current_terrain_rows) != current_row_count or any(not isinstance(current_row_value, str) or len(current_row_value) != current_column_count or not set(current_row_value) <= CITY_ALLOWED_TERRAIN_CODES for current_row_value in current_terrain_rows):
         raise ValueError('도시 지형 행 오류')
-    current_elevations = current_city_data.get('elevations')
+    current_elevations = current_city_data.get(ELEVATIONS)
     if current_elevations is not None and (not isinstance(current_elevations, list) or len(current_elevations) != current_row_count or any(not isinstance(current_row_value, list) or len(current_row_value) != current_column_count or any(type(current_height_value) is not int or not 0 <= current_height_value <= 20 for current_height_value in current_row_value) for current_row_value in current_elevations)):
         raise ValueError('도시 고도 오류')
     current_blocked_cells = {(current_column_index, current_row_index) for current_row_index, current_row_value in enumerate(current_terrain_rows) for current_column_index, current_terrain_code in enumerate(current_row_value) if current_terrain_code in CITY_BLOCKED_TERRAIN_CODES}
@@ -71,7 +52,7 @@ def validate_content_city_document(current_property_catalog, current_document_re
         if not 0 <= current_position_value[0] < current_column_count or not 0 <= current_position_value[1] < current_row_count:
             raise ValueError('도시 좌표 범위 오류')
         return current_position_value
-    current_buildings = current_city_data.get('buildings'); current_objects = current_city_data.get('objects', []); current_connections = current_city_data.get('connections')
+    current_buildings = current_city_data.get('buildings'); current_objects = current_city_data.get('objects', []); current_connections = current_city_data.get(CONNECTIONS)
     if not isinstance(current_buildings, list) or not current_buildings or not isinstance(current_objects, list) or not isinstance(current_connections, list) or not current_connections:
         raise ValueError('도시 건물·장식·출구 목록 오류')
     for current_building_record in current_buildings:
@@ -129,8 +110,8 @@ def validate_content_city_document(current_property_catalog, current_document_re
                 position, properties[FOOTPRINT_COLUMNS], properties[FOOTPRINT_ROWS],
             ))
     if any(current_point in current_blocked_cells for current_point in current_required_points): raise ValueError('시작점·출입구·출구가 차단되었습니다.')
-    current_reachable_cells = _reachable_cells(
-        start, current_column_count, current_row_count, current_blocked_cells, current_elevations,
+    current_reachable_cells = reachable_cells(
+        start, current_column_count, current_row_count, current_blocked_cells, elevations=current_elevations,
     )
     if any(current_point not in current_reachable_cells for current_point in current_required_points) or len(current_reachable_cells) != current_column_count*current_row_count-len(current_blocked_cells): raise ValueError('도시 통행 공간이 단절되었습니다.')
     return {'cityId':current_city_identifier, 'columns':current_column_count, 'rows':current_row_count, 'buildings':len(current_buildings), 'objects':len(current_objects)}

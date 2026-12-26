@@ -10,11 +10,13 @@ import hashlib
 import json
 import os
 import re
-from collections import deque
 from pathlib import Path
 import yaml
+from slime_engine.geometry import COLUMNS, ROWS, point
+from slime_engine.layout import CONNECTIONS, DIRECTION
+from slime_engine.terrain import ELEVATIONS, reachable_cells
 from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
-from workflow.common.map_asset_sources import load_registered_map_review, normalize_field_surface_data, map_wall_tile_records, MAP_BLOCKED_TERRAIN_NAMES, validate_map_cliff_overrides
+from workflow.common.map_asset_sources import START_POINT, load_registered_map_review, normalize_field_surface_data, map_wall_tile_records, MAP_BLOCKED_TERRAIN_NAMES, validate_map_cliff_overrides
 from workflow.common.sprite_display_properties import apply_sprite_display_properties, collect_billboard_blocked_cells
 from workflow.domains.map_assets.map_ledger_save import configured_map_repository, save_published_map_changes
 from workflow.domains.map_assets.placement import validate_scenery_object_collisions
@@ -92,13 +94,31 @@ def load_map_editor_document(current_request_payload):
             'blocked_tile_codes':[code for code,name in current_render_record['terrainCodes'].items() if name in MAP_BLOCKED_TERRAIN_NAMES]}
 
 
+def validate_field_connectivity(render: dict, terrain: dict, blocked: set[tuple[int, int]]) -> int:
+    """장식 점유까지 반영한 뒤 출구 단절을 고립 칸 수보다 먼저 알린다."""
+    start = point(render[START_POINT])
+    if start in blocked:
+        raise ValueError('시작점은 통행 가능해야 합니다.')
+
+    columns, rows = terrain[COLUMNS], terrain[ROWS]
+    reached = reachable_cells(start, columns, rows, blocked, elevations=terrain[ELEVATIONS])
+    for connection in render[CONNECTIONS]:
+        if point(connection) not in reached:
+            raise ValueError('출구 연결이 끊어집니다: ' + connection[DIRECTION])
+
+    isolated = columns * rows - len(blocked) - len(reached)
+    if isolated:
+        raise ValueError(f'고립된 통행 셀 {isolated}칸이 있습니다.')
+    return len(reached)
+
+
 def validate_map_editor_changes(current_request_payload):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)-{'terrainEffects','ambientTint'}!={'map','revision','cells','objects'}:raise ValueError('map·revision·cells·objects가 필요합니다.')
     current_asset_root,current_source_paths,current_documents,current_source_bytes,current_revision_hash=read_map_editor_snapshot(current_request_payload['map'])
     if current_request_payload['revision']!=current_revision_hash:raise ValueError('맵 또는 에셋 속성이 변경되었습니다. 초안은 유지됩니다. 원본을 다시 불러오기 전에 변경 내용을 보관하세요.')
     current_tile_data,current_terrain_data=(current_document['data'] for current_document in current_documents)
     normalize_field_surface_data(current_terrain_data)
-    current_column_count=current_terrain_data['columns'];current_row_count=current_terrain_data['rows']
+    current_column_count=current_terrain_data[COLUMNS];current_row_count=current_terrain_data[ROWS]
     current_render_record=load_registered_map_review(current_request_payload['map'])
     current_render_record['terrainCodes']=read_map_editor_source_data(current_asset_root,'field_tiles/codes.yaml')
     current_allowed_codes=current_render_record['terrainCodes']
@@ -119,7 +139,7 @@ def validate_map_editor_changes(current_request_payload):
         wall_changed=('wall' in current_cell_record and
                       {'position':position,'textureKey':current_cell_record['wall']} not in current_tile_data.get('cliffOverrides',[]))
         if (current_tile_data['rows'][current_cell_row][current_cell_column]!=current_cell_record['tile']
-                or current_terrain_data['elevations'][current_cell_row][current_cell_column]!=current_cell_record['height']
+                or current_terrain_data[ELEVATIONS][current_cell_row][current_cell_column]!=current_cell_record['height']
                 or (current_cell_position in current_blocked_positions)!=current_cell_record['blocked']
                 or wall_changed):
             changed_cell_count+=1
@@ -128,7 +148,7 @@ def validate_map_editor_changes(current_request_payload):
             current_wall_records.append({'position':{'column':current_cell_column,'row':current_cell_row},'textureKey':current_cell_record['wall']})
             current_tile_data['cliffOverrides']=current_wall_records
         current_tile_row=list(current_tile_data['rows'][current_cell_row]);current_tile_row[current_cell_column]=current_cell_record['tile'];current_tile_data['rows'][current_cell_row]=''.join(current_tile_row)
-        current_terrain_data['elevations'][current_cell_row][current_cell_column]=current_cell_record['height']
+        current_terrain_data[ELEVATIONS][current_cell_row][current_cell_column]=current_cell_record['height']
         if current_cell_record['blocked']:current_blocked_positions.add(current_cell_position)
         else:current_blocked_positions.discard(current_cell_position)
     validate_map_cliff_overrides(current_tile_data.get('cliffOverrides',[]),current_column_count,current_row_count)
@@ -149,7 +169,7 @@ def validate_map_editor_changes(current_request_payload):
     current_fixed_objects=[current_object_record for current_object_record in current_tile_data.get('objects',[]) if current_object_record['kind']!='decoration']
     if current_seen_identifiers & {current_object_record['id'] for current_object_record in current_fixed_objects}:raise ValueError('보호된 구조물 ID입니다.')
     current_tile_data['objects']=current_fixed_objects+copy.deepcopy(current_object_records)
-    validate_scenery_object_collisions(current_tile_data['objects'],current_property_data,current_terrain_data['elevations'])
+    validate_scenery_object_collisions(current_tile_data['objects'],current_property_data,current_terrain_data[ELEVATIONS])
     from workflow.domains.map_assets.terrain_effects import validate_terrain_effect_records
     from workflow.domains.map_assets.terrain_ambient import validate_terrain_ambient_tint
     validate_terrain_ambient_tint(current_request_payload)
@@ -163,27 +183,14 @@ def validate_map_editor_changes(current_request_payload):
     if 'terrainEffects' in current_request_payload:
         current_terrain_data['terrainEffects']=copy.deepcopy(current_effect_records)
     current_render_record['terrainEffects']=copy.deepcopy(current_effect_records)
-    current_render_record.update(elevations=current_terrain_data['elevations'],terrainRows=current_tile_data['rows'],objects=copy.deepcopy(current_tile_data['objects']),blocked=[{'column':current_column,'row':current_row} for current_column,current_row in current_blocked_positions])
+    current_render_record.update(elevations=current_terrain_data[ELEVATIONS],terrainRows=current_tile_data['rows'],objects=copy.deepcopy(current_tile_data['objects']),blocked=[{'column':current_column,'row':current_row} for current_column,current_row in current_blocked_positions])
     current_render_record['cliffOverrides']=copy.deepcopy(current_tile_data.get('cliffOverrides',[]))
     apply_sprite_display_properties(current_render_record,current_property_data)
     current_render_record['spriteProperties']={current_record['textureKey']:current_property_data[current_record['textureKey']] for current_record in current_object_records}
     current_blocked_positions|=collect_billboard_blocked_cells(current_render_record['objects'])
-    current_start_position=tuple(current_render_record['startPoint'][current_axis_name] for current_axis_name in ('column','row'))
-    if current_start_position in current_blocked_positions:raise ValueError('시작점은 통행 가능해야 합니다.')
-    current_reachable_cells={current_start_position};current_pending_cells=deque([current_start_position])
-    while current_pending_cells:
-        current_cell_column,current_cell_row=current_pending_cells.popleft()
-        for current_next_column,current_next_row in [(current_cell_column+1,current_cell_row),(current_cell_column-1,current_cell_row),(current_cell_column,current_cell_row+1),(current_cell_column,current_cell_row-1)]:
-            current_next_position=(current_next_column,current_next_row)
-            if not 0<=current_next_column<current_column_count or not 0<=current_next_row<current_row_count or current_next_position in current_blocked_positions or current_next_position in current_reachable_cells:continue
-            if abs(current_terrain_data['elevations'][current_next_row][current_next_column]-current_terrain_data['elevations'][current_cell_row][current_cell_column])>1:continue
-            current_reachable_cells.add(current_next_position);current_pending_cells.append(current_next_position)
-    for current_connection_record in current_render_record['connections']:
-        if (current_connection_record['column'],current_connection_record['row']) not in current_reachable_cells:raise ValueError('출구 연결이 끊어집니다: '+current_connection_record['direction'])
-    current_walkable_count=current_column_count*current_row_count-len(current_blocked_positions)
-    if len(current_reachable_cells)!=current_walkable_count:raise ValueError(f'고립된 통행 셀 {current_walkable_count-len(current_reachable_cells)}칸이 있습니다.')
+    reachable_count = validate_field_connectivity(current_render_record, current_terrain_data, current_blocked_positions)
     current_documents_changed=any(current_document!=yaml.safe_load(current_source_bytes[current_source_path]) for current_source_path,current_document in zip(current_source_paths,current_documents))
-    current_preview_result={'changed':current_documents_changed,'render':current_render_record,'reachable':len(current_reachable_cells),'objects':len(current_object_records),'cells':changed_cell_count}
+    current_preview_result={'changed':current_documents_changed,'render':current_render_record,'reachable':reachable_count,'objects':len(current_object_records),'cells':changed_cell_count}
     return (current_asset_root,current_source_paths,current_documents,current_source_bytes),current_preview_result
 
 
