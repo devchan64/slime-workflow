@@ -48,6 +48,22 @@ class SheetVersionTests(unittest.TestCase):
     def snapshot(self):
         return {p:p.read_bytes() for p in [self.registry, self.lock, *(self.root/'assets').rglob('*')] if p.is_file()}
 
+    def test_monster_special_actions_are_single_shot(self):
+        initial = self.snapshot()
+        for action in ('hide', 'release'):
+            with self.subTest(action=action):
+                preview = execute_animation_command('sheet-register', dict(monsterPreview='spore-snail', action=action))
+                self.assertIsNone(preview['metadataSha256'])
+                candidate = self.register('test', monster='spore-snail', action=action)
+                metadata = json.loads(Path(candidate['metadata']).read_bytes())
+                self.assertEqual(metadata['animationId'], f'monster.spore-snail.{action}')
+                self.assertFalse(metadata['clips'][0]['loop'])
+                self.assertEqual(metadata['fps'], 6)
+        for action in ('hurt', 'attack', 'unknown'):
+            with self.assertRaises(ValueError):
+                self.register('test', action=action)
+        self.assertEqual(initial, self.snapshot())
+
     def test_generator_and_registration_share_revision_history(self):
         from generators.animation.candidate_revision import reserve_candidate_directory
         from concurrent.futures import ThreadPoolExecutor

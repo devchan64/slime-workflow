@@ -26,6 +26,11 @@ SPRITE_SHEET_JOB_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/sprite-
 SPRITE_SHEET_IMAGE_LIMIT = 64_000_000
 SPRITE_SHEET_PIXEL_LIMIT = 50_331_648
 SPRITE_SHEET_FRAME_LIMIT = 128
+MONSTER_LOOP_ACTIONS = ('idle', 'walk', 'ready')
+MONSTER_ATTACK_ACTION = 'attack'
+MONSTER_TIMED_ACTIONS = (MONSTER_ATTACK_ACTION, 'hurt')
+MONSTER_SPECIAL_ACTIONS = ('hide', 'release')
+MONSTER_SHEET_ACTIONS = MONSTER_LOOP_ACTIONS + MONSTER_TIMED_ACTIONS + MONSTER_SPECIAL_ACTIONS
 SPRITE_BASELINE_ROOT = Path(__file__).resolve().parents[3] / 'baseline'
 SPRITE_GIF_ALLOWED_FPS = (4, 6, 8, 12, 16, 24, 30)
 SPRITE_GIF_PIXEL_BUDGET = 64_000_000
@@ -1326,7 +1331,7 @@ def preview_monster_sprite(request):
     actor, action = request.get('monsterPreview'), request.get('action')
     if (set(request) != {'monsterPreview', 'action'} or not isinstance(actor, str)
             or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', actor)
-            or action not in ('idle', 'walk', 'ready', 'attack', 'hurt')):
+            or action not in MONSTER_SHEET_ACTIONS):
         raise ValueError('몬스터 시트 조회 입력 오류')
     path = f'assets/sprites/monsters/registered/{actor}/{action}-v1/sheet.animation.json'
     with hold_sprite_asset_update_lock() as root, registration_edit(root):
@@ -1446,7 +1451,7 @@ def register_new_monster_sprite(current_request_record):
     current_source_name = current_request_record['source']
     if not isinstance(current_monster_name, str) or not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', current_monster_name):
         raise ValueError('몬스터 ID는 영문 소문자·숫자·하이픈만 허용합니다.')
-    if current_action_name not in ('idle', 'walk', 'ready', 'attack', 'hurt'):
+    if current_action_name not in MONSTER_SHEET_ACTIONS:
         raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
     if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
         raise ValueError('출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
@@ -1455,8 +1460,8 @@ def register_new_monster_sprite(current_request_record):
         raise ValueError('몬스터 원본 방향을 확인하세요.')
     current_export_result = execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=direction == 'down_right')
     current_output_frames = current_export_result['coordinates']['frames']
-    human_attack = (current_monster_name in ('guard', 'captain', 'pursuer') and current_action_name == 'attack' and len(current_output_frames) == 18)
-    if current_action_name not in ('idle', 'walk', 'ready') and len(current_output_frames) != 8 and not human_attack:
+    human_attack = (current_monster_name in ('guard', 'captain', 'pursuer') and current_action_name == MONSTER_ATTACK_ACTION and len(current_output_frames) == 18)
+    if current_action_name in MONSTER_TIMED_ACTIONS and len(current_output_frames) != 8 and not human_attack:
         raise ValueError('몬스터 공격·피격은 8프레임이며 병사·경비대장·추격자 공격은 18프레임도 허용합니다.')
     current_asset_directory = f'assets/sprites/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_logical_directory = f'assets/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
@@ -1470,7 +1475,7 @@ def register_new_monster_sprite(current_request_record):
         'frames': [{key: value for key, value in current_frame.items() if key in ('frameId', 'rect', 'anchor')} for current_frame in current_output_frames],
         'clips': [{'clipId': f'{current_action_name}.down_left', 'action': current_action_name, 'direction': 'down_left',
             'frames': [{'frameId': current_frame_id, 'durationMs': current_duration} for current_frame_id, current_duration in zip(current_frame_ids, current_frame_durations)],
-            'loop': current_action_name in ('idle', 'walk', 'ready'), 'nextClipId': None}]}
+            'loop': current_action_name in MONSTER_LOOP_ACTIONS, 'nextClipId': None}]}
     current_image_bytes = base64.b64decode(current_export_result['image'])
     with hold_sprite_asset_update_lock() as root, registration_edit(root):
         ids = [f'sprite.monster.{current_monster_name}.{current_action_name}.v1.{suffix}'
