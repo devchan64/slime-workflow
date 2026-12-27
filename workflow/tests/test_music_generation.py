@@ -150,6 +150,39 @@ class MusicGenerationTests(unittest.TestCase):
         write_record_atomically(self.current_music_service.history_storage_root/(current_job_identifier+'.json'),{'id':current_job_identifier,'created_at':'2026-10-24T00:00:00+09:00','request':current_request_record,'path':str(current_job_root)})
         return current_job_root
 
+    def test_host_memory_failure_preserves_measurement_and_retry_guidance(self):
+        job = self.create_test_job('failed')
+        status = {'status':'failed', 'error':'시스템 RAM 보호: 사용 가능 6132 MiB'}
+        write_record_atomically(job/'status.json', status)
+        for _ in range(2):
+            result = self.current_music_service.read_music_status(job)
+            self.assertTrue(result['error'].startswith(status['error']))
+            self.assertEqual(result['error'].count('한 곡만 먼저 재개'), 1)
+        self.assertEqual(json.loads((job/'status.json').read_text()), status)
+
+    def test_stale_preparation_rejected_before_queue_and_resume(self):
+        manager = self.current_music_service
+        job = self.create_test_job('failed')
+        model = self.current_test_root / 'model'
+        model.mkdir()
+        write_record_atomically(model / 'prepared.json', {
+            'model_id': manager.current_profile_record['model_id'], 'runtime_sha256': '0' * 64,
+        })
+        paths = (manager.job_storage_root, model, manager.runtime_python_path)
+        with (
+            patch('workflow.domains.music.generation.resolve_music_paths', return_value=paths),
+            patch('generators.music.runtime.resolve_music_paths', return_value=paths),
+            patch('workflow.domains.music.generation.resume_gpu_generation') as resume,
+        ):
+            with self.assertRaisesRegex(ValueError, '모델 준비'):
+                manager.create_music_job({'prompt':'soft flute'})
+            self.assertEqual(manager.resume_availability(job), 'unknown')
+            with self.assertRaisesRegex(ValueError, '모델 준비'):
+                manager.execute_music_command('resume', {'id':job.name})
+            self.assertEqual(list(manager.job_storage_root.iterdir()), [job])
+            self.current_launcher_mock.assert_not_called()
+            resume.assert_not_called()
+
     def test_fixed_model_and_final_prompt_contract(self):
         for current_service_name in ('music-minimax',):
             current_request_record = build_music_request(current_service_name,{'prompt':'soft flute','loop_request':True})

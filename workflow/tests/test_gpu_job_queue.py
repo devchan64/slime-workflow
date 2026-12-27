@@ -262,6 +262,31 @@ class GpuJobQueueTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 queue_module.select_ticket_after_resident_release(10, 100, 'vram', ['a'*32, 'a'*32], 20, 30)
 
+    def test_minimax_music_waits_for_previous_music_without_blocking_images(self):
+        import os
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            def ticket(service):
+                job = root / service
+                job.mkdir()
+                (job / 'gpu-command.json').write_text(json.dumps({'command':['python'], 'service':service}))
+                path = root / (service + '.json')
+                path.write_text(json.dumps({'pid':os.getpid(), 'path':str(job)}))
+                return path
+
+            music = ticket('music-minimax')
+            image = ticket('image')
+            with (
+                patch.object(queue_module, 'WORKFLOW_ROOT_DIRECTORY', root),
+                patch.object(queue_module, 'read_priority_tickets', return_value=[music, image]),
+                patch.object(queue_module, 'estimate_required_memory', return_value={'required_memory_mib':7000}),
+            ):
+                select = queue_module.select_runnable_ticket
+                self.assertEqual(select(73000, 'vram', ['music-minimax']), image)
+                self.assertEqual(select(73000, 'vram', ['image']), music)
+                self.assertEqual(select(73000, 'vram', []), music)
+                self.assertIsNone(select(100, 'vram', ['music-minimax']))
+
     def test_kimodo_concurrency_limit_does_not_block_other_images(self):
         import os
         with tempfile.TemporaryDirectory() as directory:

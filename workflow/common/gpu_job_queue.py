@@ -18,6 +18,7 @@ import uuid
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
+from generators.music.service_constants import MINIMAX_MUSIC_SERVICE
 from workflow.common.generation_storage import managed_generation_path, resolve_queue_storage
 from workflow.common import gpu_residency as residency
 from workflow.common.minimax_recovery_contract import REPEATED_FAILURE_SIGNAL
@@ -74,7 +75,7 @@ GPU_MEMORY_REQUIREMENTS[UNIRIG_EXPERIMENT_SERVICE] = 32768  # 초기 실측 전 
 GPU_EXCLUSIVE_SERVICES = frozenset({'management-setup'})
 GPU_MEMORY_REQUIREMENTS[PROMPT_TRANSLATION_SERVICE] = 32768  # 번역 후 작가 AI 의미 검토 모델을 순차 사용한다.
 # 음악 모델의 초기 예약값. 실제 관측 피크는 공용 메모리 이력이 갱신한다.
-GPU_MEMORY_REQUIREMENTS.update({'music-minimax':7000,'music-heartmula':20000,'sfx-dasheng-audiogen':20000})
+GPU_MEMORY_REQUIREMENTS.update({MINIMAX_MUSIC_SERVICE:7000,'music-heartmula':20000,'sfx-dasheng-audiogen':20000})
 GPU_POLL_INTERVAL = 2
 KIMODO_MAX_CONCURRENT_JOBS = 2
 HERMES_RESIDENT_HOST_FLOOR_MIB = 12 * 1024  # Qwen 3.8 실측 약 9.6 GiB와 로딩 여유를 포함한 초기 추정.
@@ -625,6 +626,11 @@ def is_hermes_resident_job(waiting_job_directory):
     return Path(waiting_job_directory).parent == WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent/residents'
 
 
+def minimax_music_slot_busy(service: str, active_services) -> bool:
+    """모델을 두 번 적재하면 VRAM이 남아도 호스트 RAM 보호가 작동하므로 MiniMax 음악만 직렬화한다."""
+    return service == MINIMAX_MUSIC_SERVICE and MINIMAX_MUSIC_SERVICE in active_services
+
+
 def select_runnable_ticket(available_memory_mib, current_memory_domain=None, active_service_names=(), active_hermes_sessions=None, active_kimodo_count=0, available_host_memory_mib=None, *, memory_barriers: list[Path] | None = None):
     """실행 가능한 첫 작업을 고른다. 메모리만 부족한 우선 티켓은 뒤 작업의 신규 예약을 막는다."""
     if GPU_EXCLUSIVE_SERVICES.intersection(active_service_names) or 'unreadable' in active_service_names:
@@ -678,6 +684,8 @@ def select_runnable_ticket(available_memory_mib, current_memory_domain=None, act
         if not isinstance(waiting_command_record,dict) or not isinstance(waiting_command_record.get('service'),str) or waiting_command_record['service'] not in GPU_MEMORY_REQUIREMENTS or not isinstance(waiting_command_record.get('command'),list):
             return None
         waiting_service = waiting_command_record['service']
+        if minimax_music_slot_busy(waiting_service, active_service_names):
+            continue
         if waiting_service in residency.PROFILES and waiting_service in active_service_names and os.getenv('SLIME_GPU_RESIDENCY') != '0':
             continue
         if (current_memory_domain == GPU_MEMORY_VRAM and available_host_memory_mib is not None
@@ -1306,6 +1314,8 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                         wait_message = '대기열 실행 조건을 확인할 수 없어 대기 중입니다.'
                         if 'unreadable' in active_service_names:
                             wait_message = '실행 중인 GPU 예약을 확인할 수 없어 대기 중입니다.'
+                        elif minimax_music_slot_busy(generation_command_record['service'], active_service_names):
+                            wait_message = '시스템 RAM 보호를 위해 앞선 MiniMax 음악 작업이 끝나기를 기다립니다.'
                         elif generation_command_record['service'] == GPU_IMAGE_SERVICE and is_kimodo_queue_job(generation_job_path) and active_kimodo_count >= KIMODO_MAX_CONCURRENT_JOBS:
                             wait_message = 'Kimodo 동시 실행 한도(2개)에 도달해 시스템 메모리 보호를 위해 대기 중입니다.'
                         elif GPU_EXCLUSIVE_SERVICES.intersection(active_service_names):

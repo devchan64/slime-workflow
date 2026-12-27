@@ -62,6 +62,8 @@ LEGACY_CANCELED_STATE = 'canceled'
 ACTIVE_JOB_COMMAND = 'active'
 
 DOWNLOAD_SERVICES = (HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE)
+HOST_RAM_LIMIT_PREFIX = '시스템 RAM 보호:'
+HOST_RAM_FAILURE_PREFIXES = (HOST_RAM_LIMIT_PREFIX, '시스템 RAM 감시 실패:')
 MUSIC_COMMAND_FIELDS = {
     GENERATION_COMMAND_NAME: {'separate_mr', 'action', 'prompt', 'lyrics', 'duration_seconds', 'max_new_tokens', 'min_duration_seconds', 'seed', 'loop_request', 'tag'},
     PREPARATION_COMMAND_NAME: {'action', 'offline_backup'},
@@ -120,6 +122,16 @@ class MusicGenerationManager:
         """현재 음악 서비스와 작업의 고정 실행 명령을 구성한다."""
         return [str(self.runtime_python_path),'-u',str(WORKFLOW_ROOT_DIRECTORY/'generators/music/worker.py'),'--service',self.current_service_name,'--job-dir',str(current_job_root)]
 
+    def check_generation_preparation(self):
+        """기존 준비 기록이 잘못된 요청은 GPU 예약 전에 거절한다. 최초 설치는 워커가 맡는다."""
+        if self.current_service_name != MINIMAX_MUSIC_SERVICE:
+            return
+        from generators.music.preparation_versions import PREPARED_FILENAME
+        from generators.music.runtime import validate_prepared_music
+
+        if (self.model_storage_root / PREPARED_FILENAME).exists():
+            validate_prepared_music(self.current_service_name)
+
     def create_music_job(self,current_payload_record):
         from generators.music.service_constants import inspect_retired_audio_rejection
         current_rejection_reason=inspect_retired_audio_rejection(self.current_service_name,GENERATION_COMMAND_NAME)
@@ -138,6 +150,8 @@ class MusicGenerationManager:
                 raise ValueError('모델 파일 다운로드가 진행 중입니다. 완료 후 다시 요청하세요.')
             if current_request_record['action'] == PREPARATION_COMMAND_NAME:
                 self.ensure_no_active_music_preparation()
+            else:
+                self.check_generation_preparation()
             current_created_time = datetime.now(ZoneInfo('Asia/Seoul'))
             current_job_identifier = current_created_time.strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid.uuid4().hex[:8]
             current_job_root = self.job_storage_root/current_job_identifier
@@ -201,8 +215,17 @@ class MusicGenerationManager:
             if current_error_path.is_file():
                 current_attempt_error = read_music_record(current_error_path)['error']
                 current_status_error = current_status_record.get('error')
-                if not (current_status_record.get('status') == WORKER_FAILED_STATE and isinstance(current_status_error,str) and current_status_error.startswith(('시스템 RAM 보호:', '시스템 RAM 감시 실패:'))):
+                if not (current_status_record.get('status') == WORKER_FAILED_STATE and isinstance(current_status_error,str) and current_status_error.startswith(HOST_RAM_FAILURE_PREFIXES)):
                     current_status_record['error'] = current_attempt_error
+        # 저장된 보호 종료 수치는 보존하고, 조회할 때만 복구 순서를 덧붙인다.
+        failure = current_status_record.get('error')
+        if (self.current_service_name == MINIMAX_MUSIC_SERVICE
+                and current_status_record['status'] == WORKER_FAILED_STATE
+                and isinstance(failure, str) and failure.startswith(HOST_RAM_LIMIT_PREFIX)):
+            current_status_record['error'] = (
+                f'{failure} · 시스템 RAM 부족으로 중단됐습니다. 다른 모델 로딩이 끝나고 '
+                '메모리 여유가 생기면 이력에서 한 곡만 먼저 재개하세요.'
+            )
         if 'estimate' not in current_status_record or current_status_record['status'] not in (WORKER_RUNNING_STATE,WORKER_QUEUED_STATE):
             current_status_record['estimate'] = calculate_generation_estimate(current_status_record,[],'동일 모델·길이·GPU의 성공 실행 표본 수집 중','GPU 대기 제외; 모델 준비·추론·저장')
         current_result_path = current_job_root/RESULT_FILENAME
@@ -245,13 +268,16 @@ class MusicGenerationManager:
 
     def resume_availability(self, job_root):
         '''조회 시점의 상태만 반환한다. 실제 재개 직전에는 잠금 안에서 다시 확인한다.'''
-        if self.current_service_name not in DOWNLOAD_SERVICES:
+        if self.current_service_name not in DOWNLOAD_SERVICES and self.current_service_name != MINIMAX_MUSIC_SERVICE:
             return RESUME_AVAILABLE
         try:
             if self.download_running():
                 return RESUME_DOWNLOAD_RUNNING
             if read_music_record(job_root / REQUEST_FILENAME).get('action') == PREPARATION_COMMAND_NAME:
-                self.ensure_no_active_music_preparation(current_excluded_job_identifier=job_root.name)
+                if self.current_service_name in DOWNLOAD_SERVICES:
+                    self.ensure_no_active_music_preparation(current_excluded_job_identifier=job_root.name)
+            else:
+                self.check_generation_preparation()
         except MusicPreparationActiveError:
             return RESUME_OTHER_PREPARATION
         except (OSError, ValueError, TypeError, KeyError):
@@ -339,6 +365,8 @@ class MusicGenerationManager:
                 verify_music_request(self.current_service_name,current_resume_request)
                 if current_resume_request.get('action')==PREPARATION_COMMAND_NAME:
                     self.ensure_no_active_music_preparation(current_excluded_job_identifier=current_job_root.name)
+                else:
+                    self.check_generation_preparation()
                 if 'expected_resume_fingerprint' in current_payload_record:
                     current_expected_fingerprint=current_payload_record['expected_resume_fingerprint']
                     if not isinstance(current_expected_fingerprint,str) or not re.fullmatch(r'[a-f0-9]{64}',current_expected_fingerprint):

@@ -1,4 +1,6 @@
 """공식 Python API를 사용하는 두 음악 모델의 ROCm GPU 어댑터."""
+from generators.music.minimax_convolution import recover_minimax_convolutions
+from generators.music.preparation_versions import PREPARED_FILENAME, compatible_preparation
 from generators.music.audio_layout import MUSIC_OUTPUT, WAV_FORMAT
 from generators.music.service_constants import ACE_STEP_SERVICE, MINIMAX_MUSIC_SERVICE
 import fcntl
@@ -48,12 +50,15 @@ def calculate_music_checksum(current_artifact_path):
 
 def validate_prepared_music(current_service_name):
     _,current_model_root,current_python_path = resolve_music_paths(current_service_name)
-    current_manifest_path = current_model_root/'prepared.json'
+    current_manifest_path = current_model_root/PREPARED_FILENAME
     if not current_python_path.is_file() or not current_manifest_path.is_file():
         raise FileNotFoundError(f'음악 실행 환경·모델 준비 필요: {current_python_path}, {current_manifest_path}')
     current_manifest_record = read_music_record(current_manifest_path)
-    if current_manifest_record['model_id'] != resolve_music_profile(current_service_name)['model_id'] or current_manifest_record['runtime_sha256'] != calculate_music_checksum(Path(__file__)):
-        raise ValueError('모델 준비 버전 불일치: prepare를 다시 실행하세요.')
+    expected_model = resolve_music_profile(current_service_name)['model_id']
+    if current_manifest_record.get('model_id') != expected_model:
+        raise ValueError('음악 모델 ID가 변경됐습니다. 모델 준비를 다시 실행하세요.')
+    if not compatible_preparation(current_manifest_record.get('runtime_sha256'), calculate_music_checksum(Path(__file__))):
+        raise ValueError('음악 실행 버전이 변경됐습니다. 모델 준비 후 실패한 작업을 재개하세요.')
     if not current_manifest_record['files']:
         raise ValueError('모델 준비 파일 목록이 비어 있습니다.')
     for current_file_record in current_manifest_record['files']:
@@ -142,8 +147,8 @@ def prepare_music_model(current_service_name,current_metrics_recorder,current_re
     with (current_model_root/'prepare.lock').open('a') as current_prepare_lock:
         fcntl.flock(current_prepare_lock,fcntl.LOCK_EX)
         if current_refresh_assets:
-            (current_model_root/'prepared.json').unlink(missing_ok=True)
-        if (current_model_root/'prepared.json').exists():
+            (current_model_root/PREPARED_FILENAME).unlink(missing_ok=True)
+        if (current_model_root/PREPARED_FILENAME).exists():
             current_manifest_record = validate_prepared_music(current_service_name)
             print(f'모델 준비 재사용: {current_model_root}',flush=True)
             return current_manifest_record
@@ -184,7 +189,7 @@ def prepare_music_model(current_service_name,current_metrics_recorder,current_re
             current_file_records.append({'path':str(current_artifact_path.relative_to(current_model_root)),'size':current_artifact_path.stat().st_size})
         current_manifest_record = {'model_id':current_profile_record['model_id'],'runtime_sha256':calculate_music_checksum(Path(__file__)),
                                    'downloads':current_download_records,'files':current_file_records,'binary_path':str(current_python_path)}
-        write_record_atomically(current_model_root/'prepared.json',current_manifest_record)
+        write_record_atomically(current_model_root/PREPARED_FILENAME,current_manifest_record)
         print(f'모델 준비 완료: {current_model_root}',flush=True)
         return current_manifest_record
 
@@ -263,7 +268,11 @@ def generate_minimax_music(current_request_record,current_model_root,current_att
     current_music_pipeline = load_minimax_music(current_model_root)
     current_metrics_recorder.update_generation_stage('inference')
     from diffusers.modular_pipelines.minimax_music3 import encoders as current_encoder_module
-    with record_minimax_termination(current_encoder_module,current_music_pipeline,current_request_record['duration_seconds'],current_attempt_root):
+    with (
+        record_minimax_termination(current_encoder_module, current_music_pipeline,
+                                   current_request_record['duration_seconds'], current_attempt_root),
+        recover_minimax_convolutions(torch),
+    ):
         current_audio_outputs = current_music_pipeline(prompt=current_request_record['final_prompt'],lyrics=current_request_record.get('lyrics','[Instrumental]'),
             audio_duration=current_request_record['duration_seconds'],generator=torch.Generator(MUSIC_COMPUTE_DEVICE).manual_seed(current_request_record['seed']),output='audios',output_type='pt')
     if len(current_audio_outputs) != 1 or current_audio_outputs[0].ndim != 2 or current_audio_outputs[0].shape[0] != 2:
