@@ -1,3 +1,11 @@
+import { storyBattleResult, storyEpisode, storyField, storyInput, storyMode, storyOp, storyScope } from '../../storyIds.mjs';
+const APPROACH_SCREEN = 'approach';
+const APPROACH_NOTICE_ACTOR = '접근';
+const PROLOGUE_ART_SCENE = 'CS-GARAM-SC0014';
+const PROLOGUE_ART_SCREEN = 'step-09.2';
+const UNKNOWN_EPISODE = 'unknown_episode';
+const EPISODE_QUERY = 'episode';
+
 // 기존 링크와 로컬 검수본은 읽을 때만 현재 가람편 ID로 해석한다.
 export function currentStoryIds(text){
   return text.replace(/\bMS-S01-(?=EP\d{2})/g,"CS-GARAM-")
@@ -22,7 +30,7 @@ export const screenKey=r=>r.scene+"/"+r.screen+(r.variant?"/"+r.asset:"");
 export const screenLabel=r=>[r.scene,r.screen,r.variant&&storyLabel(r.asset)].filter(Boolean).join(" · ");
 export const stepId=r=>r.screen.split(".")[0];
 // 접근 안내와 실제 이동 명령 모두 approach라는 화면 ID를 쓴다.
-export const reviewStep=r=>r.screen==="approach"&&r.actor==="접근"?null:stepId(r);
+export const reviewStep=r=>r.screen===APPROACH_SCREEN&&r.actor===APPROACH_NOTICE_ACTOR?null:stepId(r);
 export const routeKey=r=>r.scene+"/"+r.route;
 
 export const reviewKind=note=>note?.kind||"";
@@ -117,7 +125,7 @@ export function choiceDisplay(rows){
 
 // 프롤로그는 의도적인 무삽화 화면과 제작 지시가 남은 화면을 구분한다.
 export function needsIllustration(episode,row){
-  return episode!=="CS-GARAM-EP00" || (row.scene==="CS-GARAM-SC0014" && row.screen==="step-09.2");
+  return episode!==storyEpisode.prologue || (row.scene===PROLOGUE_ART_SCENE && row.screen===PROLOGUE_ART_SCREEN);
 }
 
 export function groups(rows,notes,episode){
@@ -152,13 +160,13 @@ export function changePictures(field,changes,episode,assets){
     const turns=bindings.narration?.[step];
     if(page){
       const turn=turns?.[Number(page)-1];
-      if(!turn||turn.op!=="say")throw Error(screen+" 지문을 확인하세요.");
+      if(!turn||turn.op!==storyOp.say)throw Error(screen+" 지문을 확인하세요.");
       turn.picture=name;
     }else{
       if(!Object.hasOwn(screens,step)||typeof screens[step]!=="string")throw Error(screen+" 연결을 직접 확인하세요.");
       // 기본 그림을 바꿔도 해당 그림을 상속하던 개별 지문은 보존한다.
       if(Array.isArray(turns))for(const turn of turns){
-        if(turn.op==="say"&&!turn.picture&&palette[screens[step]])turn.picture=screens[step];
+        if(turn.op===storyOp.say&&!turn.picture&&palette[screens[step]])turn.picture=screens[step];
       }
       screens[step]=name;
     }
@@ -204,8 +212,8 @@ export function readNotes(text,rows,assets){
   }
   const object=value=>value!==null&&typeof value==="object"&&!Array.isArray(value);
   const valid=value=>object(value)&&Object.entries(value).every(([name,item])=>
-    ["kind","status","asset","memo","at"].includes(name)&&typeof item==="string"&&
-    (name!=="asset"||!item||Object.hasOwn(assets,item)));
+    ["kind","status",storyField.asset,"memo","at"].includes(name)&&typeof item==="string"&&
+    (name!==storyField.asset||!item||Object.hasOwn(assets,item)));
   if(!object(raw))return null;
   const notes=currentReviewAssets(raw,assets);
   const byKey=new Map(rows.map(row=>[screenKey(row),row]));
@@ -245,11 +253,11 @@ export async function followPlaybackPath(initial,path,preview,choices){
     if(wrong<0&&current.cursor===target&&trace.length===expected.length)return current;
     if(wrong>=0){
       const previous=expected[wrong-1];
-      const choice=current.steps.find(s=>s.id===previous&&s.op==="choice");
+      const choice=current.steps.find(s=>s.id===previous&&s.op===storyOp.choice);
       const option=choice?.options.find(o=>o.next===expected[wrong]);
       const index=current.inputs.findIndex(i=>i.step===previous);
       if(!option||index<0||current.inputs[index].value===option.id)throw mismatch();
-      current=await preview([...current.inputs.slice(0,index),{step:previous,event:"choice",value:option.id}]);
+      current=await preview([...current.inputs.slice(0,index),{step:previous,event:storyInput.choice,value:option.id}]);
       continue;
     }
     const index=suffix.get(current.cursor);
@@ -258,7 +266,7 @@ export async function followPlaybackPath(initial,path,preview,choices){
       continue;
     }
     const available=choices(current.view);
-    const next=available.find(([,event,value])=>event==="battle"&&value==="victory")??
+    const next=available.find(([,event,value])=>event===storyInput.battle&&value===storyBattleResult.victory)??
       (available.length===1?available[0]:null);
     if(!next)throw mismatch();
     const [,event,value]=next;
@@ -268,27 +276,27 @@ export async function followPlaybackPath(initial,path,preview,choices){
 }
 
 export function storySelection(search){
-  const key=currentStoryIds(new URLSearchParams(search).get("episode")??"");
-  const opening=key==="opening";
-  const edit=key==="all"||key==="special";
+  const key=currentStoryIds(new URLSearchParams(search).get(EPISODE_QUERY)??"");
+  const opening=key===storyScope.opening;
+  const edit=key===storyScope.all||key===storyScope.special;
   return {
-    episode:/^CS-GARAM-EP\d+$/.test(key)?key:"CS-GARAM-EP01",
-    scope:opening||edit?key:"episode",
-    mode:edit?"edit":"review",
-    scene:opening?"opening":""
+    episode:/^CS-GARAM-EP\d+$/.test(key)?key:storyEpisode.defaultEpisode,
+    scope:opening||edit?key:storyScope.episode,
+    mode:edit?storyMode.edit:storyMode.review,
+    scene:opening?storyScope.opening:""
   };
 }
 
 export function storySelectionUrl(href,key){
   const url=new URL(href);
-  url.searchParams.set("episode",key);
+  url.searchParams.set(EPISODE_QUERY,key);
   return url.href;
 }
 
 export async function readEpisodeResponse(response,episode,initial){
   const value=await response.json().catch(()=>null);
   if(response.ok&&value?.rows&&value?.scenes)return value;
-  if(initial&&response.status===422&&value?.code==="unknown_episode"&&episode!=="CS-GARAM-EP01")return null;
+  if(initial&&response.status===422&&value?.code===UNKNOWN_EPISODE&&episode!==storyEpisode.defaultEpisode)return null;
   const reason=value?.error||"검수 응답을 읽지 못했습니다. 관리 서버 상태를 확인하세요.";
   throw Error(episode+" · HTTP "+response.status+" · "+reason);
 }

@@ -1,4 +1,4 @@
-import { storyErrorArea, storyInput, storyMapKind, storyMode, storyScope, storyStatus, storySyncStatus, storyWorkspaceAction, storyWorkspaceKind } from './storyIds.mjs';
+import { storyEpisode, storyErrorArea, storyInput, storyMapKind, storyMode, storyScope, storyStatus, storySyncStatus, storyWorkspaceAction, storyWorkspaceKind } from './storyIds.mjs';
 import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import SegmentedControl from "./SegmentedControl.jsx";
@@ -105,7 +105,7 @@ function Workbench(){
     if(href!==location.href)window.history.replaceState(window.history.state,"",href);
   },[selection]);
   // 탭 안에서만 탐색 위치를 기억한다. 열린 대본과 실행 기록은 별도로 유지한다.
-  const [positions]=useState(()=>new Map([["CS-GARAM-EP01",{}],[episode,{}]]));
+  const [positions]=useState(()=>new Map([[storyEpisode.defaultEpisode,{}],[episode,{}]]));
   function changeScope(key){
     if(scope===storyScope.episode){
       positions.get(episode).navigation={sceneSearchText,sceneOptionKey,route};

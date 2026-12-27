@@ -1,3 +1,5 @@
+import { storyEpisode, storyReviewPanel } from '../../storyIds.mjs';
+
 import SharedReview from "./SharedReview.jsx";
 import JobIdentifier from "../../JobIdentifier.jsx";
 import {storySpeakerName} from "../../storyEditorState.mjs";
@@ -37,7 +39,7 @@ export function useEpisode(initial){
         const value=await readEpisodeResponse(response,episode,!data);
         if(controller.signal.aborted)return;
         if(value===null){
-          setEpisode("CS-GARAM-EP01");
+          setEpisode(storyEpisode.defaultEpisode);
           return;
         }
         setData({...value,episode,revision:retry?Date.now():0});
@@ -45,7 +47,7 @@ export function useEpisode(initial){
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
   },[episode,retry]);
-  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"","CS-GARAM-EP01":""},data:data?.episode===episode?data:null,error,retry:()=>reload(count=>count+1)};
+  return {episode,setEpisode,loading,episodes:data?.episodes??{[episode]:"",[storyEpisode.defaultEpisode]:""},data:data?.episode===episode?data:null,error,retry:()=>reload(count=>count+1)};
 }
 
 export default function EpisodeReview({refresh,refreshing,refreshError,episode,position,active,data,scene,route,search,matches,openScene,busy,result,apply,restore}){
@@ -158,7 +160,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
   function jump(delta){
     const index=marked.findIndex(r=>screenKey(r)===selected);
     const row=marked[index<0?(delta>0?0:marked.length-1):(index+delta+marked.length)%marked.length];
-    setPanel("review");
+    setPanel(storyReviewPanel.review);
     select(screenKey(row));
     requestAnimationFrame(()=>{
       const target=document.getElementById(screenKey(row));
@@ -243,7 +245,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
         const branch=route||(r.routes.includes(branches[key])?branches[key]:r.routes[0]);
         const step=reviewStep(r);
         const choice=questions.get(r);
-        const reviewing=selected===key&&panel==="review";
+        const reviewing=selected===key&&panel===storyReviewPanel.review;
         const summary=[!reviewing&&kind(r),!reviewing&&status(r)!==reviewState.unchecked&&status(r),note.asset&&"교체안 있음"].filter(Boolean).join(" · ");
         return <div className="episode-line" key={key} id={key}>
           {labels.has(r)&&<strong className="episode-branch">{labels.get(r)}</strong>}
@@ -287,8 +289,8 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           </div>}
           {index===0&&pending&&<small className="episode-screen">삽화 제작 대기</small>}
           {selected===key&&<div className="story-toolbar episode-actions" role="group" aria-label={screenLabel({...r,screen:display(r)})+" 대사 작업"}>
-            <button aria-expanded={panel==="review"} onClick={()=>setPanel(panel==="review"?"":"review")}>검수</button>
-            <button aria-expanded={panel==="picture"} onClick={()=>setPanel(panel==="picture"?"":"picture")}>삽화 교체</button>
+            <button aria-expanded={panel===storyReviewPanel.review} onClick={()=>setPanel(panel===storyReviewPanel.review?"":storyReviewPanel.review)}>검수</button>
+            <button aria-expanded={panel===storyReviewPanel.picture} onClick={()=>setPanel(panel===storyReviewPanel.picture?"":storyReviewPanel.picture)}>삽화 교체</button>
             <button disabled={busy} onClick={e=>openScene(r.scene,step,false,e.currentTarget)}>대본 편집</button>
             <button disabled={busy} title={step===null?"장면 처음부터 재생":"이 단계부터 재생"}
               onClick={e=>openScene(r.scene,step,true,e.currentTarget,branch)}>{step===null?"처음부터 재생":"재생"}</button>
@@ -299,7 +301,7 @@ export default function EpisodeReview({refresh,refreshing,refreshError,episode,p
           </div>}
           {r.prior&&<p>과거 권고 · {r.prior.kind} {storyLabel(r.prior.target)} — {r.prior.reason}
             {r.prior.original!==r.asset&&<strong> (당시 {storyLabel(r.prior.original)}에서 변경됨)</strong>}</p>}
-          {selected===key&&panel&&<fieldset className="episode-edit" aria-label={screenLabel({...r,screen:display(r)})+(panel==="review"?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
+          {selected===key&&panel&&<fieldset className="episode-edit" aria-label={screenLabel({...r,screen:display(r)})+(panel===storyReviewPanel.review?" 검수":" 삽화 교체")} disabled={!recorded}><Inspector position={position} key={route} {...{r,note,rows,assets,episode,save,undoNote,panel,branch,route}}/></fieldset>}
         </div>;
       })}
     </React.Fragment>)}
@@ -338,7 +340,7 @@ function Inspector({position,r,note,rows,assets,episode,save,undoNote,panel,bran
   const kind=reviewKind(note);
   return <div className="episode-inspector">
     <small>판정과 교체안은 이 브라우저에 저장됩니다.</small>
-    {panel==="review"?<>
+    {panel===storyReviewPanel.review?<>
     <div className="story-toolbar">
       <select aria-label="판정" value={kind} onChange={e=>patch({kind:e.target.value})}>
         <option value="" disabled>판정 선택</option>{kinds.map(x=><option key={x}>{x}</option>)}

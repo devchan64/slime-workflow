@@ -67,6 +67,7 @@ export const storyTrigger = Object.freeze({
 });
 
 export const storyOp = Object.freeze({
+  choice: 'choice',
   branch: 'branch',
   camera: 'camera',
   disappear: 'disappear',
@@ -151,4 +152,14 @@ export const storyField = Object.freeze({
   direction: 'direction',
   expression: 'expression',
   zoom: 'zoom',
+});
+
+export const storyEpisode = Object.freeze({
+  prologue: 'CS-GARAM-EP00',
+  defaultEpisode: 'CS-GARAM-EP01',
+});
+
+export const storyReviewPanel = Object.freeze({
+  review: 'review',
+  picture: 'picture',
 });
