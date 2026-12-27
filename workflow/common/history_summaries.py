@@ -1,4 +1,23 @@
 """공용 이력에 표시할 제한된 저장 입력 요약을 읽는다."""
+from generators.minimax_h3_image.sampling import SAMPLERS, saved_sampler, RESULT_IMAGE_FILENAME
+from generators.music.audio_layout import (
+    ATTEMPTS_DIRECTORY,
+    MUSIC_OUTPUT,
+    RESULT_FILENAME,
+    SOUND_OUTPUT,
+)
+from generators.music.service_constants import AUDIO_SERVICE_NAMES, SOUND_EFFECT_SERVICE
+from workflow.common.gpu_job_contract import (
+    DWPOSE_GENERATOR_SERVICE,
+    KIMODO_GENERATOR_SERVICE,
+    MINIMAX_IMAGE_SERVICE,
+    MINIMAX_REFERENCE_SERVICE,
+    MINIMAX_VIDEO_SERVICE,
+    WORKER_COMPLETED_STATE,
+    WORKER_QUEUED_STATE,
+    WORKER_RUNNING_STATE,
+    WORKER_STATUS_FILENAME,
+)
 import json
 import math
 import os
@@ -60,9 +79,9 @@ def read_history_summary(directory, service=''):
         value=request.get(key)
         if type(value) is bool:
             summary[key]=value
-    if service == 'minimax-h3-image':
-        sampler = request.get('sampler', 'euler')
-        if sampler in ('euler', 'lcm'):
+    if service == MINIMAX_IMAGE_SERVICE:
+        sampler = saved_sampler(request)
+        if sampler in SAMPLERS:
             summary['sampler'] = sampler
     duration=request.get('duration_seconds')
     if type(duration) in (int,float) and math.isfinite(duration) and 0<duration<=3600:
@@ -74,26 +93,33 @@ def audio_result_available(directory,service):
     """완료된 시도의 관리 파일만 관측하며, 유효하지 않은 경로는 표시하지 않는다."""
     from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
     try:
-        status=read_bounded_delegation_record(directory/'status.json')
-        result=read_bounded_delegation_record(directory/'result.json')
-        if status.get('status')!='completed' or not isinstance(result,dict):return False
+        status=read_bounded_delegation_record(directory/WORKER_STATUS_FILENAME)
+        result=read_bounded_delegation_record(directory/RESULT_FILENAME)
+        if status.get('status')!=WORKER_COMPLETED_STATE or not isinstance(result,dict):return False
         attempt=result.get('attempt')
         if not isinstance(attempt,str) or not re.fullmatch(r'[a-f0-9]{32}',attempt):return False
-        attempts=directory/'attempts';attempt_dir=attempts/attempt
-        filename='sound.wav' if service=='sfx-dasheng-audiogen' else 'music.wav'
+        attempts = directory / ATTEMPTS_DIRECTORY
+        attempt_dir = attempts / attempt
+        filename=SOUND_OUTPUT if service==SOUND_EFFECT_SERVICE else MUSIC_OUTPUT
         audio=attempt_dir/filename
-        return not attempts.is_symlink() and not attempt_dir.is_symlink() and not audio.is_symlink() and audio.is_file() and attempt_dir.resolve().parent==attempts.resolve()
+        return (
+            not attempts.is_symlink()
+            and not attempt_dir.is_symlink()
+            and not audio.is_symlink()
+            and audio.is_file()
+            and attempt_dir.resolve().parent == attempts.resolve()
+        )
     except (OSError,ValueError,TypeError,AttributeError):return False
 
 
 def video_image_attempt(directory):
     from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
     try:
-        status_path = directory / 'status.json'
+        status_path = directory / WORKER_STATUS_FILENAME
         status = read_bounded_delegation_record(status_path) if status_path.exists() else {}
-        if not isinstance(status, dict) or status.get('status') == 'queued':
+        if not isinstance(status, dict) or status.get('status') == WORKER_QUEUED_STATE:
             return None
-        if status.get('status') == 'running':
+        if status.get('status') == WORKER_RUNNING_STATE:
             pointer_path = directory / 'current-attempt.json'
             pointer = read_bounded_delegation_record(pointer_path)
             if not isinstance(pointer, dict) or pointer_path.stat().st_mtime_ns < status_path.stat().st_mtime_ns:
@@ -136,12 +162,12 @@ def handle_history_summaries_request(handler, routes):
             try:
                 directory=resolve_record_folder(routes,route,id)
                 summaries[id]=read_history_summary(directory,payload['service'])
-                if payload['service'] == 'minimax-h3-image':
-                    image=directory/'result.png'
+                if payload['service'] == MINIMAX_IMAGE_SERVICE:
+                    image=directory/RESULT_IMAGE_FILENAME
                     summaries[id]['image_available']=not image.is_symlink() and image.is_file()
-                elif payload['service'] in {'minimax-h3-i2v','minimax-h3-ref2va','dwpose','kimodo'}:
+                elif payload['service'] in {MINIMAX_VIDEO_SERVICE,MINIMAX_REFERENCE_SERVICE,DWPOSE_GENERATOR_SERVICE,KIMODO_GENERATOR_SERVICE}:
                     summaries[id]['image_attempt']=video_image_attempt(directory)
-                elif payload['service'] in {'music-heartmula','music-minimax','sfx-dasheng-audiogen'}:
+                elif payload['service'] in AUDIO_SERVICE_NAMES:
                     summaries[id]['audio_available']=audio_result_available(directory,payload['service'])
             except (OSError,ValueError,TypeError):
                 continue

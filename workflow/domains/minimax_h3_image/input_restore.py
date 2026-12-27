@@ -1,4 +1,6 @@
 """Read and verify saved MiniMax image inputs without changing the job."""
+from generators.minimax_h3_image.sampling import saved_sampler
+from workflow.common.gpu_job_contract import MINIMAX_IMAGE_SERVICE
 import base64
 import hashlib
 import json
@@ -12,7 +14,7 @@ from workflow.domains.image.three_reference_generation import REFERENCE_IMAGE_LI
 
 
 def load_saved_input(root, job):
-    if not validate_service_job_identifier('minimax-h3-image', job):
+    if not validate_service_job_identifier(MINIMAX_IMAGE_SERVICE, job):
         raise ValueError('작업 ID가 올바르지 않습니다.')
     root = Path(root)
     directory = root / job
@@ -39,7 +41,7 @@ def load_saved_input(root, job):
             raise ValueError('참조 이미지가 변경됐습니다.')
         images.append(base64.b64encode(data).decode('ascii'))
     request = {key: saved[key] for key in ('action', 'width', 'height', 'steps', 'seed')}
-    request['sampler'] = saved.get('sampler', 'euler')
+    request['sampler'] = saved_sampler(saved)
     request['prompt'] = saved['user_prompt']
     request['images'] = images
     if 'output_size' in saved:

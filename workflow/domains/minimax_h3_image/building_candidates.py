@@ -1,4 +1,10 @@
 """Completed image candidates for building review, separate from registered assets."""
+from generators.minimax_h3_image.sampling import RESULT_IMAGE_FILENAME
+from workflow.common.gpu_job_contract import (
+    MINIMAX_IMAGE_SERVICE,
+    WORKER_COMPLETED_STATE,
+    WORKER_STATUS_FILENAME,
+)
 import base64
 import hashlib
 import fcntl
@@ -13,6 +19,8 @@ from pathlib import Path
 from PIL import Image, UnidentifiedImageError
 
 JOB = re.compile(r'^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$')
+CANDIDATE_FORMAT = 'PNG'
+PNG_SIGNATURE = b'\x89PNG\r\n\x1a\n'
 MAX_BYTES = 20 * 1024 * 1024
 CANDIDATE_TTL_SECONDS = 7 * 24 * 60 * 60
 
@@ -56,15 +64,15 @@ def _send_candidate(source_root, candidate_root, job):
     source = Path(source_root) / job
     if source.is_symlink() or not source.is_dir():
         raise ValueError('생성 작업을 확인할 수 없습니다.')
-    status = json.loads(_safe_file(source / 'status.json'))
-    if status.get('status') != 'completed':
+    status = json.loads(_safe_file(source / WORKER_STATUS_FILENAME))
+    if status.get('status') != WORKER_COMPLETED_STATE:
         raise ValueError('완료된 이미지 작업만 검토로 보낼 수 있습니다.')
-    data = _safe_file(source / 'result.png')
-    if len(data) > MAX_BYTES or not data.startswith(b'\x89PNG\r\n\x1a\n'):
+    data = _safe_file(source / RESULT_IMAGE_FILENAME)
+    if len(data) > MAX_BYTES or not data.startswith(PNG_SIGNATURE):
         raise ValueError('생성 결과 PNG를 확인할 수 없습니다.')
     try:
         with Image.open(io.BytesIO(data)) as image:
-            if image.format != 'PNG' or image.width * image.height > 40_000_000:
+            if image.format != CANDIDATE_FORMAT or image.width * image.height > 40_000_000:
                 raise ValueError('생성 결과 PNG 크기를 확인할 수 없습니다.')
             image.verify()
     except (UnidentifiedImageError, OSError) as error:
@@ -76,7 +84,7 @@ def _send_candidate(source_root, candidate_root, job):
         raise ValueError('임시 저장소를 확인할 수 없습니다.')
     # One immutable file per content hash; metadata and image are committed together.
     target = root / (job + '-' + digest + '.json')
-    record = {'id': job, 'source_service': 'minimax-h3-image', 'sha256': digest, 'image_base64': base64.b64encode(data).decode('ascii'), 'expires_at': time.time() + CANDIDATE_TTL_SECONDS}
+    record = {'id': job, 'source_service': MINIMAX_IMAGE_SERVICE, 'sha256': digest, 'image_base64': base64.b64encode(data).decode('ascii'), 'expires_at': time.time() + CANDIDATE_TTL_SECONDS}
     if target.exists():
         try:
             existing = _read_candidate(root, job, digest)
@@ -123,6 +131,13 @@ def _read_candidate(candidate_root, job, digest):
         data = base64.b64decode(record['image_base64'], validate=True)
     except (KeyError, ValueError, TypeError) as error:
         raise ValueError('후보 이미지가 손상됐습니다.') from error
-    if record.get('id') != job or record.get('source_service') != 'minimax-h3-image' or record.get('sha256') != digest or len(data) > MAX_BYTES or hashlib.sha256(data).hexdigest() != digest or not data.startswith(b'\x89PNG\r\n\x1a\n'):
+    if (
+        record.get('id') != job
+        or record.get('source_service') != MINIMAX_IMAGE_SERVICE
+        or record.get('sha256') != digest
+        or len(data) > MAX_BYTES
+        or hashlib.sha256(data).hexdigest() != digest
+        or not data.startswith(PNG_SIGNATURE)
+    ):
         raise ValueError('후보 이미지가 손상됐습니다.')
     return record

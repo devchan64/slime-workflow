@@ -1,4 +1,6 @@
 """MiniMax H3 이미지 CLI와 MCP의 공용 입력 변환."""
+from generators.minimax_h3_image.sampling import SAMPLERS, DEFAULT_SAMPLER
+from workflow.common.management_commands import GENERATION_COMMAND_NAME
 import base64
 from pathlib import Path
 import re
@@ -48,14 +50,14 @@ def add_image_arguments(parser, operation):
     parser.add_argument('--height', type=int)
     parser.add_argument('--steps', type=int, choices=(6,))
     parser.add_argument('--seed', type=int)
-    parser.add_argument('--sampler', choices=('euler', 'lcm'))
+    parser.add_argument('--sampler', choices=SAMPLERS)
     parser.add_argument('--reference', type=Path, action='append', help='PNG 장당 3MB, 가이드 포함 최대 2장')
-    if operation == 'generate':
+    if operation == GENERATION_COMMAND_NAME:
         parser.add_argument('--expected-prompt-sha256', help='preview 결과의 prompt_sha256')
 
 
 def image_cli_request(args):
-    defaults = dict(width=1024, height=1024, steps=6, seed=251204, sampler='lcm')
+    defaults = dict(width=1024, height=1024, steps=6, seed=251204, sampler=DEFAULT_SAMPLER)
     if args.payload_file:
         from workflow.common.management_gateway import parse_management_request_json
         if args.reference or args.tag or any(getattr(args, key) is not None for key in defaults):
@@ -67,7 +69,7 @@ def image_cli_request(args):
             raise ValueError('참조 이미지는 최대 2장입니다.')
         request = {key: default if getattr(args, key) is None else getattr(args, key)
                    for key, default in defaults.items()}
-        request.update(action='generate', images=[encode_reference(path) for path in paths],
+        request.update(action=GENERATION_COMMAND_NAME, images=[encode_reference(path) for path in paths],
                        prompt=args.prompt if args.prompt is not None else args.prompt_file.read_text(encoding='utf-8'))
         if args.tag:
             request['tag'] = args.tag

@@ -1,4 +1,6 @@
 """Input and local model readiness for the experimental image generator."""
+from generators.minimax_h3_image.sampling import SAMPLERS, DEFAULT_SAMPLER
+from workflow.common.gpu_job_contract import MINIMAX_IMAGE_SERVICE
 from workflow.common.generation_storage import resolve_generation_paths
 from pathlib import Path
 import hashlib
@@ -9,7 +11,7 @@ from workflow.domains.image.three_reference_generation import validate_three_ref
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
 
 ROOT = Path(__file__).resolve().parents[2]
-STORAGE = resolve_generation_paths(ROOT, 'minimax-h3-image')[0]
+STORAGE = resolve_generation_paths(ROOT, MINIMAX_IMAGE_SERVICE)[0]
 from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 RUNTIME = ROOT / '.local/minimax-h3-diffusers'
 BASE = ROOT / '.model/minimax-h3-image'
@@ -51,8 +53,8 @@ def validate_request(request):
     if not isinstance(request, dict):
         raise ValueError('생성 요청은 객체여야 합니다.')
     request = dict(request)
-    sampler = request.pop('sampler', 'lcm')
-    if sampler not in ('euler', 'lcm'):
+    sampler = request.pop('sampler', DEFAULT_SAMPLER)
+    if sampler not in SAMPLERS:
         raise ValueError('샘플러는 euler 또는 lcm이어야 합니다.')
     output_size = request.pop('output_size', None)
     expected = request.pop('expected_prompt_sha256', None)

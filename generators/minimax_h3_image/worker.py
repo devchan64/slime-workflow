@@ -13,6 +13,12 @@ os.environ['HF_HUB_OFFLINE'] = '1'
 os.environ['PYTORCH_ALLOC_CONF'] = 'expandable_segments:False'
 os.environ.pop('PYTORCH_CUDA_ALLOC_CONF', None)
 
+from generators.minimax_h3_image.sampling import SAMPLERS, saved_sampler, RESULT_IMAGE_FILENAME, LCM_SAMPLER
+from workflow.common.gpu_job_contract import (
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_STATUS_FILENAME,
+)
 from generators.minimax_h3.runtime_contract import (
     CPU_DEVICE,
     GPU_DEVICE,
@@ -54,8 +60,8 @@ def execute(job):
     tempfile.tempdir = None
     print('임시 작업 경로:', temp_root.resolve(), flush=True)
     request = json.loads((job / 'request.json').read_text())
-    sampler = request.get('sampler', 'euler')
-    if sampler not in ('euler', 'lcm'):
+    sampler = saved_sampler(request)
+    if sampler not in SAMPLERS:
         raise ValueError('저장된 샘플러 설정 오류')
     from generators.minimax_h3_image.contracts import verify_saved_request
     from workflow.domains.image.three_reference_generation import validate_three_reference_request, verify_reference_snapshots
@@ -123,7 +129,7 @@ def execute(job):
     vae = load_h3_image_vae(BASE).to(GPU_DEVICE)
     tokenizer = AutoTokenizer.from_pretrained(str(BASE / 'tokenizer'), local_files_only=True)
     scheduler = MiniMaxH3ImageScheduler(sample_sigmas=list(H3_IMAGE_SIGMAS))
-    if sampler == 'lcm':
+    if sampler == LCM_SAMPLER:
         from generators.minimax_h3_image.lcm_experiment import make_lcm_scheduler
         scheduler = make_lcm_scheduler(scheduler, request['seed'])
     pipe = MiniMaxH3ImagePipeline(transformer=transformer, vae=vae, text_encoder=encoder,
@@ -159,12 +165,12 @@ def execute(job):
         import numpy as np
         image.save(job / 'raw-result.png')
         pixels = cv2.resize(np.asarray(image.convert('RGB')), (output_size['width'], output_size['height']), interpolation=cv2.INTER_AREA)
-        Image.fromarray(pixels).save(job / 'result.png')
+        Image.fromarray(pixels).save(job / RESULT_IMAGE_FILENAME)
     else:
-        image.save(job / 'result.png')
+        image.save(job / RESULT_IMAGE_FILENAME)
     write_record_atomically(job / 'result.json', {'seed': request['seed'], 'width': request['width'],
-        'height': request['height'], 'steps': 6, 'sampler': sampler, 'sampler_details': ({'version': 'flow-lcm-v1', 'noise_start': 1.1, 'noise_end': 0.9, 'noise_rng': 'torch-cpu', 'noise_seed': request['seed']} if sampler == 'lcm' else {'version': 'euler'}), 'weights': checksums, 'prompt_sha256': request['prompt_sha256'],
-        'image_sha256': hashlib.sha256((job / 'result.png').read_bytes()).hexdigest(),
+        'height': request['height'], 'steps': 6, 'sampler': sampler, 'sampler_details': ({'version': 'flow-lcm-v1', 'noise_start': 1.1, 'noise_end': 0.9, 'noise_rng': 'torch-cpu', 'noise_seed': request['seed']} if sampler == LCM_SAMPLER else {'version': EULER_SAMPLER}), 'weights': checksums, 'prompt_sha256': request['prompt_sha256'],
+        'image_sha256': hashlib.sha256((job / RESULT_IMAGE_FILENAME).read_bytes()).hexdigest(),
         'torch': str(torch.__version__), 'hip': torch.version.hip, 'gpu': torch.cuda.get_device_name(0),
         'allocator': os.environ['PYTORCH_ALLOC_CONF'], 'sdpa': '기본 경로; 정확도 미검증',
         'quality_status': '사용자 검수 대기', **({'output_size': output_size, 'resize_method': 'opencv_inter_area', 'original_image_sha256': hashlib.sha256((job / 'raw-result.png').read_bytes()).hexdigest()} if output_size is not None else {})})
@@ -176,8 +182,8 @@ if __name__ == '__main__':
     job = Path(parser.parse_args().job_dir)
     try:
         execute(job)
-        write_record_atomically(job / 'status.json', {'status': 'completed', 'image': f'/minimax-h3-image/jobs/{job.name}/result.png'})
+        write_record_atomically(job / WORKER_STATUS_FILENAME, {'status': WORKER_COMPLETED_STATE, 'image': f'/minimax-h3-image/jobs/{job.name}/result.png'})
     except BaseException as error:
         traceback.print_exc()
-        write_record_atomically(job / 'status.json', {'status': 'failed', 'error': str(error)})
+        write_record_atomically(job / WORKER_STATUS_FILENAME, {'status': WORKER_FAILED_STATE, 'error': str(error)})
         raise
