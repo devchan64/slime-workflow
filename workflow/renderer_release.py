@@ -10,6 +10,8 @@ from tempfile import NamedTemporaryFile
 
 import yaml
 
+ENGINE_REPOSITORY = 'slime-engine'
+ADAPTER_REPOSITORY = 'slime-frontend'
 ENGINE = '@slime/engine'
 PHASER = 'phaser'
 PACKAGE = 'package.json'
@@ -46,9 +48,9 @@ def unified(version):
 
 def validate_manifest(kind, manifest):
     if (not isinstance(manifest, dict) or manifest.get('package') != f'@slime/{kind}-renderer'
-            or manifest.get('source_repository') != 'slime-engine'
+            or manifest.get('source_repository') != ENGINE_REPOSITORY
             or manifest.get('source_path') != f'src/{kind}'
-            or manifest.get('adapter_repository') != 'slime-frontend'
+            or manifest.get('adapter_repository') != ADAPTER_REPOSITORY
             or manifest.get('adapter_path') != f'packages/{kind}-renderer'
             or any(not re.fullmatch(VERSION_PATTERN, manifest.get(key, ''))
                    for key in ('version', 'engine_version'))

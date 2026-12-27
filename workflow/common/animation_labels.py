@@ -4,6 +4,7 @@ from threading import Lock
 import yaml
 from workflow.common.asset_registrations import RegistrationLoader
 
+CHARACTER_NAMESPACE = 'character'
 _companion_lock = Lock()
 
 
@@ -27,7 +28,7 @@ def find_animation_label(identifier, labels):
         return labels[identifier]
     # 동료 시트는 DB 등록 직후 별도 UI 카탈로그보다 먼저 발행될 수 있다.
     parts = identifier.split('.')
-    if len(parts) == 3 and parts[0] == 'character' and parts[1] and parts[2] in ACTIONS:
+    if len(parts) == 3 and parts[0] == CHARACTER_NAMESPACE and parts[1] and parts[2] in ACTIONS:
         names = set()
         for action, title in ACTIONS.items():
             label = labels.get(f'character.{parts[1]}.{action}', '')

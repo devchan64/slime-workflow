@@ -9,10 +9,13 @@ from workflow.common.strict_yaml import UniqueConfigLoader
 from pathlib import Path
 
 
+ASSETS_DIRECTORY = 'assets'
+
+
 def read_actor_source(current_metadata_path, *, include_actor_height=False):
     current_metadata_path = Path(current_metadata_path).absolute()
     current_assets_root = next((current_parent_path for current_parent_path in current_metadata_path.parents
-                                if current_parent_path.name=='assets'),None)
+                                if current_parent_path.name == ASSETS_DIRECTORY),None)
     if not current_assets_root:
         return None
     current_repository_root = current_assets_root.parent
@@ -100,7 +103,7 @@ def read_asset_bytes(path, expected=None):
     path = Path(path)
     if not path.name.endswith('.animation.json'):
         return path.read_bytes()
-    assets = next((parent for parent in path.parents if parent.name == 'assets'), None)
+    assets = next((parent for parent in path.parents if parent.name == ASSETS_DIRECTORY), None)
     if assets is None or not (assets.parent / 'ledger/manifest.yaml').exists():
         return path.read_bytes()
     root = assets.parent.resolve()

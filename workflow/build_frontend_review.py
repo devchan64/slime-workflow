@@ -3,7 +3,7 @@ import sys
 import re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from workflow.common.animation_labels import add_companion_labels, find_animation_label
+from workflow.common.animation_labels import CHARACTER_NAMESPACE, add_companion_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
 from workflow.common.actor_ledger import read_actor_source, read_asset_bytes
@@ -33,6 +33,7 @@ REVIEW_HEARTBEAT_SECONDS = 5
 SIX_FPS_CENTISECOND_DURATIONS_MS = frozenset({160, 170})
 ACTOR_KIND = 'actorKind'
 SCENERY_KIND = 'scenery'
+REST_ENTRY_ACTION = 'rest-entry'
 REST_KIND = 'human-rest'
 MONSTER_KIND = 'monster'
 MONSTER_PREFIX = MONSTER_KIND + '.'
@@ -326,7 +327,9 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
     animation_identifier_text = animation_source_data['animationId']
     if source_game_body_height is not None and (type(source_game_body_height) not in (int, float) or not math.isfinite(source_game_body_height) or source_game_body_height <= 0):
         raise ValueError(f'{animation_metadata_path}: gameBodyHeight는 양의 유한 숫자이어야 합니다.')
-    if animation_identifier_text.startswith('character.') and any(current_clip_record['action']=='rest-entry' for current_clip_record in animation_source_data['clips']):
+    if animation_identifier_text.startswith(CHARACTER_NAMESPACE + '.') and any(
+        clip['action'] == REST_ENTRY_ACTION for clip in animation_source_data['clips']
+    ):
         if type(source_reference_body_height) not in (int, float) or not math.isfinite(source_reference_body_height) or source_reference_body_height <= 0:
             raise ValueError('휴식 에셋의 referenceBodyHeight가 필요합니다.')
         runtime_scale_metadata = {ACTOR_KIND: REST_KIND, 'baseHeight': source_game_body_height or 80, 'sourceHeight': source_reference_body_height, 'defaultSizeClass': 'medium'}

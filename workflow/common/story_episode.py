@@ -20,6 +20,7 @@ ASSET_CATALOG = Path('ledger/catalog')
 STORY_CATALOG_PATTERN = 'story-garam-ep*.yaml'
 STORY_PREFIX = 'cs-garam-'
 ASSET_MISMATCH = 'asset_mismatch'
+ARCHIVED_REVIEW_EPISODE = 'CS-GARAM-EP01'
 RETIRED_STATUS = 'retired'
 
 
@@ -252,7 +253,7 @@ def story_routes(root, *, review_episode=None, replacements=None):
         data['opening'][step] = replacements.get(asset, asset)
     if review_episode:
         data['archivedReview'] = {}
-        if review_episode == 'CS-GARAM-EP01':
+        if review_episode == ARCHIVED_REVIEW_EPISODE:
             archive = reference / 'prior.json'
             official = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
             data['archivedReview'] = (json.loads(archive.read_bytes())
