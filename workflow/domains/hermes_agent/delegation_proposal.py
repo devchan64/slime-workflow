@@ -13,6 +13,7 @@ from workflow.common.gpu_job_contract import (
     MINIMAX_VIDEO_SERVICE,
 )
 import re
+from workflow.common.management_commands import GENERATION_COMMAND_NAME
 
 HERMES_PROPOSAL_START = 'HERMES_KIMODO_PROPOSAL'
 HERMES_PROPOSAL_END = 'END_HERMES_KIMODO_PROPOSAL'
@@ -39,11 +40,11 @@ def parse_hermes_kimodo_proposal(current_answer_text):
 
 
 def validate_kimodo_proposal_inputs(current_proposal_record):
-    from generators.kimodo.contracts import KIMODO_DEFAULT_SETTINGS, validate_kimodo_request
+    from generators.kimodo.contracts import kimodo_generation_defaults, validate_kimodo_request
     if not isinstance(current_proposal_record, dict) or set(current_proposal_record) != {'prompt', 'frames', 'steps', 'seed'}:
         raise ValueError('Kimodo 제안에는 prompt, frames, steps, seed만 허용합니다.')
-    current_generation_record = {current_key_name: current_value for current_key_name, current_value in KIMODO_DEFAULT_SETTINGS.items() if current_key_name != 'schema_version'}
-    current_generation_record.update(current_proposal_record, action='generate')
+    current_generation_record = kimodo_generation_defaults()
+    current_generation_record.update(current_proposal_record, action=GENERATION_COMMAND_NAME)
     validate_kimodo_request(current_generation_record)
     return current_generation_record
 
@@ -91,7 +92,7 @@ def validate_image_proposal_for_service(proposal):
     current_generation_record = {key:value for key,value in proposal.items() if key in ('prompt','width','height','seed')}
     if current_service_name == MINIMAX_IMAGE_SERVICE:
         from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
-        current_generation_record.update(action='generate', images=[], steps=6)
+        current_generation_record.update(action=GENERATION_COMMAND_NAME, images=[], steps=6)
         MiniMaxH3ImageManager().validate_generation_request(current_generation_record)
         return proposal
     raise ValueError('지원하지 않는 이미지 생성기입니다.')
@@ -100,6 +101,7 @@ def validate_image_proposal_for_service(proposal):
 HERMES_FIELD_PROPOSAL_START = 'HERMES_FIELD_PROPOSAL'
 HERMES_FIELD_PROPOSAL_END = 'END_HERMES_FIELD_PROPOSAL'
 
+CITY_DATA_ROOT = 'data'
 HERMES_CITY_PROPOSAL_START = 'HERMES_CITY_PROPOSAL'
 HERMES_CITY_PROPOSAL_END = 'END_HERMES_CITY_PROPOSAL'
 
@@ -123,6 +125,17 @@ def parse_hermes_building_proposal(current_answer_text):
     current_draft_record=parse_management_request_json(current_match_value.group(1))
     inspect_hermes_building_draft(current_draft_record)
     return current_draft_record
+
+
+def _valid_city_path_component(component):
+    """배열 인덱스에는 불리언을 허용하지 않는다."""
+    if type(component) is int:
+        return 0 <= component <= 10000
+    return (
+        isinstance(component, str)
+        and 1 <= len(component) <= 100
+        and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*', component) is not None
+    )
 
 
 def parse_hermes_city_proposal(current_answer_text):
@@ -149,8 +162,12 @@ def parse_hermes_city_proposal(current_answer_text):
     for current_change_record in current_changes_value:
         if not isinstance(current_change_record,dict) or set(current_change_record)!={'path','before','after'}:raise ValueError('도시 변경 필드 오류')
         current_path_value=current_change_record['path']
-        if (not isinstance(current_path_value,list) or not 2<=len(current_path_value)<=12 or current_path_value[0]!='data'
-                or any(not ((isinstance(current_item,str) and 1<=len(current_item)<=100 and re.fullmatch(r'[A-Za-z][A-Za-z0-9_-]*',current_item)) or (type(current_item) is int and 0<=current_item<=10000)) for current_item in current_path_value)):
+        if (
+            not isinstance(current_path_value, list)
+            or not 2 <= len(current_path_value) <= 12
+            or current_path_value[0] != CITY_DATA_ROOT
+            or not all(_valid_city_path_component(item) for item in current_path_value)
+        ):
             raise ValueError('도시 변경 경로 오류')
         current_path_key=tuple(current_path_value)
         if any(current_path_key[:len(current_existing)]==current_existing or current_existing[:len(current_path_key)]==current_path_key for current_existing in current_seen_paths):raise ValueError('도시 변경 경로 중복 또는 중첩')
@@ -307,7 +324,9 @@ def parse_hermes_billboard_proposal(current_answer_text):
     import math
     from workflow.common.management_gateway import parse_management_request_json
     from workflow.domains.hermes_agent.billboard_operations import BILLBOARD_IDENTIFIER_PATTERN
-    from workflow.domains.hermes_agent.asset_observer import BILLBOARD_DISPLAY_FIELDS
+    from workflow.domains.hermes_agent.asset_observer import (
+        BILLBOARD_ANCHOR_MODE_FIELD, BILLBOARD_DISPLAY_FIELDS, BILLBOARD_MOVEMENT_FIELD,
+    )
     if not isinstance(current_answer_text,str) or len(current_answer_text)>8000:
         raise ValueError('최종 답변을 확인할 수 없습니다.')
     if current_answer_text.count(HERMES_BILLBOARD_PROPOSAL_START)!=2 or current_answer_text.count(HERMES_BILLBOARD_PROPOSAL_END)!=1:
@@ -325,7 +344,7 @@ def parse_hermes_billboard_proposal(current_answer_text):
         raise ValueError('빌보드 ID 오류')
     current_expected_values=current_proposal_record['expected']
     current_proposed_values=current_proposal_record['values']
-    current_allowed_fields=set(BILLBOARD_DISPLAY_FIELDS)-{'billboardAnchorMode'}
+    current_allowed_fields=set(BILLBOARD_DISPLAY_FIELDS)-{BILLBOARD_ANCHOR_MODE_FIELD}
     if (
         not isinstance(current_expected_values, dict)
         or not isinstance(current_proposed_values, dict)
@@ -336,7 +355,7 @@ def parse_hermes_billboard_proposal(current_answer_text):
         raise ValueError('카탈로그에서 확인한 변경 대상 속성의 현재값과 제안값이 필요합니다.')
     for current_field_name in current_proposed_values:
         for current_field_value in (current_expected_values[current_field_name],current_proposed_values[current_field_name]):
-            if current_field_name=='billboardBlocksMovement':
+            if current_field_name == BILLBOARD_MOVEMENT_FIELD:
                 if type(current_field_value) is not bool:
                     raise ValueError('통행 차단 값은 불리언이어야 합니다.')
             elif type(current_field_value) not in (int,float) or not math.isfinite(current_field_value):

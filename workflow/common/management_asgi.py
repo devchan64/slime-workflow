@@ -30,7 +30,6 @@ MANAGEMENT_REVIEW_QUERY = 'review'
 MANAGEMENT_CATEGORY_QUERY = 'category'
 FACE_PREVIEW_STAGE = 'face'
 REFERENCE_ANALYSIS_ACTION = 'reference-analysis'
-KIMODO_SCHEMA_FIELD = 'schema_version'
 PREVIEW_PNG_FORMAT = 'PNG'
 RELAXED_STANDING_POSE = 'relaxed-standing-v1'
 DOWNLOAD_RUNNING_STATE = 'running'
@@ -368,8 +367,8 @@ def build_management_application(current_handler_class, current_root_path, curre
 
     @current_root_application.get('/management/assistant/kimodo-generation-template')
     def kimodo_generation_template():
-        from generators.kimodo.contracts import KIMODO_DEFAULT_SETTINGS, KIMODO_DIRECTION_RECORDS
-        inputs = {key: value for key, value in KIMODO_DEFAULT_SETTINGS.items() if key != KIMODO_SCHEMA_FIELD}
+        from generators.kimodo.contracts import KIMODO_DIRECTION_RECORDS, kimodo_generation_defaults
+        inputs = kimodo_generation_defaults()
         return {"inputs": {**inputs, "camera_elevation_degrees": 0}, "directions": KIMODO_DIRECTION_RECORDS}
 
     @current_root_application.get('/management/assistant/kimodo-input/{job}')

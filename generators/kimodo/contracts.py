@@ -32,6 +32,7 @@ def construct_unique_mapping(current_yaml_loader, current_yaml_node, current_dee
 
 UniqueConfigLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, construct_unique_mapping)
 KIMODO_ASSET_CONFIG = yaml.load((KIMODO_CONFIG_ROOT / 'assets.yaml').read_text(), Loader=UniqueConfigLoader)
+KIMODO_SCHEMA_FIELD = 'schema_version'
 KIMODO_DEFAULT_SETTINGS = yaml.load((KIMODO_CONFIG_ROOT / 'defaults.yaml').read_text(), Loader=UniqueConfigLoader)
 if not isinstance(KIMODO_ASSET_CONFIG,dict) or set(KIMODO_ASSET_CONFIG) != {'source_revision','models'} or not re.fullmatch(r'[a-f0-9]{40}',KIMODO_ASSET_CONFIG['source_revision']):
     raise ValueError('Kimodo 자료 설정 계약 오류')
@@ -54,12 +55,12 @@ for current_asset_record in KIMODO_ASSET_CONFIG['models']:
             raise ValueError('Kimodo 자료 크기·해시 설정 오류')
 if {current_asset_record['role'] for current_asset_record in KIMODO_ASSET_CONFIG['models']} != {'motion','encoder-mntp','encoder-supervised'}:
     raise ValueError('Kimodo 모델 역할 설정 오류')
-if set(KIMODO_DEFAULT_SETTINGS) != {'schema_version','prompt','frames','steps','seed','guidance_scale','heading_degrees','post_processing','directions','remove_horizontal_motion','openpose_scale_percent','pose_include_hands','pose_include_face'} or KIMODO_DEFAULT_SETTINGS['schema_version'] != 1:
+if set(KIMODO_DEFAULT_SETTINGS) != {KIMODO_SCHEMA_FIELD,'prompt','frames','steps','seed','guidance_scale','heading_degrees','post_processing','directions','remove_horizontal_motion','openpose_scale_percent','pose_include_hands','pose_include_face'} or KIMODO_DEFAULT_SETTINGS[KIMODO_SCHEMA_FIELD] != 1:
     raise ValueError('Kimodo 기본 설정 계약 오류')
 
 
 KIMODO_DIRECTION_CONFIG = yaml.load((KIMODO_CONFIG_ROOT/'output-directions.yaml').read_text(),Loader=UniqueConfigLoader)
-if not isinstance(KIMODO_DIRECTION_CONFIG,dict) or set(KIMODO_DIRECTION_CONFIG)!={'schema_version','directions'} or KIMODO_DIRECTION_CONFIG['schema_version']!=1:
+if not isinstance(KIMODO_DIRECTION_CONFIG,dict) or set(KIMODO_DIRECTION_CONFIG)!={KIMODO_SCHEMA_FIELD,'directions'} or KIMODO_DIRECTION_CONFIG[KIMODO_SCHEMA_FIELD]!=1:
     raise ValueError('출력 방향 설정 계약 오류')
 KIMODO_DIRECTION_RECORDS = KIMODO_DIRECTION_CONFIG['directions']
 if not isinstance(KIMODO_DIRECTION_RECORDS,dict) or set(KIMODO_DIRECTION_RECORDS)!={'front','front_left_30','front_left','left','back_left','back','back_right','right','front_right_75','front_right_60','front_right','front_right_30','front_right_15'}:
@@ -75,6 +76,12 @@ def validate_kimodo_directions(current_direction_names):
     return list(current_direction_names)
 
 validate_kimodo_directions(KIMODO_DEFAULT_SETTINGS['directions'])
+
+
+def kimodo_generation_defaults():
+    """설정 파일 버전은 생성 요청에 보내지 않는다. 중첩된 방향 목록은 원본과 공유한다."""
+    return {key: value for key, value in KIMODO_DEFAULT_SETTINGS.items() if key != KIMODO_SCHEMA_FIELD}
+
 
 
 def validate_kimodo_request(current_request_record):

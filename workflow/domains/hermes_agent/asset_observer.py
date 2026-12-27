@@ -6,7 +6,9 @@ import os
 from pathlib import PurePosixPath
 
 BILLBOARD_REVIEW_CATEGORIES = ('vegetation', 'herbaceous', 'large-trees', 'rocks-minerals', 'props')
-BILLBOARD_DISPLAY_FIELDS = ('displayHeight', 'anchorX', 'anchorY', 'groundFootprintColumns', 'groundFootprintRows', 'billboardBlocksMovement', 'billboardAnchorMode')
+BILLBOARD_MOVEMENT_FIELD = 'billboardBlocksMovement'
+BILLBOARD_ANCHOR_MODE_FIELD = 'billboardAnchorMode'
+BILLBOARD_DISPLAY_FIELDS = ('displayHeight', 'anchorX', 'anchorY', 'groundFootprintColumns', 'groundFootprintRows', BILLBOARD_MOVEMENT_FIELD, BILLBOARD_ANCHOR_MODE_FIELD)
 
 
 def read_hermes_billboard_catalog(current_request_record):
