@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from workflow.domains.map_assets.database_contract import CONTENT_DATABASE_SYNC_COMMAND, DATABASE_COMMANDS, RETIRED_DATABASE_RESTORE
 from workflow.domains.character_animation.palette_commands import (
     PALETTE_MARKER_COMMAND,
     PALETTE_DELETE_COMMAND,
@@ -105,7 +106,6 @@ BACKUP_VERIFY_COMMAND = 'backup-verify'
 BACKUP_VERIFY_STATUS_COMMAND = 'backup-verify-status'
 BACKUP_VERIFY_HISTORY_COMMAND = 'backup-verify-history'
 RETIRED_CHARACTER_STATUS_COMMAND = 'hermes-character-source-status'
-RETIRED_DATABASE_RESTORE = 'database-restore'
 
 GATEWAY_MODEL_TOOL = 'model'
 GATEWAY_HELP_TOOL = 'help'
@@ -297,11 +297,10 @@ MANAGEMENT_SERVICE_COMMANDS[MAP_ASSET_SERVICE] = (
     'asset-crop', 'asset-retire-preview', 'asset-retire', 'palette-editor', 'map-edit-load',
     'map-edit-preview', 'map-edit-save', 'city-edit-load', 'city-edit-preview', 'city-edit-save',
     'building-list', 'building-save', 'building-register', 'building-retire',
-    'building-replace-preview', 'building-replace', 'database-seed', 'database-status',
-    'database-sync', 'database-snapshot', RETIRED_DATABASE_RESTORE,
+    'building-replace-preview', 'building-replace', *DATABASE_COMMANDS,
 )
 MANAGEMENT_COMMAND_ROUTES.update({'building-list':('POST','/editor-building-list'),'building-save':('POST','/editor-building-save'),'building-register':('POST','/editor-building-register'),'building-retire':('POST','/editor-building-retire'),'building-replace-preview':('POST','/editor-building-replace-preview'),'building-replace':('POST','/editor-building-replace')})
-MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/'+current_command_name) for current_command_name in ('database-seed','database-status','database-sync','database-snapshot',RETIRED_DATABASE_RESTORE)})
+MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/'+current_command_name) for current_command_name in DATABASE_COMMANDS})
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/editor-'+current_command_name) for current_command_name in ('effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save')})
 MANAGEMENT_COMMAND_ROUTES.update({'asset-list':('POST','/editor-list'),'asset-preview':('POST','/editor-preview'),'asset-save':('POST','/editor-save'),'asset-save-reviewed':('POST','/editor-save-reviewed'),'asset-retire-preview':('POST','/editor-retire-preview'),'asset-retire':('POST','/editor-retire')})
 MANAGEMENT_COMMAND_ROUTES['asset-register']=('POST','/editor-register')
@@ -1274,8 +1273,7 @@ GUI_PAYLOAD_COMMANDS = frozenset(
         'asset-register', 'asset-preview', 'asset-save', 'asset-save-reviewed', 'asset-crop-preview',
         'asset-crop', 'asset-retire-preview', 'asset-retire', 'palette-editor', 'map-edit-load',
         'map-edit-preview', 'map-edit-save', 'city-edit-load', 'city-edit-preview', 'city-edit-save',
-        'building-list', 'building-save', 'building-register', 'building-retire', 'database-seed',
-        'database-status', 'database-sync', 'database-snapshot', RETIRED_DATABASE_RESTORE,
+        'building-list', 'building-save', 'building-register', 'building-retire', *DATABASE_COMMANDS,
     )
 )
 
@@ -1640,7 +1638,7 @@ COMMAND_TIMEOUT_SECONDS = {PALETTE_RESIZE_COMMAND: 90, SHEET_UPDATE_COMMAND: 90}
 DEFAULT_TIMEOUT_SECONDS = 30
 CAPTURE_COMMAND_NAME = 'capture'
 LONG_MAP_OPERATIONS = frozenset({
-    'map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor', 'building-replace-preview', 'building-replace',
+    'map-edit-save', 'city-edit-save', CONTENT_DATABASE_SYNC_COMMAND, 'palette-editor', 'building-replace-preview', 'building-replace',
 })
 WRITER_TOKEN_COMMAND = 'writer-token'
 WRITER_STATE_COMMAND = 'writer-state'

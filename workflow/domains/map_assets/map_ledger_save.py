@@ -1,4 +1,5 @@
 """편집 요청의 DB 접수, 맵별 원장, 등록된 실행 파일까지 같은 변경인지 확인한다."""
+from workflow.domains.map_assets.database_contract import CONTENT_STATUS_PATH
 from workflow.common.content_storage import (
     CONTENT_STORAGE_VARIABLE, CONTENT_ORIGIN_VARIABLE, DATABASE_STORAGE_MODE, uses_content_database,
 )
@@ -21,7 +22,6 @@ from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_documen
 
 ASSET_ROOT_VARIABLE = 'SLIME_ASSETS_ROOT'
 MAP_LEDGER_DIRECTORY = 'ledger/maps'
-CONTENT_STATUS_PATH = '/internal/v1/content/status'
 MAP_CHANGES_PATH = '/internal/v1/content/map-changes'
 MAP_SOURCES_MATCHED = 'matched'
 MAP_ASSET_DIRECTORY = 'assets/maps'

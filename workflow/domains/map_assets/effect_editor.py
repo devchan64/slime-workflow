@@ -1,4 +1,5 @@
 """이펙트 좌표 검수의 공용 DB 명령. 이미지는 기존 등록 원본을 조회한다."""
+from workflow.domains.map_assets.database_contract import CONTENT_STATUS_PATH
 from workflow.common.content_storage import DATABASE_STORAGE_MODE
 import base64
 import hashlib
@@ -18,7 +19,7 @@ def validate_effect_registration_conflicts(current_effect_value):
         raise ValueError('신규 이펙트 ID 오류')
     current_required_capability={'billboard-glow':'reviewedBillboardEffectRegistration','swarm':'effectAlignmentUniqueness','fog':'effectAlignmentUniqueness'}.get(current_effect_value.get('renderer'))
     if current_required_capability:
-        current_status_record=execute_content_api_request('GET','/internal/v1/content/status')
+        current_status_record=execute_content_api_request('GET',CONTENT_STATUS_PATH)
         if not isinstance(current_status_record,dict) or not isinstance(current_status_record.get('capabilities'),dict) or current_status_record['capabilities'].get(current_required_capability) is not True:
             raise ValueError('콘텐츠 서비스가 요청한 이펙트 등록 또는 교체를 지원하지 않습니다. 에셋 서비스를 업데이트한 뒤 다시 검토하세요.')
     current_alignment_value=current_effect_value.get('alignment')
@@ -72,7 +73,7 @@ def register_reviewed_effect_with_target(current_request_payload):
 
 def waypoint_payload(effect, path, provenance):
     # The snapshot API only accepts the registered path. Ledger APIs persist the body too.
-    status = execute_content_api_request('GET', '/internal/v1/content/status')
+    status = execute_content_api_request('GET', CONTENT_STATUS_PATH)
     if 'latestSnapshot' in status and 'tableLedger' not in status:
         return {key: value for key, value in effect.items() if key != 'animationData'}
     return dict(effect, animationData=json.loads(read_asset_bytes(path, provenance['sha256'])))

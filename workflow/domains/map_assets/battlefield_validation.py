@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
+from workflow.domains.map_assets.database_contract import CONTENT_STATUS_PATH
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_document
 
@@ -51,7 +52,7 @@ def validate_battlefield_candidate_sources(current_asset_root, current_document_
         raise ValueError('게임 서버의 전투필드 검증 응답 오류')
     if current_property_path.read_bytes() != current_property_bytes:
         raise ValueError('전투필드 검증 중 공용 빌보드 속성이 변경되었습니다.')
-    current_service_status = execute_content_api_request('GET', '/internal/v1/content/status')
+    current_service_status = execute_content_api_request('GET', CONTENT_STATUS_PATH)
     if current_service_status.get('generation') != current_expected_generation:
         raise ValueError('전투필드 검증 중 에셋 DB 세대가 변경되었습니다.')
     return current_property_bytes

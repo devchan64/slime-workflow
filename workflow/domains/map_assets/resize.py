@@ -1,4 +1,5 @@
 """등록된 정적 맵 이미지의 원본 크기 변경과 해시 동기화."""
+from workflow.domains.map_assets.database_contract import DATABASE_ROUTES
 from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 import fcntl
@@ -153,16 +154,55 @@ def resize_registered_image(current_request_payload):
         return current_result_record
 
 
+MAP_EDITOR_POST_ROUTES = (
+    '/map-assets/editor-palette-editor',
+    '/map-assets/editor-register',
+    '/map-assets/editor-building-list',
+    '/map-assets/editor-building-save',
+    '/map-assets/editor-building-register',
+    '/map-assets/editor-building-retire',
+    '/map-assets/editor-building-replace-preview',
+    '/map-assets/editor-building-replace',
+    '/map-assets/editor-effect-list',
+    '/map-assets/editor-effect-load',
+    '/map-assets/editor-effect-save',
+    '/map-assets/editor-effect-register',
+    '/map-assets/editor-effect-register-check',
+    '/map-assets/editor-effect-register-reviewed',
+    '/map-assets/editor-effect-replace',
+    '/map-assets/resize',
+    '/map-assets/anchor-save',
+    '/map-assets/editor-list',
+    '/map-assets/editor-preview',
+    '/map-assets/editor-save',
+    '/map-assets/editor-save-reviewed',
+    '/map-assets/editor-crop-preview',
+    '/map-assets/editor-crop',
+    '/map-assets/editor-retire-preview',
+    '/map-assets/editor-retire',
+    '/map-assets/editor-map-edit-load',
+    '/map-assets/editor-map-edit-preview',
+    '/map-assets/editor-map-edit-save',
+    '/map-assets/editor-city-edit-load',
+    '/map-assets/editor-city-edit-preview',
+    '/map-assets/editor-city-edit-save',
+    *DATABASE_ROUTES,
+)
+
+
 def handle_map_resize_request(current_http_handler):
     from workflow.common.management_transport import send_management_json_response
-    if current_http_handler.command != 'POST' or urlsplit(current_http_handler.path).path not in ('/map-assets/editor-palette-editor','/map-assets/editor-register','/map-assets/editor-building-list','/map-assets/editor-building-save','/map-assets/editor-building-register','/map-assets/editor-building-retire','/map-assets/editor-building-replace-preview','/map-assets/editor-building-replace','/map-assets/editor-effect-list','/map-assets/editor-effect-load','/map-assets/editor-effect-save','/map-assets/editor-effect-register','/map-assets/editor-effect-register-check','/map-assets/editor-effect-register-reviewed','/map-assets/editor-effect-replace','/map-assets/resize','/map-assets/anchor-save','/map-assets/editor-list','/map-assets/editor-preview','/map-assets/editor-save','/map-assets/editor-save-reviewed','/map-assets/editor-crop-preview','/map-assets/editor-crop','/map-assets/editor-retire-preview','/map-assets/editor-retire','/map-assets/editor-map-edit-load','/map-assets/editor-map-edit-preview','/map-assets/editor-map-edit-save','/map-assets/editor-city-edit-load','/map-assets/editor-city-edit-preview','/map-assets/editor-city-edit-save','/map-assets/database-seed','/map-assets/database-status','/map-assets/database-sync','/map-assets/database-snapshot','/map-assets/database-restore'):
+    if current_http_handler.command != 'POST':
+        return False
+    request_path = urlsplit(current_http_handler.path).path
+    if request_path not in MAP_EDITOR_POST_ROUTES:
         return False
     try:
-        if urlsplit(current_http_handler.path).path.startswith('/map-assets/database-'):
+        if request_path in DATABASE_ROUTES:
             from workflow.domains.map_assets.database_commands import execute_content_database_command
             from workflow.common.management_gateway import parse_management_request_json
             current_request_payload=parse_management_request_json(current_http_handler.rfile.read(int(current_http_handler.headers.get('Content-Length','0'))).decode())
-            current_result_record=execute_content_database_command(urlsplit(current_http_handler.path).path.rsplit('/',1)[-1],current_request_payload)
+            current_result_record=execute_content_database_command(DATABASE_ROUTES[request_path],current_request_payload)
             send_management_json_response(current_http_handler,200,current_result_record)
             return True
         current_request_payload = json.loads(current_http_handler.rfile.read(int(current_http_handler.headers['Content-Length'])))

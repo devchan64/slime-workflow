@@ -5,6 +5,7 @@ from .queue_observation_states import (
     WORKER_LEADER_UNVERIFIED,
 )
 from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
+from workflow.domains.map_assets.database_contract import CONTENT_DATABASE_STATUS_COMMAND
 from workflow.common.gpu_job_contract import (
     GPU_EXECUTOR_UNVERIFIED,
     GPU_EXECUTOR_VERIFIED,
@@ -48,7 +49,6 @@ OBSERVATION_STATE_UNKNOWN = 'unknown'
 OBSERVATION_STATUS_UNAVAILABLE = 'unavailable'
 CONTENT_ORIGIN_FAILURE = 'service_origin'
 KIMODO_BUILD_OBSERVE_COMMAND = 'migraphx-build-observe'
-CONTENT_DATABASE_STATUS_COMMAND = 'database-status'
 ASSETS_ROOT_VARIABLE = 'SLIME_ASSETS_ROOT'
 BUILD_CACHE_UNVERIFIED = 'unverified'
 CONTENT_ORIGIN_ERROR_MESSAGE = 'SLIME_CONTENT_SERVICE_ORIGIN에 콘텐츠 API origin을 지정하세요.'
