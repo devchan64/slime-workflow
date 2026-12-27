@@ -1,6 +1,14 @@
 """GPU 대기열과 작업자가 파일로 주고받는 식별자. 작업 진행 상태와 상주 예약 상태는 독립적이다."""
 
 HERMES_SERVICE_NAME = 'hermes-agent'
+QUEUE_EXECUTION_LOCK_FILENAME = 'execution.lock'
+WORKER_CANCEL_FILENAME = 'cancel.request'
+WORKER_PAUSE_FILENAME = 'pause.request'
+WORKER_METRICS_FILENAME = 'metrics.json'
+WORKER_ATTRIBUTES_FILENAME = 'attributes.json'
+QUEUE_TELEMETRY_DIRECTORY = 'queue-telemetry'
+WORKER_INFERENCE_STAGE = 'inference'
+WORKER_PREPARE_STAGE = 'prepare'
 WORKER_RESUME_LOCK_FILENAME = 'resume.lock'
 WORKER_COMMAND_FILENAME = 'gpu-command.json'
 WORKER_REQUEST_FILENAME = 'request.json'

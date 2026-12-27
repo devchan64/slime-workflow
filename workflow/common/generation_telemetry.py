@@ -1,4 +1,10 @@
 """별도 GPU 작업자의 5초 heartbeat·단계 ETA·장치별 관측 기록."""
+from workflow.common.gpu_job_contract import (
+    WORKER_INFERENCE_STAGE,
+    WORKER_METRICS_FILENAME,
+    WORKER_PREPARE_STAGE,
+    WORKER_RUNNING_STATE,
+)
 from datetime import datetime
 from zoneinfo import ZoneInfo
 import os
@@ -23,7 +29,7 @@ class GenerationTelemetryRecorder:
         self.current_start_clock = time.monotonic()
         self.current_step_clock = None
         self.current_step_samples = []
-        self.current_run_state = {'status':'running','stage':'prepare','step':0,'step_total':current_step_total,'started_at':datetime.now(ZoneInfo('Asia/Seoul')).isoformat(),'gpu_observations':{},'measurement_gaps':[]}
+        self.current_run_state = {'status':WORKER_RUNNING_STATE,'stage':WORKER_PREPARE_STAGE,'step':0,'step_total':current_step_total,'started_at':datetime.now(ZoneInfo('Asia/Seoul')).isoformat(),'gpu_observations':{},'measurement_gaps':[]}
         self.current_worker_thread = threading.Thread(target=self.run_telemetry_heartbeat,daemon=True)
 
     def start_generation_telemetry(self):
@@ -32,7 +38,7 @@ class GenerationTelemetryRecorder:
     def update_generation_stage(self, current_stage_name):
         with self.current_state_lock:
             self.current_run_state['stage'] = current_stage_name
-            if current_stage_name=='inference':
+            if current_stage_name==WORKER_INFERENCE_STAGE:
                 self.current_step_clock = time.monotonic()
         self.capture_generation_memory()
         self.save_generation_metrics()
@@ -130,11 +136,18 @@ class GenerationTelemetryRecorder:
             current_elapsed_seconds = time.monotonic()-self.current_start_clock
             self.current_run_state['elapsed_seconds'] = current_elapsed_seconds
             self.current_run_state['estimate'] = calculate_generation_estimate(self.current_run_state,self.historical_duration_values,'같은 설정의 성공 실행 총시간; 표본 없으면 계산 중','GPU 대기 제외; 모델 준비·인코딩·추론·디코딩·저장 전체')
-            current_step_samples = self.current_step_samples[1:][-5:]
-            current_estimated_totals = [current_elapsed_seconds+(self.current_step_total-self.current_run_state['step'])*current_step_duration for current_step_duration in current_step_samples] if self.current_run_state['stage']=='inference' and self.current_run_state['step'] < self.current_step_total else []
+            current_estimated_totals = []
+            if self.current_run_state['stage'] == WORKER_INFERENCE_STAGE:
+                remaining_steps = self.current_step_total - self.current_run_state['step']
+                if remaining_steps > 0:
+                    recent_durations = self.current_step_samples[1:][-5:]
+                    current_estimated_totals = [
+                        current_elapsed_seconds + remaining_steps * duration
+                        for duration in recent_durations
+                    ]
             self.current_run_state['inference_estimate'] = calculate_generation_estimate(self.current_run_state,current_estimated_totals,'최근 최대 5개 추론 스텝; 첫 스텝 제외','시작부터 추론 종료까지만; 디코딩·저장 제외')
             self.current_run_state['updated_at'] = datetime.now(ZoneInfo('Asia/Seoul')).isoformat()
-            write_record_atomically(self.current_attempt_root/'metrics.json',self.current_run_state)
+            write_record_atomically(self.current_attempt_root/WORKER_METRICS_FILENAME,self.current_run_state)
             print(f"{self.current_run_state['updated_at']}/generation/{self.current_run_state['stage']} step={self.current_run_state['step']}/{self.current_step_total} elapsed={current_elapsed_seconds:.1f}s",flush=True)
 
     def capture_generation_memory(self):
