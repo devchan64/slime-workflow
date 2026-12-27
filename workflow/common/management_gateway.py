@@ -1,11 +1,15 @@
 """GUI·CLI의 활성 서비스 명령 계약과 HTTP 게이트웨이. 셸 명령을 실행하지 않는다."""
-from workflow.domains.character_animation.anchor_contract import (
-    ANCHOR_HISTORY_COMMAND, ANCHOR_HISTORY_COMMANDS, ANCHOR_HISTORY_RESET_COMMAND,
-    ANCHOR_LOAD_COMMAND, ANCHOR_SAVE_COMMAND,
-)
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from workflow.domains.character_animation.anchor_contract import (
+    ANCHOR_COMMANDS, ANCHOR_HISTORY_COMMAND, ANCHOR_HISTORY_COMMANDS, ANCHOR_HISTORY_RESET_COMMAND,
+    ANCHOR_LOAD_COMMAND, ANCHOR_SAVE_COMMAND,
+)
+from workflow.domains.character_animation.sprite_commands import (
+    SPRITE_DELETE_COMMAND, SPRITE_DOCUMENT_COMMANDS, SPRITE_HISTORY_COMMAND,
+    SPRITE_HISTORY_RESET_COMMAND, SPRITE_LOAD_COMMAND, SPRITE_SAVE_COMMAND, SPRITE_SOURCE_COMMAND,
+)
 import argparse
 from datetime import datetime
 import os
@@ -120,12 +124,12 @@ MANAGEMENT_COMMAND_ROUTES = {
     'history-delete': ('POST', '/history/{id}/delete'),
     'pause': ('POST', '/pause'),
     'resume': ('POST', '/resume'),
-    'sprite-source': ('POST', '/sprite/source'),
-    'sprite-save': ('POST', '/sprite/save'),
-    'sprite-load': ('POST', '/sprite/load'),
-    'sprite-history': ('POST', '/sprite/history'),
-    'sprite-history-reset': ('POST', '/sprite/history/reset'),
-    'sprite-history-delete': ('POST', '/sprite/history/delete'),
+    SPRITE_SOURCE_COMMAND: ('POST', '/sprite/source'),
+    SPRITE_SAVE_COMMAND: ('POST', '/sprite/save'),
+    SPRITE_LOAD_COMMAND: ('POST', '/sprite/load'),
+    SPRITE_HISTORY_COMMAND: ('POST', '/sprite/history'),
+    SPRITE_HISTORY_RESET_COMMAND: ('POST', '/sprite/history/reset'),
+    SPRITE_DELETE_COMMAND: ('POST', '/sprite/history/delete'),
     'record-alpha-vnccs': ('POST', '/alpha/vnccs/record'),
     'catalog': ('GET', '/catalog'),
     'generate': ('POST', '/jobs'),
@@ -139,16 +143,9 @@ MANAGEMENT_COMMAND_ROUTES = {
     'cancel': ('POST', '/cancel'),
     HISTORY_RESET_COMMAND: ('POST', '/history/reset'),
 }
-MANAGEMENT_SERVICE_COMMANDS = {CHARACTER_ANIMATION_SERVICE: (ANCHOR_SAVE_COMMAND,
-                         ANCHOR_HISTORY_COMMAND,
-                         ANCHOR_LOAD_COMMAND,
-                         ANCHOR_HISTORY_RESET_COMMAND,
-                         'sprite-source',
-                         'sprite-save',
-                         'sprite-load',
-                         'sprite-history',
-                         'sprite-history-reset',
-                         'sprite-history-delete')}
+MANAGEMENT_SERVICE_COMMANDS = {
+    CHARACTER_ANIMATION_SERVICE: (*ANCHOR_COMMANDS, *SPRITE_DOCUMENT_COMMANDS),
+}
 
 
 MANAGEMENT_SERVICE_ROUTES[MODEL_DOWNLOAD_SERVICE]='/model-downloads'
@@ -1242,11 +1239,6 @@ MAX_BUILDING_IMAGE_BYTES = 16 * 1024**2
 PREVIEW_COMMAND_NAME = 'preview'
 GENERATION_INPUT_COMMANDS = (GENERATION_COMMAND_NAME, 'queue')
 DETACHABLE_JOB_COMMANDS = (GENERATION_COMMAND_NAME, 'export-vnccs')
-SPRITE_SAVE_COMMAND = 'sprite-save'
-SPRITE_DELETE_COMMAND = 'sprite-history-delete'
-SPRITE_DOCUMENT_COMMANDS = (
-    'sprite-source', SPRITE_SAVE_COMMAND, 'sprite-load', 'sprite-history', 'sprite-history-reset', SPRITE_DELETE_COMMAND,
-)
 HISTORY_RESET_ACTION = 'reset'
 MODEL_PAYLOAD_COMMANDS = (
     BACKUP_COMPARE_COMMAND, BACKUP_METADATA_COMMAND, BACKUP_SYNC_COMMAND,

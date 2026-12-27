@@ -9,6 +9,9 @@ from urllib.parse import urlsplit, unquote
 from workflow.domains.character_animation.character_animation_jobs import execute_animation_command
 from workflow.common.management_gateway import identify_management_command
 
+EDITOR_SCRIPT = 'sprite-editor.js'
+HISTORY_SCRIPT_PATH = 'shared/saved-record-history.js'
+EDITOR_ASSETS = {'sprite-editor': 'sprite-editor.html', EDITOR_SCRIPT: EDITOR_SCRIPT}
 REVIEW_SOURCE_DIRECTORY=Path(__file__).resolve().parent
 
 class CharacterAnimationManager:
@@ -25,12 +28,13 @@ class CharacterAnimationManager:
                 response_payload_bytes=response_record_value.encode() if isinstance(response_record_value,str) else json.dumps(response_record_value,ensure_ascii=False).encode()
                 response_content_type='text/plain' if isinstance(response_record_value,str) else 'application/json'
             elif current_http_handler.command=='GET':
-                static_file_mapping={'sprite-editor':'sprite-editor.html','sprite-editor.js':'sprite-editor.js'}
                 request_route_suffix=request_route_path.removeprefix('/character-animation/')
-                if request_route_suffix in static_file_mapping:
-                    response_file_path=resolve_review_ui_asset(static_file_mapping[request_route_suffix])
+                if request_route_suffix in EDITOR_ASSETS:
+                    response_file_path=resolve_review_ui_asset(EDITOR_ASSETS[request_route_suffix])
                     response_payload_bytes=response_file_path.read_bytes()
-                    if request_route_suffix=='sprite-editor.js':response_payload_bytes=(response_file_path.parents[1]/'shared/saved-record-history.js').read_bytes()+b'\n'+response_payload_bytes
+                    if request_route_suffix == EDITOR_SCRIPT:
+                        history_script = response_file_path.parents[1] / HISTORY_SCRIPT_PATH
+                        response_payload_bytes = history_script.read_bytes() + b'\n' + response_payload_bytes
                     response_content_type=mimetypes.guess_type(response_file_path)[0] or 'text/plain'
                 elif request_route_suffix.startswith('sprite-sheet/'):
                     import re

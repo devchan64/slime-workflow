@@ -8,8 +8,13 @@ from datetime import datetime, timezone
 from pathlib import Path
 from uuid import uuid4
 from workflow.common.generation_records import write_record_atomically
+from .sprite_commands import (
+    SPRITE_DELETE_COMMAND, SPRITE_HISTORY_COMMAND, SPRITE_HISTORY_RESET_COMMAND,
+    SPRITE_LOAD_COMMAND, SPRITE_REQUEST_FIELDS, SPRITE_SOURCE_COMMAND,
+)
 from .sprite_sheet import render_sprite_saved_sheet
 
+HIDDEN_HISTORY_FILENAME = 'hidden-history.json'
 SPRITE_PROJECT_DIRECTORY = Path(__file__).resolve().parents[3]/'.local/sprite-editor'
 SPRITE_HISTORY_COMMAND_LOCK=threading.RLock()
 SPRITE_FRAME_FIELDS = {'center','floor','head','anchorX','anchorY','x','y','scale'}
@@ -27,16 +32,19 @@ def execute_sprite_editor_command(operation_command_name, command_payload_value)
         return execute_sprite_locked_command(operation_command_name,command_payload_value)
 
 def execute_sprite_locked_command(operation_command_name, command_payload_value):
-    if operation_command_name not in {'sprite-source','sprite-load','sprite-save','sprite-history','sprite-history-reset','sprite-history-delete'}:raise ValueError('지원하지 않는 스프라이트 명령입니다.')
-    if set(command_payload_value) != ({'id','document'} if operation_command_name=='sprite-save' else {'id','revision'} if operation_command_name=='sprite-history-delete' else {'id'}):raise ValueError('스프라이트 명령 필드 오류')
+    """이력 삭제와 초기화는 표시 목록만 바꾸고 저장 파일을 보존한다."""
+    if operation_command_name not in SPRITE_REQUEST_FIELDS:
+        raise ValueError('지원하지 않는 스프라이트 명령입니다.')
+    if set(command_payload_value) != SPRITE_REQUEST_FIELDS[operation_command_name]:
+        raise ValueError('스프라이트 명령 필드 오류')
     source_asset_record=load_sprite_editor_source(command_payload_value['id'])
-    if operation_command_name=='sprite-source':return source_asset_record
+    if operation_command_name==SPRITE_SOURCE_COMMAND:return source_asset_record
     project_output_directory=SPRITE_PROJECT_DIRECTORY/hashlib.sha256(command_payload_value['id'].encode()).hexdigest()[:24]
-    hidden_history_path=project_output_directory/'hidden-history.json'
+    hidden_history_path=project_output_directory/HIDDEN_HISTORY_FILENAME
     hidden_revision_values=set(json.loads(hidden_history_path.read_text())['revisions']) if hidden_history_path.exists() else set()
     revision_file_paths=[current_revision_path for current_revision_path in project_output_directory.glob('*.json') if re.fullmatch(r'\d{8}T\d{6}-[0-9a-f]{8}',current_revision_path.stem)]
-    if operation_command_name in ('sprite-history-reset','sprite-history-delete'):
-        if operation_command_name=='sprite-history-delete':
+    if operation_command_name in (SPRITE_HISTORY_RESET_COMMAND,SPRITE_DELETE_COMMAND):
+        if operation_command_name==SPRITE_DELETE_COMMAND:
             selected_revision_value=command_payload_value['revision']
             if not isinstance(selected_revision_value,str) or selected_revision_value not in {current_revision_path.stem for current_revision_path in revision_file_paths}:raise ValueError('존재하지 않는 저장 이력입니다.')
             removed_revision_values={selected_revision_value}
@@ -45,7 +53,7 @@ def execute_sprite_locked_command(operation_command_name, command_payload_value)
         project_output_directory.mkdir(parents=True,exist_ok=True)
         write_record_atomically(hidden_history_path,{'revisions':sorted(hidden_revision_values|removed_revision_values)})
         return {'removed':removed_revision_count,'files_preserved':True}
-    if operation_command_name=='sprite-history':
+    if operation_command_name==SPRITE_HISTORY_COMMAND:
         current_source_digest=hashlib.sha256(json.dumps(source_asset_record,sort_keys=True).encode()).hexdigest()
         history_record_items=[]
         for current_revision_path in sorted(revision_file_paths,reverse=True):
@@ -53,7 +61,7 @@ def execute_sprite_locked_command(operation_command_name, command_payload_value)
             current_saved_record=json.loads(current_revision_path.read_text())
             history_record_items.append({'id':current_saved_record['revision'],'created_at':current_saved_record['saved_at'],'frames':len(current_saved_record['document']['frames']),'label':'스프라이트 저장','compatible':current_saved_record['source_digest']==current_source_digest,'document':current_saved_record['document'],'sheet':current_saved_record.get('sheet')})
         return {'items':history_record_items}
-    if operation_command_name=='sprite-load':
+    if operation_command_name==SPRITE_LOAD_COMMAND:
         latest_project_path=project_output_directory/'latest.json'
         if not latest_project_path.exists():return {'document':None}
         saved_project_record=json.loads(latest_project_path.read_text())

@@ -1,6 +1,10 @@
 """등록 스프라이트와 앵커의 편집 명령."""
 
 
+from .anchor_contract import ANCHOR_COMMANDS
+from .sprite_commands import SPRITE_DOCUMENT_COMMANDS
+
+
 def execute_animation_command(operation_command_name,command_payload_value):
     if operation_command_name in ('palette-reset-preview', 'palette-reset', 'palette-marker', 'palette-delete', 'palette-save', 'palette-history', 'palette-load', 'palette-resize'):
         from .palette_history import execute_palette_command
@@ -32,10 +36,10 @@ def execute_animation_command(operation_command_name,command_payload_value):
     if operation_command_name == 'sheet-gif':
         from .sprite_sheet_editor import execute_sprite_gif_export
         return execute_sprite_gif_export(command_payload_value)
-    if operation_command_name in ('anchor-save','anchor-history','anchor-load','anchor-history-reset'):
+    if operation_command_name in ANCHOR_COMMANDS:
         from .anchor_history import execute_anchor_history_command
         return execute_anchor_history_command(operation_command_name,command_payload_value)
-    if operation_command_name in ('sprite-source','sprite-save','sprite-load','sprite-history','sprite-history-reset','sprite-history-delete'):
+    if operation_command_name in SPRITE_DOCUMENT_COMMANDS:
         from .sprite_editor import execute_sprite_editor_command
         return execute_sprite_editor_command(operation_command_name,command_payload_value)
     raise ValueError('지원하지 않는 편집 명령입니다.')
