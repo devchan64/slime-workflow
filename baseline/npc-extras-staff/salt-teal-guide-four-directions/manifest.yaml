@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-worker/maintenance-crew-four-directions/manifest.yaml
 subject: 청록색 조끼 안내인
 path: salt-teal-guide-four-directions-main.png
 sha256: f612ea159bc3b8499053e49d8ced097d88ece5e450c5622a6bcf5d16e9ccb00e

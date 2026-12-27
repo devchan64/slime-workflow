@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../brown-vest-stair-carrier-four-directions/manifest.yaml
 subject: 붉은 목수건 마부
 reference_id: cs-garam-ep03-changsu-four-directions
 approved_on: '2026-12-27'

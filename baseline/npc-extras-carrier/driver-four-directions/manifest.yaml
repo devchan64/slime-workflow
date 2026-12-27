@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../red-scarf-driver/manifest.yaml
+superseded_by: ../brown-vest-stair-carrier-four-directions/manifest.yaml
 subject: 마부
 path: driver-four-directions-main.png
 sha256: 17414e111fc2ddb94c5a052fc2d5447665c28f2fe3c0f7eb5ae7100ef6d936a2

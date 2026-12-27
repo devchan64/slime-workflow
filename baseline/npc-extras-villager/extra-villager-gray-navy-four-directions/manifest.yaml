@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/manifest.yaml
 subject: 주민 / 회색 머리·남색 셔츠
 artwork_type: shared
 reference_id: cs-garam-ep01-seokju-four-directions

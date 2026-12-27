@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../cart-coworker-four-directions/manifest.yaml
 subject: 붉은 조끼 동료
 path: red-vest-four-directions-main.png
 sha256: 778172e5c14f72c10f296d0fc2a5e99c713c01ab313a195b967de58beee8ffa3
