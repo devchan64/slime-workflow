@@ -7,6 +7,7 @@ from .job_contract import (
     INDEXING_STAGE,
     JOB_STATUS_FILENAME,
     LEARN_MODE,
+    PROPOSAL_FILENAME,
     QUEUED_STAGE,
     REASONING_STAGE,
     REVIEW_STAGE,
@@ -228,10 +229,10 @@ def execute_writer_job(current_config_path,current_job_identifier):
             if snapshot_document_hashes(scan_workspace_documents(current_config_values))!=current_snapshot_hashes:raise ValueError('검토 중 원문이 변경되어 제안을 확정할 수 없습니다.')
             current_proposal_values['snapshot_hashes']=current_snapshot_hashes
             current_proposal_values['id']=current_job_identifier
-            save_yaml_document(current_job_root/'proposal.yaml',current_proposal_values)
-            current_proposal_digest=calculate_content_hash((current_job_root/'proposal.yaml').read_bytes())
+            save_yaml_document(current_job_root/PROPOSAL_FILENAME,current_proposal_values)
+            current_proposal_digest=calculate_content_hash((current_job_root/PROPOSAL_FILENAME).read_bytes())
             update_job_status(current_job_root,REVIEW_STAGE if current_proposal_values['changes'] else COMPLETED_STAGE,proposal_hash=current_proposal_digest,summary=f"변경 {len(current_proposal_values['changes'])}개 · 원본 적용 전 검토")
-            prepare.emit_runtime_trace('complete',f'proposal={current_job_root/"proposal.yaml"}')
+            prepare.emit_runtime_trace('complete',f'proposal={current_job_root/PROPOSAL_FILENAME}')
     except Exception as current_task_error:
         update_job_status(current_job_root,FAILED_STAGE,error=f'{type(current_task_error).__name__}: {current_task_error}')
         prepare.emit_runtime_trace('failed',traceback.format_exc())

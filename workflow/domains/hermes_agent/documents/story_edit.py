@@ -1,5 +1,13 @@
 """장면 본문에 한정한 치환을 기존 작가 검토 작업으로 저장한다."""
 
+from .job_contract import (
+    EDIT_MODE,
+    FAILED_STAGE,
+    PROPOSAL_FILENAME,
+    REVIEW_STAGE,
+    STORY_BODY_OPERATION,
+    STORY_MEMBERSHIP_OPERATION,
+)
 from .agent import build_document_change
 from .documents import (calculate_content_hash, lock_workspace_state, save_yaml_document,
                         scan_workspace_documents, snapshot_document_hashes)
@@ -44,19 +52,19 @@ def propose_story_body_edit(workspace_config_values, scene_edit_request):
         validate_story_document_change(manuscript_relative_path, manuscript_original_text, revised_manuscript_text)
         manuscript_change_record = build_document_change(manuscript_relative_path, manuscript_original_text, revised_manuscript_text)
         current_job_identifier = create_writer_job(workspace_config_values, {
-            'mode': 'edit', 'prompt': f"{scene_lookup_result['scene_id']} 본문 수정", 'target_path': manuscript_relative_path})
+            'mode': EDIT_MODE, 'prompt': f"{scene_lookup_result['scene_id']} 본문 수정", 'target_path': manuscript_relative_path})
         current_job_root = resolve_job_directory(workspace_config_values, current_job_identifier)
         try:
-            current_proposal_record = {'kind': 'edit', 'operation': 'story-body', 'reason': '장면 본문 구절 치환', 'warnings': [],
+            current_proposal_record = {'kind': EDIT_MODE, 'operation': STORY_BODY_OPERATION, 'reason': '장면 본문 구절 치환', 'warnings': [],
                                        'evidence': [{'scene_id': scene_edit_request['scene_id'], 'revision': scene_edit_request['revision']}],
                                        'changes': [manuscript_change_record],
                                        'snapshot_hashes': snapshot_document_hashes(current_document_entries)}
-            current_proposal_path = current_job_root / 'proposal.yaml'
+            current_proposal_path = current_job_root / PROPOSAL_FILENAME
             save_yaml_document(current_proposal_path, current_proposal_record)
             current_proposal_hash = calculate_content_hash(current_proposal_path.read_bytes())
-            update_job_status(current_job_root, 'review', proposal_hash=current_proposal_hash, summary='장면 본문 변경 검토')
+            update_job_status(current_job_root, REVIEW_STAGE, proposal_hash=current_proposal_hash, summary='장면 본문 변경 검토')
         except Exception as proposal_creation_error:
-            update_job_status(current_job_root, 'failed', error=str(proposal_creation_error))
+            update_job_status(current_job_root, FAILED_STAGE, error=str(proposal_creation_error))
             raise
         return {'id': current_job_identifier, 'proposal_hash': current_proposal_hash,
                 'scene_id': scene_edit_request['scene_id'], 'diff': manuscript_change_record['diff']}
@@ -74,19 +82,19 @@ def propose_story_membership_edit(workspace_config_values, membership_edit_reque
             proposal_change_entries.append(build_document_change(relative_document_path, original_source_text, revised_source_text))
         manuscript_relative_path = read_story_scene_evidence(workspace_config_values, {'scene_id': membership_edit_request['scene_id']})['source']
         current_job_identifier = create_writer_job(workspace_config_values, {
-            'mode': 'edit', 'prompt': f"{membership_edit_request['scene_id']} 소속 변경", 'target_path': manuscript_relative_path})
+            'mode': EDIT_MODE, 'prompt': f"{membership_edit_request['scene_id']} 소속 변경", 'target_path': manuscript_relative_path})
         current_job_root = resolve_job_directory(workspace_config_values, current_job_identifier)
         try:
-            current_proposal_path = current_job_root / 'proposal.yaml'
+            current_proposal_path = current_job_root / PROPOSAL_FILENAME
             save_yaml_document(current_proposal_path, {
-                'kind': 'edit', 'operation': 'story-membership', 'reason': '장면 소속 사건 변경',
+                'kind': EDIT_MODE, 'operation': STORY_MEMBERSHIP_OPERATION, 'reason': '장면 소속 사건 변경',
                 'membership_request': membership_edit_request, 'changes': proposal_change_entries,
                 'warnings': [], 'evidence': [membership_edit_request],
                 'snapshot_hashes': snapshot_document_hashes(current_document_entries)})
             current_proposal_hash = calculate_content_hash(current_proposal_path.read_bytes())
-            update_job_status(current_job_root, 'review', proposal_hash=current_proposal_hash, summary='장면 소속 변경 검토')
+            update_job_status(current_job_root, REVIEW_STAGE, proposal_hash=current_proposal_hash, summary='장면 소속 변경 검토')
         except Exception as proposal_creation_error:
-            update_job_status(current_job_root, 'failed', error=str(proposal_creation_error))
+            update_job_status(current_job_root, FAILED_STAGE, error=str(proposal_creation_error))
             raise
         return {'id': current_job_identifier, 'proposal_hash': current_proposal_hash, 'scene_id': membership_edit_request['scene_id'],
                 'diff': ''.join(change['diff'] for change in proposal_change_entries)}

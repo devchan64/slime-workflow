@@ -1,4 +1,15 @@
 """RAG 근거로 추가 위치를 제안하고 약한 의존 위치의 중복 문단만 정리한다."""
+from .job_contract import (
+    APPLICATION_APPLIED_STATUS,
+    APPLICATION_APPLYING_STATUS,
+    APPLICATION_FILENAME,
+    APPLICATION_ROLLBACK_CONFLICT_STATUS,
+    APPLICATION_ROLLED_BACK_STATUS,
+    DEDUPLICATE_MODE,
+    EDIT_MODE,
+    STORY_MEMBERSHIP_OPERATION,
+    WRITE_MODE,
+)
 from collections import defaultdict
 from pathlib import Path
 from urllib.parse import urlsplit,unquote
@@ -70,7 +81,7 @@ def build_edit_proposal(config, documents, target_path, paragraphs, sources, res
         raise ValueError('지정한 수정 대상이 없거나 쓰기 허용 문서가 아닙니다.')
     source_lookup={entry['id']:entry for entry in sources}
     if not set(result['source_ids'])<=set(source_lookup):raise ValueError('모델이 읽지 않은 출처입니다.')
-    proposal={'kind':'edit','reason':result['reason'],'warnings':result['warnings'],
+    proposal={'kind':EDIT_MODE,'reason':result['reason'],'warnings':result['warnings'],
               'evidence':[source_lookup[key] for key in result['source_ids']],'changes':[]}
     before,after=result['before'],result['after']
     if not before and not after:return proposal
@@ -145,7 +156,7 @@ def build_writing_proposal(current_config_values,current_document_entries,curren
     current_source_ids=current_result_values['source_ids']
     current_context_lookup={current_chunk_entry['id']:current_chunk_entry for current_chunk_entry in current_context_entries}
     if not set(current_source_ids)<=set(current_context_lookup):raise ValueError('모델이 읽지 않은 출처를 인용했습니다.')
-    current_proposal_values={'kind':'write','reason':current_result_values['reason'],'warnings':current_result_values['warnings'],'evidence':[current_context_lookup[current_source_id] for current_source_id in current_source_ids],'changes':[]}
+    current_proposal_values={'kind':WRITE_MODE,'reason':current_result_values['reason'],'warnings':current_result_values['warnings'],'evidence':[current_context_lookup[current_source_id] for current_source_id in current_source_ids],'changes':[]}
     if not current_target_name:
         if current_result_values['heading'] or current_result_values['paragraphs']:raise ValueError('보류 응답에 변경 내용이 포함되었습니다.')
         return current_proposal_values
@@ -243,12 +254,12 @@ def build_duplicate_proposal(current_document_entries,current_review_entries,cur
             current_after_text=current_after_text[:current_remove_entry['start']]+current_after_text[current_remove_entry['end']:]
         if not re.search(r'^# ',current_after_text,re.M):raise ValueError('문서 제목을 보존해야 합니다.')
         current_change_entries.append(build_document_change(current_document_path,current_before_text,current_after_text))
-    return {'kind':'deduplicate','reason':'참조·소유 점수가 낮은 위치의 일반 산문 중 완전히 보존 가능한 반복만 제안합니다.','warnings':['제목·목록·표·코드·링크·확정/승인 문단은 자동 삭제 후보에서 제외합니다.'],'coverage':current_coverage_values,'evidence':current_accepted_entries,'retained':current_retained_reasons,'changes':current_change_entries}
+    return {'kind':DEDUPLICATE_MODE,'reason':'참조·소유 점수가 낮은 위치의 일반 산문 중 완전히 보존 가능한 반복만 제안합니다.','warnings':['제목·목록·표·코드·링크·확정/승인 문단은 자동 삭제 후보에서 제외합니다.'],'coverage':current_coverage_values,'evidence':current_accepted_entries,'retained':current_retained_reasons,'changes':current_change_entries}
 
 def allow_membership_metadata_write(current_config_values, current_proposal_values, current_relative_path):
     from .documents import is_path_within
     metadata_document_paths = {'world/character-story/classification.yaml'}
-    return (current_proposal_values.get('operation') == 'story-membership'
+    return (current_proposal_values.get('operation') == STORY_MEMBERSHIP_OPERATION
             and current_relative_path in metadata_document_paths
             and is_path_within(current_relative_path, current_config_values['write_roots'])
             and not is_path_within(current_relative_path, current_config_values['protected_paths'] + current_config_values['excluded_roots']))
@@ -257,7 +268,7 @@ def allow_membership_metadata_write(current_config_values, current_proposal_valu
 def recover_interrupted_application(current_config_values, current_application_path, current_proposal_values, proposal_content_digest):
     """작업공간 잠금 안에서 쓰기 의도가 기록된 파일만 이전 판본으로 복구한다."""
     application_state_record = read_yaml_document(current_application_path)
-    if (application_state_record.get('status') != 'applying'
+    if (application_state_record.get('status') != APPLICATION_APPLYING_STATUS
             or application_state_record.get('proposal_digest') != proposal_content_digest):
         raise ValueError('이미 적용했거나 복구가 필요한 작업입니다.')
     attempted_change_count = application_state_record.get('attempted')
@@ -284,7 +295,7 @@ def recover_interrupted_application(current_config_values, current_application_p
 
 
 def apply_reviewed_proposal(current_config_values,current_job_root,current_proposal_values):
-    current_application_path=current_job_root/'application.yaml'
+    current_application_path=current_job_root/APPLICATION_FILENAME
     proposal_content_digest = calculate_content_hash(json.dumps(current_proposal_values, sort_keys=True, ensure_ascii=False).encode())
     if current_application_path.exists():
         recover_interrupted_application(current_config_values, current_application_path, current_proposal_values, proposal_content_digest)
@@ -297,7 +308,7 @@ def apply_reviewed_proposal(current_config_values,current_job_root,current_propo
         if len(current_new_entries)!=1:raise ValueError('한 제안에서 신규 문서는 하나만 허용합니다.')
         current_catalog_change=build_catalog_update(current_config_values,current_new_entries[0]['path'],current_new_entries[0]['after'])
         if current_catalog_change not in current_proposal_values['changes']:raise ValueError('신규 문서의 목록 갱신이 누락되거나 변조되었습니다.')
-    if current_proposal_values.get('operation') == 'story-membership':
+    if current_proposal_values.get('operation') == STORY_MEMBERSHIP_OPERATION:
         from .story_membership import plan_scene_membership_sources
         planned_source_changes = plan_scene_membership_sources(current_config_values, current_proposal_values['membership_request'])
         if [build_document_change(path, *pair) for path, pair in planned_source_changes.items()] != current_proposal_values['changes']:
@@ -306,7 +317,7 @@ def apply_reviewed_proposal(current_config_values,current_job_root,current_propo
     for change in current_proposal_values['changes']:
         validate_story_document_change(change['path'], change['before'], change['after'])
     current_written_entries=[]
-    application_journal_record = {'status': 'applying', 'proposal_digest': proposal_content_digest, 'attempted': 0}
+    application_journal_record = {'status': APPLICATION_APPLYING_STATUS, 'proposal_digest': proposal_content_digest, 'attempted': 0}
     save_yaml_document(current_application_path, application_journal_record)
     try:
         for current_change_entry in current_proposal_values['changes']:
@@ -321,7 +332,7 @@ def apply_reviewed_proposal(current_config_values,current_job_root,current_propo
             current_written_entries.append(current_change_entry)
         from .relation_review import changed_passages
         save_yaml_document(current_application_path, {
-            'status': 'applied',
+            'status': APPLICATION_APPLIED_STATUS,
             'paths': [entry['path'] for entry in current_written_entries],
             'requires_learning': True,
             'relation_passages': changed_passages(current_written_entries),
@@ -334,6 +345,6 @@ def apply_reviewed_proposal(current_config_values,current_job_root,current_propo
                 current_conflict_paths.append(current_change_entry['path']);continue
             if current_change_entry['before'] is None:current_target_path.unlink()
             else:write_atomic_bytes(current_target_path,current_change_entry['before'].encode())
-        save_yaml_document(current_application_path,{'status':'rollback_conflict' if current_conflict_paths else 'rolled_back','conflicts':current_conflict_paths})
+        save_yaml_document(current_application_path,{'status':APPLICATION_ROLLBACK_CONFLICT_STATUS if current_conflict_paths else APPLICATION_ROLLED_BACK_STATUS,'conflicts':current_conflict_paths})
         raise
     return read_yaml_document(current_application_path)
