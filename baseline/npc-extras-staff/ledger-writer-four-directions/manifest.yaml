@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../brown-vest-observer-four-directions/manifest.yaml
 subject: 장부 작성자
 path: ledger-writer-four-directions-main.png
 sha256: 5d0b46e0ca41aaa46ea05c4b27e8cb0ebac3253f47304c604f2e1ce414725f74

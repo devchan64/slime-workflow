@@ -12,12 +12,14 @@
 |---|---|---:|
 | [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 37 |
 | [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 15 |
-| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 21 |
-| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 29 |
-| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 37 |
+| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 20 |
+| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 27 |
+| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 32 |
 | [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 15 |
 | [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 5 |
-| 합계 | | 159 |
+| 합계 | | 151 |
+
+[지역 복색 통합표](character-story/extras-regional-main.md)에서 8종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
 
 유형은 [공용 목록](character-story/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
 
@@ -35,7 +37,7 @@ EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. �
 
 | 장면 | 원화 | 용도 |
 |---|---|---|
-| SC0019 | [담당자 / 갈색 조끼·갈색 바지](npc-extras-staff/ledger-writer-four-directions/ledger-writer-four-directions-main.png) · [기록](npc-extras-staff/ledger-writer-four-directions/manifest.yaml) | 갈대나루 짐 인수자 |
+| SC0019 | [담당자 / 갈색 조끼 관측 담당](npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) · [기록](npc-extras-staff/brown-vest-observer-four-directions/manifest.yaml) | 갈대나루 짐 인수자 |
 | SC0027·0028 | [주민 / 회색 머리·남색 셔츠](npc-extras-villager/extra-villager-gray-navy-four-directions/extra-villager-gray-navy-four-directions-main.png) · [기록](npc-extras-villager/extra-villager-gray-navy-four-directions/manifest.yaml) | 하선 목격자 |
 | SC0061~0063 | [무장 해제 경비](npc-extras-guard/surrendered-guard/guard-surrender-main.png) | 투항 자세 |
 | SC0107~0108 | [갈색 주머니를 든 사람](npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) | 인수지 정정 |
@@ -46,7 +48,7 @@ EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. �
 | SC0310·0311 | [운송인 / 회색 콧수염·붉은 상의](npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) · [기록](npc-extras-carrier/extra-carrier-gray-mustache-four-directions/manifest.yaml) | 빗을 찾는 운송인 |
 | SC0160·0161 | [담당자 / 처진 콧수염·갈색 조끼](npc-extras-staff/first-recipient-four-directions/first-recipient-four-directions-main.png) · [기록](npc-extras-staff/first-recipient-four-directions/manifest.yaml) | 주민 몫 첫 수령 담당 |
 | SC0160·0162 | [담당자 / 남색 셔츠·황토색 허리띠](npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) · [기록](npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/manifest.yaml) | 귀환대 식량 담당 |
-| SC0200·0201 | [담당자 / 녹색 목수건·어깨끈](npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png) · [기록](npc-extras-staff/messenger-four-directions/manifest.yaml) | 첫 접점 연락인 |
+| SC0200·0201 | [담당자 / 녹색 목수건 연락인](npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) · [기록](npc-extras-staff/green-scarf-courier-four-directions/manifest.yaml) | 첫 접점 연락인 |
 | SC0299·0303 | [은색 갑옷·붉은 망토 호위](npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) · [기록](npc-extras-guard/silver-armor-red-cape-four-directions/manifest.yaml) | 신병 인수와 구금 문의 |
 | SC0362·0369 | [갈색 망토 전달자](npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) · [기록](npc-extras-staff/brown-cloak-messenger-four-directions/manifest.yaml) | 인계 조건 전달 |
 | SC0194 | [황토 조끼 갈대 대표](npc-extras-staff/ochre-vest-representative-four-directions/ochre-vest-representative-four-directions-main.png) · [기록](npc-extras-staff/ochre-vest-representative-four-directions/manifest.yaml) | 손실 기록 대조와 보고 요청 |

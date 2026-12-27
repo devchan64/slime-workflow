@@ -1,0 +1,39 @@
+# 지역 복색별 원화 통합
+
+문서 버전: main
+
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r2.md) · [유형별 검수안](extras-groups-r2.md) · [통합 전 시각 비교](extras-visual-r1.html)
+
+복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 13쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
+
+## 대표본으로 통합한 8쌍
+
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 151종과 역할 원화 2종을 합쳐 153종이다. 대본의 직무·이름·번호에는 변화가 없다.
+
+| 대표본 | 이전 원화 | 배치 근거 |
+|---|---|---|
+| [주민 / 흰 머릿수건 주민](../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | [일꾼 / 남색 원피스·흰 앞치마](../npc-extras-worker/meal-four-directions/meal-four-directions-main.png) | 서늘목 SC0086의 흰 머릿수건과 앞치마. 식사와 그릇 운반은 동작으로 구분한다. |
+| [운송인 / 붉은 목수건 마부](../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | [운송인 / 갈색 모자·붉은 목수건](../npc-extras-carrier/driver-four-directions/driver-four-directions-main.png) | SC0111의 납작모자와 붉은 목수건. 마부10의 기존 외형을 유지한다. |
+| [담당자 / 남색 셔츠·황토색 허리띠](../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) | [담당자 / 남색 셔츠·푸른 허리끈](../npc-extras-staff/second-recipient-four-directions/second-recipient-four-directions-main.png) | 소금여울 SC0160의 남색 셔츠와 천 허리띠. 귀환대 식량 담당217의 기존 외형을 유지한다. |
+| [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | [담당자 / 녹색 목수건·어깨끈](../npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png) | SC0097·0200의 연락 업무와 회색고개의 지시 전달. 최소 8장면 간격. |
+| [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | [담당자 / 갈색 원피스·흰 소매](../npc-extras-staff/returns-clerk-four-directions/returns-clerk-four-directions-main.png) | 곡온벌 SC0142 반품 창구와 SC0151 기록 자리. 사이 8장면. |
+| [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | [담당자 / 갈색 조끼·갈색 바지](../npc-extras-staff/ledger-writer-four-directions/ledger-writer-four-directions-main.png) | 갈대나루 인계·장부와 관측 업무. 최소 9장면 간격. 장갑과 기록판은 장면에 맞춘다. |
+| [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | [담당자 / 갈색 조끼·긴 치마](../npc-extras-staff/record-clerk-four-directions/record-clerk-four-directions-main.png) | SC0117 기록과 소금여울 SC0156 반품 검수. 사이 38장면. |
+| [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | [일꾼 / 붉은 머리·가죽 앞치마](../npc-extras-worker/porter-peer-four-directions/porter-peer-four-directions-main.png) | SC0093 등 현장 일꾼과 회색고개 적재 작업. 최소 113장면 간격. |
+
+## 동일 복색의 보조본을 유지하는 5쌍
+
+먼저 대표본을 선택한다. 다른 배역이 함께 등장하거나 이 검수안에서 사이 장면이 5개 미만이면 같은 복색의 보조본으로 구별한다. 장면 간격은 분류 순서 기준이며 분기별 실제 노출 간격은 별도로 확인한다.
+
+| 지역·용도 | 대표본 | 보조본 | 근거 |
+|---|---|---|
+| 곡온벌 성문 | [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 낮은 묶음머리](../npc-extras-fighter/gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-main.png) | SC0145 제작 111·117. 목도리와 낮은 묶음머리로 구분한다. |
+| 소금여울 경계 | [경비 / 머리띠·갈색 조끼](../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | [경비 / 묶음머리·갈색 두건](../npc-extras-guard/salt-ponytail-escort-four-directions/salt-ponytail-escort-four-directions-main.png) | SC0158 제작 121·123. 문간 창병과 호위가 함께 나온다. |
+| 소금여울 하역 | [운송인 / 베이지 상의·종아리 각반](../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | SC0158 짐꾼62와 뒷사람63이 짚신을 주고받는다. |
+| 소금여울 인수 | [담당자 / 처진 콧수염·갈색 조끼](../npc-extras-staff/first-recipient-four-directions/first-recipient-four-directions-main.png) | [담당자 / 짙은 수염·갈색 조끼](../npc-extras-staff/grain-intake-clerk-four-directions/grain-intake-clerk-four-directions-main.png) | SC0161 다음 SC0162에서 다른 인계점으로 바뀐다. |
+| 곡온벌 배분소 | [담당자 / 황토 앞치마·녹색 치마](../npc-extras-staff/ration-attendant-four-directions/ration-attendant-four-directions-main.png) | [주민 / 황토 원피스·흰 소매](../npc-extras-villager/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-main.png) | SC0149 배분담당55와 SC0154 주민60 사이에 4장면이 있다. |
+
+## 대본 추가 검토
+
+- 연락인32는 SC0097 s05~s19에서 대피 완료를 확인하고 작업팀과 돌아온다. 첫 접점 연락인219는 SC0200 s08에서 상대방의 동의를 묻는다. 회색고개 연락인174와 현장 연락인233은 SC0346 s06과 SC0357 s09에서 답신과 제안서를 전달한다. 녹색 목수건과 사선 가방을 공유한다. 흰마루 SC0185의 소매 속 매듭과 설원 방한 겉옷은 장면별로 유지한다.
+- 곡온벌 담당49는 SC0142 s02~s05에서 젖은 짐의 표식과 교대 장부를 확인한다. 기록담당57은 SC0151 s06~s08, s31~s41에서 테사의 이틀치 증언을 나눠 기록한다. 같은 창구 복색을 사용해도 반품 표식과 증언 문서로 업무가 구분된다. 옷을 갈아입었다는 회상은 담당49에게만 해당한다.

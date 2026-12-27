@@ -6,6 +6,8 @@
 
 문서 버전: main
 
+[지역 복색 통합표](../../extras-regional-main.md)를 우선한다. 통합된 행의 등신과 제작 번호는 당시 원화 기준이다.
+
 ## 실명 전용 원화
 
 다른 배역에 재사용하지 않는다. 기존 공용 원화는 해당 인물의 기준에서 제외한다.
@@ -60,10 +62,10 @@
 
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
-| 06 | SC0086 | [식사 담당 r1 채택](../../../npc-extras-worker/meal-four-directions/meal-four-directions-main.png) | 6.4 |
+| 06 | SC0086 | [식사 담당 r1 당시 채택](../../../npc-extras-worker/meal-four-directions/meal-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 6.4 |
 | 07 | SC0093 | [인부 r1 채택](../../../npc-extras-worker/porter-four-directions/porter-four-directions-main.png) | 6.6 |
 | 08 | SC0093 | [동료 r1](../../../npc-extras-worker/porter-peer-four-directions/porter-peer-four-directions-r1.png) | 6.9 |
-| 08 | SC0093 | [동료 r2 채택](../../../npc-extras-worker/porter-peer-four-directions/porter-peer-four-directions-main.png) | 6.6 |
+| 08 | SC0093 | [동료 r2 당시 채택](../../../npc-extras-worker/porter-peer-four-directions/porter-peer-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 6.6 |
 
 두건과 곱슬머리 아래의 정수리는 측면 두상과 이마선을 기준으로 추정했다. 인부는 수염에 가려진 턱끝의 오차도 고려했다. 밑창을 제외한 추정값으로 허용 경계를 넘을 수 있다. 동료는 머리 크기를 보완한 r2를 채택했다.
 
@@ -74,7 +76,7 @@
 | 번호 | 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 09 | SC0097 | [연락인 r1](../../../npc-extras-staff/messenger-four-directions/messenger-four-directions-r1.png) | 7.3 |
-| 09 | SC0097 | [연락인 r2 채택](../../../npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png) | 6.3 |
+| 09 | SC0097 | [연락인 r2 당시 채택](../../../npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 6.3 |
 | 10 | SC0098 | [귀환자 r1](../../../npc-extras-traveler/homebound-four-directions/homebound-four-directions-r1.png) | 7.4 |
 | 10 | SC0098 | [귀환자 r2 채택](../../../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png) | 6.4 |
 | 11 | SC0098·0100 | [엘라 전용 · 주민2 · 동생 r1 채택](../../../npc-supporting/ella/ella-four-directions-main.png) | 6.3 |
@@ -106,7 +108,7 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 | 16 | SC0102 | [교대 호위 r2 채택](../../../npc-extras-guard/relief-escort-four-directions/relief-escort-four-directions-main.png) | 6.3 |
 | 17 | SC0107·0108 | [결계탑 인수 담당 r1 채택](../../../npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 6.5 |
 | 18 | SC0107·0108 | [진청색 소매의 귀환자 r1 채택](../../../npc-extras-traveler/tower-returnee-four-directions/tower-returnee-four-directions-main.png) | 6.6 |
-| 19 | SC0111 | [마부 r1 채택](../../../npc-extras-carrier/driver-four-directions/driver-four-directions-main.png) | 6.6 |
+| 19 | SC0111 | [마부 r1 당시 채택](../../../npc-extras-carrier/driver-four-directions/driver-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | 6.6 |
 
 정수리는 앞머리와 측면 두상을 참고하고 마부는 모자와 수염을 제외했다. 밑창 두께를 제외한 추정치로 오차에 따라 허용 범위를 벗어날 수 있다. 마부 r2에서 발밑 그림자를 줄였다.
 
@@ -121,7 +123,7 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 | 21 | SC0113 | [도시 인수 담당 r2 채택](../../../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | 6.3 |
 | 22 | SC0116·0117 | [현장 확인 담당 r1](../../../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-r1.png) | 7.0 |
 | 22 | SC0116·0117 | [현장 확인 담당 r2 채택](../../../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 6.3 |
-| 23 | SC0117 | [기록 담당 r1 채택](../../../npc-extras-staff/record-clerk-four-directions/record-clerk-four-directions-main.png) | 6.4 |
+| 23 | SC0117 | [기록 담당 r1 당시 채택](../../../npc-extras-staff/record-clerk-four-directions/record-clerk-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 21과 22는 머리 비율을 조정한 r2를 채택했다.
 
@@ -181,7 +183,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 35 | SC0141 | [곡식 포대 주민 r1](../../../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-r1.png) | 7.0 |
 | 35 | SC0141 | [곡식 포대 주민 r2 채택](../../../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.6 |
 | 36 | SC0141 | [푸른 숄 할머니 r1 채택](../../../npc-extras-villager/blue-shawl-four-directions/blue-shawl-four-directions-main.png) | 6.3 |
-| 37 | SC0142 | [반품 담당 r1 채택](../../../npc-extras-staff/returns-clerk-four-directions/returns-clerk-four-directions-main.png) | 6.5 |
+| 37 | SC0142 | [반품 담당 r1 당시 채택](../../../npc-extras-staff/returns-clerk-four-directions/returns-clerk-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 6.5 |
 | 38 | SC0143·0144 | [푸른 목수건 운송인 r1](../../../npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-r1.png) | 6.9 |
 | 38 | SC0143·0144 | [푸른 목수건 운송인 r2 채택](../../../npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) | 6.4 |
 
@@ -255,7 +257,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 55 | SC0160 | [남색 셔츠 뒤 집단 담당 r1](../../../npc-extras-staff/second-recipient-four-directions/second-recipient-four-directions-r1.png) | 7.4 |
-| 55 | SC0160 | [남색 셔츠 뒤 집단 담당 r2 채택](../../../npc-extras-staff/second-recipient-four-directions/second-recipient-four-directions-main.png) | 6.5 |
+| 55 | SC0160 | [남색 셔츠 뒤 집단 담당 r2 당시 채택](../../../npc-extras-staff/second-recipient-four-directions/second-recipient-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) | 6.5 |
 | 56 | SC0161 | [붉은 목수건 운송인 r1](../../../npc-minor/gustav/red-scarf-carrier-four-directions-r1.png) | 7.2 |
 | 56 | SC0161 | [구스타프 전용 · 붉은 목수건 운송인 r2 채택](../../../npc-minor/gustav/red-scarf-carrier-four-directions-main.png) | 6.4 |
 | 57 | SC0162 | [식사 준비 주민 r1 채택](../../../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.5 |
@@ -397,7 +399,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 91 | SC0112 | [금발 망토 청년 r2 채택](../../../npc-extras-traveler/blond-cape-four-directions/blond-cape-four-directions-main.png) | 6.2 |
 | 92 | SC0116 | [팔짱 낀 창고 일꾼 r1](../../../npc-extras-worker/warehouse-hand-four-directions/warehouse-hand-four-directions-r1.png) | 7.1 |
 | 92 | SC0116 | [팔짱 낀 창고 일꾼 r2 채택](../../../npc-extras-worker/warehouse-hand-four-directions/warehouse-hand-four-directions-main.png) | 6.6 |
-| 93 | SC0116 | [장부 작성자 r1 채택](../../../npc-extras-staff/ledger-writer-four-directions/ledger-writer-four-directions-main.png) | 6.3 |
+| 93 | SC0116 | [장부 작성자 r1 당시 채택](../../../npc-extras-staff/ledger-writer-four-directions/ledger-writer-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.3 |
 | 94 | SC0117 | [녹색 옷 서류 전달자 r1](../../../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-r1.png) | 7.1 |
 | 94 | SC0117 | [녹색 옷 서류 전달자 r2 채택](../../../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | 6.4 |
 

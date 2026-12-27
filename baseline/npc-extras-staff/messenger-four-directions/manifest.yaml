@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../green-scarf-courier-four-directions/manifest.yaml
 subject: 연락인
 path: messenger-four-directions-main.png
 sha256: 2ecedec5d7b1f1708ad43f4ea62f1f57fc10a01d4d17d5a02035775c3f2da3e3

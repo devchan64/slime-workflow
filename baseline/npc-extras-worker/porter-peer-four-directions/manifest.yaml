@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../cross-strap-loader-four-directions/manifest.yaml
 subject: 동료
 path: porter-peer-four-directions-main.png
 sha256: ccd58002228c97e506495545389a6d3cfd2c6b14e480c5ec059efcd67f4de57f

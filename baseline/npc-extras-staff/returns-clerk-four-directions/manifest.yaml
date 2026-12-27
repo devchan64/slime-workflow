@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../green-vest-recorder-four-directions/manifest.yaml
 subject: 반품 담당
 path: returns-clerk-four-directions-main.png
 sha256: ffbcd85e108f66dbc9ca622490082c3a6e0be2f5e221aa9046b3804568cc3701

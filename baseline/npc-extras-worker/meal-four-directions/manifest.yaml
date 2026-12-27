@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-villager/white-kerchief-dishes-four-directions/manifest.yaml
 subject: 식사 담당
 path: meal-four-directions-main.png
 sha256: e48920dc0e0f3ead006599530b74d8f2e20159b231978ac76d03356f986ce6d9
