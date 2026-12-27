@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../green-bundle-returnee-four-directions/manifest.yaml
 subject: 침구 배낭 청년
 path: bedroll-traveler-four-directions-main.png
 sha256: 819d93e6ade054c0333d4535f3e365f0703d362814a1872ed6acf349b7a665fb

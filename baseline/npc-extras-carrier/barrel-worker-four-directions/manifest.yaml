@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/salt-recorder-four-directions/manifest.yaml
 subject: 통 운반 일꾼
 path: barrel-worker-four-directions-main.png
 sha256: c4480f3eca94de6991f301ace40ed54b90d0a08ab156d22785b8209b8ab09529

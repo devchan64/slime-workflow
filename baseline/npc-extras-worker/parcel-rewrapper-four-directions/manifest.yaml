@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/brown-vest-observer-four-directions/manifest.yaml
 subject: 포장 교체 작업자
 path: parcel-rewrapper-four-directions-main.png
 sha256: b1b1b70edefeca1175934137cb993930ccae39bb221aa75ce6526601d532b7c9

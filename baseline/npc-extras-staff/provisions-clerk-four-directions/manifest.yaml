@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-worker/grain-store-worker-four-directions/manifest.yaml
 subject: 귀환대 식량 담당
 path: provisions-clerk-four-directions-main.png
 sha256: a6fa326c8e0f8bd304e685e9e1537fc641dcbc0f2c692d521090f87cbfe2f765

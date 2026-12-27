@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-villager/white-kerchief-dishes-four-directions/manifest.yaml
 subject: 현지 연락 담당
 path: local-contact-four-directions-main.png
 sha256: 7559ffd23c0f0c2eddceb9e0ca712952b54c68a7666845f053b1f7ab54fb9da7

@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../../npc-extras-staff/local-contact-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-villager/white-kerchief-dishes-four-directions/manifest.yaml
 subject: 흰 두건 포장 담당
 path: kerchief-packer-four-directions-main.png
 sha256: de02a64d516cfabbe621b8620fbe5f954431bea785fcdbafddbc882457dc9352

@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/green-scarf-courier-four-directions/manifest.yaml
 subject: 벌목 담당
 path: forestry-four-directions-main.png
 sha256: a6f43613e38d116efbb1fa8cac1a908a32ce3449a6ba496a0486586a889cb3d9
