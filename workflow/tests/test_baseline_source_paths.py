@@ -17,6 +17,13 @@ NPC_DOMAIN_ROOTS = (
     BASELINE_SOURCE_ROOT / 'npc-roles',
 )
 NAMED_MINOR_ROOT = BASELINE_SOURCE_ROOT / 'npc-minor'
+MINOR_INDEX = BASELINE_SOURCE_ROOT / 'npc-minor-main.md'
+RETIRED_MINOR_ALIAS = BASELINE_SOURCE_ROOT / 'named-minor'
+MINOR_ROOTS = (
+    NAMED_MINOR_ROOT,
+    BASELINE_SOURCE_ROOT / 'npc-minor-regular',
+    BASELINE_SOURCE_ROOT / 'npc-minor-conditional',
+)
 SUPPORTING_ROOT = BASELINE_SOURCE_ROOT / 'npc-supporting'
 EXTRAS_CATALOG = BASELINE_SOURCE_ROOT / 'character-story' / 'extras-main.md'
 EXTRAS_BY_ROLE = {
@@ -29,12 +36,7 @@ EXTRAS_BY_ROLE = {
     '무장조': BASELINE_SOURCE_ROOT / 'npc-extras-fighter',
 }
 RETIRED_EXTRAS_ROOTS = (BASELINE_SOURCE_ROOT / 'extras', BASELINE_SOURCE_ROOT / 'npc-extras')
-EXCLUSIVE_ROOTS = (
-    SUPPORTING_ROOT,
-    NAMED_MINOR_ROOT,
-    BASELINE_SOURCE_ROOT / 'npc-minor-regular',
-    BASELINE_SOURCE_ROOT / 'npc-minor-conditional',
-)
+EXCLUSIVE_ROOTS = (SUPPORTING_ROOT, *MINOR_ROOTS)
 BATTLE_ONLY_NPC = 'guild-novice'
 RETIRED_WALK_NPCS = {'mire', 'raon'}
 SHARED_MINOR_ACTOR = 'eden'
@@ -129,11 +131,26 @@ class BaselineSourcePathTests(unittest.TestCase):
                         self.assertTrue(image.is_relative_to(directory))
                         self.assertEqual(sha256(image.read_bytes()).hexdigest(), reference['sha256'])
 
+    def test_minor_index_links_to_each_exclusive_source_once(self):
+        self.assertFalse(RETIRED_MINOR_ALIAS.exists() or RETIRED_MINOR_ALIAS.is_symlink())
+        index = MINOR_INDEX.read_text(encoding='utf-8')
+        for root in MINOR_ROOTS:
+            catalog = root / 'README.md'
+            self.assertIn(f']({root.name}/{catalog.name})', index)
+            listing = catalog.read_text(encoding='utf-8')
+            for record in root.glob('*/manifest.yaml'):
+                with self.subTest(character=record.parent.name):
+                    data = yaml.safe_load(record.read_text(encoding='utf-8'))
+                    # 이든은 동작과 초상화만 일반 단역 폴더에 보관한다.
+                    if record.parent == MINOR_MOTION_SOURCES[SHARED_MINOR_ACTOR]:
+                        continue
+                    link = record.relative_to(root).as_posix()
+                    self.assertEqual(listing.count(f']({link})'), 1)
+                    self.assertIn(f"| {data['exclusive_to']} |", listing)
+                    self.assertNotIn(f"| {data['exclusive_to']} |", index)
+
     def test_shared_appearances_resolve_in_flat_npc_storage(self):
-        for legacy, target in (
-            ('supporting', SUPPORTING_ROOT), ('named-minor', NAMED_MINOR_ROOT)
-        ):
-            self.assertEqual((BASELINE_SOURCE_ROOT / legacy).resolve(strict=True), target)
+        self.assertEqual((BASELINE_SOURCE_ROOT / 'supporting').resolve(strict=True), SUPPORTING_ROOT)
 
         for retired in RETIRED_EXTRAS_ROOTS:
             self.assertFalse(retired.exists() or retired.is_symlink())

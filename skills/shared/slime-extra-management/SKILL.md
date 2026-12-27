@@ -42,7 +42,7 @@ description: SLIME 대본에서 조연·실명 단역·엑스트라·군중의 �
 
 원화 검수가 요청된 경우에만 채택 삽화와 원화를 대조한다. 소유 에피소드·컷 ID와 화면 속 위치를 기록하고 배역 식별, 얼굴·복장·소품의 일치, 공용 전환 가능성을 평가한다. 삽화에 인물이 보이거나 보이지 않아도 대본의 재등장 판정을 바꾸지 않는다. 확인하지 못한 외형은 미확인으로 남긴다.
 
-[조연](../../../baseline/npc-supporting/README.md) 또는 [실명 단역](../../../baseline/npc-minor/README.md)의 배정표와 [공통 목록](../../../baseline/character-story/extras-main.md)을 대조하고 아래 순서로 판단한다.
+[조연](../../../baseline/npc-supporting/README.md) 또는 [실명 단역](../../../baseline/npc-minor-main.md)의 배정표와 [공통 목록](../../../baseline/character-story/extras-main.md)을 대조하고 아래 순서로 판단한다.
 
 1. 이미 전용인 원화는 해당 인물에게만 사용한다. 무명 군중은 공통 목록에서 고른다.
 2. [실명 판정 기준](../../../baseline/character-story/README.md#실명-인물-원화-판정)에 따라 전용 원화가 없는 인물 중 식별 불가 또는 한 번의 만남에 그치는 인물은 공통 원화를 사용한다. 여러 장면에 걸친 연속 등장도 여기에 포함한다. 두 사유가 겹쳐도 한 명으로 세고 전용 전환·보정·신규 제작 추천에서 제외한다. 미확인은 단일 만남으로 확정하지 않는다.
@@ -60,7 +60,7 @@ description: SLIME 대본에서 조연·실명 단역·엑스트라·군중의 �
 
 ## 4. 제작과 채택
 
-공용 엑스트라는 [전용 경로](../../../baseline/npc-extras-main.md)인 `baseline/npc-extras-<유형>/<외형 ID>/manifest.yaml`에서 채택본과 해시를 확인한다. 신규 검수본과 채택본은 같은 외형 폴더에 보관한다. 조연과 실명 단역의 전용 원본과 검수 이력은 각각 `baseline/npc-supporting/`과 `baseline/npc-minor/` 아래 인물별로 둔다. [지역 고정 단역](../../../baseline/npc-minor/README.md#지역-고정-단역)의 전용 원본은 `baseline/npc-minor-regular/`(상시 검토)와 `baseline/npc-minor-conditional/`(조건부) 아래에 둔다. 공통 원화로 전환해도 지역 고정과 상시 검토·조건부 분류는 유지한다. 원본은 공용 경로로 옮기고 공통 배정표에 지역 분류를 표시한다. 지역 NPC와 구별하고 원화 유형별로 한 번만 센다. 장면별 문서는 실제 원본을 가리킨다. 이전 에피소드 경로의 호환 링크를 별도 원본으로 집계하지 않는다.
+공용 엑스트라는 [전용 경로](../../../baseline/npc-extras-main.md)인 `baseline/npc-extras-<유형>/<외형 ID>/manifest.yaml`에서 채택본과 해시를 확인한다. 신규 검수본과 채택본은 같은 외형 폴더에 보관한다. 조연과 일반 단역의 전용 원본과 검수 이력은 각각 `baseline/npc-supporting/`과 `baseline/npc-minor/` 아래 인물별로 둔다. [지역 고정 단역](../../../baseline/npc-minor-main.md#지역-고정-단역)의 전용 원본은 `baseline/npc-minor-regular/`(상시 검토)와 `baseline/npc-minor-conditional/`(조건부) 아래에 둔다. 공통 원화로 전환해도 지역 고정과 상시 검토·조건부 분류는 유지한다. 원본은 공용 경로로 옮기고 공통 배정표에 지역 분류를 표시한다. 지역 NPC와 구별하고 원화 유형별로 한 번만 센다. 장면별 문서는 실제 원본을 가리킨다. 이전 에피소드 경로의 호환 링크를 별도 원본으로 집계하지 않는다.
 
 - 원화 제작·보정은 [인간형 베이스라인](../slime-human-enemy-baseline/SKILL.md)의 마네킨과 비율 검수 절차를 따른다. 기존 리비전을 보존하고 사용자 채택 전에는 현행본을 유지한다.
 - 채택 시 [이름과 이력](../../../baseline/character-story/README.md#이름과-이력)에 따라 공통 외형은 관리명·용도·제작명과 main 링크를 한 번만 기록한다. 작품별 등급 변경 시 해당 작품의 명단을 갱신하고 다른 작품에서 참조하는 원본 경로를 유지한다. 공통 원본과 배우 ID는 유지한다. 전용 전환 시 같은 등급 안에서 공통 배정 행을 전용으로 바꾸고 공통 후보에서 제외한다. [등급별 집계](../../../baseline/README.md#실명-인물과-엑스트라)도 갱신한다. 변경한 경로와 manifest.yaml의 해시를 대조한다.

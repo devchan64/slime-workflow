@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배정은 별도 목록에서 확인한다. [조연](npc-supporting/README.md) · [실명 단역](npc-minor/README.md) 공통 원화는 [엑스트라 전용 경로](npc-extras-main.md)에서 찾는다.
+NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배정은 별도 목록에서 확인한다. [조연](npc-supporting/README.md) · [실명 단역](npc-minor-main.md) 공통 원화는 [엑스트라 전용 경로](npc-extras-main.md)에서 찾는다.
 
 ## 제작 원본 경로
 
@@ -15,18 +15,18 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 지역 인물 | [npc-regional/](npc-regional/) | 22 |
 | 역할명 배역 | [npc-roles/](npc-roles/) | 3 |
 | 조연 | [npc-supporting/](npc-supporting/) | 11 |
-| 실명 단역 · 일반 | [npc-minor/](npc-minor/) | 36 |
-| 지역 고정 단역 · 상시 검토 | [npc-minor-regular/](npc-minor-regular/) | 11 |
-| 지역 고정 단역 · 조건부 | [npc-minor-conditional/](npc-minor-conditional/) | 11 |
+| 실명 단역 · 일반 | [npc-minor/](npc-minor/README.md) | 36 |
+| 지역 고정 단역 · 상시 검토 | [npc-minor-regular/](npc-minor-regular/README.md) | 11 |
+| 지역 고정 단역 · 조건부 | [npc-minor-conditional/](npc-minor-conditional/README.md) | 11 |
 | 공용 외형 | [유형별 경로](npc-extras-main.md) | 인물 수에서 제외 |
 
-공통 원화를 쓰는 실명 단역 24명은 [공통 배정표](npc-minor/README.md#공통-원화)에서 찾는다. 위 표의 실명 단역 수는 전용 원본 기준이다. 상시 검토와 조건부에는 각각 공통 원화 2명을 더해 13명씩 있다.
+공통 원화를 쓰는 실명 단역 24명은 [공통 배정표](npc-minor-main.md#공통-원화)에서 찾는다. 위 표의 실명 단역 수는 전용 원본 기준이다. 상시 검토와 조건부에는 각각 공통 원화 2명을 더해 13명씩 있다.
 
-각 폴더에서 `<경로명>/manifest.yaml`을 확인한다. 개명한 인물의 경로명은 현재 이름을 따른다. 등록 ID는 매니페스트의 `character_id`를 사용하고 폴더명으로 추정하지 않는다. 다미와 이든의 동작 입력은 실명 단역 폴더에 있다. 이든의 4방향 원화는 공용 폴더에 둔다. [지역 고정 단역](npc-minor/README.md#지역-고정-단역)은 실명 단역의 하위 분류이며 위 지역 인물에 중복 등록하지 않는다.
+각 폴더에서 `<경로명>/manifest.yaml`을 확인한다. 개명한 인물의 경로명은 현재 이름을 따른다. 등록 ID는 매니페스트의 `character_id`를 사용하고 폴더명으로 추정하지 않는다. 다미와 이든의 동작 입력은 실명 단역 폴더에 있다. 이든의 4방향 원화는 공용 폴더에 둔다. [지역 고정 단역](npc-minor-main.md#지역-고정-단역)은 실명 단역의 하위 분류이며 위 지역 인물에 중복 등록하지 않는다.
 
 ## 인물과 배역별 제작 기록
 
-동행·사건·지역 인물과 역할명 배역 35명, 실명 단역 중 다미와 이든의 제작 기록을 정리했다. 나머지 실명 단역은 [실명 단역 목록](npc-minor/README.md)에서 확인한다.
+동행·사건·지역 인물과 역할명 배역 35명, 실명 단역 중 다미와 이든의 제작 기록을 정리했다. 나머지 실명 단역은 [실명 단역 목록](npc-minor-main.md)에서 확인한다.
 
 이름을 누르면 현행 제작 기록이 열린다. 등록 ID와 현재 폴더명이 다른 10명만 괄호에 `등록 ID → 폴더명`을 표시했다.
 
@@ -167,7 +167,7 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 
 ## 가람편 실명 전용 원화
 
-[조연](npc-supporting/README.md) · [실명 단역](npc-minor/README.md)
+[조연](npc-supporting/README.md) · [실명 단역](npc-minor-main.md)
 
 두 목록의 전용 원화는 같은 인물에게만 사용한다. 배역명과 참조 ID는 유지한다. [서사 등급과 원화 유형](character-story/README.md#서사-등급과-원화-유형)을 따로 확인한다.
 

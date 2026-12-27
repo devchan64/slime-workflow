@@ -23,7 +23,7 @@
 
 혜진·혜원·경수·준기·상철의 원본은 [등급별 인물 폴더](README.md#실명-인물과-엑스트라)에 있다. [제3부 제작 기록](character-story/garam/ep03-survivors/README.md)은 당시 번호를 유지한다.
 
-[실명 단역 24명의 공통 원화 배정표](npc-minor/README.md#공통-원화)에서 장면별 배정을 확인한다. 이든의 공용 범위는 4방향 전신에 한정한다.
+[실명 단역 24명의 공통 원화 배정표](npc-minor-main.md#공통-원화)에서 장면별 배정을 확인한다. 이든의 공용 범위는 4방향 전신에 한정한다.
 
 EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. 예를 들어 [운송인](npc-extras-carrier/carrier-four-directions/manifest.yaml)은 `baseline/npc-extras-carrier/carrier-four-directions/`에 있다. 드렌 전용 [황토색 허리띠 남성](character-story/garam/ep03-survivors/ochre-sash-man-four-directions/manifest.yaml)은 기존 장면 폴더에 남겨 둔다.
 
