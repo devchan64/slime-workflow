@@ -1,3 +1,4 @@
+import { maskMode, maskTool, wandCombine } from './paletteIds.mjs';
 import ToggleSwitch from "../../../ToggleSwitch.jsx";
 import SegmentedControl from "../../../SegmentedControl.jsx";
 import { mergeFootShadowMask } from "./footShadowIndices.mjs";
@@ -10,6 +11,7 @@ import {
   applyManualCorrections,
   eraseMaskSegment,
   combineWandSelections,
+  resolveWandCombineMode,
   packSelectionBits,
   selectWandPixels,
 } from "./spriteWandSelection.mjs";
@@ -20,7 +22,12 @@ const initialWandSettings = {
   includeDiagonalPixels: false,
   expansionLevelCount: 0,
 };
-const selectionModeLabels = { replace: "새 선택", add: "추가", subtract: "빼기", intersect: "교차" };
+const selectionModeLabels = {
+  [wandCombine.replace]: "새 선택",
+  [wandCombine.add]: "추가",
+  [wandCombine.subtract]: "빼기",
+  [wandCombine.intersect]: "교차",
+};
 const emptyFrameHistory = { past: [], future: [] };
 const maximumHistoryLength = 30;
 
@@ -41,7 +48,7 @@ export function useSpriteWand(
   const [draftStrokeMask, setDraftStrokeMask] = useState(null);
   const [wandToolActive, setWandToolActive] = useState(true);
   const [wandToolSettings, setWandToolSettings] = useState(initialWandSettings);
-  const [selectionCombineMode, setSelectionCombineMode] = useState("replace");
+  const [selectionCombineMode, setSelectionCombineMode] = useState(wandCombine.replace);
   const [pendingSelectionSeed, setPendingSelectionSeed] = useState(null);
   const [manualFrameHistory, setManualFrameHistory] = useState({});
   const [maximumIslandSize, setMaximumIslandSize] = useState(32);
@@ -109,7 +116,7 @@ export function useSpriteWand(
       indexedFramePixels,
       convertedSheetData,
       effectiveColorRoles,
-      backgroundSelectionMode === "similar" ? "connected" : backgroundSelectionMode,
+      backgroundSelectionMode === maskMode.similar ? maskMode.connected : backgroundSelectionMode,
       protectedPixelMask,
     );
     const savedMask = convertedSheetData.savedMasks?.[sheetFrameIndex];
@@ -209,7 +216,7 @@ export function useSpriteWand(
     setBrushPixelRadius(editing ? 1 : 4);
     setWandToolActive(!editing);
     setWandToolSettings(initialWandSettings);
-    setSelectionCombineMode("replace");
+    setSelectionCombineMode(wandCombine.replace);
     setMaximumIslandSize(editing ? 0 : 32);
     setTrimBrightTips(false);
     setRemoveFootShadows(false);
@@ -222,20 +229,15 @@ export function useSpriteWand(
     setManualFrameHistory({});
   }
   function selectFrameRegion(seedPixelIndex, pointerClickEvent) {
-    const requestedCombineMode = pointerClickEvent.shiftKey
-      ? pointerClickEvent.altKey
-        ? "intersect"
-        : "add"
-      : pointerClickEvent.altKey
-        ? "subtract"
-        : selectionCombineMode;
+    const requestedCombineMode = resolveWandCombineMode(pointerClickEvent, selectionCombineMode);
+    const replaceSelection = requestedCombineMode === wandCombine.replace;
     if (!frameColorIndices[seedPixelIndex] || currentEyeGuard?.[seedPixelIndex]) {
-      if (requestedCombineMode === "replace") clearWandSelection();
+      if (replaceSelection) clearWandSelection();
       return;
     }
     setPendingSelectionSeed({
       seedPixelIndex,
-      previousPixelMask: requestedCombineMode === "replace" ? null : selectedPixelMask,
+      previousPixelMask: replaceSelection ? null : selectedPixelMask,
       selectionCombineMode: requestedCombineMode,
     });
   }
@@ -434,18 +436,18 @@ export function useSpriteWand(
       <legend>마스크 도구</legend>
       <SegmentedControl
         label={brushActive || wandToolActive ? editScopeLabel : "전체 시트 색상"}
-        value={brushActive ? (brushRemovesPixels ? "paint" : "restore") : wandToolActive ? "wand" : "color"}
+        value={brushActive ? (brushRemovesPixels ? maskTool.paint : maskTool.restore) : wandToolActive ? maskTool.wand : maskTool.color}
         options={[
-          { value: "paint", label: "마스크 칠하기" },
-          { value: "restore", label: "마스크 지우개" },
-          { value: "wand", label: "매직 완드" },
-          { value: "color", label: "색상 지정" },
+          { value: maskTool.paint, label: "마스크 칠하기" },
+          { value: maskTool.restore, label: "마스크 지우개" },
+          { value: maskTool.wand, label: "매직 완드" },
+          { value: maskTool.color, label: "색상 지정" },
         ]}
         onChange={(tool) => {
           clearWandSelection();
-          setBrushActive(tool === "paint" || tool === "restore");
-          setBrushRemovesPixels(tool === "paint");
-          setWandToolActive(tool === "wand");
+          setBrushActive(tool === maskTool.paint || tool === maskTool.restore);
+          setBrushRemovesPixels(tool === maskTool.paint);
+          setWandToolActive(tool === maskTool.wand);
         }}
       />
       <div className="palette-actions">

@@ -1,3 +1,4 @@
+import { wandCombine } from './paletteIds.mjs';
 // 클릭한 색과의 거리를 비교해 색이 조금씩 변하는 경사에서 선택이 새는 것을 방지한다.
 export function selectWandPixels(
   frameColorIndices,
@@ -62,12 +63,21 @@ export function selectWandPixels(
   return resultPixelMask;
 }
 
+// 보조 키는 현재 클릭에만 적용하고 사용자가 선택한 기본 모드는 바꾸지 않는다.
+export function resolveWandCombineMode({shiftKey, altKey}, defaultMode) {
+  if (shiftKey && altKey) return wandCombine.intersect;
+  if (shiftKey) return wandCombine.add;
+  if (altKey) return wandCombine.subtract;
+  return defaultMode;
+}
+
 export function combineWandSelections(previousPixelMask, newPixelMask, selectionCombineMode) {
-  if (!previousPixelMask || selectionCombineMode === "replace") return newPixelMask;
+  if (!previousPixelMask || selectionCombineMode === wandCombine.replace) return newPixelMask;
   return newPixelMask.map((newPixelValue, framePixelIndex) => {
     const previousPixelValue = previousPixelMask[framePixelIndex];
-    if (selectionCombineMode === "add") return previousPixelValue | newPixelValue;
-    if (selectionCombineMode === "subtract") return previousPixelValue && !newPixelValue;
+    if (selectionCombineMode === wandCombine.add) return previousPixelValue | newPixelValue;
+    if (selectionCombineMode === wandCombine.subtract) return previousPixelValue && !newPixelValue;
+    // 미등록 모드도 기존 동작대로 교집합만 남긴다.
     return previousPixelValue & newPixelValue;
   });
 }

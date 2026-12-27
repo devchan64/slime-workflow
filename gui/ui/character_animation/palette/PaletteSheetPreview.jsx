@@ -1,13 +1,14 @@
+import { previewMode, previewTone } from './paletteIds.mjs';
 import PalettePlayback, { previewRate } from "./PalettePlayback.jsx";
 import SegmentedControl from "../../../SegmentedControl.jsx";
 import React, { useState } from "react";
 
 export default function PaletteSheetPreview({ src, alt, onError, settings }) {
-  const [previewBackground, setPreviewBackground] = useState("black");
+  const [previewBackground, setPreviewBackground] = useState(previewTone.black);
   const [customBackgroundColor, setCustomBackgroundColor] = useState("#326479");
   const { columns, rows, width, height } = settings;
   const count = columns * rows;
-  const [mode, setMode] = useState("sheet");
+  const [mode, setMode] = useState(previewMode.sheet);
   const [frame, setFrame] = useState(0);
   const [rate, setRate] = useState(() => previewRate(settings.processing?.fps));
   const [playing, setPlaying] = useState(false);
@@ -16,6 +17,7 @@ export default function PaletteSheetPreview({ src, alt, onError, settings }) {
     const timer = setInterval(() => setFrame((i) => (i + 1) % count), 1000 / rate);
     return () => clearInterval(timer);
   }, [count, rate, playing]);
+  const showFrame = mode === previewMode.frame;
   return (
     <div className="palette-sheet-view">
       <div className="palette-actions">
@@ -28,8 +30,8 @@ export default function PaletteSheetPreview({ src, alt, onError, settings }) {
               setMode(next);
             }}
             options={[
-              { value: "sheet", label: "전체 시트" },
-              { value: "frame", label: "프레임 재생" },
+              { value: previewMode.sheet, label: "전체 시트" },
+              { value: previewMode.frame, label: "프레임 재생" },
             ]}
           />
         )}
@@ -38,13 +40,13 @@ export default function PaletteSheetPreview({ src, alt, onError, settings }) {
           value={previewBackground}
           onChange={setPreviewBackground}
           options={[
-            { value: "black", label: "검은색" },
-            { value: "white", label: "흰색" },
-            { value: "grid", label: "체크무늬" },
-            { value: "custom", label: "직접 선택" },
+            { value: previewTone.black, label: "검은색" },
+            { value: previewTone.white, label: "흰색" },
+            { value: previewTone.grid, label: "체크무늬" },
+            { value: previewTone.custom, label: "직접 선택" },
           ]}
         />
-        {previewBackground === "custom" && (
+        {previewBackground === previewTone.custom && (
           <label>
             배경색
             <input
@@ -56,7 +58,7 @@ export default function PaletteSheetPreview({ src, alt, onError, settings }) {
           </label>
         )}
       </div>
-      {mode === "frame" && (
+      {showFrame && (
         <PalettePlayback
           {...{ frame, count, rate, playing }}
           onFrame={setFrame}
@@ -69,8 +71,8 @@ export default function PaletteSheetPreview({ src, alt, onError, settings }) {
         data-tone={previewBackground}
         data-mode={mode}
         style={{
-          backgroundColor: previewBackground === "custom" ? customBackgroundColor : undefined,
-          ...(mode === "frame"
+          backgroundColor: previewBackground === previewTone.custom ? customBackgroundColor : undefined,
+          ...(showFrame
             ? {
                 width: Math.max(1, Math.min(width, Math.floor((480 * width) / height))),
                 aspectRatio: width + "/" + height,
@@ -80,7 +82,7 @@ export default function PaletteSheetPreview({ src, alt, onError, settings }) {
       >
         <img
           style={
-            mode === "frame"
+            showFrame
               ? {
                   width: columns * 100 + "%",
                   transform:
@@ -93,7 +95,7 @@ export default function PaletteSheetPreview({ src, alt, onError, settings }) {
               : undefined
           }
           src={src}
-          alt={mode === "frame" ? alt + " · " + (frame + 1) + "번 프레임" : alt}
+          alt={showFrame ? alt + " · " + (frame + 1) + "번 프레임" : alt}
           onError={onError}
         />
       </div>

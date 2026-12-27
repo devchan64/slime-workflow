@@ -6,10 +6,10 @@ import test from "node:test";
 const gui = new URL("../../gui/", import.meta.url);
 const requireGui = createRequire(new URL("package.json", gui));
 
-test("팔레트 도구의 숫자 입력은 모두 단위와 증감 버튼을 갖춘 공통 필드다", () => {
+function loadPaletteComponent(name) {
   const bundle = requireGui("esbuild").buildSync({
     absWorkingDir: fileURLToPath(gui),
-    entryPoints: ["ui/character_animation/palette/SpritePaletteTool.jsx"],
+    entryPoints: [`ui/character_animation/palette/${name}.jsx`],
     bundle: true,
     platform: "node",
     format: "cjs",
@@ -19,8 +19,12 @@ test("팔레트 도구의 숫자 입력은 모두 단위와 증감 버튼을 갖
   });
   const mod = { exports: {} };
   new Function("require", "module", "exports", bundle.outputFiles[0].text)(requireGui, mod, mod.exports);
+  return mod.exports.default;
+}
+
+test("팔레트 도구의 숫자 입력은 모두 단위와 증감 버튼을 갖춘 공통 필드다", () => {
   const markup = requireGui("react-dom/server").renderToStaticMarkup(
-    requireGui("react").createElement(mod.exports.default),
+    requireGui("react").createElement(loadPaletteComponent("SpritePaletteTool")),
   );
   assert.equal(markup.match(/type="number"/g)?.length, 3);
   assert.equal(markup.match(/class="number-control"/g)?.length, 3);
@@ -42,4 +46,16 @@ test("팔레트 도구의 숫자 입력은 모두 단위와 증감 버튼을 갖
   }
   const group = markup.match(/<span id="([^"]+)">처리 단위<\/span>/);
   assert.ok(group && markup.includes(`role="radiogroup" aria-labelledby="${group[1]}"`));
+});
+
+test("시트 미리보기는 재생 전에도 전체 이미지와 대체 텍스트를 표시한다", () => {
+  const markup = requireGui("react-dom/server").renderToStaticMarkup(
+    requireGui("react").createElement(loadPaletteComponent("PaletteSheetPreview"), {
+      src: "sheet.png",
+      alt: "검수 시트",
+      settings: { columns: 2, rows: 1, width: 128, height: 64 },
+    }),
+  );
+  assert.match(markup, /alt="검수 시트"/);
+  assert.match(markup, /전체 시트/);
 });

@@ -33,6 +33,7 @@ import {
   selectWandPixels,
   eraseMaskSegment,
   combineWandSelections,
+  resolveWandCombineMode,
   packSelectionBits,
   applyManualCorrections,
 } from "../../gui/ui/character_animation/palette/spriteWandSelection.mjs";
@@ -635,4 +636,15 @@ test("원본 투명 인덱스와 배경 마스크가 다를 때 출력별 알파
   assert.deepEqual(render("palette"), [0, 0, 0, 0, 18, 52, 86, 255]);
   assert.deepEqual(render("transparent"), [0, 0, 0, 255, 0, 0, 0, 0]);
   assert.deepEqual(render("unknown"), [0, 0, 0, 255, 18, 52, 86, 255]);
+});
+
+test("완드 보조 키는 현재 선택에만 적용하고 미등록 결합 방식은 교집합을 유지한다", () => {
+  assert.equal(resolveWandCombineMode({}, "subtract"), "subtract");
+  assert.equal(resolveWandCombineMode({shiftKey: true}, "replace"), "add");
+  assert.equal(resolveWandCombineMode({altKey: true}, "replace"), "subtract");
+  assert.equal(resolveWandCombineMode({shiftKey: true, altKey: true}, "replace"), "intersect");
+  const previous = Uint8Array.of(1, 1, 0);
+  const next = Uint8Array.of(0, 1, 1);
+  assert.deepEqual([...combineWandSelections(previous, next, "unknown")], [0, 1, 0]);
+  assert.equal(combineWandSelections(previous, next, "replace"), next);
 });

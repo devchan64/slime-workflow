@@ -21,3 +21,29 @@ export const maskMode = Object.freeze({
 });
 
 export const WHITE_HEX = 'FFFFFF';
+
+export const previewMode = Object.freeze({
+  sheet: 'sheet',
+  frame: 'frame',
+});
+
+export const previewTone = Object.freeze({
+  black: 'black',
+  white: 'white',
+  grid: 'grid',
+  custom: 'custom',
+});
+
+export const wandCombine = Object.freeze({
+  replace: 'replace',
+  add: 'add',
+  subtract: 'subtract',
+  intersect: 'intersect',
+});
+
+export const maskTool = Object.freeze({
+  paint: 'paint',
+  restore: 'restore',
+  wand: 'wand',
+  color: 'color',
+});
