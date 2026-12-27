@@ -1,4 +1,5 @@
 """호스트에서 OpenAI 이미지 한 장을 생성하고 작업별 접수 기록을 보존한다."""
+from workflow.common.hermes_model_routing import OPENAI_MODEL
 import base64
 import hashlib
 import io
@@ -12,6 +13,12 @@ import urllib.request
 
 from workflow.domains.hermes_agent.openai_bridge import read_api_key
 
+IMAGE_RECEIPT_FILENAME = 'openai-image-request.json'
+IMAGE_RESULT_FILENAME = 'openai-image.png'
+IMAGE_REQUEST_COMPLETED = 'completed'
+IMAGE_REQUEST_SUBMITTED = 'submitted'
+IMAGE_REQUEST_FAILED = 'failed'
+IMAGE_REQUEST_UNKNOWN = 'unknown'
 IMAGE_MODEL = 'gpt-image-2.5-sunburst'
 IMAGE_ENDPOINT = 'https://api.openai.com/v1/images/generations'
 IMAGE_EDIT_ENDPOINT = 'https://api.openai.com/v1/images/edits'
@@ -24,7 +31,7 @@ JOB_PATTERN = re.compile(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}')
 
 def authorizes_image_request(prompt, model_profile=None):
     return bool(isinstance(prompt, str)
-        and (model_profile == 'openai-gpt-6.2-sol'
+        and (model_profile == OPENAI_MODEL
              or re.search(r'open\s*ai|오픈\s*ai|오픈에이아이', prompt, re.I)
              or (re.search(r'필드|field', prompt, re.I) and re.search(r'이글아이|조감도|eagle[ -]?eye', prompt, re.I)))
         and re.search(r'이미지|그림|사진|image|picture|이글아이|조감도|eagle[ -]?eye', prompt, re.I)
@@ -156,8 +163,8 @@ def generate_image(job_directory, key_path, payload, *, opener=None, workspace=N
     if expected_reference_sha256s is not None and ordered_reference_digests != list(expected_reference_sha256s):
         raise ValueError('실제 전송 참조의 SHA-256이 검토한 입력과 다릅니다.')
     key = read_api_key(key_path)
-    receipt = directory / 'openai-image-request.json'
-    request_record = {'status': 'submitted', 'prompt': prompt, 'model': image_model_name, 'size': size, 'quality': quality,
+    receipt = directory / IMAGE_RECEIPT_FILENAME
+    request_record = {'status': IMAGE_REQUEST_SUBMITTED, 'prompt': prompt, 'model': image_model_name, 'size': size, 'quality': quality,
                       'reference_path': reference_path, 'capture_request_id': capture_request_id, 'capture_job_id': capture_provenance['job_id'] if capture_provenance else None, 'capture_settings': capture_provenance['settings'] if capture_provenance else None,
                       'reference_sha256': ordered_reference_digests[0] if ordered_reference_digests and ordered_reference_paths is None else None}
     if ordered_reference_paths is not None:
@@ -202,15 +209,15 @@ def generate_image(job_directory, key_path, payload, *, opener=None, workspace=N
         from PIL import Image
         with Image.open(io.BytesIO(image), formats=['PNG']) as decoded:
             decoded.verify()
-        result = directory / 'openai-image.png'
+        result = directory / IMAGE_RESULT_FILENAME
         image_fd = os.open(result, os.O_WRONLY | os.O_CREAT | os.O_EXCL | os.O_NOFOLLOW, 0o600)
         with os.fdopen(image_fd, 'wb') as stream:
             stream.write(image)
-        request_record.update(status='completed', sha256=hashlib.sha256(image).hexdigest(), usage=data.get('usage'))
+        request_record.update(status=IMAGE_REQUEST_COMPLETED, sha256=hashlib.sha256(image).hexdigest(), usage=data.get('usage'))
     except urllib.error.HTTPError as error:
-        request_record.update(status='failed', error=f'OpenAI HTTP {error.code}')
+        request_record.update(status=IMAGE_REQUEST_FAILED, error=f'OpenAI HTTP {error.code}')
     except (OSError, ValueError, KeyError, IndexError, TypeError):
-        request_record.update(status='unknown', error='요청 결과를 확인할 수 없습니다. 자동 재시도하지 않습니다.')
+        request_record.update(status=IMAGE_REQUEST_UNKNOWN, error='요청 결과를 확인할 수 없습니다. 자동 재시도하지 않습니다.')
     temporary = directory / 'openai-image-request.tmp'
     temporary.write_text(json.dumps(request_record, ensure_ascii=False), encoding='utf-8')
     os.chmod(temporary, 0o600)
@@ -220,13 +227,13 @@ def generate_image(job_directory, key_path, payload, *, opener=None, workspace=N
 
 def image_status(directory):
     directory = Path(directory)
-    receipt = directory / 'openai-image-request.json'
+    receipt = directory / IMAGE_RECEIPT_FILENAME
     if receipt.is_symlink() or not receipt.is_file() or receipt.stat().st_size > 30000:
         raise ValueError('이미지 요청 기록 없음')
     record = json.loads(receipt.read_text(encoding='utf-8'))
-    result = directory / 'openai-image.png'
+    result = directory / IMAGE_RESULT_FILENAME
     status = record.get('status')
-    available = status == 'completed' and not result.is_symlink() and result.is_file()
+    available = status == IMAGE_REQUEST_COMPLETED and not result.is_symlink() and result.is_file()
     return {'status': status, 'model': record.get('model'), 'size': record.get('size'), 'quality': record.get('quality'), 'usage': record.get('usage'), 'message': record.get('error'), 'image': f'/management/assistant/hermes-image/{directory.name}' if available else None}
 
 

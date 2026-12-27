@@ -8,6 +8,7 @@ from pathlib import Path
 
 from .openai_bridge import chat_key_path
 from .openai_image import (
+    IMAGE_RECEIPT_FILENAME, IMAGE_RESULT_FILENAME, IMAGE_REQUEST_COMPLETED,
     IMAGE_MODEL, JOB_PATTERN, MAX_IMAGE_PROMPT_BYTES, MAX_RESPONSE,
     SUPPORTED_IMAGE_QUALITIES, SUPPORTED_IMAGE_SIZES, generate_image,
     image_status, read_explicit_png_reference,
@@ -30,14 +31,14 @@ def read_host_image_status(job_identifier):
     job_path = resolve_image_job_path(job_identifier)
     if not job_path.is_dir():
         raise ValueError('이미지 작업을 찾을 수 없습니다.')
-    receipt_path = job_path / 'openai-image-request.json'
+    receipt_path = job_path / IMAGE_RECEIPT_FILENAME
     result_record = {'job_id': job_identifier, 'job_path': str(job_path), 'receipt_path': None, 'image_path': None}
     if not os.path.lexists(receipt_path):
         return {**result_record, 'status': 'reserved', 'message': '브리지 영수증 없음. 같은 작업 ID로 재제출할 수 없습니다.'}
     status_record = image_status(job_path)
     result_record.update(status=status_record['status'], message=status_record['message'], receipt_path=str(receipt_path))
-    if status_record['status'] == 'completed':
-        image_path = job_path / 'openai-image.png'
+    if status_record['status'] == IMAGE_REQUEST_COMPLETED:
+        image_path = job_path / IMAGE_RESULT_FILENAME
         if not status_record['image'] or image_path.stat().st_size > MAX_RESPONSE:
             raise ValueError('완료 영수증의 원본 PNG를 확인할 수 없습니다.')
         image_checksum = hashlib.sha256(image_path.read_bytes()).hexdigest()
