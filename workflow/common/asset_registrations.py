@@ -1,4 +1,5 @@
 """에셋 원장의 등록 행을 조회하고 편집한 행만 에셋 서비스 트랜잭션에 전달한다."""
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
 from workflow.common.content_storage import CONTENT_ORIGIN_VARIABLE, uses_content_database
 from functools import lru_cache
 from pathlib import Path
@@ -23,15 +24,27 @@ class RegistrationLoader(yaml.CSafeLoader):
 
 RegistrationLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TAG, load_unique_mapping)
 
-SERVICE_ROOT = Path(__file__).resolve().parents[3] / 'slime-assets'
+REGISTRATION_BEFORE = 'before'
+REGISTRATION_AFTER = 'after'
+REGISTRATION_CONFLICT = 'conflict'
+MANIFEST_PATH = 'ledger/manifest.yaml'
+DELIVERY_DIRECTORY = '.local/content-ledger'
+DELIVERY_LOCK = 'registration.lock'
+PENDING_FILENAME = 'registration-pending.json'
+REGISTRATION_ENDPOINT = '/internal/v1/content/registrations'
+ASSET_PYTHON = '.local/venvs/asset-service/bin/python'
+REGISTRATION_STORE_MODULE = 'asset_service.registration_store'
+REGISTRATION_READER_MODULE = 'asset_service.registrations'
+MANIFEST_HASH_OPTION = '--with-manifest-hash'
+SERVICE_ROOT = Path(__file__).resolve().parents[3] / ASSET_REPOSITORY_NAME
 
 
 @lru_cache(maxsize=3)
 def catalog_snapshot(root, generation):
-    result = subprocess.run([sys.executable, '-m', 'asset_service.registrations', str(root), '--with-manifest-hash'],
+    result = subprocess.run([sys.executable, '-m', REGISTRATION_READER_MODULE, str(root), MANIFEST_HASH_OPTION],
                             cwd=SERVICE_ROOT, check=True, capture_output=True)
     response = json.loads(result.stdout)
-    if response.get('manifestHash') != sha256(generation).hexdigest() or (root/'ledger/manifest.yaml').read_bytes() != generation:
+    if response.get('manifestHash') != sha256(generation).hexdigest() or (root/MANIFEST_PATH).read_bytes() != generation:
         raise ValueError('카탈로그 조회 중 등록 원장 세대 변경')
     records = response['catalog']
     raw = yaml.dump(records, Dumper=yaml.CSafeDumper, allow_unicode=True, sort_keys=False).encode()
@@ -44,7 +57,7 @@ _catalog_lock = Lock()
 
 def registration_snapshot(root):
     root = Path(root).resolve()
-    manifest = root / 'ledger/manifest.yaml'
+    manifest = root / MANIFEST_PATH
     generation = manifest.read_bytes()
     with _catalog_lock:
         snapshot = catalog_snapshot(root, generation)
@@ -66,7 +79,7 @@ def registration_changes(before, after):
         return indexed
     old, new = by_path(before), by_path(after)
     changed = sorted(path for path in old.keys() | new.keys() if old.get(path) != new.get(path))
-    return {'before':[old[p] for p in changed if p in old], 'after':[new[p] for p in changed if p in new]}
+    return {REGISTRATION_BEFORE:[old[p] for p in changed if p in old], REGISTRATION_AFTER:[new[p] for p in changed if p in new]}
 
 
 class RegistrationEdit:
@@ -97,7 +110,7 @@ class RegistrationEdit:
         return str(self) > str(other)
 
     def resolve(self):
-        return self.root / 'ledger/manifest.yaml'
+        return self.root / MANIFEST_PATH
 
     def is_symlink(self):
         return self.resolve().is_symlink()
@@ -130,7 +143,7 @@ class RegistrationEdit:
         if self.original is None:
             raise ValueError('등록 정보 편집 기준이 없습니다.')
         changes = registration_changes(self.original, raw)
-        if changes['before'] or changes['after']:
+        if changes[REGISTRATION_BEFORE] or changes[REGISTRATION_AFTER]:
             with registration_edit(self.root) as marker:
                 request = dict(changes, manifest=sha256(self.resolve().read_bytes()).hexdigest())
                 try:
@@ -168,13 +181,13 @@ def registration_lock(root):
     if key in active:
         yield active[key]
         return
-    state = root/'.local/content-ledger'
+    state = root/DELIVERY_DIRECTORY
     if state.resolve() != state:
         raise ValueError('등록 전달 경로 오류')
     state.mkdir(parents=True, exist_ok=True)
-    with (state/'registration.lock').open('a') as stream:
+    with (state/DELIVERY_LOCK).open('a') as stream:
         fcntl.flock(stream, fcntl.LOCK_EX)
-        marker = state/'registration-pending.json'
+        marker = state/PENDING_FILENAME
         if marker.is_symlink():
             raise ValueError('등록 전달 링크 거절')
         active[key] = marker
@@ -207,33 +220,35 @@ class RegistrationConflict(RegistrationPending):
 
 
 def registration_state(root, request):
+    """경로가 바뀐 동일 ID도 검사한다. 전후가 같으면 반영 완료로 보고 재전송하지 않는다."""
     rows = yaml.load(registration_bytes(root), Loader=RegistrationLoader)['assets']
-    targets = request['before'] + request['after']
+    targets = request[REGISTRATION_BEFORE] + request[REGISTRATION_AFTER]
     paths = {row['path'] for row in targets}
     identities = {(row['managementId'], row['version']) for row in targets}
     actual = {row['path']: row for row in rows if row['path'] in paths
               or (row['managementId'], row['version']) in identities}
-    for state in ('after', 'before'):
+    for state in (REGISTRATION_AFTER, REGISTRATION_BEFORE):
         if actual == {row['path']: row for row in request[state]}:
             return state
-    return 'conflict'
+    return REGISTRATION_CONFLICT
 
 
 def published(root, request):
-    return registration_state(root, request) == 'after'
+    return registration_state(root, request) == REGISTRATION_AFTER
 
 
 def prepare_retry(root, marker, request):
-    manifest = root/'ledger/manifest.yaml'
+    manifest = root/MANIFEST_PATH
     generation = manifest.read_bytes()
     state = registration_state(root, request)
     if generation != manifest.read_bytes():
         raise RegistrationPending('복구 확인 중 원장 세대가 변경되었습니다. 다음 동기화에서 재확인합니다.')
-    if state == 'conflict':
-        paths = sorted({row['path'] for row in request['before'] + request['after']})
+    if state == REGISTRATION_CONFLICT:
+        paths = sorted({row['path'] for row in request[REGISTRATION_BEFORE] + request[REGISTRATION_AFTER]})
         raise RegistrationConflict('등록 충돌 또는 부분 반영으로 복구 중단: ' + ', '.join(paths))
-    if state == 'before' and request['manifest'] != sha256(generation).hexdigest():
-        request['manifest'] = sha256(generation).hexdigest()
+    manifest_hash = sha256(generation).hexdigest()
+    if state == REGISTRATION_BEFORE and request['manifest'] != manifest_hash:
+        request['manifest'] = manifest_hash
         save_pending(marker, request)
     return state
 
@@ -241,26 +256,27 @@ def prepare_retry(root, marker, request):
 def submit_registration(root, request):
     if os.environ.get(CONTENT_ORIGIN_VARIABLE) and uses_content_database():
         from workflow.domains.map_assets.database_client import execute_content_api_request
-        execute_content_api_request('POST', '/internal/v1/content/registrations', request)
+        execute_content_api_request('POST', REGISTRATION_ENDPOINT, request)
     else:
         if root != SERVICE_ROOT:
             raise ValueError('등록 정보 저장소 오류')
-        interpreter = SERVICE_ROOT / '.local/venvs/asset-service/bin/python'
-        subprocess.run([str(interpreter), '-m', 'asset_service.registration_store'],
+        interpreter = SERVICE_ROOT / ASSET_PYTHON
+        subprocess.run([str(interpreter), '-m', REGISTRATION_STORE_MODULE],
                        cwd=SERVICE_ROOT, check=True, input=json.dumps(request).encode())
 
 
 def finish_registration(root, marker, *, initial=False):
+    """최초 제출 전 충돌은 요청을 철회한다. 복구 중 충돌이나 결과 불명은 기록을 보존한다."""
     try:
         request = json.loads(marker.read_bytes())
         if initial:
             state = registration_state(root, request)
-            if state == 'conflict':
+            if state == REGISTRATION_CONFLICT:
                 marker.unlink()
                 raise ValueError('편집 중 등록 정보가 변경되었습니다.')
         else:
             state = prepare_retry(root, marker, request)
-        if state == 'before':
+        if state == REGISTRATION_BEFORE:
             try:
                 submit_registration(root, request)
             except Exception as exc:
@@ -287,7 +303,7 @@ def finish_registration(root, marker, *, initial=False):
 
 def recover_registration(root):
     root = Path(root).resolve()
-    if not (root/'.local/content-ledger/registration-pending.json').exists():
+    if not (root / DELIVERY_DIRECTORY / PENDING_FILENAME).exists():
         return False
     with registration_lock(root) as marker:
         if not marker.exists():
