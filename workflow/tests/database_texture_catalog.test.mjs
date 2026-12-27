@@ -15,3 +15,22 @@ test('DB 신규 빌보드는 정적 카탈로그 없이 선택 리소스가 된�
  currentDatabaseImage.assetType='invalid';
  assert.throws(()=>vm.runInNewContext(currentLoopSource,currentContextValues),/분류 오류/);
 });
+
+test('지도와 초안의 원본 경로를 우선하고 관리 ID로 대체 조회한다', () => {
+  const source = readFileSync(new URL('../../gui/ui/map/block-map-review.js', import.meta.url), 'utf8');
+  const code = source.slice(source.indexOf('const SCENERY_ID_PREFIX'), source.indexOf('for(const currentResourceKey of currentResourceKeys)'));
+  const context = vm.createContext({
+    currentGameTextureSources: { tree: '/tree.png', fern: '/missing.png' },
+    currentTextureRecords: {
+      tree: { source: '/old.png' },
+      alias: { source: '/tree.png' },
+      fern: { source: '/other.png' },
+      shrub: { managementId: 'image.scenery.fern' },
+    },
+  });
+  vm.runInContext(code, context);
+  assert.equal(context.findReviewTexture('tree')[0], 'alias');
+  assert.equal(context.findReviewTexture('fern')[0], 'shrub');
+  assert.equal(context.findReviewTexture('shrub')[0], 'shrub');
+  assert.equal(context.findReviewTexture('unknown'), undefined);
+});

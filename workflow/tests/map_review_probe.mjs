@@ -26,7 +26,9 @@ async function height() {
 
 async function actor() {
   const {RENDER_DATA} = await import('../../gui/ui/map/vendor/field-renderer/game-render-profile.mjs')
-  const code = section(field,'function drawSharedReviewActor(', 'function drawStoryFrameActors(')
+  const code = section(field, 'const actorFacing =', 'const WALK_CLIP =') +
+    section(field, 'const WALK_CLIP =', '\n') + ';' +
+    section(field,'function drawSharedReviewActor(', 'function drawStoryFrameActors(')
   const point = {x:10,y:25}
   const shadow = {setDepth(value){this.depth=value;return this}}
   const sprite = {

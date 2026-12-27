@@ -4,6 +4,15 @@ import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUF
 import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phaser.mjs';
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
+const reviewTerrain = Object.freeze({
+ road: 'road', water: 'water', reedBed: 'reed-bed', paving: 'paving', grass: 'grass',
+});
+const connectedTerrain = new Set([reviewTerrain.road, reviewTerrain.water]);
+const reviewObject = Object.freeze({ wardTower: 'ward-tower', decoration: 'decoration' });
+const actorFacing = Object.freeze({ left: 'left', right: 'right' });
+const WALK_CLIP = 'walk';
+
+
 const FIELD_REVIEW_ACTOR_DEPTH=TERRAIN_DEPTH.actor;
 const MAP_HOVER_OVERLAY_COLOR=0x66ccff;
 const MAP_HOVER_OVERLAY_ALPHA=0.22;
@@ -90,13 +99,20 @@ function readReviewConnectionMask(currentCellPosition,currentMapRecord,currentTe
  }
  currentTerrainCache.set(currentTerrainName,currentTerrainCells);
  }
- let currentConnectionMask=(currentTerrainName==='road'?roadConnections:waterConnections)(currentCellPosition,currentMapRecord,currentTerrainCells);
+ let currentConnectionMask=(currentTerrainName===reviewTerrain.road?roadConnections:waterConnections)(currentCellPosition,currentMapRecord,currentTerrainCells);
  for(let currentTurnIndex=0;currentTurnIndex<currentRotationValue;currentTurnIndex++)currentConnectionMask=((currentConnectionMask<<1)&15)|(currentConnectionMask>>3);
  return currentConnectionMask;
 }
 
 export function resolveReviewTownFrame(currentMapRecord,currentTerrainName,currentCellPosition,currentConnectionMask){
- return currentTerrainName==='water'?`water-${currentConnectionMask}`:currentTerrainName==='road'?selectFieldRoadFrame(currentConnectionMask,currentCellPosition,true,currentMapRecord.id):currentTerrainName==='reed-bed'?resolveReedFrameForMap(currentMapRecord.id):currentTerrainName==='paving'?resolvePavingFrameForMap(currentMapRecord.id):currentTerrainName==='grass'?resolveGrassFrameForMap(currentMapRecord.id):resolveTownGroundFrame(currentMapRecord.id,currentTerrainName);
+ switch (currentTerrainName) {
+  case reviewTerrain.water: return `water-${currentConnectionMask}`;
+  case reviewTerrain.road: return selectFieldRoadFrame(currentConnectionMask, currentCellPosition, true, currentMapRecord.id);
+  case reviewTerrain.reedBed: return resolveReedFrameForMap(currentMapRecord.id);
+  case reviewTerrain.paving: return resolvePavingFrameForMap(currentMapRecord.id);
+  case reviewTerrain.grass: return resolveGrassFrameForMap(currentMapRecord.id);
+  default: return resolveTownGroundFrame(currentMapRecord.id, currentTerrainName);
+ }
 }
 
 const MAP_EXPORT_MAXIMUM_EDGE=4096;
@@ -186,7 +202,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   if(!currentFieldMapMode)createTerrainAtlas(currentFieldScene,new Set(Object.keys(currentSelectedGameKeys)));
  }
  function drawSharedReviewActor(currentActorPoint,currentActorDepth,currentAmbientSurface,actor,drawActor){
-  const walking=walk&&actor?.clip==='walk';
+  const walking=walk&&actor?.clip===WALK_CLIP;
   const frame=walking?walk.frames[Math.floor(actor.frameMs*walk.fps/1000)%walk.frames.length]:currentCharacterRecord.frame;
   const currentCharacterAnchor=frame.anchor;
   const currentShadowGraphic=currentFieldScene.add.graphics().setDepth(currentActorDepth);
@@ -195,7 +211,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   const currentCharacterSprite=storySprite?.setDepth(currentActorDepth+.01)??currentFieldScene.add.image(currentActorPoint.x,currentActorPoint.y,walking?'review-walk':'review-character',walking?frame.frameId:'review-frame').setOrigin(currentCharacterAnchor.x/frame.rect.width,currentCharacterAnchor.y/frame.rect.height).setScale(currentCharacterRecord.displayHeight/currentCharacterRecord.bodyHeight).setDepth(currentActorDepth+.01);
   applyTerrainAmbientTint(currentCharacterSprite,currentAmbientSurface);
   currentCharacterSprite.setData(RENDER_DATA.actorVisible,true);
-  if(!storySprite&&(walking?actor.direction==='left':actor?.direction==='right'))currentCharacterSprite.setFlipX(true);
+  if(!storySprite&&(walking?actor.direction===actorFacing.left:actor?.direction===actorFacing.right))currentCharacterSprite.setFlipX(true);
  }
  function drawStoryFrameActors(currentViewSettings,currentMapRecord,lookup,depth){
      // 지도 축소 시에도 이름표 글자와 간격은 화면 픽셀 기준으로 유지한다.
@@ -222,7 +238,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
       return {point,actor,depthValue:mix(depth(a),depth(b)),left:b.center.x<a.center.x};
      });
      for(const {actor,point,depthValue,left} of positions){
-      drawSharedReviewActor(point,depthValue,currentMapRecord,actor.to?{...actor,direction:left?'left':'right'}:actor,currentViewSettings.storyFrame.drawActor);
+      drawSharedReviewActor(point,depthValue,currentMapRecord,actor.to?{...actor,direction:left?actorFacing.left:actorFacing.right}:actor,currentViewSettings.storyFrame.drawActor);
       const tag={x:point.x,y:point.y-currentCharacterRecord.displayHeight-5};
       for(const other of positions){
        if(Math.abs(other.point.x-tag.x)<40)tag.y=Math.min(tag.y,other.point.y-currentCharacterRecord.displayHeight-5);
@@ -241,7 +257,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  }
  function drawTemporaryBillboard(currentPreview,currentMapRecord,currentCenter,currentOptions){
   if(!currentPreview)return;
-  const currentRecord={id:'review-temporary-billboard',kind:'decoration',textureKey:currentPreview.textureKey,position:{column:currentPreview.column,row:currentPreview.row},tileAnchor:'center',anchorX:.5,anchorY:1,displayHeight:currentPreview.displayHeight};
+  const currentRecord={id:'review-temporary-billboard',kind:reviewObject.decoration,textureKey:currentPreview.textureKey,position:{column:currentPreview.column,row:currentPreview.row},tileAnchor:'center',anchorX:.5,anchorY:1,displayHeight:currentPreview.displayHeight};
   if(currentPreview.properties)Object.assign(currentRecord,currentPreview.properties,{billboardAnchorMode:'tile-intersection',shadowCoordinateVersion:2,shadowSizeVersion:2});
   const currentPlacement=resolveFieldSceneryPlacement(currentRecord,currentCenter,currentOptions);
   drawFieldSceneryObject(currentFieldScene,currentRecord,currentPlacement.screen,resolveFieldSceneryDepth(currentRecord,currentMapRecord,currentOptions),'safe-tower',{...currentOptions,shadowSurface:currentMapRecord});
@@ -338,7 +354,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     const currentSafeCenter=rotateSurfacePosition(currentMapRecord.startPoint,currentFieldFrame.options.rotation);
     for(const currentCellRecord of currentFieldFrame.cells){
      const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentCellRecord.cell.row][currentCellRecord.cell.column]];
-     const currentConnectionMask=['road','water'].includes(currentTerrainName)?readReviewConnectionMask(currentCellRecord.cell,currentMapRecord,currentTerrainName,currentFieldFrame.options.rotation):0;
+     const currentConnectionMask=connectedTerrain.has(currentTerrainName)?readReviewConnectionMask(currentCellRecord.cell,currentMapRecord,currentTerrainName,currentFieldFrame.options.rotation):0;
      const currentTileTextures=resolveFieldTileTextures(currentFieldScene,currentTerrainName,currentCellRecord.cell,currentMapRecord.id,currentConnectionMask,currentCellPosition=>currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentCellPosition.row][currentCellPosition.column]],currentMapRecord.groundOverrides??[],currentMapRecord.groundDecals??[],currentMapRecord.cliffTextureKey,currentMapRecord.cliffOverrides??[],currentMapRecord,currentFieldFrame.options.rotation);
      const currentRenderDepth=resolveFieldSurfaceDepth(currentCellRecord.cell,currentMapRecord,currentFieldFrame.options);
      drawFieldCellObjects(currentFieldScene,currentCellRecord.cell,currentMapRecord,currentFieldFrame.options,currentTileTextures,currentRenderDepth,currentViewSettings.edges);
@@ -353,13 +369,13 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      }
     }
     for(const currentObjectRecord of currentMapRecord.objects??[]){
-     if(currentObjectRecord.kind==='ward-tower'&&!currentViewSettings.safe)continue;
+     if(currentObjectRecord.kind===reviewObject.wardTower&&!currentViewSettings.safe)continue;
      const currentObjectCell=findFieldCell(currentObjectRecord.position);
      if(!currentObjectCell)throw Error('지형지물 배치 좌표가 맵 범위를 벗어났습니다.');
      const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,currentObjectCell.center,currentFieldFrame.options);
      const currentObjectDepth=resolveFieldSceneryDepth(currentObjectRecord,currentMapRecord,currentFieldFrame.options);
      const currentSceneryResult=drawFieldSceneryObject(currentFieldScene,currentObjectRecord,currentObjectPlacement.screen,currentObjectDepth,'safe-tower',{...currentFieldFrame.options,shadowSurface:currentMapRecord});
-     if(currentObjectRecord.kind==='decoration')currentSceneryResult.setData('mapEditorObjectRecord',currentObjectRecord);
+     if(currentObjectRecord.kind===reviewObject.decoration)currentSceneryResult.setData('mapEditorObjectRecord',currentObjectRecord);
     }
     for(const currentGuardRecord of currentMapRecord.guardCenters??[]){
      const currentGuardPlacement=resolveGuardDisplayPlacement(currentGuardRecord.position,currentMapRecord);
@@ -410,7 +426,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentCellPosition={column:currentColumnIndex,row:currentRowIndex};
      const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentRowIndex][currentColumnIndex]];
      const currentScreenPoint=currentProjectPosition(currentCellPosition),currentCellDepth=currentDepthPosition(currentCellPosition);
-     const currentConnectionMask=(currentTerrainName==='road'||currentTerrainName==='water')?readReviewConnectionMask(currentCellPosition,currentMapRecord,currentTerrainName,currentViewSettings.rotation):0;
+     const currentConnectionMask=connectedTerrain.has(currentTerrainName)?readReviewConnectionMask(currentCellPosition,currentMapRecord,currentTerrainName,currentViewSettings.rotation):0;
      const currentFrameName=resolveReviewTownFrame(currentMapRecord,currentTerrainName,currentCellPosition,currentConnectionMask);
      if(currentMapRecord.elevations?.some(currentHeightRow=>currentHeightRow.some(currentHeightValue=>currentHeightValue>0))){
       const currentTileTextures=resolveCityTileTextures(currentFieldScene,currentTerrainName,currentMapRecord.id,currentConnectionMask);

@@ -1,3 +1,10 @@
+const ALL_SOURCE_CATEGORIES = 'all';
+const sourceAnchor = Object.freeze({
+  intersection: 'tile-intersection',
+  bottomCenter: 'tile-bottom-center',
+  top: 'top',
+  bottom: 'bottom',
+});
 const SOURCE_FIELD_MAP_KIND = 'field';
 const SOURCE_TOWN_MAP_KIND = 'town';
 const SOURCE_PREVIEW_TILE_FILL = '#ffffff';
@@ -133,7 +140,7 @@ export function installSourceSizePreview(
   };
   let currentUnifiedEntries = [];
   const currentStructureRecords = {};
-  window.mapSourceUnifiedList = (currentSourceCategory = 'all', currentSearchText = '') => {
+  window.mapSourceUnifiedList = (currentSourceCategory = ALL_SOURCE_CATEGORIES, currentSearchText = '') => {
     const currentCategoryLabels = {
       tiles: '지형 타일',
       buildings: '건물',
@@ -186,7 +193,7 @@ export function installSourceSizePreview(
     }
     currentUnifiedEntries = currentSourceEntries.filter(
       (currentSourceEntry) =>
-        (currentSourceCategory === 'all' || currentSourceEntry.category === currentSourceCategory) &&
+        (currentSourceCategory === ALL_SOURCE_CATEGORIES || currentSourceEntry.category === currentSourceCategory) &&
         currentSourceEntry.name.toLowerCase().includes(currentSearchText.trim().toLowerCase()),
     );
     return [
@@ -327,7 +334,7 @@ export function drawAssetGroundPreview(
   currentPropertyValues,
   currentRenderMetrics,
 ) {
-  const currentIntersectionMode = currentPropertyValues.billboardAnchorMode === 'tile-intersection';
+  const currentIntersectionMode = currentPropertyValues.billboardAnchorMode === sourceAnchor.intersection;
   const currentColumnDistance =
     currentPropertyValues.groundFootprintColumns === 1
       ? 0.5
@@ -351,12 +358,12 @@ export function drawAssetGroundPreview(
   const currentGroundCenterX = currentPreviewCanvas.width / 2,
     currentGroundCenterY = 0;
   const currentAnchorOffset =
-    currentPropertyValues.billboardPlacementAnchor === 'top'
+    currentPropertyValues.billboardPlacementAnchor === sourceAnchor.top
       ? -1
-      : currentPropertyValues.billboardPlacementAnchor === 'bottom'
+      : currentPropertyValues.billboardPlacementAnchor === sourceAnchor.bottom
         ? 1
         : 0;
-  const currentTileAnchorMode = ['tile-bottom-center', 'tile-intersection'].includes(
+  const currentTileAnchorMode = [sourceAnchor.bottomCenter, sourceAnchor.intersection].includes(
     currentPropertyValues.billboardAnchorMode,
   );
   const currentIntersectionX =

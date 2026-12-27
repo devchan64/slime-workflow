@@ -1,7 +1,6 @@
 """맵 검수가 렌더링 프로필을 사용하는지 검증한다."""
 import json
 import hashlib
-import re
 import subprocess
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -149,23 +148,35 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         return subprocess.run(['node','--experimental-vm-modules','--input-type=module','-e',setup+script,str(module)],
                               capture_output=True,text=True,check=True,timeout=10).stdout
 
+    def compare_game_frames(self, checks):
+        """상수와 분기를 함께 실행한다. 프레임 이름 비교에는 YAML의 이미지 경로를 사용하지 않는다."""
+        terrain = WORKFLOW_ROOT.parent / 'slime-frontend/src/game/terrain'
+        with TemporaryDirectory() as output:
+            bundle = Path(output) / 'game-ground.mjs'
+            subprocess.run([
+                str(WORKFLOW_ROOT / 'gui/node_modules/.bin/esbuild'),
+                '--bundle', '--platform=node', '--format=esm', '--loader:.yaml=text',
+                '--log-level=error', f'--outfile={bundle}',
+            ], input="""
+                export {resolvePavingFrameForMap, resolveTownGroundFrame} from './textures';
+                export {TERRAIN_MAP_ID} from './terrainContract';
+            """, cwd=terrain, text=True, check=True, timeout=15)
+            self.run_town_resolver(f'import * as game from {json.dumps(bundle.as_uri())};' + checks)
+
     def test_city_roads_match_current_game_paving_sources(self):
-        game_source=(WORKFLOW_ROOT.parent/'slime-frontend/src/game/terrain/textures.ts').read_text(encoding='utf-8')
-        game_function=game_source.split('export function resolvePavingFrameForMap(',1)[1].split('\n}',1)[0]
-        expected=dict(re.findall(r'currentMapIdentifier === "([^"]+)"\) return "([^"]+)"',game_function))
-        self.assertTrue({'stonewarm','saltford','reedhaven','grainstead'} <= expected.keys())
-        script='console.log(JSON.stringify(Object.fromEntries('+json.dumps(list(expected))+'.map(id=>[id,resolvePavingFrameForMap(id)]))))'
-        self.assertEqual(json.loads(self.run_town_resolver(script)),expected)
+        self.compare_game_frames("""
+          const maps = new Set([...Object.values(game.TERRAIN_MAP_ID), 'unknown']);
+          for (const id of ['stonewarm', 'saltford', 'reedhaven', 'grainstead']) assert.ok(maps.has(id));
+          for (const id of maps)
+            assert.equal(resolvePavingFrameForMap(id), game.resolvePavingFrameForMap(id), id);
+        """)
         self.assertIn("resolveCityTileTextures(null,currentTerrainName,currentMapRecord.id,0).ground",(WORKFLOW_ROOT/'gui/ui/map/block-map-review.js').read_text())
 
     def test_town_ground_frames_match_game_resolver(self):
-        game=(WORKFLOW_ROOT.parent/'slime-frontend/src/game/terrain/textures.ts').read_text()
-        game_function='function resolveTownGroundFrame('+game.split('export function resolveTownGroundFrame(',1)[1].split('\n}',1)[0]+'\n}'
-        game_function=game_function.replace(': string','').replace(' as Record<string,string>','').replace('resolveTownGroundFrame','gameGround',1)
-        self.run_town_resolver(game_function+"""
-          for(const map of ['stonewarm','iseulon','grainstead','saltford'])
-            for(const terrain of ['gravel','stone','water','dry-soil-branches','grass'])
-              assert.equal(resolveTownGroundFrame(map,terrain),gameGround(map,terrain));
+        self.compare_game_frames("""
+          for (const map of Object.values(game.TERRAIN_MAP_ID))
+            for (const terrain of ['gravel','stone','water','dry-soil-branches','grass'])
+              assert.equal(resolveTownGroundFrame(map, terrain), game.resolveTownGroundFrame(map, terrain), map + terrain);
         """)
 
     def test_reedhaven_and_grainstead_use_registered_ground_textures(self):

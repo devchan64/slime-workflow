@@ -148,6 +148,17 @@ const currentGameTextureSources=collectMapTextureSources();
 window.mapReviewPickerSources=currentTerrainCodes=>Object.fromEntries(Object.values(currentTerrainCodes).map(currentTerrainName=>[currentTerrainName,currentGameTextureSources['terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id)]]));
 const currentSelectedTextureRecords={};
 const currentSelectedGameKeys={};
+const SCENERY_ID_PREFIX = 'image.scenery.';
+const BOULDER_TERRAIN = 'boulder';
+
+// 원본 경로가 주어진 경우 이름이 같아도 다른 원본을 고르지 않는다.
+function findReviewTexture(resourceKey) {
+ const source = currentGameTextureSources[resourceKey];
+ const entries = Object.entries(currentTextureRecords);
+ const match = entries.find(([name, record]) => source ? record.source === source : name === resourceKey);
+ return match ?? entries.find(([, record]) => record.managementId === SCENERY_ID_PREFIX + resourceKey);
+}
+
 for(const currentResourceKey of currentResourceKeys){
  const currentDatabaseImage=currentMapRecord.imageManifest?.[currentResourceKey];
  if(currentDatabaseImage){
@@ -157,8 +168,7 @@ for(const currentResourceKey of currentResourceKeys){
   currentSelectedGameKeys[currentResourceKey]=currentResourceKey;
   continue;
  }
- const currentSourcePath=currentGameTextureSources[currentResourceKey];
- const currentCatalogEntry=Object.entries(currentTextureRecords).find(([currentTextureName,currentTextureRecord])=>currentSourcePath?currentTextureRecord.source===currentSourcePath:currentTextureName===currentResourceKey)??Object.entries(currentTextureRecords).find(([,currentTextureRecord])=>currentTextureRecord.managementId==='image.scenery.'+currentResourceKey);
+ const currentCatalogEntry=findReviewTexture(currentResourceKey);
  if(!currentCatalogEntry)throw Error('선택 맵 리소스가 카탈로그에 없습니다: '+currentResourceKey);
  currentSelectedTextureRecords[currentCatalogEntry[0]]=currentCatalogEntry[1];currentSelectedGameKeys[currentResourceKey]=currentCatalogEntry[0];
 }
@@ -188,13 +198,15 @@ for(const [currentRowIndex,currentTerrainRow] of currentMapRecord.terrainRows.en
   const currentOverrideRecord=(currentMapRecord.groundOverrides??[]).find(currentGroundRecord=>currentGroundRecord.position.column===currentColumnIndex&&currentGroundRecord.position.row===currentRowIndex);
   if(currentOverrideRecord){currentAppliedGroundKeys.add(currentOverrideRecord.textureKey);continue;}
   currentAppliedGroundKeys.add(isFieldMapReview?'terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id):resolveCityTileTextures(null,currentTerrainName,currentMapRecord.id,0).ground);
-  if(isFieldMapReview&&currentTerrainName==='boulder')currentAppliedGroundKeys.add('terrain-source-grass');
+  if(isFieldMapReview&&currentTerrainName===BOULDER_TERRAIN)currentAppliedGroundKeys.add('terrain-source-grass');
  }
 }
 const currentAppliedGameKeys=Object.fromEntries(Object.entries(currentSelectedGameKeys).filter(([currentGameKey])=>!currentGameKey.startsWith('terrain-source-')||currentAppliedGroundKeys.has(currentGameKey)));
 if(!currentMapCanvas.dataset.storyStage)installSourceSizePreview(currentTextureRecords,currentAppliedGameKeys,currentMapRecord,currentMapRenderOptions);
 let currentAppliedSourceSignature=null;
 function renderAppliedTileSourceList(){
+ const TILE_GROUP = 'tiles';
+ const TOWER_VISUAL = 'tower';
  if(currentMapCanvas.dataset.storyStage)return;
  const currentAssetGroups={tiles:new Set(),buildings:new Set(),billboards:new Set()};
  const currentBuildingKeys=new Set((currentMapRecord.buildings??[]).map(currentBuildingRecord=>currentBuildingRecord.sprite?.textureKey));
@@ -248,7 +260,7 @@ function renderAppliedTileSourceList(){
    });
    currentNameCell.append(document.createElement('br'),currentCopyButton,currentCopyStatus);
    const currentSizeCell=document.createElement('td');currentSizeCell.textContent=`${currentAssetRecord.source_size?.join(' × ')||'?'} px`;
-   if(currentGroupName==='tiles'&&currentAssetRecord.normalization_warning){const currentWarningLabel=document.createElement('p');currentWarningLabel.textContent=currentAssetRecord.normalization_warning;currentNameCell.append(currentWarningLabel);}
+   if(currentGroupName===TILE_GROUP&&currentAssetRecord.normalization_warning){const currentWarningLabel=document.createElement('p');currentWarningLabel.textContent=currentAssetRecord.normalization_warning;currentNameCell.append(currentWarningLabel);}
    currentSourceItem.append(currentPreviewCell,currentNameCell,currentSizeCell);currentTableBody.append(currentSourceItem);
   }
   currentSourceTable.append(currentTableBody);currentSourceList.append(currentSourceTable);
@@ -256,7 +268,7 @@ function renderAppliedTileSourceList(){
  const currentStructureList=document.querySelector('#applied-structure-list');currentStructureList.replaceChildren();
  for(const [currentVisualName,currentVisualRecord] of Object.entries(currentSafeVisualRecords)){
   const currentVisualItem=document.createElement('li'),currentVisualThumbnail=document.createElement('img'),currentVisualLabel=document.createElement('span');
-  currentVisualThumbnail.width=42;currentVisualThumbnail.height=42;currentVisualThumbnail.src=new URL(currentVisualRecord.image,import.meta.url).href;currentVisualThumbnail.alt=currentVisualRecord.name??(currentVisualName==='tower'?'결계탑 원본':'결계 오러 원본');
+  currentVisualThumbnail.width=42;currentVisualThumbnail.height=42;currentVisualThumbnail.src=new URL(currentVisualRecord.image,import.meta.url).href;currentVisualThumbnail.alt=currentVisualRecord.name??(currentVisualName===TOWER_VISUAL?'결계탑 원본':'결계 오러 원본');
   currentVisualLabel.textContent=currentVisualThumbnail.alt+' · '+currentVisualRecord.sourceSize.join('×');
   currentVisualItem.title=`${currentVisualRecord.provenance.managementId} · ${currentVisualRecord.provenance.version} · SHA-256 ${currentVisualRecord.provenance.sha256}`;
   currentVisualItem.append(currentVisualThumbnail,currentVisualLabel);currentStructureList.append(currentVisualItem);
@@ -289,9 +301,12 @@ function fitReviewMapCamera(currentCornerPoints,currentTopMargin){
 }
 function updateReviewZoomControls(){
  document.querySelector('#zoom-level').textContent=Math.round(currentScaleValue*100)+'%';
- for(const [id,limited,help] of [['zoom-in',currentScaleValue>=MAX_MAP_SCALE,'zoom-maximum-help'],['zoom-out',currentScaleValue<=MIN_MAP_SCALE,'zoom-minimum-help']]){
+ for (const [id, limited, help, message] of [
+  ['zoom-in', currentScaleValue >= MAX_MAP_SCALE, 'zoom-maximum-help', '최대 배율입니다.'],
+  ['zoom-out', currentScaleValue <= MIN_MAP_SCALE, 'zoom-minimum-help', '최소 배율입니다.'],
+ ]) {
   const button=document.getElementById(id);if(!button)continue;
-  if(!document.getElementById(help)){const description=document.createElement('span');description.id=help;description.hidden=true;description.textContent=id==='zoom-in'?'최대 배율입니다.':'최소 배율입니다.';button.after(description);}
+  if(!document.getElementById(help)){const description=document.createElement('span');description.id=help;description.hidden=true;description.textContent=message;button.after(description);}
   if(limited){button.setAttribute('aria-disabled','true');button.setAttribute('aria-describedby',`zoom-level ${help}`);}
   else{button.removeAttribute('aria-disabled');button.removeAttribute('aria-describedby');}
  }
@@ -494,8 +509,7 @@ window.mapReviewApplyDraft=async(currentDraftRecord,{signal}={})=>{
  const currentDraftKeys=collectMapResourceKeys(currentDraftRecord,'field');
  const currentDraftTextures={},currentDraftGameKeys={};
  for(const currentResourceKey of currentDraftKeys){
-  const currentSourcePath=currentGameTextureSources[currentResourceKey];
-  const currentCatalogEntry=Object.entries(currentTextureRecords).find(([currentTextureName,currentTextureRecord])=>currentSourcePath?currentTextureRecord.source===currentSourcePath:currentTextureName===currentResourceKey)??Object.entries(currentTextureRecords).find(([,currentTextureRecord])=>currentTextureRecord.managementId==='image.scenery.'+currentResourceKey);
+  const currentCatalogEntry=findReviewTexture(currentResourceKey);
   if(!currentCatalogEntry)throw Error('초안 리소스가 없습니다: '+currentResourceKey);
   currentDraftTextures[currentCatalogEntry[0]]=currentCatalogEntry[1];currentDraftGameKeys[currentResourceKey]=currentCatalogEntry[0];
  }
