@@ -431,6 +431,19 @@ class VideoMarkerFilterTests(unittest.TestCase):
             self.assertEqual(search(query='공격')['total'], 1)
             self.assertEqual(search(query='00000003')['total'], 0)
             self.assertEqual(search(marked_only=False)['total'], 4)
+            # 마커 파일이 없는 기존 이력도 OFF에 포함한다.
+            (jobs/'2026-12-27_13-56-54-00000003'/'history-marker.json').unlink()
+            off = dict(marked_only=False, unmarked_only=True)
+            first_off = search(**off, limit=1, query='공격')
+            self.assertEqual(first_off['total'], 2)
+            self.assertTrue(first_off['records'][0]['id'].endswith('00000003'))
+            next_off = search(**off, limit=1, query='공격', offset=1, snapshot=first_off['snapshot'])
+            self.assertTrue(next_off['records'][0]['id'].endswith('00000001'))
+            self.assertEqual(search(**off, query='00000002')['total'], 0)
+            with self.assertRaises(ValueError):
+                search(unmarked_only=True)
+            with self.assertRaises(ValueError):
+                search(marked_only=False, unmarked_only='false')
             with self.assertRaises(ValueError):
                 search(marked_only='false')
             (jobs/page['records'][0]['id']/'history-marker.json').write_text('{"marked":false}')

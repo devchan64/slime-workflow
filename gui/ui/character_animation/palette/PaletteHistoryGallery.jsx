@@ -1,5 +1,5 @@
 import { ReviewLayout, ReviewActions } from "../../../ReviewLayout.jsx";
-import GalleryMarkerFilter from "../../../GalleryMarkerFilter.jsx";
+import GalleryMarkerFilter, {markerLabel} from "../../../GalleryMarkerFilter.jsx";
 import HistoryMarkerButton from "../../../HistoryMarkerButton.jsx";
 import PaletteSheetPreview from "./PaletteSheetPreview.jsx";
 import React, { useState, useRef, useEffect, useId } from "react";
@@ -135,14 +135,14 @@ export default function PaletteHistoryGallery({
   refresh,
   children,
 }) {
-  const [markedOnly, setMarkedOnly] = useState(false);
+  const [marker, setMarker] = useState(null);
   const [markerError, setMarkerError] = useState("");
   const markerFilterRef = useRef(null);
   async function toggleMarker(id, marked) {
     setMarkerError("");
     try {
       await onMarker(id, !marked);
-      if (markedOnly && marked) {
+      if (marker !== null) {
         if (selected === id) setSelected("");
         markerFilterRef.current?.focus();
       }
@@ -164,7 +164,7 @@ export default function PaletteHistoryGallery({
   const pendingQuery = draft.trim() !== query;
   const matches = records.filter(
     ({ id, settings, marked }) =>
-      (!markedOnly || marked) &&
+      (marker === null || Boolean(marked) === marker) &&
       (id + " " + settings.name).toLowerCase().includes(query.toLowerCase().trim()),
   );
   const pages = Math.ceil(matches.length / size),
@@ -199,10 +199,10 @@ export default function PaletteHistoryGallery({
         filter={
           <GalleryMarkerFilter
             ref={markerFilterRef}
-            active={markedOnly}
+            value={marker}
             count={records.filter((item) => item.marked).length}
-            onChange={(active) => {
-              setMarkedOnly(active);
+            onChange={(next) => {
+              setMarker(next);
               move(0);
             }}
           />
@@ -232,6 +232,7 @@ export default function PaletteHistoryGallery({
               icon="clear"
               label="검색 초기화"
               onClick={() => {
+                setMarker(null);
                 search("");
                 searchRef.current.focus();
               }}
@@ -264,7 +265,7 @@ export default function PaletteHistoryGallery({
         }
       />
       <small role="status">
-        조회 조건 · {markedOnly ? "마커만" : "전체"} · {query || "모든 파일"}
+        조회 조건 · {markerLabel(marker)} · {query || "모든 파일"}
         {pendingQuery && " · 변경한 검색어를 적용하려면 조회를 누르거나 Enter를 입력하세요."}
       </small>
       {loading ? (
@@ -303,8 +304,8 @@ export default function PaletteHistoryGallery({
       />
       {!loading && !error && !visible.length && (
         <p>
-          {markedOnly
-            ? "조건에 맞는 마커가 없습니다. 마커만 보기를 해제하거나 검색어를 변경하세요."
+          {marker !== null
+            ? `${markerLabel(marker)} 조건에 맞는 이력이 없습니다. 필터나 검색어를 변경하세요.`
             : records.length
               ? "검색 결과가 없습니다. 파일명이나 ID를 확인하세요."
               : "축소한 시트가 여기에 저장됩니다."}

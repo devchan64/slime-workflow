@@ -6,6 +6,7 @@ from contextlib import contextmanager
 from pathlib import Path
 
 MARKED_ONLY = "marked_only"
+UNMARKED_ONLY = "unmarked_only"
 HISTORY_OBSERVATION_LOCK_GUARD = threading.Lock()
 HISTORY_OBSERVATION_STORAGE_LOCKS = {}
 
@@ -84,11 +85,15 @@ def observe_generation_history_records(history_directory_path, generation_jobs_d
     """숨김 이력 정책을 유지하고 복구·로그 없이 작업 ID와 기록 상태만 페이지로 읽는다."""
     import hashlib
     import re
-    if not isinstance(current_page_request,dict) or set(current_page_request)-{'offset','limit','snapshot','query',MARKED_ONLY}:
+    if not isinstance(current_page_request,dict) or set(current_page_request)-{'offset','limit','snapshot','query',MARKED_ONLY,UNMARKED_ONLY}:
         raise ValueError('이력 관측 필드 오류')
     marked_only = current_page_request.get(MARKED_ONLY, False)
-    if type(marked_only) is not bool:
+    unmarked_only = current_page_request.get(UNMARKED_ONLY, False)
+    if type(marked_only) is not bool or type(unmarked_only) is not bool:
         raise ValueError('마커 필터는 참 또는 거짓이어야 합니다.')
+    if marked_only and unmarked_only:
+        raise ValueError('마커 설정과 미설정 조건을 동시에 선택할 수 없습니다.')
+    filter_by_marker = marked_only or unmarked_only
     current_offset_value=current_page_request.get('offset',0)
     current_limit_value=current_page_request.get('limit',10)
     current_snapshot_value=current_page_request.get('snapshot')
@@ -161,17 +166,17 @@ def observe_generation_history_records(history_directory_path, generation_jobs_d
     def resolve_observed_job_directory(current_job_identifier):
         return generation_jobs_directory/current_job_identifier[:19]/current_job_identifier if nested_index_only else generation_jobs_directory/current_job_identifier
     current_identifiers=sorted((current_job_identifier for current_job_identifier in current_history_order if not (resolve_observed_job_directory(current_job_identifier)/'.history-deleted').exists() and not (history_directory_path is not None and (history_directory_path/'deleted'/current_job_identifier).exists())),key=lambda current_job_identifier:(current_history_order[current_job_identifier],current_job_identifier),reverse=True)
-    if current_query_text or marked_only:
+    if current_query_text or filter_by_marker:
         from workflow.common.history_summaries import read_history_summary
         def matches_history_search(current_identifier):
             matches_id = current_query_text in current_identifier.casefold()
-            if matches_id and not marked_only:
+            if matches_id and not filter_by_marker:
                 return True
             current_directory=resolve_observed_job_directory(current_identifier)
             try:
                 if current_directory.is_symlink() or (nested_index_only and current_directory.parent.is_symlink()): return False
                 current_summary=read_history_summary(current_directory)
-                if marked_only and current_summary.get('marked') is not True:
+                if filter_by_marker and (current_summary.get('marked') is True) != marked_only:
                     return False
                 return matches_id or any(current_query_text in current_summary.get(field, '').casefold()
                            for field in ('history_tag', 'tag'))
@@ -179,6 +184,8 @@ def observe_generation_history_records(history_directory_path, generation_jobs_d
                 return False
         current_identifiers=[current_identifier for current_identifier in current_identifiers if matches_history_search(current_identifier)]
     current_snapshot_payload={'ids':current_identifiers,'unavailable_count':current_unavailable_count}
+    if unmarked_only:
+        current_snapshot_payload[UNMARKED_ONLY] = True
     if marked_only:
         current_snapshot_payload[MARKED_ONLY] = True
     if current_query_text:current_snapshot_payload['query']=current_query_text
