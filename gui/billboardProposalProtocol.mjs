@@ -1,6 +1,6 @@
-import { hasUniqueSessionProposal, proposalPageRequest } from './proposalSessionPage.mjs';
+import { matchesProposalMarker, hasUniqueSessionProposal, proposalPageRequest } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
-const BILLBOARD_PROPOSAL_MARKER = 'HERMES_BILLBOARD_PROPOSAL';
+export const matchesBillboardProposal = matchesProposalMarker('BILLBOARD');
 export async function billboardProposalRequestId(session, job) {
   if (
     !/^[a-f0-9]{32}$/.test(session || '') ||
@@ -23,9 +23,7 @@ export async function verifyBillboardMembership(command, session, job, snapshot,
     proposalPageRequest({ session, offset, snapshot }),
   );
   if (
-    !hasUniqueSessionProposal(page, { session, offset, snapshot, job }, (finalResponseText) =>
-      finalResponseText?.includes(BILLBOARD_PROPOSAL_MARKER),
-    )
+    !hasUniqueSessionProposal(page, { session, offset, snapshot, job }, matchesBillboardProposal)
   )
     throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다.');
 }

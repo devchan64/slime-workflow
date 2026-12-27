@@ -1,17 +1,19 @@
 import {
   hasUniqueSessionProposal,
+  isCompleteProposalMessage,
+  SESSION_PAGE_LIMIT,
   proposalPageRequest,
   matchesProposalMarker,
 } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
-import { billboardProposalRequestId, validateBillboardReceipt } from './billboardProposalProtocol.mjs';
+import { matchesBillboardProposal, billboardProposalRequestId, validateBillboardReceipt } from './billboardProposalProtocol.mjs';
 
-import { spriteProposalRequestId } from './spriteProposalProtocol.mjs';
-import { effectProposalRequestId, validateEffectReceipt } from './effectProposalProtocol.mjs';
-import { cityProposalRequestId, validateCityReceipt } from './cityProposalProtocol.mjs';
-import { fieldProposalRequestId, validateFieldReceipt } from './fieldProposalProtocol.mjs';
+import { matchesSpriteProposal, spriteProposalRequestId } from './spriteProposalProtocol.mjs';
+import { matchesEffectProposal, effectProposalRequestId, validateEffectReceipt } from './effectProposalProtocol.mjs';
+import { matchesCityProposal, cityProposalRequestId, validateCityReceipt } from './cityProposalProtocol.mjs';
+import { matchesFieldProposal, fieldProposalRequestId, validateFieldReceipt } from './fieldProposalProtocol.mjs';
 
-const BUILDING_PROPOSAL_KIND = 'BUILDING';
+const matchesBuildingProposal = matchesProposalMarker('BUILDING');
 export async function verifyBuildingProposalMembership(command, session, job, snapshot, offset) {
   if (!/^[a-f0-9]{64}$/.test(snapshot || '') || !Number.isInteger(offset) || offset < 0)
     throw new Error('대화 이력 정보를 확인할 수 없습니다.');
@@ -24,7 +26,7 @@ export async function verifyBuildingProposalMembership(command, session, job, sn
     !hasUniqueSessionProposal(
       page,
       { session, offset, snapshot, job },
-      matchesProposalMarker(BUILDING_PROPOSAL_KIND),
+      matchesBuildingProposal,
     )
   )
     throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다. 대화를 다시 조회하세요.');
@@ -102,7 +104,7 @@ export function buildingReceiptStatus(receipt, id, texture) {
 
 export async function readBuildingSessionReceipts(command, session, offset = 0, snapshot) {
   if (!Number.isSafeInteger(offset) || offset < 0) throw new Error('대화 이력 페이지를 확인할 수 없습니다.');
-  const payload = { session_id: session, offset, limit: 6, ...(snapshot ? { snapshot } : {}) };
+  const payload = { session_id: session, offset, limit: SESSION_PAGE_LIMIT, ...(snapshot ? { snapshot } : {}) };
   const view = await command(
     managementServiceIds.hermesAgent,
     managementCommandIds.hermesSessionView,
@@ -112,7 +114,7 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
     page?.id === session &&
     page.offset === offset &&
     Array.isArray(page.messages) &&
-    page.messages.length <= 6 &&
+    page.messages.length <= SESSION_PAGE_LIMIT &&
     page.messages.every((message) => message && typeof message === 'object' && !Array.isArray(message)) &&
     (page.next_offset === null ||
       (Number.isSafeInteger(page.next_offset) &&
@@ -124,12 +126,8 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
   const rows = [];
   for (const message of view.messages) {
     const answer = message.job?.final_response || '';
-    if (answer.includes('HERMES_FIELD_PROPOSAL')) {
-      if (
-        message.session_job_unique !== true ||
-        message.job?.status?.status !== 'completed' ||
-        message.job?.final_response_truncated
-      ) {
+    if (matchesFieldProposal(answer)) {
+      if (!isCompleteProposalMessage(message)) {
         rows.push([message.job_id || '확인 불가', '야외 맵 제안 또는 접수 조회 불가', 'GPU 작업 아님']);
       } else
         try {
@@ -160,12 +158,8 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
           rows.push([message.job_id, '야외 맵 제안 또는 접수 조회 불가', 'GPU 작업 아님']);
         }
     }
-    if (answer.includes('HERMES_CITY_PROPOSAL')) {
-      if (
-        message.session_job_unique !== true ||
-        message.job?.status?.status !== 'completed' ||
-        message.job?.final_response_truncated
-      ) {
+    if (matchesCityProposal(answer)) {
+      if (!isCompleteProposalMessage(message)) {
         rows.push([message.job_id || '확인 불가', '도시 맵 제안 또는 접수 조회 불가', 'GPU 작업 아님']);
       } else
         try {
@@ -196,12 +190,8 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
           rows.push([message.job_id, '도시 맵 제안 또는 접수 조회 불가', 'GPU 작업 아님']);
         }
     }
-    if (answer.includes('HERMES_EFFECT_PROPOSAL')) {
-      if (
-        message.session_job_unique !== true ||
-        message.job?.status?.status !== 'completed' ||
-        message.job?.final_response_truncated
-      ) {
+    if (matchesEffectProposal(answer)) {
+      if (!isCompleteProposalMessage(message)) {
         rows.push([message.job_id || '확인 불가', '이펙트 제안 또는 접수 조회 불가', 'GPU 작업 아님']);
       } else {
         try {
@@ -238,12 +228,8 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
         }
       }
     }
-    if (answer.includes('HERMES_SPRITE_PROPOSAL')) {
-      if (
-        message.session_job_unique !== true ||
-        message.job?.status?.status !== 'completed' ||
-        message.job?.final_response_truncated
-      ) {
+    if (matchesSpriteProposal(answer)) {
+      if (!isCompleteProposalMessage(message)) {
         rows.push([message.job_id || '확인 불가', '스프라이트 제안 또는 접수 조회 불가', 'GPU 작업 아님']);
       } else {
         try {
@@ -276,12 +262,8 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
         }
       }
     }
-    if (answer.includes('HERMES_BILLBOARD_PROPOSAL')) {
-      if (
-        message.session_job_unique !== true ||
-        message.job?.status?.status !== 'completed' ||
-        message.job?.final_response_truncated
-      ) {
+    if (matchesBillboardProposal(answer)) {
+      if (!isCompleteProposalMessage(message)) {
         rows.push([message.job_id || '확인 불가', '빌보드 제안 또는 접수 조회 불가', 'GPU 작업 아님']);
       } else {
         try {
@@ -318,12 +300,8 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
         }
       }
     }
-    if (!answer.includes('HERMES_BUILDING_PROPOSAL')) continue;
-    if (
-      message.session_job_unique !== true ||
-      message.job?.status?.status !== 'completed' ||
-      message.job?.final_response_truncated
-    ) {
+    if (!matchesBuildingProposal(answer)) continue;
+    if (!isCompleteProposalMessage(message)) {
       rows.push([message.job_id || '확인 불가', '제안 또는 접수 조회 불가', 'GPU 작업 아님']);
       continue;
     }
@@ -349,7 +327,7 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
   const verified = await command(managementServiceIds.hermesAgent, managementCommandIds.hermesSessionView, {
     session_id: session,
     offset,
-    limit: 6,
+    limit: SESSION_PAGE_LIMIT,
     snapshot: view.snapshot,
   });
   if (

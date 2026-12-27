@@ -4,7 +4,7 @@ import {
   matchesProposalMarker,
 } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
-const SPRITE_PROPOSAL_KIND = 'SPRITE';
+export const matchesSpriteProposal = matchesProposalMarker('SPRITE');
 export async function spriteProposalRequestId(session, job) {
   if (
     !/^[a-f0-9]{32}$/.test(session || '') ||
@@ -27,7 +27,7 @@ export async function verifySpriteMembership(command, session, job, snapshot, of
     !hasUniqueSessionProposal(
       page,
       { session, offset, snapshot, job },
-      matchesProposalMarker(SPRITE_PROPOSAL_KIND),
+      matchesSpriteProposal,
     )
   )
     throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다.');

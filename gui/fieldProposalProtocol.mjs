@@ -4,7 +4,7 @@ import {
   matchesProposalMarker,
 } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
-const FIELD_PROPOSAL_KIND = 'FIELD';
+export const matchesFieldProposal = matchesProposalMarker('FIELD');
 export async function fieldProposalRequestId(session, job) {
   if (
     !/^[a-f0-9]{32}$/.test(session || '') ||
@@ -33,7 +33,7 @@ export async function verifyFieldMembership(command, session, job, snapshot, off
     !hasUniqueSessionProposal(
       page,
       { session, offset, snapshot, job },
-      matchesProposalMarker(FIELD_PROPOSAL_KIND),
+      matchesFieldProposal,
     )
   )
     throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다.');

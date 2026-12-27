@@ -4,7 +4,7 @@ import {
   matchesProposalMarker,
 } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
-const CITY_PROPOSAL_KIND = 'CITY';
+export const matchesCityProposal = matchesProposalMarker('CITY');
 export async function cityProposalRequestId(session, job) {
   if (
     !/^[a-f0-9]{32}$/.test(session || '') ||
@@ -81,7 +81,7 @@ export async function prepareCityProposal(command, session, job, snapshot, offse
     !hasUniqueSessionProposal(
       page,
       { session, offset, snapshot, job },
-      matchesProposalMarker(CITY_PROPOSAL_KIND),
+      matchesCityProposal,
     )
   )
     throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다.');

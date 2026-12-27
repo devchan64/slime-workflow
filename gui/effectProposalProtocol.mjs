@@ -4,7 +4,7 @@ import {
   matchesProposalMarker,
 } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
-const EFFECT_PROPOSAL_KIND = 'EFFECT';
+export const matchesEffectProposal = matchesProposalMarker('EFFECT');
 export async function effectProposalRequestId(session, job) {
   if (
     !/^[a-f0-9]{32}$/.test(session || '') ||
@@ -27,7 +27,7 @@ export async function verifyEffectMembership(command, session, job, snapshot, of
     !hasUniqueSessionProposal(
       page,
       { session, offset, snapshot, job },
-      matchesProposalMarker(EFFECT_PROPOSAL_KIND),
+      matchesEffectProposal,
     )
   )
     throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다.');
