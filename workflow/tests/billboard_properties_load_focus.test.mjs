@@ -4,13 +4,13 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 
-test('반올림 후 변경 없음 오류는 수정 가능한 안내로 표시한다',()=>{
-  const code=readFileSync(new URL('../../gui/BillboardProperties.jsx',import.meta.url),'utf8');
-  const match=code.match(/export function billboardPreviewError\(problem\)\{[\s\S]*?\n\}/);assert.ok(match);
-  const context=vm.createContext({...managementRequestIds, requestErrorMessage:problem=>problem.message});
-  const format=vm.runInContext('('+match[0].replace('export ','')+')',context);
-  assert.match(format({message:'관리 API 오류 (400): 변경 없는 에셋은 제외하세요: sample'}),/반올림 후 기존 값과 같아/);
-  assert.equal(format({message:'연결 오류'}),'연결 오류');
+import {billboardPreviewError} from '../../gui/requestError.mjs';
+
+test('빌보드 검토의 구형 오류는 대상과 복구 안내를 보존한다', () => {
+  assert.match(billboardPreviewError(new Error('관리 API 오류 (400): 변경 없는 에셋은 제외하세요: sample')), /반올림 후 기존 값과 같아/);
+  assert.match(billboardPreviewError(new Error('DB 맵 문서가 없습니다: map_names/sample-map.yaml')), /sample-map.*입력값은 유지/);
+  assert.match(billboardPreviewError(new TypeError('Failed to fetch')), /서버에 연결/);
+  assert.equal(billboardPreviewError(new Error('연결 오류')), '연결 오류');
 });
 
 test('빌보드 속성 조회가 끝나면 잃은 초점만 조회 버튼으로 복구한다',()=>{

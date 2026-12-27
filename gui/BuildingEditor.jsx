@@ -17,10 +17,7 @@ import ResultTable from "./ResultTable.jsx";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import CardGallery from "./CardGallery.jsx";
 
-export function buildingCatalogError(problem){
-  const message=requestErrorMessage(problem);
-  return message.includes("SLIME_CONTENT_SERVICE_ORIGIN") ? "콘텐츠 서비스 주소가 설정되지 않았거나 유효하지 않습니다. 서비스 설정을 확인하세요." : message;
-}
+export {requestErrorMessage as buildingCatalogError};
 
 const fields=[
   ["anchorX","앵커 X",0,16,0.01],["anchorY","앵커 Y",0,16,0.01],
@@ -392,7 +389,7 @@ export default function BuildingEditor(){
         setPreviewIndex(0);setCatalog(result);setCatalogVersion(value=>value+1);setCheckedAt(new Date());
         if(registeredSelection.current){if(result.assets.some(item=>item.texture===registeredSelection.current))setRevealSelection(registeredSelection.current);registeredSelection.current="";}
       }
-    }).catch(problem=>{if(active)setError(timedOut ? "건물 목록 조회 시간이 초과됐습니다. 다시 읽어 주세요." : buildingCatalogError(problem));}).finally(()=>{clearTimeout(timeout);if(active)setLoading(false);});
+    }).catch(problem=>{if(active)setError(timedOut ? "건물 목록 조회 시간이 초과됐습니다. 다시 읽어 주세요." : requestErrorMessage(problem));}).finally(()=>{clearTimeout(timeout);if(active)setLoading(false);});
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[revision]);
   const unavailable=loading || Boolean(error);

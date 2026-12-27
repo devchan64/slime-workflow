@@ -8,7 +8,7 @@ import ActionButton from "./ActionButton.jsx";
 import BillboardCrop from "./BillboardCrop.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
-import {requestErrorMessage} from "./requestError.mjs";
+import {billboardPreviewError, requestErrorMessage} from "./requestError.mjs";
 import ResultTable from "./ResultTable.jsx";
 import {billboardSaveNotice} from "./billboardSaveNotice.mjs";
 
@@ -23,13 +23,7 @@ export function invalidShadowOffset(value){return value!=="" && (!Number.isFinit
 export function shadowScaleMinimum(key,version){return version===2 ? 0.001 : key==="shadowScaleY" ? 0.05 : 0.1;}
 export function invalidShadowScale(value,key,version){return value!=="" && (!Number.isFinite(Number(value)) || Number(value)<shadowScaleMinimum(key,version) || Number(value)>4);}
 export function invalidBillboardAnchor(value,automatic){return value!=="" && (!Number.isFinite(Number(value)) || Number(value)<(automatic ? -16 : 0) || Number(value)>(automatic ? 16 : 1));}
-export function billboardPreviewError(problem){
-  const message=requestErrorMessage(problem);
-  const missingName=message.match(/DB 맵 문서가 없습니다: map_names\/([a-z][a-z0-9-]*)\.yaml/);
-  if(missingName)return `사용 맵 ‘${missingName[1]}’의 이름 문서가 없어 배치 영향을 검토할 수 없습니다. 입력값은 유지됩니다. 사용 맵 등록 정보를 확인한 뒤 다시 검토하거나 편집을 취소하세요.`;
-  return message.includes("변경 없는 에셋은 제외하세요") ? "반올림 후 기존 값과 같아 변경할 내용이 없습니다. 다른 값을 입력하거나 편집을 취소하세요." : message;
-}
-
+export {billboardPreviewError};
 
 export function validBillboardReview(result,texture){
   const object=value=>value && typeof value==="object" && !Array.isArray(value);
