@@ -1,0 +1,15 @@
+revision: r2
+species: spore-snail
+service: minimax-h3-i2v
+sourceFps: 24
+sheetFps: 6
+canvas: [1024, 768]
+inputs:
+  idle: {file: idle-r1.png, size: [936, 624], offset: [44, 72]}
+  warning: {file: warning-r1.png, size: [936, 624], offset: [56, 94]}
+requests:
+  idle: {id: 2026-12-27_08-36-15-da129141, frames: 56, first: idle, last: idle, loop: true}
+  attack: {id: 2026-12-27_08-42-55-818ab1fa, frames: 39, first: idle, last: idle, loop: false}
+  hurt: {id: 2026-12-27_08-42-56-bb67ae3a, frames: 39, first: idle, last: idle, loop: false}
+  hide: {id: 2026-12-27_08-54-45-363615a3, frames: 39, first: idle, last: warning, loop: false}
+  release: {id: 2026-12-27_08-54-45-4e32dc5c, frames: 39, first: warning, last: idle, loop: false}
