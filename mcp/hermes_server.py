@@ -14,8 +14,14 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from workflow.common.generation_commands import WORKER_LOGS_COMMAND
+from workflow.common.gpu_activity_contract import GPU_OBSERVATION_STATES, activity_matches_processes
+from workflow.domains.map_assets.editor_contract import city_management_id
+from workflow.domains.hermes_agent.delegation_states import DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_UNKNOWN
+from workflow.domains.hermes_agent.model_preflight_contract import (
+    MODEL_IN_USE, PREFLIGHT_BLOCKED, PREPARATION_UNKNOWN,
+)
 from workflow.common.gpu_job_contract import WRITER_AGENT_SERVICE
-from workflow.common.management_commands import CLI_GATEWAY_ENVIRONMENT_KEY, MAP_ASSET_SERVICE
+from workflow.common.management_commands import CLI_GATEWAY_ENVIRONMENT_KEY, HERMES_MODEL_SERVICE, MAP_ASSET_SERVICE
 from workflow.common.management_service_contract import (
     AGENT_HUB_SERVICE, HUB_CONVERSATION_COMMANDS, CHARACTER_ANIMATION_SERVICE,
     BUILDING_IMAGE_COMMANDS, BUILDING_REPLACE_COMMAND, BUILDING_REPLACE_PREVIEW_COMMAND,
@@ -273,14 +279,14 @@ def read_hermes_openai_image(session_identifier_value: str, job_identifier_value
     import base64
     import stat
     from mcp.types import ImageContent
-    from workflow.domains.hermes_agent.openai_image import session_image_status
+    from workflow.domains.hermes_agent.openai_image import IMAGE_REQUEST_COMPLETED, IMAGE_RESULT_FILENAME, session_image_status
     from workflow.domains.hermes_agent.service import HERMES_JOB_DIRECTORY
 
     try:
         result = session_image_status(job_identifier_value, session_identifier_value, HERMES_JOB_DIRECTORY)
-        if result['status'] != 'completed' or not result['image']:
+        if result['status'] != IMAGE_REQUEST_COMPLETED or not result['image']:
             raise ValueError('완료된 이미지가 없습니다.')
-        path = HERMES_JOB_DIRECTORY / job_identifier_value / 'openai-image.png'
+        path = HERMES_JOB_DIRECTORY / job_identifier_value / IMAGE_RESULT_FILENAME
         fd = os.open(path, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
         with os.fdopen(fd, 'rb') as stream:
             if not stat.S_ISREG(os.fstat(stream.fileno()).st_mode):
@@ -955,7 +961,7 @@ def read_hermes_city_source(map_identifier_value: str) -> dict:
     current_result_record=run_hermes_mcp_command(command_ids.CITY_SOURCE_COMMAND,{'map':map_identifier_value})
     if (not isinstance(current_result_record,dict) or current_result_record.get('map')!=map_identifier_value
             or not isinstance(current_result_record.get('document'),dict)
-            or current_result_record['document'].get('managementId')!='config.city-layouts.'+map_identifier_value
+            or current_result_record['document'].get('managementId') != city_management_id(map_identifier_value)
             or not isinstance(current_result_record['document'].get('data'),dict)
             or current_result_record['document']['data'].get('cityId')!=map_identifier_value
             or not isinstance(current_result_record.get('source_sha256'),str)
@@ -1080,13 +1086,24 @@ def list_hermes_model_preparation_receipts() -> dict:
     return run_hermes_mcp_command(command_ids.MODEL_PREPARE_HISTORY_COMMAND, {})
 
 
+def _valid_preparation_result(result: dict, service: str) -> bool:
+    """사전 차단 응답은 Hermes 모델에서 등록한 두 사유만 인정한다."""
+    state = result.get('state')
+    if state == PREFLIGHT_BLOCKED:
+        return service == HERMES_MODEL_SERVICE and result.get('reason') in (MODEL_IN_USE, PREPARATION_UNKNOWN)
+    return state in (DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_UNKNOWN)
+
+
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=True))
 def prepare_hermes_managed_model(request_identifier_value: str, model_service_name: str) -> dict:
     """사용자가 명시한 모델을 준비한다. 다운로드·디스크 사용·서비스별 GPU 작업이 발생할 수 있다. Hermes 모델의 blocked/model_in_use 또는 preparation_unknown은 접수 전 차단이며 기록이 없다. 응답 유실 시 같은 ID를 유지하고 상태를 확인한다."""
     current_result_record = run_hermes_mcp_command(command_ids.MODEL_PREPARE_COMMAND, {'request_id':request_identifier_value, 'service':model_service_name})
-    if (not isinstance(current_result_record,dict) or current_result_record.get('request_id') != request_identifier_value
-            or current_result_record.get('service') != model_service_name or current_result_record.get('state') not in ('accepted','unknown','blocked')
-            or (current_result_record.get('state') == 'blocked' and (model_service_name != 'hermes-model' or current_result_record.get('reason') not in ('model_in_use','preparation_unknown')))):
+    if (
+        not isinstance(current_result_record, dict)
+        or current_result_record.get('request_id') != request_identifier_value
+        or current_result_record.get('service') != model_service_name
+        or not _valid_preparation_result(current_result_record, model_service_name)
+    ):
         raise ToolError('모델 준비 접수 결과를 확인할 수 없습니다. 같은 요청 ID와 원 서비스 상태를 확인하고 자동 재접수하지 마세요.')
     return current_result_record
 
@@ -1239,9 +1256,14 @@ def read_hermes_gpu_queue_status() -> dict:
         if any(not isinstance(current_job_record,dict) or not isinstance(current_job_record.get('id'),str) or not isinstance(current_job_record.get('service'),str) for current_job_record in hermes_job_records):
             raise ValueError('GPU 대기열 응답 형식이 올바르지 않습니다.')
         hermes_gpu_record = hermes_queue_record.get('gpu_status')
-        if not isinstance(hermes_gpu_record, dict) or hermes_gpu_record.get('status') not in ('idle','busy','unavailable') or not isinstance(hermes_gpu_record.get('processes'),list) or any(not isinstance(current_process_record,dict) for current_process_record in hermes_gpu_record['processes']):
+        if (
+            not isinstance(hermes_gpu_record, dict)
+            or hermes_gpu_record.get('status') not in GPU_OBSERVATION_STATES
+            or not isinstance(hermes_gpu_record.get('processes'), list)
+            or any(not isinstance(process, dict) for process in hermes_gpu_record['processes'])
+        ):
             raise ValueError('GPU 상태 응답 형식이 올바르지 않습니다.')
-        if hermes_gpu_record['status'] in ('idle','busy') and (hermes_gpu_record['status']=='busy') != bool(hermes_gpu_record['processes']):
+        if not activity_matches_processes(hermes_gpu_record['status'], hermes_gpu_record['processes']):
             raise ValueError('GPU 상태와 프로세스 목록이 일치하지 않습니다.')
         return {'queried_at': datetime.now(timezone.utc).isoformat(), 'detail': 'GPU 측정은 공용 상태 조회의 짧은 캐시를 사용할 수 있습니다. 대기열 관측은 로컬 잠금을 만들 수 있습니다.', 'jobs': [{'id':current_job_record['id'],'service':current_job_record['service']} for current_job_record in hermes_job_records], 'gpu_status': hermes_gpu_record}
     except (OSError, ValueError, TypeError) as hermes_gateway_error:

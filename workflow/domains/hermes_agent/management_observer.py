@@ -1,4 +1,7 @@
 """Hermes가 사용할 관리 상태의 제한된 읽기 전용 관측값."""
+from workflow.common.gpu_activity_contract import (
+    GPU_STATUS_BUSY, GPU_STATUS_IDLE, GPU_ACTIVITY_STATES, GPU_OBSERVATION_STATES, activity_matches_processes,
+)
 from .queue_observation_states import (
     OBSERVATION_STATUS_AVAILABLE,
     WORKER_LEADER_VERIFIED,
@@ -43,8 +46,6 @@ from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from datetime import datetime, timezone
 
 
-GPU_STATUS_IDLE = 'idle'
-GPU_STATUS_BUSY = 'busy'
 OBSERVATION_STATE_UNKNOWN = 'unknown'
 OBSERVATION_STATUS_UNAVAILABLE = 'unavailable'
 CONTENT_ORIGIN_FAILURE = 'service_origin'
@@ -59,7 +60,6 @@ MODEL_PREPARATION_STATES = (
 )
 DOWNLOAD_HISTORY_STATES = ('running', 'completed', 'failed', 'interrupted')
 CONTENT_PUBLICATION_STATES = ('pending', 'running', 'completed', 'failed')
-GPU_ACTIVITY_STATES = (GPU_STATUS_IDLE, GPU_STATUS_BUSY)
 RECENT_JOB_STATES = (
     WORKER_QUEUED_STATE, WORKER_RUNNING_STATE, WORKER_COMPLETED_STATE, WORKER_FAILED_STATE, WORKER_CANCELLED_STATE,
 )
@@ -341,7 +341,7 @@ def read_hermes_management_snapshot():
         current_gpu_record = read_gpu_status()
         if (
             not isinstance(current_gpu_record, dict)
-            or current_gpu_record.get('status') not in (*GPU_ACTIVITY_STATES, OBSERVATION_STATUS_UNAVAILABLE)
+            or current_gpu_record.get('status') not in GPU_OBSERVATION_STATES
         ):
             raise ValueError('GPU 상태 형식 오류')
         current_gpu_values = {'status': current_gpu_record['status']}
@@ -350,7 +350,7 @@ def read_hermes_management_snapshot():
             if (
                 not isinstance(current_process_records, list)
                 or any((not isinstance(current_process_record, dict) for current_process_record in current_process_records))
-                or (current_gpu_record['status'] == GPU_STATUS_BUSY) != bool(current_process_records)
+                or not activity_matches_processes(current_gpu_record['status'], current_process_records)
             ):
                 raise ValueError('GPU 상태와 프로세스 목록 불일치')
             for current_memory_field in ('gtt_total_mib', 'gtt_free_mib', 'vram_total_mib', 'vram_free_mib'):

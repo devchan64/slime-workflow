@@ -1,4 +1,9 @@
 """AMD GPU 프로세스와 부모 실행 명령을 읽는 공용 상태 조회."""
+from workflow.common.gpu_activity_contract import (
+    GPU_STATUS_BUSY,
+    GPU_STATUS_IDLE,
+    GPU_STATUS_UNAVAILABLE,
+)
 import json
 import re
 import subprocess
@@ -44,7 +49,7 @@ def identify_gpu_command(process_identifier):
 def read_gpu_status():
     global _status_cache
     if not _status_lock.acquire(blocking=False):
-        return _status_cache[1] or {'status':'unavailable','processes':[]}
+        return _status_cache[1] or {'status':GPU_STATUS_UNAVAILABLE,'processes':[]}
     try:
         if time.monotonic()-_status_cache[0] < 2:
             return _status_cache[1]
@@ -81,10 +86,10 @@ def read_gpu_status():
                 raise ValueError('GPU 메모리 정보를 읽을 수 없습니다.')
             activity = (current_gpu_records[0].get('usage') or {}).get('gfx_activity')
             percent = activity.get('value') if isinstance(activity, dict) and activity.get('unit') == '%' else None
-            record = {'gpu_activity_percent':percent if type(percent) in (int,float) and 0 <= percent <= 100 else None,'status':'busy' if processes else 'idle','processes':processes,'gpu_count':len(current_gpu_records),'queue_device_memory':current_queue_device,
+            record = {'gpu_activity_percent':percent if type(percent) in (int,float) and 0 <= percent <= 100 else None,'status':GPU_STATUS_BUSY if processes else GPU_STATUS_IDLE,'processes':processes,'gpu_count':len(current_gpu_records),'queue_device_memory':current_queue_device,
                 **current_memory_totals, **{f'memory_{current_measure_name}_mib':current_memory_totals[f'gtt_{current_measure_name}_mib'] for current_measure_name in ('total','used','free')}}
         except (OSError,subprocess.SubprocessError,ValueError,KeyError,TypeError):
-            record = {'gpu_activity_percent':None,'status':'unavailable','processes':[]}
+            record = {'gpu_activity_percent':None,'status':GPU_STATUS_UNAVAILABLE,'processes':[]}
         _status_cache = (time.monotonic(),record)
         return record
     finally:
