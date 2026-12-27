@@ -3,6 +3,8 @@ import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import SegmentedControl from "./SegmentedControl.jsx";
 import {currentStoryIds,storyLabel,storySelection,storySelectionUrl,playbackPath,followPlaybackPath} from "./ui/story/episode.mjs";
+import ManuscriptReader from "./ui/story/ManuscriptReader.jsx";
+import {garamStory, manuscriptLocation, manuscriptUrl, storyLabels} from "./ui/story/manuscript.mjs";
 import StoryImage from "./ui/story/StoryImage.jsx";
 import OpeningReview from "./ui/story/OpeningReview.jsx";
 import EpisodeReview,{useEpisode} from "./ui/story/EpisodeReview.jsx";
@@ -50,9 +52,36 @@ function StoryPreviewPage({view}) {
 
 export default function StoryEditor() {
   if(new URLSearchParams(location.search).get("storyStage")==="1")return <StoryField/>;
-  return <Workbench/>;
+  return <StoryLibrary/>;
 }
-function Workbench(){
+
+function StoryLibrary(){
+  const [selection, setSelection] = useState(() => manuscriptLocation(location.href));
+  const [visitedGaram, setVisitedGaram] = useState(selection.story === garamStory);
+  const positions = useRef(new Map([[selection.story, selection.name]]));
+  const isGaram = selection.story === garamStory;
+  usePageTitle(isGaram ? "캐릭터 스토리 편집기" : storyLabels[selection.story] + " · 캐릭터 스토리 편집기");
+
+  const open = React.useCallback((story, name = positions.current.get(story)) => {
+    if (story === garamStory) setVisitedGaram(true);
+    positions.current.set(story, name);
+    window.history.replaceState(window.history.state, "", manuscriptUrl(location.href, story, name));
+    setSelection({story, name});
+  }, []);
+  const picker = <div className="story-toolbar"><label>스토리 선택
+    <select value={selection.story} onChange={event => open(event.target.value)}>
+      {Object.entries(storyLabels).map(([key, title]) => <option key={key} value={key}>{title}</option>)}
+    </select>
+  </label></div>;
+
+  // 다른 편을 읽는 동안에도 가람편의 미적용 편집 내용과 저장 대기열을 유지한다.
+  return <>
+    {visitedGaram && <div hidden={!isGaram}><Workbench active={isGaram} picker={isGaram && picker}/></div>}
+    {!isGaram && <ManuscriptReader key={selection.story} {...selection} open={open} picker={picker}/>}
+  </>;
+}
+
+function Workbench({active, picker}){
   const [initial]=useState(()=>storySelection(location.search));
   const [catalog,setCatalog]=useState([]),[catalogError,setCatalogError]=useState("");
   useEffect(()=>{
@@ -66,7 +95,6 @@ function Workbench(){
     return ()=>controller.abort();
   },[]);
   const [selected,select]=useState(""),[blocked,setBlocked]=useState(true);
-  usePageTitle("캐릭터 스토리 편집기");
   const [source,setSource]=useState(""),[facts,setFacts]=useState(defaultOpeningFacts);
   const [result,setResult]=useState(null),[history,setHistory]=useState([]);
   const [selectedMapId,setSelectedMapId]=useState("");
@@ -305,10 +333,10 @@ function Workbench(){
     run([...history,{step:result.cursor,event,value}]);
   }
   useEffect(()=>{
-    if(!running||busy||!result)return;
+    if(!active||!running||busy||!result)return;
     const timer=setTimeout(()=>step(storyInput.shown),getStoryPreviewTiming(result.view).durationMs);
     return ()=>clearTimeout(timer);
-  },[busy,running,result]);
+  },[active,busy,running,result]);
   function apply(changes,preserveStoryHistory=false){
     return applyStoryChanges(changes,preserveStoryHistory,false);
   }
@@ -366,7 +394,7 @@ function Workbench(){
   const currentSceneId=result?.header.sceneId??loadedSceneInfo?.id;
   const currentSceneTitle=result?.header.title??loadedSceneInfo?.title;
   return <article className="generator-page-common story-workbench">
-    <header><h1>캐릭터 스토리 편집기</h1>
+    <header><h1>캐릭터 스토리 편집기</h1>{picker}
       {reviewing?<p>장면과 경로를 고른 뒤 대사를 선택해 검수하거나 해당 단계부터 재생하세요.</p>:<>
       <p>장면을 편집하고 검수합니다. 초안 저장과 검수 입력은 서버 원본·캐릭터 진행·보상을 변경하지 않습니다.</p>
       <div className="story-toolbar">
@@ -449,7 +477,7 @@ function Workbench(){
         busy={busy||running} openScene={openEpisodeScene}/>
     </section>}
     <section hidden={!reviewing||scope!==storyScope.episode} className="story-workbench-panel" aria-label="에피소드 검수">
-      {scope===storyScope.episode&&data&&<EpisodeReview key={episode} refresh={retry} refreshing={loading} refreshError={episodeError} position={positions.get(episode)} active={reviewing} {...{episode,data,scene,apply}} route={validRoute} search={sceneSearchText} matches={sceneOptions.map(o=>o.sceneId)}
+      {scope===storyScope.episode&&data&&<EpisodeReview key={episode} refresh={retry} refreshing={loading} refreshError={episodeError} position={positions.get(episode)} active={active&&reviewing} {...{episode,data,scene,apply}} route={validRoute} search={sceneSearchText} matches={sceneOptions.map(o=>o.sceneId)}
         restore={text=>run(history,text,facts,{restoreSource:true})} openScene={openEpisodeScene} busy={busy||running} result={needsStoryCheck||loadedSceneInfo?.kind==="게임 검수본"?null:result}/>}
     </section>
     <div hidden={reviewing}>

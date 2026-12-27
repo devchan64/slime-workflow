@@ -2,6 +2,7 @@
 from generators.minimax_h3.video_contract import EDIT_VIDEO_FILENAME
 from generators.kimodo.generation_contract import PROPORTION_IMAGES_FIELD, REFERENCE_ANALYSIS_ACTION
 from workflow.common.model_download_contract import DOWNLOAD_RUNNING_STATE
+from workflow.common.story_manuscript import MANUSCRIPT_ROUTE, read_manuscript
 from workflow.common.management_health import (
     GUI_ROLE, GUI_HEALTH_PATH, HEALTH_OK, STACK_TOKEN_ENV,
 )
@@ -606,6 +607,13 @@ def build_management_application(current_handler_class, current_root_path, curre
 
     register_audio_input_routes('/management/assistant/sfx-input', SOUND_EFFECT_SERVICE)
     register_audio_input_routes('/management/assistant/minimax-music-input', MINIMAX_MUSIC_SERVICE)
+
+    @current_root_application.get(MANUSCRIPT_ROUTE)
+    def story_manuscript(story: str):
+        try:
+            return JSONResponse(read_manuscript(story), headers={'Cache-Control': 'private, no-store'})
+        except (ValueError, OSError):
+            return JSONResponse({'error': '채택 원고를 읽을 수 없습니다. slime-lore의 원고 경로와 버전을 확인하세요.'}, status_code=404)
 
     @current_root_application.get('/management/assistant/story-episode/{episode}')
     def review_story_episode(episode: str):

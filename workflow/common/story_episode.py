@@ -14,6 +14,9 @@ HOLD_PICTURE = 'hold'
 MAIN_SUFFIX = '-main'
 LEGACY_SUFFIX = '-v1'
 ARCHIVED_ROUTES = 'routes.json'
+CHARACTER_NAMES = 'garam-character-names-main.md'
+NAME_ROW = re.compile(r'^\| ([^| ]+) \| ([^| ]+) \| `[^|]+` \|$', re.MULTILINE)
+SCENE_SOURCE = re.compile(r'scenes/(CS-GARAM-SC[0-9]{4})\.md')
 ASSET_MANIFEST = Path('ledger/manifest.yaml')
 REGISTRATION_TABLE = 'asset_registrations'
 ASSET_CATALOG = Path('ledger/catalog')
@@ -223,6 +226,24 @@ def published_screen_pictures(root: Path) -> tuple[dict[tuple[str, str], str], d
     return bindings, narration, set(document.get('assets', {}))
 
 
+def renamed_scene_title(root, source, archived, actual, titles):
+    """장면 ID와 나머지 표제는 고정하고 채택 대조표에 있는 소유격 인명 변경만 인정한다."""
+    match = SCENE_SOURCE.fullmatch(source)
+    names = root / CHARACTER_NAMES
+    if not match or names.is_symlink() or not names.is_file():
+        raise ValueError('장면 표제 불일치')
+    scene = match[1]
+    old_title = titles.get(scene, '')
+    old_name, suffix, rest = old_title.partition('의 ')
+    mapping = dict(NAME_ROW.findall(names.read_text(encoding='utf-8')))
+    if not suffix or old_name not in mapping or archived != f'# {scene} {old_title}':
+        raise ValueError('장면 표제 불일치')
+    current = mapping[old_name] + suffix + rest
+    if actual != f'# {scene} {current}':
+        raise ValueError('장면 표제 불일치')
+    return current
+
+
 def story_routes(root, *, review_episode=None, replacements=None):
     if replacements is None:
         _, _, replacements = review_catalog(root)
@@ -234,8 +255,9 @@ def story_routes(root, *, review_episode=None, replacements=None):
             raise ValueError('검수 원본 누락 또는 링크')
         if title:
             with path.open(encoding='utf-8') as stream:
-                if stream.readline().rstrip('\r\n') != title:
-                    raise ValueError('장면 표제 불일치')
+                actual = stream.readline().rstrip('\r\n')
+                if actual != title:
+                    data['scenes'][path.stem] = renamed_scene_title(root, source, title, actual, data['scenes'])
     scenes = {p.stem for p in (root / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')}
     if scenes != set(data.pop('sceneIds')):
         raise ValueError('등록부 장면 불일치')

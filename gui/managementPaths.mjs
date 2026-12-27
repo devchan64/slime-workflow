@@ -27,6 +27,7 @@ export const managementRequestPaths = Object.freeze({
   operationsPriorityReview: "/management/assistant/operations-priority-review",
   operationsRecoveryReview: "/management/assistant/operations-recovery-review",
   reviewCharacterJson: "/isloon-map-review/review-character.json",
+  storyManuscript: "/management/assistant/story-manuscript/",
   storyPreview: "/management/assistant/story-preview",
   tools: "/management/assistant/tools",
   world: "/management/map-assets/world",

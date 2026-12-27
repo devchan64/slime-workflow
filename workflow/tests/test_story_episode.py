@@ -266,10 +266,18 @@ class EpisodeReviewTest(TestCase):
         self.assertEqual(report['published_only'], ['cs-garam-ep02-art-176-main'])
         self.assertEqual(set(report['first']) | set(report['unused']) | set(report['published_only']), locked)
         self.assertTrue(set(report['unused']).isdisjoint(report['published_only']))
-        self.assertEqual(len(report['unused']), 142)
+        # SC0180의 121번은 폐기되어 잠금 이력에만 남고 두 경로 모두 s26에서 122번으로 넘어간다.
+        self.assertIn('cs-garam-ep04-art-121-main', report['unused'])
+        for art, step in ((120, 's16'), (122, 's26')):
+            self.assertEqual(report['first'][f'cs-garam-ep04-art-{art}-main'], {
+                'CS-GARAM-SC0180/DSL-01': step,
+                'CS-GARAM-SC0180/DSL-02': step,
+            })
+        self.assertEqual(len(report['unused']), 143)
         self.assertFalse(set(report['first']) & set(report['unused']))
-        self.assertEqual(len(report['first']), 2785)
+        self.assertEqual(len(report['first']), 2784)
         published = {Path(filename).stem for filename in published_pictures(ROOT)}
+        self.assertEqual(set(report['unused']), locked - published)
         self.assertEqual(set(report['first']), published - {'cs-garam-ep02-art-176-main'})
         self.assertEqual(report['first']['cs-garam-ep05-art-658-main'], {
             'CS-GARAM-SC0270/DSL-01': 's01',

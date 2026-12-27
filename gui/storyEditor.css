@@ -155,3 +155,13 @@
 .episode-art-info{display:grid;grid-template-columns:minmax(0,1fr);justify-items:start;gap:8px;flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
 .episode-art-info>details{max-width:100%;margin:0}
 .episode-art .story-image-error{min-width:0;max-width:100%}
+
+.story-workbench .manuscript-tools{align-items:end}
+.manuscript-tools label{display:grid;gap:8px;min-width:0;max-width:100%}
+.manuscript-tools select,.manuscript-tools input{min-width:0;max-width:100%}
+.manuscript-results{display:grid;gap:8px;max-height:24vh;overflow:auto}
+.manuscript-results button{text-align:start;white-space:normal;overflow-wrap:anywhere}
+.story-workbench .manuscript-content{position:relative;max-height:68vh;overflow:auto;line-height:1.8}
+.manuscript-content :is(h2,h3,h4){margin-block:24px 12px}
+.manuscript-content p{max-width:76ch}
+.manuscript-content table{display:block;overflow:auto}
