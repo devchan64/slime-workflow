@@ -1,9 +1,10 @@
+import {PREVIEW_CANVAS_ID, canvasOperation, frameTarget} from './spriteCanvasIds.mjs';
 export default (
   currentFrameRows,
   currentTargetMode,
   currentSelectedFrames,
   currentOperation,
-  currentCanvasElement = document.getElementById('sprite-sheet-alignment-preview'),
+  currentCanvasElement = document.getElementById(PREVIEW_CANVAS_ID),
 ) => {
   const currentEditorState = currentCanvasElement?.spriteEditorState;
   try {
@@ -21,7 +22,7 @@ export default (
       ...(!Array.isArray(currentFrameRows) ? currentFrameRows : {}),
       data: currentValues,
     });
-    if (currentOperation === 'discard') {
+    if (currentOperation === canvasOperation.discard) {
       currentEditorState.drafts = {};
       if ('referenceBeforeDraft' in currentEditorState) {
         const previous = currentEditorState.referenceBeforeDraft;
@@ -31,7 +32,7 @@ export default (
       }
       return [currentFrameRows, '적용 전 드래그를 취소했습니다. 반영된 좌표는 유지됩니다.'];
     }
-    if (currentOperation === 'undo') {
+    if (currentOperation === canvasOperation.undo) {
       if (!currentEditorState.undo.length) throw Error('실행 취소할 적용 이력이 없습니다.');
       const currentPreviousRows = currentEditorState.undo.pop();
       currentEditorState.expectedSignature = JSON.stringify(currentPreviousRows);
@@ -42,9 +43,9 @@ export default (
     if (!currentDraftRow || JSON.stringify(currentDraftRow) === JSON.stringify(currentOriginalRow))
       throw Error('반영할 변경이 없습니다. 캔버스에서 먼저 드래그하세요.');
     const currentTargets =
-      currentTargetMode === '전체'
+      currentTargetMode === frameTarget.all
         ? currentRows.map((currentRow, currentIndex) => currentIndex)
-        : currentTargetMode === '현재 프레임'
+        : currentTargetMode === frameTarget.current
           ? [currentEditorState.index]
           : (currentSelectedFrames || []).map((currentNumber) => Number(currentNumber) - 1);
     if (

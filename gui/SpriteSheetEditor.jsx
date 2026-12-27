@@ -1,3 +1,4 @@
+import {canvasOperation, frameTarget, canvasMode} from './spriteCanvasIds.mjs';
 import { anchorField, gifEdge, markerType, registrationKind, shadowKind, sheetCategoryId, sheetChange, sheetOperation, sheetSourceId, sheetVersion, spriteAction, spriteDirection } from './spriteSheetIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import SpriteMotionFit from "./SpriteMotionFit.jsx";
@@ -36,7 +37,6 @@ import {cropCandidate,confirmCropCandidate} from "./spriteCropCandidate.mjs";
 import {linkedSpriteSheet,findLinkedSprite,preferRegisteredMonsterIdle,sheetCategoryNames,sheetSource,sheetCategory,sheetTitle} from "./spriteSourceLink.mjs";
 
 const SEARCH_ICON = 'search';
-const DISCARD_OPERATION = 'discard';
 const markerActions = [
   spriteAction.attack, spriteAction.slash, spriteAction.pushKick, spriteAction.heavySlash,
   spriteAction.risingSlash, spriteAction.thrust, spriteAction.strongStrike, spriteAction.hurt,
@@ -100,7 +100,7 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
   const savedReference=original?.runtimeDimensions?.bodyReference;
   const isSaved=reference && savedReference && savedReference.frameId===original.animation?.frames?.[reference.frame-1]?.frameId && savedReference.headY===reference.headY;
   const [previewStatus,setPreviewStatus]=useState("");
-  const [mode,setMode]=useState("크롭"),[target,setTarget]=useState("전체"),[selection,setSelection]=useState([]);
+  const [mode,setMode]=useState(canvasMode.crop),[target,setTarget]=useState(frameTarget.all),[selection,setSelection]=useState([]);
   const [notice,setNotice]=useState(null),[revision,refresh]=useState(0);
   function togglePlayback(){
     if(playing)setFrame((canvas.current?.spriteEditorState?.displayedIndex ?? frame-1)+1);
@@ -116,10 +116,10 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
   }
   const [draftSummary,setDraftSummary]=useState("");
   const [hasDraft,setHasDraft]=useState(false),[canUndo,setCanUndo]=useState(false);
-  const editingFront=mode==="전면 기준선";
+  const editingFront=mode===canvasMode.front;
   const frontCache=useRef(null);
   const [autoFront,setAutoFront]=useState(null);
-  const showTargets=!editingFront && target==="선택 프레임" && (mode!=="머리 기준" || hasDraft);
+  const showTargets=!editingFront && target===frameTarget.selected && (mode!==canvasMode.head || hasDraft);
   const missingTargets=showTargets && !selection.length;
   function syncCanvas(){
     const state=canvas.current?.spriteEditorState;
@@ -145,7 +145,7 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
     const [updated,message]=applySpriteCanvas(data,target,selection,operation,canvas.current);
     const nextRows=updated.data ? updated.data.map(row=>Object.fromEntries(fields.map((field,i)=>[field,row[i]]))) : rows;
     if(updated.data)onEdit(nextRows);
-    if(operation===DISCARD_OPERATION)refresh(n=>n+1);
+    if(operation===canvasOperation.discard)refresh(n=>n+1);
     setNotice({message,rows:nextRows});
   }
   const [frame,setFrame]=useState(1),[playing,setPlaying]=useState(false),[clip,setClip]=useState("");
@@ -266,26 +266,26 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
       "머리끝 Y를 적용하거나 입력을 취소하면 프레임을 이동할 수 있습니다." :
       "좌표를 반영하거나 미반영 변경을 취소하면 재생과 프레임 이동을 사용할 수 있습니다."}</p>}
     {previewStatus && <p id={previewStatusId} role="status">{previewStatus}</p>}
-    {!playing && reference && mode!=="머리 기준" && <small>머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {isSaved ? "저장됨" : "원본 반영 전"}</small>}
+    {!playing && reference && mode!==canvasMode.head && <small>머리 기준 · {reference.frame}번 프레임 · Y {reference.headY}px · {isSaved ? "저장됨" : "원본 반영 전"}</small>}
     {playing && <p id={playbackHelpId} role="status">재생을 정지하면 캔버스 편집과 프레임 선택을 사용할 수 있습니다.</p>}
     <fieldset className="ui-control-panel sprite-canvas-controls" disabled={playing} aria-describedby={playing ? playbackHelpId : undefined}><legend>캔버스 편집</legend>
       <div className="sprite-canvas-choices">
         <SegmentedControl label="편집 도구" value={mode}
-          options={["크롭","배치 앵커","머리 기준",...(front?["전면 기준선"]:[])].map(tool=>({value:tool,label:tool,disabled:pendingFrameEdit && tool!==mode}))}
+          options={[canvasMode.crop,canvasMode.anchor,canvasMode.head,...(front?[canvasMode.front]:[])].map(tool=>({value:tool,label:tool,disabled:pendingFrameEdit && tool!==mode}))}
           onChange={tool=>{setMode(tool);setNotice(null);}}/>
-        {!editingFront && mode!=="머리 기준" && <SegmentedControl label="반영 대상" value={target}
+        {!editingFront && mode!==canvasMode.head && <SegmentedControl label="반영 대상" value={target}
           options={[
-            {value:"전체",label:`전체 (${rows.length}개)`},
-            {value:"현재 프레임",label:`현재 (${frame}번)`},
-            {value:"선택 프레임",label:`선택 (${selection.length}개)`}
+            {value:frameTarget.all,label:`전체 (${rows.length}개)`},
+            {value:frameTarget.current,label:`현재 (${frame}번)`},
+            {value:frameTarget.selected,label:`선택 (${selection.length}개)`}
           ]} onChange={scope=>{setTarget(scope);setNotice(null);}}/>}
       </div>
-      {!editingFront && mode!=="머리 기준" && !playing && <div className="sprite-canvas-help" role="status">
+      {!editingFront && mode!==canvasMode.head && !playing && <div className="sprite-canvas-help" role="status">
         <span>{hasDraft ? frame+"번 변경량 · "+draftSummary
-          : mode==="크롭"?"캔버스에서 남길 영역을 드래그하세요.":"캔버스를 클릭하거나 드래그해 앵커를 옮기세요. 크롭 밖에도 지정할 수 있습니다."}</span>
-        <small>{target==="전체" ? rows.length+"개 프레임에 같은 변경량을 더합니다." : target==="선택 프레임" ? "선택한 프레임에 같은 변경량을 더합니다." : frame+"번 프레임만 변경합니다."}</small>
+          : mode===canvasMode.crop?"캔버스에서 남길 영역을 드래그하세요.":"캔버스를 클릭하거나 드래그해 앵커를 옮기세요. 크롭 밖에도 지정할 수 있습니다."}</span>
+        <small>{target===frameTarget.all ? rows.length+"개 프레임에 같은 변경량을 더합니다." : target===frameTarget.selected ? "선택한 프레임에 같은 변경량을 더합니다." : frame+"번 프레임만 변경합니다."}</small>
       </div>}
-      {!playing && !editingFront && mode!=="크롭" && rows[frame-1] && <div className="sprite-reference-summary" role="status">
+      {!playing && !editingFront && mode!==canvasMode.crop && rows[frame-1] && <div className="sprite-reference-summary" role="status">
         <div><small>{frame}번 배치 앵커{hasDraft?" · 반영 전":""}</small><strong>X {rows[frame-1].anchorX} · Y {rows[frame-1].anchorY}</strong></div>
         <div><small>머리 기준{reference?" · "+reference.frame+"번":""}</small><strong>{reference?"Y "+reference.headY+" px":"미지정"}</strong></div>
         <div><small>머리부터 앵커까지</small><strong>{reference?Number(reference.height.toFixed(2))+" px":"—"}</strong></div>
@@ -305,10 +305,10 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
         {front.value==null && autoFront==null && <small>불투명 영역을 확인할 수 없으면 직접 지정하세요.</small>}
         {front.invalid && <p role="alert">전면 거리를 0~3840px로 입력하세요.</p>}
       </>}
-      {mode==="머리 기준" && reference && <small>{isSaved?"머리 기준 저장됨":original?.metadataSha256?"머리 기준 미저장 · 변경사항을 저장하세요.":reference.frame===1 && original?.estimatedHeadY===reference.headY?"실루엣에서 추정한 머리 기준입니다. 등록 전에 확인하세요.":"신규 등록 시 신체 기준 높이에 반영됩니다."}</small>}
+      {mode===canvasMode.head && reference && <small>{isSaved?"머리 기준 저장됨":original?.metadataSha256?"머리 기준 미저장 · 변경사항을 저장하세요.":reference.frame===1 && original?.estimatedHeadY===reference.headY?"실루엣에서 추정한 머리 기준입니다. 등록 전에 확인하세요.":"신규 등록 시 신체 기준 높이에 반영됩니다."}</small>}
       {showTargets && <FrameTargets count={rows.length} selection={selection} helpId={targetHelpId}
         onChange={next=>{setSelection(next);setNotice(null);}}/>}
-      {mode==="머리 기준" && <>
+      {mode===canvasMode.head && <>
         <p>{fieldShadow ? "머리 윗선을 클릭하거나 Y를 입력하세요. 귀·날개는 제외합니다." : "머리끝을 클릭하거나 Y를 입력하세요."}</p>
         <div className="ui-action-row ui-field-row" onKeyDown={event=>{
           if(event.key==="Enter" && event.target.tagName==="INPUT"){event.preventDefault();applyHeadCoordinate();}
@@ -324,14 +324,14 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
       </>}
       {canvasIssue && (!hasDraft || !canvasIssue.includes("미반영 좌표")) && <p role="alert">{canvasIssue}</p>}
       {hasDraft && <div className="ui-action-row sprite-canvas-actions">
-        <button type="button" data-variant="primary" disabled={missingTargets} aria-describedby={missingTargets ? targetHelpId : undefined} onClick={()=>apply("apply")}>
-          {target==="전체"?"전체 "+rows.length+"개":showTargets?"선택 "+selection.length+"개":frame+"번 프레임"}에 반영</button>
-        <button type="button" onClick={()=>apply(DISCARD_OPERATION)}>미반영 변경 취소</button>
+        <button type="button" data-variant="primary" disabled={missingTargets} aria-describedby={missingTargets ? targetHelpId : undefined} onClick={()=>apply(canvasOperation.apply)}>
+          {target===frameTarget.all?"전체 "+rows.length+"개":showTargets?"선택 "+selection.length+"개":frame+"번 프레임"}에 반영</button>
+        <button type="button" onClick={()=>apply(canvasOperation.discard)}>미반영 변경 취소</button>
       </div>}
       {(saveButton || (!hasDraft && canUndo)) && <div className="ui-action-row sprite-canvas-actions">
         {saveButton}
         {editingFront && front?.value!=null && <button type="button" onClick={()=>front.change(null)}>자동 계산으로 복원</button>}
-        {!editingFront && !hasDraft && !headCoordinateDraft && canUndo && <button type="button" onClick={()=>apply("undo")}>직전 좌표 반영 되돌리기</button>}
+        {!editingFront && !hasDraft && !headCoordinateDraft && canUndo && <button type="button" onClick={()=>apply(canvasOperation.undo)}>직전 좌표 반영 되돌리기</button>}
       </div>}
       {notice?.rows===rows && <p role="status">{notice.message}</p>}
     </fieldset>

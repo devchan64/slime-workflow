@@ -1,3 +1,4 @@
+import {PREVIEW_CANVAS_ID, canvasMode} from './spriteCanvasIds.mjs';
 export const referenceHeightError = '원본 신체 높이(px)에 0보다 큰 수를 입력하세요.';
 export const gameHeightError = '게임 출력 신체 높이(px)에 0보다 큰 수를 입력하세요.';
 
@@ -95,7 +96,7 @@ export default function renderSpriteSheetPreview(
   currentFeetEnabled = false,
   currentRestoredFeet = {},
   currentHeightGuideEnabled = false,
-  currentCanvasElement = document.getElementById('sprite-sheet-alignment-preview'),
+  currentCanvasElement = document.getElementById(PREVIEW_CANVAS_ID),
 ) {
   if (!currentCanvasElement) return '미리보기 캔버스가 없습니다.';
   const currentRows = (Array.isArray(currentFrameRows) ? currentFrameRows : currentFrameRows?.data)?.map(
@@ -259,7 +260,7 @@ export default function renderSpriteSheetPreview(
   const currentImageElement = new Image();
   currentImageElement.onload = () => {
     if (currentCanvasElement.spritePreviewRevision !== currentPreviewRevision) return;
-    const frontGuide = currentEditMode === '전면 기준선' ? currentSourceRecord.frontGuide : null;
+    const frontGuide = currentEditMode === canvasMode.front ? currentSourceRecord.frontGuide : null;
     const initialDistance = frontGuide
       ? (frontGuide.distance ?? frontGuide.measure(currentImageElement, currentRows))
       : null;
@@ -572,7 +573,7 @@ export default function renderSpriteSheetPreview(
       }
       if (
         !currentPlayEnabled &&
-        currentEditMode === '머리 기준' &&
+        currentEditMode === canvasMode.head &&
         Number.isFinite(currentEditorState.headValues?.[currentSelectedIndex])
       ) {
         const currentHeadLine =
@@ -656,7 +657,7 @@ export default function renderSpriteSheetPreview(
       }
       currentCanvasContext.fillStyle = '#222';
       drawPreviewText(
-        `프레임 ${currentActiveIndex + 1}/${currentRows.length} · ${currentPlayEnabled ? (playbackEnded ? '재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.' : '재생 중에는 편집할 수 없습니다.') : frontGuide ? '전면 기준선' : currentEditMode === '머리 기준' ? '머리끝을 지정하면 신체 높이를 계산합니다.' : currentEditMode + ' 드래그 후 적용 버튼을 누르세요.'}`,
+        `프레임 ${currentActiveIndex + 1}/${currentRows.length} · ${currentPlayEnabled ? (playbackEnded ? '재생 완료 · 정지를 눌러 마지막 프레임을 편집하세요.' : '재생 중에는 편집할 수 없습니다.') : frontGuide ? canvasMode.front : currentEditMode === canvasMode.head ? '머리끝을 지정하면 신체 높이를 계산합니다.' : currentEditMode + ' 드래그 후 적용 버튼을 누르세요.'}`,
         16,
         24,
       );
@@ -706,12 +707,12 @@ export default function renderSpriteSheetPreview(
             Math.round((currentPoint[0] - currentOriginalRow[4]) * frontGuide.facing * 100) / 100,
           ),
         );
-      } else if (currentEditMode === '머리 기준') {
+      } else if (currentEditMode === canvasMode.head) {
         currentEditorState.headValues[currentSelectedIndex] = Math.max(
           0,
           Math.min(currentDraftRow[3] - 1, currentOriginalRow[1] + currentPoint[1] - currentDraftRow[1]),
         );
-      } else if (currentEditMode === '배치 앵커') {
+      } else if (currentEditMode === canvasMode.anchor) {
         currentDraftRow[4] = currentOriginalRow[0] + currentPoint[0] - currentDraftRow[0];
         currentDraftRow[5] = currentOriginalRow[1] + currentPoint[1] - currentDraftRow[1];
       } else {
@@ -743,7 +744,7 @@ export default function renderSpriteSheetPreview(
         return;
       }
       currentDragStart = null;
-      if (currentEditMode === '머리 기준') {
+      if (currentEditMode === canvasMode.head) {
         const currentHeadY = currentEditorState.headValues[currentSelectedIndex];
         if (!commitSpriteHeadReference(currentEditorState, currentSelectedIndex, currentHeadY)) {
           currentEditorState.referenceError = '머리끝을 배치 앵커보다 위에 지정하세요.';

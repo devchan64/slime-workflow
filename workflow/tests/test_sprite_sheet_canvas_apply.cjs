@@ -18,3 +18,15 @@ const currentRabbitCanvas={spriteEditorState:currentRabbitState};
 const currentAppliedResult=applyCanvasChanges(currentRabbitRows,'전체',[],'apply',currentRabbitCanvas);
 currentAssertModule.deepEqual(currentAppliedResult[0].data,[[0,0,385,423,213,385],[0,0,465,395,256,401]]);
 console.log('전체·선택·현재 프레임 상대 이동 및 범위 초과 시 무변경 확인');
+
+const savedRows = [[0,0,232,359,115,327]];
+const changedRows = [[0,0,232,359,120,322]];
+const editor = {signature:JSON.stringify(changedRows), drafts:{0:[1]}, undo:[savedRows]};
+const canvas = {spriteEditorState:editor};
+const [discarded] = applyCanvasChanges(changedRows,'전체',[],'discard',canvas);
+currentAssertModule.equal(discarded,changedRows);
+currentAssertModule.deepEqual(editor.drafts,{});
+currentAssertModule.equal(editor.undo.length,1);
+const [reverted] = applyCanvasChanges(changedRows,'전체',[],'undo',canvas);
+currentAssertModule.deepEqual(reverted.data,savedRows);
+currentAssertModule.equal(editor.undo.length,0);
