@@ -1,5 +1,6 @@
 """에셋 원본을 직접 읽는 맵 검수 UI와 연결 정보를 게시한다."""
 import re
+from workflow.common.asset_contract import RETIRED_LIFECYCLE_STATUS
 from workflow.common.actor_ledger import read_asset_bytes
 from pathlib import Path
 import hashlib
@@ -14,6 +15,27 @@ from workflow.common.map_tile_assets import load_registered_tiles, resolve_regis
 WORKFLOW_ROOT_DIRECTORY=Path(__file__).resolve().parents[1]
 GAME_TILE_SOURCE_SIZE=256
 GROUND_TILE_SOURCE_SIZE=128
+DECAL_CATEGORY = 'decal'
+MAP_FILE_PREFIX = '/management/map-assets/files/'
+GROUND_TILE_PREFIX = 'assets/tiles/terrain/'
+ROAD_TILE_PREFIX = GROUND_TILE_PREFIX + 'road/'
+WAYPOINT_GUIDE_ID = 'image.effects.waypoint-guide.loop'
+TERRAIN_EFFECT_PREFIX = 'assets/sprites/effects/terrain/'
+TERRAIN_EFFECT_SHEETS = {
+    'firefly-swarm': 'firefly-swarm-sheet-v1.png',
+    'moth-swarm': 'moth-swarm-sheet-v1.png',
+    'lake-fog': 'lake-fog-loop-sheet-v1.png',
+}
+
+
+def expected_texture_size(asset, category, original_size):
+    """데칼은 원본 비율과 크기를 유지한다. 나머지 타일은 용도별 정사각형 규격을 적용한다."""
+    if category == DECAL_CATEGORY:
+        return original_size
+    side = GROUND_TILE_SOURCE_SIZE if asset.startswith(GROUND_TILE_PREFIX) else GAME_TILE_SOURCE_SIZE
+    return [side, side]
+
+
 def load_town_block_height():
     from workflow.common.game_render_metrics import load_game_render_metrics
     return load_game_render_metrics()['wallHeight']
@@ -41,9 +63,21 @@ def load_current_texture_records(validate_complete_inventory=True):
         texture_source_path, tile_provenance_record = resolve_registered_tile(current_tile_record['asset'], asset_repository_path, registered_tile_records)
         with Image.open(texture_source_path) as source_texture_image:
             source_image_size=list(source_texture_image.size)
-        current_expected_size=GROUND_TILE_SOURCE_SIZE if current_tile_record['asset'].startswith('assets/tiles/terrain/') else GAME_TILE_SOURCE_SIZE
-        normalization_warning_value=None if current_tile_record['category']=='decal' or source_image_size==[current_expected_size,current_expected_size] else f'정규화 필요: 현재 {source_image_size[0]}×{source_image_size[1]}px, 기준 {current_expected_size}×{current_expected_size}px'
-        exported_texture_records[current_tile_record['id']]={**tile_provenance_record,'path':'/management/map-assets/files/'+current_tile_record['asset']+'?v='+tile_provenance_record['sha256'],'source':current_tile_record['asset'],'sha256':hashlib.sha256(texture_source_path.read_bytes()).hexdigest(),'source_size':source_image_size,'expected_source_size':source_image_size if current_tile_record['category']=='decal' else [current_expected_size,current_expected_size],'normalization_warning':normalization_warning_value}
+        asset = current_tile_record['asset']
+        expected_size = expected_texture_size(asset, current_tile_record['category'], source_image_size)
+        warning = None
+        if source_image_size != expected_size:
+            warning = (f'정규화 필요: 현재 {source_image_size[0]}×{source_image_size[1]}px, '
+                       f'기준 {expected_size[0]}×{expected_size[1]}px')
+        exported_texture_records[current_tile_record['id']] = {
+            **tile_provenance_record,
+            'path': MAP_FILE_PREFIX + asset + '?v=' + tile_provenance_record['sha256'],
+            'source': asset,
+            'sha256': hashlib.sha256(texture_source_path.read_bytes()).hexdigest(),
+            'source_size': source_image_size,
+            'expected_source_size': expected_size,
+            'normalization_warning': warning,
+        }
     from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog
     current_billboard_catalog=load_billboard_catalog(asset_repository_path)
     current_billboard_categories={}
@@ -58,10 +92,10 @@ def load_current_texture_records(validate_complete_inventory=True):
         billboard_keys[current_billboard_identifier, current_billboard_record['asset_ref']['version']] = current_billboard_record['texture_key']
     # 지형지물은 타일 정규화 없이 승인된 투명 원본을 사용한다.
     for current_asset_path, current_asset_record in registered_tile_records.items():
-        if current_asset_record.get('source', {}).get('lifecycle_status') == 'retired':
+        if current_asset_record.get('source', {}).get('lifecycle_status') == RETIRED_LIFECYCLE_STATUS:
             continue
         if (not current_asset_record.get('managementId', '').startswith('image.scenery.')
-                and current_asset_record.get('managementId') != 'image.effects.waypoint-guide.loop'
+                and current_asset_record.get('managementId') != WAYPOINT_GUIDE_ID
                 and current_asset_record.get('managementId') not in current_billboard_categories):
             continue
         current_billboard_id = current_asset_record['managementId']
@@ -77,7 +111,7 @@ def load_current_texture_records(validate_complete_inventory=True):
         with Image.open(current_sprite_path) as current_sprite_image:
             current_sprite_size = list(current_sprite_image.size)
         if current_asset_path.startswith('assets/sprites/effects/'):
-            image_url = '/management/map-assets/files/' + current_asset_path
+            image_url = MAP_FILE_PREFIX + current_asset_path
         elif current_asset_path.startswith('assets/billboards/'):
             image_url = '/management/map-assets/billboards/' + current_asset_path.removeprefix('assets/billboards/')
         else:
@@ -90,13 +124,13 @@ def load_current_texture_records(validate_complete_inventory=True):
     registered_road_tile_paths={
         current_asset_path
         for current_asset_path in registered_tile_records
-        if current_asset_path.startswith('assets/tiles/terrain/road/') and Path(current_asset_path).suffix.lower() in {'.png','.webp','.jpg','.jpeg'}
-        and registered_tile_records[current_asset_path].get('source', {}).get('lifecycle_status') != 'retired'
+        if current_asset_path.startswith(ROAD_TILE_PREFIX) and Path(current_asset_path).suffix.lower() in {'.png','.webp','.jpg','.jpeg'}
+        and registered_tile_records[current_asset_path].get('source', {}).get('lifecycle_status') != RETIRED_LIFECYCLE_STATUS
     }
     catalog_road_tile_paths={
         current_texture_record['source']
         for current_texture_record in exported_texture_records.values()
-        if current_texture_record['source'].startswith('assets/tiles/terrain/road/')
+        if current_texture_record['source'].startswith(ROAD_TILE_PREFIX)
     }
     missing_catalog_road_tile_paths=sorted(registered_road_tile_paths-catalog_road_tile_paths)
     if missing_catalog_road_tile_paths:
@@ -126,8 +160,8 @@ def build_field_safe_visual_records(texture_output_directory):
         with Image.open(current_source_path) as current_source_image:
             current_source_size=list(current_source_image.size)
         current_visual_records['terrain-glow-'+current_glow_name]={'name':'발광 시트 '+current_glow_name,'image':'textures/'+current_output_path.name+'?v='+current_source_provenance['sha256'],'sourceSize':current_source_size,'provenance':current_source_provenance}
-    for current_swarm_name in ['firefly-swarm','moth-swarm','lake-fog']:
-        current_source_path,current_source_provenance=resolve_registered_sprite('assets/sprites/effects/terrain/'+current_swarm_name+('-loop-sheet-v1.png' if current_swarm_name=='lake-fog' else '-sheet-v1.png'))
+    for current_swarm_name, filename in TERRAIN_EFFECT_SHEETS.items():
+        current_source_path, current_source_provenance = resolve_registered_sprite(TERRAIN_EFFECT_PREFIX + filename)
         current_output_path=texture_output_directory/current_source_path.name
         shutil.copy2(current_source_path,current_output_path)
         current_visual_records['terrain-'+current_swarm_name]={'name':current_swarm_name,'image':'textures/'+current_output_path.name+'?v='+current_source_provenance['sha256'],'sourceSize':[1774,887],'provenance':current_source_provenance}
