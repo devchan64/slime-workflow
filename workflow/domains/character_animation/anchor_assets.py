@@ -1,4 +1,6 @@
 """등록 애니메이션의 앵커와 소비 해시를 함께 갱신한다."""
+from .anchor_contract import ANCHOR_MODE
+from .sprite_motion import RETIRED_SPRITE_STATUS
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 from pathlib import Path
 from contextlib import nullcontext
@@ -38,13 +40,13 @@ def apply_registered_anchor_document(current_document_record, current_history_di
         current_metadata_hash = sha256(original_metadata_bytes).hexdigest()
         if (current_metadata_hash != current_matching_locks[0]['sha256']
                 or current_metadata_hash != current_asset_records[current_relative_path]['sha256']
-                or current_asset_records[current_relative_path]['source'].get('lifecycle_status') == 'retired'):
+                or current_asset_records[current_relative_path]['source'].get('lifecycle_status') == RETIRED_SPRITE_STATUS):
             raise ValueError('등록 애니메이션 해시 또는 상태 불일치')
         if (current_metadata_record['animationId'] != current_source_record['animationId']
                 or current_metadata_record['version'] != current_source_record['animationVersion']
                 or current_source_record['metadataSha256'] != current_metadata_hash):
             raise ValueError('에셋 버전이 변경되었습니다. 검수 화면을 새로고침하세요.')
-        if current_document_record['coordinateMode']!='anchor':raise ValueError('등록 에셋에는 최종 앵커 모드만 저장할 수 있습니다.')
+        if current_document_record['coordinateMode']!=ANCHOR_MODE:raise ValueError('등록 에셋에는 최종 앵커 모드만 저장할 수 있습니다.')
         current_actor_source = read_actor_source(current_metadata_path)
         current_image_path = current_relative_path.removesuffix('.animation.json') + '.png'
         if current_actor_source or current_relative_path.startswith('assets/sprites/effects/'):

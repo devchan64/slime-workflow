@@ -1,4 +1,22 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
+from .sprite_motion import (
+    COMPANION_ACTIONS,
+    companion_context,
+    sprite_clip_id,
+    ATTACK_ACTION,
+    BATTLE_CONTEXT,
+    COMPANION_PROFILE,
+    DOWN_LEFT_DIRECTION,
+    DOWN_RIGHT_DIRECTION,
+    HIDE_ACTION,
+    HURT_ACTION,
+    IDLE_ACTION,
+    READY_ACTION,
+    RELEASE_ACTION,
+    RETIRED_SPRITE_STATUS,
+    STORY_CONTEXT,
+    WALK_ACTION,
+)
 from .sheet_format import (
     HIT_MARKER,
     HURT_START_MARKER,
@@ -43,10 +61,10 @@ SPRITE_SHEET_JOB_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/sprite-
 SPRITE_SHEET_IMAGE_LIMIT = 64_000_000
 SPRITE_SHEET_PIXEL_LIMIT = 50_331_648
 SPRITE_SHEET_FRAME_LIMIT = 128
-MONSTER_LOOP_ACTIONS = ('idle', 'walk', 'ready')
-MONSTER_ATTACK_ACTION = 'attack'
-MONSTER_TIMED_ACTIONS = (MONSTER_ATTACK_ACTION, 'hurt')
-MONSTER_SPECIAL_ACTIONS = ('hide', 'release')
+MONSTER_LOOP_ACTIONS = (IDLE_ACTION, WALK_ACTION, READY_ACTION)
+MONSTER_ATTACK_ACTION = ATTACK_ACTION
+MONSTER_TIMED_ACTIONS = (MONSTER_ATTACK_ACTION, HURT_ACTION)
+MONSTER_SPECIAL_ACTIONS = (HIDE_ACTION, RELEASE_ACTION)
 MONSTER_SHEET_ACTIONS = MONSTER_LOOP_ACTIONS + MONSTER_TIMED_ACTIONS + MONSTER_SPECIAL_ACTIONS
 BASELINE_LOCK_LABEL = 'baseline'
 SPRITE_BASELINE_ROOT = Path(__file__).resolve().parents[3] / 'baseline'
@@ -129,7 +147,7 @@ def read_monster_hurt_review_candidate(current_monster_identifier):
             raise ValueError('후보 시트와 프레임 좌표가 일치하지 않습니다.')
         current_frames = [{'frameId':frame['frameId'], 'rect':frame['rect'], 'anchor':frame['anchor']} for frame in current_coordinates['frames']]
         current_durations = [167,166,167,167,166,167,167,166]
-        current_clip = {'clipId':'hurt.down_left','action':'hurt','direction':'down_left','frames':[{'frameId':frame['frameId'],'durationMs':duration} for frame,duration in zip(current_frames,current_durations)],'loop':False,'nextClipId':None}
+        current_clip = {'clipId':sprite_clip_id(HURT_ACTION, DOWN_LEFT_DIRECTION),'action':HURT_ACTION,'direction':DOWN_LEFT_DIRECTION,'frames':[{'frameId':frame['frameId'],'durationMs':duration} for frame,duration in zip(current_frames,current_durations)],'loop':False,'nextClipId':None}
         candidate_animation_identifier = 'monster.' + current_monster_identifier + '.hurt'
         candidate_source_key = 'hurt/' + current_run.name + '/' + '/'.join(
             sha256(content).hexdigest() for content in (current_image_bytes, candidate_coordinate_bytes, candidate_reference_bytes))
@@ -522,7 +540,7 @@ def select_sprite_texture_frames(current_animation_record,current_image_name):
 
 def is_retired_sprite(record):
     source = record.get('source', {})
-    return source.get('lifecycle_status') == 'retired' or bool(source.get('retirement_reason'))
+    return source.get('lifecycle_status') == RETIRED_SPRITE_STATUS or bool(source.get('retirement_reason'))
 
 
 def sprite_metadata_by_directory(registry):
@@ -593,15 +611,15 @@ def battle_companions(root):
             raise ValueError('동료 원장 해시 불일치 ' + actor)
         doc = companion_index(raw)
         profile, = doc['sprite_profiles']['rows']
-        if profile[:2] != [actor, 'companion']:
+        if profile[:2] != [actor, COMPANION_PROFILE]:
             raise ValueError('동료 프로필 불일치 ' + actor)
         if profile[4]:
             continue
         bindings = doc['sprite_action_bindings']['rows']
-        if not any(row[:3] == [actor, 'battle', 'attack'] for row in bindings):
+        if not any(row[:3] == [actor, BATTLE_CONTEXT, ATTACK_ACTION] for row in bindings):
             continue
         item = dict(id=actor, name=profile[2], direction=profile[3])
-        for context, action in [('story', 'idle'), ('battle', 'attack')]:
+        for context, action in [(STORY_CONTEXT, IDLE_ACTION), (BATTLE_CONTEXT, ATTACK_ACTION)]:
             matches = [row for row in bindings if row[:3] == [actor, context, action]]
             if len(matches) != 1:
                 raise ValueError('동료 동작 등록 오류 ' + actor + '/' + action)
@@ -895,7 +913,7 @@ def compact_ready_loop(animation, removed_ids):
     """단일 6fps 준비 루프에서 검토한 프레임 ID만 제외하고 누적 시간을 반올림한다."""
     clips = animation['clips']
     if (animation.get(PLAYBACK_FPS_FIELD) != 6 or 'sheets' in animation or animation.get('markers')
-            or len(clips) != 1 or clips[0]['action'] != 'ready' or not clips[0]['loop']
+            or len(clips) != 1 or clips[0]['action'] != READY_ACTION or not clips[0]['loop']
             or clips[0].get('nextClipId')):
         raise ValueError('마커가 없는 단일 6fps 전투 준비 루프만 압축할 수 있습니다.')
     clip = clips[0]
@@ -1002,11 +1020,11 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
         if mirror_ready:
             clips = current_metadata_record['clips']
             if (not current_asset_path.startswith('assets/sprites/monsters/registered/')
-                    or not current_ledger_source or len(clips) != 1 or clips[0]['action'] != 'ready'
-                    or clips[0]['direction'] != 'down_right' or clips[0]['clipId'] != 'ready.down_right'
+                    or not current_ledger_source or len(clips) != 1 or clips[0]['action'] != READY_ACTION
+                    or clips[0]['direction'] != DOWN_RIGHT_DIRECTION or clips[0]['clipId'] != sprite_clip_id(READY_ACTION, DOWN_RIGHT_DIRECTION)
                     or current_metadata_record.get('markers') or clips[0].get('nextClipId')):
                 raise ValueError('오른쪽을 향한 단일 적 준비 시트만 보정할 수 있습니다.')
-            clips[0].update(direction='down_left', clipId='ready.down_left')
+            clips[0].update(direction=DOWN_LEFT_DIRECTION, clipId=sprite_clip_id(READY_ACTION, DOWN_LEFT_DIRECTION))
         current_export_record=execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=mirror_ready)
         optimization=current_export_record['coordinates'].get('optimization')
         if optimization and current_request_record.get('expectedOptimizedSha256') != current_export_record['coordinates']['sha256']:
@@ -1384,7 +1402,7 @@ def preview_companion_sprite_binding(request):
     if not isinstance(request, dict) or set(request) != {'companionPreview', 'action'}:
         raise ValueError('동료 바인딩 조회 입력 오류')
     actor, action = request['companionPreview'], request['action']
-    if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor) or action not in ('idle', 'walk', 'ready', 'attack'):
+    if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor) or action not in COMPANION_ACTIONS:
         raise ValueError('동료 ID 또는 동작 오류')
     with hold_sprite_asset_update_lock() as asset_root:
         return active_companion_binding(asset_root, actor, action)
@@ -1397,7 +1415,7 @@ def active_companion_binding(asset_root, actor, action):
     manifest = yaml.load(manifest_path.read_bytes(), Loader=UniqueConfigLoader)
     name = f'actors/companion-{actor}.yaml'
     path = asset_root/'ledger'/name
-    if (action == 'idle' and not path.is_symlink() and not path.exists()
+    if (action == IDLE_ACTION and not path.is_symlink() and not path.exists()
             and name not in manifest['actors']):
         return {'binding': None, 'requiresNewProfile': True}
     if path.is_symlink() or not path.is_file():
@@ -1406,13 +1424,13 @@ def active_companion_binding(asset_root, actor, action):
     if manifest.get('actors', {}).get(name) != sha256(raw).hexdigest():
         raise ValueError('동료 원장의 프로필을 확인할 수 없습니다.')
     doc = yaml.load(raw, Loader=UniqueConfigLoader)
-    profiles = [row for row in doc['sprite_profiles']['rows'] if row[0] == actor and row[1] == 'companion']
+    profiles = [row for row in doc['sprite_profiles']['rows'] if row[0] == actor and row[1] == COMPANION_PROFILE]
     if len(profiles) != 1: raise ValueError('동료 프로필이 없습니다.')
     if profiles[0][4] is not False:
         raise ValueError('퇴역한 동료의 동작은 변경할 수 없습니다.')
-    context = 'battle' if action in ('ready', 'attack') else 'story'
+    context = companion_context(action)
     matches = [row for row in doc['sprite_action_bindings']['rows'] if row[:3] == [actor, context, action]]
-    if not doc['sprite_action_bindings']['rows'] and action != 'idle':
+    if not doc['sprite_action_bindings']['rows'] and action != IDLE_ACTION:
         raise ValueError('동료 최초 등록은 대기 시트가 필요합니다.')
     if len(matches) > 1: raise ValueError('동료 동작 바인딩을 확인할 수 없습니다.')
     if matches:
@@ -1438,7 +1456,7 @@ def register_new_companion_sprite(request):
     actor, action, source = (request[key] for key in ('companion', 'action', 'source'))
     if not isinstance(actor, str) or not re.fullmatch(COMPANION_ID_PATTERN, actor):
         raise ValueError('동료 ID 오류')
-    if action not in ('idle', 'walk', 'ready', 'attack'):
+    if action not in COMPANION_ACTIONS:
         raise ValueError('동료 동작 또는 버전 오류')
     if not isinstance(source, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', source):
         raise ValueError('출처 식별자를 확인하세요.')
@@ -1446,11 +1464,11 @@ def register_new_companion_sprite(request):
     if type(height) not in (int, float) or not math.isfinite(height) or height <= 0:
         raise ValueError('신체 기준 높이 오류')
     expected = request['expectedBinding']
-    context = 'battle' if action in ('ready', 'attack') else 'story'
+    context = companion_context(action)
     creating = 'newProfileName' in request
     if creating:
         display = request['newProfileName']
-        if (action != 'idle' or expected is not None or not isinstance(display, str)
+        if (action != IDLE_ACTION or expected is not None or not isinstance(display, str)
                 or not 1 <= len(display) <= 64 or not display.isprintable() or display.strip() != display):
             raise ValueError('최초 동료 대기 등록에는 유효한 표시 이름이 필요합니다.')
     if expected is not None and (not isinstance(expected, list) or len(expected) != 10 or expected[:3] != [actor, context, action]):
@@ -1459,7 +1477,7 @@ def register_new_companion_sprite(request):
     coords = exported['coordinates']; frames = coords['frames']
     animation = {'animationId': f'character.{actor}.{action}', 'version': version, PLAYBACK_FPS_FIELD: 6,
                  'sheet': coords['sheet'], 'frames': [{k: frame[k] for k in ('frameId', 'rect', 'anchor')} for frame in frames],
-                 'clips': [{'clipId': f'{action}.down_right', 'action': action, 'direction': 'down_right', 'loop': action != 'attack', 'nextClipId': None,
+                 'clips': [{'clipId': sprite_clip_id(action, DOWN_RIGHT_DIRECTION), 'action': action, 'direction': DOWN_RIGHT_DIRECTION, 'loop': action != ATTACK_ACTION, 'nextClipId': None,
                             'frames': [{'frameId': frame['frameId'], 'durationMs': 166 if i % 3 == 1 else 167} for i, frame in enumerate(frames)]}]}
     image_bytes = base64.b64decode(exported['image'])
     prefix = f'assets/characters/{actor}/animations/{action}/{action}-{version}'
@@ -1494,10 +1512,10 @@ def register_new_monster_sprite(current_request_record):
         raise ValueError('동작 또는 버전 형식이 올바르지 않습니다.')
     if not isinstance(current_source_name, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]{0,79}', current_source_name):
         raise ValueError('출처는 영문·숫자·점·하이픈·밑줄로 입력하세요.')
-    direction = current_request_record.get('direction', 'down_left')
-    if direction not in ('down_left', 'down_right'):
+    direction = current_request_record.get('direction', DOWN_LEFT_DIRECTION)
+    if direction not in (DOWN_LEFT_DIRECTION, DOWN_RIGHT_DIRECTION):
         raise ValueError('몬스터 원본 방향을 확인하세요.')
-    current_export_result = execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=direction == 'down_right')
+    current_export_result = execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=direction == DOWN_RIGHT_DIRECTION)
     current_output_frames = current_export_result['coordinates']['frames']
     human_attack = (current_monster_name in ('guard', 'captain', 'pursuer') and current_action_name == MONSTER_ATTACK_ACTION and len(current_output_frames) == 18)
     if current_action_name in MONSTER_TIMED_ACTIONS and len(current_output_frames) != 8 and not human_attack:
@@ -1512,7 +1530,7 @@ def register_new_monster_sprite(current_request_record):
     current_animation_record = {'animationId': f'monster.{current_monster_name}.{current_action_name}', 'version': current_version_name, PLAYBACK_FPS_FIELD: 6,
         'sheet': current_export_result['coordinates']['sheet'],
         'frames': [{key: value for key, value in current_frame.items() if key in ('frameId', 'rect', 'anchor')} for current_frame in current_output_frames],
-        'clips': [{'clipId': f'{current_action_name}.down_left', 'action': current_action_name, 'direction': 'down_left',
+        'clips': [{'clipId': sprite_clip_id(current_action_name, DOWN_LEFT_DIRECTION), 'action': current_action_name, 'direction': DOWN_LEFT_DIRECTION,
             'frames': [{'frameId': current_frame_id, 'durationMs': current_duration} for current_frame_id, current_duration in zip(current_frame_ids, current_frame_durations)],
             'loop': current_action_name in MONSTER_LOOP_ACTIONS, 'nextClipId': None}]}
     current_image_bytes = base64.b64decode(current_export_result['image'])
@@ -1520,6 +1538,6 @@ def register_new_monster_sprite(current_request_record):
         ids = [f'sprite.monster.{current_monster_name}.{current_action_name}.v1.{suffix}'
                for suffix in ('image', 'animation')]
         job = SPRITE_SHEET_JOB_ROOT / current_export_result['id'][:19] / current_export_result['id']
-        source = {'source': current_source_name, 'mirroredFrames': direction == 'down_right'}
+        source = {'source': current_source_name, 'mirroredFrames': direction == DOWN_RIGHT_DIRECTION}
         return register_sheet(root, job, current_request_record, current_animation_record, current_image_bytes,
                               source, current_asset_paths, current_logical_paths, ids)

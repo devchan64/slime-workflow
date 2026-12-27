@@ -1,4 +1,5 @@
 """sheet-register의 후보 회차와 확정본. 호출자는 저장소 갱신 잠금을 보유한다."""
+from .sprite_motion import RETIRED_SPRITE_STATUS
 from hashlib import sha256
 import json
 
@@ -111,7 +112,7 @@ def register_sheet(root, job, request, animation, image, source, paths, logical,
     if originals:
         if any(entry['version'] != animation['version'] for entry in originals.values()):
             raise ValueError('기존 시트 등록 버전 불일치')
-        if len(originals) != 2 or any(e['source'].get('lifecycle_status') == 'retired' for e in originals.values()):
+        if len(originals) != 2 or any(e['source'].get('lifecycle_status') == RETIRED_SPRITE_STATUS for e in originals.values()):
             raise ValueError('기존 등록 쌍이 불완전하거나 폐기된 경로입니다.')
         if request['version'] in ('main', 'v1') and 'monster' in request and not request.get('candidateVersion') and not request.get('expectedMetadataSha256'):
             raise ValueError('기존 몬스터 재등록에는 검토한 expectedMetadataSha256 또는 테스트 회차가 필요합니다.')
