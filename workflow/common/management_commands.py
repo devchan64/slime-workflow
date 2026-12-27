@@ -1,4 +1,4 @@
-"""관리 화면과 게이트웨이가 공유하는 요청 식별자."""
+"""관리 화면과 게이트웨이가 공유하는 명령과 모델 준비 상태."""
 
 MODEL_DOWNLOAD_SERVICE = 'model-downloads'
 GENERATION_COMMAND_NAME = 'generate'
@@ -6,3 +6,14 @@ PREPARATION_COMMAND_NAME = 'prepare'
 MODEL_STATUS_COMMAND = 'model-status'
 DOWNLOAD_PROGRESS_COMMAND = 'download-status'
 JOB_STATUS_COMMAND = 'status'
+
+ACTIVE_OBSERVATION_COMMAND = 'active-observe'
+CLI_GATEWAY_ENVIRONMENT_KEY = 'SLIME_MANAGEMENT_GATEWAY_URL'
+DOWNLOAD_INVENTORY_COMMAND = 'download-inventory'
+DOWNLOAD_OBSERVE_COMMAND = 'download-observe'
+DOWNLOAD_STATUS_COMMAND = 'download-model-status'
+HERMES_MODEL_SERVICE = 'hermes-model'
+MAP_ASSET_SERVICE = 'map-assets'
+MODEL_PREPARATION_FAILED = 'failed'
+MODEL_PREPARATION_RUNNING = 'running'
+MODEL_PREPARATION_UNKNOWN = 'unknown'
