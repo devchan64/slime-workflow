@@ -1,9 +1,10 @@
-import React, {useEffect, useRef, useState} from "react";
+import React, {useEffect, useMemo, useRef, useState} from "react";
 import {managementCommand} from "../managementCommand.js";
 import {HERMES_AGENT_SERVICE} from "../hermesQueryCommands.mjs";
 import {requestErrorMessage} from "../requestError.mjs";
 import {lookupId, lookupQuery} from "../managementLookupPages.mjs";
 
+import {extractQuestionNotes} from "./reportSections.mjs";
 import {hermesMediaUrl} from "../managementPaths.mjs";
 import ActionButton from "../ActionButton.jsx";
 import ButtonLink from "../ButtonLink.jsx";
@@ -18,7 +19,7 @@ const reportKey = "report";
 
 const comparisonSides = {before:"변경 전", after:"후보"};
 
-export function ReportItem({item, value, reviewing, onChange}) {
+export function ReportItem({item, note, value, reviewing, onChange}) {
   const [loaded, setLoaded] = useState(new Set());
   const [failed, setFailed] = useState(false);
   const hasComparison = item.comparison !== undefined;
@@ -29,6 +30,10 @@ export function ReportItem({item, value, reviewing, onChange}) {
   }));
 
   return <li>
+    {note && <div className="report-note">
+      <h3>{item.question}</h3>
+      <div>{note}</div>
+    </div>}
     {item.comparison && <div className="report-comparison">
       {Object.entries(comparisonSides).map(([side, label]) => {
         const src = hermesMediaUrl(item.comparison[side]);
@@ -45,8 +50,8 @@ export function ReportItem({item, value, reviewing, onChange}) {
     {unavailable ? <p role="alert">비교 이미지를 확인할 수 없습니다. 파일을 확인하고 새로고침하세요.</p>
       : waiting && <p role="status">두 이미지를 불러오면 승인할 수 있습니다.</p>}
     {item.status === decision.pending ?
-      <SegmentedControl label={item.question+" ("+item.id+")"} value={value} options={options} onChange={onChange}/> :
-      <><div>{item.question} <span className="report-meta">({item.id})</span></div>
+      <SegmentedControl label={(note ? "답변" : item.question)+" ("+item.id+")"} value={value} options={options} onChange={onChange}/> :
+      <><div>{!note && item.question} <span className="report-meta">({item.id})</span></div>
         <strong>{statusLabels.get(item.status) ?? "상태 확인 필요"}</strong></>}
     {item.result && <p className="report-result">{item.result}</p>}
   </li>;
@@ -55,7 +60,7 @@ export function ReportItem({item, value, reviewing, onChange}) {
 const tags = new Set("article section h1 h2 h3 h4 p br hr ul ol li dl dt dd strong em b i pre code blockquote table caption thead tbody tr th td details summary span div".split(" "));
 
 // 비활성 템플릿에서 허용한 본문 요소와 텍스트만 다시 만든다. 원문 속성은 전달하지 않는다.
-function renderBody(html) {
+function renderBody({html, items}) {
   const template = document.createElement("template");
   template.innerHTML = html;
   function renderNode(node, key) {
@@ -63,7 +68,11 @@ function renderBody(html) {
     if (!tags.has(node.localName)) return null;
     return React.createElement(node.localName, {key}, ...Array.from(node.childNodes, renderNode));
   }
-  return Array.from(template.content.childNodes, renderNode);
+  const notes = extractQuestionNotes(template.content, items);
+  return {
+    body:Array.from(template.content.childNodes, renderNode),
+    notes:new Map(Array.from(notes, ([id, node]) => [id, Array.from(node.childNodes, renderNode)])),
+  };
 }
 
 function Progress({progress}) {
@@ -130,6 +139,7 @@ export default function ReportReview() {
   const triggerRef = useRef(null);
   const resultRef = useRef(null);
   const submitting = useRef(false);
+  const sections = useMemo(() => id && data ? renderBody(data) : null, [id, data]);
   const answers = id && data ? selectedAnswers(data.items, choices) : [];
   const hasPending = id && data?.items.some(item => item.status === decision.pending);
 
@@ -203,12 +213,12 @@ export default function ReportReview() {
     {data && !id && <ReportList reports={data.reports}/>}
     {data && id && <>
       <GeneratorSectionCard defaultOpen title={data.title} summary={id}>
-        <div className="report-body" tabIndex={0} role="region" aria-label="리포트 본문">{renderBody(data.html)}</div>
+        <div className="report-body" tabIndex={0} role="region" aria-label="리포트 본문">{sections.body}</div>
       </GeneratorSectionCard>
       <GeneratorSectionCard defaultOpen title="검수 항목" summary={describeProgress(countProgress(data.items))}>
         {hasPending && <p>선택한 항목만 확정됩니다. 미응답은 나중에 답변할 수 있습니다.</p>}
         <ol className="report-rows">
-          {data.items.map(item => <ReportItem key={item.id} item={item} reviewing={reviewing}
+          {data.items.map(item => <ReportItem key={item.id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing}
             value={choices.get(item.id) ?? decision.pending} onChange={value => choose(item.id, value)}/>)}
         </ol>
         {hasPending && !reviewing && <ActionButton buttonRef={triggerRef} variant="primary"

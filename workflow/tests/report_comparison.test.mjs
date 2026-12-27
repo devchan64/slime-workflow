@@ -38,3 +38,25 @@ test('누락된 비교 문항만 오류를 표시하고 일반 문항은 승인�
   assert.ok(approvalDisabled(missing));
   assert.equal(approvalDisabled(renderItem(undefined)), false);
 });
+
+import {groupQuestionNotes} from "../../gui/ui/reportSections.mjs";
+
+test('질문 순서가 달라도 장면 번호와 명시한 ID로 설명을 연결한다', () => {
+  const ids = new Set(['art-2','art-20']);
+  const rows = [{text:'20 · r1 → r3 · 후보', node:'A'}, {id:'art-2', text:'설명', node:'B'}];
+  const notes = groupQuestionNotes(rows, ids);
+  assert.equal(notes.get('art-2'), 'B');
+  assert.equal(notes.get('art-20'), 'A');
+  assert.equal(groupQuestionNotes([rows[0], rows[0]], ids), null);
+  assert.equal(groupQuestionNotes([...rows, {text:'공통 주의사항'}], ids), null);
+  assert.equal(groupQuestionNotes([{...rows[0], id:'unknown'}], ids), null);
+});
+
+test('확정한 문항도 질문, 설명, 비교 이미지, 답변 순서로 한 번만 표시한다', () => {
+  const item = {id:'art-2',question:'두 번째 후보를 채택할까요?',status:'done',
+    comparison:{before:'/before.webp',after:'/after.webp'}};
+  const html = renderToStaticMarkup(React.createElement(entry.exports.ReportItem,{item,note:'변경 근거'}));
+  const positions = [item.question,'변경 근거','<img','처리 완료'].map(text => html.indexOf(text));
+  assert.ok(positions.every((value,i) => value >= 0 && (!i || value > positions[i-1])));
+  assert.equal(html.split(item.question).length,2);
+});
