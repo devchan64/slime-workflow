@@ -2,11 +2,20 @@
 import base64
 import io
 import re
+from string import Template
+from workflow.domains.map_review.capture_contract import (
+    CAPTURE_RESULT_PATH, CAPTURE_SETTINGS, CAPTURE_TOKEN_HEADER,
+)
 from urllib.parse import urlsplit
 from PIL import Image
 
 MAP_CAPTURE_DEFAULT_SETTINGS = {'show_character': True, 'show_safe_boundary': True, 'edges': False, 'tile_edges': False}
 MAP_CAPTURE_MAXIMUM_EDGE = 4096
+CAPTURE_FORMAT = 'PNG'
+CAPTURE_COLOR_MODE = 'RGBA'
+CAPTURE_ALPHA_CHANNEL = 'A'
+CAPTURE_DATA_PREFIX = 'data:image/png;base64,'
+CAPTURE_IMAGE_FILENAME = 'map.png'
 
 
 def validate_map_capture_settings(current_request_payload):
@@ -30,12 +39,12 @@ def capture_map_review(current_request_payload):
 
 
 def build_map_capture_document():
-    return '''<!doctype html><meta charset="utf-8"><title>전체 맵 PNG 캡처</title>
+    page = Template('''<!doctype html><meta charset="utf-8"><title>전체 맵 PNG 캡처</title>
 <div id="map-title"></div><div id="status"></div><output id="zoom-level"></output>
 <ul id="applied-tile-list"></ul><ul id="applied-building-list"></ul><ul id="applied-billboard-list"></ul><ul id="applied-structure-list"></ul>
 <div style="width:1024px;height:768px"><canvas id="map"></canvas></div>
 <script type="module">
-const currentCaptureSettings=await(await fetch('./capture-settings.json')).json();
+const currentCaptureSettings=await(await fetch('./$settings')).json();
 let currentCaptureResult;
 try{
  await import('./block-map-review.js');
@@ -43,24 +52,33 @@ try{
  const currentCaptureImage=await window.mapReviewCreateExportImage();
  currentCaptureResult={map:currentCaptureImage.src};
 }catch(currentCaptureError){currentCaptureResult={error:String(currentCaptureError.stack||currentCaptureError)};}
-const currentCaptureResponse=await fetch('./capture-result',{method:'POST',headers:{'Content-Type':'application/json','X-Capture-Token':currentCaptureSettings.token},body:JSON.stringify(currentCaptureResult)});
+const currentCaptureResponse=await fetch('./$result',{method:'POST',headers:{'Content-Type':'application/json','$token_header':currentCaptureSettings.token},body:JSON.stringify(currentCaptureResult)});
 if(!currentCaptureResponse.ok)throw Error('맵 PNG 응답 저장 실패');
-</script>'''
+</script>''')
+    return page.substitute(
+        settings=CAPTURE_SETTINGS,
+        result=CAPTURE_RESULT_PATH,
+        token_header=CAPTURE_TOKEN_HEADER,
+    )
 
 
 def save_map_capture_result(current_capture_payload, current_output_directory):
     if set(current_capture_payload) != {'map'}:
         raise ValueError('맵 PNG 응답 형식 오류')
     current_image_data = current_capture_payload['map']
-    if not isinstance(current_image_data, str) or not current_image_data.startswith('data:image/png;base64,'):
+    if not isinstance(current_image_data, str) or not current_image_data.startswith(CAPTURE_DATA_PREFIX):
         raise ValueError('맵 PNG 데이터 형식 오류')
-    current_image_bytes = base64.b64decode(current_image_data.split(',', 1)[1], validate=True)
-    current_image_object = Image.open(io.BytesIO(current_image_bytes))
-    if current_image_object.format != 'PNG' or current_image_object.mode != 'RGBA' or max(current_image_object.size) > MAP_CAPTURE_MAXIMUM_EDGE:
-        raise ValueError('맵 PNG 규격 오류')
-    if current_image_object.getchannel('A').getbbox() is None:
-        raise ValueError('맵 PNG가 비어 있습니다.')
-    current_output_path = current_output_directory/'map.png'
+    current_image_bytes = base64.b64decode(current_image_data[len(CAPTURE_DATA_PREFIX):], validate=True)
+    with Image.open(io.BytesIO(current_image_bytes)) as image:
+        if (
+            image.format != CAPTURE_FORMAT
+            or image.mode != CAPTURE_COLOR_MODE
+            or max(image.size) > MAP_CAPTURE_MAXIMUM_EDGE
+        ):
+            raise ValueError('맵 PNG 규격 오류')
+        if image.getchannel(CAPTURE_ALPHA_CHANNEL).getbbox() is None:
+            raise ValueError('맵 PNG가 비어 있습니다.')
+    current_output_path = current_output_directory / CAPTURE_IMAGE_FILENAME
     current_output_path.write_bytes(current_image_bytes)
     return {'map': str(current_output_path)}
 

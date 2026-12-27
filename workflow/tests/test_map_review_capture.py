@@ -27,6 +27,18 @@ class MapReviewCaptureTest(unittest.TestCase):
         for current_payload_value in ({},{'map':'../bad'},{'map':'ash-edge','width':80},{'map':'ash-edge','edges':1}):
             with self.assertRaises(ValueError):validate_map_capture_settings(current_payload_value)
 
+    def test_invalid_capture_preserves_previous_image(self):
+        with tempfile.TemporaryDirectory() as directory:
+            target = Path(directory) / 'map.png'
+            target.write_bytes(b'previous')
+            for mode, image_format in [('RGB', 'PNG'), ('RGBA', 'TIFF')]:
+                buffer = io.BytesIO()
+                Image.new(mode, (2, 2)).save(buffer, format=image_format)
+                data = 'data:image/png;base64,' + base64.b64encode(buffer.getvalue()).decode()
+                with self.assertRaisesRegex(ValueError, '맵 PNG 규격 오류'):
+                    save_map_capture_result({'map': data}, target.parent)
+                self.assertEqual(target.read_bytes(), b'previous')
+
     def test_map_png_validation(self):
         with tempfile.TemporaryDirectory() as current_directory_name:
             for current_alpha_value in (0,255):

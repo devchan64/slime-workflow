@@ -13,6 +13,11 @@ from zoneinfo import ZoneInfo
 
 import yaml
 
+from workflow.domains.map_review.capture_contract import (
+    CAPTURE_PAGE, CAPTURE_RESPONSE, CAPTURE_RESULT_PATH, CAPTURE_SETTINGS,
+    CAPTURE_TOKEN_HEADER, PENDING_RESPONSE,
+)
+
 WORKFLOW_ROOT_DIRECTORY=Path(__file__).resolve().parents[3]
 CAPTURE_STORAGE_DIRECTORY=WORKFLOW_ROOT_DIRECTORY/'.tmp/test/character-review-capture'
 CAPTURE_TIMEOUT_SECONDS=120
@@ -30,7 +35,7 @@ def execute_review_capture(current_setting_values):
     current_capture_token=secrets.token_urlsafe(24)
     current_browser_process=None
     current_active_path=current_output_directory/'active-token'
-    current_response_path=current_output_directory/'capture-response.json'
+    current_response_path=current_output_directory/CAPTURE_RESPONSE
     def write_capture_trace(current_stage_name,current_message_text):
         current_trace_line=f'{datetime.now().isoformat()}/review-capture/{current_stage_name} {current_message_text}'
         with (current_output_directory/'worker.log').open('a') as current_log_stream:
@@ -47,16 +52,16 @@ def execute_review_capture(current_setting_values):
         current_active_path.write_text(current_capture_token)
         current_capture_address=f'http://127.0.0.1:8770/management/capture/{current_output_directory.name}/{current_capture_token}/'
         current_setting_document=current_setting_values|{'token':current_capture_token}
-        (current_bundle_directory/'capture-settings.json').write_text(json.dumps(current_setting_document))
+        (current_bundle_directory/CAPTURE_SETTINGS).write_text(json.dumps(current_setting_document))
         from workflow.domains.map_review.capture import build_map_capture_document
-        (current_bundle_directory/'capture.html').write_text(build_map_capture_document())
+        (current_bundle_directory/CAPTURE_PAGE).write_text(build_map_capture_document())
         from urllib.request import urlopen
         try:
-            with urlopen(current_capture_address+'capture-settings.json',timeout=5) as current_probe_response:
+            with urlopen(current_capture_address+CAPTURE_SETTINGS,timeout=5) as current_probe_response:
                 if json.load(current_probe_response).get('token')!=current_capture_token:raise ValueError('캡처 경로 응답 불일치')
         except OSError as current_connection_error:
             raise ValueError('8770 관리도구를 실행한 뒤 캡처하세요.') from current_connection_error
-        current_browser_arguments=[current_browser_path,'--headless=new','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check',f'--user-data-dir={current_output_directory}/browser-profile',current_capture_address+'capture.html?map='+current_setting_values['map']]
+        current_browser_arguments=[current_browser_path,'--headless=new','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check',f'--user-data-dir={current_output_directory}/browser-profile',current_capture_address+CAPTURE_PAGE+'?map='+current_setting_values['map']]
         write_capture_trace('render','헤드리스 Chrome 렌더링 시작')
         with (current_output_directory/'browser.log').open('w') as current_browser_log:
             current_browser_process=subprocess.Popen(current_browser_arguments,stdout=current_browser_log,stderr=current_browser_log)
@@ -101,15 +106,19 @@ def handle_capture_asset_request(current_http_handler):
         if not secrets.compare_digest(current_path_parts[1],current_capture_token):raise ValueError('캡처 토큰 오류')
         current_relative_path='/'.join(current_path_parts[2:])
         if current_http_handler.command=='POST':
-            if current_relative_path!='capture-result' or current_http_handler.headers.get('X-Capture-Token')!=current_capture_token:raise ValueError('캡처 응답 인증 오류')
+            if (
+                current_relative_path != CAPTURE_RESULT_PATH
+                or current_http_handler.headers.get(CAPTURE_TOKEN_HEADER) != current_capture_token
+            ):
+                raise ValueError('캡처 응답 인증 오류')
             current_body_length=int(current_http_handler.headers.get('Content-Length','0'))
             if not 0<current_body_length<30_000_000:raise ValueError('캡처 응답 크기 오류')
             current_response_record=json.loads(current_http_handler.rfile.read(current_body_length))
             if not isinstance(current_response_record,dict) or set(current_response_record) not in ({'baseline','adjusted'},{'map'},{'error'}):raise ValueError('캡처 응답 형식 오류')
             # 완성된 파일만 작업 프로세스에 보인다. 중복 제출은 거절한다.
-            current_pending_path=current_output_directory/'capture-response.pending'
+            current_pending_path=current_output_directory/PENDING_RESPONSE
             with current_pending_path.open('x') as current_output_stream:json.dump(current_response_record,current_output_stream)
-            current_response_path=current_output_directory/'capture-response.json'
+            current_response_path=current_output_directory/CAPTURE_RESPONSE
             if current_response_path.exists():raise ValueError('이미 접수한 캡처 응답')
             current_pending_path.rename(current_response_path)
             current_content_bytes=b'{}';current_content_type='application/json'
