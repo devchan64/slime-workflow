@@ -1,4 +1,26 @@
 """MiniMax 보고서의 관찰·작성·전달 상태를 생성 상태와 독립해 관리한다."""
+from workflow.common.gpu_job_contract import (
+    HERMES_REPORT_WRITING,
+    MINIMAX_IMAGE_SERVICE,
+    MINIMAX_VIDEO_SERVICE,
+    WORKER_CANCELLED_STATE,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_RUNNING_STATE,
+)
+from workflow.domains.hermes_agent.delegation_states import DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_UNKNOWN
+from workflow.domains.hermes_agent.minimax_report_contract import (
+    LEGACY_CANCELLED_STATUS,
+    REPORT_RETRY_LIMIT,
+    REPORT_STATE_ANALYZING,
+    REPORT_STATE_COMPLETED,
+    REPORT_STATE_FAILED,
+    REPORT_STATE_QUEUED,
+    REPORT_STATE_WAITING,
+    REPORT_WORKER_STATUSES,
+    TERMINAL_REPORT_STATES,
+    UNKNOWN_WORKER_STATUS,
+)
 from workflow.common.generation_storage import resolve_generation_paths
 import hashlib
 import json
@@ -18,19 +40,21 @@ def register_minimax_report(directory, service, origin, submission_sha256):
     import re
     if not isinstance(submission_sha256, str) or not re.fullmatch(r'[a-f0-9]{64}', submission_sha256):
         raise ValueError('MiniMax 접수 입력 해시 오류')
-    write_record_atomically(Path(directory) / REPORT_FILE, {'state':'waiting', 'origin':origin, 'submission_sha256':submission_sha256})
+    write_record_atomically(Path(directory) / REPORT_FILE, {'state':REPORT_STATE_WAITING, 'origin':origin, 'submission_sha256':submission_sha256})
 
 
 def report_retry_available(record, generation_state):
     """완료된 생성 결과의 보고 실패 또는 관찰 불가만 재분석할 수 있다."""
-    if not isinstance(record, dict) or generation_state != 'completed':
+    if not isinstance(record, dict) or generation_state != WORKER_COMPLETED_STATE:
         return False
     revision = record.get('retry_revision', 0)
-    if type(revision) is not int or not 0 <= revision < 10:
+    if type(revision) is not int or not 0 <= revision < REPORT_RETRY_LIMIT:
         return False
     observations = record.get('observations', [])
     unavailable = isinstance(observations, list) and any(isinstance(item, dict) and 'unavailable' in item for item in observations)
-    return record.get('state') == 'failed' or (record.get('state') == 'completed' and unavailable)
+    if record.get('state') == REPORT_STATE_FAILED:
+        return True
+    return record.get('state') == REPORT_STATE_COMPLETED and unavailable
 
 
 def build_report_prompt(evidence, observations, original_user_request=None, subsequent_user_messages=None, *, service=None):
@@ -79,7 +103,7 @@ def advance_minimax_report(directory, service, dispatch, sessions, *, inspect=in
     if path.is_symlink() or not path.is_file():
         raise ValueError('보고서 기록을 확인할 수 없습니다.')
     record = json.loads(path.read_text(encoding='utf-8'))
-    if record.get('state') in ('completed', 'failed'):
+    if record.get('state') in TERMINAL_REPORT_STATES:
         return record
     record.pop('last_error', None)
     record.pop('retry_at', None)
@@ -91,15 +115,15 @@ def advance_minimax_report(directory, service, dispatch, sessions, *, inspect=in
         raise ValueError('원 대화에서 생성 제안을 확인할 수 없습니다.')
     current_store = receipts or HermesDelegationStore()
     receipt = current_store.read_service_delegation(origin['request_id'], service, expected_request_sha256=record.get('submission_sha256'))
-    if receipt.get('state') == 'unknown' and record.get('submission_sha256'):
+    if receipt.get('state') == DELEGATION_RECEIPT_UNKNOWN and record.get('submission_sha256'):
         from workflow.domains.hermes_agent.minimax_submission import recover_completed_submission
         if recover_completed_submission(directory, service, origin, store=current_store):
             receipt = current_store.read_service_delegation(origin['request_id'], service, expected_request_sha256=record.get('submission_sha256'))
-    if receipt.get('state') != 'accepted' or receipt.get('job_id') != directory.name:
+    if receipt.get('state') != DELEGATION_RECEIPT_ACCEPTED or receipt.get('job_id') != directory.name:
         raise ValueError('생성 접수와 보고서 대상이 일치하지 않습니다.')
     status = json.loads((directory / 'status.json').read_text(encoding='utf-8'))
     generation_state = status.get('status')
-    if generation_state in ('failed', 'cancelled', 'canceled'):
+    if generation_state in (WORKER_FAILED_STATE, WORKER_CANCELLED_STATE, LEGACY_CANCELLED_STATUS):
         reason = '원인을 확인할 수 없습니다. 작업 상세의 실행 기록을 확인하세요.'
         log = directory / 'worker.log'
         if not log.is_symlink() and log.is_file():
@@ -109,42 +133,42 @@ def advance_minimax_report(directory, service, dispatch, sessions, *, inspect=in
                 tail = stream.read().decode('utf-8', errors='replace')
             if 'Disk quota exceeded' in tail:
                 reason = '실행 로그에 디스크 할당량 초과가 기록되었습니다.'
-        if generation_state in ('cancelled', 'canceled'):
+        if generation_state in (WORKER_CANCELLED_STATE, LEGACY_CANCELLED_STATUS):
             reason = '생성 작업이 취소되었습니다.'
         notice_id = 'report_' + hashlib.sha256(f'{service}/{directory.name}/generation_failure'.encode()).hexdigest()
-        link = f'/management/frame/minimax-h3-image-generator/?job={directory.name}#job-result' if service == 'minimax-h3-image' else None
+        link = f'/management/frame/minimax-h3-image-generator/?job={directory.name}#job-result' if service == MINIMAX_IMAGE_SERVICE else None
         job_label = f'[{directory.name}]({link})' if link else directory.name
         sessions.append_result_notice(origin['session_id'], notice_id,
             f'{service} 생성 작업 {job_label}이 완료되지 않았습니다. {reason} 생성 결과가 없어 이미지 검수 보고서는 작성하지 않았습니다.')
-        record.update(state='failed', error='생성 작업이 완료되지 않아 보고서를 작성하지 않았습니다.')
+        record.update(state=REPORT_STATE_FAILED, error='생성 작업이 완료되지 않아 보고서를 작성하지 않았습니다.')
         write_record_atomically(path, record)
         return record
-    if generation_state != 'completed':
+    if generation_state != WORKER_COMPLETED_STATE:
         return record
     if 'evidence' not in record:
         evidence = inspect(directory, service)
-        record.update(state='analyzing', evidence=evidence)
+        record.update(state=REPORT_STATE_ANALYZING, evidence=evidence)
         write_record_atomically(path, record)
     def notify(stage, text):
         notice_key = stage + '_notice_sent'
         if record.get(notice_key):
             return
         identity = f"{service}/{directory.name}/{stage}"
-        if stage == 'writing':
+        if stage == HERMES_REPORT_WRITING:
             identity += '/' + record['report_request_id']
         notice_id = 'report_' + hashlib.sha256(identity.encode()).hexdigest()
         sessions.append_result_notice(origin['session_id'], notice_id, text)
         record[notice_key] = True
         write_record_atomically(path, record)
 
-    if service == 'minimax-h3-image' and record['evidence'].get('result_url'):
+    if service == MINIMAX_IMAGE_SERVICE and record['evidence'].get('result_url'):
         notify('result', f"이미지 생성이 완료됐습니다. [생성 이미지 보기]({record['evidence']['result_url']})"
                "\n\n보고서 진행 순서: 결과 이미지 분석 → 접수 당시 폼과 비교 → 보고서 작성 → 이 대화에 전달")
     if 'observations' not in record:
         record['observations'] = observe(directory, record['evidence'])
-        record['state'] = 'report_queued'
+        record['state'] = REPORT_STATE_QUEUED
         revision = record.get('retry_revision', 0)
-        if type(revision) is not int or not 0 <= revision <= 10:
+        if type(revision) is not int or not 0 <= revision <= REPORT_RETRY_LIMIT:
             raise ValueError('보고서 재시도 리비전 오류')
         identity = service + '/' + directory.name + '/' + str(record['evidence'].get('attempt', 'image'))
         if revision: identity += '/retry/' + str(revision)
@@ -160,7 +184,7 @@ def advance_minimax_report(directory, service, dispatch, sessions, *, inspect=in
             raise ValueError('보고서 근거가 작성 입력 한도를 초과합니다.')
         write_record_atomically(path, record)
     if inspect(directory, service) != record['evidence']:
-        record.update(state='failed', error='분석 후 생성 결과가 변경됐습니다.')
+        record.update(state=REPORT_STATE_FAILED, error='분석 후 생성 결과가 변경됐습니다.')
         write_record_atomically(path, record)
         return record
     if 'hermes_job_id' not in record:
@@ -168,29 +192,29 @@ def advance_minimax_report(directory, service, dispatch, sessions, *, inspect=in
         job_id = response.get('id') if isinstance(response, dict) else None
         if not validate_service_job_identifier(service, job_id):
             raise ValueError('보고서 작성 접수 결과를 확인할 수 없습니다.')
-        record.update(state='writing', hermes_job_id=job_id)
+        record.update(state=HERMES_REPORT_WRITING, hermes_job_id=job_id)
         write_record_atomically(path, record)
     detail = dispatch('hermes-detail', {'id':record['hermes_job_id']})
     if detail.get('id') != record['hermes_job_id'] or detail.get('request', {}).get('request_id') != record['report_request_id']:
         raise ValueError('보고서 작성 작업이 일치하지 않습니다.')
     state = detail.get('status', {}).get('status')
-    record['writer_status'] = state if state in ('queued','running','completed','failed','cancelled','canceled') else 'unknown'
-    if service == 'minimax-h3-image' and state in ('running', 'completed'):
-        notify('writing', f"헤르메스가 비교 보고서 작성을 시작했습니다. 이미지 관찰 결과와 접수 당시 폼을 대조하고 있습니다.\n\n작업 ID: {directory.name} (minimax-h3-image)")
-    if state in ('failed', 'cancelled', 'canceled'):
-        record.update(state='failed', error='헤르메스 보고서 작성이 실패하거나 취소됐습니다.')
-    elif state == 'completed':
+    record['writer_status'] = state if state in REPORT_WORKER_STATUSES else UNKNOWN_WORKER_STATUS
+    if service == MINIMAX_IMAGE_SERVICE and state in (WORKER_RUNNING_STATE, WORKER_COMPLETED_STATE):
+        notify(HERMES_REPORT_WRITING, f"헤르메스가 비교 보고서 작성을 시작했습니다. 이미지 관찰 결과와 접수 당시 폼을 대조하고 있습니다.\n\n작업 ID: {directory.name} (minimax-h3-image)")
+    if state in (WORKER_FAILED_STATE, WORKER_CANCELLED_STATE, LEGACY_CANCELLED_STATUS):
+        record.update(state=REPORT_STATE_FAILED, error='헤르메스 보고서 작성이 실패하거나 취소됐습니다.')
+    elif state == WORKER_COMPLETED_STATE:
         body = detail.get('final_response')
         if not isinstance(body, str) or not body.strip() or detail.get('final_response_truncated'):
-            record.update(state='failed', error='완전한 보고서 본문을 확인할 수 없습니다.')
+            record.update(state=REPORT_STATE_FAILED, error='완전한 보고서 본문을 확인할 수 없습니다.')
         elif inspect(directory, service) != record['evidence']:
-            record.update(state='failed', error='보고서 작성 중 생성 결과가 변경됐습니다.')
+            record.update(state=REPORT_STATE_FAILED, error='보고서 작성 중 생성 결과가 변경됐습니다.')
         else:
             retry_label = f' · 재시도 {record.get("retry_revision", 0)}' if record.get('retry_revision', 0) else ''
             title = f'MiniMax 자동 검수 보고서 · {service} · {directory.name}{retry_label}\n\n[생성 결과]({record["evidence"]["result_url"]})'
             sessions.append_session_request(origin['session_id'], record['report_request_id'], title, title,
                                             report_job_id=record['hermes_job_id'])
-            record.update(state='completed', body=body)
+            record.update(state=REPORT_STATE_COMPLETED, body=body)
     write_record_atomically(path, record)
     return record
 
@@ -205,7 +229,7 @@ def watch_minimax_reports(root, stop, dispatch, *, sessions=None, interval=5):
     sessions = sessions or HermesSessionStore()
     root = Path(root)
     while not stop.is_set():
-        for service in ('minimax-h3-image', 'minimax-h3-i2v'):
+        for service in (MINIMAX_IMAGE_SERVICE, MINIMAX_VIDEO_SERVICE):
             storage = resolve_generation_paths(root, service)[0]
             if storage.is_symlink() or not storage.is_dir():
                 continue
@@ -217,7 +241,7 @@ def watch_minimax_reports(root, stop, dispatch, *, sessions=None, interval=5):
                     continue
                 try:
                     record = json.loads(path.read_text(encoding='utf-8'))
-                    if record.get('state') in ('completed', 'failed') or record.get('retry_at', 0) > time.time():
+                    if record.get('state') in TERMINAL_REPORT_STATES or record.get('retry_at', 0) > time.time():
                         continue
                     descriptor = os.open(directory / 'hermes-report.lock', os.O_CREAT | os.O_RDWR | os.O_NOFOLLOW, 0o600)
                     with os.fdopen(descriptor, 'r+') as lock:

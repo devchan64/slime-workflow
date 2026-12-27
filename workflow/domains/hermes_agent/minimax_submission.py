@@ -1,9 +1,24 @@
 """헤르메스 대화의 MiniMax 제안과 생성 접수를 한 번만 연결한다."""
+from workflow.common.gpu_job_contract import (
+    MINIMAX_IMAGE_SERVICE,
+    MINIMAX_VIDEO_SERVICE,
+    WORKER_COMPLETED_STATE,
+)
+from workflow.domains.hermes_agent.delegation_states import DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_DISPATCHING
+from workflow.domains.hermes_agent.minimax_report_contract import (
+    EXPECTED_RETRY_REVISION,
+    REPORT_RETRY_LIMIT,
+    REPORT_STATE_UNKNOWN,
+    REPORT_STATE_WAITING,
+    REPORT_WORKER_STATUSES,
+    STORED_REPORT_STATES,
+    UNKNOWN_WORKER_STATUS,
+)
 import re
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore, validate_service_job_identifier
 from workflow.domains.hermes_agent.proposal_receipt import proposal_request_id
 
-SERVICES = ('minimax-h3-image', 'minimax-h3-i2v')
+SERVICES = (MINIMAX_IMAGE_SERVICE, MINIMAX_VIDEO_SERVICE)
 
 
 def submission_digest(service, request):
@@ -32,9 +47,9 @@ def resolve_proposal(origin, service, *, sessions, read_job):
     if sum(isinstance(message, dict) and message.get('job_id') == origin['proposal_job_id'] for message in session.get('messages', [])) != 1:
         raise ValueError('대화의 생성 제안을 확인할 수 없습니다.')
     job = read_job(origin['proposal_job_id'])
-    if job.get('status', {}).get('status') != 'completed' or job.get('final_response_truncated'):
+    if job.get('status', {}).get('status') != WORKER_COMPLETED_STATE or job.get('final_response_truncated'):
         raise ValueError('완료된 생성 제안을 확인할 수 없습니다.')
-    if service == 'minimax-h3-image':
+    if service == MINIMAX_IMAGE_SERVICE:
         from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_image_proposal
         from workflow.domains.hermes_agent.image_selection import select_image_proposal
         from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
@@ -75,9 +90,9 @@ def read_report_status(payload, *, sessions, store=None):
     if sum(isinstance(message, dict) and message.get('job_id') == origin['proposal_job_id'] for message in session.get('messages', [])) != 1:
         raise ValueError('대화의 생성 제안을 확인할 수 없습니다.')
     receipt = (store or HermesDelegationStore()).read_service_delegation(origin['request_id'], service)
-    if receipt.get('state') != 'accepted':
+    if receipt.get('state') != DELEGATION_RECEIPT_ACCEPTED:
         return {'receipt': receipt, 'report': None}
-    if service == 'minimax-h3-image':
+    if service == MINIMAX_IMAGE_SERVICE:
         from generators.minimax_h3_image.contracts import STORAGE
     else:
         from generators.minimax_h3.contracts import JOB_STORAGE as STORAGE
@@ -86,12 +101,12 @@ def read_report_status(payload, *, sessions, store=None):
     if STORAGE.is_symlink() or root.is_symlink() or path.is_symlink():
         raise ValueError('보고서 상태를 확인할 수 없습니다.')
     if not path.exists():
-        return {'receipt':receipt, 'report':{'state':'unknown','generation_state':'unknown',
+        return {'receipt':receipt, 'report':{'state':REPORT_STATE_UNKNOWN,'generation_state':UNKNOWN_WORKER_STATUS,
                                               'last_error':'보고서 기록을 확인할 수 없습니다.', 'retry_available':False}}
     if not path.is_file() or path.stat().st_size > 4_000_000:
         raise ValueError('보고서 상태를 확인할 수 없습니다.')
     record = json.loads(path.read_text(encoding='utf-8'))
-    if not isinstance(record, dict) or record.get('origin') != origin or record.get('state') not in ('waiting','analyzing','report_queued','writing','completed','failed'):
+    if not isinstance(record, dict) or record.get('origin') != origin or record.get('state') not in STORED_REPORT_STATES:
         raise ValueError('보고서 기록이 접수와 일치하지 않습니다.')
     from workflow.domains.hermes_agent.minimax_report_lifecycle import report_retry_available
     from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
@@ -101,7 +116,7 @@ def read_report_status(payload, *, sessions, store=None):
     except (OSError, ValueError, TypeError):
         generation_state = None
     revision = record.get('retry_revision', 0)
-    if type(revision) is not int or not 0 <= revision <= 10:
+    if type(revision) is not int or not 0 <= revision <= REPORT_RETRY_LIMIT:
         raise ValueError('보고서 재시도 기록 오류')
     report = {key:record[key] for key in ('state','last_error','error','hermes_job_id','writer_status') if key in record}
     retry_available = report_retry_available(record, generation_state)
@@ -113,7 +128,7 @@ def read_report_status(payload, *, sessions, store=None):
             retry_available = False
             report['retry_unavailable_reason'] = '생성 결과 무결성을 확인할 수 없습니다.'
     report.update(retry_revision=revision, retry_available=retry_available,
-                  generation_state=generation_state if generation_state in ('queued','running','completed','failed','cancelled','canceled') else 'unknown')
+                  generation_state=generation_state if generation_state in REPORT_WORKER_STATUSES else UNKNOWN_WORKER_STATUS)
     return {'receipt':receipt, 'report':report}
 
 
@@ -125,17 +140,17 @@ def retry_report(payload, *, sessions, store=None):
     from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
     from workflow.domains.hermes_agent.minimax_report_evidence import inspect_minimax_result
     from workflow.domains.hermes_agent.minimax_report_lifecycle import REPORT_FILE
-    if not isinstance(payload, dict) or set(payload) != {'session_id','proposal_job_id','request_id','service','expected_revision'}:
+    if not isinstance(payload, dict) or set(payload) != {'session_id','proposal_job_id','request_id','service',EXPECTED_RETRY_REVISION}:
         raise ValueError('대화·접수 정보와 보고서 리비전이 필요합니다.')
-    expected = payload['expected_revision']
-    if type(expected) is not int or not 0 <= expected < 10:
+    expected = payload[EXPECTED_RETRY_REVISION]
+    if type(expected) is not int or not 0 <= expected < REPORT_RETRY_LIMIT:
         raise ValueError('보고서 재시도 리비전 오류')
-    base = {key:value for key,value in payload.items() if key != 'expected_revision'}
+    base = {key: value for key, value in payload.items() if key != EXPECTED_RETRY_REVISION}
     current = read_report_status(base, sessions=sessions, store=store)
-    if current['receipt'].get('state') != 'accepted':
+    if current['receipt'].get('state') != DELEGATION_RECEIPT_ACCEPTED:
         raise ValueError('생성 접수 기록을 확인할 수 없습니다.')
     service = base['service']
-    if service == 'minimax-h3-image':
+    if service == MINIMAX_IMAGE_SERVICE:
         from generators.minimax_h3_image.contracts import STORAGE
     else:
         from generators.minimax_h3.contracts import JOB_STORAGE as STORAGE
@@ -163,9 +178,9 @@ def retry_report(payload, *, sessions, store=None):
                 history.append({key:record[key] for key in ('state','error','report_request_id','hermes_job_id') if key in record})
                 for key in ('evidence','observations','report_request_id','report_prompt','hermes_job_id','writer_status','writing_notice_sent','body','last_error','retry_at','error'):
                     record.pop(key,None)
-                record.update(state='waiting', retry_revision=expected+1, retry_history=history)
+                record.update(state=REPORT_STATE_WAITING, retry_revision=expected+1, retry_history=history)
                 write_record_atomically(path,record)
-                return {'state':'waiting','retry_revision':expected+1,'job_id':directory.name}
+                return {'state':REPORT_STATE_WAITING,'retry_revision':expected+1,'job_id':directory.name}
         except BlockingIOError as error:
             raise ValueError('보고 처리 또는 작업 정리 중입니다. 상태를 다시 확인하세요.') from error
 
@@ -187,7 +202,7 @@ def recover_completed_submission(directory, service, origin, *, store=None):
         receipt_path = store.resolve_delegation_record_path(origin['request_id'])
         receipt = read_bounded_delegation_record(receipt_path)
         if (not isinstance(receipt, dict) or receipt.get('version') != 2 or receipt.get('id') != origin['request_id']
-                or receipt.get('service') != service or receipt.get('state') != 'dispatching'):
+                or receipt.get('service') != service or receipt.get('state') != DELEGATION_RECEIPT_DISPATCHING):
             return False
         marker = read_bounded_delegation_record(directory/'hermes-report.json')
         if not isinstance(marker, dict):
@@ -209,7 +224,7 @@ def recover_completed_submission(directory, service, origin, *, store=None):
         if not isinstance(command, dict):
             raise ValueError('GPU 실행 기록 형식 오류')
         values = command.get('command')
-        expected_runner = 'generators/minimax_h3_image/worker.py' if service == 'minimax-h3-image' else 'generators/minimax_h3/worker.py'
+        expected_runner = 'generators/minimax_h3_image/worker.py' if service == MINIMAX_IMAGE_SERVICE else 'generators/minimax_h3/worker.py'
         expected_runner = Path(__file__).resolve().parents[3] / expected_runner
         if (command.get('service') != service or not isinstance(values, list) or len(values) != 4
                 or not isinstance(values[1], str) or Path(values[1]).resolve() != expected_runner
@@ -217,6 +232,6 @@ def recover_completed_submission(directory, service, origin, *, store=None):
             return False
         # 잠금을 보유한 호출자만 진입하며, 결과가 완성된 경우에만 복구한다.
         inspect_minimax_result(directory, service)
-        receipt.update(state='accepted', job_id=directory.name)
+        receipt.update(state=DELEGATION_RECEIPT_ACCEPTED, job_id=directory.name)
         write_record_atomically(receipt_path, receipt)
         return True

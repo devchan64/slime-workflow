@@ -21,6 +21,7 @@ sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from workflow.common.generation_storage import managed_generation_path, resolve_queue_storage
 from workflow.common import gpu_residency as residency
 from workflow.common.gpu_job_contract import (
+    HERMES_REPORT_WRITING,
     RESIDENT_RELEASE_QUEUE,
     GPU_EXECUTOR_UNVERIFIED,
     GPU_EXECUTOR_VERIFIED,
@@ -52,7 +53,6 @@ from workflow.common.queue_generation_telemetry import QueueGenerationTelemetry
 from workflow.common.gpu_memory_history import read_worker_memory, save_memory_observation, estimate_required_memory, identify_execution_command, identify_hermes_memory_profile
 from workflow.common.host_memory_guard import start_host_memory_guard, read_memory_field_kib, read_worker_group_rss_kib, HOST_MEMORY_RESERVE_KIB
 
-HERMES_REPORT_WRITING = 'writing'
 RESIDENT_RELEASE_INCOMPATIBLE = 'incompatible'
 RESIDENT_RELEASE_CAPACITY = 'capacity'
 RESIDENT_RELEASE_IDENTITY = 'identity'

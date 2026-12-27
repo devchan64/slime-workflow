@@ -1,11 +1,19 @@
 """MiniMax 결과의 실제 파일과 실행 시도를 읽기 전용으로 검증한다."""
+from workflow.common.gpu_job_contract import (
+    MINIMAX_IMAGE_SERVICE,
+    MINIMAX_VIDEO_SERVICE,
+    WORKER_COMPLETED_STATE,
+)
+from workflow.domains.hermes_agent.minimax_report_contract import (
+    REFERENCE_COMPARISON_SOURCE,
+)
 import hashlib
 import json
 import re
 from pathlib import Path
 from PIL import Image
 
-SERVICES = frozenset(('minimax-h3-image', 'minimax-h3-i2v'))
+SERVICES = frozenset((MINIMAX_IMAGE_SERVICE, MINIMAX_VIDEO_SERVICE))
 
 
 def _read_json(path):
@@ -38,14 +46,14 @@ def inspect_minimax_result(directory, service):
     if service not in SERVICES or directory.is_symlink() or not directory.is_dir():
         raise ValueError('MiniMax 작업 경로 오류')
     status = _read_json(directory / 'status.json')
-    if status.get('status') != 'completed':
+    if status.get('status') != WORKER_COMPLETED_STATE:
         raise ValueError('완료된 작업이 아닙니다.')
     request = _read_json(directory / 'request.json')
     evidence = {'service': service, 'job_id': directory.name,
                 'user_prompt': request.get('user_prompt', request.get('prompt')),
                 'generation_prompt': request.get('prompt'),
                 'settings': {key: request[key] for key in ('width', 'height', 'frames', 'steps', 'seed') if key in request}}
-    if service == 'minimax-h3-image':
+    if service == MINIMAX_IMAGE_SERVICE:
         if request.get('references'):
             from workflow.domains.image.three_reference_generation import verify_reference_snapshots
             verify_reference_snapshots(directory, request)
@@ -145,10 +153,10 @@ def observe_minimax_result(directory, evidence, *, runner=None, lock_fd=None, me
                       **({'pass_fds': lock_fd if isinstance(lock_fd, tuple) else (lock_fd,)} if lock_fd is not None else {}))
     observations = []
     with tempfile.TemporaryDirectory(prefix='minimax-report-frames-') as temporary:
-        if service == 'minimax-h3-image':
+        if service == MINIMAX_IMAGE_SERVICE:
             targets = [({'source':'result_image','seconds':None}, directory / 'result.png', evidence['image']['sha256'])]
             for index, reference in enumerate(evidence.get('references', []), start=1):
-                targets.append(({'source':'reference_comparison', 'reference_index':index,
+                targets.append(({'source':REFERENCE_COMPARISON_SOURCE, 'reference_index':index,
                                  'reference_sha256':reference['sha256']}, directory / 'result.png', evidence['image']['sha256']))
         else:
             attempt = directory / 'attempts' / evidence['attempt']
@@ -179,11 +187,15 @@ def observe_minimax_result(directory, evidence, *, runner=None, lock_fd=None, me
             ensure_memory()
             try:
                 args = [str(root / '.venv/bin/python'), '-m', 'workflow.domains.image.visual_review', str(path), digest]
-                if marker['source'] == 'reference_comparison':
+                if marker['source'] == REFERENCE_COMPARISON_SOURCE:
                     args.extend([str(directory / f"reference-{marker['reference_index']}.png"), marker['reference_sha256']])
                 result = run(args, 360)
                 observation = json.loads(result.stdout)
-                if not isinstance(observation, dict) or observation.get('image_sha256') != digest or not isinstance(observation.get('observation'), str):
+                if (
+                    not isinstance(observation, dict)
+                    or observation.get('image_sha256') != digest
+                    or not isinstance(observation.get('observation'), str)
+                ):
                     raise ValueError('시각 관찰 응답 오류')
             except (OSError, subprocess.SubprocessError, ValueError, TypeError):
                 observation = {'unavailable': '시각 모델 실행 실패 또는 응답 확인 불가', 'image_sha256': digest}
