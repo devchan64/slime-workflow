@@ -1,4 +1,5 @@
 """Restore a hash-verified model file from the locally configured backup."""
+from workflow.common.model_integrity_contract import GIT_BLOB_SHA1, SHA256_DIGEST
 import hashlib
 import json
 import os
@@ -76,9 +77,9 @@ def _completed_snapshots(directory):
         return []
 
 
-def restore_verified_backup(target, expected_sha256, expected_size=None, report=None, outcome=None, backup_source_target=None, hash_type='sha256'):
+def restore_verified_backup(target, expected_sha256, expected_size=None, report=None, outcome=None, backup_source_target=None, hash_type=SHA256_DIGEST):
     """Copy an absent file only after validating its complete expected digest."""
-    if hash_type not in ('sha256', 'git-sha1') or (hash_type == 'git-sha1' and expected_size is None):
+    if hash_type not in (SHA256_DIGEST, GIT_BLOB_SHA1) or (hash_type == GIT_BLOB_SHA1 and expected_size is None):
         raise ValueError('지원하지 않는 백업 해시 형식입니다.')
     try:
         config = json.loads(CONFIG_PATH.read_text(encoding='utf-8'))
@@ -148,8 +149,8 @@ def restore_verified_backup(target, expected_sha256, expected_size=None, report=
                 if outcome:
                     outcome('백업 파일 크기 불일치')
                 continue
-            digest = hashlib.sha256() if hash_type == 'sha256' else hashlib.sha1(usedforsecurity=False)
-            if hash_type == 'git-sha1':
+            digest = hashlib.sha256() if hash_type == SHA256_DIGEST else hashlib.sha1(usedforsecurity=False)
+            if hash_type == GIT_BLOB_SHA1:
                 digest.update(f'blob {expected_size}\0'.encode('ascii'))
             count = 0
             with candidate.open('rb') as source, tempfile.NamedTemporaryFile(dir=Path(target).parent, prefix='.backup-restore-', delete=False) as output:

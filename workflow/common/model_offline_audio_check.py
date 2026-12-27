@@ -1,4 +1,5 @@
 """Read-only comparison of restored audio components with backup observations."""
+from workflow.common.model_backup_contract import BACKUP_FILE_VERIFIED
 import argparse
 import json
 import sys
@@ -43,15 +44,15 @@ def check_restored_audio(service, config_path=None, *, progress=None):
             snapshot_files, local_files = snapshot['files'], local['files']
             valid = (snapshot['complete'] and local['complete'] and same_snapshot
                      and bool(snapshot_files) and bool(local_files)
-                     and all(item['status'] == 'verified' for item in snapshot_files)
-                     and all(item['status'] == 'verified' for item in local_files))
+                     and all(item['status'] == BACKUP_FILE_VERIFIED for item in snapshot_files)
+                     and all(item['status'] == BACKUP_FILE_VERIFIED for item in local_files))
             partials = [item['path'] for item in local_files if item['path'].endswith(('.partial', '.incomplete'))]
-            local_paths = {item['path'] for item in local_files if item['status'] == 'verified'
+            local_paths = {item['path'] for item in local_files if item['status'] == BACKUP_FILE_VERIFIED
                            and isinstance(item.get('source'), dict) and item['source'].get('size', 0) > 0}
             missing_required = [name for name in REQUIRED.get(service, {}).get(model, ()) if name not in local_paths]
             differences = [{'stage': stage, 'path': item['path'], 'status': item['status']}
                            for stage, items in (('snapshot', snapshot_files), ('local', local_files))
-                           for item in items if item['status'] != 'verified']
+                           for item in items if item['status'] != BACKUP_FILE_VERIFIED]
             components.append({'model': model, 'snapshot_id': snapshot['snapshot_id'], 'matches': valid,
                                'files': len(local_files), 'partial_files': len(partials),
                                'missing_required': missing_required,

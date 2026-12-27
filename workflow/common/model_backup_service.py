@@ -1,4 +1,5 @@
 """Local configuration and read-only model backup observations."""
+from workflow.common.model_integrity_contract import SHA256_DIGEST, SIZE_AND_MTIME
 from workflow.common.model_backup_contract import (
     BACKUP_COMPARISON_TARGETS,
     DEFAULT_BACKUP_TARGET,
@@ -293,7 +294,7 @@ def compare_backup_model(model, config_path=None, *, hash_content=False, target=
     elif backup_stat is not None:
         raise ValueError('백업 모델 경로가 디렉터리가 아닙니다.')
     else:
-        backup_inventory = {'files': {}, 'errors': [], 'complete': True, 'comparison_basis': 'sha256' if hash_content else 'size_and_mtime'}
+        backup_inventory = {'files': {}, 'errors': [], 'complete': True, 'comparison_basis': SHA256_DIGEST if hash_content else SIZE_AND_MTIME}
     return {'model': model, 'samba_uri': uri, 'target': target, 'snapshot_id': snapshot_id,
             **compare_inventories(source_inventory, backup_inventory)}
 
@@ -333,7 +334,7 @@ def verify_snapshot_manifest(model, config_path=None, *, progress=None, compare_
                     or not isinstance(digest, str) or not re.fullmatch(r'[0-9a-f]{64}', digest)):
                 raise ValueError('스냅샷 파일 목록이 올바르지 않습니다.')
             expected[path] = {'size': size, 'sha256': digest, 'hash_origin': 'observed_during_backup'}
-        source_inventory = {'files': expected, 'errors': [], 'complete': True, 'comparison_basis': 'sha256'}
+        source_inventory = {'files': expected, 'errors': [], 'complete': True, 'comparison_basis': SHA256_DIGEST}
         backup_progress = (lambda path, done, total: progress('스냅샷 해시 확인', path, done, total)) if progress else None
         backup_inventory = inventory_model_tree(snapshot, containment_root=backup, hash_content=True, progress=backup_progress)
         backup_inventory['files'].pop('.snapshot.json', None)

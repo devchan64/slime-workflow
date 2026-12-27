@@ -3,11 +3,19 @@
 The inventory describes observations, not a trusted model manifest. Hashes
 are calculated only when requested and are never labelled as upstream hashes.
 """
+from workflow.common.model_integrity_contract import SHA256_DIGEST, SIZE_AND_MTIME
 from workflow.common.model_backup_contract import BACKUP_FILE_VERIFIED
 import hashlib
 import os
 from pathlib import Path
 import stat
+
+
+BACKUP_ONLY = 'backup_only'
+BACKUP_MISSING = 'missing'
+COMPARISON_UNKNOWN = 'unknown'
+FILE_DIFFERENT = 'different'
+METADATA_MATCH = 'matches_metadata'
 
 
 def _identity(info):
@@ -76,11 +84,20 @@ def inventory_model_tree(root, *, hash_content=False, containment_root=None, pro
 
     visit(root, Path('.'), set())
     return {'files': files, 'errors': errors, 'complete': not errors,
-            'comparison_basis': 'sha256' if hash_content else 'size_and_mtime'}
+            'comparison_basis': SHA256_DIGEST if hash_content else SIZE_AND_MTIME}
+
+
+def _compare_file(left: dict, right: dict, basis: str) -> str:
+    """크기와 수정 시각만 일치한 파일에는 내용 검증 완료 상태를 부여하지 않는다."""
+    if left['size'] != right['size']:
+        return FILE_DIFFERENT
+    if basis == SHA256_DIGEST:
+        return BACKUP_FILE_VERIFIED if left['sha256'] == right['sha256'] else FILE_DIFFERENT
+    return METADATA_MATCH if left['mtime_ns'] == right['mtime_ns'] else FILE_DIFFERENT
 
 
 def compare_inventories(source, backup):
-    """Compare observations; unmatched backup files are never deletion requests."""
+    """목록 수집이 끝난 쪽에서만 누락을 확정한다. 백업에만 있는 파일도 삭제하지 않는다."""
     if source['comparison_basis'] != backup['comparison_basis']:
         raise ValueError('비교 기준이 일치하지 않습니다')
     basis = source['comparison_basis']
@@ -88,13 +105,11 @@ def compare_inventories(source, backup):
     for name in sorted(source['files'].keys() | backup['files'].keys()):
         left, right = source['files'].get(name), backup['files'].get(name)
         if left is None:
-            status = 'backup_only' if source['complete'] else 'unknown'
+            status = BACKUP_ONLY if source['complete'] else COMPARISON_UNKNOWN
         elif right is None:
-            status = 'missing' if backup['complete'] else 'unknown'
-        elif basis == 'sha256':
-            status = BACKUP_FILE_VERIFIED if left['size'] == right['size'] and left['sha256'] == right['sha256'] else 'different'
+            status = BACKUP_MISSING if backup['complete'] else COMPARISON_UNKNOWN
         else:
-            status = 'matches_metadata' if left['size'] == right['size'] and left['mtime_ns'] == right['mtime_ns'] else 'different'
+            status = _compare_file(left, right, basis)
         changes.append({'path': name, 'status': status, 'source': left, 'backup': right})
     return {'comparison_basis': basis, 'complete': source['complete'] and backup['complete'],
             'source_errors': source['errors'], 'backup_errors': backup['errors'], 'files': changes}

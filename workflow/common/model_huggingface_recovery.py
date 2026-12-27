@@ -1,4 +1,5 @@
 """고정 리비전의 기존 Hugging Face 부분 파일을 안전하게 확인한다."""
+from workflow.common.model_integrity_contract import GIT_BLOB_SHA1, SHA256_DIGEST
 import hashlib
 import json
 import os
@@ -69,7 +70,7 @@ def recover_huggingface_partial(current_repo_name, current_revision_value, curre
     current_file_etag = current_file_metadata.etag or ''
     if not re.fullmatch(r'(?:[0-9a-f]{40}|[0-9a-f]{64})', current_file_etag) or current_file_metadata.size != current_file_size:
         return False
-    hash_type = 'sha256' if len(current_file_etag) == 64 else 'git-sha1'
+    hash_type = SHA256_DIGEST if len(current_file_etag) == 64 else GIT_BLOB_SHA1
     current_local_paths = get_local_download_paths(Path(current_local_root), current_file_name)
     current_expected_path = Path(current_file_record.local_path)
     if current_local_paths.file_path.resolve() != current_expected_path.resolve():
@@ -96,7 +97,7 @@ def recover_huggingface_partial(current_repo_name, current_revision_value, curre
             return True
         # Partial HTTP verification uses SHA-256; a Git blob ID can verify a
         # complete backup but cannot authenticate a partial download here.
-        if hash_type == 'git-sha1':
+        if hash_type == GIT_BLOB_SHA1:
             return False
         with WeakFileLock(current_local_paths.lock_path, timeout=0.25):
             if current_target_path.exists():

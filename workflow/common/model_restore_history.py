@@ -1,4 +1,5 @@
 """Local observations of completed offline restores; not provider authentication."""
+from workflow.common.model_integrity_contract import SNAPSHOT_RESTORE_VERIFICATION
 from datetime import datetime, timezone
 import json
 import os
@@ -13,7 +14,7 @@ def write_restore_record(result, *, directory=HISTORY_DIR):
     model, snapshot = result.get('model'), result.get('snapshot_id')
     if (not isinstance(model, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', model)
             or not isinstance(snapshot, str) or not re.fullmatch(r'[0-9a-f]{32}', snapshot)
-            or result.get('verification') != 'snapshot_manifest_sha256'
+            or result.get('verification') != SNAPSHOT_RESTORE_VERIFICATION
             or type(result.get('files')) is not int or result['files'] <= 0
             or type(result.get('bytes')) is not int or result['bytes'] < 0
             or not isinstance(result.get('timestamp_mismatches'), list)
@@ -26,7 +27,7 @@ def write_restore_record(result, *, directory=HISTORY_DIR):
               'files': result['files'], 'bytes': result['bytes'],
               'timestamp_mismatches': len(result['timestamp_mismatches']),
               'partial_files': len(result['partial_files']),
-              'verification': 'snapshot_manifest_sha256'}
+              'verification': SNAPSHOT_RESTORE_VERIFICATION}
     directory = Path(directory)
     directory.mkdir(parents=True, exist_ok=True)
     with tempfile.NamedTemporaryFile(mode='w', encoding='utf-8', dir=directory, prefix='.restore-', delete=False) as stream:
@@ -55,7 +56,7 @@ def read_restore_record(model, *, directory=HISTORY_DIR):
         record = json.loads(path.read_text(encoding='utf-8'))
         if (not isinstance(record, dict) or record.get('version') != 1 or record.get('model') != model
                 or not isinstance(record.get('snapshot_id'), str) or not re.fullmatch(r'[0-9a-f]{32}', record['snapshot_id'])
-                or not isinstance(record.get('observed_at'), str) or record.get('verification') != 'snapshot_manifest_sha256'
+                or not isinstance(record.get('observed_at'), str) or record.get('verification') != SNAPSHOT_RESTORE_VERIFICATION
                 or any(type(record.get(key)) is not int or record[key] < 0 for key in ('files', 'bytes', 'partial_files', 'timestamp_mismatches'))
                 or record['files'] == 0 or record['partial_files'] > record['files']
                 or record['timestamp_mismatches'] > record['files']):

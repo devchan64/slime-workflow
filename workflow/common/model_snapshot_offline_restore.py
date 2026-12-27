@@ -1,4 +1,5 @@
 """Restore a completed snapshot without contacting a model provider."""
+from workflow.common.model_integrity_contract import SNAPSHOT_RESTORE_VERIFICATION
 import argparse
 import hashlib
 import json
@@ -205,7 +206,7 @@ def restore_snapshot_offline(model, *, snapshot_id=None, roots=None, progress=No
     if partial_files:
         note += ' 미완료 확장자 파일이 포함되어 있으므로 모델 준비 상태를 별도로 확인하세요.'
     return {'model':model, 'snapshot_id':snapshot.name, 'path':str(destination), 'files':len(entries),
-            'bytes':total, 'verification':'snapshot_manifest_sha256',
+            'bytes':total, 'verification':SNAPSHOT_RESTORE_VERIFICATION,
             'timestamp_mismatches':timestamp_mismatches,
             'partial_files':partial_files, 'note':note}
 

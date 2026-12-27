@@ -35,9 +35,12 @@ class PoseBackupRecoveryTest(unittest.TestCase):
             previous = Path.cwd()
             try:
                 os.chdir(root)
-                with patch.dict(sys.modules, {'onnx': fake_onnx, 'onnxsim': fake_onnxsim}), \
-                     patch.object(prepare_pose, 'pose_model_path', side_effect=lambda name: paths[name]), \
-                     patch('workflow.common.model_huggingface_download.tracked_hf_hub_download') as download:
+                # sys.modules 복원 후에도 다운로드와 복구 모듈이 같은 예외 클래스를 참조해야 한다.
+                with (
+                    patch('workflow.common.model_huggingface_download.tracked_hf_hub_download') as download,
+                    patch.dict(sys.modules, {'onnx': fake_onnx, 'onnxsim': fake_onnxsim}),
+                    patch.object(prepare_pose, 'pose_model_path', side_effect=lambda name: paths[name]),
+                ):
                     prepare_pose.prepare_pose_models()
                 download.assert_not_called()
                 self.assertEqual(paths['yolox_l.cuda.onnx'].read_bytes(), b'converted')
