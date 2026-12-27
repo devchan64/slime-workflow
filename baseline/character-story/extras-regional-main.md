@@ -2,13 +2,13 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r18.md) · [유형별 검수안](extras-groups-r18.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r19.md) · [유형별 검수안](extras-groups-r19.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
-## 대표본으로 통합한 100종
+## 대표본으로 통합한 103종
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 제작 이력 1종은 집계에서 제외한다. 공용 58종과 역할 원화 2종을 합쳐 60종이다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 제작 이력 1종은 집계에서 제외한다. 공용 55종과 역할 원화 2종을 합쳐 57종이다. 대본의 직무·이름·번호에는 변화가 없다.
 
 ### 1차 통합 8쌍
 
@@ -228,15 +228,23 @@ SC0155 제작 86과 SC0163 제작 131은 각각 별개의 배경 인물이다. �
 | 125 [담당자 / 청록 조끼·검은 머리](../npc-extras-staff/salt-teal-guide-four-directions/salt-teal-guide-four-directions-main.png) | 86 [일꾼 / 청록 조끼·짧은 머리](../npc-extras-worker/maintenance-crew-four-directions/maintenance-crew-four-directions-main.png) | SC0241 담당126은 맞은편 담당125의 녹색 목수건과 구별한다. SC0158 제작 126은 옆길 인원을 받는 담당64의 [담당자 / 회색 머리·녹색 조끼](../npc-extras-staff/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png)로 연결해 SC0157의 86번과 구별한다. |
 | 89 [일꾼 / 붉은 조끼·걷은 소매](../npc-extras-worker/red-vest-four-directions/red-vest-four-directions-main.png) | 84 [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | SC0235 작업자118은 정비담당117의 90번과 구별한다. SC0232 뒷사람113과는 별개다. SC0132·0135 붉은 조끼는 [오토](../npc-minor-conditional/otto/otto-four-directions-main.png)로 명시되어 제작 33은 이력만 남긴다. |
 
+### 18차 익명 배역 교체 3종
+
+| 이전 원화 | 현재 원화 | 장면별 적용 |
+|---|---|---|
+| 107 [담당자 / 황토 조끼 갈대 대표](../npc-extras-staff/ochre-vest-representative-four-directions/ochre-vest-representative-four-directions-main.png) | 120 [담당자 / 황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) | SC0194 갈대 대표227은 손실 기록을 대조한다. SC0201 첫 접점 대표220은 휴전 조건을 논의한다. 화자 번호는 각각 유지한다. |
+| 66 [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | 84 [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | SC0158 s11~16 뒷사람63이 짚신을 들어 흔들고 65번 짐꾼62에게 건넨다. 57번 흰 두건 인부는 인계 동선 밖에 둔다. |
+| 14 [주민 / 은발·붉은 숄](../npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-main.png) | 3 [주민 / 은발·분홍 앞치마](../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | SC0100 이웃36은 식탁에 앉아 작업대를 가리키고, SC0101 주민37은 문가에서 방석이 든 꾸러미를 건넨다. 두 사람을 같은 동작으로 이어 보여 주지 않는다. 제작 15의 착석 주민과 제작 74의 SC0124 돌담 할머니도 3번을 쓴다. |
+
 ## 동일 복색의 보조본을 유지하는 1쌍
 
 익명 배역은 지역 복색과 역할에 맞는 공용 대표본을 우선 재사용한다. 동시 등장이나 짧은 장면 간격만으로 보조 원화를 새로 만들지 않는다. 대사나 행동의 주체를 구별해야 할 때 기존 원화로 먼저 배정하고, 실제 연출에서 혼동이 남는 경우에만 보조 원화 제작을 추후 검토한다.
 
-SC0158에서 짚신을 돌려주는 사람과 받는 사람을 구별하기 위해 기존 보조본을 유지한다.
+SC0158에서 짚신을 돌려주는 사람과 받는 사람을 구별하기 위해 84번을 하역 보조본으로 쓴다.
 
 | 지역·용도 | 대표본 | 보조본 | 근거 |
 |---|---|---|
-| 소금여울 하역 | [운송인 / 흰 머리띠·짚신](../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | SC0158 짐꾼62와 뒷사람63이 짚신을 주고받는다. |
+| 소금여울 하역 | [운송인 / 흰 머리띠·짚신](../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | SC0158 짐꾼62와 뒷사람63이 짚신을 주고받는다. |
 
 ## 대본 추가 검토
 

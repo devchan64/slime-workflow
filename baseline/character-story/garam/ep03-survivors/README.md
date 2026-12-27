@@ -94,13 +94,13 @@
 | 13 | [지팡이 부상자 r2 채택](../../../npc-extras-villager/cane-traveler-four-directions/cane-traveler-four-directions-main.png) | 6.4 |
 | 14 | [모자 주민 r1 채택](../../../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 6.4 |
 | 15 | [은발 주민 r1](../../../npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-r1.png) | 5.8 |
-| 15 | [은발 주민 r2 채택](../../../npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-main.png) | 6.5 |
+| 15 | [은발 주민 r2 당시 채택](../../../npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 6.5 |
 
 머리카락과 모자는 측면 두상에서 정수리를 추정해 제외했다. 수염 안쪽 턱끝과 밑창을 제외한 발바닥도 추정치다. 오차에 따라 허용 범위를 벗어날 수 있다.
 
 ## 귀환로와 결계탑 채택본과 검수 이력
 
-SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 안을 제안한다. 삽화 242 오른쪽 인물을 교대 호위로 해석했다. 결계탑 인계 담당은 삽화 290, 귀환자는 292를 참조했다. SC0107 대본에 맞춰 귀환자에게 진청색 소매와 목에 건 갈색 주머니를 적용했다. SC0098 귀환자와 구분한다. 마부는 삽화 308의 모자와 붉은 목수건을 따랐다.
+SC0100 이웃36은 삽화 217의 식탁에서 은발·분홍 앞치마 원화를 사용한다. 삽화 242 오른쪽 인물을 교대 호위로 해석했다. 결계탑 인계 담당은 삽화 290, 귀환자는 292를 참조했다. SC0107 대본에 맞춰 귀환자에게 진청색 소매와 목에 건 갈색 주머니를 적용했다. SC0098 귀환자와 구분한다. 마부는 삽화 308의 모자와 붉은 목수건을 따랐다.
 
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
@@ -288,7 +288,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 63 | SC0158 | [짚신 돌려주는 뒷사람 r1](../../../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-r1.png) | 6.8 |
-| 63 | SC0158 | [짚신 돌려주는 뒷사람 r2 채택](../../../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | 6.4 |
+| 63 | SC0158 | [짚신 돌려주는 뒷사람 r2 당시 채택](../../../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | 6.4 |
 | 64 | SC0158 | [상투 일반 호위 r1](../../../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-r1.png) | 7.6 |
 | 64 | SC0158 | [상투 일반 호위 r2](../../../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-r2.png) | 5.8 |
 | 64 | SC0158 | [상투 일반 호위 r3 당시 채택](../../../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-main.png) · [현재 대표본](../../../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 6.8 |
@@ -324,7 +324,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 72 | SC0124 | [바구니 주민 r1 당시 채택](../../../npc-extras-villager/grain-basket-four-directions/grain-basket-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 6.4 |
 | 73 | SC0124 | [삿갓 주민 r1 당시 채택](../../../npc-extras-villager/grain-conical-hat-four-directions/grain-conical-hat-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | 6.3 |
 | 74 | SC0124 | [돌담 할머니 r1](../../../npc-extras-villager/wall-grandmother-four-directions/wall-grandmother-four-directions-r1.png) | 6.1 |
-| 74 | SC0124 | [돌담 할머니 r2 당시 채택](../../../npc-extras-villager/wall-grandmother-four-directions/wall-grandmother-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-main.png) | 6.6 |
+| 74 | SC0124 | [돌담 할머니 r2 당시 채택](../../../npc-extras-villager/wall-grandmother-four-directions/wall-grandmother-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 6.6 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 71과 74는 사선에서도 머리 비율을 조정한 r2, 72와 73은 사선에서 두건과 삿갓이 유지된 r1을 채택했다. 73은 정수리가 가려져 오차가 크다.
 

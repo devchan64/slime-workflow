@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[지역 복색별 통합표](extras-regional-main.md)에서 대표본과 보조본을 확인한다. 표에 있는 58종만 공용 배정에 사용한다. 아래 제작 이력 링크는 과거 입력을 찾을 때만 사용한다.
+[지역 복색별 통합표](extras-regional-main.md)에서 대표본과 보조본을 확인한다. 표에 있는 55종만 공용 배정에 사용한다. 아래 제작 이력 링크는 과거 입력을 찾을 때만 사용한다.
 
 [가람편 실명 전용 원화](../npc-main.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
 
@@ -15,6 +15,8 @@
 [주민](#주민) · [여행자](#여행자) · [운송인](#운송인) · [일꾼](#일꾼) · [담당자](#담당자) · [경비](#경비) · [무장조](#무장조)
 
 ## 주민
+
+통합 전 원화 · [주민 / 은발·붉은 숄](../npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-main.png)
 
 통합 전 원화 · [주민 / 회색 머리·남색 셔츠](../npc-extras-villager/extra-villager-gray-navy-four-directions/extra-villager-gray-navy-four-directions-main.png)
 
@@ -70,9 +72,8 @@
 |---|---|---|---|
 | [주민 / 흰 머릿수건 주민](../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 식사·그릇 운반·입주 통행로 확보·현지 연락·포장·방앗간 작업·배급 대기·배낭 이동 | 흰 머릿수건 주민 | 4방향 |
 | [주민 / 푸른 숄·은발](../npc-extras-villager/blue-shawl-four-directions/blue-shawl-four-directions-main.png) | 일상·대기 | 푸른 숄 할머니 |  |
-| [주민 / 은발·분홍 앞치마](../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 일상·대기·창구 수령 | 잿빛 머리 생존자 |  |
+| [주민 / 은발·분홍 앞치마](../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 일상·대기·창구 수령·식탁 이웃·돌담 휴식 | 잿빛 머리 생존자 |  |
 | [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 일상·대기·인수·검수·식탁 주민 | 모자 주민 |  |
-| [주민 / 은발·붉은 숄](../npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-main.png) | 식탁 이웃·돌담 휴식 | 은발 주민 | 식탁 이웃 배정 확인 |
 | [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 대기·일상·기록·접수·통 운반·식탁·곡물 수레 대기 | 곡식 포대 주민 |  |
 | [주민 / 갈색 조끼·검정 바지](../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | 에릭 공용 배정 유지 | 배급 줄 갈색 조끼 주민 |  |
 | [주민 / 흰 수염·갈색 조끼](../npc-extras-villager/queue-elder-four-directions/queue-elder-four-directions-main.png) | 대기·일상 | 배급 줄 노인 |  |
@@ -114,6 +115,8 @@
 
 ## 운송인
 
+통합 전 원화 · [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png)
+
 통합 전 원화 · [운송인 / 붉은 목수건 마부](../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png)
 
 통합 전 원화 · [운송인 / 회색 셔츠·넓은 어깨](../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png)
@@ -149,7 +152,6 @@
 | [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 운송·인수 검수·계단 사용 종료일 안내·곡온벌 및 소금여울 수레 운전·결계탑 수레 운전 | 갈색 조끼 운송 담당 | 4방향 |
 | [운송인 / 흰 두건·황토 앞치마](../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 운반·손수레 작업·창구 수령·수레 인부·배경 하역 | 흰 두건 수레 인부 |  |
 | [운송인 / 흰 머리띠·짚신](../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | 수레 대기·하역·짚신 수령·물 운반·주민 대기 | 짚신 돌려받는 짐꾼 |  |
-| [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | 운반 | 짚신 돌려주는 뒷사람 |  |
 | [운송인 / 푸른 목수건·갈색 조끼](../npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) | 운반 | 운송 거절 증인 |  |
 | [운송인 / 회색 콧수염·붉은 상의](../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) | 운송대·수레 운반 | 빗을 찾는 운송인 |  |
 
@@ -196,7 +198,7 @@
 | [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 적재·포대 운반·포장 작업·문간 운반·방앗간 작업 | 교차 끈 작업자 | 4방향 |
 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 창고 작업·식량 운반·배식·농사·출입 기록 전달·수선 점검·계단 적재 안내 | 곡온벌 창고 작업자 |  |
 | [일꾼 / 밀짚모자·갈색 조끼](../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | 밭 작업·배급 대기 | 밀짚모자 밭 작업자 |  |
-| [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | 정비·설비·압수품 대조 | 소매 걷는 동료 |  |
+| [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | 정비·설비·압수품 대조·하역·짚신 반환 | 소매 걷는 동료 |  |
 | [일꾼 / 청록 조끼·짧은 머리](../npc-extras-worker/maintenance-crew-four-directions/maintenance-crew-four-directions-main.png) | 정비·포장 작업·공방 표시 확인 | 정비팀원 |  |
 | [일꾼 / 갈색 수염·넓은 앞치마](../npc-extras-worker/porter-four-directions/porter-four-directions-main.png) | 현장 작업·방앗간 정비 | 인부 |  |
 | [일꾼 / 회색 상의·연갈색 앞치마](../npc-extras-worker/repairer-four-directions/repairer-four-directions-main.png) | 정비·포대 운반 | 수선공 |  |
@@ -206,6 +208,8 @@
 | [일꾼 / 흰 머리띠·갈색 앞치마](../npc-extras-worker/extra-worker-white-band-brown-apron-four-directions/extra-worker-white-band-brown-apron-four-directions-main.png) | 작업 | 마지막 대피 인부 |  |
 
 ## 담당자
+
+통합 전 원화 · [담당자 / 황토 조끼 갈대 대표](../npc-extras-staff/ochre-vest-representative-four-directions/ochre-vest-representative-four-directions-main.png)
 
 통합 전 원화 · [담당자 / 청록 조끼·검은 머리](../npc-extras-staff/salt-teal-guide-four-directions/salt-teal-guide-four-directions-main.png)
 
@@ -249,7 +253,6 @@
 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 인계·장부 작성·관측·신호·포장 교체·식탁·지도 확인·배급 대기·포대 수령 | 갈색 조끼 관측 담당 | 4방향 |
 | [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | 수문 연락·귀환 확인·목공·정비 | 청회색 셔츠 담당 | 4방향 |
 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 벌목·연락·지시 및 제안서 전달·대기열 안내·수레 탑승·물자 인수 | 녹색 목수건 연락인 | 4방향 |
-| [담당자 / 황토 조끼 갈대 대표](../npc-extras-staff/ochre-vest-representative-four-directions/ochre-vest-representative-four-directions-main.png) | 손실 기록 대조와 보고 요청 | 황토 조끼 갈대 대표 | 4방향 |
 | [담당자 / 갈색 망토 전달자](../npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) | 인계 조건 전달 | 갈색 망토 전달자 | 4방향 |
 | [담당자 / 해진 남색 소매](../npc-extras-staff/grain-buyer-four-directions/grain-buyer-four-directions-main.png) | 인수·검수 | 곡식 구매자 |  |
 | [담당자 / 가르마·갈색 곱슬머리](../npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 인수·검수 | 결계탑 인계 담당 |  |
@@ -257,7 +260,7 @@
 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 인수·검수 | 현장 확인 담당 |  |
 | [담당자 / 회색 머리·녹색 조끼](../npc-extras-staff/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 인수·검수·옆길 인원 안내 | 녹색 조끼 인수 담당 |  |
 | [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | 기록·접수·반품 검수·인수·문서 인계 | 소금여울 반품 검수 담당 |  |
-| [담당자 / 황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) | 안내·접수 | 곡온벌 운영 담당 |  |
+| [담당자 / 황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) | 안내·접수·손실 기록 대조·휴전 협의 | 곡온벌 운영 담당 |  |
 | [담당자 / 붉은 목수건·짧은 조끼](../npc-extras-staff/grain-representative-four-directions/grain-representative-four-directions-main.png) | 안내·접수 | 곡온벌 주민 대표 |  |
 | [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 곡온벌 반품·기록·접수·안내·이동·귀환·수레 대기 | 녹색 조끼 기록 담당 | 기록 담당 화자 대조 |
 | [담당자 / 녹색 겉옷·회색 머리](../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | 전달·연락·편지 보관·기록 | 녹색 옷 서류 전달자 |  |

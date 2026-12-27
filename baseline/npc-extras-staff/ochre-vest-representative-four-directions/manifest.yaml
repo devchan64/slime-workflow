@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../grain-operations-four-directions/manifest.yaml
 subject: 황토 조끼 갈대 대표
 reference_id: cs-garam-ep04-gilhyeon-four-directions
 approved_on: '2026-12-27'

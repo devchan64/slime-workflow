@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../ash-survivor-four-directions/manifest.yaml
 subject: 은발 주민
 path: shawl-resident-four-directions-main.png
 sha256: 14d96b017ded5f3212a6517631fb026aa8ad691c0d3ca1ba11e10b70cf56ad03

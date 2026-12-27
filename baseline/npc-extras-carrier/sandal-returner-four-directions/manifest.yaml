@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-worker/cart-coworker-four-directions/manifest.yaml
 subject: 짚신 돌려주는 뒷사람
 path: sandal-returner-four-directions-main.png
 sha256: ee47e1c4e0dd7b6e2d84d34560f45c6a21c42ba25e9792d1443803dd76150bbe
