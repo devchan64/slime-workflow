@@ -55,3 +55,10 @@ export function billboardNumberInput(key, {tileAnchor, shadowVersion} = {}) {
   }
   return {step: "any"};
 }
+
+// 미등록 속성도 기존 숫자 변환을 거친다. 미리보기에서는 빈 칸을 0으로 표시하지 않는다.
+export function billboardEditValue(key, raw, {preview = false} = {}) {
+  if (key === billboardField.billboardBlocksMovement || key === billboardField.billboardPlacementAnchor) return raw;
+  if (preview && raw === '') return NaN;
+  return Number(raw);
+}

@@ -18,7 +18,7 @@ import GeneratorUsage from "./GeneratorUsage.jsx";
 import GalleryToolbar from "./GalleryToolbar.jsx";
 import GalleryIconButton from "./GalleryIconButton.jsx";
 import GalleryPagination from "./GalleryPagination.jsx";
-import {readBillboardPage,billboardCategoryLabel} from "./billboardCatalogPage.mjs";
+import {DATABASE_STORAGE,readBillboardPage,billboardCategoryLabel} from "./billboardCatalogPage.mjs";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 
 const categories={vegetation:"식생",herbaceous:"초본","large-trees":"대형 나무","rocks-minerals":"바위·광물",props:"소품"};
@@ -141,7 +141,7 @@ export default function BillboardCatalog({choose}){
     {filtersChanged && page && !loading && <p role="status">검색 조건이 변경되었습니다. {page.items.length ? "아래는 이전 조건의 결과입니다." : "이전 조회에 표시할 빌보드가 없었습니다."} 입력을 마치면 자동으로 검색합니다.</p>}
     {loading && <p id={loadingId} role="status">{page ? (page.items.length ? "새 결과를 조회하고 있습니다. 아래는 이전 조회 결과입니다." : "새 결과를 조회하고 있습니다. 이전 조회에 표시할 빌보드가 없었습니다.") : "카탈로그 조회 중…"}</p>}
     {resultsStale && !loading && <p role="status">조회에 실패했습니다. {page.items.length ? "아래는 이전 조회 결과입니다." : "이전 조회에 표시할 빌보드가 없었습니다."}</p>}
-    {page?.storage==="database" && <SnapshotStatus/>}
+    {page?.storage===DATABASE_STORAGE && <SnapshotStatus/>}
     {notice && <p role="status">{notice}</p>}
     {uncertainNotices.map(warning=><div key={warning.texture+"/"+warning.requestId}><p role="alert">{warning.texture} · {warning.message}</p><button type="button" aria-label={"확인 안내 닫기 · "+warning.texture+" · 접수 "+warning.requestId} onClick={event=>{const focused=document.activeElement===event.currentTarget;setUncertainNotices(previous=>previous.filter(item=>item!==warning));if(focused)requestAnimationFrame(()=>restoreLostFocus(document,searchRef.current?.disabled ? detailRef.current : searchRef.current));}}>확인 안내 닫기</button></div>)}
     {error && <p ref={errorRef} tabIndex={-1} role="alert">{error}</p>}

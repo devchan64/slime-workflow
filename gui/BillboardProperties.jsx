@@ -1,7 +1,7 @@
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {BILLBOARD_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import {
-  anchorFields, billboardField, billboardNumberInput, footprintFields, gradientFields,
+  anchorFields, billboardEditValue, billboardField, billboardNumberInput, footprintFields, gradientFields,
   offsetFields, scaleFields, shadowScaleMinimum, isTileAnchorMode, isNumericBillboardField,
 } from "./billboardNumberInput.mjs";
 import BillboardHistory from "./BillboardHistory.jsx";
@@ -142,7 +142,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
       if(anchorFields.some(key=>Object.hasOwn(edits,key) && invalidBillboardAnchor(edits[key],source.initial || isTileAnchorMode(source.properties.billboardAnchorMode))))throw new Error("앵커 좌표의 입력 범위를 확인하세요.");
       const values=source.initial?{...source.properties}:{};
       for(const [key,raw] of Object.entries(edits)){
-        const value=key===billboardField.billboardPlacementAnchor || key===billboardField.billboardBlocksMovement?raw:Number(raw);
+        const value = billboardEditValue(key, raw);
         if(value!==source.properties[key])values[key]=value;
       }
       if(!Object.keys(values).length)throw new Error("변경할 속성을 입력하세요.");

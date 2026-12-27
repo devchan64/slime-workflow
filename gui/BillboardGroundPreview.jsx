@@ -1,3 +1,4 @@
+import { billboardEditValue } from './billboardNumberInput.mjs';
 import { managementRequestPaths } from './managementPaths.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { untilAborted } from './managementCommand.js';
@@ -122,8 +123,7 @@ export default function BillboardGroundPreview({ source, edits, invalidInputs = 
     if (!assets || invalidInputs) return;
     const values = { ...source.properties, ...edits };
     for (const key of Object.keys(edits)) {
-      if (key !== 'billboardBlocksMovement' && key !== 'billboardPlacementAnchor')
-        values[key] = edits[key] === '' ? NaN : Number(edits[key]);
+      values[key] = billboardEditValue(key, edits[key], {preview: true});
     }
     if (source.initial)
       Object.assign(values, {

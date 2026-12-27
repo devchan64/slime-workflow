@@ -15,6 +15,8 @@ import yaml
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 DEFAULT_ASSET_DIRECTORY = WORKFLOW_ROOT_DIRECTORY.parent / 'slime-assets'
+LEGACY_SHADOW_PROFILE = 'billboard-contact-v1'
+CURRENT_SHADOW_PROFILE = 'billboard-contact-gradient-v4'
 MODELING_ROLE_RULES = (
     (r'waypost|waystone|waymark|boundary-stone|waypoint', '길 안내 지표', '갈림길·출입구 옆에 단독 배치하고 이동 칸과 표지 가독성을 확보한다.'),
     (r'cargo|crate|barrel|bucket|bundle|rope-coil', '운반·보관 소품', '운반로 옆 작업 구역에 소량 묶어 배치하고 통로를 비운다.'),
@@ -150,13 +152,21 @@ def build_shadow_guidance(current_texture_key):
     elif re.search(r'rock|stone|boulder|stump|crate|barrel', current_texture_key):
         current_contact_advice = '단단한 밑면 아래 중심은 조금 진하고 가장자리는 부드럽게 표현한다.'
     return {
-        'runtime_profile': 'billboard-contact-gradient-v4',
+        'runtime_profile': CURRENT_SHADOW_PROFILE,
         'current_rendering': '둥근 접지 윤곽에 크기별 6~12단계 그라데이션을 적용한다. 시작 배율·반경 대비 길이·최대 농도는 에셋별로 조절한다.',
         'contact_guidance': current_contact_advice,
         'baked_shadow_review': '원본에 진한 그림자·지면 받침이 있으면 중복 음영을 확인한다. 원본별 그림자 포함 여부는 이미지 검수로 확정한다.',
         'placement_review': '타일 고도·상하 앵커·회전에 맞는 접지 위치를 확인하고 절벽 밖이나 다른 오브젝트 위로 그림자가 번지지 않게 검수한다.',
         'guidance_only': True,
     }
+
+
+def refresh_shadow_guidance(modeling, texture_key):
+    """누락된 지침을 채우고 v1만 갱신한다. 추가 메모와 다른 프로필은 유지한다."""
+    if 'shadow' not in modeling:
+        modeling['shadow'] = build_shadow_guidance(texture_key)
+    elif modeling['shadow'].get('runtime_profile') == LEGACY_SHADOW_PROFILE:
+        modeling['shadow'].update(build_shadow_guidance(texture_key))
 
 
 def build_catalog_reference(current_asset_root,current_registry_record=None):
@@ -203,9 +213,7 @@ def build_catalog_reference(current_asset_root,current_registry_record=None):
         current_billboard_record['source_file'] = {current_field_name:current_asset_record[current_field_name] for current_field_name in ('path','width','height','sha256')}
         current_family_record = current_catalog_record['families'][current_billboard_record['family']]
         current_billboard_record.setdefault('modeling',build_modeling_guidance(current_texture_key,current_family_record))
-        current_billboard_record['modeling'].setdefault('shadow',build_shadow_guidance(current_texture_key))
-        if current_billboard_record['modeling']['shadow'].get('runtime_profile')=='billboard-contact-v1':
-            current_billboard_record['modeling']['shadow'].update(build_shadow_guidance(current_texture_key))
+        refresh_shadow_guidance(current_billboard_record['modeling'], current_texture_key)
         current_shared_properties = current_property_catalog.get(current_texture_key)
         if current_shared_properties is None or 'displayHeight' not in current_shared_properties:
             current_billboard_record['placement'] = {'status':'설정 필요','reason':'공용 배치 속성 없음. 구버전·애니메이션 등 별도 계약을 확인하고 기본값 등록 후 사용한다.'}
@@ -234,7 +242,7 @@ def build_catalog_reference(current_asset_root,current_registry_record=None):
         'blocking':'열·행이 모두 3 이상이면 외곽 한 줄을 제외한 내부 (열-2)×(행-2) 타일만 자동 차단한다. 기준 교차점 거리는 축별 1칸=0.5, 그 외 칸수-1이다. 앵커 X·Y는 이 교차점에서 이미지 아랫변 중심까지의 수동 이동값이다.',
         'missing':'설정 필요 항목은 크기를 추측하여 배치하지 않는다.',
         'shadow': {
-            'profile':'billboard-contact-gradient-v4',
+            'profile':CURRENT_SHADOW_PROFILE,
             'implementation':'@slime/field-renderer 1.0.272 · drawBillboardContactShadow',
             'enabled':'기본 활성화. 렌더러 옵션 billboardShadows=false로 전체 비활성화.',
             'geometry':'열 길이=점유 열×shadowScaleX타일, 행 길이=점유 행×shadowScaleY타일(shadowSizeVersion=2). 모든 점유 형태에서 모서리 반경=짧은 반축×0.35인 둥근 직사각형을 지면에 투영한다. 표시 높이·이미지 여백과 무관하며 2×3 점유에서 1·1은 전체 2×3칸을 채운다.',

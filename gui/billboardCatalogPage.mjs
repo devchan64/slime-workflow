@@ -1,3 +1,5 @@
+export const DATABASE_STORAGE = 'database';
+
 export function validBillboardCatalogPage(result, request) {
   if (
     !result ||

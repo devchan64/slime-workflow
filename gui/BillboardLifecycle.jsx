@@ -1,3 +1,4 @@
+import { DATABASE_STORAGE } from './billboardCatalogPage.mjs';
 import { billboardActionKinds, billboardActionCommand } from './billboardLifecycleActions.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
@@ -6,6 +7,9 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import {RecordGallery} from "./GalleryCard.jsx";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 import {requestErrorMessage} from "./requestError.mjs";
+
+const BILLBOARD_IMAGE_ROOT = "/management/map-assets/billboards/";
+const BILLBOARD_ASSET_ROOT = "assets/billboards/";
 
 export function validRetirementPreview(result,texture){
   return Boolean(result && result.texture===texture && typeof result.token==="string" && /^[a-f0-9]{64}$/.test(result.token) && Array.isArray(result.maps) && result.maps.every(map=>map && typeof map.map==="string" && Number.isSafeInteger(map.removed) && map.removed>=0));
@@ -46,18 +50,19 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
         if(!validRetirementPreview(result,texture))throw new Error("폐기 영향을 확인할 수 없습니다.");
         setPlan({kind,request:{...identity,token:result.token},maps:result.maps,storage:result.storage});
       }else{
-        if(!Array.isArray(asset.size) || asset.size.length!==2 || asset.size.some(value=>!Number.isSafeInteger(value) || value<=0) || (catalog.storage!=="database" && typeof asset.image!=="string"))throw new Error("에셋 원본 크기나 경로를 확인할 수 없습니다.");
+        const needsFile = catalog.storage !== DATABASE_STORAGE;
+        if(!Array.isArray(asset.size) || asset.size.length!==2 || asset.size.some(value=>!Number.isSafeInteger(value) || value<=0) || (needsFile && typeof asset.image!=="string"))throw new Error("에셋 원본 크기나 경로를 확인할 수 없습니다.");
         if(asset.metadata?.length)throw new Error("프레임 메타데이터가 있는 시트입니다.");
         if(size>=Math.max(...asset.size))throw new Error("현재 "+asset.size.join(" × ")+"px보다 작은 긴 변을 선택하세요.");
         let request={...identity,size};
-        if(catalog.storage!=="database"){
+        if(needsFile){
           const name=asset.image.split("/").pop();
-          const response=await untilAborted(fetch("/management/map-assets/billboards/"+encodeURIComponent(name),{cache:"no-store",signal:controller.signal}),controller.signal);
+          const response=await untilAborted(fetch(BILLBOARD_IMAGE_ROOT+encodeURIComponent(name),{cache:"no-store",signal:controller.signal}),controller.signal);
           if(!response.ok)throw new Error("등록 원본을 확인할 수 없습니다.");
           const buffer=await untilAborted(response.arrayBuffer(),controller.signal);
           const digest=await untilAborted(crypto.subtle.digest("SHA-256",buffer),controller.signal);
           const sha256=Array.from(new Uint8Array(digest),v=>v.toString(16).padStart(2,"0")).join("");
-          request={path:"assets/billboards/"+name,sha256,size};
+          request={path:BILLBOARD_ASSET_ROOT+name,sha256,size};
         }
         setPlan({kind,request,before:asset.size});
       }
@@ -102,7 +107,7 @@ export default function BillboardLifecycle({texture,onComplete,onInteractionChan
           {retiring ? <>
             <RecordGallery records={{title:"제거될 맵 배치",summary:plan.maps.reduce((n,m)=>n+m.removed,0)+"개 배치",
               columns:["맵","제거 수"],rows:plan.maps.map(m=>[m.map,m.removed])}}/>
-            <p>{plan.storage==="database"?"원본 파일을 보존하고 DB에서 폐기합니다.":"원본과 생성 이력을 폐기 경로에 보존합니다."}</p></>:
+            <p>{plan.storage===DATABASE_STORAGE?"원본 파일을 보존하고 DB에서 폐기합니다.":"원본과 생성 이력을 폐기 경로에 보존합니다."}</p></>:
             <p>{plan.before.join(" × ")} px → 긴 변 {plan.request.size}px</p>}
           <div className="billboard-lifecycle-row">
             <button type="button" onClick={confirm}>{retiring ? "확인한 에셋 폐기" : "원본 축소 저장"}</button>
