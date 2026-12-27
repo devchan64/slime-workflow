@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { requestKimodoKeyframe } from '../../gui/kimodoKeyframeCommand.mjs';
+import { matchesKeyframeReceipt, requestKimodoKeyframe } from '../../gui/kimodoKeyframeCommand.mjs';
 import { managementCommandIds } from '../../gui/managementIds.mjs';
 
 test('저장 응답이 없으면 재전송하지 않고 같은 요청의 접수 조회를 안내한다', async (t) => {
@@ -25,4 +25,13 @@ test('저장 응답이 없으면 재전송하지 않고 같은 요청의 접수 
     },
   );
   assert.equal(result.state, 'completed');
+});
+
+test('같은 키프레임 요청의 알려진 접수 상태만 표시한다', () => {
+  for (const state of ['completed', 'unknown', 'not_found']) {
+    const receipt = { request_id: 'current', state };
+    assert.equal(matchesKeyframeReceipt(receipt, 'current'), true);
+    assert.equal(matchesKeyframeReceipt(receipt, 'other'), false);
+  }
+  assert.equal(matchesKeyframeReceipt({ request_id: 'current', state: 'ready' }, 'current'), false);
 });

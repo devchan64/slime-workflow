@@ -1,7 +1,11 @@
 import React, { useRef, useState } from 'react';
 import { managementCommandIds } from './managementIds.mjs';
-import { requestKimodoKeyframe } from './kimodoKeyframeCommand.mjs';
+import { keyframeReceipt, matchesKeyframeReceipt, requestKimodoKeyframe } from './kimodoKeyframeCommand.mjs';
 import { requestErrorMessage } from './requestError.mjs';
+
+const CHAT_SAVE_READY = 'ready';
+const SOURCE_HISTORY = 'source-history';
+const KEYFRAME_REQUEST_PREFIX = 'keyframe_';
 
 export default function KimodoKeyframeSave({ preview, choose }) {
   const [tag, setTag] = useState(''),
@@ -14,7 +18,7 @@ export default function KimodoKeyframeSave({ preview, choose }) {
     const value = await requestKimodoKeyframe(managementCommandIds.hermesKimodoKeyframeReceipt, {
       request_id: requestId,
     });
-    if (value.request_id !== requestId || !['completed', 'unknown', 'not_found'].includes(value.state))
+    if (!matchesKeyframeReceipt(value, requestId))
       throw new Error('접수 상태를 확인할 수 없습니다.');
     setReceipt(value);
   }
@@ -50,13 +54,13 @@ export default function KimodoKeyframeSave({ preview, choose }) {
       throw new Error('원본이 변경되었습니다. 프레임을 다시 조회하세요.');
     const digest = await crypto.subtle.digest(
       'SHA-256',
-      new TextEncoder().encode(JSON.stringify(['source-history', source])),
+      new TextEncoder().encode(JSON.stringify([SOURCE_HISTORY, source])),
     );
     const requestId =
-      'keyframe_' + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
+      KEYFRAME_REQUEST_PREFIX + Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('');
     setReview({
       payload: { ...source, request_id: requestId, review_sha256: result.review_sha256 },
-      ready: result.chat_save_readiness === 'ready',
+      ready: result.chat_save_readiness === CHAT_SAVE_READY,
       motion: result.source_motion,
     });
     await readReceipt(requestId);
@@ -91,7 +95,7 @@ export default function KimodoKeyframeSave({ preview, choose }) {
           <p>
             {review.motion} · {preview.frame}프레임 · {tag.trim()}
           </p>
-          {receipt?.state === 'not_found' &&
+          {receipt?.state === keyframeReceipt.notFound &&
             (review.ready ? (
               <button type="button" onClick={() => run(save)}>
                 검토한 키프레임 저장
@@ -99,8 +103,8 @@ export default function KimodoKeyframeSave({ preview, choose }) {
             ) : (
               <p>기존 키프레임 접수 기록 확인이 필요합니다.</p>
             ))}
-          {receipt?.state === 'unknown' && <p role="status">{receipt.message}</p>}
-          {receipt?.state === 'completed' && (
+          {receipt?.state === keyframeReceipt.unknown && <p role="status">{receipt.message}</p>}
+          {receipt?.state === keyframeReceipt.completed && (
             <button type="button" onClick={() => choose('Kimodo 키프레임', receipt.keyframe_id)}>
               저장된 {receipt.keyframe_id} 대화 입력에 추가
             </button>
