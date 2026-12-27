@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-traveler/bowl-returnee-four-directions/manifest.yaml
 subject: 운송인 / 회색 콧수염·붉은 상의
 artwork_type: shared
 reference_id: cs-garam-ep05-bokman-four-directions

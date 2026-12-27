@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../grain-neighbor-four-directions/manifest.yaml
 subject: 배급 줄 노인
 path: queue-elder-four-directions-main.png
 sha256: ac65f14cb128ee6fdb248684cd7c57a84fbea8bf7abd10ef4b664d64f7cf8bc0

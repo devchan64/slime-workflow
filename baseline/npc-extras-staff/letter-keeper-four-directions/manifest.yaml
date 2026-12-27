@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../green-robe-four-directions/manifest.yaml
+superseded_by: ../green-vest-receiver-four-directions/manifest.yaml
 subject: 편지 보관 담당
 path: letter-keeper-four-directions-main.png
 sha256: 1129e7944fe61b86b6d74652de61b9fd7bf95a66d40c7cd2c5d1774ad99970f8

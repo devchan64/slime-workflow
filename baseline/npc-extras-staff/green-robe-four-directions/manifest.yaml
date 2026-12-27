@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../green-vest-receiver-four-directions/manifest.yaml
 subject: 녹색 옷 서류 전달자
 path: green-robe-four-directions-main.png
 sha256: 75293b79829dd8a1d3e55a5e9d5934b0f7f21010d96f1a6386eefcf680528390

@@ -40,7 +40,7 @@
 
 | 채택본 | 정면 등신 추정 | 오차 반영 범위 |
 |---|---:|---|
-| [운송인 r3 당시 채택](../../../npc-extras-carrier/carrier-four-directions/carrier-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) | 6.3 | 6.04~6.57 |
+| [운송인 r3 당시 채택](../../../npc-extras-carrier/carrier-four-directions/carrier-four-directions-main.png) · [현재 대표본](../../../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) | 6.3 | 6.04~6.57 |
 | [주민 r3 당시 채택](../../../npc-extras-villager/resident-four-directions/resident-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 6.3 | 6.08~6.64 |
 
 머리 외곽과 가르마로 정수리를 추정하고 밑창을 제외했다. r2와 같은 오차를 적용하면 두 인물 모두 허용 경계를 걸친다. 사용자 선택에 따라 r3를 채택했다.
@@ -147,7 +147,7 @@ SC0100 이웃36은 삽화 217의 식탁에서 은발·분홍 앞치마 원화를
 
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
-| 27 | SC0124 | [배급 줄 노인 r1 채택](../../../npc-extras-villager/queue-elder-four-directions/queue-elder-four-directions-main.png) | 6.1 |
+| 27 | SC0124 | [배급 줄 노인 r1 당시 채택](../../../npc-extras-villager/queue-elder-four-directions/queue-elder-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.1 |
 | 28 | SC0125·0128~0130 | [곡온벌 운송인 r1](../../../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-r1.png) | 7.2 |
 | 28 | SC0125·0128~0130 | [곡온벌 운송인 r2 당시 채택](../../../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png) · [보리 전용](../../../npc-minor/bori/bori-four-directions-main.png) | 6.5 |
 | 29 | SC0126 | [정비팀원 r1 채택](../../../npc-extras-worker/maintenance-crew-four-directions/maintenance-crew-four-directions-main.png) | 6.6 |
@@ -401,7 +401,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 92 | SC0116 | [팔짱 낀 창고 일꾼 r2 당시 채택](../../../npc-extras-worker/warehouse-hand-four-directions/warehouse-hand-four-directions-main.png) · [현재 대표본](../../../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 6.6 |
 | 93 | SC0116 | [장부 작성자 r1 당시 채택](../../../npc-extras-staff/ledger-writer-four-directions/ledger-writer-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.3 |
 | 94 | SC0117 | [녹색 옷 서류 전달자 r1](../../../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-r1.png) | 7.1 |
-| 94 | SC0117 | [녹색 옷 서류 전달자 r2 채택](../../../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | 6.4 |
+| 94 | SC0117 | [녹색 옷 서류 전달자 r2 당시 채택](../../../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 91과 92는 사선에서도 어깨에 비해 작았던 머리를 키워 가방과 허리 매듭 방향을 유지한 r2를 채택했다. 93은 사선에서 왼쪽 주머니와 팔꿈치 높이가 유지된 r1, 94는 사선 머리 크기와 측면 손목 보호대를 보정한 r2를 채택했다.
 
@@ -412,7 +412,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 95 | SC0121 | [노란 목수건 주민 r1 당시 채택](../../../npc-extras-villager/mustard-scarf-four-directions/mustard-scarf-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 6.5 |
-| 96 | SC0121 | [편지 보관 담당 r1 당시 채택](../../../npc-extras-staff/letter-keeper-four-directions/letter-keeper-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | 6.5 |
+| 96 | SC0121 | [편지 보관 담당 r1 당시 채택](../../../npc-extras-staff/letter-keeper-four-directions/letter-keeper-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 6.5 |
 | 97 | SC0121 | [흰 두건 포장 담당 r1](../../../npc-extras-worker/kerchief-packer-four-directions/kerchief-packer-four-directions-r1.png) | 6.1 |
 | 97 | SC0121 | [흰 두건 포장 담당 r2 당시 채택](../../../npc-extras-worker/kerchief-packer-four-directions/kerchief-packer-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 6.4 |
 | 98 | SC0121 | [민소매 청년 r1 당시 채택](../../../npc-extras-villager/sleeveless-youth-four-directions/sleeveless-youth-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | 6.6 |
@@ -429,7 +429,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 100 | SC0124 | [주황 앞치마 담당 r1](../../../npc-extras-worker/orange-apron-four-directions/orange-apron-four-directions-r1.png) | 6.3 |
 | 101 | SC0124 | [배급 줄 붉은 숄 주민 r1 당시 채택](../../../npc-extras-villager/grain-queue-red-shawl-four-directions/grain-queue-red-shawl-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.4 |
 | 102 | SC0124 | [배급 줄 갈색 조끼 주민 r1 채택](../../../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) · [익명 배역 배정](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.4 |
-| 99 | SC0123 | [수레 옆 회색 수염 주민 r2 당시 채택](../../../npc-extras-villager/grain-cart-beard-four-directions/grain-cart-beard-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.6 |
+| 99 | SC0123 | [수레 옆 회색 수염 주민 r2 당시 채택](../../../npc-extras-villager/grain-cart-beard-four-directions/grain-cart-beard-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 6.6 |
 | 100 | SC0124 | [주황 앞치마 담당 r2 당시 채택](../../../npc-extras-worker/orange-apron-four-directions/orange-apron-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/ration-attendant-four-directions/ration-attendant-four-directions-main.png) | 6.3 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 99는 사선에서도 어깨 대비 작은 머리를 보정한 r2, 100은 사선과 정면의 중복 매듭을 제거한 r2를 채택했다. 101과 102는 사선에서도 숄과 조끼의 형태와 팔 길이가 유지된 r1을 채택했다.
