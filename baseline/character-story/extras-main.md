@@ -77,6 +77,7 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 계단 사용 종료일 안내 | 갈색 조끼 운송 담당 | 4방향 |
 | [운송인 / 붉은 목수건 마부](../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | 수레 정차 | 붉은 목수건 마부 | 4방향 |
 | [운송인 / 회색 머리·녹색 허리띠](../npc-extras-carrier/barrel-worker-four-directions/barrel-worker-four-directions-main.png) | 운반 | 통 운반 일꾼 |  |
 | [운송인 / 붉은 조끼·남색 바지](../npc-extras-carrier/carrier-four-directions/carrier-four-directions-main.png) | 운반 | 운송인 |  |
@@ -102,6 +103,8 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [일꾼 / 적갈색 앞치마 수선 담당](../npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png) | 출입 기록 전달과 수선 점검 | 적갈색 앞치마 수선 담당 | 4방향 |
+| [일꾼 / 남색 셔츠 적재 담당](../npc-extras-worker/navy-apron-loader-four-directions/navy-apron-loader-four-directions-main.png) | 계단 사용 첫날 안내 | 남색 셔츠 적재 담당 | 4방향 |
 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 작업 | 곡온벌 창고 작업자 |  |
 | [일꾼 / 흰 앞치마·흰 머리](../npc-extras-worker/field-farmer-four-directions/field-farmer-four-directions-main.png) | 농사 | 농작업자 |  |
 | [일꾼 / 해진 밀짚모자·녹색 조끼](../npc-extras-worker/frayed-hat-farmer-four-directions/frayed-hat-farmer-four-directions-main.png) | 농사 | 해진 밀짚모자 농부 |  |
@@ -132,6 +135,9 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | 수문 연락과 귀환 확인 분담 | 청회색 셔츠 담당 | 4방향 |
+| [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 회색고개 지시와 별도 현장 제안서 전달 | 녹색 목수건 연락인 | 4방향 |
+| [담당자 / 황토 조끼 갈대 대표](../npc-extras-staff/ochre-vest-representative-four-directions/ochre-vest-representative-four-directions-main.png) | 손실 기록 대조와 보고 요청 | 황토 조끼 갈대 대표 | 4방향 |
 | [담당자 / 갈색 망토 전달자](../npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) | 인계 조건 전달 | 갈색 망토 전달자 | 4방향 |
 | [담당자 / 해진 남색 소매](../npc-extras-staff/grain-buyer-four-directions/grain-buyer-four-directions-main.png) | 인수·검수 | 곡식 구매자 |  |
 | [담당자 / 가르마·갈색 곱슬머리](../npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 인수·검수 | 결계탑 인계 담당 |  |

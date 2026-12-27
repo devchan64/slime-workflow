@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 헤이든
-exclusive_to: 헤이든
+subject: 황토 조끼 갈대 대표
 reference_id: cs-garam-ep04-gilhyeon-four-directions
 approved_on: '2026-12-27'
 adopted_from: gilhyeon-four-directions-r1.png
-path: hayden-four-directions-main.png
+path: ochre-vest-representative-four-directions-main.png
 sha256: 6795fd58ddc6337b4d435af4a5253eb7599eb4f9e3204c724bd71297f082b804
 dimensions_px:
 - 1254

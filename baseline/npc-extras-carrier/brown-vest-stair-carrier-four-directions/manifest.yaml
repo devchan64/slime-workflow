@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 베른
-exclusive_to: 베른
+subject: 갈색 조끼 운송 담당
 reference_id: cs-garam-ep06-gwangho-four-directions
 approved_on: '2026-12-27'
 adopted_from: gwangho-four-directions-r2.png
-path: bern-four-directions-main.png
+path: brown-vest-stair-carrier-four-directions-main.png
 sha256: eee0606c89206fe452ea8844feb0e02dff16c02bbe44e7d7f0baba3c5bd9acc0
 dimensions_px:
 - 1254

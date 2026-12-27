@@ -8,8 +8,6 @@
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 길버트 | SC0336·0338·0339 | [4방향](../../../npc-minor/gilbert/gilbert-four-directions-main.png) · [r1](../../../npc-minor/gilbert/yeongsik-four-directions-r1.png) · [기록](../../../npc-minor/gilbert/manifest.yaml) | 80번 보정. 짧은 회색 머리와 콧수염, 적갈색 앞치마를 유지한다. |
-| 하비 | SC0258·0260 | [4방향](../../../npc-minor/harvey/harvey-four-directions-main.png) · [r2](../../../npc-minor/harvey/myeongsu-four-directions-r2.png) · [기록](../../../npc-minor/harvey/manifest.yaml) | 수문 지상 귀환 확인 담당. 청회색 셔츠와 긴 가죽 앞치마로 길버트와 구별했다. 주머니는 본인 오른쪽, 천은 왼쪽이다. 수염 안쪽 턱 위치는 추정했다. |
 | 로제 | SC0300·0302·0303 | [4방향](../../../npc-minor-conditional/rose/rose-four-directions-main.png) · [r3](../../../npc-minor-conditional/rose/soyeon-four-directions-r3.png) · [기록](../../../npc-minor-conditional/rose/manifest.yaml) | 모임 참석자·정리 분기. 긴 웨이브와 반묶음, 금색 귀걸이와 녹색 겉옷을 유지했다. 이브보다 장식을 줄였다. |
 | 솔바람 | SC0320·0323 | [4방향](../../../npc-minor/solbaram/solbaram-four-directions-main.png) · [r2](../../../npc-minor/solbaram/dowon-four-directions-r2.png) · [기록](../../../npc-minor/solbaram/manifest.yaml) | 후송 담당. 흰 이마띠와 짧게 세운 머리, 배낭 오른쪽의 푸른 장비로 렌과 구별했다. |
 | 이브 | SC0325·0344 | [4방향](../../../npc-minor-regular/eve/eve-four-directions-main.png) · [r2](../../../npc-minor-regular/eve/jeonga-four-directions-r2.png) · [기록](../../../npc-minor-regular/eve/manifest.yaml) | 별우물 연락인. 갈색 올림머리, 흰 목장식과 금실 자수를 넣은 녹색 연미복으로 이리스·로제와 구별했다. |
@@ -37,12 +35,14 @@ SC0273 시험 운송에 참여한 주민 운송인에게는 [엘리엇 전용 51
 
 | 인물 | 장면 | 공통 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 폴 | SC0310·0311 | [4방향](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/extra-fighter-right-quiver-four-directions-main.png) · [r2](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/deokjin-four-directions-r2.png) · [기록](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/manifest.yaml) | 409·422에서 길을 가리키는 사냥꾼을 기준으로 삼았다. 화살통은 본인의 오른쪽 어깨 뒤에 둔다. |
 | 렌 | SC0317·0320 | [4방향](../../../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/extra-staff-wide-hat-strap-four-directions-main.png) · [r2](../../../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/jinuk-four-directions-r2.png) · [기록](../../../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/manifest.yaml) | 관측팀 대원. 넓은 챙모자와 웃는 표정을 유지했다. 가방끈을 왼쪽 어깨에서 오른쪽 허리로 한 줄만 연결했다. 모자 아래 정수리는 추정했다. |
 
 ## 익명 배역
 
 | 배역 | 장면 | 공통 원화 | 구분 기준 |
 |---|---|---|---|
+| 사냥꾼 | SC0310·0311 | [4방향](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/extra-fighter-right-quiver-four-directions-main.png) · [r2](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/deokjin-four-directions-r2.png) · [기록](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/manifest.yaml) | 409·422에서 길을 가리키는 사냥꾼을 기준으로 삼았다. 화살통은 본인의 오른쪽 어깨 뒤에 둔다. |
 | 운송인 | SC0310·0311 | [4방향](../../../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) · [r1](../../../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/bokman-four-directions-r1.png) · [기록](../../../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/manifest.yaml) | 빗을 잃은 운송인. 넘긴 회색 머리와 콧수염, 나무 단추 세 개가 달린 붉은 상의를 살렸다. 자루는 장면 소품으로 분리했다. |
 | 은색 갑옷·붉은 망토 호위 | SC0299·0303 | [4방향](../../../npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) · [r1](../../../npc-extras-guard/silver-armor-red-cape-four-directions/gitae-four-directions-r1.png) · [기록](../../../npc-extras-guard/silver-armor-red-cape-four-directions/manifest.yaml) | 현지 호위. 은색 갑옷과 짙은 붉은 망토를 유지했다. 브로치와 검은 본인 왼쪽에 있다. 투구 안 정수리는 추정했다. |
+| 청회색 셔츠 담당 | SC0258·0260 | [4방향](../../../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) · [r2](../../../npc-extras-staff/blue-apron-return-clerk-four-directions/myeongsu-four-directions-r2.png) · [기록](../../../npc-extras-staff/blue-apron-return-clerk-four-directions/manifest.yaml) | 수문 지상 귀환 확인 담당. 청회색 셔츠와 긴 가죽 앞치마로 수선 담당과 구별했다. 주머니는 본인 오른쪽, 천은 왼쪽이다. 수염 안쪽 턱 위치는 추정했다. |
+| 적갈색 앞치마 수선 담당 | SC0336·0338·0339 | [4방향](../../../npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png) · [r1](../../../npc-extras-worker/red-apron-repairer-four-directions/yeongsik-four-directions-r1.png) · [기록](../../../npc-extras-worker/red-apron-repairer-four-directions/manifest.yaml) | 80번 보정. 짧은 회색 머리와 콧수염, 적갈색 앞치마를 유지한다. |

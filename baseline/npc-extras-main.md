@@ -12,12 +12,12 @@
 |---|---|---:|
 | [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 36 |
 | [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 15 |
-| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 20 |
-| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 25 |
-| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 32 |
+| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 21 |
+| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 27 |
+| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 35 |
 | [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 15 |
 | [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 5 |
-| 합계 | | 148 |
+| 합계 | | 154 |
 
 유형은 [공용 목록](character-story/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
 
@@ -49,5 +49,14 @@ EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. �
 | SC0200·0201 | [담당자 / 녹색 목수건·어깨끈](npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png) · [기록](npc-extras-staff/messenger-four-directions/manifest.yaml) | 첫 접점 연락인 |
 | SC0299·0303 | [은색 갑옷·붉은 망토 호위](npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) · [기록](npc-extras-guard/silver-armor-red-cape-four-directions/manifest.yaml) | 신병 인수와 구금 문의 |
 | SC0362·0369 | [갈색 망토 전달자](npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) · [기록](npc-extras-staff/brown-cloak-messenger-four-directions/manifest.yaml) | 인계 조건 전달 |
+| SC0194 | [황토 조끼 갈대 대표](npc-extras-staff/ochre-vest-representative-four-directions/ochre-vest-representative-four-directions-main.png) · [기록](npc-extras-staff/ochre-vest-representative-four-directions/manifest.yaml) | 손실 기록 대조와 보고 요청 |
+| SC0350·0351 | [갈색 조끼 운송 담당](npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) · [기록](npc-extras-carrier/brown-vest-stair-carrier-four-directions/manifest.yaml) | 계단 사용 종료일 안내 |
+| SC0350·0351 | [남색 셔츠 적재 담당](npc-extras-worker/navy-apron-loader-four-directions/navy-apron-loader-four-directions-main.png) · [기록](npc-extras-worker/navy-apron-loader-four-directions/manifest.yaml) | 계단 사용 첫날 안내 |
+| SC0107·0108 | [담당자 / 가르마·갈색 곱슬머리](npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) · [기록](npc-extras-staff/tower-clerk-four-directions/manifest.yaml) | 결계탑 인계 담당 |
+| SC0127·0128 | [일꾼 / 콧수염·앞치마](npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](npc-extras-worker/grain-store-worker-four-directions/manifest.yaml) | 곡온벌 창고 작업자 |
+| SC0310·0311 | [무장조 / 오른쪽 어깨 뒤 화살통](npc-extras-fighter/extra-fighter-right-quiver-four-directions/extra-fighter-right-quiver-four-directions-main.png) · [기록](npc-extras-fighter/extra-fighter-right-quiver-four-directions/manifest.yaml) | 사냥꾼 |
+| SC0346·0347·0357 | [녹색 목수건 연락인](npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) · [기록](npc-extras-staff/green-scarf-courier-four-directions/manifest.yaml) | 회색고개 지시와 별도 현장 제안서 전달 |
+| SC0258·0260 | [청회색 셔츠 담당](npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) · [기록](npc-extras-staff/blue-apron-return-clerk-four-directions/manifest.yaml) | 수문 연락과 귀환 확인 분담 |
+| SC0336·0338·0339 | [적갈색 앞치마 수선 담당](npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png) · [기록](npc-extras-worker/red-apron-repairer-four-directions/manifest.yaml) | 출입 기록 전달과 수선 점검 |
 
-SC0160의 배분 담당과 두 인계점의 수령인, SC0200의 연락인과 SC0201의 대표는 각각 다른 배역이다. 같은 공용 원화로 동일인을 추정하지 않는다. SC0299와 SC0303은 호위와 문의 담당으로 나눈다. SC0362와 SC0369의 전달자도 서로 다른 사람이다.
+SC0160의 배분 담당과 두 인계점의 수령인, SC0200의 연락인과 SC0201의 대표는 각각 다른 배역이다. 같은 공용 원화로 동일인을 추정하지 않는다. SC0299와 SC0303은 호위와 문의 담당으로 나눈다. SC0362와 SC0369의 전달자도 서로 다른 사람이다. SC0258과 SC0260은 연락을 주고받는 두 사람이다. SC0357의 현장 연락인도 SC0346·0347의 연락인과 별개다.

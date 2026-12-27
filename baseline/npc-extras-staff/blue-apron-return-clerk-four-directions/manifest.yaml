@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 하비
-exclusive_to: 하비
+subject: 청회색 셔츠 담당
 reference_id: cs-garam-ep05-myeongsu-four-directions
 approved_on: '2026-12-27'
 adopted_from: myeongsu-four-directions-r2.png
-path: harvey-four-directions-main.png
+path: blue-apron-return-clerk-four-directions-main.png
 sha256: 74d31305e6b05656a465da7ca43acd547244467696bfbb583ec9e096745b932e
 dimensions_px:
 - 1254

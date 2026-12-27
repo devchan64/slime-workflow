@@ -30,7 +30,6 @@
 
 | 인물 | 장면 | 공통 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 이반 | SC0127·0128 | [68번 4방향](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](../../../npc-extras-worker/grain-store-worker-four-directions/manifest.yaml) | 곡온벌 창고 작업자다. 삽화에서 가려진 콧수염과 앞치마는 68번을 기준으로 한다. 길버트와 제롬은 각자의 전용 원화를 사용한다. |
 
 ## 기존 제작 기록
 
@@ -106,7 +105,7 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 |---|---|---|---|
 | 16 | SC0102 | [교대 호위 r1](../../../npc-extras-guard/relief-escort-four-directions/relief-escort-four-directions-r1.png) | 7.0 |
 | 16 | SC0102 | [교대 호위 r2 채택](../../../npc-extras-guard/relief-escort-four-directions/relief-escort-four-directions-main.png) | 6.3 |
-| 17 | SC0107·0108 | [딘 공통 · 결계탑 인계 담당 r1 채택](../../../npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 6.5 |
+| 17 | SC0107·0108 | [결계탑 인수 담당 r1 채택](../../../npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 6.5 |
 | 18 | SC0107·0108 | [진청색 소매의 귀환자 r1 채택](../../../npc-extras-traveler/tower-returnee-four-directions/tower-returnee-four-directions-main.png) | 6.6 |
 | 19 | SC0111 | [마부 r1 채택](../../../npc-extras-carrier/driver-four-directions/driver-four-directions-main.png) | 6.6 |
 
@@ -305,7 +304,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 |---|---|---|---|
 | 67 | SC0070·0075 | [잿빛 머리 생존자 r1 채택](../../../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 6.2 |
 | 68 | SC0127 | [곡온벌 창고 작업자 r1](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-r1.png) | 7.2 |
-| 68 | SC0127 | [이반 공통 · 곡온벌 창고 작업자 r2 채택](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 6.4 |
+| 68 | SC0127 | [곡온벌 창고 작업자 r2 채택](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 6.4 |
 | 69 | SC0161 | [다음 수레 마부 r1](../../../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-r1.png) | 7.7 |
 | 69 | SC0161 | [다음 수레 마부 r2 채택](../../../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) | 6.5 |
 | 70 | SC0162 | [붉은 소매 귀환자 r1](../../../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-r1.png) | 7.1 |
@@ -577,6 +576,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 
 | 배역 | 장면 | 공통 원화 | 구분 기준 |
 |---|---|---|---|
+| 창고 작업자 | SC0127·0128 | [68번 4방향](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](../../../npc-extras-worker/grain-store-worker-four-directions/manifest.yaml) | 곡온벌 창고 작업자다. 삽화에서 가려진 콧수염과 앞치마는 68번을 기준으로 한다. 수선 담당은 적갈색 앞치마 공용 원화를, 제롬은 전용 원화를 사용한다. |
 | 주머니를 든 사람 | SC0107·0108 | [4방향](../../../npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) · [r3](../../../npc-extras-traveler/brown-pouch-traveler/jihu-four-directions-r3.png) · [기록](../../../npc-extras-traveler/brown-pouch-traveler/manifest.yaml) | 목에 건 갈색 주머니와 진청색 소매를 유지한다. 정면 얼굴은 이번 원화에서 확정했다. |
 | 마부 | SC0111·0112 | [4방향](../../../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) · [r1](../../../npc-extras-carrier/red-scarf-driver/changsu-four-directions-r1.png) · [기록](../../../npc-extras-carrier/red-scarf-driver/manifest.yaml) | 수레 마부. 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다. |
 | 승객 | SC0109·0111 | [4방향](../../../npc-extras-traveler/wagon-passenger/wagon-passenger-four-directions-main.png) · [r2](../../../npc-extras-traveler/wagon-passenger/minseok-four-directions-r2.png) · [기록](../../../npc-extras-traveler/wagon-passenger/manifest.yaml) | 기울기를 확인하는 사람. 309의 수레 난간을 잡은 인물과 313에서 짐을 내리는 인물을 참고했다. 짧은 붉은 목수건, 어두운 조끼, 오른쪽 허리 주머니로 긴 붉은 천의 구스타프와 구분한다. |

@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 퀸
-exclusive_to: 퀸
+subject: 녹색 목수건 연락인
 reference_id: cs-garam-ep06-ujin-four-directions
 approved_on: '2026-12-27'
 adopted_from: ujin-four-directions-r2.png
-path: quinn-four-directions-main.png
+path: green-scarf-courier-four-directions-main.png
 sha256: 44ac95052892bafd85f8f6069a6792b389e2ebeea932e94f2227e3717744c686
 dimensions_px:
 - 1254

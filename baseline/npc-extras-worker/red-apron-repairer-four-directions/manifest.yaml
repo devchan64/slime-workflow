@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 길버트
-exclusive_to: 길버트
+subject: 적갈색 앞치마 수선 담당
 reference_id: cs-garam-ep05-yeongsik-four-directions
 approved_on: '2026-12-27'
 adopted_from: yeongsik-four-directions-r1.png
-path: gilbert-four-directions-main.png
+path: red-apron-repairer-four-directions-main.png
 sha256: 6dd48c9856f304098865af37e106d02d82349335307c4319a4f697db224e0faa
 dimensions_px:
 - 1254

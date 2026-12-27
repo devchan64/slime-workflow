@@ -4,7 +4,7 @@
 
 [실명 단역 전체 색인](../npc-minor-main.md) · [공통 배정표](../npc-minor-main.md#공통-원화)
 
-42명 중 전용 원화 30명, 공통 원화 12명이다. 특정 지역에 고정하지 않은 실명 단역이다. 벤의 전신과 야외 원화는 한 인물의 용도별 자료다.
+40명 중 전용 원화 28명, 공통 원화 12명이다. 특정 지역에 고정하지 않은 실명 단역이다. 벤의 전신과 야외 원화는 한 인물의 용도별 자료다.
 
 ## 전용 원화
 
@@ -12,7 +12,6 @@
 |---|---|
 | 구스타프 | [56번 붉은 목수건 운송인](gustav/red-scarf-carrier-four-directions-main.png) · [기록](gustav/manifest.yaml) |
 | 그레타 | [4방향 전신](greta/greta-four-directions-main.png) · [기록](greta/manifest.yaml) |
-| 길버트 | [4방향 전신](gilbert/gilbert-four-directions-main.png) · [기록](gilbert/manifest.yaml) |
 | 나루 | [4방향 전신](naru/naru-four-directions-main.png) · [기록](naru/manifest.yaml) |
 | 노엘 | [4방향 전신](noel/noel-four-directions-main.png) · [기록](noel/manifest.yaml) |
 | 다미 | [다미](dami/character-dami-four-directions-v1.png) · [기록](dami/manifest.yaml) |
@@ -37,7 +36,6 @@
 | 클라라 | [4방향 전신](clara/clara-four-directions-main.png) · [기록](clara/manifest.yaml) |
 | 팍스 | [빈 그릇 주민](pax/empty-bowl-resident-four-directions-main.png) · [기록](pax/manifest.yaml) |
 | 펠릭스 | [4방향 전신](felix/felix-four-directions-main.png) · [기록](felix/manifest.yaml) |
-| 하비 | [4방향 전신](harvey/harvey-four-directions-main.png) · [기록](harvey/manifest.yaml) |
 | 해리스 | [4방향 전신](harris/harris-four-directions-main.png) · [기록](harris/manifest.yaml) |
 | 휴고 | [4방향 전신](hugo/hugo-four-directions-main.png) · [기록](hugo/manifest.yaml) |
 
