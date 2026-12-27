@@ -1,10 +1,13 @@
+import { generationStatus, observationStatus } from './generationIds.mjs';
+import { managementCommandIds } from './managementIds.mjs';
 import React, {useEffect,useId,useRef,useState} from "react";
 import {ReviewLayout,ReviewActions} from "./ReviewLayout.jsx";
-import {formatCleanupResult,validCleanupResult} from "./formatCleanupResult.mjs";
-import {managementCommandIds} from "./managementIds.mjs";
+import {canDeleteHistoryJob,formatCleanupResult,validCleanupResult} from "./formatCleanupResult.mjs";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
+
+const HISTORY_RESET_ACTION = 'reset';
 
 export default function HistoryCleanup({service,job,state,onDeleted,allowSelected=true,resetCommand=managementCommandIds.historyReset,title="생성 이력 정리",scopeLabel=service,blockedReason="",onResetComplete}) {
   const [review,setReview]=useState(null),[ack,setAck]=useState(false);
@@ -15,7 +18,7 @@ export default function HistoryCleanup({service,job,state,onDeleted,allowSelecte
   useEffect(()=>()=>previewRequest.current?.abort(),[]);
   useEffect(()=>{if(review && (document.activeElement===reviewOrigin.current || document.activeElement===document.body))reviewRef.current?.focus();},[review]);
   useEffect(()=>{if(busy || !notice || !restoreErrorFocus.current)return;restoreErrorFocus.current=false;const frame=requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(reviewOrigin.current)));return ()=>cancelAnimationFrame(frame);},[busy,notice]);
-  const eligible=["completed","failed","cancelled","paused"].includes(state);
+  const eligible=canDeleteHistoryJob(state);
   async function perform(operation) {
     if(operationPending.current)return;
     operationPending.current=true;const focused=containerRef.current?.contains(document.activeElement);
@@ -57,7 +60,7 @@ export default function HistoryCleanup({service,job,state,onDeleted,allowSelecte
       const current=await readPreview();
       if(!current.can_reset || JSON.stringify(current.jobs)!==JSON.stringify(target.preview.jobs))
         throw new Error("삭제 대상이 변경되었습니다. 다시 조회하세요.");
-      deleteStarted=true;result=await requestDeletion(resetCommand,{action:"reset",expected_jobs:target.preview.jobs});
+      deleteStarted=true;result=await requestDeletion(resetCommand,{action:HISTORY_RESET_ACTION,expected_jobs:target.preview.jobs});
     } else {
       if(target.id!==job || !eligible)throw new Error("선택 작업의 상태가 변경되었습니다.");
       deleteStarted=true;result=await requestDeletion(managementCommandIds.historyDelete,{id:target.id});
@@ -77,7 +80,7 @@ export default function HistoryCleanup({service,job,state,onDeleted,allowSelecte
   return <details ref={containerRef} className="history-cleanup"><summary>{title}</summary>
     <fieldset disabled={busy}>
       {allowSelected && <button type="button" aria-describedby={!job || !eligible ? helpId : undefined} disabled={!job || !eligible} onClick={event=>{reviewOrigin.current=event.currentTarget;setAck(false);setReview({id:job});}}>선택 이력 삭제 검토</button>}
-      {allowSelected && (!job || !eligible) && <p id={helpId}>{!job ? "삭제하려면 생성 이력에서 작업 결과를 조회하세요." : !state || state==="unknown" ? "삭제하려면 작업 상태를 다시 확인하세요." : state==="canceled" ? "이 취소 상태는 현재 이력 정리에서 지원하지 않아 삭제할 수 없습니다." : "종료된 작업만 삭제할 수 있습니다. 작업이 종료된 후 다시 확인하세요."}</p>}
+      {allowSelected && (!job || !eligible) && <p id={helpId}>{!job ? "삭제하려면 생성 이력에서 작업 결과를 조회하세요." : !state || state===observationStatus.unknown ? "삭제하려면 작업 상태를 다시 확인하세요." : state===generationStatus.canceled ? "이 취소 상태는 현재 이력 정리에서 지원하지 않아 삭제할 수 없습니다." : "종료된 작업만 삭제할 수 있습니다. 작업이 종료된 후 다시 확인하세요."}</p>}
       <button type="button" onClick={event=>{reviewOrigin.current=event.currentTarget;perform(inspectAll);}}>전체 이력 삭제 대상 조회</button>
       {review && <ReviewLayout ref={reviewRef} label="이력 삭제 확인" className="history-confirmation">
         <p>{review.all ? scopeLabel+" · 전체 삭제 대상 "+review.preview.job_count+"건" : "선택 작업 · "+review.id}</p>

@@ -1,7 +1,7 @@
 import {managementCommandIds} from "../../gui/managementIds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {validCleanupResult} from "../../gui/formatCleanupResult.mjs";
+import {canDeleteHistoryJob,validCleanupResult} from "../../gui/formatCleanupResult.mjs";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import {untilAborted} from "../../gui/managementCommand.js";
@@ -47,4 +47,9 @@ test('삭제 대상 조회 실패는 사라진 초점만 원래 버튼으로 복
   const context=vm.createContext({busy:false,notice:'오류',restoreErrorFocus:{current:true},reviewOrigin:{current:button},document,restoreLostFocus,visibleFocusTarget:value=>value,useEffect:fn=>run=fn,requestAnimationFrame:fn=>(frame=fn,1),cancelAnimationFrame:()=>{}});
   vm.runInContext(effect,context);run();frame();assert.equal(focused,moved?0:1);
  }
+});
+
+test("완료·실패·중단과 삭제 가능한 취소 표기만 허용한다", () => {
+  for (const state of ["completed","failed","paused","cancelled"]) assert.equal(canDeleteHistoryJob(state),true);
+  for (const state of ["canceled","queued","running","unknown",null]) assert.equal(canDeleteHistoryJob(state),false);
 });

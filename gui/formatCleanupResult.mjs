@@ -1,5 +1,17 @@
+import {generationStatus} from './generationIds.mjs';
+
+const CLEANUP_COMPLETED = 'cleared';
+const deletableStates = new Set([
+  generationStatus.completed, generationStatus.failed, generationStatus.cancelled, generationStatus.paused,
+]);
+
+// 조회 화면은 두 취소 표기를 표시하지만 삭제 API는 cancelled만 받는다.
+export function canDeleteHistoryJob(state) {
+  return deletableStates.has(state);
+}
+
 export function validCleanupResult(result,selected=false) {
-  return Boolean(result && result.status==="cleared" && Number.isSafeInteger(result.deleted_jobs) && result.deleted_jobs>=0 &&
+  return Boolean(result && result.status===CLEANUP_COMPLETED && Number.isSafeInteger(result.deleted_jobs) && result.deleted_jobs>=0 &&
     (!selected || result.deleted_jobs===1) && Number.isSafeInteger(result.deleted_bytes) && result.deleted_bytes>=0 &&
     (result.skipped_jobs===undefined || Array.isArray(result.skipped_jobs)));
 }
