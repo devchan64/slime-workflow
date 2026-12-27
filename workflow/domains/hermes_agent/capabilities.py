@@ -1,4 +1,12 @@
 """Hermes가 제공하는 주요 관리 기능의 범위와 영향 안내."""
+from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
+from workflow.common.gpu_job_contract import (
+    KIMODO_GENERATOR_SERVICE,
+    MINIMAX_REFERENCE_SERVICE,
+    PROMPT_TRANSLATION_SERVICE,
+    WRITER_AGENT_SERVICE,
+)
+from workflow.common.management_commands import MODEL_DOWNLOAD_SERVICE
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME
 from workflow.domains.hermes_agent import command_ids
 from workflow.common import story_review_log
@@ -6,6 +14,10 @@ from copy import deepcopy
 from workflow.domains.hermes_agent.independent_commands import (
     INDEPENDENT_BOUNDARY_COMMAND, INDEPENDENT_PREPARE_COMMAND, INDEPENDENT_STATUS_COMMAND,
 )
+
+GENERATOR_RESUME_COMMAND = 'resume'
+WRITER_DELETE_COMMAND = 'writer-delete'
+HISTORY_RESET_PREVIEW_COMMAND = 'history-reset-preview'
 
 HERMES_CAPABILITY_RECORDS = (
     {'command':command_ids.IMAGE_PROPOSAL_COMMAND, 'label':'이미지 제안 읽기', 'required':['id'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'validated_untrusted_proposal', 'note':'이미지 제안을 검증하며 생성하지 않는다.'},
@@ -313,6 +325,69 @@ HERMES_MCP_ONLY_TOOLS = (
     {'name':'execute_management_gateway_command','required':['service','command','payload'],'optional':[],'label':'관리 명령 실행','effect':'write','gpu':'conditional','retry':'request_id_or_unknown','note':'명령별 권한과 검증 조건이 적용된다. 응답 유실 시 자동 재시도하지 않는다.'},
     {'name':'read_hermes_openai_image','required':['session_identifier_value','job_identifier_value'],'optional':[],'label':'완료 이미지 조회','effect':'read','gpu':'none','retry':'safe','note':'같은 세션의 완료된 이미지 파일을 읽는다.'},
     {'name':'read_hermes_gpu_queue_status','required':[],'optional':[],'label':'GPU 대기열과 상태 조회','effect':'local_bookkeeping','gpu':'inspection','retry':'safe','note':'MCP 전용 도구다. 대기 티켓을 확인한 후 GPU 상태를 조회한다. 대기열 확인 실패 시 GPU 조회를 생략한다.'},
+    {
+        'name': 'list_sprite_palette_history', 'label': '팔레트 축소 이력 조회',
+        'required': [],
+        'optional': ['offset', 'limit'],
+        'effect': 'read', 'gpu': 'none', 'retry': 'safe',
+        'note': '이력 ID와 프레임별 축소 설정을 조회한다. 한 번에 최대 100건을 읽는다.',
+    },
+    {
+        'name': 'read_sprite_palette_image', 'label': '팔레트 이력 PNG 조회',
+        'required': ['history_id'],
+        'optional': ['image'],
+        'effect': 'read', 'gpu': 'none', 'retry': 'safe',
+        'note': '원본, 축소 전 보정본 또는 축소 결과를 읽는다.',
+    },
+    {
+        'name': 'resize_sprite_palette_sheet', 'label': '스프라이트 시트 축소',
+        'required': [],
+        'optional': ['history_id', 'width', 'height', 'optimize', 'cleanup', 'dry_run', 'png_base64', 'columns', 'rows', 'palette', 'name', 'margin'],
+        'effect': 'write', 'gpu': 'none', 'retry': 'inspect_before_retry',
+        'note': '기존 이력 또는 PNG 중 하나만 지정한다. 실제 저장 후 응답이 유실되면 이력을 먼저 확인한다.',
+    },
+    {
+        'name': 'preview_building_image_replacement', 'label': '건물 이미지 교체 검토',
+        'required': ['texture', 'image_base64'],
+        'optional': [],
+        'effect': 'read', 'gpu': 'none', 'retry': 'safe',
+        'note': '동일 ID의 이미지 교체 전후 해시와 배치, 속성, 검토 해시를 확인한다.',
+    },
+    {
+        'name': 'replace_building_image', 'label': '건물 이미지 교체',
+        'required': ['texture', 'image_base64', 'review_sha256'],
+        'optional': [],
+        'effect': 'write', 'gpu': 'none', 'retry': 'inspect_before_retry',
+        'note': '검토한 PNG와 검토 해시로 모든 사용처의 원본을 교체한다. 응답 유실 시 건물 목록의 이미지 해시를 먼저 확인한다.',
+    },
+    {
+        'name': 'list_minimax_building_guides', 'label': '건물 생성 가이드 조회',
+        'required': [],
+        'optional': [],
+        'effect': 'read', 'gpu': 'none', 'retry': 'safe',
+        'note': '가이드 ID와 건물의 타일 크기, 층수, 지붕, 입구 방향을 읽는다.',
+    },
+    {
+        'name': 'preview_minimax_building', 'label': '건물 생성 입력 검토',
+        'required': ['guide_id', 'prompt'],
+        'optional': ['seed'],
+        'effect': 'read', 'gpu': 'none', 'retry': 'safe',
+        'note': '가이드를 적용한 최종 프롬프트와 확인 해시를 조회한다.',
+    },
+    {
+        'name': 'generate_minimax_building', 'label': '건물 이미지 생성 접수',
+        'required': ['guide_id', 'prompt', 'expected_prompt_sha256'],
+        'optional': ['seed'],
+        'effect': 'enqueue', 'gpu': 'queued', 'retry': 'inspect_before_retry',
+        'note': '검토한 가이드와 원문, 시드, 프롬프트 해시로 GPU 작업 한 건을 접수한다. 응답 유실 시 활성 작업과 이력을 먼저 확인한다.',
+    },
+    {
+        'name': 'read_minimax_image_status', 'label': 'MiniMax 이미지 작업 상태 조회',
+        'required': [],
+        'optional': ['job_id'],
+        'effect': 'read', 'gpu': 'none', 'retry': 'safe',
+        'note': '작업 ID를 생략하면 활성 작업을 조회한다.',
+    },
 )
 
 
@@ -361,7 +436,7 @@ def list_hermes_capability_catalog():
             from workflow.domains.kimodo.keyframe_storage import KIMODO_KEYFRAME_LIMIT
             current_payload_schema['properties']['keyframes'] = {'type':'array','minItems':1,'maxItems':KIMODO_KEYFRAME_LIMIT,'items':{'type':'object','required':['id','frame'],'properties':{'id':{'type':'string','pattern':'^[a-f0-9]{32}$'},'frame':{'type':'integer','minimum':1}},'additionalProperties':False},'note':'출력 프레임은 frames 이하이며 서로 중복될 수 없다.'}
         if current_command_name==command_ids.CLEANUP_PREVIEW_COMMAND:
-            current_payload_schema['properties']['service']={'type':'string','enum':[current_name for current_name,current_commands in MANAGEMENT_SERVICE_COMMANDS.items() if 'history-reset-preview' in current_commands]}
+            current_payload_schema['properties']['service']={'type':'string','enum':[current_name for current_name,current_commands in MANAGEMENT_SERVICE_COMMANDS.items() if HISTORY_RESET_PREVIEW_COMMAND in current_commands]}
         if current_command_name in (command_ids.VIDEO_RESUME_PREVIEW_COMMAND,command_ids.VIDEO_RESUME_SUBMIT_COMMAND):
             current_payload_schema['properties']['service']={'type':'string','enum':['dwpose']}
         if current_command_name in (command_ids.AUDIO_SOURCE_HISTORY_COMMAND,command_ids.GENERATOR_SOURCE_HISTORY_COMMAND):
@@ -463,16 +538,16 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['service'] = {'type':'string', 'enum':list(HERMES_VIDEO_SERVICES)}
             current_payload_schema['properties']['request'] = {'type':'object','validation':'해당 동작·영상 생성기의 validate_generation_request'}
         if 'service' in current_field_names and (current_command_name.startswith('hermes-audio-') or current_command_name == command_ids.DELEGATE_AUDIO_COMMAND):
-            current_payload_schema['properties']['service'] = {'type':'string','enum':['music-heartmula','sfx-dasheng-audiogen']}
+            current_payload_schema['properties']['service'] = {'type':'string','enum':[HEARTMULA_MUSIC_SERVICE,SOUND_EFFECT_SERVICE]}
         # 제안 조회는 작업 ID만 받는다. 서비스 선택은 위임과 재개 요청에만 적용한다.
         if current_command_name in (command_ids.DELEGATE_AUDIO_COMMAND, command_ids.AUDIO_RESUME_PREVIEW_COMMAND, command_ids.AUDIO_RESUME_SUBMIT_COMMAND):
-            current_payload_schema['properties']['service'] = {'type':'string','enum':['sfx-dasheng-audiogen']}
+            current_payload_schema['properties']['service'] = {'type':'string','enum':[SOUND_EFFECT_SERVICE]}
         if current_command_name == command_ids.GENERATOR_SOURCE_HISTORY_COMMAND:
             from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':list(SOURCE_HISTORY_GENERATOR_SERVICES)}
         if current_command_name in (command_ids.GENERATOR_RESERVATION_INSPECT_COMMAND,command_ids.GENERATOR_RESERVATION_RECOVER_COMMAND):
             from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
-            current_payload_schema['properties']['service'] = {'type':'string','enum':sorted((set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)) - {'writer-agent'})}
+            current_payload_schema['properties']['service'] = {'type':'string','enum':sorted((set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)) - {WRITER_AGENT_SERVICE})}
         if current_command_name in (command_ids.AUDIO_SOURCE_HISTORY_COMMAND,command_ids.AUDIO_SOURCE_STATUS_COMMAND):
             from workflow.common.source_history_catalog import SOURCE_HISTORY_AUDIO_SERVICES
             current_payload_schema['properties']['service'] = {'type':'string','enum':list(SOURCE_HISTORY_AUDIO_SERVICES)}
@@ -575,7 +650,7 @@ HERMES_SERVICE_CONDITIONAL_LIMITATIONS = {
         {'command':'asset-crop','note':'Hermes의 빌보드 속성 편집은 이미지 크롭을 지원하지 않는다. 원본 소유권과 이미지 등록 절차를 확인한다.'},
         {'command':'asset-retire','note':'Hermes는 빌보드 에셋 폐기를 지원하지 않는다. 원 도구에서 사용 맵과 원본 등록 상태를 확인한다.'},
     ],
-    'kimodo': [
+    KIMODO_GENERATOR_SERVICE: [
         {'command':'keyframe-source-review','note':'원본 프레임·골격·모션을 저장 없이 검토하고 확인값을 반환한다. GPU를 사용하지 않는다.'},
         {'command':'keyframe-save-reviewed','note':'검토한 원본과 태그를 다시 확인해 저장한다. 요청 ID 중복 방지는 없으므로 응답 유실 시 자동 재실행하지 않는다.'},
         {'command':'keyframe-save','note':'Hermes는 원 서비스의 기존 저장 명령을 직접 실행하지 않는다. 검토된 원본의 별도 저장과 접수 확인을 제공한다. 원 서비스의 기존 저장은 독립 사본을 새 ID로 저장하므로 재요청 시 중복될 수 있다.'},
@@ -599,16 +674,26 @@ HERMES_SERVICE_CONDITIONAL_LIMITATIONS = {
         {'command':'sheet-gif','note':'원 서비스는 임시 시트 내보내기를 이용해 정렬 검수 GIF를 만든다. Hermes 재생 검토에 연결되며 게임 렌더링과는 다르다.'},
         {'command':'sheet-update','note':'원 서비스는 등록된 원본 시트·메타데이터·등록부·프런트 잠금을 갱신한다. 변경 대상의 잠금 항목 누락·중복을 거부한다. Hermes는 별도 검토와 접수 ID를 요구한다. 시트·앵커 변경은 에셋 저장소의 공용 잠금을 사용한다. 잠금을 사용하지 않는 외부 편집과 강제 종료 복구는 보장하지 않는다.'},
     ],
-    'sfx-dasheng-audiogen': [
+    SOUND_EFFECT_SERVICE: [
         {'command':'prepare','note':'원 서비스의 모델 준비는 GPU 대기열에 작업을 등록한다. 숨겨진 원본 작업까지 중복 확인하며 상태 확인 불가 시 거부한다. Hermes의 모델 준비는 별도 download-model을 선택해 파일을 내려받는다.'},
         {'command':'download-model','note':'Hermes 모델 준비가 선택하는 파일 다운로드다. 대기·실행·일시정지 음악 작업과 충돌하면 시작을 거부한다. GPU 준비나 실제 생성 검증 완료를 뜻하지 않는다.'},
     ],
 }
 
 
+def _command_is_available(command_name, registered_commands, blocked_commands) -> bool:
+    """등록된 명령 중 해당 기능에 적용되는 차단 목록에 없는 명령만 연결한다."""
+    return command_name in registered_commands and not any(
+        record['command'] == command_name for record in blocked_commands
+    )
+
+
 def list_management_service_registration():
     """공용 등록을 읽되 사용 가능 여부나 실행 권한으로 간주하지 않는다."""
-    from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_management_policy_rejection, inspect_registered_model_operation
+    from workflow.common.management_gateway import (
+        CHARACTER_ANIMATION_SERVICE, MANAGEMENT_SERVICE_COMMANDS, MAP_ASSET_SERVICE, QUEUE_PRIORITY_COMMAND,
+        inspect_management_policy_rejection, inspect_registered_model_operation,
+    )
     from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
     from generators.music.service_constants import AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection
     from workflow.domains.hermes_agent.audio_operations import HERMES_AUDIO_SERVICES
@@ -628,11 +713,11 @@ def list_management_service_registration():
             if current_owner_reason:
                 current_owner_blocks.append({'command':current_command_name,'reason':current_owner_reason})
         from workflow.domains.hermes_agent.priority_observer import inspect_hermes_priority_retirement
-        current_priority_reason=inspect_hermes_priority_retirement(current_service_name) if 'prioritize' in current_command_names else None
+        current_priority_reason=inspect_hermes_priority_retirement(current_service_name) if QUEUE_PRIORITY_COMMAND in current_command_names else None
         current_limit_records=deepcopy(HERMES_SERVICE_CONDITIONAL_LIMITATIONS.get(current_service_name,[]))
-        if 'history-reset-preview' in current_command_names and current_service_name in (current_image_history_services|set(AUDIO_SERVICE_NAMES)|set(HERMES_VIDEO_SERVICES)|{'kimodo','prompt-translation'}):
-            current_cleanup_note=('종료된 작업만 정리 후보로 표시하고 실행·대기 또는 확인 불가 항목은 제외한다.' if current_service_name=='kimodo' else '전체 정리 대상과 실행·대기 등 차단 항목을 표시한다.')
-            current_limit_records.append({'command':'history-reset-preview','note':'원 서비스에서 삭제 없이 숨긴 이력까지 정리 대상을 확인한다. '+current_cleanup_note+' Hermes는 경로 없는 요약만 조회하며 실제 삭제는 지원하지 않는다. 상태를 다시 확인해야 한다.'})
+        if HISTORY_RESET_PREVIEW_COMMAND in current_command_names and current_service_name in (current_image_history_services|set(AUDIO_SERVICE_NAMES)|set(HERMES_VIDEO_SERVICES)|{KIMODO_GENERATOR_SERVICE,PROMPT_TRANSLATION_SERVICE}):
+            current_cleanup_note=('종료된 작업만 정리 후보로 표시하고 실행·대기 또는 확인 불가 항목은 제외한다.' if current_service_name==KIMODO_GENERATOR_SERVICE else '전체 정리 대상과 실행·대기 등 차단 항목을 표시한다.')
+            current_limit_records.append({'command':HISTORY_RESET_PREVIEW_COMMAND,'note':'원 서비스에서 삭제 없이 숨긴 이력까지 정리 대상을 확인한다. '+current_cleanup_note+' Hermes는 경로 없는 요약만 조회하며 실제 삭제는 지원하지 않는다. 상태를 다시 확인해야 한다.'})
         if (current_service_name in current_image_history_services or current_service_name in AUDIO_SERVICE_NAMES) and 'cancel' in current_command_names:
             current_limit_records.append({'command':'cancel','note':'원 서비스는 중지 요청을 기록하며 검수 대기 작업은 취소 상태로 변경한다. 요청 접수는 실제 GPU 프로세스 종료 확인이 아니다.'})
         if current_service_name in AUDIO_SERVICE_NAMES and 'active' in current_command_names:
@@ -641,11 +726,11 @@ def list_management_service_registration():
             current_limit_records.append({'command':'status','note':'원 서비스는 저장된 작업 상태와 로그 끝 최대 12,000바이트를 읽는다. 실제 GPU 프로세스의 생존이나 종료는 확인하지 않는다.'})
         if current_service_name in current_image_history_services and 'active' in current_command_names:
             current_limit_records.append({'command':'active','note':'원 서비스 이력의 대기·실행 기록 중 첫 작업을 반환한다. running도 대기를 포함하며 실제 GPU 프로세스 생존이나 종료를 확인하지 않는다.'})
-        if (current_service_name in AUDIO_SERVICE_NAMES or current_service_name=='prompt-translation') and 'logs' in current_command_names:
+        if (current_service_name in AUDIO_SERVICE_NAMES or current_service_name==PROMPT_TRANSLATION_SERVICE) and 'logs' in current_command_names:
             current_limit_records.append({'command':'logs','note':'원 서비스는 작업 로그의 마지막 최대 16,000바이트를 텍스트로 반환한다. Hermes 원본 이력 관측에는 로그가 포함되지 않는다.'})
-        if (current_service_name in current_image_history_services or current_service_name in (*HERMES_VIDEO_SERVICES,'kimodo')) and 'logs' in current_command_names:
+        if (current_service_name in current_image_history_services or current_service_name in (*HERMES_VIDEO_SERVICES,KIMODO_GENERATOR_SERVICE)) and 'logs' in current_command_names:
             current_limit_records.append({'command':'logs','note':'원 서비스는 작업 로그 파일 전체를 텍스트로 반환한다. Hermes 원본 이력 관측에는 로그가 포함되지 않는다.'})
-        if current_service_name in (*HERMES_VIDEO_SERVICES,'kimodo'):
+        if current_service_name in (*HERMES_VIDEO_SERVICES,KIMODO_GENERATOR_SERVICE):
             for current_observe_command in ('active','history','status'):
                 if current_observe_command in current_command_names:
                     current_limit_records.append({'command':current_observe_command,'note':'원 서비스는 조회 중 중단 작업 상태를 복구해 기록을 변경할 수 있다. 활성 기록은 실제 GPU 프로세스 전체의 생존·종료를 보장하지 않는다.'})
@@ -653,12 +738,12 @@ def list_management_service_registration():
             current_limit_records.append({'command':'history','note':'원 서비스 이력은 각 작업 상태와 로그 끝부분을 함께 읽는다. Hermes 원본 이력 관측은 로그를 포함하지 않는다.'})
         if current_service_name in current_image_history_services and 'history' in current_command_names:
             current_limit_records.append({'command':'history','note':'원 서비스 이력은 대기·실행 중 작업의 로그 끝부분을 읽는다. Hermes 원본 이력 관측은 로그를 포함하지 않는다.'})
-        for current_unlinked_command in ('resume','history-delete','history-reset','writer-delete'):
-            if current_unlinked_command in current_command_names and not (current_unlinked_command=='resume' and current_service_name in ('music-heartmula','sfx-dasheng-audiogen','prompt-translation','kimodo')):
+        for current_unlinked_command in (GENERATOR_RESUME_COMMAND,'history-delete','history-reset',WRITER_DELETE_COMMAND):
+            if current_unlinked_command in current_command_names and not (current_unlinked_command==GENERATOR_RESUME_COMMAND and current_service_name in (HEARTMULA_MUSIC_SERVICE,SOUND_EFFECT_SERVICE,PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE)):
                 current_unlinked_note='Hermes에서는 이 명령을 직접 실행할 수 없습니다. 원 서비스의 정책과 대상을 확인하세요.'
-                if current_unlinked_command=='resume' and current_service_name in HERMES_VIDEO_SERVICES:
+                if current_unlinked_command==GENERATOR_RESUME_COMMAND and current_service_name in HERMES_VIDEO_SERVICES:
                     current_unlinked_note+=' 저장 입력을 확인하는 별도 재개 검토와 확인 후 접수는 Hermes에서 지원합니다.'
-                if current_service_name=='writer-agent' and current_unlinked_command=='writer-delete':
+                if current_service_name==WRITER_AGENT_SERVICE and current_unlinked_command==WRITER_DELETE_COMMAND:
                     current_unlinked_note='Hermes에서는 이 명령을 직접 실행할 수 없습니다. 원 서비스는 작업과 대기열 종료 상태 및 실행 잠금을 확인하고 기록을 휴지통으로 이동합니다. 원본 적용 복구 중인 기록은 삭제할 수 없습니다.'
                 if any(current_block_record['command']==current_unlinked_command for current_block_record in current_blocked_commands):
                     current_unlinked_note+=' 관리 게이트웨이에서도 차단됩니다.'
@@ -666,57 +751,61 @@ def list_management_service_registration():
                     current_unlinked_note+=' 원 서비스에서도 차단됩니다.'
                 current_limit_records.append({'command':current_unlinked_command,'note':current_unlinked_note})
         if current_priority_reason:
-            current_limit_records.append({'command':'prioritize','note':'Hermes는 폐기된 작업을 우선 실행하지 않습니다. '+current_priority_reason})
-        if current_service_name == 'minimax-h3-ref2va':
+            current_limit_records.append({'command':QUEUE_PRIORITY_COMMAND,'note':'Hermes는 폐기된 작업을 우선 실행하지 않습니다. '+current_priority_reason})
+        if current_service_name == MINIMAX_REFERENCE_SERVICE:
             current_limit_records.append({'command':'generate','note':'832×480, 124프레임, 24fps MP4와 편집 지시가 필요하다. 원본 오디오는 참조하지 않는다.'})
         current_hermes_links=[]
-        if current_service_name == 'music-heartmula':
+        if current_service_name == HEARTMULA_MUSIC_SERVICE:
             current_hermes_links=[command_ids.AUDIO_STATUS_COMMAND,command_ids.AUDIO_HISTORY_COMMAND,command_ids.AUDIO_SOURCE_STATUS_COMMAND,command_ids.AUDIO_SOURCE_HISTORY_COMMAND,command_ids.AUDIO_RESUME_RECEIPT_COMMAND]
         elif current_service_name in HERMES_AUDIO_SERVICES:
             current_hermes_links=[command_ids.AUDIO_PROPOSAL_COMMAND,command_ids.DELEGATE_AUDIO_COMMAND,command_ids.AUDIO_STATUS_COMMAND,command_ids.AUDIO_HISTORY_COMMAND,command_ids.AUDIO_SOURCE_STATUS_COMMAND,command_ids.AUDIO_SOURCE_HISTORY_COMMAND,command_ids.AUDIO_CANCEL_COMMAND]
             current_hermes_links.extend([command_ids.AUDIO_RESUME_PREVIEW_COMMAND,command_ids.AUDIO_RESUME_SUBMIT_COMMAND,command_ids.AUDIO_RESUME_RECEIPT_COMMAND])
         elif current_service_name in HERMES_VIDEO_SERVICES:
             current_hermes_links=[command_ids.VIDEO_PROPOSAL_COMMAND,command_ids.DELEGATE_VIDEO_COMMAND,command_ids.VIDEO_SOURCE_STATUS_COMMAND,command_ids.VIDEO_STATUS_COMMAND,command_ids.VIDEO_HISTORY_COMMAND,command_ids.VIDEO_CANCEL_COMMAND]
-        elif current_service_name=='kimodo':
+        elif current_service_name==KIMODO_GENERATOR_SERVICE:
             current_hermes_links=[command_ids.KIMODO_KEYFRAME_SOURCE_REVIEW_COMMAND,command_ids.KIMODO_KEYFRAME_SAVE_COMMAND,command_ids.KIMODO_KEYFRAME_RECEIPT_COMMAND,command_ids.VIDEO_SOURCE_STATUS_COMMAND,command_ids.KIMODO_SOURCE_FRAME_COMMAND,command_ids.KIMODO_RESUME_PROPOSAL_COMMAND,command_ids.KIMODO_RESUME_PREVIEW_COMMAND,command_ids.KIMODO_RESUME_SUBMIT_COMMAND,command_ids.KIMODO_RESUME_RECEIPT_COMMAND,command_ids.KIMODO_PROPOSAL_COMMAND,command_ids.KIMODO_BUILD_STATUS_COMMAND,command_ids.DELEGATE_KIMODO_COMMAND,command_ids.DELEGATION_STATUS_COMMAND,command_ids.DELEGATION_JOB_STATUS_COMMAND,command_ids.DELEGATION_HISTORY_COMMAND,command_ids.DELEGATION_CANCEL_COMMAND,command_ids.KIMODO_KEYFRAMES_COMMAND,command_ids.KIMODO_KEYFRAME_PREVIEW_COMMAND,command_ids.KIMODO_KEYFRAME_VALIDATE_COMMAND]
         elif current_service_name==HERMES_SERVICE_NAME:
             current_hermes_links=[command_ids.HERMES_CAPABILITIES_COMMAND,command_ids.SERVICE_REGISTRATION_COMMAND,command_ids.SESSION_LIST_COMMAND,command_ids.SESSION_READ_COMMAND,command_ids.SESSION_VIEW_COMMAND,command_ids.HERMES_HISTORY_COMMAND,command_ids.HERMES_DETAIL_COMMAND]
-        elif current_service_name=='writer-agent':
+        elif current_service_name==WRITER_AGENT_SERVICE:
             current_hermes_links=[command_ids.WRITER_INDEX_STATUS_COMMAND,command_ids.WRITER_PROPOSAL_COMMAND,command_ids.DELEGATE_WRITER_COMMAND,command_ids.WRITER_STATUS_COMMAND,command_ids.WRITER_SEARCH_PATHS_COMMAND,command_ids.WRITER_JOB_SEARCH_PATHS_COMMAND,command_ids.WRITER_JOB_REVIEW_COMMAND,command_ids.WRITER_JOB_MATERIAL_COMMAND,command_ids.WRITER_HISTORY_COMMAND,command_ids.WRITER_CANCEL_COMMAND,command_ids.WRITER_RESERVATION_PREVIEW_COMMAND,command_ids.WRITER_RESERVATION_RECOVER_COMMAND,command_ids.WRITER_RESERVATION_RECEIPT_COMMAND,command_ids.WRITER_APPLY_COMMAND]
-        elif current_service_name=='prompt-translation':
+        elif current_service_name==PROMPT_TRANSLATION_SERVICE:
             current_hermes_links=[command_ids.TRANSLATION_EVIDENCE_COMMAND,command_ids.DELEGATE_TRANSLATION_COMMAND,command_ids.TRANSLATION_STATUS_COMMAND,command_ids.TRANSLATION_HISTORY_COMMAND,command_ids.TRANSLATION_CANCEL_COMMAND]
             current_hermes_links.extend([command_ids.TRANSLATION_RESUME_PREVIEW_COMMAND,command_ids.TRANSLATION_RESUME_SUBMIT_COMMAND,command_ids.TRANSLATION_RESUME_RECEIPT_COMMAND])
-        elif current_service_name=='map-assets':
+        elif current_service_name==MAP_ASSET_SERVICE:
             current_hermes_links=[command_ids.CONTENT_DATABASE_STATUS_COMMAND,command_ids.MAP_DATABASE_RECEIPT_COMMAND,command_ids.BUILDING_CATALOG_COMMAND,command_ids.BUILDING_PREVIEW_COMMAND,command_ids.BUILDING_SAVE_COMMAND,command_ids.BUILDING_RECEIPT_COMMAND,command_ids.BILLBOARD_CATALOG_COMMAND,command_ids.BILLBOARD_LOAD_COMMAND,command_ids.BILLBOARD_PREVIEW_COMMAND,command_ids.BILLBOARD_SAVE_COMMAND,command_ids.EFFECT_CATALOG_COMMAND,command_ids.EFFECT_DETAIL_COMMAND,command_ids.EFFECT_PREVIEW_COMMAND,command_ids.EFFECT_SAVE_COMMAND,command_ids.EFFECT_REGISTER_PREVIEW_COMMAND,command_ids.EFFECT_REGISTER_COMMAND,command_ids.WAYPOINT_PREVIEW_COMMAND,command_ids.WAYPOINT_REPLACE_COMMAND,command_ids.FIELD_LOAD_COMMAND,command_ids.FIELD_REGION_COMMAND,command_ids.FIELD_PREVIEW_COMMAND,command_ids.FIELD_SAVE_COMMAND,command_ids.CITY_SOURCE_COMMAND,command_ids.CITY_LOAD_COMMAND,command_ids.CITY_PREVIEW_COMMAND,command_ids.CITY_SAVE_COMMAND]
-        elif current_service_name=='character-animation':
+        elif current_service_name==CHARACTER_ANIMATION_SERVICE:
             current_hermes_links=[command_ids.ANCHOR_HISTORY_OBSERVE_COMMAND,command_ids.SPRITE_PENDING_STATUS_COMMAND,command_ids.SPRITE_CATALOG_COMMAND,command_ids.SPRITE_DETAIL_COMMAND,command_ids.SPRITE_PREVIEW_COMMAND,command_ids.SPRITE_SAVE_COMMAND,command_ids.SPRITE_PLAYBACK_COMMAND,command_ids.SPRITE_CLIP_PLAYBACK_COMMAND]
-        elif current_service_name=='model-downloads':
+        elif current_service_name==MODEL_DOWNLOAD_SERVICE:
             current_hermes_links=[command_ids.MODEL_INVENTORY_COMMAND,command_ids.MODEL_DOWNLOAD_STATUS_COMMAND]
         if current_service_name in ('dwpose',):
             current_hermes_links.extend([command_ids.VIDEO_RESUME_PROPOSAL_COMMAND,command_ids.VIDEO_RESUME_PREVIEW_COMMAND,command_ids.VIDEO_RESUME_SUBMIT_COMMAND,command_ids.VIDEO_RESUME_RECEIPT_COMMAND])
         from workflow.domains.hermes_agent.delegation_store import list_hermes_service_receipt_names
         if current_service_name in list_hermes_service_receipt_names() and command_ids.SERVICE_RECEIPT_COMMAND not in current_hermes_links:
             current_hermes_links.append(command_ids.SERVICE_RECEIPT_COMMAND)
-        if 'prioritize' in current_command_names and not current_priority_reason and not any(item['command']=='prioritize' for item in current_blocked_commands):
+        if not current_priority_reason and _command_is_available(
+            QUEUE_PRIORITY_COMMAND, current_command_names, current_blocked_commands
+        ):
             current_hermes_links.extend([command_ids.PRIORITY_PREVIEW_COMMAND,command_ids.PRIORITY_SUBMIT_COMMAND,command_ids.PRIORITY_RECEIPT_COMMAND])
         from workflow.domains.hermes_agent.image_source_operations import IMAGE_SOURCE_SERVICES
         if current_service_name in IMAGE_SOURCE_SERVICES:
             current_hermes_links.extend([command_ids.IMAGE_SOURCE_STATUS_COMMAND, command_ids.IMAGE_PROPOSAL_COMMAND])
-        if current_service_name in (*SOURCE_HISTORY_AUDIO_SERVICES, *HERMES_VIDEO_SERVICES, 'kimodo', 'prompt-translation'):
+        if current_service_name in (*SOURCE_HISTORY_AUDIO_SERVICES, *HERMES_VIDEO_SERVICES, KIMODO_GENERATOR_SERVICE, PROMPT_TRANSLATION_SERVICE):
             current_hermes_links.extend([command_ids.GENERATOR_RESERVATION_INSPECT_COMMAND,command_ids.GENERATOR_RESERVATION_RECOVER_COMMAND,command_ids.GENERATOR_RESERVATION_RECEIPT_COMMAND])
-        if 'history-reset-preview' in current_command_names and not any(current_block_record['command']=='history-reset-preview' for current_block_record in (*current_blocked_commands,*current_owner_blocks)):
+        if _command_is_available(
+            HISTORY_RESET_PREVIEW_COMMAND, current_command_names, (*current_blocked_commands, *current_owner_blocks)
+        ):
             current_hermes_links.append(command_ids.CLEANUP_PREVIEW_COMMAND)
         if current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
             current_hermes_links.append(command_ids.GENERATOR_SOURCE_HISTORY_COMMAND)
         if current_service_name in SOURCE_HISTORY_AUDIO_SERVICES and current_service_name not in HERMES_AUDIO_SERVICES:
             current_hermes_links.append(command_ids.AUDIO_SOURCE_HISTORY_COMMAND)
-        if current_service_name=='map-assets':
+        if current_service_name==MAP_ASSET_SERVICE:
             current_hermes_links.extend([command_ids.WORLD_MAP_COMMAND,command_ids.BILLBOARD_PROPOSAL_COMMAND,command_ids.BILLBOARD_RECEIPT_COMMAND,command_ids.BUILDING_PROPOSAL_COMMAND,command_ids.EFFECT_PROPOSAL_COMMAND,command_ids.EFFECT_RECEIPT_COMMAND,command_ids.EFFECT_REGISTER_RECEIPT_COMMAND,command_ids.WAYPOINT_RECEIPT_COMMAND,command_ids.FIELD_PROPOSAL_COMMAND,command_ids.FIELD_RECEIPT_COMMAND,command_ids.FIELD_HISTORY_COMMAND,command_ids.CITY_PROPOSAL_COMMAND,command_ids.CITY_RECEIPT_COMMAND,command_ids.CITY_HISTORY_COMMAND])
-        if current_service_name=='character-animation':
+        if current_service_name==CHARACTER_ANIMATION_SERVICE:
             current_hermes_links.extend([command_ids.SPRITE_PROPOSAL_COMMAND,command_ids.SPRITE_RECEIPT_COMMAND])
-        if current_service_name=='writer-agent':
+        if current_service_name==WRITER_AGENT_SERVICE:
             current_hermes_links.extend([command_ids.WRITER_APPLY_STATUS_COMMAND,command_ids.WRITER_APPLY_HISTORY_COMMAND])
-        if current_service_name=='prompt-translation':
+        if current_service_name==PROMPT_TRANSLATION_SERVICE:
             current_hermes_links.append(command_ids.TRANSLATION_PROPOSAL_COMMAND)
         if current_service_name in ('map-review',):
             current_hermes_links.extend([command_ids.CAPTURE_STATUS_COMMAND,command_ids.CAPTURE_PROPOSAL_COMMAND])

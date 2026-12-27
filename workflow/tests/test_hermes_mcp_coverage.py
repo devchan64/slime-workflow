@@ -1,9 +1,24 @@
 import unittest
+from pathlib import Path
 
 from workflow.maintenance.check_hermes_mcp_coverage import inspect_hermes_mcp_command_coverage
 
 
+MCP_SERVER_SOURCE_PATH = Path(__file__).resolve().parents[2] / 'mcp/hermes_server.py'
+
+
 class HermesMcpCoverageTests(unittest.TestCase):
+    def test_mcp_only_catalog_matches_registered_tools(self):
+        from workflow.domains.hermes_agent.capabilities import list_hermes_capability_catalog
+        from workflow.maintenance.check_hermes_mcp_coverage import inspect_hermes_mcp_only_coverage
+
+        server_source = MCP_SERVER_SOURCE_PATH.read_text(encoding='utf-8')
+        catalog = list_hermes_capability_catalog()
+        issues = inspect_hermes_mcp_only_coverage(server_source, catalog['mcp_only_tools'])
+        for issue_name, tools in issues.items():
+            with self.subTest(issue=issue_name):
+                self.assertEqual(tools, [])
+
     def test_registered_command_constant_and_unknown_reference(self):
         source = """
 @hermes_mcp_server.tool()
