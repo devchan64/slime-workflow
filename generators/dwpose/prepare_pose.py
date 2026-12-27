@@ -8,7 +8,7 @@ import traceback
 from pathlib import Path
 
 from generators.kimodo.dwpose_runtime import DWPOSE_MODEL_DIRECTORY, DWPOSE_MODEL_NAMES, DWPOSE_MODEL_REVISION
-from generators.kimodo.dwpose_runtime import pose_model_path
+from generators.kimodo.dwpose_runtime import DETECTOR_MODEL_NAME, pose_model_path
 
 
 def _pose_declared_digest(current_target):
@@ -93,7 +93,7 @@ def prepare_pose_models():
             # 입력은 단일 인체다. 형상 계산을 상수화해 CPU EP 없이 CUDA로 초기화한다.
             current_source_model = onnx.load(current_model_path)
             current_input_name = current_source_model.graph.input[0].name
-            current_input_shape = [1, 3, 640, 640] if current_model_name=='yolox_l.onnx' else [1, 3, 384, 288]
+            current_input_shape = [1, 3, 640, 640] if current_model_name == DETECTOR_MODEL_NAME else [1, 3, 384, 288]
             current_output_model, current_valid_result = simplify(current_source_model, overwrite_input_shapes={current_input_name: current_input_shape}, check_n=0)
             if not current_valid_result:
                 raise RuntimeError('ONNX 형상 상수화 실패')

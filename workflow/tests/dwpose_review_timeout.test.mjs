@@ -2,6 +2,7 @@ import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
+import {managementCommandIds} from '../../gui/managementIds.mjs';
 import {untilAborted} from '../../gui/managementCommand.js';
 import {requestErrorMessage} from '../../gui/requestError.mjs';
 import {restoreLostFocus,visibleFocusTarget} from '../../gui/restoreLostFocus.mjs';
@@ -21,7 +22,7 @@ test('DWPose 검토 지연은 중복을 막고 시간 초과 뒤 재시도한다
  const code=source.slice(source.indexOf('  async function review()'),source.indexOf('  async function submit()',source.indexOf('  async function review()')));
  for(const stage of ['image','handoff']){
   let timeout,busy=false,notice='',pending=null,calls=0,slow=true;const reviewRequest={current:null};
-  const file={};const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,reviewRequest,reviewFileName:{current:""},focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef:{current:{file,hands:false,face:false}},imageSelectionRevision:{current:0},imageChecking:{current:false},reviewEpoch:{current:0},file,hands:false,face:false,setTimeout:fn=>(timeout=fn,1),clearTimeout:()=>{},setBusy:v=>busy=v,setNotice:v=>notice=v,setPending:v=>pending=v,pngData:()=>slow && stage==='image'?new Promise(()=>{}):Promise.resolve('png'),handoff:{clearReview:()=>{},preview:()=>{calls++;return slow && stage==='handoff'?new Promise(()=>{}):Promise.resolve();}}});
+  const file={};const context=vm.createContext({managementCommandIds,AbortController,untilAborted,requestErrorMessage,reviewRequest,reviewFileName:{current:""},focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef:{current:{file,hands:false,face:false}},imageSelectionRevision:{current:0},imageChecking:{current:false},reviewEpoch:{current:0},file,hands:false,face:false,setTimeout:fn=>(timeout=fn,1),clearTimeout:()=>{},setBusy:v=>busy=v,setNotice:v=>notice=v,setPending:v=>pending=v,pngData:()=>slow && stage==='image'?new Promise(()=>{}):Promise.resolve('png'),handoff:{clearReview:()=>{},preview:()=>{calls++;return slow && stage==='handoff'?new Promise(()=>{}):Promise.resolve();}}});
   vm.runInContext(code,context);const first=context.review();await context.review();await new Promise(resolve=>setImmediate(resolve));timeout();await first;assert.match(notice,/초과/);assert.equal(busy,false);assert.equal(pending,null);assert.equal(reviewRequest.current,null);assert.equal(calls,stage==='handoff'?1:0);
   slow=false;await context.review();assert.equal(notice,'');assert.equal(busy,false);assert.equal(pending.images[0],'png');
  }
@@ -31,7 +32,7 @@ test('DWPose 이미지 확인 중 입력이 바뀌면 GPU 상태 조회를 시�
  const source=readFileSync(new URL('../../gui/DwposePage.jsx',import.meta.url),'utf8');
  const code=source.slice(source.indexOf('  async function review()'),source.indexOf('  async function submit()',source.indexOf('  async function review()')));
  let resolve,notice='',calls=0;const file={},inputRef={current:{file,hands:false,face:false}},reviewRequest={current:null};
- const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,reviewRequest,reviewFileName:{current:""},focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef,imageSelectionRevision:{current:0},imageChecking:{current:false},reviewEpoch:{current:0},file,hands:false,face:false,setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setNotice:v=>notice=v,setPending:()=>{},pngData:()=>new Promise(done=>resolve=done),handoff:{preview:()=>calls++}});
+ const context=vm.createContext({managementCommandIds,AbortController,untilAborted,requestErrorMessage,reviewRequest,reviewFileName:{current:""},focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef,imageSelectionRevision:{current:0},imageChecking:{current:false},reviewEpoch:{current:0},file,hands:false,face:false,setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setNotice:v=>notice=v,setPending:()=>{},pngData:()=>new Promise(done=>resolve=done),handoff:{preview:()=>calls++}});
  vm.runInContext(code,context);const pending=context.review();inputRef.current={file,hands:true,face:false};resolve('png');await pending;assert.equal(calls,0);assert.match(notice,/입력이 변경/);
 });
 
@@ -39,7 +40,7 @@ test('DWPose 검토는 렌더 전 갱신된 최신 입력을 사용한다',async
  const source=readFileSync(new URL('../../gui/DwposePage.jsx',import.meta.url),'utf8');
  const code=source.slice(source.indexOf('  async function review()'),source.indexOf('  async function submit()',source.indexOf('  async function review()')));
  const oldFile={name:'old.png'},newFile={name:'new.png'},inputRef={current:{file:newFile,hands:true,face:false}},reviewFileName={current:''};let observed=null,pending=null;
- const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,reviewRequest:{current:null},reviewFileName,focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef,imageSelectionRevision:{current:1},imageChecking:{current:false},reviewEpoch:{current:0},file:oldFile,hands:false,face:false,setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setNotice:()=>{},setPending:value=>pending=value,pngData:value=>{observed=value;return Promise.resolve('png');},handoff:{preview:()=>Promise.resolve(),clearReview:()=>{}}});
+ const context=vm.createContext({managementCommandIds,AbortController,untilAborted,requestErrorMessage,reviewRequest:{current:null},reviewFileName,focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef,imageSelectionRevision:{current:1},imageChecking:{current:false},reviewEpoch:{current:0},file:oldFile,hands:false,face:false,setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setNotice:()=>{},setPending:value=>pending=value,pngData:value=>{observed=value;return Promise.resolve('png');},handoff:{preview:()=>Promise.resolve(),clearReview:()=>{}}});
  vm.runInContext(code,context);await context.review();assert.equal(observed,newFile);assert.equal(reviewFileName.current,'new.png');assert.equal(pending.pose_include_hands,true);
 });
 
@@ -74,7 +75,7 @@ test('DWPose 화면 종료 후 늦은 검토 응답은 상태를 변경하지 �
  const source=readFileSync(new URL('../../gui/DwposePage.jsx',import.meta.url),'utf8');
  const code=source.slice(source.indexOf('  async function review()'),source.indexOf('  async function submit()',source.indexOf('  async function review()')));
  let resolve,updates=0;const file={},reviewRequest={current:null};
- const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,reviewRequest,reviewFileName:{current:""},focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef:{current:{file,hands:false,face:false}},imageSelectionRevision:{current:0},imageChecking:{current:false},reviewEpoch:{current:0},file,hands:false,face:false,setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>updates++,setNotice:()=>updates++,setPending:()=>updates++,pngData:()=>Promise.resolve('png'),handoff:{clearReview:()=>{},preview:()=>new Promise(done=>resolve=done)}});
+ const context=vm.createContext({managementCommandIds,AbortController,untilAborted,requestErrorMessage,reviewRequest,reviewFileName:{current:""},focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef:{current:{file,hands:false,face:false}},imageSelectionRevision:{current:0},imageChecking:{current:false},reviewEpoch:{current:0},file,hands:false,face:false,setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>updates++,setNotice:()=>updates++,setPending:()=>updates++,pngData:()=>Promise.resolve('png'),handoff:{clearReview:()=>{},preview:()=>new Promise(done=>resolve=done)}});
  vm.runInContext(code,context);const pending=context.review();await new Promise(done=>setImmediate(done));const controller=reviewRequest.current;reviewRequest.current=null;controller.abort();const before=updates;resolve();await pending;assert.equal(updates,before);
 });
 
@@ -127,6 +128,6 @@ test('DWPose 검토 중 입력이 바뀌면 이전 검토를 표시하지 않는
  const source=readFileSync(new URL('../../gui/DwposePage.jsx',import.meta.url),'utf8');
  const code=source.slice(source.indexOf('  async function review()'),source.indexOf('  async function submit()',source.indexOf('  async function review()')));
  let resolve,notice='',pending=null,cleared=0;const file={},inputRef={current:{file,hands:false,face:false}},reviewRequest={current:null};
- const context=vm.createContext({AbortController,untilAborted,requestErrorMessage,reviewRequest,reviewFileName:{current:""},focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef,imageSelectionRevision:{current:0},imageChecking:{current:false},reviewEpoch:{current:0},file,hands:false,face:false,setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setNotice:v=>notice=v,setPending:v=>pending=v,pngData:()=>Promise.resolve('png'),handoff:{clearReview:()=>cleared++,preview:()=>new Promise(done=>resolve=done)}});
+ const context=vm.createContext({managementCommandIds,AbortController,untilAborted,requestErrorMessage,reviewRequest,reviewFileName:{current:""},focusOnReview:{current:false},reviewButtonRef:{current:null},document:{activeElement:null},inputRef,imageSelectionRevision:{current:0},imageChecking:{current:false},reviewEpoch:{current:0},file,hands:false,face:false,setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setNotice:v=>notice=v,setPending:v=>pending=v,pngData:()=>Promise.resolve('png'),handoff:{clearReview:()=>cleared++,preview:()=>new Promise(done=>resolve=done)}});
  vm.runInContext(code,context);const pendingReview=context.review();await new Promise(done=>setImmediate(done));inputRef.current={file,hands:true,face:false};resolve();await pendingReview;assert.equal(pending,null);assert.equal(cleared,1);assert.match(notice,/입력이 변경/);
 });

@@ -83,13 +83,14 @@ function DwposePageContent({embedded=false,session:embeddedSession=""}={}) {
     const response=await untilAborted(fetch("/management/assistant/dwpose-input/"+encodeURIComponent(id),{cache:"no-store",signal:controller.signal}),controller.signal);
     if(!response.ok)throw new Error("저장된 DWPose 입력을 불러올 수 없습니다.");
     const handsHeader=response.headers.get("X-Pose-Hands"),faceHeader=response.headers.get("X-Pose-Face");
-    if(!["true","false"].includes(handsHeader) || !["true","false"].includes(faceHeader))throw new Error("저장된 포즈 옵션을 확인할 수 없습니다. 이력을 다시 조회하세요.");
+    const booleanHeaders = [String(true), String(false)];
+    if (!booleanHeaders.includes(handsHeader) || !booleanHeaders.includes(faceHeader)) throw new Error("저장된 포즈 옵션을 확인할 수 없습니다. 이력을 다시 조회하세요.");
     const blob=await untilAborted(response.blob(),controller.signal);
     const savedFile=new File([blob],id+"-reference.png",{type:"image/png"});
     let encoded;try{encoded=await untilAborted(pngData(savedFile),controller.signal);}catch(error){if(controller.signal.aborted)throw error;throw new Error("저장된 PNG를 확인할 수 없습니다. 이력을 다시 조회하세요.");}
     return {id,file:savedFile,inputAtStart,imageAtStart,checkingAtStart,reviewAtStart,focusAtStart,request:{
-      images:[encoded],pose_include_hands:handsHeader==="true",
-      pose_include_face:faceHeader==="true",
+      images:[encoded],pose_include_hands:handsHeader === String(true),
+      pose_include_face:faceHeader === String(true),
     }};
     }catch(error){if(timedOut)throw new Error("저장 입력 조회 시간이 초과됐습니다. 다시 조회하세요.");throw error;}
     finally{clearTimeout(timeout);signal?.removeEventListener("abort",abort);}
@@ -116,7 +117,7 @@ function DwposePageContent({embedded=false,session:embeddedSession=""}={}) {
     reviewEpoch.current++;
     setBusy(true);setNotice("");
     try {
-      const request={action:"generate",images:[await untilAborted(pngData(inputAtStart.file),controller.signal)],pose_include_hands:inputAtStart.hands,pose_include_face:inputAtStart.face};
+      const request={action:managementCommandIds.generate,images:[await untilAborted(pngData(inputAtStart.file),controller.signal)],pose_include_hands:inputAtStart.hands,pose_include_face:inputAtStart.face};
       if(inputChanged())throw new Error("확인 중 입력이 변경되었습니다. 다시 검토하세요.");
       await untilAborted(handoff.preview(request,{signal:controller.signal}),controller.signal);
       if(reviewRequest.current===controller && !controller.signal.aborted){if(inputChanged()){handoff.clearReview();throw new Error("확인 중 입력이 변경되었습니다. 다시 검토하세요.");}reviewFileName.current=inputAtStart.file.name;setPending(request);}

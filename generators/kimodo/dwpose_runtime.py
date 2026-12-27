@@ -16,7 +16,8 @@ import os
 DWPOSE_SOURCE_REVISION = '13bb3c625e8b1e457d7124d92207b49e00e4a6fe'
 DWPOSE_MODEL_REVISION = '1a7144101628d69ee7a3768d1ee3a094070dc388'
 DWPOSE_MODEL_DIRECTORY = Path(__file__).resolve().parents[2]/'.model/wan22-fun-pose'
-DWPOSE_MODEL_NAMES = ('yolox_l.onnx', 'dw-ll_ucoco_384.onnx')
+DETECTOR_MODEL_NAME = 'yolox_l.onnx'
+DWPOSE_MODEL_NAMES = (DETECTOR_MODEL_NAME, 'dw-ll_ucoco_384.onnx')
 
 
 def pose_model_path(name):

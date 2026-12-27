@@ -1,4 +1,5 @@
 """단일 PNG DWPose 추출 요청 계약."""
+from workflow.common.management_commands import GENERATION_COMMAND_NAME
 from workflow.common.generation_storage import resolve_generation_paths
 import io
 from pathlib import Path
@@ -13,7 +14,7 @@ def validate_dwpose_request(current_request_record):
     current_allowed_fields = {'action', 'images', 'pose_include_hands', 'pose_include_face'}
     if not isinstance(current_request_record, dict) or set(current_request_record) - current_allowed_fields or not {'action', 'images'} <= set(current_request_record):
         raise ValueError('DWPose 요청 필드 오류')
-    if current_request_record['action'] != 'generate' or not isinstance(current_request_record['images'], list) or len(current_request_record['images']) != 1:
+    if current_request_record['action'] != GENERATION_COMMAND_NAME or not isinstance(current_request_record['images'], list) or len(current_request_record['images']) != 1:
         raise ValueError('generate와 PNG 이미지 1장이 필요합니다.')
     current_image_bytes = decode_reference_image(current_request_record['images'][0])
     with Image.open(io.BytesIO(current_image_bytes)) as current_source_image:
