@@ -1,4 +1,9 @@
 """현행 등록부와 원고에서 판본이 있는 장면 근거를 구성한다."""
+from .document_fields import (
+    DOCUMENT_ROOT_FIELD,
+    MARKDOWN_SUFFIX,
+    STORY_DOCUMENT_ROOT_FIELD,
+)
 from collections import defaultdict
 from hashlib import sha256
 from pathlib import Path
@@ -51,7 +56,7 @@ def ordered_story_records(register, root):
         identifiers.add(identifier)
         source = row['source']
         path = resolve_document_path(root, source)
-        if (not path.is_file() or path.suffix != '.md' or path.relative_to(root).as_posix() != source
+        if (not path.is_file() or path.suffix != MARKDOWN_SUFFIX or path.relative_to(root).as_posix() != source
                 or any(part in {'history', 'reviews', 'episode-reviews'} for part in path.relative_to(root).parts)):
             raise ValueError(f'등록부 원본 경로 오류 {source}')
         if row['level'] == SCENE_LEVEL and source != f'scenes/{identifier}.md':
@@ -80,7 +85,7 @@ def ordered_story_records(register, root):
 def story_roots(workspace):
     """기존 단일 문서 루트와 등록부·원고 분리 설정을 모두 지원한다."""
     if isinstance(workspace, dict):
-        return Path(workspace['document_root']), Path(workspace.get('story_document_root', workspace['document_root']))
+        return Path(workspace[DOCUMENT_ROOT_FIELD]), Path(workspace.get(STORY_DOCUMENT_ROOT_FIELD, workspace[DOCUMENT_ROOT_FIELD]))
     return workspace, workspace
 
 

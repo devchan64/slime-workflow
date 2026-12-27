@@ -1,4 +1,5 @@
 """RAG 근거로 추가 위치를 제안하고 약한 의존 위치의 중복 문단만 정리한다."""
+from .document_fields import DOCUMENT_ROOT_FIELD
 from .job_contract import (
     APPLICATION_APPLIED_STATUS,
     APPLICATION_APPLYING_STATUS,
@@ -195,7 +196,7 @@ def build_writing_proposal(current_config_values,current_document_entries,curren
 def build_catalog_update(current_config_values,current_relative_path,current_document_text):
     """기존 전체 목록의 해당 그룹에 경로를 추가한다. 모델이 목록을 작성하지 않는다."""
     current_catalog_name=current_config_values['catalog_path']
-    current_catalog_path=resolve_document_path(Path(current_config_values['document_root']),current_catalog_name)
+    current_catalog_path=resolve_document_path(Path(current_config_values[DOCUMENT_ROOT_FIELD]),current_catalog_name)
     if Path(current_catalog_name).parent!=Path('.') or '/' not in current_relative_path:raise ValueError('목록은 문서 루트의 그룹별 Markdown 표 형식만 지원합니다.')
     current_catalog_text=current_catalog_path.read_text()
     current_group_prefix=current_relative_path.split('/')[0]+'/'

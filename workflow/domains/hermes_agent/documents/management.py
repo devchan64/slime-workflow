@@ -1,4 +1,5 @@
 """로컬 관리도구의 작가 에이전트 요청·작업·변경 미리보기 API."""
+from .document_fields import DOCUMENT_ROOT_FIELD
 from .job_contract import (
     APPLICATION_APPLIED_STATUS,
     APPLICATION_APPLYING_STATUS,
@@ -132,7 +133,7 @@ class HermesDocumentManager:
                     current_index_ready=current_index_connection.execute("SELECT value FROM metadata WHERE key='version'").fetchone() == (INDEX_SCHEMA_VERSION,)
             except sqlite3.Error:
                 pass
-        current_state_values.update({'document_root':current_config_values['document_root'],'state_root':current_config_values['state_root'],'index_path':str(current_index_path),'trained':current_index_ready})
+        current_state_values.update({DOCUMENT_ROOT_FIELD:current_config_values[DOCUMENT_ROOT_FIELD],'state_root':current_config_values['state_root'],'index_path':str(current_index_path),'trained':current_index_ready})
         for current_job_root in sorted((Path(current_config_values['state_root'])/'jobs').glob('*'),reverse=True):
             if len(current_state_values['jobs'])>=40 and current_state_values['active_job']:break
             if not current_job_root.is_dir() or current_job_root.is_symlink() or not (current_job_root/JOB_STATUS_FILENAME).is_file():continue

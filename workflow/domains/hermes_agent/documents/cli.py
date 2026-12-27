@@ -1,4 +1,11 @@
 """작가 에이전트의 설정·학습·작성·중복 검토 명령."""
+from .document_fields import (
+    DESIGN_DATA_ROOT_FIELD,
+    DOCUMENT_ROOT_FIELD,
+    LORE_DOCUMENT_ROOT_FIELD,
+    STORY_DOCUMENT_ROOT_FIELD,
+    SYSTEM_DOCUMENT_ROOT_FIELD,
+)
 from .job_contract import (
     DEDUPLICATE_MODE,
     LEARN_MODE,
@@ -39,15 +46,15 @@ def run_writer_command():
     current_argument_values=current_argument_parser.parse_args()
     if current_argument_values.command_name==CONFIGURE_COMMAND:
         if current_argument_values.config.exists():raise ValueError('기존 설정은 자동 덮어쓰지 않습니다.')
-        current_config_values={'schema_version':1,'catalog_path':current_argument_values.catalog_path,'document_root':str(current_argument_values.document_root.resolve()),'state_root':str(current_argument_values.state_root.resolve()),'write_roots':current_argument_values.write_root,'excluded_roots':current_argument_values.exclude_root,'protected_paths':current_argument_values.protect_path}
+        current_config_values={'schema_version':1,'catalog_path':current_argument_values.catalog_path,DOCUMENT_ROOT_FIELD:str(current_argument_values.document_root.resolve()),'state_root':str(current_argument_values.state_root.resolve()),'write_roots':current_argument_values.write_root,'excluded_roots':current_argument_values.exclude_root,'protected_paths':current_argument_values.protect_path}
         if current_argument_values.design_data_root:
-            current_config_values['design_data_root'] = str(current_argument_values.design_data_root.resolve())
+            current_config_values[DESIGN_DATA_ROOT_FIELD] = str(current_argument_values.design_data_root.resolve())
         if current_argument_values.story_document_root:
-            current_config_values['story_document_root'] = str(current_argument_values.story_document_root.resolve())
+            current_config_values[STORY_DOCUMENT_ROOT_FIELD] = str(current_argument_values.story_document_root.resolve())
         if current_argument_values.lore_document_root:
-            current_config_values['lore_document_root'] = str(current_argument_values.lore_document_root.resolve())
+            current_config_values[LORE_DOCUMENT_ROOT_FIELD] = str(current_argument_values.lore_document_root.resolve())
         if current_argument_values.system_document_root:
-            current_config_values['system_document_root'] = str(current_argument_values.system_document_root.resolve())
+            current_config_values[SYSTEM_DOCUMENT_ROOT_FIELD] = str(current_argument_values.system_document_root.resolve())
         save_yaml_document(current_argument_values.config,current_config_values)
         try:load_workspace_config(current_argument_values.config)
         except Exception:

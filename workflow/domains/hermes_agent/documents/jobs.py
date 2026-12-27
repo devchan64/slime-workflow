@@ -1,4 +1,5 @@
 """학습·작성·중복 검토 작업을 실행별 경로에 기록한다."""
+from .document_fields import DOCUMENT_ROOT_FIELD, MARKDOWN_SUFFIX
 from .job_contract import (
     COMPLETED_STAGE,
     DEDUPLICATE_MODE,
@@ -60,9 +61,6 @@ def generate_reviewed_writer_result(current_model_input,current_writer_schema,cu
         current_model_result={**current_model_result,'target_path':'','heading':'','paragraphs':[],
                               'warnings':[*current_model_result['warnings'],'유효한 제목과 본문을 확인하지 못해 변경을 보류했습니다.']}
     return current_model_result,current_review_values
-
-MARKDOWN_SUFFIX = '.md'
-
 
 def validate_edit_target(target):
     """경로를 정규화해 받아들이면 검토한 원본과 다른 파일을 가리킬 수 있다."""
@@ -151,7 +149,7 @@ def execute_writer_job(current_config_path,current_job_identifier):
     try:
         with lock_workspace_state(current_config_values),prepare.lock_gpu_runtime(),prepare.trace_runtime_progress('working',lambda:describe_writer_progress(current_job_root)):
             update_job_status(current_job_root,INDEXING_STAGE if current_request_values['mode']==LEARN_MODE else SEARCHING_STAGE)
-            prepare.emit_runtime_trace('start',f"mode={current_request_values['mode']} source={current_config_values['document_root']} output={current_job_root}")
+            prepare.emit_runtime_trace('start',f"mode={current_request_values['mode']} source={current_config_values[DOCUMENT_ROOT_FIELD]} output={current_job_root}")
             if current_request_values['mode']==LEARN_MODE:
                 with runtime.start_managed_server(current_job_root, runtime.EMBEDDING_RUNTIME):
                     current_result_values=learn_document_index(current_config_values,runtime.request_document_embedding,lambda current_progress_values:update_job_status(current_job_root,INDEXING_STAGE,progress=current_progress_values))
