@@ -29,4 +29,11 @@ currentPlayerCommand('play','first',8,1);currentTimerCallback();assert.match(cur
 assert.equal(currentPlayerCommand('selected-frame'),1);assert.equal(currentTimerCallback,null);
 currentPlayerCommand('seek','first',8,9);assert.equal(currentPlayerCommand('selected-frame'),9);
 currentPlayerCommand('next','first',8,1);assert.equal(currentPlayerCommand('selected-frame'),10);
+currentPlayerCommand('previous', 'first', 8, 1);
+assert.equal(currentPlayerCommand('selected-frame'), 9);
+// 알 수 없는 명령도 기존처럼 재생만 중단하고 표시 중인 프레임은 유지한다.
+currentPlayerCommand('play', 'first', 8, 1);
+assert.match(currentPlayerCommand('unknown', 'first', 8, 1), /프레임 이동/);
+assert.equal(currentTimerCallback, null);
+assert.equal(currentPlayerCommand('selected-frame'), 9);
 console.log('구간 반복·경계·FPS 변경·정지·전체 재생·표시 프레임 선택 검사 통과');

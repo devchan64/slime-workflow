@@ -1,3 +1,23 @@
+const FIRST_AVAILABLE_DIRECTION = 'first';
+const framePlayerAction = Object.freeze({
+  selectedFrame: 'selected-frame',
+  loop: 'loop',
+  configure: 'configure',
+  load: 'load',
+  previous: 'previous',
+  next: 'next',
+  seek: 'seek',
+  play: 'play',
+  stop: 'stop',
+});
+// 구간 반복 중 속도만 바꾸면 구간을 유지하고, 직접 이동하거나 전체 재생하면 해제한다.
+const actionsLeavingLoop = new Set([
+  framePlayerAction.previous,
+  framePlayerAction.next,
+  framePlayerAction.seek,
+  framePlayerAction.play,
+]);
+
 let currentFramePayload = {},
   currentFrameIndex = 0,
   currentPlaybackTimer = null;
@@ -167,7 +187,7 @@ window.generationFramePlayerCommands[currentPlayerIdentifier] = (
   selectedLoopStart,
   selectedLoopEnd,
 ) => {
-  if (currentActionName === 'selected-frame') {
+  if (currentActionName === framePlayerAction.selectedFrame) {
     if (!readSelectedFrames().length) throw Error('프레임을 먼저 불러오세요.');
     stopFramePlayback();
     return currentFrameIndex + 1;
@@ -175,7 +195,7 @@ window.generationFramePlayerCommands[currentPlayerIdentifier] = (
   const wasFramePlaybackActive = currentPlaybackTimer !== null;
   stopFramePlayback();
   const nextDirectionName =
-    selectedDirectionName === 'first'
+    selectedDirectionName === FIRST_AVAILABLE_DIRECTION
       ? Object.keys(currentFramePayload.frames || {})[0]
       : selectedDirectionName;
   if (!currentFramePayload.frames?.[nextDirectionName]?.length) {
@@ -193,7 +213,7 @@ window.generationFramePlayerCommands[currentPlayerIdentifier] = (
   if (![4, 6, 8, 12, 16].includes(currentPlaybackRate)) {
     return showPlayerMessage('지원하지 않는 재생 FPS입니다.');
   }
-  if (currentActionName === 'loop') {
+  if (currentActionName === framePlayerAction.loop) {
     if (
       !Number.isInteger(selectedLoopStart) ||
       !Number.isInteger(selectedLoopEnd) ||
@@ -210,15 +230,15 @@ window.generationFramePlayerCommands[currentPlayerIdentifier] = (
     currentPlaybackTimer = setInterval(advancePlaybackFrame, 1000 / currentPlaybackRate);
     return `${selectedLoopStart}–${selectedLoopEnd} 프레임 반복 재생 중 · ${currentPlaybackRate} FPS`;
   }
-  if (['previous', 'next', 'seek', 'play'].includes(currentActionName)) currentLoopBounds = null;
-  if (currentActionName === 'configure') {
+  if (actionsLeavingLoop.has(currentActionName)) currentLoopBounds = null;
+  if (currentActionName === framePlayerAction.configure) {
     drawSelectedFrame();
     if (wasFramePlaybackActive)
       currentPlaybackTimer = setInterval(advancePlaybackFrame, 1000 / currentPlaybackRate);
-  } else if (currentActionName === 'load') drawSelectedFrame();
-  else if (currentActionName === 'previous') moveSelectedFrame(-1);
-  else if (currentActionName === 'next') moveSelectedFrame(1);
-  else if (currentActionName === 'seek') {
+  } else if (currentActionName === framePlayerAction.load) drawSelectedFrame();
+  else if (currentActionName === framePlayerAction.previous) moveSelectedFrame(-1);
+  else if (currentActionName === framePlayerAction.next) moveSelectedFrame(1);
+  else if (currentActionName === framePlayerAction.seek) {
     if (
       !Number.isInteger(selectedFrameNumber) ||
       selectedFrameNumber < 1 ||
@@ -228,13 +248,13 @@ window.generationFramePlayerCommands[currentPlayerIdentifier] = (
     }
     currentFrameIndex = selectedFrameNumber - 1;
     drawSelectedFrame();
-  } else if (currentActionName === 'play') {
+  } else if (currentActionName === framePlayerAction.play) {
     drawSelectedFrame();
     currentPlaybackTimer = setInterval(advancePlaybackFrame, 1000 / currentPlaybackRate);
   }
-  return currentActionName === 'play'
+  return currentActionName === framePlayerAction.play
     ? '재생 중입니다. 재생 중지로 멈출 수 있습니다.'
-    : currentActionName === 'stop'
+    : currentActionName === framePlayerAction.stop
       ? '재생을 중지했습니다.'
       : '프레임 이동을 요청했습니다. 위 이미지의 프레임 번호를 확인하세요.';
 };
