@@ -1,0 +1,52 @@
+version: r2
+status: user_approved
+subject: 은주
+exclusive_to: 은주
+reference_id: cs-garam-ep04-eunju-four-directions
+approved_on: '2026-12-27'
+path: eunju-four-directions-r2.png
+sha256: cac0e36d87f1b36c2b28e583c484c601ca51cfabf0867549d0398d49ace87070
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-3cffafe6-879b-4716-99fb-2e26faf03099.png
+  inputs:
+  - path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-201-main.webp
+    sha256: a6eb788d7627fbde4a0848829428558a8ef60435b14b6b6fcda0b29b3edfc18a
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-202-main.webp
+    sha256: 706a462cd2ad2643d17882c4534b237125311ef0c4fddd6a069891a9b15d8cb5
+  revisions:
+  - version: r1
+    artifact: exec-4de93d1b-4172-411d-bf4b-fb73add7b90d.png
+    sha256: ce3f0ab61821b28cef33e99962b5fe29b176367209a78dfb762900b32d51ef47
+    input_hashes:
+    - c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    - a6eb788d7627fbde4a0848829428558a8ef60435b14b6b6fcda0b29b3edfc18a
+    - 706a462cd2ad2643d17882c4534b237125311ef0c4fddd6a069891a9b15d8cb5
+  - version: r2
+    artifact: exec-3cffafe6-879b-4716-99fb-2e26faf03099.png
+    sha256: cac0e36d87f1b36c2b28e583c484c601ca51cfabf0867549d0398d49ace87070
+    input_hashes:
+    - ce3f0ab61821b28cef33e99962b5fe29b176367209a78dfb762900b32d51ef47
+front_landmarks_y_px:
+  crown: 18
+  chin: 105
+  sole: 601
+estimated_heads: 6.7
+oblique_review: 문서를 받는 인물의 짧은 단발과 자주색 숄을 네 방향에 맞췄다. 긴 치마와 장화는 제안이다.
+range_heads:
+- 6.41
+- 7.02
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

@@ -1,0 +1,50 @@
+version: r1
+status: user_approved
+subject: 동식
+exclusive_to: 동식
+reference_id: cs-garam-ep03-dongsik-four-directions
+approved_on: '2026-12-27'
+path: dongsik-four-directions-r1.png
+sha256: 62d643e089027299befc852d53f30f119aecd4198aff75c4595336fe49beba8d
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-352d01f1-5c22-4bfe-ae8a-059bff68d2f3.png
+  inputs:
+  - path: baseline/extras/red-vest-four-directions/red-vest-four-directions-main.png
+    sha256: 778172e5c14f72c10f296d0fc2a5e99c713c01ab313a195b967de58beee8ffa3
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-480-main.webp
+    sha256: 258279b95db038dc2c07393c4fb91744c71c32b0f01f2b26d8efd016b9ca8e4b
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-499-main.webp
+    sha256: 84590f8df8f8aa874f5e3b623320ecd4fc7bb68197005f87c6be2e7b4030ab9d
+  revisions:
+  - version: r1
+    artifact: exec-352d01f1-5c22-4bfe-ae8a-059bff68d2f3.png
+    sha256: 62d643e089027299befc852d53f30f119aecd4198aff75c4595336fe49beba8d
+    input_hashes:
+    - 778172e5c14f72c10f296d0fc2a5e99c713c01ab313a195b967de58beee8ffa3
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - 258279b95db038dc2c07393c4fb91744c71c32b0f01f2b26d8efd016b9ca8e4b
+    - 84590f8df8f8aa874f5e3b623320ecd4fc7bb68197005f87c6be2e7b4030ab9d
+front_landmarks_y_px:
+  crown: 19
+  chin: 101
+  sole: 570
+estimated_heads: 6.72
+oblique_review: 33번의 갈색 웨이브와 붉은 조끼, 걷어 올린 소매를 살렸다. 금색 단추 다섯 개로 여민다.
+range_heads:
+- 6.41
+- 7.06
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

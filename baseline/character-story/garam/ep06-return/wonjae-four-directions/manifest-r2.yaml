@@ -1,0 +1,55 @@
+version: r2
+status: user_approved
+subject: 원재
+exclusive_to: 원재
+reference_id: cs-garam-ep06-wonjae-four-directions
+approved_on: '2026-12-27'
+path: wonjae-four-directions-r2.png
+sha256: 1344ef7c43de768ca8fab1ba19db84c2c71cc02dad30ab444a7e7a303d7d9b50
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-a5372228-8546-4bcf-91fa-0b91adfe1875.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-289-main.webp
+    sha256: cdd2a8739bfbc5042b5a3d543b66224829182b70bcdb67ba840b1a1ef2df3ad3
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-290-main.webp
+    sha256: c388369ede08cfc03674050b1b459f2eb7144281e79cefbec7b106837ce35ed7
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-291-main.webp
+    sha256: 42a170fa86cd9cd47709404afe35289721cdb2ab9f9408fa613940bb470af79b
+  revisions:
+  - version: r1
+    artifact: exec-51ec9872-0d90-497d-8df0-1cf1a6a116d2.png
+    sha256: fd5c558af935dde40ad6caf8540029d7a2bd45077e3fec6fe4618f3794e42682
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - cdd2a8739bfbc5042b5a3d543b66224829182b70bcdb67ba840b1a1ef2df3ad3
+    - c388369ede08cfc03674050b1b459f2eb7144281e79cefbec7b106837ce35ed7
+    - 42a170fa86cd9cd47709404afe35289721cdb2ab9f9408fa613940bb470af79b
+  - version: r2
+    artifact: exec-a5372228-8546-4bcf-91fa-0b91adfe1875.png
+    sha256: 1344ef7c43de768ca8fab1ba19db84c2c71cc02dad30ab444a7e7a303d7d9b50
+    input_hashes:
+    - fd5c558af935dde40ad6caf8540029d7a2bd45077e3fec6fe4618f3794e42682
+front_landmarks_y_px:
+  crown: 17
+  chin: 104
+  sole: 582
+estimated_heads: 6.49
+oblique_review: 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 현수와 구별한다.
+range_heads:
+- 6.21
+- 6.81
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

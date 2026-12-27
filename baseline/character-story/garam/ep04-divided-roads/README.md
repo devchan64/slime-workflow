@@ -19,6 +19,10 @@
 | 상훈 | SC0194·0203·0204 | [4방향](sanghun-four-directions/sanghun-four-directions-main.png) · [r1](sanghun-four-directions/sanghun-four-directions-r1.png) · [기록](sanghun-four-directions/manifest.yaml) | 철륜 측 대조 담당. 68번에 짧은 머리와 콧수염, 남색 셔츠와 가죽 앞치마를 반영했다. 등에서는 끈이 교차한다. |
 | 길현 | SC0194·0203·0204 | [4방향](gilhyeon-four-directions/gilhyeon-four-directions-main.png) · [r1](gilhyeon-four-directions/gilhyeon-four-directions-r1.png) · [기록](gilhyeon-four-directions/manifest.yaml) | 갈대 측 대조 담당. 황토색 누빔 조끼와 나무 단추, 걷어 올린 녹색 소매가 기준이다. 삽화에서 가려진 하체는 갈색 작업 바지와 장화로 제안한다. |
 | 재성 | SC0213·0214·0237 | [4방향](jaeseong-four-directions/jaeseong-four-directions-main.png) · [r2](jaeseong-four-directions/jaeseong-four-directions-r2.png) · [기록](jaeseong-four-directions/manifest.yaml) | 일감을 구한 미수금 당사자. 어두운 머리띠와 갈색 앞치마, 두 칸 주머니의 송곳과 집게로 광수·병호와 구별했다. |
+| 기철 | SC0175·0176·0191 | [56번 4방향](red-scarf-carrier-four-directions/red-scarf-carrier-four-directions-main.png) · [기록](red-scarf-carrier-four-directions/manifest.yaml) | 붉은 목수건과 걷은 소매로 구분한다. SC0161의 성진은 51번을 사용한다. |
+| 태수 | SC0173·0188 | [4방향](taesu-four-directions/taesu-four-directions-main.png) · [r2](taesu-four-directions/taesu-four-directions-r2.png) · [기록](taesu-four-directions/manifest.yaml) | 회합에서 원문을 내민 전달자. 뒤로 넘긴 머리, 짧은 수염과 어깨 천이 기준이다. 가방끈은 본인 왼쪽 어깨에서 오른쪽 허리로 이어진다. |
+| 은주 | SC0192·0193 | [4방향](eunju-four-directions/eunju-four-directions-main.png) · [r2](eunju-four-directions/eunju-four-directions-r2.png) · [기록](eunju-four-directions/manifest.yaml) | 바람매듭 문서 인계자. 문서를 받는 인물의 짧은 단발과 자주색 숄을 네 방향에 맞췄다. 긴 치마와 장화는 제안이다. |
+| 경태 | SC0205·0209 | [4방향](gyeongtae-four-directions/gyeongtae-four-directions-main.png) · [r2](gyeongtae-four-directions/gyeongtae-four-directions-r2.png) · [기록](gyeongtae-four-directions/manifest.yaml) | 수레 인수 담당. 바람에 뻗친 머리와 긴 적갈색 어깨 천으로 태수와 구분한다. 후면에서 천을 중앙에 모았다. 정면보다 뒤에서 폭이 좁아 보인다. |
 
 ## 기존 제작 기록
 

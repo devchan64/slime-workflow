@@ -20,6 +20,14 @@
 | 만석 | SC0086·0087·0090·0099 | [4방향](manseok-four-directions/manseok-four-directions-main.png) · [r1](manseok-four-directions/manseok-four-directions-r1.png) · [기록](manseok-four-directions/manifest.yaml) | 104번 보정. 붉은 두건과 검은 수염, 가죽 앞치마와 장갑으로 두진과 구별한다. |
 | 두진 | SC0073·0074·0081·0096·0101 | [4방향](dujin-four-directions/dujin-four-directions-main.png) · [r1](dujin-four-directions/dujin-four-directions-r1.png) · [기록](dujin-four-directions/manifest.yaml) | 들보 운송인. 99번의 갈색 조끼와 붉은 허리띠를 삽화에 맞췄다. 상길과 달리 등짐이나 어깨끈이 없다. |
 | 상길 | SC0084·0085·0092 | [4방향](sanggil-four-directions/sanggil-four-directions-main.png) · [r1](sanggil-four-directions/sanggil-four-directions-r1.png) · [기록](sanggil-four-directions/manifest.yaml) | 대패를 쓰는 작업자. 두진과 비슷한 조끼와 허리띠를 유지하면서 굵은 밧줄과 나무 등짐을 네 방향에 반영했다. 등짐이 가려지면 두진과 혼동할 수 있다. |
+| 기석 | SC0127·0128 | [68번 4방향](grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](grain-store-worker-four-directions/manifest.yaml) | 곡온벌 창고 작업자다. 삽화에서 가려진 콧수염과 앞치마는 68번을 기준으로 한다. 영식과 상훈은 각자의 전용 원화를 사용한다. |
+| 길수 | SC0125·0128·0129·0130·0134·0141 | [4방향](gilsu-four-directions/gilsu-four-directions-main.png) · [r1](gilsu-four-directions/gilsu-four-directions-r1.png) · [기록](gilsu-four-directions/manifest.yaml) | 곡온벌 운송인. 28번의 넓은 어깨와 회색 작업복을 유지했다. 검은 턱수염과 등 뒤 황토색 덧댐이 식별 기준이다. |
+| 재욱 | SC0076·0078·0083·0098 | [4방향](jaeuk-four-directions/jaeuk-four-directions-main.png) · [r2](jaeuk-four-directions/jaeuk-four-directions-r2.png) · [기록](jaeuk-four-directions/manifest.yaml) | 잠자리를 걱정하는 주민. 눈썹을 덮는 검은 앞머리, 올리브색 조끼와 넉넉한 갈색 바지를 반영했다. |
+| 수현 | SC0120·0121·0140 | [4방향](suhyeon-four-directions/suhyeon-four-directions-main.png) · [r1](suhyeon-four-directions/suhyeon-four-directions-r1.png) · [기록](suhyeon-four-directions/manifest.yaml) | 발판 이동을 요청한 귀환자. 겨자색 목수건과 눈가를 덮는 곱슬머리로 구별한다. 침낭은 배낭 위, 보조 가방은 본인 오른쪽이다. 고개가 숙여져 정수리 위치에 오차가 있다. |
+| 경옥 | SC0086·0099 | [4방향](gyeongok-four-directions/gyeongok-four-directions-main.png) · [r1](gyeongok-four-directions/gyeongok-four-directions-r1.png) · [기록](gyeongok-four-directions/manifest.yaml) | 식사 담당. 6번의 남색 원피스와 밝은 앞치마에 흰 머릿수건을 더했다. 주머니는 본인 오른쪽이다. 바구니는 장면 소품이다. |
+| 창수 | SC0111·0112 | [4방향](changsu-four-directions/changsu-four-directions-main.png) · [r1](changsu-four-directions/changsu-four-directions-r1.png) · [기록](changsu-four-directions/manifest.yaml) | 수레 마부. 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다. |
+| 동식 | SC0132·0135 | [4방향](dongsik-four-directions/dongsik-four-directions-main.png) · [r1](dongsik-four-directions/dongsik-four-directions-r1.png) · [기록](dongsik-four-directions/manifest.yaml) | 붉은 조끼 작업자. 33번의 갈색 웨이브와 붉은 조끼, 걷어 올린 소매를 살렸다. 금색 단추 다섯 개로 여민다. |
+| 재민 | SC0160·0162 | [4방향](jaemin-four-directions/jaemin-four-directions-main.png) · [r1](jaemin-four-directions/jaemin-four-directions-r1.png) · [기록](jaemin-four-directions/manifest.yaml) | 귀환대 식량 담당. 55번의 남색 셔츠와 곱슬머리를 살렸다. 황토색 띠 매듭은 본인 왼쪽에 두고 뒷머리는 낮게 묶었다. |
 
 ## 기존 제작 기록
 
@@ -247,8 +255,8 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 |---|---|---|---|
 | 55 | SC0160 | [남색 셔츠 뒤 집단 담당 r1](../../../extras/second-recipient-four-directions/second-recipient-four-directions-r1.png) | 7.4 |
 | 55 | SC0160 | [남색 셔츠 뒤 집단 담당 r2 채택](../../../extras/second-recipient-four-directions/second-recipient-four-directions-main.png) | 6.5 |
-| 56 | SC0161 | [붉은 목수건 운송인 r1](../../../extras/red-scarf-carrier-four-directions/red-scarf-carrier-four-directions-r1.png) | 7.2 |
-| 56 | SC0161 | [붉은 목수건 운송인 r2 채택](../../../extras/red-scarf-carrier-four-directions/red-scarf-carrier-four-directions-main.png) | 6.4 |
+| 56 | SC0161 | [붉은 목수건 운송인 r1](../ep04-divided-roads/red-scarf-carrier-four-directions/red-scarf-carrier-four-directions-r1.png) | 7.2 |
+| 56 | SC0161 | [기철 전용 · 붉은 목수건 운송인 r2 채택](../ep04-divided-roads/red-scarf-carrier-four-directions/red-scarf-carrier-four-directions-main.png) | 6.4 |
 | 57 | SC0162 | [식사 준비 주민 r1 채택](../../../extras/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.5 |
 | 58 | SC0163 | [흰 두건 창구 수령인 r1 채택](../../../extras/counter-recipient-four-directions/counter-recipient-four-directions-main.png) | 6.3 |
 
@@ -293,8 +301,8 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 67 | SC0070·0075 | [잿빛 머리 생존자 r1 채택](../../../extras/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 6.2 |
-| 68 | SC0127 | [곡온벌 창고 작업자 r1](../../../extras/grain-store-worker-four-directions/grain-store-worker-four-directions-r1.png) | 7.2 |
-| 68 | SC0127 | [곡온벌 창고 작업자 r2 채택](../../../extras/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 6.4 |
+| 68 | SC0127 | [곡온벌 창고 작업자 r1](grain-store-worker-four-directions/grain-store-worker-four-directions-r1.png) | 7.2 |
+| 68 | SC0127 | [기석 전용 · 곡온벌 창고 작업자 r2 채택](grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 6.4 |
 | 69 | SC0161 | [다음 수레 마부 r1](../../../extras/next-cart-driver-four-directions/next-cart-driver-four-directions-r1.png) | 7.7 |
 | 69 | SC0161 | [다음 수레 마부 r2 채택](../../../extras/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) | 6.5 |
 | 70 | SC0162 | [붉은 소매 귀환자 r1](../../../extras/bowl-returnee-four-directions/bowl-returnee-four-directions-r1.png) | 7.1 |

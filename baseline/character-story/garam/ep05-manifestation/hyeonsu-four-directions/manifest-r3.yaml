@@ -1,0 +1,57 @@
+version: r3
+status: user_approved
+subject: 현수
+exclusive_to: 현수
+reference_id: cs-garam-ep05-hyeonsu-four-directions
+approved_on: '2026-12-27'
+path: hyeonsu-four-directions-r3.png
+sha256: c368ebbd86c654d92bf9f826ec9a765392c42e8bdff6d8ba05dde879b4e89d61
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-09e1ba63-e36a-471a-b1dd-c70455b3c1d8.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-544-main.webp
+    sha256: f33d1501c6cafbfe85030ada6af87233f6f20739463734e7c8a48fa9693b686e
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-644-main.webp
+    sha256: 1924935fae77ace516aaea523232a5a80d4062211862b9051bd1f6d36ac6c53f
+  revisions:
+  - version: r1
+    artifact: exec-46a57447-2731-4ea8-b8ec-3df90bd6be43.png
+    sha256: 0cd6168d585850db4caf98ddc743548fbd020ecf0d2b1c038c5892943d409d90
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - f33d1501c6cafbfe85030ada6af87233f6f20739463734e7c8a48fa9693b686e
+    - 1924935fae77ace516aaea523232a5a80d4062211862b9051bd1f6d36ac6c53f
+  - version: r2
+    artifact: exec-8553401e-cc3d-4749-9564-775a39701c72.png
+    sha256: fa07f6ac8e7e59bd8234605015a194fe0e84256e33c2ea0969db100d4bc43bd7
+    input_hashes:
+    - 0cd6168d585850db4caf98ddc743548fbd020ecf0d2b1c038c5892943d409d90
+  - version: r3
+    artifact: exec-09e1ba63-e36a-471a-b1dd-c70455b3c1d8.png
+    sha256: c368ebbd86c654d92bf9f826ec9a765392c42e8bdff6d8ba05dde879b4e89d61
+    input_hashes:
+    - fa07f6ac8e7e59bd8234605015a194fe0e84256e33c2ea0969db100d4bc43bd7
+front_landmarks_y_px:
+  crown: 19
+  chin: 106
+  sole: 582
+estimated_heads: 6.47
+oblique_review: 흐트러진 짙은 앞머리와 피곤한 눈매, 열린 셔츠 깃이 기준이다. 수염은 옅게만 표현했다.
+range_heads:
+- 6.19
+- 6.78
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

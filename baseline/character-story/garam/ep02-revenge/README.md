@@ -20,3 +20,11 @@
 |13|[인수 담당](intake-four-directions/intake-four-directions-main.png)|intake-four-directions-r3.png|[출처·해시](intake-four-directions/manifest.yaml)|
 
 귀환 여성은 밑창 포함 추정 6.8등신으로 경계에 있다. 땋은 머리 여성의 복장은 삽화 104를 따른다. 무장 해제 경비의 창은 별도 소품이다.
+
+## 실명 전용 원화
+
+[가람편 실명 전용 원화](../../../npc/README.md#가람편-실명-전용-원화)는 같은 인물이 재등장할 때만 사용한다.
+
+| 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
+|---|---|---|---|
+| 윤재 | SC0049·0050·0063·0064 | [4방향](yunjae-four-directions/yunjae-four-directions-main.png) · [r2](yunjae-four-directions/yunjae-four-directions-r2.png) · [기록](yunjae-four-directions/manifest.yaml) | 벽 너머 생존자. 가슴을 감싸던 푸른 옷과 수레 위의 헝클어진 머리, 짧은 수염을 기준으로 했다. 해진 바지와 낮은 신발을 반영했다. |

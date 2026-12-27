@@ -1,0 +1,55 @@
+version: r2
+status: user_approved
+subject: 윤재
+exclusive_to: 윤재
+reference_id: cs-garam-ep02-yunjae-four-directions
+approved_on: '2026-12-27'
+path: yunjae-four-directions-r2.png
+sha256: d4c77bf427966aed3e202eec28cf0a2f8d319c22c638260e780b20b9c9c13101
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-94c8147c-7f9b-473e-821a-1b3c28132d07.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep02-revenge/cs-garam-ep02-art-094-main.webp
+    sha256: e320c2d7d6d4108f5e0061bab98edc33e22c9e44178174af8ca74e381e22c167
+  - path: slime-assets/assets/story/illustrations/garam/ep02-revenge/cs-garam-ep02-art-187-main.webp
+    sha256: 4408f7b47f8b1b9102e30c857b936234db0a585d95fe0b8fc348dadae91dbbcc
+  - path: slime-assets/assets/story/illustrations/garam/ep02-revenge/cs-garam-ep02-art-191-main.webp
+    sha256: 59a2c631eb5c6b9195e959dddc9593e8ec2d2437f4bfc881e7f884aa8d737c53
+  revisions:
+  - version: r1
+    artifact: exec-dd59af93-3d17-4372-aed1-7e057d441fff.png
+    sha256: ca78954c4182faba171e23b6a3de248f108f31cbbbcf85f57167b150117d89fe
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - e320c2d7d6d4108f5e0061bab98edc33e22c9e44178174af8ca74e381e22c167
+    - 4408f7b47f8b1b9102e30c857b936234db0a585d95fe0b8fc348dadae91dbbcc
+    - 59a2c631eb5c6b9195e959dddc9593e8ec2d2437f4bfc881e7f884aa8d737c53
+  - version: r2
+    artifact: exec-94c8147c-7f9b-473e-821a-1b3c28132d07.png
+    sha256: d4c77bf427966aed3e202eec28cf0a2f8d319c22c638260e780b20b9c9c13101
+    input_hashes:
+    - ca78954c4182faba171e23b6a3de248f108f31cbbbcf85f57167b150117d89fe
+front_landmarks_y_px:
+  crown: 18
+  chin: 104
+  sole: 588
+estimated_heads: 6.63
+oblique_review: 가슴을 감싸던 푸른 옷과 수레 위의 헝클어진 머리, 짧은 수염을 기준으로 했다. 해진 바지와 낮은 신발을 반영했다.
+range_heads:
+- 6.33
+- 6.95
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

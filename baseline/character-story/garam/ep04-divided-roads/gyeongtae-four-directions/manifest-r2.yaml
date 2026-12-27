@@ -1,0 +1,52 @@
+version: r2
+status: user_approved
+subject: 경태
+exclusive_to: 경태
+reference_id: cs-garam-ep04-gyeongtae-four-directions
+approved_on: '2026-12-27'
+path: gyeongtae-four-directions-r2.png
+sha256: d9fe3c2c8e666d7de5d8fd62b71c385f65160cbb7772271283d0b81730007bf6
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5bfe0a64-9162-47ce-bcbe-eff488b72b4c.png
+  inputs:
+  - path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-337-main.webp
+    sha256: 95ef21a6a43b0c23cb9f4570ca0d16aff5714460d8a7167df7f5c9a963ced6aa
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-339-main.webp
+    sha256: dbeb3aa93809d0a52f2e0defa5156fb5fe507e60871658a12434cc5683d3331f
+  revisions:
+  - version: r1
+    artifact: exec-46e4aa31-4170-41f1-9e02-b3cb6c6eef86.png
+    sha256: dc0c8a16989557d091654c202dca8e08ccc938b6d03fb46e6618dd0b1df63722
+    input_hashes:
+    - fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    - 95ef21a6a43b0c23cb9f4570ca0d16aff5714460d8a7167df7f5c9a963ced6aa
+    - dbeb3aa93809d0a52f2e0defa5156fb5fe507e60871658a12434cc5683d3331f
+  - version: r2
+    artifact: exec-5bfe0a64-9162-47ce-bcbe-eff488b72b4c.png
+    sha256: d9fe3c2c8e666d7de5d8fd62b71c385f65160cbb7772271283d0b81730007bf6
+    input_hashes:
+    - dc0c8a16989557d091654c202dca8e08ccc938b6d03fb46e6618dd0b1df63722
+front_landmarks_y_px:
+  crown: 21
+  chin: 104
+  sole: 573
+estimated_heads: 6.65
+oblique_review: 바람에 뻗친 머리와 긴 적갈색 어깨 천으로 태수와 구분한다. 후면에서 천을 중앙에 모았다. 정면보다 뒤에서 폭이 좁아 보인다.
+range_heads:
+- 6.21
+- 7.16
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

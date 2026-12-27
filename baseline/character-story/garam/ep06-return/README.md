@@ -11,6 +11,9 @@
 | 민규 | SC0363·0364·0370·0374 | [4방향](mingyu-four-directions/mingyu-four-directions-main.png) · [r3](mingyu-four-directions/mingyu-four-directions-r3.png) · [기록](mingyu-four-directions/manifest.yaml) | 116·120의 회색 관자놀이와 황토색 조끼를 유지하고 하체는 갈색 바지와 가죽 신발로 정했다. |
 | 명환 | SC0400·0401·0405·0406 | [4방향](myeonghwan-four-directions/myeonghwan-four-directions-main.png) · [r2](myeonghwan-four-directions/myeonghwan-four-directions-r2.png) · [기록](myeonghwan-four-directions/manifest.yaml) | 14번 보정. 6부의 갈색 납작모자와 녹색 셔츠를 기준으로 한다. 기록판은 장면 소품이다. |
 | 정훈 | SC0348·0349 | [4방향](jeonghun-four-directions/jeonghun-four-directions-main.png) · [r3](jeonghun-four-directions/jeonghun-four-directions-r3.png) · [기록](jeonghun-four-directions/manifest.yaml) | 옆길로 퇴근한 작업자. 낮게 묶은 머리와 붉은 겉옷으로 석준과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다. |
+| 우진 | SC0346·0347·0357 | [4방향](ujin-four-directions/ujin-four-directions-main.png) · [r2](ujin-four-directions/ujin-four-directions-r2.png) · [기록](ujin-four-directions/manifest.yaml) | 회색고개 연락인. 9번의 녹색 목수건을 유지하고 낮은 묶음머리와 오른쪽 가방을 적용했다. 셔츠를 바지 안에 넣었다. |
+| 세준 | SC0362·0369 | [4방향](sejun-four-directions/sejun-four-directions-main.png) · [r2](sejun-four-directions/sejun-four-directions-r2.png) · [기록](sejun-four-directions/manifest.yaml) | 인계 조건 전달자. 10번을 바탕으로 갈색 망토를 무릎까지 늘렸다. 본인 오른쪽 가방은 뒤에서 망토에 가려진다. |
+| 원재 | SC0380·0389·0391·0396 | [4방향](wonjae-four-directions/wonjae-four-directions-main.png) · [r2](wonjae-four-directions/wonjae-four-directions-r2.png) · [기록](wonjae-four-directions/manifest.yaml) | 두 번째 문 인수 담당. 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 현수와 구별한다. |
 
 ## 배역 분리
 

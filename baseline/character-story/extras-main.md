@@ -77,7 +77,6 @@
 | [운송인 / 회색 셔츠·넓은 어깨](../extras/grain-porter-four-directions/grain-porter-four-directions-main.png) | 운반 | 곡온벌 운송인 |  |
 | [운송인 / 검정 조끼·짧은 앞치마](../extras/grain-sack-filler-four-directions/grain-sack-filler-four-directions-main.png) | 운반 | 곡식 포대 일꾼 |  |
 | [운송인 / 갈색 후드·베이지 앞치마](../extras/hooded-porter-four-directions/hooded-porter-four-directions-main.png) | 운반 | 후드 포대 인부 |  |
-| [운송인 / 붉은 목수건](../extras/red-scarf-carrier-four-directions/red-scarf-carrier-four-directions-main.png) | 운반 | 붉은 목수건 운송인 |  |
 | [운송인 / 갈색 머리띠·붉은 허리끈](../extras/salt-brown-headband-four-directions/salt-brown-headband-four-directions-main.png) | 운반 | 갈색 머리띠 짐꾼 |  |
 | [운송인 / 흰 머리띠·짚신](../extras/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | 운반 | 짚신 돌려받는 짐꾼 |  |
 | [운송인 / 짧은 머리·붉은 조끼](../extras/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | 운반 | 짚신 돌려주는 뒷사람 |  |
@@ -104,7 +103,6 @@
 | [일꾼 / 붉은 조끼·걷은 소매](../extras/red-vest-four-directions/red-vest-four-directions-main.png) | 정비 | 붉은 조끼 동료 |  |
 | [일꾼 / 회색 상의·연갈색 앞치마](../extras/repairer-four-directions/repairer-four-directions-main.png) | 정비 | 수선공 |  |
 | [일꾼 / 녹색 셔츠·베이지 앞치마](../extras/woodworker-four-directions/woodworker-four-directions-main.png) | 정비 | 작업자 |  |
-| [일꾼 / 콧수염·베이지 앞치마](../extras/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 포장·창고 | 곡온벌 창고 작업자 |  |
 | [일꾼 / 흰 두건·분홍 앞치마](../extras/kerchief-packer-four-directions/kerchief-packer-four-directions-main.png) | 포장 | 흰 두건 포장 담당 |  |
 | [일꾼 / 황토 조끼·푸른 바지](../extras/parcel-rewrapper-four-directions/parcel-rewrapper-four-directions-main.png) | 포장 | 포장 교체 작업자 |  |
 | [일꾼 / 곱슬머리·갈색 앞치마](../extras/salt-brown-apron-four-directions/salt-brown-apron-four-directions-main.png) | 포장 | 갈색 앞치마 작업자 |  |

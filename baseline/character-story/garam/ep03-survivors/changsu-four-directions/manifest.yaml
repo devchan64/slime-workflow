@@ -1,0 +1,51 @@
+version: main
+status: user_approved
+subject: 창수
+exclusive_to: 창수
+reference_id: cs-garam-ep03-changsu-four-directions
+approved_on: '2026-12-27'
+adopted_from: changsu-four-directions-r1.png
+path: changsu-four-directions-main.png
+sha256: 7175b53bc243195229b3915444be02c1160c6417b77f5ec5200a2e5d63a77cae
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-54a459f1-bdd0-4bd7-93a1-5ec678c7fb82.png
+  inputs:
+  - path: baseline/extras/driver-four-directions/driver-four-directions-main.png
+    sha256: 17414e111fc2ddb94c5a052fc2d5447665c28f2fe3c0f7eb5ae7100ef6d936a2
+  - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-308-main.webp
+    sha256: 05c31df0d223289f16ca30be5ca918ac9950c921ed972aedd70088f72ad9b37b
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-311-main.webp
+    sha256: a4e5a7c5c4dd36ca43081db383c6f812a568e98eb85f14d9b7b08635ebb489f7
+  revisions:
+  - version: r1
+    artifact: exec-54a459f1-bdd0-4bd7-93a1-5ec678c7fb82.png
+    sha256: 7175b53bc243195229b3915444be02c1160c6417b77f5ec5200a2e5d63a77cae
+    input_hashes:
+    - 17414e111fc2ddb94c5a052fc2d5447665c28f2fe3c0f7eb5ae7100ef6d936a2
+    - c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    - 05c31df0d223289f16ca30be5ca918ac9950c921ed972aedd70088f72ad9b37b
+    - a4e5a7c5c4dd36ca43081db383c6f812a568e98eb85f14d9b7b08635ebb489f7
+front_landmarks_y_px:
+  crown: 20
+  chin: 105
+  sole: 593
+estimated_heads: 6.74
+oblique_review: 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다.
+range_heads:
+- 6.31
+- 7.24
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

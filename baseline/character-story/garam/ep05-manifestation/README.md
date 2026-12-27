@@ -17,6 +17,9 @@
 | 진욱 | SC0317·0320 | [4방향](jinuk-four-directions/jinuk-four-directions-main.png) · [r2](jinuk-four-directions/jinuk-four-directions-r2.png) · [기록](jinuk-four-directions/manifest.yaml) | 관측팀 대원. 넓은 챙모자와 웃는 표정을 유지했다. 가방끈을 왼쪽 어깨에서 오른쪽 허리로 한 줄만 연결했다. 모자 아래 정수리는 추정했다. |
 | 도원 | SC0320·0323 | [4방향](dowon-four-directions/dowon-four-directions-main.png) · [r2](dowon-four-directions/dowon-four-directions-r2.png) · [기록](dowon-four-directions/manifest.yaml) | 후송 담당. 흰 이마띠와 짧게 세운 머리, 배낭 오른쪽의 푸른 장비로 진욱과 구별했다. |
 | 정아 | SC0325·0344 | [4방향](jeonga-four-directions/jeonga-four-directions-main.png) · [r2](jeonga-four-directions/jeonga-four-directions-r2.png) · [기록](jeonga-four-directions/manifest.yaml) | 별우물 연락인. 갈색 올림머리, 흰 목장식과 금실 자수를 넣은 녹색 연미복으로 해령·소연과 구별했다. |
+| 정길 | SC0270·0273 | [4방향](jeonggil-four-directions/jeonggil-four-directions-main.png) · [r2](jeonggil-four-directions/jeonggil-four-directions-r2.png) · [기록](jeonggil-four-directions/manifest.yaml) | 흰 두건의 운반 담당. 66번을 바탕으로 흰 두건과 검은 콧수염, 짙은 조끼를 살렸다. 양쪽 소매에 돌가루를 묻히고 뒤 버클을 없앴다. |
+| 여진 | SC0300·0303 | [4방향](yeojin-four-directions/yeojin-four-directions-main.png) · [r3](yeojin-four-directions/yeojin-four-directions-r3.png) · [기록](yeojin-four-directions/manifest.yaml) | 모임 참석자·안내 분기. 어깨에 닿는 갈색 머리와 금테 녹색 겉옷을 반영했다. 긴 머리와 치마 차림인 소연과 구분한다. |
+| 현수 | SC0328·0329·0343 | [4방향](hyeonsu-four-directions/hyeonsu-four-directions-main.png) · [r3](hyeonsu-four-directions/hyeonsu-four-directions-r3.png) · [기록](hyeonsu-four-directions/manifest.yaml) | 자기 이름을 들은 구출자. 흐트러진 짙은 앞머리와 피곤한 눈매, 열린 셔츠 깃이 기준이다. 수염은 옅게만 표현했다. |
 
 ## 배역 분리
 

@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 붉은 목수건 운송인
+subject: 기철 · 붉은 목수건 운송인
+exclusive_to: 기철
 path: red-scarf-carrier-four-directions-main.png
 sha256: f17f38f7029235654cc99fc4c0ce3fe70c7c8c19685e0eb51827234d1f2b24ee
 dimensions_px:

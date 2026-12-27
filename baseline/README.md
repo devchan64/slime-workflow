@@ -94,4 +94,8 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 ## 캐릭터 스토리 인물
 
-[가람편 EP02 원수의 이름](character-story/garam/ep02-revenge/README.md) · 조연 8명의 외형 및 자세 10점
+[가람편 실명 전용 원화](npc/README.md#가람편-실명-전용-원화) · 인물별 채택본과 제작 기록
+
+[가람편 EP01 막배가 떠난 자리](character-story/garam/ep01-footprints/README.md) · 석주 전용 원화
+
+[가람편 EP02 원수의 이름](character-story/garam/ep02-revenge/README.md) · 기존 외형 및 자세 10점과 윤재 전용 원화

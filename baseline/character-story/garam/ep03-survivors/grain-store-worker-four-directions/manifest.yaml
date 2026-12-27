@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 곡온벌 창고 작업자
+subject: 기석 · 곡온벌 창고 작업자
+exclusive_to: 기석
 path: grain-store-worker-four-directions-main.png
 sha256: 98b40a1abfef656cd8e84dcefe6e78dade085a5e0f5fadc35a95e5780dbd6aa1
 dimensions_px:
