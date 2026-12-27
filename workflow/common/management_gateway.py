@@ -1,4 +1,8 @@
 """GUI·CLI의 활성 서비스 명령 계약과 HTTP 게이트웨이. 셸 명령을 실행하지 않는다."""
+from workflow.domains.character_animation.anchor_contract import (
+    ANCHOR_HISTORY_COMMAND, ANCHOR_HISTORY_COMMANDS, ANCHOR_HISTORY_RESET_COMMAND,
+    ANCHOR_LOAD_COMMAND, ANCHOR_SAVE_COMMAND,
+)
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
@@ -109,10 +113,10 @@ RETIRED_SERVICE_MESSAGES = {
 
 MANAGEMENT_SERVICE_ROUTES = {CHARACTER_ANIMATION_SERVICE: '/character-animation'}
 MANAGEMENT_COMMAND_ROUTES = {
-    'anchor-history-reset': ('POST', '/anchor/history/reset'),
-    'anchor-save': ('POST', '/anchor/save'),
-    'anchor-history': ('POST', '/anchor/history'),
-    'anchor-load': ('POST', '/anchor/load'),
+    ANCHOR_HISTORY_RESET_COMMAND: ('POST', '/anchor/history/reset'),
+    ANCHOR_SAVE_COMMAND: ('POST', '/anchor/save'),
+    ANCHOR_HISTORY_COMMAND: ('POST', '/anchor/history'),
+    ANCHOR_LOAD_COMMAND: ('POST', '/anchor/load'),
     'history-delete': ('POST', '/history/{id}/delete'),
     'pause': ('POST', '/pause'),
     'resume': ('POST', '/resume'),
@@ -135,10 +139,10 @@ MANAGEMENT_COMMAND_ROUTES = {
     'cancel': ('POST', '/cancel'),
     HISTORY_RESET_COMMAND: ('POST', '/history/reset'),
 }
-MANAGEMENT_SERVICE_COMMANDS = {CHARACTER_ANIMATION_SERVICE: ('anchor-save',
-                         'anchor-history',
-                         'anchor-load',
-                         'anchor-history-reset',
+MANAGEMENT_SERVICE_COMMANDS = {CHARACTER_ANIMATION_SERVICE: (ANCHOR_SAVE_COMMAND,
+                         ANCHOR_HISTORY_COMMAND,
+                         ANCHOR_LOAD_COMMAND,
+                         ANCHOR_HISTORY_RESET_COMMAND,
                          'sprite-source',
                          'sprite-save',
                          'sprite-load',
@@ -1238,9 +1242,6 @@ MAX_BUILDING_IMAGE_BYTES = 16 * 1024**2
 PREVIEW_COMMAND_NAME = 'preview'
 GENERATION_INPUT_COMMANDS = (GENERATION_COMMAND_NAME, 'queue')
 DETACHABLE_JOB_COMMANDS = (GENERATION_COMMAND_NAME, 'export-vnccs')
-ANCHOR_SAVE_COMMAND = 'anchor-save'
-ANCHOR_LOAD_COMMAND = 'anchor-load'
-ANCHOR_HISTORY_COMMANDS = ('anchor-history', 'anchor-history-reset')
 SPRITE_SAVE_COMMAND = 'sprite-save'
 SPRITE_DELETE_COMMAND = 'sprite-history-delete'
 SPRITE_DOCUMENT_COMMANDS = (
