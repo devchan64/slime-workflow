@@ -1,3 +1,4 @@
+import { generationStatus } from './generationIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {DecimalStepField} from './RatioField.jsx';
 import JobIdentifier from './JobIdentifier.jsx';
@@ -9,10 +10,13 @@ import {managementCommand,untilAborted} from './managementCommand.js';
 import {validGenerationJobId} from './generationJobId.mjs';
 import {requestErrorMessage} from './requestError.mjs';
 
+const EAST_ENTRANCE = "east";
+
 export function SendBuildingReview({id,status}){
   const [busy,setBusy]=useState(false),[error,setError]=useState(''),[candidate,setCandidate]=useState(null);
   async function send(){if(busy)return;setBusy(true);setError('');try{const result=await managementCommand(managementServiceIds.minimaxH3Image,managementCommandIds.buildingReviewSend,{id});if(result?.id!==id || !/^[a-f0-9]{64}$/.test(result?.sha256 || ''))throw Error('임시 후보를 확인할 수 없습니다.');setCandidate(result);}catch(problem){setError(requestErrorMessage(problem));}finally{setBusy(false);}}
-  return <section className="history-review-action" aria-label="건물 검수로 보내기"><button className="history-action-review" type="button" disabled={busy || status!=='completed'} aria-describedby={status!=='completed' ? 'review-reason-'+id : undefined} onClick={send}>{busy ? '임시 저장 중…' : '검수로 보내기'}</button>{status!=='completed' && <p id={'review-reason-'+id}>완료된 이미지에서 사용할 수 있습니다.</p>}{error && <p role="alert">{error}</p>}{candidate && <p role="status">임시 후보를 저장했습니다. {candidate.expires_at && <>보존 기한 · {new Date(candidate.expires_at*1000).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})} · </>}<a href={'/management/frame/building-editor/?candidate='+encodeURIComponent(id)+'&sha256='+candidate.sha256+'#building-candidate'} target="_blank" rel="noopener">건물 검수 페이지 열기 (새 탭)</a></p>}</section>;
+  const canSend = status === generationStatus.completed;
+  return <section className="history-review-action" aria-label="건물 검수로 보내기"><button className="history-action-review" type="button" disabled={busy || !canSend} aria-describedby={!canSend ? 'review-reason-'+id : undefined} onClick={send}>{busy ? '임시 저장 중…' : '검수로 보내기'}</button>{!canSend && <p id={'review-reason-'+id}>완료된 이미지에서 사용할 수 있습니다.</p>}{error && <p role="alert">{error}</p>}{candidate && <p role="status">임시 후보를 저장했습니다. {candidate.expires_at && <>보존 기한 · {new Date(candidate.expires_at*1000).toLocaleString("ko-KR",{timeZone:"Asia/Seoul"})} · </>}<a href={'/management/frame/building-editor/?candidate='+encodeURIComponent(id)+'&sha256='+candidate.sha256+'#building-candidate'} target="_blank" rel="noopener">건물 검수 페이지 열기 (새 탭)</a></p>}</section>;
 }
 export default function BuildingReviewCandidate(){
   const params=new URLSearchParams(location.search),id=params.get('candidate'),sha=params.get('sha256');
@@ -65,7 +69,7 @@ function CandidatePreview({id,image,retry}){
   return <div className="candidate-review">
     <div className="candidate-review-bar">
       <strong role="status">{guide===undefined ? '참조 가이드 확인 중…' : guide
-        ? '가이드 '+guide.id.slice(-2)+' · '+guide.width+'×'+guide.depth+' · '+roof+' '+guide.floors+'층 · '+(guide.entrance==='east'?'동쪽':'남쪽')+' 입구'
+        ? '가이드 '+guide.id.slice(-2)+' · '+guide.width+'×'+guide.depth+' · '+roof+' '+guide.floors+'층 · '+(guide.entrance===EAST_ENTRANCE?'동쪽':'남쪽')+' 입구'
         : lookupError ? '참조 조회 실패 · 수동 격자' : '일치하는 가이드 없음 · 수동 격자'}</strong>
       <label><input type="checkbox" checked={overlay} onChange={e=>setOverlay(e.target.checked)}/> 격자 표시</label>
       {lookupError && <button type="button" onClick={retry}>참조 다시 조회</button>}

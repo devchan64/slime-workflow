@@ -1,3 +1,4 @@
+import { buildingPreviewStatus } from './buildingPreviewStatus.mjs';
 import {
   buildBillboardShadowPolygon,
   buildBuildingShadowLayers,
@@ -21,24 +22,24 @@ export function drawBuildingPreview(canvas, preview, placement, values, onStatus
   const ticket = (canvas.__buildingPreviewTicket || 0) + 1;
   canvas.__buildingPreviewTicket = ticket;
   ctx.clearRect(0, 0, canvas.width, canvas.height);
-  onStatus('loading');
+  onStatus(buildingPreviewStatus.loading);
   let active = true;
   const cancelTimeout = startImageLoadDeadline(() => {
     if (active && canvas.__buildingPreviewTicket === ticket) {
       img.onload = null;
       img.onerror = null;
-      onStatus('image-error');
+      onStatus(buildingPreviewStatus.imageError);
     }
   });
   img.onerror = () => {
     cancelTimeout();
-    if (active && canvas.__buildingPreviewTicket === ticket) onStatus('image-error');
+    if (active && canvas.__buildingPreviewTicket === ticket) onStatus(buildingPreviewStatus.imageError);
   };
   img.onload = () => {
     cancelTimeout();
     if (!active || canvas.__buildingPreviewTicket !== ticket) return;
     if (!img.width || !img.height) {
-      onStatus('image-error');
+      onStatus(buildingPreviewStatus.imageError);
       return;
     }
     ctx.clearRect(0, 0, canvas.width, canvas.height);
@@ -53,7 +54,7 @@ export function drawBuildingPreview(canvas, preview, placement, values, onStatus
         img.width * scale,
         img.height * scale,
       );
-      onStatus('ready');
+      onStatus(buildingPreviewStatus.ready);
       return;
     }
     const TILE_WIDTH = 80,
@@ -71,7 +72,7 @@ export function drawBuildingPreview(canvas, preview, placement, values, onStatus
       !Number.isFinite(contentWidth) ||
       contentWidth <= 0
     ) {
-      onStatus('invalid');
+      onStatus(buildingPreviewStatus.invalid);
       return;
     }
     const project = (c, r) => ({ x: ((c - r) * TILE_WIDTH) / 2, y: ((c + r) * TILE_HEIGHT) / 2 });
@@ -83,7 +84,7 @@ export function drawBuildingPreview(canvas, preview, placement, values, onStatus
     const imageWidth = baseWidth + Number(widthAdjustment || 0),
       imageHeight = baseHeight + Number(heightAdjustment || 0);
     if (imageWidth <= 0 || imageHeight <= 0) {
-      onStatus('invalid');
+      onStatus(buildingPreviewStatus.invalid);
       return;
     }
     const imageLeft = front.x - Number(anchorX) * imageWidth,
@@ -170,7 +171,7 @@ export function drawBuildingPreview(canvas, preview, placement, values, onStatus
     ctx.lineTo(front.x, front.y + 8 / scale);
     ctx.stroke();
     ctx.restore();
-    onStatus('ready');
+    onStatus(buildingPreviewStatus.ready);
   };
   img.src = preview;
   return () => {

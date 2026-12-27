@@ -1,3 +1,4 @@
+import { buildingPreviewStatus } from './buildingPreviewStatus.mjs';
 import {BUILDING_COMMAND_PREFIX, managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {BUILDING_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -19,17 +20,46 @@ import CardGallery from "./CardGallery.jsx";
 
 export {requestErrorMessage as buildingCatalogError};
 
+const WARD_TOWER_TEXTURE = "ward-tower-v1";
+const REGISTER_BUILDING = "register";
+const RETIRE_BUILDING = "retire";
+const buildingField = Object.freeze({
+  anchorX: "anchorX",
+  anchorY: "anchorY",
+  displayWidthAdjustment: "displayWidthAdjustment",
+  displayHeightAdjustment: "displayHeightAdjustment",
+  shadowOffsetColumn: "shadowOffsetColumn",
+  shadowOffsetRow: "shadowOffsetRow",
+  shadowScaleX: "shadowScaleX",
+  shadowScaleY: "shadowScaleY",
+  shadowGradientStart: "shadowGradientStart",
+  shadowOpacity: "shadowOpacity",
+  shadowLength: "shadowLength",
+  shadowShape: "shadowShape",
+});
+const sizeAdjustments = [buildingField.displayWidthAdjustment, buildingField.displayHeightAdjustment];
+
+const SHADOW_OFFSET_PREFIX = "shadowOffset";
+const SHADOW_SCALE_PREFIX = "shadowScale";
+
+function fieldUnit(key, step) {
+  if (step === 1) return "px";
+  if (key.startsWith(SHADOW_OFFSET_PREFIX)) return "타일";
+  if (key.startsWith(SHADOW_SCALE_PREFIX) || key === buildingField.shadowGradientStart) return "배";
+  return "";
+}
+
 const fields=[
-  ["anchorX","앵커 X",0,16,0.01],["anchorY","앵커 Y",0,16,0.01],
-  ["displayWidthAdjustment","가로 크기 보정 (px)",-2048,2048,1],
-  ["displayHeightAdjustment","세로 크기 보정 (px)",-2048,2048,1],
-  ["shadowOffsetColumn","그림자 열 이동",-4,4,0.1],["shadowOffsetRow","그림자 행 이동",-4,4,0.1],
-  ["shadowScaleX","그림자 열 배율",0.1,4,0.1],["shadowScaleY","그림자 행 배율",0.1,4,0.1],
-  ["shadowGradientStart","그림자 시작 배율",0,1.5,0.01],["shadowOpacity","그림자 최대 농도 (0~1)",0,1,0.01],
-  ["shadowLength","그림자 길이 (px)",0,256,1],
+  [buildingField.anchorX,"앵커 X",0,16,0.01],[buildingField.anchorY,"앵커 Y",0,16,0.01],
+  [buildingField.displayWidthAdjustment,"가로 크기 보정 (px)",-2048,2048,1],
+  [buildingField.displayHeightAdjustment,"세로 크기 보정 (px)",-2048,2048,1],
+  [buildingField.shadowOffsetColumn,"그림자 열 이동",-4,4,0.1],[buildingField.shadowOffsetRow,"그림자 행 이동",-4,4,0.1],
+  [buildingField.shadowScaleX,"그림자 열 배율",0.1,4,0.1],[buildingField.shadowScaleY,"그림자 행 배율",0.1,4,0.1],
+  [buildingField.shadowGradientStart,"그림자 시작 배율",0,1.5,0.01],[buildingField.shadowOpacity,"그림자 최대 농도 (0~1)",0,1,0.01],
+  [buildingField.shadowLength,"그림자 길이 (px)",0,256,1],
 ];
 
-const anchorKeys=["anchorX","anchorY"];
+const anchorKeys=[buildingField.anchorX,buildingField.anchorY];
 const roundedAnchor=value=>Math.round((Number(value)+Number.EPSILON)*100)/100;
 const excessAnchorPrecision=value=>Number(value)!==Number(Number(value).toFixed(2));
 
@@ -40,7 +70,7 @@ function savedProperty(key,value,expected){
 
 const propertyLabels={...Object.fromEntries(fields.map(([key,label])=>[key,label])),shadowOffsetColumn:"그림자 열 이동 (타일)",shadowOffsetRow:"그림자 행 이동 (타일)",shadowShape:"그림자 형태"};
 function displayProperty(key,value){
-  if(key==="shadowShape")return {circle:"원형",rectangle:"사각형"}[value] ?? value;
+  if(key===buildingField.shadowShape)return {circle:"원형",rectangle:"사각형"}[value] ?? value;
   return value==null || value==="" ? "미입력" : String(value);
 }
 function propertyChanges(original,values){
@@ -124,28 +154,31 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
   const original={shadowShape:"circle",shadowOffsetColumn:0,shadowOffsetRow:0,shadowScaleX:1,shadowScaleY:1,...BUILDING_GRADIENT_DEFAULTS,...expected,anchorX:roundedAnchor(expected.anchorX),anchorY:roundedAnchor(expected.anchorY)};
   const [values,edit]=useState(original),[error,setError]=useState("");
   const sizeErrorId=useId(),fieldErrorId=useId(),disabledHelp=useId();
-  const fieldMinimum=(key,min)=>building.texture==="ward-tower-v1" && ["displayWidthAdjustment","displayHeightAdjustment"].includes(key) ? -138 : min;
+  function fieldMinimum(key, minimum) {
+    if (building.texture === WARD_TOWER_TEXTURE && sizeAdjustments.includes(key)) return -138;
+    return minimum;
+  }
   const fieldIssues=Object.fromEntries(fields.map(([key,,min,max,step])=>{const raw=values[key],n=Number(raw);return [key,raw==null || String(raw).trim()==="" || !Number.isFinite(n) || n<fieldMinimum(key,min) || n>max || (step===1 && !Number.isInteger(n)) || (anchorKeys.includes(key) && excessAnchorPrecision(n))];}));
   const invalidSizes=invalidBuildingSizeFields(building,{displayWidthAdjustment:Number(values.displayWidthAdjustment),displayHeightAdjustment:Number(values.displayHeightAdjustment)});
   const widthSizeError=!fieldIssues.displayWidthAdjustment && invalidSizes.width!==null ? invalidSizes.width+"에서 표시 너비가 0 이하입니다." : "";
   const heightSizeError=!fieldIssues.displayHeightAdjustment && invalidSizes.height!==null ? invalidSizes.height+"에서 표시 높이가 0 이하입니다." : "";
   const sizeError=widthSizeError || heightSizeError;
   const [tileOverlay,setTileOverlay]=useState(true);
-  const [previewStatus,setPreviewStatus]=useState("loading"),[previewRevision,retryPreview]=useState(0);
+  const [previewStatus,setPreviewStatus]=useState(buildingPreviewStatus.loading),[previewRevision,retryPreview]=useState(0);
   const canvas=useRef(null),previewRetryButton=useRef(null),previewInvalid=useRef(null),restorePreviewFocus=useRef(false),firstField=useRef(null),restoreCancelFocus=useRef(false),saving=useRef(null),saveButton=useRef(null),saveErrorRef=useRef(null),restoreSaveFocus=useRef(false);
   useEffect(()=>()=>{const request=saving.current;saving.current=null;request?.abort();},[]);
   useEffect(()=>{if(!busy && error && restoreSaveFocus.current){restoreSaveFocus.current=false;restoreLostFocus(document,saveErrorRef.current);}},[busy,error]);
   useEffect(()=>{
     const url=buildingImageUrl(building,generation);
     if(Object.values(fieldIssues).some(Boolean) || sizeError){
-      canvas.current.getContext("2d").clearRect(0,0,canvas.current.width,canvas.current.height);setPreviewStatus("invalid");return;
+      canvas.current.getContext("2d").clearRect(0,0,canvas.current.width,canvas.current.height);setPreviewStatus(buildingPreviewStatus.invalid);return;
     }
-    return drawBuildingPreview(canvas.current,previewRevision ? imageRetryUrl(url,previewRevision) : url,building.maps[placement],{...values,anchorX:savedProperty("anchorX",values.anchorX,expected),anchorY:savedProperty("anchorY",values.anchorY,expected)},setPreviewStatus,{showTileOverlay:tileOverlay});
+    return drawBuildingPreview(canvas.current,previewRevision ? imageRetryUrl(url,previewRevision) : url,building.maps[placement],{...values,anchorX:savedProperty(buildingField.anchorX,values.anchorX,expected),anchorY:savedProperty(buildingField.anchorY,values.anchorY,expected)},setPreviewStatus,{showTileOverlay:tileOverlay});
   },[building,generation,placement,values,previewRevision,tileOverlay]);
   useEffect(()=>{
-    if(previewStatus==="loading" || !restorePreviewFocus.current)return;
+    if(previewStatus===buildingPreviewStatus.loading || !restorePreviewFocus.current)return;
     restorePreviewFocus.current=false;
-    restoreLostFocus(document,(previewStatus==="image-error" ? previewRetryButton : previewStatus==="invalid" ? previewInvalid : canvas).current);
+    restoreLostFocus(document,(previewStatus===buildingPreviewStatus.imageError ? previewRetryButton : previewStatus===buildingPreviewStatus.invalid ? previewInvalid : canvas).current);
   },[previewStatus]);
   const changed=buildingPropertiesChanged(original,values);
   useEffect(()=>{onDirtyChange(changed);},[changed,onDirtyChange]);
@@ -184,22 +217,22 @@ export function BuildingProperties({building,generation,busy,disabledReason,setB
     <div className="building-edit-layout">
     <div className="building-preview-panel">
     <canvas ref={canvas} tabIndex={-1} width="480" height="360" aria-label="건물 타일 배치 미리보기" style={{maxWidth:"100%",height:"auto"}}/>
-    {previewStatus==="loading" && <p role="status">건물 미리보기를 불러오는 중입니다.</p>}
-    {previewStatus==="invalid" && <p ref={previewInvalid} tabIndex={-1} role="status">입력값과 표시 크기를 확인하면 미리보기를 볼 수 있습니다.</p>}
-    {previewStatus==="image-error" && <p role="alert">건물 이미지를 불러오지 못했습니다. <button ref={previewRetryButton} type="button" onClick={()=>{restorePreviewFocus.current=document.activeElement===previewRetryButton.current;retryPreview(value=>value+1);}}>미리보기 다시 불러오기</button></p>}
-    {previewStatus==="ready" && <p>{!building.maps.length ? "등록된 맵 배치가 없어 원본 이미지를 표시합니다." : tileOverlay ? "노란 윤곽은 점유 타일, 빨간 십자는 앵커, 점선은 주변 타일입니다." : "바닥 타일 격자가 꺼져 있습니다. 빨간 십자는 앵커입니다."}</p>}
+    {previewStatus===buildingPreviewStatus.loading && <p role="status">건물 미리보기를 불러오는 중입니다.</p>}
+    {previewStatus===buildingPreviewStatus.invalid && <p ref={previewInvalid} tabIndex={-1} role="status">입력값과 표시 크기를 확인하면 미리보기를 볼 수 있습니다.</p>}
+    {previewStatus===buildingPreviewStatus.imageError && <p role="alert">건물 이미지를 불러오지 못했습니다. <button ref={previewRetryButton} type="button" onClick={()=>{restorePreviewFocus.current=document.activeElement===previewRetryButton.current;retryPreview(value=>value+1);}}>미리보기 다시 불러오기</button></p>}
+    {previewStatus===buildingPreviewStatus.ready && <p>{!building.maps.length ? "등록된 맵 배치가 없어 원본 이미지를 표시합니다." : tileOverlay ? "노란 윤곽은 점유 타일, 빨간 십자는 앵커, 점선은 주변 타일입니다." : "바닥 타일 격자가 꺼져 있습니다. 빨간 십자는 앵커입니다."}</p>}
     </div>
     <div className="ui-option-grid building-property-blocks" onFocusCapture={rememberField} onClickCapture={rememberField}>{fields.map(([key,label,min,max,step])=>{
       const minimum=fieldMinimum(key,min);
-      const sizeError=key==="displayWidthAdjustment" ? widthSizeError : key==="displayHeightAdjustment" ? heightSizeError : "";
+      const sizeError=key===buildingField.displayWidthAdjustment ? widthSizeError : key===buildingField.displayHeightAdjustment ? heightSizeError : "";
       const invalid=Boolean(fieldIssues[key] || sizeError);
       const description=[fieldIssues[key] && `${fieldErrorId}-${key}`,sizeError && `${sizeErrorId}-${key}`].filter(Boolean).join(" ") || undefined;
       const onChange=value=>edit({...values,[key]:value});
       const message=fieldIssues[key] && <small id={`${fieldErrorId}-${key}`}>{anchorKeys.includes(key) && excessAnchorPrecision(values[key]) ? "소수점 이하 두 자리까지 입력하세요." : `${minimum}~${max}${step===1 ? "의 정수" : " 사이"}로 입력하세요.`}</small>;
       const precision=step===1 ? 0 : anchorKeys.includes(key) ? 2 : undefined;
       return <DecimalStepField key={key} label={label} value={values[key]} onChange={onChange}
-        decimalPlaces={precision} inputStep={precision===undefined ? "any" : step} inputRef={key==="anchorX" ? firstField : undefined} min={minimum} max={max} increment={step}
-        unit={step===1 ? "px" : key.startsWith("shadowOffset") ? "타일" : key.startsWith("shadowScale") || key==="shadowGradientStart" ? "배" : ""}
+        decimalPlaces={precision} inputStep={precision===undefined ? "any" : step} inputRef={key===buildingField.anchorX ? firstField : undefined} min={minimum} max={max} increment={step}
+        unit={fieldUnit(key, step)}
         invalid={invalid} description={description}>{message}</DecimalStepField>;
     })}
     <label>그림자 형태<select value={values.shadowShape} onChange={e=>edit({...values,shadowShape:e.target.value})}>
@@ -285,8 +318,8 @@ export function BuildingRegistration({generation,busy,disabledReason,setBusy,onR
     try{
       const imageBase64=await readLocalImageBase64(file,{signal:controller.signal});
       const texture=fields.get("texture").trim();
-      const result=await buildingCommand("register",{texture,generation,imageBase64,properties:{anchorX:Number(fields.get("x")),anchorY:Number(fields.get("y"))}},{signal:controller.signal,onDispatch:()=>{requested=true;}});
-      if(!validBuildingChange(result,texture,generation,"register"))throw new Error("등록 응답의 대상을 확인할 수 없습니다.");
+      const result=await buildingCommand(REGISTER_BUILDING,{texture,generation,imageBase64,properties:{anchorX:Number(fields.get("x")),anchorY:Number(fields.get("y"))}},{signal:controller.signal,onDispatch:()=>{requested=true;}});
+      if(!validBuildingChange(result,texture,generation,REGISTER_BUILDING))throw new Error("등록 응답의 대상을 확인할 수 없습니다.");
       onRegistered(texture);
     }catch(problem){if(problem?.name!=="AbortError")setError((requested ? "등록 결과를 확인하지 못했습니다. 다시 등록하기 전에 건물 목록에서 처리 여부를 확인하세요. · " : "")+requestErrorMessage(problem));}
     finally{if(prepareRequest.current===controller)prepareRequest.current=null;submitting.current=false;setBusy(false);}
@@ -395,16 +428,16 @@ export default function BuildingEditor(){
   const unavailable=loading || Boolean(error);
   const building=catalog?.assets.find(item=>item.texture===selected);
   async function retire(){
-    if(busy || retiring.current || dirty || unavailable || !building || building.texture==="ward-tower-v1" || building.maps.length)return;
+    if(busy || retiring.current || dirty || unavailable || !building || building.texture===WARD_TOWER_TEXTURE || building.maps.length)return;
     const wasFocused=document.activeElement===retireButton.current;
     if(!window.confirm(building.texture+"을 건물 목록과 공용 속성에서 삭제할까요? 이미지 원본과 등록 이력은 보존됩니다."))return;
     restoreRetireFocus.current=wasFocused;
     const controller=new AbortController();retiring.current=controller;
     setBusy(true);setError("");
     try{
-      const result=await buildingCommand("retire",{texture:building.texture,generation:catalog.generation},{signal:controller.signal});
+      const result=await buildingCommand(RETIRE_BUILDING,{texture:building.texture,generation:catalog.generation},{signal:controller.signal});
       if(retiring.current!==controller)return;
-      if(!validBuildingChange(result,building.texture,catalog.generation,"retire"))throw new Error("삭제 응답의 대상을 확인할 수 없습니다.");
+      if(!validBuildingChange(result,building.texture,catalog.generation,RETIRE_BUILDING))throw new Error("삭제 응답의 대상을 확인할 수 없습니다.");
       restoreRetireFocus.current=false;setNotice(building.texture+" 삭제 완료");refreshCatalog(document.activeElement===document.body);
     }catch(problem){if(retiring.current===controller && !controller.signal.aborted){setUncertainRetirements(items=>items.includes(building.texture) ? items : [...items,building.texture]);setError("삭제 결과를 확인하지 못했습니다. 다시 요청하기 전에 건물 목록을 다시 읽어 확인하세요. · "+requestErrorMessage(problem));}}
     finally{if(retiring.current===controller){retiring.current=null;setBusy(false);}}
@@ -445,7 +478,7 @@ export default function BuildingEditor(){
         <RecoverableImage key={selected+":"+catalogVersion} src={selectedImageUrl} name={selected}/>
       </GeneratorSectionCard>
       <p>{building.texture} · 앵커 X {roundedAnchor(building.properties.anchorX)} · Y {roundedAnchor(building.properties.anchorY)}</p>
-      {building.texture!=="ward-tower-v1" && <BuildingImageReplacement key={"replace:"+selected+":"+catalogVersion}
+      {building.texture!==WARD_TOWER_TEXTURE && <BuildingImageReplacement key={"replace:"+selected+":"+catalogVersion}
         building={building} generation={catalog.generation} selectedImageUrl={selectedImageUrl} setBusy={setBusy}
         disabledReason={busy ? "건물 요청이 끝날 때까지 기다리세요." : dirty ? "표시 속성을 저장하거나 편집을 취소하세요." :
           unavailable || !building.imageSha256 ? "건물 목록을 다시 읽어 원본을 확인하세요." : ""}
@@ -468,7 +501,7 @@ export default function BuildingEditor(){
         dirty && "저장하지 않은 건물 속성을 저장하거나 편집을 취소하세요.",
         loading && "건물 목록 확인이 끝날 때까지 기다리세요.",
         error && "건물 목록을 다시 확인한 후 삭제할 수 있습니다.",
-        building.texture==="ward-tower-v1" && "보호된 건물은 삭제할 수 없습니다.",
+        building.texture===WARD_TOWER_TEXTURE && "보호된 건물은 삭제할 수 없습니다.",
         building.maps.length>0 && "사용 중인 맵의 건물 배치를 먼저 제거하세요."
       ]} onClick={retire}>선택 건물 삭제</ActionButton>
     </section>}
