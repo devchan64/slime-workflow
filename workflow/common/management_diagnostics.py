@@ -1,4 +1,5 @@
 """설치나 프로세스 제어 없이 관리 환경의 기본 조건을 점검한다."""
+import errno
 import json
 import os
 from pathlib import Path
@@ -13,8 +14,20 @@ from workflow.common.management_health import (
     reported_queue_support, GATEWAY_ROLE, GUI_ROLE, GATEWAY_HEALTH_PATH, GUI_HEALTH_PATH, HEALTH_OK,
 )
 from workflow.common.engine_distribution import ENGINE_MODULE, check_management_engine
-from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
+from workflow.common.management_environment import GATEWAY_SERVER_PORT, WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 
+
+PYTHON_EXECUTABLE = 'python'
+ENVIRONMENT_PYTHON = Path('bin') / PYTHON_EXECUTABLE
+FILE_INVENTORY_STATUS = 'file_inventory'
+PACKAGE_CHECK_PRESENT = 'present'
+PORT_LISTENING = 'listening'
+PORT_CLOSED = 'not_listening'
+PORT_UNKNOWN = 'unknown'
+PORT_CHECKS = (
+    ('gui_port', 'REVIEW_SERVER_PORT', 8770, GUI_HEALTH_PATH),
+    ('gateway_port', 'MANAGEMENT_GATEWAY_PORT', GATEWAY_SERVER_PORT, GATEWAY_HEALTH_PATH),
+)
 
 ENGINE_MISMATCH = 'engine_mismatch'
 MANAGEMENT_MODULES = ('yaml', 'jsonschema', ENGINE_MODULE)
@@ -23,7 +36,7 @@ UI_MODULES = ('fastapi', 'uvicorn', 'psutil', ENGINE_MODULE)
 
 def inspect_management_python(environment_directory_path, required_module_names):
     """대상 가상환경에서 패키지 발견 여부만 확인하고 파일을 생성하지 않는다."""
-    environment_python_path = environment_directory_path / 'bin/python'
+    environment_python_path = environment_directory_path / ENVIRONMENT_PYTHON
     if not environment_python_path.is_file():
         return {'status': 'missing', 'path': str(environment_directory_path)}
     environment_path_values, environment_reference_record = collect_environment_site_paths(environment_directory_path)
@@ -37,7 +50,7 @@ def inspect_management_python(environment_directory_path, required_module_names)
         return {'status': 'unknown', 'path': str(environment_directory_path)}
     missing_module_names = [current_module_name for current_module_name, current_module_value in environment_module_values.items() if not current_module_value]
     environment_probe_incomplete = bool(environment_reference_record['executable_lines'] or environment_reference_record['unreadable'])
-    environment_probe_status = ('unknown' if missing_module_names and environment_probe_incomplete else 'missing_packages' if missing_module_names else 'present')
+    environment_probe_status = ('unknown' if missing_module_names and environment_probe_incomplete else 'missing_packages' if missing_module_names else PACKAGE_CHECK_PRESENT)
     result = dict(status=environment_probe_status, path=str(environment_directory_path),
                   missing_modules=missing_module_names, path_setup_code_skipped=environment_probe_incomplete)
     if ENGINE_MODULE in required_module_names and not missing_module_names:
@@ -61,7 +74,7 @@ def inspect_registered_model_inventory(environment_python_path):
             raise ValueError('모델 인벤토리 응답 형식 오류')
     except (OSError, ValueError, subprocess.SubprocessError):
         return {'status': 'unavailable', 'detail': '모델 인벤토리를 읽지 못했습니다.'}
-    return {'status': 'file_inventory', 'detail': '파일 존재·크기만 표시하며 모델 준비 완료나 해시 일치를 의미하지 않습니다.', 'models': inventory_model_values}
+    return {'status': FILE_INVENTORY_STATUS, 'detail': '파일 존재·크기만 표시하며 모델 준비 완료나 해시 일치를 의미하지 않습니다.', 'models': inventory_model_values}
 
 
 def collect_environment_site_paths(environment_directory_path):
@@ -99,7 +112,7 @@ def inspect_environment_path_references(environment_directory_path):
 
 def inspect_environment_dependencies(environment_directory_path):
     """site 실행문을 건너뛰고 설치된 배포판 메타데이터만 검사한다."""
-    current_python_path = environment_directory_path / 'bin/python'
+    current_python_path = environment_directory_path / ENVIRONMENT_PYTHON
     if not current_python_path.is_file():
         return {'status': 'unavailable', 'detail': '가상환경 Python이 없습니다.'}
     current_site_paths, current_references_record = collect_environment_site_paths(environment_directory_path)
@@ -134,7 +147,7 @@ def inspect_kimodo_environment(environment_python_path, include_dependency_check
     try:
         kimodo_probe_result = subprocess.run([str(environment_python_path), '-I', '-S', '-B', '-c', kimodo_probe_code, str(WORKFLOW_ROOT_DIRECTORY), json.dumps(kimodo_site_paths)], capture_output=True, text=True, check=True, timeout=10)
         kimodo_python_path = Path(kimodo_probe_result.stdout.strip())
-        if not kimodo_python_path.is_absolute() or kimodo_python_path.name != 'python':
+        if not kimodo_python_path.is_absolute() or kimodo_python_path.name != PYTHON_EXECUTABLE:
             raise ValueError('Kimodo Python 경로 형식 오류')
     except (OSError, ValueError, subprocess.SubprocessError):
         return {'status': 'unknown', 'detail': 'Kimodo 경로 계약을 읽지 못했습니다.'}
@@ -163,7 +176,7 @@ def inspect_generator_environment(environment_python_path, selected_service_name
         current_probe_result = subprocess.run([str(environment_python_path), '-I', '-S', '-B', '-c', current_probe_code,
             str(WORKFLOW_ROOT_DIRECTORY), json.dumps(current_site_paths)], capture_output=True, text=True, check=True, timeout=10)
         current_runtime_python = Path(current_probe_result.stdout.strip())
-        if not current_runtime_python.is_absolute() or current_runtime_python.name != 'python':
+        if not current_runtime_python.is_absolute() or current_runtime_python.name != PYTHON_EXECUTABLE:
             raise ValueError('서비스 Python 경로 형식 오류')
     except (OSError, ValueError, subprocess.SubprocessError):
         return {'status': 'unknown', 'detail': '서비스 Python 경로 계약을 읽을 수 없습니다.'}
@@ -282,15 +295,34 @@ def inspect_management_port_identity(current_port_number, current_health_path):
         return {'identity': 'unknown'}
 
 
+def inspect_management_port(variable, default_port, health_path):
+    '''접속 성공은 수신 여부만 증명한다. 서비스가 직접 보고한 역할은 별도로 기록한다.'''
+    try:
+        port = int(os.environ.get(variable, default_port))
+        if not 1 <= port <= 65535:
+            return {'status': PORT_UNKNOWN}
+        with socket.socket() as probe:
+            probe.settimeout(0.2)
+            result = probe.connect_ex(('127.0.0.1', port))
+        if result == errno.ECONNREFUSED:
+            return {'status': PORT_CLOSED, 'port': port}
+        if result != 0:
+            return {'status': PORT_UNKNOWN, 'port': port}
+        identity = inspect_management_port_identity(port, health_path)
+        return {'status': PORT_LISTENING, 'port': port, **identity}
+    except (ValueError, OSError):
+        return {'status': PORT_UNKNOWN}
+
+
 def inspect_management_environment(include_model_inventory=False, include_dependency_check=False):
     """기본 의존성과 선택 기능의 파일 존재를 보고하며 변경하지 않는다."""
     from generators.writer_agent.prepare import RUNTIME_SERVER_PATH
     from workflow.common.hermes_model_download import current_hermes_model_directory, HERMES_MODEL_FILENAME, inspect_hermes_model_files
-    from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
+    from workflow.domains.hermes_agent.runtime_integrity import LEGACY_RUNTIME_MODE, RUNTIME_MODE_VARIABLE, chat_runtime_mounts
     current_runtime_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
     current_ui_path = resolve_management_ui_environment()
     current_frontend_path = Path(os.environ.get('FRONTEND_REPOSITORY_PATH', WORKFLOW_ROOT_DIRECTORY.parent / 'slime-frontend')).expanduser()
-    legacy = os.environ.get('SLIME_HERMES_RUNTIME') == 'legacy'
+    legacy = os.environ.get(RUNTIME_MODE_VARIABLE) == LEGACY_RUNTIME_MODE
     current_hermes_path = (WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent-runtime' if legacy
                            else Path.home() / '.hermes/hermes-agent')
     current_model_path = current_hermes_model_directory() / HERMES_MODEL_FILENAME
@@ -318,29 +350,16 @@ def inspect_management_environment(include_model_inventory=False, include_depend
         'hermes_mcp': {**inspect_management_python(WORKFLOW_ROOT_DIRECTORY / '.local/hermes-mcp', ('mcp',)), 'optional_for': 'codex'},
         'hermes_model': {'status': current_model_status, 'detail': 'marker_valid는 이전 해시 검증 후 크기·수정 시각 일치이며 전체 해시는 실행 시 검사', 'optional_for': 'hermes'},
         'writer_server': {'status': 'present_unverified' if RUNTIME_SERVER_PATH.is_file() else 'missing', 'detail': '파일 존재만 확인; 바이너리 해시·GPU 구동은 미검사', 'optional_for': 'hermes'},
-        'kimodo_python': inspect_kimodo_environment(current_runtime_path / 'bin/python', include_dependency_check),
-        'shared_rocm_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'shared-rocm', include_dependency_check),
-        'demucs_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'demucs', include_dependency_check),
-        'sfx_python': inspect_generator_environment(current_runtime_path / 'bin/python', 'sfx-dasheng-audiogen', include_dependency_check),
+        'kimodo_python': inspect_kimodo_environment(current_runtime_path / ENVIRONMENT_PYTHON, include_dependency_check),
+        'shared_rocm_python': inspect_generator_environment(current_runtime_path / ENVIRONMENT_PYTHON, 'shared-rocm', include_dependency_check),
+        'demucs_python': inspect_generator_environment(current_runtime_path / ENVIRONMENT_PYTHON, 'demucs', include_dependency_check),
+        'sfx_python': inspect_generator_environment(current_runtime_path / ENVIRONMENT_PYTHON, 'sfx-dasheng-audiogen', include_dependency_check),
         'system_memory': inspect_system_memory(),
         'gpu_reservations': inspect_gpu_queue_reservations(),
     }
     attach_environment_recovery_guidance(current_checks_record)
-    for current_port_name, current_port_variable, current_default_port in (('gui_port', 'REVIEW_SERVER_PORT', 8770), ('gateway_port', 'MANAGEMENT_GATEWAY_PORT', 8771)):
-        try:
-            current_port_value = int(os.environ.get(current_port_variable, current_default_port))
-            if not 1 <= current_port_value <= 65535:
-                raise ValueError('포트 범위 오류')
-            with socket.socket() as current_probe_socket:
-                current_probe_socket.settimeout(.2)
-                current_connection_result = current_probe_socket.connect_ex(('127.0.0.1', current_port_value))
-            current_port_status = 'listening' if current_connection_result == 0 else 'not_listening' if current_connection_result == 111 else 'unknown'
-            current_checks_record[current_port_name] = {'status': current_port_status, 'port': current_port_value}
-            if current_port_status == 'listening':
-                current_health_path = GUI_HEALTH_PATH if current_port_name == 'gui_port' else GATEWAY_HEALTH_PATH
-                current_checks_record[current_port_name].update(inspect_management_port_identity(current_port_value, current_health_path))
-        except (ValueError, OSError):
-            current_checks_record[current_port_name] = {'status': 'unknown'}
+    for name, variable, default_port, health_path in PORT_CHECKS:
+        current_checks_record[name] = inspect_management_port(variable, default_port, health_path)
     from workflow.common.gpu_status import read_gpu_status
     current_gpu_status = read_gpu_status()
     current_checks_record['gpu'] = {'status': current_gpu_status.get('status', 'unavailable')}
@@ -349,8 +368,8 @@ def inspect_management_environment(include_model_inventory=False, include_depend
         current_checks_record['gpu']['gtt_free_mib'] = current_gpu_status.get('gtt_free_mib')
         current_checks_record['gpu']['vram_free_mib'] = current_gpu_status.get('vram_free_mib')
     if include_model_inventory:
-        current_checks_record['model_inventory'] = inspect_registered_model_inventory(current_runtime_path / 'bin/python')
+        current_checks_record['model_inventory'] = inspect_registered_model_inventory(current_runtime_path / ENVIRONMENT_PYTHON)
     print(json.dumps(current_checks_record, ensure_ascii=False, indent=2))
-    current_core_ready = current_checks_record['management_python']['status'] == 'present' and current_checks_record['management_ui_python']['status'] == 'present'
-    current_inventory_ready = not include_model_inventory or current_checks_record['model_inventory']['status'] == 'file_inventory'
+    current_core_ready = current_checks_record['management_python']['status'] == PACKAGE_CHECK_PRESENT and current_checks_record['management_ui_python']['status'] == PACKAGE_CHECK_PRESENT
+    current_inventory_ready = not include_model_inventory or current_checks_record['model_inventory']['status'] == FILE_INVENTORY_STATUS
     return 0 if current_core_ready and current_inventory_ready else 1

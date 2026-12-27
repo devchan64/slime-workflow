@@ -484,6 +484,22 @@ class ManagementLauncherTests(unittest.TestCase):
             current_opener_mock.return_value.open = open_test_response
             self.assertEqual(management_diagnostics.inspect_management_port_identity(8770, '/management/gui-health'), {'identity': 'unknown'})
 
+    def test_port_diagnostics_only_queries_identity_after_connecting(self):
+        import errno
+        from workflow.common import management_diagnostics as diagnostics
+
+        with patch.object(diagnostics.socket, 'socket') as socket_factory, patch.object(
+            diagnostics, 'inspect_management_port_identity', return_value={'identity': 'unknown'}
+        ) as identify:
+            probe = socket_factory.return_value.__enter__.return_value
+            for code, expected in [(errno.ECONNREFUSED, 'not_listening'), (errno.ETIMEDOUT, 'unknown'), (0, 'listening')]:
+                probe.connect_ex.return_value = code
+                record = diagnostics.inspect_management_port('TEST_SLIME_DIAGNOSTIC_PORT', 8771, '/management/health')
+                self.assertEqual(record['status'], expected)
+                self.assertEqual(record['port'], 8771)
+            identify.assert_called_once_with(8771, '/management/health')
+            self.assertEqual(record['identity'], 'unknown')
+
     def test_gateway_port_diagnostics_reports_queue_feature_without_secrets(self):
         import json
         from contextlib import contextmanager
