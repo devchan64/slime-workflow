@@ -1,3 +1,4 @@
+import { backupBasis, backupFileState, backupFilter, backupTarget } from './modelBackupIds.mjs';
 export function validBackupModels(value) {
   if (
     !value ||
@@ -55,7 +56,7 @@ export function backupActionReasons({
         ? '백업 연결을 확인하고 목록을 다시 불러오세요.'
         : localMissing
           ? '로컬 모델이 없어 백업과 비교할 수 없습니다.'
-          : target === 'snapshot_manifest'
+          : target === backupTarget.snapshotManifest
             ? '자체 무결성은 크기·시간 비교를 지원하지 않습니다.'
             : ''),
     metadata: base,
@@ -63,7 +64,7 @@ export function backupActionReasons({
       base ||
       (backupError
         ? '백업 연결을 확인하고 목록을 다시 불러오세요.'
-        : localMissing && target !== 'snapshot_manifest'
+        : localMissing && target !== backupTarget.snapshotManifest
           ? '로컬 모델이 없어 이 대상을 검증할 수 없습니다.'
           : pendingRequest
             ? '이전 요청의 접수 결과를 먼저 확인하세요.'
@@ -106,7 +107,7 @@ export function validBackupComparison(value, model, target) {
       value.model === model &&
       value.target === target &&
       typeof value.complete === 'boolean' &&
-      ['sha256', 'size_and_mtime'].includes(value.comparison_basis) &&
+      [backupBasis.sha256, backupBasis.sizeAndMtime].includes(value.comparison_basis) &&
       Array.isArray(value.files) &&
       value.files.every(
         (file) =>
@@ -165,7 +166,7 @@ function countStatuses(files) {
 
 export function modelBackupPage(files, filter, page, pageSize = 100) {
   const counts = countStatuses(files);
-  const filtered = files.filter((file) => filter === 'all' || file.status === filter);
+  const filtered = files.filter((file) => filter === backupFilter.all || file.status === filter);
   const lastPage = Math.max(0, Math.ceil(filtered.length / pageSize) - 1);
   const currentPage = Math.min(Math.max(0, page), lastPage);
   return {
@@ -193,18 +194,18 @@ export function backupStorageLabel(model) {
 }
 
 export function backupFileLabels(result) {
-  const manifest = result?.target === 'snapshot_manifest';
+  const manifest = result?.target === backupTarget.snapshotManifest;
   return {
     missing: manifest ? '스냅샷 파일 누락' : '백업 누락',
     different:
-      result?.comparison_basis === 'sha256'
+      result?.comparison_basis === backupBasis.sha256
         ? manifest
           ? '해시 불일치'
           : '내용 변경'
         : '크기·수정 시각 차이',
     matches_metadata: '크기·시간 일치',
-    verified: 'SHA-256 일치',
-    backup_only: manifest ? '매니페스트 미등록' : '정상 보관(백업 전용)',
+    [backupFileState.verified]: 'SHA-256 일치',
+    [backupFileState.backupOnly]: manifest ? '매니페스트 미등록' : '정상 보관(백업 전용)',
     unknown: '확인 불가',
   };
 }
@@ -212,7 +213,7 @@ export function backupFileLabels(result) {
 export function verificationSummary(result) {
   if (
     !result ||
-    result.comparison_basis !== 'sha256' ||
+    result.comparison_basis !== backupBasis.sha256 ||
     typeof result.complete !== 'boolean' ||
     !Array.isArray(result.files) ||
     result.files.some(
@@ -222,19 +223,19 @@ export function verificationSummary(result) {
     return null;
   if (!result.complete) return '일부 경로를 확인하지 못해 전체 일치를 판단할 수 없습니다.';
   if (!result.files.length) return '검증할 파일이 없어 전체 일치를 판단할 수 없습니다.';
-  if (result.files.every((file) => file.status === 'verified'))
+  if (result.files.every((file) => file.status === backupFileState.verified))
     return '조회한 모든 파일의 SHA-256이 일치합니다.';
   const labels = backupFileLabels(result);
   const counts = countStatuses(result.files);
   const details = Object.entries(counts)
-    .filter(([status]) => status !== 'verified')
+    .filter(([status]) => status !== backupFileState.verified)
     .map(([status, count]) => `${labels[status] || labels.unknown} ${count}개`)
     .join(' · ');
   if (
-    result.target !== 'snapshot_manifest' &&
-    result.files.every((file) => ['verified', 'backup_only'].includes(file.status))
+    result.target !== backupTarget.snapshotManifest &&
+    result.files.every((file) => [backupFileState.verified, backupFileState.backupOnly].includes(file.status))
   ) {
-    return `${counts.verified ? '공통 파일 SHA-256 일치 · ' : ''}${details}. 백업 전용 파일은 원본 대조에서 제외됩니다.`;
+    return `${counts[backupFileState.verified] ? '공통 파일 SHA-256 일치 · ' : ''}${details}. 백업 전용 파일은 원본 대조에서 제외됩니다.`;
   }
   return `일치하지 않거나 확인할 수 없는 파일이 있습니다. ${details}`;
 }

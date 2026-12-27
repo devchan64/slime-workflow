@@ -1,3 +1,4 @@
+import * as backupIds from '../../gui/modelBackupIds.mjs';
 import * as managementRequestIds from '../../gui/managementIds.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
@@ -12,7 +13,7 @@ test('스냅샷만 있는 모델 선택은 자체 무결성으로 이동하고 �
   const source = readFileSync(new URL('../../gui/ModelBackupCompare.jsx', import.meta.url), 'utf8');
   const start = source.indexOf('  function selectModel(model)'), end = source.indexOf('\n  useEffect(', start);
   assert.ok(start >= 0 && end > start);
-  const context = vm.createContext({...managementRequestIds, automaticSnapshotTarget: {current: false}, target: 'legacy', selected: '',
+  const context = vm.createContext({...managementRequestIds, ...backupIds, automaticSnapshotTarget: {current: false}, target: 'legacy', selected: '',
     setTarget(value) { context.target = value; }, setSelected(value) { context.selected = value; }});
   vm.runInContext(source.slice(start, end) + '\nthis.selectModel = selectModel;', context);
   context.selectModel({name: 'snapshot-only', local_present: false, snapshot_present: true});
@@ -40,7 +41,7 @@ test('작업 결과 조회 시간 초과는 중복을 막고 대기를 해제한
   const source = readFileSync(new URL('../../gui/ModelBackupCompare.jsx', import.meta.url), 'utf8');
   const start = source.indexOf('  async function showJob(jobId)'), end = source.indexOf('  const pageSize', start);
   let timer, calls = 0, busy = false, error = '',loadingJobId=null;
-  const context = vm.createContext({...managementRequestIds, AbortController, untilAborted, requestErrorMessage, jobReadRequest: {current: null},
+  const context = vm.createContext({...managementRequestIds, ...backupIds, AbortController, untilAborted, requestErrorMessage, jobReadRequest: {current: null},
     setTimeout: fn => (timer = fn, 1), clearTimeout: () => {}, setBusy: value => busy = value,setLoadingJobId:value=>loadingJobId=value, setError: value => error = value, setFailedJobId: () => {},
     managementCommand: () => {calls++; return new Promise(() => {});}});
   vm.runInContext(source.slice(start, end), context);
@@ -53,7 +54,7 @@ test('모델 목록 조회 시간 초과는 대기를 해제하고 재시도를 
   const start = source.indexOf('  useEffect(() => {\n    const controller = new AbortController();\n    let active');
   const end = source.indexOf('  }, [modelsRevision]);', start) + '  }, [modelsRevision]);'.length;
   let timer, cleanup, error = '', loading = false; const modelsRequestInFlight = {current: false};
-  const context = vm.createContext({...managementRequestIds, AbortController, untilAborted, requestErrorMessage, validBackupModels, modelsRequestInFlight, modelsRevision: 0,
+  const context = vm.createContext({...managementRequestIds, ...backupIds, AbortController, untilAborted, requestErrorMessage, validBackupModels, modelsRequestInFlight, modelsRevision: 0,
     useEffect: fn => cleanup = fn(), setTimeout: fn => (timer = fn, 1), clearTimeout: () => {},
     managementCommand: () => new Promise(() => {}), setModelsLoading: value => loading = value,
     setModelsError: value => error = value, setModels: () => {}, setBackupError: () => {}, setSelected: () => {}});
@@ -68,7 +69,7 @@ test('손상된 모델 목록은 기존 목록을 보존하고 정상 재조회�
   const end=source.indexOf('  }, [modelsRevision]);',start)+'  }, [modelsRevision]);'.length;
   const old=[{name:'old'}],good={models:[{name:'new',local_present:true,backup_present:null,snapshot_present:false}],backup_error:null};
   let models=old,error='',response={models:[null]},cleanup,cleared=0,notice='';
-  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validBackupModels,modelsRequestInFlight:{current:false},modelsRevision:0,selected:'old',setComparison:()=>cleared++,setMetadata:()=>cleared++,setSelectionNeedsConfirmation:()=>{},setSelectionNotice:value=>notice=value,
+  const context=vm.createContext({...managementRequestIds, ...backupIds, AbortController,untilAborted,requestErrorMessage,validBackupModels,modelsRequestInFlight:{current:false},modelsRevision:0,selected:'old',setComparison:()=>cleared++,setMetadata:()=>cleared++,setSelectionNeedsConfirmation:()=>{},setSelectionNotice:value=>notice=value,
     useEffect:fn=>cleanup=fn(),setTimeout,clearTimeout,managementCommand:async()=>response,setModelsLoading:()=>{},setModelsError:value=>error=value,
     setModels:value=>models=value,setBackupError:()=>{},selectModel:model=>context.selected=model.name,setSelected:value=>context.selected=value});
   vm.runInContext(source.slice(start,end),context);await new Promise(done=>setImmediate(done));
@@ -84,7 +85,7 @@ test('수동 이력 조회는 중복을 막고 시간 초과 후 재시도할 �
   const start = source.indexOf('  async function refreshHistory(signal)');
   const end = source.indexOf('  useEffect(', start);
   let timer, calls = 0, loading = false, error = '', jobs, checkedAt;
-  const context = vm.createContext({...managementRequestIds, AbortController, untilAborted, requestErrorMessage, validCatalogHistory, historyRevision: {current: 0}, historyRequest: {current: null},
+  const context = vm.createContext({...managementRequestIds, ...backupIds, AbortController, untilAborted, requestErrorMessage, validCatalogHistory, historyRevision: {current: 0}, historyRequest: {current: null},
     setHistoryLoading: value => loading = value, setHistoryError: value => error = value, setJobs: value => jobs = value,setHistoryCheckedAt:value=>checkedAt=value,
     setTimeout: fn => (timer = fn, 1), clearTimeout: () => {},
     managementCommand: () => {calls++; return calls === 1 ? new Promise(() => {}) : Promise.resolve({records: [{job_id:'new'}]});}});
@@ -99,7 +100,7 @@ test('늦은 이력 응답과 오류는 최신 조회 결과를 덮지 않는다
   const start = source.indexOf('  async function refreshHistory(signal)');
   const end = source.indexOf('  useEffect(', start);
   const pending = []; let jobs;
-  const context = vm.createContext({...managementRequestIds, validCatalogHistory, historyRevision: {current: 0}, setJobs: value => jobs = value, setHistoryError: () => {},setHistoryCheckedAt:()=>{},
+  const context = vm.createContext({...managementRequestIds, ...backupIds, validCatalogHistory, historyRevision: {current: 0}, setJobs: value => jobs = value, setHistoryError: () => {},setHistoryCheckedAt:()=>{},
     managementCommand: () => new Promise((resolve, reject) => pending.push({resolve, reject}))});
   vm.runInContext(source.slice(start, end), context);
   const old = context.refreshHistory(), latest = context.refreshHistory();
@@ -116,7 +117,7 @@ test('손상된 백업 이력은 이전 이력을 유지하고 재조회할 수 
   const source=readFileSync(new URL('../../gui/ModelBackupCompare.jsx',import.meta.url),'utf8');
   const start=source.indexOf('  async function refreshHistory(signal)'),end=source.indexOf('  useEffect(',start);
   const previous=[{job_id:'previous'}],good=[{job_id:'next',status:'completed'}];let jobs=previous,error='',response={records:[null]};
-  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validCatalogHistory,historyRevision:{current:0},historyRequest:{current:null},setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, ...backupIds, AbortController,untilAborted,requestErrorMessage,validCatalogHistory,historyRevision:{current:0},historyRequest:{current:null},setTimeout,clearTimeout,
     setHistoryLoading:()=>{},setHistoryError:value=>error=value,setJobs:value=>jobs=value,setHistoryCheckedAt:()=>{},managementCommand:async()=>response});
   vm.runInContext(source.slice(start,end),context);await context.reloadHistory();
   assert.equal(jobs,previous);assert.match(error,/응답이 올바르지/);
@@ -129,7 +130,7 @@ test('작업 결과 조회 성공과 이력 갱신 실패를 구분한다', asyn
   const end = source.indexOf('  const pageSize', start);
   let result, error = '', busy = false;
   const response = {job_id:'job',model:'kimodo',target:'canonical',status:'completed',result:{model:'kimodo',target:'canonical',complete:true,comparison_basis:'sha256',files:[]}};
-  const context = vm.createContext({...managementRequestIds, AbortController, untilAborted, requestErrorMessage, validBackupJob, jobReadRequest: {current: null}, setTimeout, clearTimeout, managementCommand: async () => response, refreshHistory: async () => {throw new Error('offline');},
+  const context = vm.createContext({...managementRequestIds, ...backupIds, AbortController, untilAborted, requestErrorMessage, validBackupJob, jobReadRequest: {current: null}, setTimeout, clearTimeout, managementCommand: async () => response, refreshHistory: async () => {throw new Error('offline');},
     setBusy: value => busy = value, setLoadingJobId:()=>{},setError: value => error = value, setHistoryError: value => error = value, setJobResult: value => result = value, setShownJobId: () => {}, setFailedJobId: () => {},
     setComparisonOrigin: () => {}, setComparison: () => {}, setFilter: () => {}, setFileQuery: () => {}, setPage: () => {}});
   vm.runInContext(source.slice(start, end), context);
@@ -163,7 +164,7 @@ test('비교 조회 시간 초과 후 이전 결과를 유지하고 다시 조�
   const start=source.indexOf('  async function compare(event)'),end=source.indexOf('  async function showMetadata(event)',start);
   const previous={model:'model',target:'canonical'},good={...previous,complete:true,comparison_basis:'size_and_mtime',files:[]};
   let timer,result=previous,error='',busy=false,calls=0;
-  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validBackupComparison,compareRequest:{current:null},selected:'model',target:'canonical',comparison:previous,
+  const context=vm.createContext({...managementRequestIds, ...backupIds, AbortController,untilAborted,requestErrorMessage,validBackupComparison,compareRequest:{current:null},selected:'model',target:'canonical',comparison:previous,
     setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setComparisonLoading:()=>{},setError:value=>error=value,
     setJobResult:()=>{},setComparison:value=>result=value,setComparisonOrigin:()=>{},setFilter:()=>{},setFileQuery:()=>{},setPage:()=>{},
     managementCommand:()=>{calls++;return calls===1?new Promise(()=>{}):Promise.resolve(good);}});
@@ -179,7 +180,7 @@ test('비교 조회 후에는 사라진 초점만 원래 버튼으로 복구한�
   for(const active of ['body','other']){
     const body={},other={};let focused=0,scheduled;const origin={isConnected:true,disabled:false,focus:()=>focused++};
     const document={body,activeElement:origin},result={model:'model',target:'canonical',complete:true,comparison_basis:'size_and_mtime',files:[]};
-    const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validBackupComparison,compareRequest:{current:null},selected:'model',target:'canonical',comparison:null,document,
+    const context=vm.createContext({...managementRequestIds, ...backupIds, AbortController,untilAborted,requestErrorMessage,validBackupComparison,compareRequest:{current:null},selected:'model',target:'canonical',comparison:null,document,
       setTimeout,clearTimeout,requestAnimationFrame:fn=>scheduled=fn,setBusy:()=>{},setComparisonLoading:()=>{},setError:()=>{},setJobResult:()=>{},setComparison:()=>{},setComparisonOrigin:()=>{},setFilter:()=>{},setFileQuery:()=>{},setPage:()=>{},managementCommand:async()=>result});
     vm.runInContext(source.slice(start,end),context);await context.compare({currentTarget:origin});document.activeElement=active==='body'?body:other;scheduled();
     assert.equal(focused,active==='body'?1:0);
@@ -191,7 +192,7 @@ test('메타정보 조회 시간 초과 후 이전 결과를 유지하고 재조
   const start=source.indexOf('  async function showMetadata(event)'),end=source.indexOf('  async function submitRequest(',start);
   const previous={model:'model'},good={model:'model',services:[],declared_sources:[],declared_files:[],manifest_state:'missing'};
   let timer,result=previous,error='',busy=false,calls=0,checkedAt=null;
-  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validBackupMetadata,metadataRequest:{current:null},selected:'model',metadata:previous,
+  const context=vm.createContext({...managementRequestIds, ...backupIds, AbortController,untilAborted,requestErrorMessage,validBackupMetadata,metadataRequest:{current:null},selected:'model',metadata:previous,
     setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{},setBusy:value=>busy=value,setMetadataLoading:()=>{},setError:value=>error=value,setMetadata:value=>result=value,setMetadataCheckedAt:value=>checkedAt=value,
     managementCommand:()=>{calls++;return calls===1?new Promise(()=>{}):Promise.resolve(good);}});
   vm.runInContext(source.slice(start,end),context);const first=context.showMetadata();await context.showMetadata();assert.equal(calls,1);timer();await first;
@@ -205,7 +206,7 @@ test('메타정보 조회 중 화면이 닫히면 늦은 응답을 반영하지 
   const source=readFileSync(new URL('../../gui/ModelBackupCompare.jsx',import.meta.url),'utf8');
   const start=source.indexOf('  async function showMetadata(event)'),end=source.indexOf('  async function submitRequest(',start);
   let resolve,updates=0;const metadataRequest={current:null};
-  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validBackupMetadata,metadataRequest,selected:'model',metadata:null,
+  const context=vm.createContext({...managementRequestIds, ...backupIds, AbortController,untilAborted,requestErrorMessage,validBackupMetadata,metadataRequest,selected:'model',metadata:null,
     setTimeout,clearTimeout,setBusy:()=>{},setMetadataLoading:()=>{},setError:()=>{},setMetadata:()=>updates++,managementCommand:()=>new Promise(done=>resolve=done)});
   vm.runInContext(source.slice(start,end),context);const pending=context.showMetadata();
   const controller=metadataRequest.current;metadataRequest.current=null;controller.abort();
@@ -217,7 +218,7 @@ test('잘못된 작업 결과는 이전 결과를 유지하고 같은 작업을 
   const start=source.indexOf('  async function showJob(jobId)'),end=source.indexOf('  const pageSize',start);
   const old={job_id:'previous'},good={job_id:'job',model:'model',target:'canonical',status:'completed',result:{model:'model',target:'canonical',complete:true,comparison_basis:'sha256',files:[]}};
   let response={...good,job_id:'other'},result=old,error='',failed=null;
-  const context=vm.createContext({...managementRequestIds, AbortController,untilAborted,requestErrorMessage,validBackupJob,jobReadRequest:{current:null},setTimeout,clearTimeout,
+  const context=vm.createContext({...managementRequestIds, ...backupIds, AbortController,untilAborted,requestErrorMessage,validBackupJob,jobReadRequest:{current:null},setTimeout,clearTimeout,
     managementCommand:async()=>response,refreshHistory:async()=>{},setBusy:()=>{},setLoadingJobId:()=>{},setError:value=>error=value,setHistoryError:()=>{},setJobResult:value=>result=value,
     setShownJobId:()=>{},setFailedJobId:value=>failed=value,setComparisonOrigin:()=>{},setComparison:()=>{},setFilter:()=>{},setFileQuery:()=>{},setPage:()=>{}});
   vm.runInContext(source.slice(start,end),context);await context.showJob('job');
@@ -305,4 +306,14 @@ test('원본 대조의 백업 전용 파일과 매니페스트 미등록 파일�
   const mixed = {...result, files:[...result.files,{status:'different'},{status:'missing'}]};
   assert.match(verificationSummary(mixed), /정상 보관.*1개.*내용 변경 1개.*백업 누락 1개/);
   assert.match(backupFileLabels({comparison_basis:'size_and_mtime'}).different, /수정 시각/);
+});
+
+test('실패하거나 중단된 동기화만 재개할 수 있다', () => {
+  for (const status of ['failed', 'interrupted']) {
+    assert.equal(backupIds.canResumeBackup({ operation: 'sync', status }), true);
+    assert.equal(backupIds.canResumeBackup({ operation: 'verify', status }), false);
+  }
+  for (const status of ['running', 'completed', 'unknown', 'new_state']) {
+    assert.equal(backupIds.canResumeBackup({ operation: 'sync', status }), false);
+  }
 });

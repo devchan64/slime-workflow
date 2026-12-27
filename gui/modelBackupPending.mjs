@@ -1,3 +1,4 @@
+import { backupJobState, backupOperation, backupTarget } from './modelBackupIds.mjs';
 import { managementCommandIds } from './managementIds.mjs';
 
 export const pendingBackupStorageKey = 'model-backup-pending';
@@ -6,8 +7,8 @@ const pendingBackupCommands = new Set([
   managementCommandIds.backupVerify,
   managementCommandIds.backupResume,
 ]);
-const backupVerificationTargets = new Set(['canonical', 'latest_snapshot', 'snapshot_manifest', 'legacy']);
-const backupReceiptStates = new Set(['running', 'completed', 'failed', 'interrupted', 'unknown']);
+const backupVerificationTargets = new Set(Object.values(backupTarget));
+const backupReceiptStates = new Set(Object.values(backupJobState));
 
 // 새 접수는 요청 ID로, 중단된 동기화 재개는 기존 작업 ID로 복원한다.
 export function readPendingBackupRequest(storage) {
@@ -53,7 +54,7 @@ export function validateBackupReceipt(request, receipt) {
   const resume = request.command === managementCommandIds.backupResume;
   const expectedJobId = resume ? request.payload.job_id : request.payload.request_id;
   const expectedModel = resume ? request.model : request.payload.model;
-  const expectedOperation = request.command === managementCommandIds.backupSync || resume ? 'sync' : 'verify';
+  const expectedOperation = request.command === managementCommandIds.backupSync || resume ? backupOperation.sync : backupOperation.verify;
   if (
     !receipt ||
     receipt.job_id !== expectedJobId ||
@@ -63,7 +64,7 @@ export function validateBackupReceipt(request, receipt) {
   ) {
     throw new Error('접수 응답이 요청과 일치하지 않습니다. 이력에서 작업을 확인하세요.');
   }
-  if (receipt.target !== undefined && receipt.target !== (request.payload.target || 'canonical')) {
+  if (receipt.target !== undefined && receipt.target !== (request.payload.target || backupTarget.canonical)) {
     throw new Error('접수 응답의 검증 대상이 요청과 일치하지 않습니다. 이력에서 작업을 확인하세요.');
   }
   return receipt;

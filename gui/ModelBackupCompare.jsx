@@ -1,3 +1,4 @@
+import { canResumeBackup, backupJobState, backupBasis, backupFilter, backupOperation, backupTarget, comparisonSource, metadataOrigin } from './modelBackupIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import PagedChoiceGallery, {ChoiceCard} from "./PagedChoiceGallery.jsx";
@@ -8,13 +9,25 @@ import {pendingBackupStorageKey, readPendingBackupRequest, validateBackupReceipt
 import {snapshotLabel, backupFileLabels, backupStorageLabel, backupDirectories, modelBackupPage, verificationSummary, validBackupJob, validBackupComparison, validBackupMetadata, validBackupModels, backupActionReasons} from './modelBackupResults.mjs';
 import {validCatalogHistory} from './modelCatalogSearch.mjs';
 
-const jobLabels = {running: '진행 중', completed: '완료', failed: '실패', interrupted: '중단됨'};
+const jobLabels = {[backupJobState.running]: '진행 중', [backupJobState.completed]: '완료', [backupJobState.failed]: '실패', [backupJobState.interrupted]: '중단됨'};
 const presence = value => value === true ? '있음' : value === false ? '없음' : '확인 불가';
-const targets = {canonical: '기존 공유 디렉터리', latest_snapshot: '가장 최근 완료 스냅샷', snapshot_manifest: '스냅샷 자체 무결성', legacy: '이관 전 공유 디렉터리'};
+const targets = {[backupTarget.canonical]: '기존 공유 디렉터리', [backupTarget.latestSnapshot]: '가장 최근 완료 스냅샷', [backupTarget.snapshotManifest]: '스냅샷 자체 무결성', [backupTarget.legacy]: '이관 전 공유 디렉터리'};
 const legacyModels = new Set(['catalog-trellis-dinov2', 'catalog-trellis-image-large', 'catalog-hermes-coding', 'catalog-writer-agent', 'catalog-translation-model', 'catalog-heartmula', 'catalog-dasheng-audiogen', 'catalog-minimax-hf-cache']);
 const directoryLabel = (name, relativePath) => relativePath ? `${relativePath} · 개별 백업 대상` : ({'catalog-trellis-dinov2': 'models/trellis-dinov2 · 개별 모델', 'catalog-trellis-image-large': 'models/trellis-image-large · 개별 모델', 'catalog-hermes-coding': 'models/hermes-coding · 개별 모델', 'catalog-writer-agent': 'models/qwen3-embedding-0.6b · 개별 모델', 'catalog-translation-model': 'models/translategemma-4b · 개별 모델', 'catalog-heartmula': 'models/audio/heartmula · 음악 모델', 'catalog-dasheng-audiogen': 'models/audio/dasheng-audiogen · 효과음 모델', 'catalog-minimax-hf-cache': 'cache/huggingface · 캐시'}[name] || name);
 function jobTime(value) {const time = new Date(value); return value && Number.isFinite(time.getTime()) ? time.toLocaleString('ko-KR') : '시작 시각 확인 불가';}
-function jobSummary(job) {return `${job.model} · ${jobLabels[job.status] || job.status} · 작업 ID ${job.job_id}${job.error ? ' · ' + job.error : ''}${job.operation === 'sync' && job.result ? ` · ${job.result.file_count}개 파일 SHA-256 확인 · ${job.result.reused ? '기존 스냅샷 재사용' : '새 스냅샷 저장'}${Number.isFinite(job.result.resumed_bytes) && job.result.resumed_bytes > 0 && Number.isFinite(job.result.copied_bytes) ? ` · 기존 부분 ${job.result.resumed_bytes.toLocaleString()}바이트 확인 · 추가 복사 ${job.result.copied_bytes.toLocaleString()}바이트` : ''}` : ''}`;}
+function jobSummary(job) {
+  const status = jobLabels[job.status] || job.status;
+  let summary = `${job.model} · ${status} · 작업 ID ${job.job_id}`;
+  if (job.error) summary += ' · ' + job.error;
+  if (job.operation !== backupOperation.sync || !job.result) return summary;
+
+  const { file_count, reused, resumed_bytes, copied_bytes } = job.result;
+  summary += ` · ${file_count}개 파일 SHA-256 확인 · ${reused ? '기존 스냅샷 재사용' : '새 스냅샷 저장'}`;
+  if (Number.isFinite(resumed_bytes) && resumed_bytes > 0 && Number.isFinite(copied_bytes)) {
+    summary += ` · 기존 부분 ${resumed_bytes.toLocaleString()}바이트 확인 · 추가 복사 ${copied_bytes.toLocaleString()}바이트`;
+  }
+  return summary;
+}
 
 export default function ModelBackupCompare({requestedSelection}) {
   const actionReasonId=useId(),modelsLoadingId=useId(),busyId=useId(),historyLoadingId=useId();
@@ -22,11 +35,11 @@ export default function ModelBackupCompare({requestedSelection}) {
   const [selected, setSelected] = useState('');
   const [selectionNeedsConfirmation,setSelectionNeedsConfirmation]=useState(false);
   const [modelQuery, setModelQuery] = useState('');
-  const [target, setTarget] = useState('canonical');
+  const [target, setTarget] = useState(backupTarget.canonical);
   const automaticSnapshotTarget = useRef(false);
   const [comparison, setComparison] = useState(null);
   const [comparisonOrigin, setComparisonOrigin] = useState(null);
-  const [filter, setFilter] = useState('all');
+  const [filter, setFilter] = useState(backupFilter.all);
   const [fileQuery, setFileQuery] = useState('');
   const [directory, setDirectory] = useState('');
   const [page, setPage] = useState(0);
@@ -67,20 +80,20 @@ export default function ModelBackupCompare({requestedSelection}) {
       model = {...model, name: model.snapshot_target, snapshot_present: true};
     }
     if (model.local_present === false && model.snapshot_present === true) {
-      setTarget('snapshot_manifest');
+      setTarget(backupTarget.snapshotManifest);
       automaticSnapshotTarget.current = true;
     } else if (model.local_present === true && model.snapshot_present === true && model.backup_present === false) {
-      setTarget('latest_snapshot');
+      setTarget(backupTarget.latestSnapshot);
       automaticSnapshotTarget.current = true;
     } else if (automaticSnapshotTarget.current) {
-      setTarget('canonical');
+      setTarget(backupTarget.canonical);
       automaticSnapshotTarget.current = false;
     }
     setSelected(model.name);
   }
 
   useEffect(() => {
-    if (target === 'legacy' && !legacyModels.has(selected)) setTarget('canonical');
+    if (target === backupTarget.legacy && !legacyModels.has(selected)) setTarget(backupTarget.canonical);
   }, [selected, target]);
 
   useEffect(() => {setDirectory('');}, [comparison]);
@@ -164,7 +177,7 @@ export default function ModelBackupCompare({requestedSelection}) {
       const result = await untilAborted(managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupCompare, {model: selected, target},{signal:controller.signal}),controller.signal);
       if(compareRequest.current!==controller)return;
       if (!validBackupComparison(result,selected,target)) throw new Error('비교 결과의 대상 또는 형식을 확인할 수 없습니다.');
-      setJobResult(null);setComparison(result); setComparisonOrigin({kind: 'comparison', time: new Date().toISOString()}); setFilter('all'); setFileQuery(''); setPage(0);
+      setJobResult(null);setComparison(result); setComparisonOrigin({kind: comparisonSource.comparison, time: new Date().toISOString()}); setFilter(backupFilter.all); setFileQuery(''); setPage(0);
     } catch (problem) {if(compareRequest.current===controller)setError((timedOut ? '비교 조회 시간이 초과됐습니다. 다시 시도하세요.' : requestErrorMessage(problem))+(comparison ? ' 이전 비교 결과를 유지합니다.' : ''));}
     finally {clearTimeout(timeout);if(compareRequest.current===controller){compareRequest.current=null;setComparisonLoading(false);setBusy(false);if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body && origin.isConnected && !origin.disabled)origin.focus();});}}
   }
@@ -213,7 +226,7 @@ export default function ModelBackupCompare({requestedSelection}) {
   }
 
   function resumeJob(job) {
-    if (requestInFlight.current || busy || pendingRequest || job.operation !== 'sync' || !['failed','interrupted'].includes(job.status)) return;
+    if (requestInFlight.current || busy || pendingRequest || !canResumeBackup(job)) return;
     try {
       const request = {command:managementCommandIds.backupResume, model:job.model, payload:{job_id:job.job_id}};
       sessionStorage.setItem(pendingBackupStorageKey, JSON.stringify(request));
@@ -234,8 +247,8 @@ export default function ModelBackupCompare({requestedSelection}) {
       if (!validBackupJob(result,jobId)) throw new Error('작업 결과의 형식 또는 작업 ID를 확인할 수 없습니다.');
       setJobResult(result);
       setShownJobId(jobId);
-      setComparisonOrigin({kind: 'history', time: result.finished_at || result.started_at || null});
-      setComparison(Array.isArray(result.result?.files) ? result.result : null); setFilter('all'); setFileQuery(''); setPage(0);
+      setComparisonOrigin({kind: comparisonSource.history, time: result.finished_at || result.started_at || null});
+      setComparison(Array.isArray(result.result?.files) ? result.result : null); setFilter(backupFilter.all); setFileQuery(''); setPage(0);
       try {await refreshHistory(controller.signal);} catch {if (jobReadRequest.current === controller) setHistoryError('작업 결과는 조회했지만 이력을 새로고침하지 못했습니다. 이력 새로고침을 다시 시도하세요.');}
     } catch (problem) {if (jobReadRequest.current === controller) {setFailedJobId(jobId); setError(`작업 ID ${jobId} · `+(timedOut ? '작업 결과 조회 시간이 초과됐습니다. 다시 시도하세요.' : `작업 결과를 조회하지 못했습니다. ${requestErrorMessage(problem)}`));}}
     finally {clearTimeout(timeout); if (jobReadRequest.current === controller) {jobReadRequest.current = null; setLoadingJobId(null); setBusy(false);}}
@@ -286,14 +299,14 @@ export default function ModelBackupCompare({requestedSelection}) {
     <p>스냅샷은 Samba 백업 경로의 숨김 폴더 <code>.model-backup-snapshots/모델/작업ID</code>에 저장됩니다. 파일 관리자에서 숨김 파일을 표시해야 볼 수 있습니다. 복사·검증 중에는 <code>.pending-작업ID</code> 폴더에 있으며 완료 후 작업 ID 폴더로 게시됩니다.</p>
     <p>스냅샷 백업은 모델 루트 안의 심볼릭 링크를 따라 대상 파일을 복사합니다. 링크 자체와 공유 관계는 보존하지 않으므로 복원 시 중복 용량이 생길 수 있습니다.</p>
     <label>비교 대상 <select value={target} disabled={busy} onChange={event => {automaticSnapshotTarget.current = false; setTarget(event.target.value); setComparison(null);}}>
-      <option value="canonical">기존 공유 디렉터리</option>
-      <option value="legacy" disabled={!legacyModels.has(selected)}>이관 전 공유 디렉터리</option>
-      <option value="latest_snapshot">가장 최근 완료 스냅샷</option>
-      <option value="snapshot_manifest">스냅샷 자체 무결성</option>
+      <option value={backupTarget.canonical}>기존 공유 디렉터리</option>
+      <option value={backupTarget.legacy} disabled={!legacyModels.has(selected)}>이관 전 공유 디렉터리</option>
+      <option value={backupTarget.latestSnapshot}>가장 최근 완료 스냅샷</option>
+      <option value={backupTarget.snapshotManifest}>스냅샷 자체 무결성</option>
     </select></label>
-    {target === 'latest_snapshot' && <p>스냅샷의 수정 시각은 복사 시각일 수 있습니다. 파일 내용은 SHA-256 검증으로 확인하세요.</p>}
-    {target === 'legacy' && <p>새 설치본을 이전 이름으로 저장된 공유 디렉터리와 비교합니다. 이관 후 새 경로가 백업되었다는 뜻은 아닙니다.</p>}
-    {target === 'snapshot_manifest' && <p>스냅샷의 현재 파일을 백업 당시 기록된 해시와 비교합니다. 공급처 원본 인증은 별도입니다.</p>}
+    {target === backupTarget.latestSnapshot && <p>스냅샷의 수정 시각은 복사 시각일 수 있습니다. 파일 내용은 SHA-256 검증으로 확인하세요.</p>}
+    {target === backupTarget.legacy && <p>새 설치본을 이전 이름으로 저장된 공유 디렉터리와 비교합니다. 이관 후 새 경로가 백업되었다는 뜻은 아닙니다.</p>}
+    {target === backupTarget.snapshotManifest && <p>스냅샷의 현재 파일을 백업 당시 기록된 해시와 비교합니다. 공급처 원본 인증은 별도입니다.</p>}
     {localMissing && <p>로컬 모델이 없어 원본과 비교하거나 새 백업을 만들 수 없습니다. 완료된 스냅샷은 자체 무결성을 검증할 수 있습니다.</p>}
     <h3>2. 비교 및 백업</h3>
     {selectedModel && <p>비교·검증 대상 · <strong>{directoryLabel(selectedModel.name, selectedModel.relative_path)}</strong> · {targets[target]} · 백업은 별도 스냅샷으로 저장됩니다.</p>}
@@ -304,7 +317,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     <button type="button" onClick={() => beginRequest(managementCommandIds.backupSync)} disabled={Boolean(syncReason)} aria-describedby={reasonDescription(syncReason)}>선택한 모델 백업</button>
     </div>
     {actionReasons.map((reason,index)=><p key={reason} id={`${actionReasonId}-${index}`}>{reason}</p>)}
-    {target === 'snapshot_manifest' && !verifyReason && <p>스냅샷의 파일을 확인하려면 SHA-256 검증을 시작하세요.</p>}
+    {target === backupTarget.snapshotManifest && !verifyReason && <p>스냅샷의 파일을 확인하려면 SHA-256 검증을 시작하세요.</p>}
     {!selected && <p>모델 목록을 불러온 뒤 디렉터리를 선택하세요. 목록 조회에 실패했다면 백업 연결을 확인하고 페이지를 다시 여세요.</p>}
     {busy && <p id={busyId} role="status">요청을 처리하고 있습니다. 완료된 뒤 다시 선택할 수 있습니다.</p>}
     {pendingRequest && <div role="status"><p>{pendingRequest.model || pendingRequest.payload.model} 접수 확인 필요 · {pendingRequest.payload.job_id || pendingRequest.payload.request_id}</p>
@@ -315,7 +328,7 @@ export default function ModelBackupCompare({requestedSelection}) {
     <p>백업은 원본과 최신 스냅샷의 SHA-256, 매니페스트와 원본 수정 시각 및 모델 메타정보를 확인해 모두 일치하면 재사용합니다. 다르면 모델 전체를 새 스냅샷으로 복사하므로 모델 크기만큼 추가 공간이 필요합니다.</p>
     <p>검증은 선택한 파일을 전체적으로 읽으므로 시간이 오래 걸립니다. 작업 완료와 모든 파일의 일치는 별도입니다.</p>
     <p>중단된 백업은 이력에서 재개할 수 있습니다. 남은 부분을 쓰기 전에 기존 부분 파일과 원본을 대조하며, 다르면 기존 파일을 보존하고 중단합니다.</p>
-    {metadata && <div>{metadataLoading && <p role="status">메타정보를 다시 조회하고 있습니다. 아래는 마지막으로 확인한 결과입니다.</p>}{metadataCheckedAt && <p>메타정보 마지막 조회 성공 · <time dateTime={metadataCheckedAt.toISOString()}>{metadataCheckedAt.toLocaleString('ko-KR')}</time></p>}<p>{metadata.origin === 'backup_snapshot' ? `백업 스냅샷 ${metadata.snapshot_id} · ` : metadata.origin === 'backup_directory' ? '기존 백업 디렉터리 · ' : metadata.origin === 'local' ? '현재 로컬 모델 선언 · ' : '출처 확인 불가 · '}관련 서비스 · {metadata.services?.join(', ') || '확인된 등록 없음'} · 선언 출처 {({code_pinned:'코드 고정값',read:'로컬 매니페스트',ready_record:'준비 기록',prepared_record:'준비 기록',missing:'없음',unavailable:'확인 불가'}[metadata.manifest_state] || '확인 불가')}</p>
+    {metadata && <div>{metadataLoading && <p role="status">메타정보를 다시 조회하고 있습니다. 아래는 마지막으로 확인한 결과입니다.</p>}{metadataCheckedAt && <p>메타정보 마지막 조회 성공 · <time dateTime={metadataCheckedAt.toISOString()}>{metadataCheckedAt.toLocaleString('ko-KR')}</time></p>}<p>{metadata.origin === metadataOrigin.backupSnapshot ? `백업 스냅샷 ${metadata.snapshot_id} · ` : metadata.origin === metadataOrigin.backupDirectory ? '기존 백업 디렉터리 · ' : metadata.origin === metadataOrigin.local ? '현재 로컬 모델 선언 · ' : '출처 확인 불가 · '}관련 서비스 · {metadata.services?.join(', ') || '확인된 등록 없음'} · 선언 출처 {({code_pinned:'코드 고정값',read:'로컬 매니페스트',ready_record:'준비 기록',prepared_record:'준비 기록',missing:'없음',unavailable:'확인 불가'}[metadata.manifest_state] || '확인 불가')}</p>
       <p>표시된 해시는 선언값입니다. 파일 내용을 검증한 결과와 구분합니다.</p>
       <GalleryList>{metadata.declared_sources?.map((item, index) => <GalleryListItem key={index}>{item.repository} · {item.revision}</GalleryListItem>)}</GalleryList>
       <GalleryList>{metadata.declared_files?.slice(0, 200).map((item, index) => <GalleryListItem key={index}>{item.path} · {item.sha256} · {({application_pinned:'코드 고정 해시',local_manifest:'로컬 매니페스트 선언',local_preparation_record:'로컬 준비 기록',local_ready_record:'로컬 준비 기록'}[item.hash_origin] || '출처 확인 불가')}</GalleryListItem>)}</GalleryList>
@@ -330,16 +343,16 @@ export default function ModelBackupCompare({requestedSelection}) {
     <p>이 이력은 이 화면과 게이트웨이에서 접수한 작업만 표시합니다. 외부 백업 진행률은 포함되지 않습니다.</p>
     <label><input type="checkbox" checked={selectedHistoryOnly} onChange={event => setSelectedHistoryOnly(event.target.checked)} disabled={!selected}/> 선택한 디렉터리의 이력만 보기</label>
     {jobs ? <><p role="status">최근 조회된 이력 {jobs.length}건 중 {visibleJobs.length}건 표시 · 오래된 이력은 이 목록에 없을 수 있습니다.</p>
-    {visibleJobs.length > 0 ? <details><summary>최근 백업·검증 작업 {visibleJobs.length}건 보기</summary><GalleryList>{visibleJobs.map(job => <GalleryListItem key={job.job_id}><strong>{job.model} · {job.operation === 'sync' ? '백업' : '검증'} · {jobLabels[job.status] || job.status}</strong><br/>시작 · {jobTime(job.started_at)} · {job.operation === 'sync' ? '스냅샷 백업' : (targets[job.target] || '기존 공유 디렉터리')} · 작업 ID {job.job_id}{job.stage && ` · ${job.stage}`}{job.current_file && ` · ${job.current_file}`}{Number.isFinite(job.file_bytes) ? ` · 현재 파일 ${job.file_bytes.toLocaleString()} / ${job.file_total_bytes?.toLocaleString() ?? '?'}바이트` : Number.isFinite(job.bytes) ? ` · ${job.bytes.toLocaleString()} / ${job.total_bytes?.toLocaleString() ?? '?'}바이트` : ''} <button type="button" aria-label={`${job.model} ${jobTime(job.started_at)} ${job.operation === 'sync' ? '백업' : '검증'} 상태·결과 확인`} aria-disabled={busy} aria-describedby={busy ? busyId : undefined} onClick={() => {if (!busy) showJob(job.job_id);}}>상태·결과 확인</button>{job.operation === 'sync' && ['failed','interrupted'].includes(job.status) && <button type="button" disabled={busy || Boolean(pendingRequest)} aria-label={`${job.model} ${job.job_id} 중단된 백업 재개`} onClick={() => resumeJob(job)}>백업 재개</button>}{jobResult && shownJobId === job.job_id && <p>{failedJobId === job.job_id && error ? '이전 조회 결과 · ' : ''}{jobSummary(jobResult)}</p>}{error && failedJobId === job.job_id && <p>{error}</p>}</GalleryListItem>)}</GalleryList></details> : <p>{selectedHistoryOnly ? '최근 조회된 이력에 선택한 디렉터리의 작업이 없습니다.' : '최근 백업·검증 이력이 없습니다.'}</p>}</> : !historyLoading && <p>이력을 확인하지 못했습니다. 이력 새로고침을 시도하세요.</p>}
+    {visibleJobs.length > 0 ? <details><summary>최근 백업·검증 작업 {visibleJobs.length}건 보기</summary><GalleryList>{visibleJobs.map(job => <GalleryListItem key={job.job_id}><strong>{job.model} · {job.operation === backupOperation.sync ? '백업' : '검증'} · {jobLabels[job.status] || job.status}</strong><br/>시작 · {jobTime(job.started_at)} · {job.operation === backupOperation.sync ? '스냅샷 백업' : (targets[job.target] || '기존 공유 디렉터리')} · 작업 ID {job.job_id}{job.stage && ` · ${job.stage}`}{job.current_file && ` · ${job.current_file}`}{Number.isFinite(job.file_bytes) ? ` · 현재 파일 ${job.file_bytes.toLocaleString()} / ${job.file_total_bytes?.toLocaleString() ?? '?'}바이트` : Number.isFinite(job.bytes) ? ` · ${job.bytes.toLocaleString()} / ${job.total_bytes?.toLocaleString() ?? '?'}바이트` : ''} <button type="button" aria-label={`${job.model} ${jobTime(job.started_at)} ${job.operation === backupOperation.sync ? '백업' : '검증'} 상태·결과 확인`} aria-disabled={busy} aria-describedby={busy ? busyId : undefined} onClick={() => {if (!busy) showJob(job.job_id);}}>상태·결과 확인</button>{canResumeBackup(job) && <button type="button" disabled={busy || Boolean(pendingRequest)} aria-label={`${job.model} ${job.job_id} 중단된 백업 재개`} onClick={() => resumeJob(job)}>백업 재개</button>}{jobResult && shownJobId === job.job_id && <p>{failedJobId === job.job_id && error ? '이전 조회 결과 · ' : ''}{jobSummary(jobResult)}</p>}{error && failedJobId === job.job_id && <p>{error}</p>}</GalleryListItem>)}</GalleryList></details> : <p>{selectedHistoryOnly ? '최근 조회된 이력에 선택한 디렉터리의 작업이 없습니다.' : '최근 백업·검증 이력이 없습니다.'}</p>}</> : !historyLoading && <p>이력을 확인하지 못했습니다. 이력 새로고침을 시도하세요.</p>}
     {comparison && <div><h3>비교·검증 결과</h3>{comparisonLoading && <p role="status">비교를 다시 조회하고 있습니다. 아래는 마지막으로 확인한 결과입니다.</p>}<p role="status">{comparison.model} · {comparison.complete ? '목록 조회 완료' : '일부 경로 확인 실패'} · 파일 {comparison.files.length.toLocaleString()}개</p>
-      {comparisonOrigin?.kind === 'history' && <p>이력의 과거 결과 · {jobTime(comparisonOrigin.time)} · 이후 파일이나 경로가 변경됐을 수 있습니다.</p>}
-      {comparisonOrigin?.kind === 'comparison' && <p>비교 조회 시각 · {jobTime(comparisonOrigin.time)} · 이후 파일이나 경로가 변경됐을 수 있습니다.</p>}
+      {comparisonOrigin?.kind === comparisonSource.history && <p>이력의 과거 결과 · {jobTime(comparisonOrigin.time)} · 이후 파일이나 경로가 변경됐을 수 있습니다.</p>}
+      {comparisonOrigin?.kind === comparisonSource.comparison && <p>비교 조회 시각 · {jobTime(comparisonOrigin.time)} · 이후 파일이나 경로가 변경됐을 수 있습니다.</p>}
       {comparison.model !== selected && <p>이 결과는 현재 선택한 디렉터리가 아닌 이전 작업의 결과입니다.</p>}
-      <p>대상 · {comparison.target === 'snapshot_manifest' ? `스냅샷 ${comparison.snapshot_id} 자체 무결성` : comparison.target === 'latest_snapshot' ? `스냅샷 ${comparison.snapshot_id}` : targets[comparison.target] || '기존 공유 디렉터리'}</p>
+      <p>대상 · {comparison.target === backupTarget.snapshotManifest ? `스냅샷 ${comparison.snapshot_id} 자체 무결성` : comparison.target === backupTarget.latestSnapshot ? `스냅샷 ${comparison.snapshot_id}` : targets[comparison.target] || '기존 공유 디렉터리'}</p>
       {comparison.note && <p>{comparison.note}</p>}
-      <p>비교 기준 · {comparison.comparison_basis === 'sha256' ? 'SHA-256' : '크기·수정 시각'}</p>
+      <p>비교 기준 · {comparison.comparison_basis === backupBasis.sha256 ? 'SHA-256' : '크기·수정 시각'}</p>
       {verificationSummary(comparison) && <p role="status">전체 검증 결과 · {verificationSummary(comparison)}</p>}
-      {comparison.comparison_basis !== 'sha256' && <p>크기나 수정 시각이 다르면 차이로 표시합니다. 내용이 다른지 확인하려면 SHA-256 검증을 실행하세요.</p>}
+      {comparison.comparison_basis !== backupBasis.sha256 && <p>크기나 수정 시각이 다르면 차이로 표시합니다. 내용이 다른지 확인하려면 SHA-256 검증을 실행하세요.</p>}
       <p>결과 요약{directory && ' · 선택 폴더와 하위 폴더'}{fileQuery.trim() && ' · 검색된 파일'} · {Object.entries(resultPage.counts).map(([status, count]) => `${labels[status] || status} ${count.toLocaleString()}개`).join(' · ') || '파일 없음'}</p>
       {comparison.source_errors?.map((item, index) => <p key={'source'+index}>원본 {item.path} · {item.reason}</p>)}
       {comparison.backup_errors?.map((item, index) => <p key={'backup'+index}>백업 {item.path} · {item.reason}</p>)}
@@ -347,10 +360,10 @@ export default function ModelBackupCompare({requestedSelection}) {
       <p role="status">현재 폴더 · {directory || '최상위'} · 파일 목록은 하위 폴더를 포함합니다.</p>
       {directory && <button type="button" onClick={() => {setDirectory(directory.includes('/') ? directory.slice(0, directory.lastIndexOf('/')) : ''); setPage(0); folderHeadingRef.current?.focus();}}>상위 폴더로</button>}
       {directories.length > 0 && <GalleryList>{directories.map(folder => <GalleryListItem key={folder.path}><button type="button" onClick={() => {setDirectory(folder.path); setPage(0); folderHeadingRef.current?.focus();}}>{folder.name} · 파일 {folder.count}개</button> · {Object.entries(folder.statuses).map(([status, count]) => `${labels[status] || status} ${count}개`).join(' · ')}</GalleryListItem>)}</GalleryList>}
-      <label>파일 경로 검색 <input ref={fileSearchRef} type="search" value={fileQuery} onChange={event => {setFileQuery(event.target.value); setFilter('all'); setPage(0);}} placeholder="파일명 또는 경로"/></label>
-      {fileQuery && <button type="button" onClick={() => {setFileQuery(''); setFilter('all'); setPage(0); fileSearchRef.current?.focus();}}>파일 경로 검색 지우기</button>}
+      <label>파일 경로 검색 <input ref={fileSearchRef} type="search" value={fileQuery} onChange={event => {setFileQuery(event.target.value); setFilter(backupFilter.all); setPage(0);}} placeholder="파일명 또는 경로"/></label>
+      {fileQuery && <button type="button" onClick={() => {setFileQuery(''); setFilter(backupFilter.all); setPage(0); fileSearchRef.current?.focus();}}>파일 경로 검색 지우기</button>}
       <label>상태 필터 <select value={filter} onChange={event => {setFilter(event.target.value); setPage(0);}}>
-        <option value="all">전체 · {Object.values(resultPage.counts).reduce((sum, count) => sum + count, 0).toLocaleString()}개</option>
+        <option value={backupFilter.all}>전체 · {Object.values(resultPage.counts).reduce((sum, count) => sum + count, 0).toLocaleString()}개</option>
         {Object.entries(resultPage.counts).map(([status, count]) => <option key={status} value={status}>{labels[status] || status} · {count.toLocaleString()}개</option>)}
       </select></label>
       <p role="status">{resultPage.total === 0 ? '해당하는 파일이 없습니다.' : `${(resultPage.page * pageSize + 1).toLocaleString()}–${Math.min((resultPage.page + 1) * pageSize, resultPage.total).toLocaleString()} / ${resultPage.total.toLocaleString()}개`}</p>
