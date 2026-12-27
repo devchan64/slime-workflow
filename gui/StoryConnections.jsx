@@ -1,3 +1,4 @@
+import { storyField, storyOp } from './storyIds.mjs';
 import React,{useState} from "react";
 
 const storyEdgeLabels={next:"다음",victory:"승리",defeat:"패배",escape:"도주",fallback:"그 외"};
@@ -8,10 +9,10 @@ function listStoryEdges(currentStoryStep){
     if(currentStoryStep[key])currentStoryEdges.push({label,path:[key],to:currentStoryStep[key]});
   }
   for(const [index,option] of (currentStoryStep.options??[]).entries()){
-    currentStoryEdges.push({label:option.label,path:["options",index,"next"],to:option.next});
+    currentStoryEdges.push({label:option.label,path:[storyField.options,index,storyField.next],to:option.next});
   }
   for(const [index,item] of (currentStoryStep.cases??[]).entries()){
-    currentStoryEdges.push({label:JSON.stringify(item.when),path:["cases",index,"next"],to:item.next});
+    currentStoryEdges.push({label:JSON.stringify(item.when),path:[storyField.cases,index,storyField.next],to:item.next});
   }
   return currentStoryEdges;
 }
@@ -32,7 +33,7 @@ export default function StoryConnections({result,busy,apply,seek,select}){
       {currentStorySteps.map((item,index)=><section key={item.id} aria-current={result.cursor===item.id?"step":undefined}>
         <div className="story-toolbar">
           <button onClick={()=>select(item.id)}>{item.id} · {item.op}</button>
-          {item.op!=="branch"&&<button disabled={busy||!!editedStorySteps} onClick={()=>seek(item.id)}>여기부터 재생</button>}
+          {item.op!==storyOp.branch&&<button disabled={busy||!!editedStorySteps} onClick={()=>seek(item.id)}>여기부터 재생</button>}
         </div>
         {listStoryEdges(item).map(edge=><label key={edge.path.join(".")}>
           <span>{edge.label} →</span>
@@ -41,7 +42,7 @@ export default function StoryConnections({result,busy,apply,seek,select}){
             {currentStorySteps.map(target=><option key={target.id} value={target.id}>{target.id} · {target.op}</option>)}
           </select>
         </label>)}
-        {item.op==="complete"&&<p>{item.nextScene??"장면 종료"}</p>}
+        {item.op===storyOp.complete&&<p>{item.nextScene??"장면 종료"}</p>}
       </section>)}
     </div>
     <div className="story-toolbar">

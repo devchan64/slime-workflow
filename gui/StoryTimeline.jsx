@@ -1,12 +1,40 @@
+import { storyField, storyMusicAction, storyOp } from './storyIds.mjs';
 import React,{useEffect,useRef,useState} from "react";
 import {getStoryPreviewTiming} from "./storyEditorState.mjs";
 
+const TRACK_ID_PREFIX = 'track';
+const DIRECTION_ID_PREFIX = 'direction-';
+const INITIAL_HOLD_ID = 'hold';
+
 const labels={camera:"카메라",appear:"등장",disappear:"퇴장",moveVisual:"이동",motion:"동작",face:"방향",emote:"표정",
   wait:"대기",sound:"효과음",music:"음악",fade:"전환",show:"삽화",say:"대사"};
-const fields={show:["asset","durationMs"],say:["actor","text"],music:["action","asset"],camera:["focus","durationMs"],appear:["actor","anchor"],disappear:["actor"],moveVisual:["actor","path","durationMs"],
-  motion:["actor","clip"],face:["actor","direction"],emote:["actor","expression"],wait:["durationMs"],sound:["asset"],fade:["direction","durationMs"]};
+const fields={
+  [storyOp.show]: [storyField.asset,storyField.durationMs],
+  [storyOp.say]: [storyField.actor,storyField.text],
+  [storyOp.music]: [storyField.action,storyField.asset],
+  [storyOp.camera]: [storyField.focus,storyField.durationMs],
+  [storyOp.appear]: [storyField.actor,storyField.anchor],
+  [storyOp.disappear]: [storyField.actor],
+  [storyOp.moveVisual]: [storyField.actor,storyField.path,storyField.durationMs],
+  [storyOp.motion]: [storyField.actor,storyField.clip],
+  [storyOp.face]: [storyField.actor,storyField.direction],
+  [storyOp.emote]: [storyField.actor,storyField.expression],
+  [storyOp.wait]: [storyField.durationMs],
+  [storyOp.sound]: [storyField.asset],
+  [storyOp.fade]: [storyField.direction,storyField.durationMs]
+};
 const fieldLabels={id:"명령 ID",actor:"배우",focus:"대상",mode:"방식",zoom:"확대율",durationMs:"시간(ms)",path:"경로",
   anchor:"지점",direction:"방향",clip:"동작",asset:"에셋",expression:"표정",text:"대사",action:"행동",portrait:"초상"};
+const hiddenTrackFields = new Set([storyField.next, storyField.op, storyField.at, storyField.portrait]);
+
+function editableTrackFields(item, parallel) {
+  return Object.entries(item).filter(([key, value]) => {
+    if (hiddenTrackFields.has(key)) return false;
+    if (key === storyField.id && !parallel) return false;
+    return typeof value === "string" || typeof value === "number";
+  });
+}
+
 const lane=item=>item.actor||({camera:"카메라",sound:"소리",music:"소리",wait:"대기"}[item.op]||"화면");
 const getTrackDurationMs=storyCommand=>getStoryPreviewTiming(storyCommand).durationMs;
 
@@ -14,16 +42,17 @@ function Segment({step,apply,busy,onDirtyChange}){
   const [items,setItems]=useState(step.children??[step]);
   const fieldsetRef=useRef(null);
   const dirty=JSON.stringify(items)!==JSON.stringify(step.children??[step]);
-  const [op,setOp]=useState("camera");
+  const [op,setOp]=useState(storyOp.camera);
   const changeItems=next=>{setItems(next);onDirtyChange(JSON.stringify(next)!==JSON.stringify(step.children??[step]));};
   const update=(index,change)=>changeItems(items.map((item,i)=>index===i?{...item,...change}:item));
+  const canAlignDurations = items.filter(item => storyField.durationMs in item).length >= 2;
   const span=Math.max(...items.map(getTrackDurationMs),1);
   function add(){
     let n=items.length+1;
-    while(items.some(item=>item.id==="track"+n))n++;
-    const next={id:"track"+n,op};
-    fields[op].forEach(key=>next[key]=key==="durationMs"?span:"");
-    if(op==="music")next.action="play";
+    while(items.some(item=>item.id===TRACK_ID_PREFIX+n))n++;
+    const next={id:TRACK_ID_PREFIX+n,op};
+    fields[op].forEach(key=>next[key]=key===storyField.durationMs?span:"");
+    if(op===storyOp.music)next.action=storyMusicAction.play;
     changeItems([...items,next]);
   }
   return <form onSubmit={event=>{
@@ -35,20 +64,19 @@ function Segment({step,apply,busy,onDirtyChange}){
       {items.map((item,index)=><div className="story-track" key={index}>
         <strong>{lane(item)} · {labels[item.op]||item.op}</strong>
         <div className="story-track-time"><i aria-hidden="true" style={{width:100*getTrackDurationMs(item)/span+"%"}}/><span>{getStoryPreviewTiming(item).label}</span></div>
-        <div className="story-toolbar">{Object.entries(item).filter(([key,value])=>!["next","op","at","portrait"].includes(key)&&
-          (key!=="id"||step.children)&&["string","number"].includes(typeof value)).map(([key,value])=>
-          item.op==="music"&&key==="action"?<label key={key}>음악
+        <div className="story-toolbar">{editableTrackFields(item, step.children).map(([key,value])=>
+          item.op===storyOp.music&&key===storyField.action?<label key={key}>음악
             <select value={value} onChange={event=>{
               const replacement={...item,action:event.target.value};
-              if(replacement.action==="stop")delete replacement.asset;else replacement.asset??="";
+              if(replacement.action===storyMusicAction.stop)delete replacement.asset;else replacement.asset??="";
               changeItems(items.map((entry,i)=>index===i?replacement:entry));
-            }}><option value="play">재생</option><option value="stop">종료</option></select></label>:
+            }}><option value={storyMusicAction.play}>재생</option><option value={storyMusicAction.stop}>종료</option></select></label>:
           <label key={key}>{fieldLabels[key]||key}
             <input required aria-label={step.id+" "+(index+1)+" "+(fieldLabels[key]||key)}
-              type={typeof value==="number"?"number":"text"} min={key==="durationMs"?1:undefined} step={key==="zoom"?"any":undefined}
+              type={typeof value==="number"?"number":"text"} min={key===storyField.durationMs?1:undefined} step={key===storyField.zoom?"any":undefined}
               value={value} onChange={event=>update(index,{[key]:typeof value==="number"?Number(event.target.value):event.target.value})}/>
           </label>)}
-          {["say","emote"].includes(item.op)&&<label>초상 ID (선택)
+          {[storyOp.say,storyOp.emote].includes(item.op)&&<label>초상 ID (선택)
             <input value={item.portrait??""} onChange={event=>{
               const replacement={...item,portrait:event.target.value.trim()};
               if(!replacement.portrait)delete replacement.portrait;
@@ -64,14 +92,14 @@ function Segment({step,apply,busy,onDirtyChange}){
             {Object.keys(fields).map(key=><option key={key} value={key}>{labels[key]}</option>)}
           </select>
           <button type="button" onClick={add}>병렬 행 추가</button>
-          <button type="button" disabled={items.filter(item=>"durationMs" in item).length<2}
-            onClick={()=>changeItems(items.map(item=>"durationMs" in item?{...item,durationMs:span}:item))}>긴 연출에 맞추기</button>
+          <button type="button" disabled={!canAlignDurations}
+            onClick={()=>changeItems(items.map(item=>storyField.durationMs in item?{...item,durationMs:span}:item))}>긴 연출에 맞추기</button>
         </>}
         <button type="button" disabled={!dirty} onClick={event=>{const trigger=event.currentTarget;const restoreFocus=document.activeElement===trigger;changeItems(step.children??[step]);if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body||document.activeElement===trigger)fieldsetRef.current?.querySelector('input:not(:disabled),select:not(:disabled)')?.focus();});}}>수정 취소</button>
         <button disabled={!dirty}>검사 후 대본에 적용</button>
       </div>
       {step.children&&items.length===1&&<small>병렬 구간에 한 행 이상 남겨야 합니다.</small>}
-      {step.children&&items.filter(item=>"durationMs" in item).length<2&&<small>시간을 맞추려면 길이가 지정된 연출 두 개가 필요합니다.</small>}
+      {step.children&&!canAlignDurations&&<small>시간을 맞추려면 길이가 지정된 연출 두 개가 필요합니다.</small>}
       <p role="status">{dirty ? "이 구간에 적용하지 않은 변경이 있습니다." : "이 구간에 변경된 내용이 없습니다."}</p>
     </fieldset>
   </form>;
@@ -89,9 +117,9 @@ function StoryDirectionInsert({result,busy,apply,select}){
     const index=steps.findIndex(item=>item.id===values.get("slot"));
     const before=steps[index];
     let count=1;
-    while(steps.some(item=>item.id==="direction-"+count))count++;
-    const id="direction-"+count;
-    steps.splice(index+1,0,{op:"parallel",id,children:[{id:"hold",op:"wait",durationMs:500}],next:before.next});
+    while(steps.some(item=>item.id===DIRECTION_ID_PREFIX+count))count++;
+    const id=DIRECTION_ID_PREFIX+count;
+    steps.splice(index+1,0,{op:storyOp.parallel,id,children:[{id:INITIAL_HOLD_ID,op:storyOp.wait,durationMs:500}],next:before.next});
     before.next=id;
     const field=structuredClone(result.field);
     if(!result.stage){
@@ -116,7 +144,7 @@ function StoryDirectionInsert({result,busy,apply,select}){
 }
 
 export default function StoryTimeline({result,busy,apply,dirty,setDirty}){
-  const steps=result.steps.filter(step=>step.children||Object.hasOwn(labels,step.op)&&step.op!=="say");
+  const steps=result.steps.filter(step=>step.children||Object.hasOwn(labels,step.op)&&step.op!==storyOp.say);
   const [selected,select]=useState("");
   useEffect(()=>setDirty(false),[result.digest,setDirty]);
   const insert=<StoryDirectionInsert result={result} busy={busy||dirty} apply={apply} select={select}/>;

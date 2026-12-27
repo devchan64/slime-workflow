@@ -67,6 +67,15 @@ export const storyTrigger = Object.freeze({
 });
 
 export const storyOp = Object.freeze({
+  branch: 'branch',
+  camera: 'camera',
+  disappear: 'disappear',
+  moveVisual: 'moveVisual',
+  face: 'face',
+  emote: 'emote',
+  wait: 'wait',
+  fade: 'fade',
+  parallel: 'parallel',
   appear: 'appear',
   battle: 'battle',
   sound: 'sound',
@@ -120,4 +129,26 @@ export const storyMusicAction = Object.freeze({
 
 export const storyPlayerMode = Object.freeze({
   auto: 'auto',
+});
+
+export const storyField = Object.freeze({
+  id: 'id',
+  op: 'op',
+  at: 'at',
+  next: 'next',
+  options: 'options',
+  cases: 'cases',
+  portrait: 'portrait',
+  asset: 'asset',
+  actor: 'actor',
+  durationMs: 'durationMs',
+  text: 'text',
+  action: 'action',
+  focus: 'focus',
+  anchor: 'anchor',
+  path: 'path',
+  clip: 'clip',
+  direction: 'direction',
+  expression: 'expression',
+  zoom: 'zoom',
 });
