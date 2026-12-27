@@ -764,13 +764,13 @@ async def inspect_audio_resume_transport():
             await current_session.initialize()
             async def call_mcp_operation(current_name,current_args):
                 current_reply=await current_session.call_tool(current_name,current_args)
-                if current_reply.is_error:raise RuntimeError('MCP 재개 통신 오류')
+                if current_reply.is_error:raise RuntimeError(current_name + ': ' + current_reply.content[0].text)
                 return current_reply.structured_content or json.loads(current_reply.content[0].text)
             current_job='2026-11-18_00-00-00-12345678'
             current_request='resume_stdio_123'
-            current_preview=await call_mcp_operation('preview_hermes_audio_resume',{'service_name':'music-heartmula','job_identifier_value':current_job})
+            current_preview=await call_mcp_operation('preview_hermes_audio_resume',{'service_name':'sfx-dasheng-audiogen','job_identifier_value':current_job})
             if current_preview['resume_availability']!='download_running':raise RuntimeError('다운로드 상태 전달 오류')
-            current_payload={'request_identifier_value':current_request,'service_name':'music-heartmula','job_identifier_value':current_job,'expected_resume_fingerprint':current_preview['expected_resume_fingerprint']}
+            current_payload={'request_identifier_value':current_request,'service_name':'sfx-dasheng-audiogen','job_identifier_value':current_job,'expected_resume_fingerprint':current_preview['expected_resume_fingerprint']}
             current_block=await call_mcp_operation('submit_hermes_audio_resume',current_payload)
             if (current_block['state'],current_block['reason'])!=('blocked','download_running'):raise RuntimeError('재개 차단 전달 오류')
             current_receipt=await call_mcp_operation('read_hermes_audio_resume_receipt',{'request_identifier_value':current_request})
@@ -783,16 +783,16 @@ asyncio.run(inspect_audio_resume_transport())
 """
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
-            current_music_manager=MusicGenerationManager('music-heartmula')
+            current_music_manager=MusicGenerationManager('sfx-dasheng-audiogen')
             current_music_manager.job_storage_root=current_root_path/'music-jobs'
             current_music_manager.history_storage_root=current_root_path/'history'
             current_job_root=current_music_manager.job_storage_root/'2026-11-18_00-00-00-12345678'
             current_job_root.mkdir(parents=True)
-            write_record_atomically(current_job_root/'request.json',build_music_request('music-heartmula',{'prompt':'piano','lyrics':'','seed':1}))
+            write_record_atomically(current_job_root/'request.json',build_music_request('sfx-dasheng-audiogen',{'prompt':'short impact','seed':1}))
             write_record_atomically(current_job_root/'status.json',{'status':'failed'})
-            write_record_atomically(current_job_root/'gpu-command.json',{'service':'music-heartmula','command':current_music_manager.build_music_worker_command(current_job_root)})
+            write_record_atomically(current_job_root/'gpu-command.json',{'service':'sfx-dasheng-audiogen','command':current_music_manager.build_music_worker_command(current_job_root)})
             current_hermes_manager=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'music-heartmula':current_music_manager.handle_music_request})
+            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_manager.handle_hermes_request,'sfx-dasheng-audiogen':current_music_manager.handle_music_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
             current_thread_value=threading.Thread(target=current_server_value.serve_forever, kwargs={'poll_interval': 0.05}, daemon=True)

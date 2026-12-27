@@ -13,6 +13,18 @@ sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from workflow.common.generation_commands import WORKER_LOGS_COMMAND
+from workflow.common.gpu_job_contract import WRITER_AGENT_SERVICE
+from workflow.common.management_commands import CLI_GATEWAY_ENVIRONMENT_KEY, MAP_ASSET_SERVICE
+from workflow.common.management_service_contract import (
+    AGENT_HUB_SERVICE, HUB_CONVERSATION_COMMANDS, CHARACTER_ANIMATION_SERVICE,
+    BUILDING_IMAGE_COMMANDS, BUILDING_REPLACE_COMMAND, BUILDING_REPLACE_PREVIEW_COMMAND,
+)
+from workflow.common.management_transport import MANAGEMENT_COMMAND_PATH
+from workflow.domains.character_animation.palette_commands import (
+    PALETTE_HISTORY_COMMAND, PALETTE_LOAD_COMMAND, PALETTE_RESIZE_COMMAND,
+)
+from workflow.domains.game_admin.contracts import GAME_ADMIN_SERVICE
 from workflow.common.management_health import (
     reported_queue_support, GATEWAY_ROLE, GATEWAY_HEALTH_PATH, HEALTH_OK,
 )
@@ -50,31 +62,44 @@ def call_hermes_management_gateway(hermes_command_name, hermes_payload_record):
     return result
 
 
+DEFAULT_TIMEOUT_SECONDS = 30
+DEFAULT_RESPONSE_BYTES = 2_000_000
+ERROR_RESPONSE_BYTES = 16_000
+PALETTE_RESPONSE_BYTES = 90_000_000
+WRITER_TOKEN_HEADER = 'X-Writer-Token'
+
+
+def _gateway_request_limits(service: str, command: str) -> tuple[int, int]:
+    """MCP 호출의 대기 시간과 응답 크기를 정한다. 허브의 긴 대기는 피어 대화에만 적용한다."""
+    if service == AGENT_HUB_SERVICE and command in HUB_CONVERSATION_COMMANDS:
+        return 1230, DEFAULT_RESPONSE_BYTES
+    if service == GAME_ADMIN_SERVICE:
+        return 120, DEFAULT_RESPONSE_BYTES
+    if service == MAP_ASSET_SERVICE and command in BUILDING_IMAGE_COMMANDS:
+        return 90, DEFAULT_RESPONSE_BYTES
+    if service == CHARACTER_ANIMATION_SERVICE:
+        if command == PALETTE_RESIZE_COMMAND:
+            return 90, DEFAULT_RESPONSE_BYTES
+        if command == PALETTE_LOAD_COMMAND:
+            return DEFAULT_TIMEOUT_SECONDS, PALETTE_RESPONSE_BYTES
+    return DEFAULT_TIMEOUT_SECONDS, DEFAULT_RESPONSE_BYTES
+
+
 def send_gateway_command(service, command, payload, writer_token=None):
-    hermes_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
+    hermes_gateway_address = validate_gateway_address(os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY, DEFAULT_GATEWAY_ADDRESS))
     hermes_request_bytes = json.dumps({'service':service, 'command':command, 'payload':payload}, ensure_ascii=False, allow_nan=False).encode('utf-8')
-    hermes_http_request = urllib.request.Request(hermes_gateway_address + '/management/command', data=hermes_request_bytes, headers={'Content-Type':'application/json', 'Origin':hermes_gateway_address}, method='POST')
+    hermes_http_request = urllib.request.Request(hermes_gateway_address + MANAGEMENT_COMMAND_PATH, data=hermes_request_bytes, headers={'Content-Type':'application/json', 'Origin':hermes_gateway_address}, method='POST')
     if writer_token:
-        hermes_http_request.add_header('X-Writer-Token', writer_token)
+        hermes_http_request.add_header(WRITER_TOKEN_HEADER, writer_token)
     hermes_http_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), RejectHermesGatewayRedirect())
     try:
-        current_timeout = 1230 if service == 'agent-hub' and command in ('agent-hub-chat-with-peer', 'agent-hub-ask-peer-review') else 30
-        if service == 'game-admin':
-            current_timeout = 120
-        if service == 'map-assets' and command in ('building-replace-preview', 'building-replace'):
-            current_timeout = 90
-        response_limit = 2_000_000
-        if service == 'character-animation':
-            if command == 'palette-resize':
-                current_timeout = 90
-            elif command == 'palette-load':
-                response_limit = 90_000_000
+        current_timeout, response_limit = _gateway_request_limits(service, command)
         with hermes_http_opener.open(hermes_http_request, timeout=current_timeout) as hermes_http_response:
             hermes_response_bytes = hermes_http_response.read(response_limit + 1)
     except urllib.error.HTTPError as hermes_http_error:
         with hermes_http_error:
-            hermes_error_bytes = hermes_http_error.read(16_001)
-        if len(hermes_error_bytes) > 16_000:
+            hermes_error_bytes = hermes_http_error.read(ERROR_RESPONSE_BYTES + 1)
+        if len(hermes_error_bytes) > ERROR_RESPONSE_BYTES:
             hermes_error_message = '관리 게이트웨이 오류 응답이 너무 큽니다. 원 서비스에서 확인하세요.'
         else:
             try:
@@ -84,7 +109,7 @@ def send_gateway_command(service, command, payload, writer_token=None):
         raise ValueError(f'{hermes_http_error.code}: {hermes_error_message}') from hermes_http_error
     if len(hermes_response_bytes) > response_limit:
         raise ValueError('관리 게이트웨이 응답이 너무 큽니다.')
-    if command == 'logs' and 'application/json' not in hermes_http_response.headers.get('Content-Type', ''):
+    if command == WORKER_LOGS_COMMAND and 'application/json' not in hermes_http_response.headers.get('Content-Type', ''):
         return hermes_response_bytes.decode()
     return json.loads(hermes_response_bytes)
 
@@ -699,7 +724,7 @@ def read_hermes_sprite_anchor_receipt(request_identifier_value: str) -> dict:
 
 def call_sprite_palette(command, payload):
     try:
-        return send_gateway_command('character-animation', command, payload)
+        return send_gateway_command(CHARACTER_ANIMATION_SERVICE, command, payload)
     except (ValueError, OSError, TypeError) as error:
         raise ToolError('스프라이트 팔레트 명령 실패: ' + str(error)) from error
 
@@ -707,7 +732,7 @@ def call_sprite_palette(command, payload):
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def list_sprite_palette_history(offset: int = 0, limit: int = 20) -> dict:
     """팔레트 도구의 축소 이력 ID, 파일명, 원본 크기와 프레임별 축소 설정을 조회한다. limit은 1~100이다."""
-    response = call_sprite_palette('palette-history', {'offset':offset, 'limit':limit})
+    response = call_sprite_palette(PALETTE_HISTORY_COMMAND, {'offset':offset, 'limit':limit})
     items = []
     for record in response['items']:
         settings = record['settings']
@@ -720,7 +745,7 @@ def list_sprite_palette_history(offset: int = 0, limit: int = 20) -> dict:
 def read_sprite_palette_image(history_id: str, image: str = 'result'):
     """팔레트 이력의 원본(source), 보정된 축소 전(before), 축소 후(result) 중 하나를 PNG로 읽는다."""
     from mcp.types import ImageContent
-    response = call_sprite_palette('palette-load', {'id':history_id, 'image':image})
+    response = call_sprite_palette(PALETTE_LOAD_COMMAND, {'id':history_id, 'image':image})
     return [ImageContent(type='image', data=response['png'], mimeType='image/png')]
 
 
@@ -739,7 +764,7 @@ def resize_sprite_palette_sheet(history_id: str | None = None, width: int = 256,
                        ('sourcePalette',palette),('name',name),('margin',margin)]:
         if value is not None:
             payload[key] = value
-    return call_sprite_palette('palette-resize', payload)
+    return call_sprite_palette(PALETTE_RESIZE_COMMAND, payload)
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
@@ -1166,7 +1191,7 @@ def delegate_hermes_kimodo_generation(request_identifier_value: str, generation_
 def read_hermes_gateway_features() -> dict:
     """게이트웨이의 자체 보고 기능을 확인한다. GPU·대기열을 조회하지 않는다."""
     try:
-        current_gateway_address=validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS))
+        current_gateway_address=validate_gateway_address(os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY,DEFAULT_GATEWAY_ADDRESS))
         current_http_request=urllib.request.Request(current_gateway_address+GATEWAY_HEALTH_PATH,headers={'Origin':current_gateway_address},method='GET')
         current_http_opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),RejectHermesGatewayRedirect())
         with current_http_opener.open(current_http_request,timeout=5) as current_http_response:
@@ -1195,7 +1220,7 @@ def read_hermes_management_status() -> dict:
 def read_hermes_gpu_queue_status() -> dict:
     """제한된 대기열과 GPU 상태를 조회한다. amd-smi 호출과 로컬 잠금 생성이 따를 수 있다."""
     try:
-        hermes_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
+        hermes_gateway_address = validate_gateway_address(os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY, DEFAULT_GATEWAY_ADDRESS))
         hermes_http_request = urllib.request.Request(hermes_gateway_address + '/management/hermes-gpu-queue', headers={'Origin':hermes_gateway_address}, method='GET')
         hermes_http_opener = urllib.request.build_opener(urllib.request.ProxyHandler({}), RejectHermesGatewayRedirect())
         try:
@@ -1304,14 +1329,14 @@ def list_management_gateway_commands(service: str | None = None) -> dict:
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def preview_building_image_replacement(texture: str, image_base64: str) -> dict:
     """도시 건물의 동일 ID 교체 검토. 투명 PNG의 순수 Base64를 전달해 전후 해시·크기, 배치, 속성, reviewSha256을 확인한다."""
-    return execute_management_gateway_command('map-assets', 'building-replace-preview',
+    return execute_management_gateway_command(MAP_ASSET_SERVICE, BUILDING_REPLACE_PREVIEW_COMMAND,
                                               dict(texture=texture, imageBase64=image_base64))['result']
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
 def replace_building_image(texture: str, image_base64: str, review_sha256: str) -> dict:
     """검토한 PNG와 reviewSha256으로 같은 ID의 건물 원본을 교체한다. 모든 사용처에 적용된다. 응답 유실 시 building-list의 imageSha256부터 대조한다."""
-    return execute_management_gateway_command('map-assets', 'building-replace',
+    return execute_management_gateway_command(MAP_ASSET_SERVICE, BUILDING_REPLACE_COMMAND,
                                               dict(texture=texture, imageBase64=image_base64, reviewSha256=review_sha256))['result']
 
 
@@ -1364,7 +1389,7 @@ def execute_management_gateway_command(service: str, command: str, payload: dict
     try:
         resolve_management_command(service, command, payload)
         token = None
-        if service == 'writer-agent' and command in WRITER_PAYLOAD_COMMAND_NAMES:
+        if service == WRITER_AGENT_SERVICE and command in WRITER_PAYLOAD_COMMAND_NAMES:
             token = send_gateway_command(service, 'writer-token', {})['csrf_token']
         return {'result': send_gateway_command(service, command, payload, token)}
     except (KeyError, OSError, TypeError, ValueError) as error:

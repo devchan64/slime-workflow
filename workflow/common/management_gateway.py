@@ -2,6 +2,10 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from workflow.common.management_service_contract import (
+    AGENT_HUB_SERVICE, HUB_COMMAND_PREFIX, CHARACTER_ANIMATION_SERVICE,
+    BUILDING_IMAGE_COMMANDS, BUILDING_REPLACE_COMMAND, BUILDING_REPLACE_PREVIEW_COMMAND,
+)
 from workflow.common.model_license_contract import LICENSE_STATUS_INVALID, LICENSE_STATUS_MISSING, LICENSE_STATUS_READY
 from workflow.common.model_backup_contract import (
     BACKUP_COMPARISON_TARGETS,
@@ -112,7 +116,6 @@ DEFAULT_JOB_ID_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
 SERVICE_JOB_ID_PATTERNS = {'anny': r'[a-f0-9]{8}'}
 HISTORY_PAGE_FIELD = 'page'
 
-CHARACTER_ANIMATION_SERVICE = 'character-animation'
 DOWNLOAD_MODEL_COMMAND = 'download-model'
 AUDIO_MUSIC_SERVICE = HEARTMULA_MUSIC_SERVICE
 HOST_IMAGE_SERVICE = 'openai-image'
@@ -274,13 +277,13 @@ MANAGEMENT_COMMAND_ROUTES.update({SHEET_UPDATE_COMMAND:('POST','/sheet/update'),
 WRITER_PAYLOAD_COMMAND_NAMES = ('writer-design-references', 'writer-story-membership-proposal', 'writer-story-apply', 'writer-story-body-proposal', 'writer-story-scene', 'writer-index-status', 'writer-search-paths', 'writer-material-page', 'writer-detail', 'writer-submit', 'writer-submit-bound', 'writer-apply', 'writer-history', 'writer-history-observe', 'writer-delete', 'writer-cancel')
 TRANSLATION_PAYLOAD_COMMAND_NAMES = (TRANSLATION_SUBMIT_COMMAND, TRANSLATION_STATUS_COMMAND, TRANSLATION_CANCEL_COMMAND, TRANSLATION_HISTORY_COMMAND, TRANSLATION_RAG_COMMAND)
 from workflow.domains.agent_hub.service import HUB_COMMANDS
-AGENT_HUB_COMMAND_NAMES = tuple('agent-hub-' + name.replace('_', '-') for name in HUB_COMMANDS)
+AGENT_HUB_COMMAND_NAMES = tuple(HUB_COMMAND_PREFIX + name.replace('_', '-') for name in HUB_COMMANDS)
 STORY_WORKSPACE_COMMAND_NAMES = ('dialogue-workspace',)
 MANAGEMENT_SERVICE_ROUTES['story-editor'] = '/story-editor'
 MANAGEMENT_SERVICE_COMMANDS['story-editor'] = STORY_WORKSPACE_COMMAND_NAMES
 MANAGEMENT_COMMAND_ROUTES['dialogue-workspace'] = ('POST', '/dialogue-workspace')
-MANAGEMENT_SERVICE_ROUTES['agent-hub'] = '/agent-hub'
-MANAGEMENT_SERVICE_COMMANDS['agent-hub'] = AGENT_HUB_COMMAND_NAMES
+MANAGEMENT_SERVICE_ROUTES[AGENT_HUB_SERVICE] = '/agent-hub'
+MANAGEMENT_SERVICE_COMMANDS[AGENT_HUB_SERVICE] = AGENT_HUB_COMMAND_NAMES
 MANAGEMENT_COMMAND_ROUTES.update({name: ('POST', '/' + name) for name in AGENT_HUB_COMMAND_NAMES})
 MANAGEMENT_SERVICE_ROUTES[HERMES_SERVICE_NAME] = '/hermes-agent'
 MANAGEMENT_SERVICE_COMMANDS[HERMES_SERVICE_NAME] = HERMES_PAYLOAD_COMMAND_NAMES
@@ -318,9 +321,9 @@ MANAGEMENT_SERVICE_COMMANDS[MAP_ASSET_SERVICE] = (
     'asset-crop', 'asset-retire-preview', 'asset-retire', 'palette-editor', 'map-edit-load',
     'map-edit-preview', 'map-edit-save', 'city-edit-load', 'city-edit-preview', 'city-edit-save',
     'building-list', 'building-save', 'building-register', 'building-retire',
-    'building-replace-preview', 'building-replace', *DATABASE_COMMANDS,
+    BUILDING_REPLACE_PREVIEW_COMMAND, BUILDING_REPLACE_COMMAND, *DATABASE_COMMANDS,
 )
-MANAGEMENT_COMMAND_ROUTES.update({'building-list':('POST','/editor-building-list'),'building-save':('POST','/editor-building-save'),'building-register':('POST','/editor-building-register'),'building-retire':('POST','/editor-building-retire'),'building-replace-preview':('POST','/editor-building-replace-preview'),'building-replace':('POST','/editor-building-replace')})
+MANAGEMENT_COMMAND_ROUTES.update({'building-list':('POST','/editor-building-list'),'building-save':('POST','/editor-building-save'),'building-register':('POST','/editor-building-register'),'building-retire':('POST','/editor-building-retire'),BUILDING_REPLACE_PREVIEW_COMMAND:('POST','/editor-building-replace-preview'),BUILDING_REPLACE_COMMAND:('POST','/editor-building-replace')})
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/'+current_command_name) for current_command_name in DATABASE_COMMANDS})
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/editor-'+current_command_name) for current_command_name in ('effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save')})
 MANAGEMENT_COMMAND_ROUTES.update({'asset-list':('POST','/editor-list'),'asset-preview':('POST','/editor-preview'),'asset-save':('POST','/editor-save'),'asset-save-reviewed':('POST','/editor-save-reviewed'),'asset-retire-preview':('POST','/editor-retire-preview'),'asset-retire':('POST','/editor-retire')})
@@ -718,7 +721,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v']='MiniMax H3 FL2VA · 첫 프�
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va']='MiniMax H3 Ref2VA · 참조 영상 기반 생성'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · 텍스트 이미지 생성 · 6스텝'
 MANAGEMENT_COMMAND_DESCRIPTIONS['story-editor']='DEV 대사 초안 조회·저장 및 원장 가져오기·리비전 내보내기 · --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['agent-hub']='에이전트 협업 보드 및 CLI 대화 · --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS[AGENT_HUB_SERVICE]='에이전트 협업 보드 및 CLI 대화 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS[HERMES_SERVICE_NAME]='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS[HOST_IMAGE_SERVICE]='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS[WRITER_AGENT_SERVICE]='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
@@ -746,10 +749,8 @@ MANAGEMENT_COMMAND_DESCRIPTIONS = {
 }
 
 
-AGENT_HUB_SERVICE = 'agent-hub'
 HUB_PEER_EDIT_COMMAND = 'agent-hub-delegate-peer-edit'
 HUB_DEPTH_HEADER = 'X-Agent-Hub-Depth'
-HUB_COMMAND_PREFIX = 'agent-hub-'
 AUDIO_EFFECT_SERVICE = SOUND_EFFECT_SERVICE
 QUEUE_PRIORITY_COMMAND = 'prioritize'
 ENCODER_STATUS_VERIFIED = 'verified'
@@ -1250,8 +1251,6 @@ PALETTE_EXPORT_COMMANDS = (PALETTE_LOAD_COMMAND, PALETTE_RESIZE_COMMAND)
 KEYFRAME_PREVIEW_COMMAND = 'keyframe-preview'
 CLI_LOOPBACK_HOSTS = ('127.0.0.1', 'localhost')
 BUILDING_GUIDES_COMMAND = 'building-guides'
-BUILDING_REPLACE_COMMAND = 'building-replace'
-BUILDING_IMAGE_COMMANDS = ('building-replace-preview', BUILDING_REPLACE_COMMAND)
 MAX_BUILDING_IMAGE_BYTES = 16 * 1024**2
 PREVIEW_COMMAND_NAME = 'preview'
 GENERATION_INPUT_COMMANDS = (GENERATION_COMMAND_NAME, 'queue')
@@ -1648,12 +1647,12 @@ def execute_gateway_cli(command_argument_list=None):
 
 
 # 작업별 예외가 서비스 기본값보다 우선한다. 단위는 초다.
-SERVICE_TIMEOUT_SECONDS = {'agent-hub': 1230, GAME_ADMIN_SERVICE: 120, 'story-editor': 60}
+SERVICE_TIMEOUT_SECONDS = {AGENT_HUB_SERVICE: 1230, GAME_ADMIN_SERVICE: 120, 'story-editor': 60}
 COMMAND_TIMEOUT_SECONDS = {PALETTE_RESIZE_COMMAND: 90, SHEET_UPDATE_COMMAND: 90}
 DEFAULT_TIMEOUT_SECONDS = 30
 CAPTURE_COMMAND_NAME = 'capture'
 LONG_MAP_OPERATIONS = frozenset({
-    'map-edit-save', 'city-edit-save', CONTENT_DATABASE_SYNC_COMMAND, 'palette-editor', 'building-replace-preview', 'building-replace',
+    'map-edit-save', 'city-edit-save', CONTENT_DATABASE_SYNC_COMMAND, 'palette-editor', BUILDING_REPLACE_PREVIEW_COMMAND, BUILDING_REPLACE_COMMAND,
 })
 WRITER_TOKEN_COMMAND = 'writer-token'
 WRITER_STATE_COMMAND = 'writer-state'
