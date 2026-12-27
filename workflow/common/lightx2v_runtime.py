@@ -3,10 +3,12 @@ from pathlib import Path
 import subprocess
 from tempfile import TemporaryDirectory
 
+from workflow.common.management_commands import MODEL_PREPARATION_RUNNING, PREPARATION_COMMAND_NAME
 from workflow.common.model_download_records import track_model_download
 from workflow.common.model_prepare_process import inspect_registered_preparation_strict, start_registered_preparation
 
 ROOT = Path(__file__).resolve().parents[2]
+INFERENCE_MODULE = 'lightx2v/infer.py'
 SERVICE = 'lightx2v-runtime'
 REVISION = '3bcb8f9603fc196919443dba0ca863885dc14a92'
 REPOSITORY = 'https://github.com/ModelTC/LightX2V.git'
@@ -17,7 +19,7 @@ DEPS = DIRECTORY.parent / "python-deps"
 
 
 def source_ready():
-    if not (DIRECTORY / 'lightx2v/infer.py').is_file():
+    if not (DIRECTORY / INFERENCE_MODULE).is_file():
         return False
     result = subprocess.run(['git','-C',str(DIRECTORY),'rev-parse','HEAD'],capture_output=True,text=True)
     return result.returncode == 0 and result.stdout.strip() == REVISION
@@ -32,7 +34,7 @@ def prepare_source():
         subprocess.run(['git','init','-q',str(checkout)],check=True)
         subprocess.run(['git','-C',str(checkout),'fetch','--depth=1',REPOSITORY,REVISION],check=True)
         subprocess.run(['git','-C',str(checkout),'checkout','--detach','-q',REVISION],check=True)
-        if not (checkout/'lightx2v/infer.py').is_file():
+        if not (checkout/INFERENCE_MODULE).is_file():
             raise ValueError('LightX2V 추론 모듈이 없습니다.')
         checkout.rename(DIRECTORY)
 
@@ -54,7 +56,7 @@ def prepare():
 def manage(command):
     state = inspect_registered_preparation_strict(ROOT,SERVICE)
     installed = ready()
-    if command == 'prepare' and not installed and state != 'running':
+    if command == PREPARATION_COMMAND_NAME and not installed and state != MODEL_PREPARATION_RUNNING:
         state = start_registered_preparation(ROOT,SERVICE)['preparation_status']
     return {'ready':installed,'generation_ready':False,'preparation_status':state,
             'message':'lightx2v.infer 소스 준비 완료 · ROCm 추론 미검증' if installed else 'lightx2v.infer 소스 다운로드 필요'}

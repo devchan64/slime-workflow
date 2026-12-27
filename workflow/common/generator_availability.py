@@ -7,13 +7,25 @@ from pathlib import Path
 import tempfile
 import threading
 
+from workflow.common.gpu_job_contract import (
+    MINIMAX_IMAGE_SERVICE, MINIMAX_REFERENCE_SERVICE, MINIMAX_VIDEO_SERVICE,
+)
+
+SERVICE_READY = 'ready'
+SERVICE_MISSING = 'missing'
+SERVICE_UNKNOWN = 'unknown'
+MODEL_PRESENT = 'present'
+MODEL_MISSING = 'missing'
+MODEL_UNKNOWN = 'unknown'
+MANIFEST_UNAVAILABLE = 'unavailable'
+
 ROOT = Path(__file__).resolve().parents[2]
 STATUS_PATH = ROOT / '.local/model-catalog/generator-availability.json'
 PRIORITY_PATH = ROOT / 'workflow/config/generator-priorities.json'
 INTERVAL_SECONDS = 300
 MAX_AGE_SECONDS = 600
-_ALLOWED = {'image': {'minimax-h3-image'},
-            'video_first_frame': {'minimax-h3-i2v'}}
+_ALLOWED = {'image': {MINIMAX_IMAGE_SERVICE},
+            'video_first_frame': {MINIMAX_VIDEO_SERVICE}}
 
 
 def read_priorities(path=PRIORITY_PATH):
@@ -38,20 +50,20 @@ def collect_availability():
     from workflow.generators.minimax_h3_ref2va.assets import inspect_runtime as inspect_ref2va
     services = {}
     paths = resolve_model_inventory_paths()
-    inspectors = {'minimax-h3-image': inspect_image, 'minimax-h3-i2v': inspect_video, 'minimax-h3-ref2va': inspect_ref2va}
+    inspectors = {MINIMAX_IMAGE_SERVICE: inspect_image, MINIMAX_VIDEO_SERVICE: inspect_video, MINIMAX_REFERENCE_SERVICE: inspect_ref2va}
     for name, entries in paths.items():
         try:
             missing = [str(Path(p).relative_to(ROOT)) for p in entries if not Path(p).exists()]
             if name in inspectors:
                 result = inspectors[name]()
-                state = 'ready' if result.get('ready') is True else 'missing'
+                state = SERVICE_READY if result.get('ready') is True else SERVICE_MISSING
                 detail = str(result.get('message', ''))[:1000]
             else:
-                state = 'missing' if missing else 'unknown'
+                state = SERVICE_MISSING if missing else SERVICE_UNKNOWN
                 detail = '필수 경로 없음' if missing else '경로 존재만 확인됨 · 전체 준비 여부 미확인'
             services[name] = {'state': state, 'missing_paths': missing, 'detail': detail}
         except (OSError, ValueError, TypeError) as error:
-            services[name] = {'state': 'unknown', 'missing_paths': [], 'detail': type(error).__name__}
+            services[name] = {'state': SERVICE_UNKNOWN, 'missing_paths': [], 'detail': type(error).__name__}
     try:
         records = observe_model_download_records()
         downloads = [{k: item.get(k) for k in ('model', 'status', 'stage', 'bytes', 'total_bytes')} for item in records]
@@ -68,15 +80,15 @@ def collect_availability():
         relative = item.get('path')
         try:
             path = ROOT / '.model' / relative
-            presence = 'present' if path.exists() else 'missing'
+            presence = MODEL_PRESENT if path.exists() else MODEL_MISSING
         except (OSError, TypeError):
-            presence = 'unknown'
+            presence = MODEL_UNKNOWN
         metadata = None
         if local_source_matches and isinstance(relative, str) and '/' not in relative and path.is_dir() and not path.is_symlink():
             try:
                 metadata = model_metadata(relative, service_paths=paths)
             except (OSError, ValueError, TypeError, KeyError):
-                metadata = {'manifest_state': 'unavailable'}
+                metadata = {'manifest_state': MANIFEST_UNAVAILABLE}
         models.append({'id': item['id'], 'label': item['label'], 'kind': item['kind'],
                        'path': relative, 'source': item.get('source'), 'revision': item.get('revision'),
                        'services': item.get('services', []), 'presence': presence,
@@ -114,12 +126,19 @@ def read_fresh_availability(path=STATUS_PATH, *, now=None):
 
 
 def preferred_ready(kind, candidates, *, status_path=STATUS_PATH, priority_path=PRIORITY_PATH):
+    """최근 관측에서 준비가 확인된 첫 후보만 반환한다. 조회 실패나 만료 시 선택을 보류한다."""
     try:
         priorities = read_priorities(priority_path)[kind]
         snapshot = read_fresh_availability(status_path)
         if snapshot is None:
             return None
-        return next((name for name in priorities if name in candidates and snapshot['services'].get(name, {}).get('state') == 'ready'), None)
+        for name in priorities:
+            if name not in candidates:
+                continue
+            observation = snapshot['services'].get(name, {})
+            if observation.get('state') == SERVICE_READY:
+                return name
+        return None
     except (OSError, ValueError, KeyError, TypeError, AttributeError):
         return None
 
