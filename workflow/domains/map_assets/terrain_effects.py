@@ -2,6 +2,13 @@
 import math
 import re
 
+GLOW = 'glow'
+MOTHS = 'moths'
+FIREFLIES = 'fireflies'
+FOG = 'fog'
+SHEET_COUNTS = {MOTHS: 3, FIREFLIES: 7}
+INSECT_KINDS = tuple(SHEET_COUNTS)
+
 TERRAIN_EFFECT_MAXIMUM_COUNT = 128
 TERRAIN_EFFECT_REQUIRED_FIELDS = {'version', 'id', 'kind', 'color', 'radius', 'intensity', 'periodMs', 'height', 'seed'}
 TERRAIN_EFFECT_NUMERIC_LIMITS = {'radius': (0.05, 8), 'intensity': (0, 1), 'periodMs': (250, 120000), 'height': (0, 1024), 'seed': (0, 2147483647)}
@@ -16,31 +23,49 @@ def validate_terrain_effect_records(current_effect_records, current_column_count
         if not isinstance(current_effect_record, dict):
             raise ValueError('지형 이펙트는 객체여야 합니다.')
         current_effect_kind = current_effect_record.get('kind')
-        current_allowed_fields = TERRAIN_EFFECT_REQUIRED_FIELDS | {'position', 'objectId'} | ({'count'} if current_effect_kind in ('moths', 'fireflies') else set())
+        current_allowed_fields = TERRAIN_EFFECT_REQUIRED_FIELDS | {'position', 'objectId'} | ({'count'} if current_effect_kind in INSECT_KINDS else set())
         if not TERRAIN_EFFECT_REQUIRED_FIELDS <= current_effect_record.keys() or current_effect_record.keys() - current_allowed_fields:
             raise ValueError('지형 이펙트 필수·알 수 없는 필드 오류')
-        if type(current_effect_record['version']) is not int or current_effect_record['version'] not in (1, 2) or current_effect_kind not in ('glow', 'moths', 'fireflies', 'fog'):
+        if (
+            type(current_effect_record['version']) is not int
+            or current_effect_record['version'] not in (1, 2)
+            or current_effect_kind not in (GLOW, MOTHS, FIREFLIES, FOG)
+        ):
             raise ValueError('지원하지 않는 지형 이펙트 버전·종류')
         if current_effect_record['version'] == 2:
-            if current_effect_kind != 'fog' and (current_effect_kind not in ('moths', 'fireflies') or current_effect_record.get('count') != (3 if current_effect_kind == 'moths' else 7)):
+            if (
+                current_effect_kind != FOG
+                and (current_effect_kind not in INSECT_KINDS or current_effect_record.get('count') != SHEET_COUNTS[current_effect_kind])
+            ):
                 raise ValueError('시트 이펙트는 나방 3마리 또는 반딧불 7마리입니다.')
-        elif current_effect_kind in ('fireflies', 'fog'):
+        elif current_effect_kind in (FIREFLIES, FOG):
             raise ValueError('반딧불·안개 시트는 버전 2가 필요합니다.')
         current_effect_identifier = current_effect_record['id']
-        if not isinstance(current_effect_identifier, str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,95}', current_effect_identifier) or current_effect_identifier in current_seen_identifiers:
+        if (
+            not isinstance(current_effect_identifier, str)
+            or not re.fullmatch('[a-z][a-z0-9-]{0,95}', current_effect_identifier)
+            or current_effect_identifier in current_seen_identifiers
+        ):
             raise ValueError('지형 이펙트 ID 형식·중복 오류')
         current_seen_identifiers.add(current_effect_identifier)
         if not isinstance(current_effect_record['color'], str) or not re.fullmatch(r'#[0-9a-fA-F]{6}', current_effect_record['color']):
             raise ValueError('지형 이펙트 색상은 #RRGGBB입니다.')
         for current_field_name, (current_minimum_value, current_maximum_value) in TERRAIN_EFFECT_NUMERIC_LIMITS.items():
             current_field_value = current_effect_record[current_field_name]
-            if type(current_field_value) not in (int, float) or not math.isfinite(current_field_value) or not current_minimum_value <= current_field_value <= current_maximum_value:
+            if (
+                type(current_field_value) not in (int, float)
+                or not math.isfinite(current_field_value)
+                or not current_minimum_value <= current_field_value <= current_maximum_value
+            ):
                 raise ValueError('지형 이펙트 범위 오류: ' + current_field_name)
-        if current_effect_kind == 'fog' and (current_effect_record['radius'] < 2 or 'position' not in current_effect_record):
+        if current_effect_kind == FOG and (current_effect_record['radius'] < 2 or 'position' not in current_effect_record):
             raise ValueError('안개는 2×2타일 이상 크기와 독립 position 좌표가 필요합니다.')
         if type(current_effect_record['seed']) is not int:
             raise ValueError('지형 이펙트 seed는 정수입니다.')
-        if current_effect_kind in ('moths', 'fireflies') and (type(current_effect_record.get('count')) is not int or not 1 <= current_effect_record['count'] <= 24):
+        if (
+            current_effect_kind in INSECT_KINDS
+            and (type(current_effect_record.get('count')) is not int or not 1 <= current_effect_record['count'] <= 24)
+        ):
             raise ValueError('나방 수는 1~24 정수입니다.')
         if ('position' in current_effect_record) == ('objectId' in current_effect_record):
             raise ValueError('지형 이펙트는 position 또는 objectId 중 하나가 필요합니다.')
@@ -54,7 +79,11 @@ def validate_terrain_effect_records(current_effect_records, current_column_count
             current_cell_position = current_object_lookup[current_effect_record['objectId']]['position']
         else:
             current_cell_position = current_effect_record['position']
-        if not isinstance(current_cell_position, dict) or set(current_cell_position) != {'column', 'row'} or any(type(current_cell_position[current_axis_name]) is not int for current_axis_name in ('column', 'row')):
+        if (
+            not isinstance(current_cell_position, dict)
+            or set(current_cell_position) != {'column', 'row'}
+            or any((type(current_cell_position[current_axis_name]) is not int for current_axis_name in ('column', 'row')))
+        ):
             raise ValueError('지형 이펙트 좌표는 열·행 정수입니다.')
         if not 0 <= current_cell_position['column'] < current_column_count or not 0 <= current_cell_position['row'] < current_row_count:
             raise ValueError('지형 이펙트 좌표가 맵 밖입니다: ' + current_effect_identifier)

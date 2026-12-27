@@ -1,4 +1,7 @@
 """등록된 정적 맵 이미지의 원본 크기 변경과 해시 동기화."""
+from workflow.domains.map_assets.effect_contract import (
+    CHECK_REGISTRATION_PATH, EFFECT_COMMANDS, EFFECT_POST_ROUTES, EFFECT_ROUTE_PREFIX, REVIEW_REGISTRATION_PATH,
+)
 from workflow.common.building_contract import REGISTER_BUILDING, RETIRE_BUILDING
 from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
 from workflow.domains.map_assets.database_contract import DATABASE_ROUTES
@@ -173,13 +176,7 @@ MAP_EDITOR_POST_ROUTES = (
     '/map-assets/editor-building-retire',
     '/map-assets/editor-building-replace-preview',
     '/map-assets/editor-building-replace',
-    '/map-assets/editor-effect-list',
-    '/map-assets/editor-effect-load',
-    '/map-assets/editor-effect-save',
-    '/map-assets/editor-effect-register',
-    '/map-assets/editor-effect-register-check',
-    '/map-assets/editor-effect-register-reviewed',
-    '/map-assets/editor-effect-replace',
+    *EFFECT_POST_ROUTES,
     '/map-assets/resize',
     '/map-assets/anchor-save',
     '/map-assets/editor-list',
@@ -245,10 +242,10 @@ def handle_map_resize_request(current_http_handler):
             from workflow.domains.map_assets.city_editor import load_city_editor_document, preview_city_editor_changes, save_city_editor_changes
             current_editor_handlers.update({'/map-assets/editor-city-edit-load':load_city_editor_document,'/map-assets/editor-city-edit-preview':preview_city_editor_changes,'/map-assets/editor-city-edit-save':save_city_editor_changes})
             from workflow.domains.map_assets.effect_editor import execute_effect_editor_command, register_reviewed_effect_with_target, validate_effect_registration_conflicts
-            current_editor_handlers['/map-assets/editor-effect-register-check']=validate_effect_registration_conflicts
-            current_editor_handlers['/map-assets/editor-effect-register-reviewed']=register_reviewed_effect_with_target
-            for current_effect_command in ('effect-list','effect-load','effect-save','effect-register','effect-replace'):
-                current_editor_handlers['/map-assets/editor-'+current_effect_command]=lambda current_payload,current_command=current_effect_command:execute_effect_editor_command(current_command,current_payload)
+            current_editor_handlers[CHECK_REGISTRATION_PATH]=validate_effect_registration_conflicts
+            current_editor_handlers[REVIEW_REGISTRATION_PATH]=register_reviewed_effect_with_target
+            for current_effect_command in EFFECT_COMMANDS:
+                current_editor_handlers[EFFECT_ROUTE_PREFIX + current_effect_command]=lambda current_payload,current_command=current_effect_command:execute_effect_editor_command(current_command,current_payload)
             RESIZE_STORAGE_DIRECTORY.mkdir(parents=True, exist_ok=True)
             with resize_lock():
                 current_result_record=current_editor_handlers[urlsplit(current_http_handler.path).path](current_request_payload)

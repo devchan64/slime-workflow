@@ -1,4 +1,5 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
+from workflow.domains.map_assets.effect_contract import ANIMATION_DATA_FIELD
 from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
 from workflow.domains.map_assets.source_contract import RETIRED_LIFECYCLE_STATUS, SPRITE_PROPERTIES_PATH
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending
@@ -133,7 +134,7 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
     if 'effects' in current_payload_record:
         current_source_documents[Path('assets/sprites/effects/catalog.yaml')]={'schema_version':1,'category':'effects','name':'이펙트','effects':[
             {current_field_name: current_field_value for current_field_name, current_field_value in current_effect_record.items()
-             if current_field_name != 'animationData'} for current_effect_record in current_payload_record['effects']]}
+             if current_field_name != ANIMATION_DATA_FIELD} for current_effect_record in current_payload_record['effects']]}
     for current_document_name,current_document_value in current_projected_maps.items():
         current_relative_path=Path(current_document_name)
         if current_relative_path.is_absolute() or '..' in current_relative_path.parts or current_relative_path.suffix!='.yaml':
