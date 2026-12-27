@@ -58,3 +58,5 @@ python3 slime-workflow/skills/shared/slime-ledger-edit/scripts/trace_edit.py --h
 - 필드 심볼 개수는 배치 원장, 한 심볼의 전투 인원은 조우 원장의 `minEnemyCount`·`maxEnemyCount`로 관리한다. 두 값은 1 이상의 정수이며 고정 인원은 같은 값을 쓴다. 대체 사냥과 이전 저장본의 호환값 `enemyCount`를 보존한다.
 - [필드 전투 실험](../slime-game-login-review/references/field-simulation.md)에서 `--sweep`으로 전장별 최소·최대 및 중간 편성을 검증한다. 실제 스폰과 리스폰 때만 추첨하며 정찰·예약·전투는 같은 인스턴스의 확정 인원을 읽는지 확인한다. 범위 밖 가상 실험은 원장에 자동 적용하지 않는다.
 - 기존 채널도 갱신해야 할 때는 배치 버전과 worker 전환 경로를 확인한다. 전투·예약·재출현 대기를 보존하고 재시도와 중복 적용을 검사한다. 편집 발행, 게임 API 및 worker 반영을 구분해 보고한다.
+- 전투력 조정 전후에 [승리 비용과 난이도 판정](../slime-game-login-review/references/field-simulation.md#승리-비용과-난이도-판정)을 적용한다. 일반 조우와 강적의 승률·승리 비용 격차를 따로 기록하고, 같은 종을 공유하는 다른 필드와 독립 능력치를 쓰는 변형까지 확인한다.
+- 조우 교체 시 필드별 허용 종과 체급을 대조하고 변경 전후 심볼 수·선공 수·좌표·도로 보호 범위를 비교한다. 배치 버전과 편집 DB 리비전을 구분해 기록하고 발행본으로 다시 시뮬레이션한다.

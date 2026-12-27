@@ -27,6 +27,23 @@ sim=./slime-workflow/skills/shared/slime-game-login-review/scripts/field_simulat
 
 결과의 `spawnVersion`과 `encounterCatalogVersion`은 로드한 배치·조우 색인 버전이다. `fixedCount`가 null이면 서버의 스폰 추첨 함수를 사용했다. `bounds`는 원장 경계, `counts`는 실제 실험 빈도다. `outsideLedger`가 true인 결과는 원장 범위를 벗어난 가상 실험이므로 현행 밸런스 집계에서 분리한다. `seed`부터 `runs`회 연속으로 같은 시드를 적용하므로 파티 간 비교가 가능하다.
 
+### 승리 비용과 난이도 판정
+
+[필드 레벨별 목표](../../../../../slime-system-docs/gameplay/exploration/field-level-main.md)와 [배치 버전 5 검수 예시](../../../../../slime-system-docs/gameplay/exploration/field-combat-r3/report-r3.md)를 참고한다. 목표는 시스템 문서에서만 관리한다.
+
+```bash
+"$sim" --map dry-creek --sweep --party hero,novice --seed 1000 --runs 150 \
+  --output "$PWD/dry-creek-r1.json"
+```
+
+1. 기준 파티는 합산 HP 25의 주인공과 초보 길드원이다. 비교 전후에 같은 시드와 전장을 쓴다. 위 예시의 다음 추가 표본은 1150부터 시작한다. 기존 결과가 있으면 다음 리비전 파일명을 사용한다.
+2. 배치 원장에서 조우 ID별 고정 좌표 수와 무작위 배치 수를 합산해 심볼 비중을 구한다. 최초 스폰에서 추첨된 적 수를 심볼 수에 곱하지 않는다. 배치 보류 필드는 분모에서 제외한다.
+3. 균등 조건에서 회차 가중치는 조우 심볼 비중을 등록 전장 수, 허용 인원 값의 개수, 해당 조합의 반복 횟수로 차례로 나눈 값이다. 최소·최대 조건은 각 경계만 선택하고 인원 값의 개수를 1로 둔다. 고정 조우는 양쪽에 공유하고 실행 건수는 한 번만 센다.
+4. JSON의 `trials`에서 `outcome`이 `WIN`인 회차의 가중치 합을 전체 가중치 합으로 나눠 승률을 구한다. 전체 HP 손실에는 패배도 포함한다. 승리 비용은 승리 회차의 `hpLoss`와 `apSpent`를 각각 가중 합산하고 승리 가중치 합으로 나눈다. 무승은 미산출로 표기한다. 편성 실패와 제한 초과는 별도 보고한다.
+5. 반올림 전 균등 결과로 필드마다 네 목표를 판정하고 레벨별 요약은 필드 평균으로 낸다. 경계 고정 실험에서 벗어난 항목도 따로 남긴다. 일반·강적의 분류와 심볼 수를 명시하고 승률 차이(%p)와 승리 비용 차이를 각각 대조한다. 강적에 대한 승리가 드물면 승리 평균이 쉬운 조우에 치우칠 수 있다.
+
+### 회귀 검사
+
 회귀 검사는 서버 디렉터리에서 실행한다.
 
 ```bash
