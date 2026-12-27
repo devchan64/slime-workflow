@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../first-recipient-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-villager/cap-resident-four-directions/manifest.yaml
 subject: 곡식 인수 담당
 path: grain-intake-clerk-four-directions-main.png
 sha256: f26e5a277a893fc111938e0298698584ec99159fbc9b8962f5399543988dc4c1

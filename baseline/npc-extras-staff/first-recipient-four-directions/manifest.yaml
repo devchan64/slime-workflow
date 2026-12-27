@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-villager/cap-resident-four-directions/manifest.yaml
 subject: 담당자 / 처진 콧수염·갈색 조끼
 artwork_type: shared
 path: first-recipient-four-directions-main.png

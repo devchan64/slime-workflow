@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../salt-gate-spearman-four-directions/manifest.yaml
+superseded_by: ../gate-moustache-sentry-four-directions/manifest.yaml
 subject: 소금여울 검은 수염 호위
 path: salt-bearded-escort-four-directions-main.png
 sha256: a4d84b76868e37d402d2bbfa302abfccb8a1c75b72e0a18977011ff9c3fe463b

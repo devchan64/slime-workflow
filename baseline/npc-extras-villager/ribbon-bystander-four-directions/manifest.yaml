@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/green-vest-recorder-four-directions/manifest.yaml
 subject: 흰 리본 주민
 path: ribbon-bystander-four-directions-main.png
 sha256: 8dfb57231e853ccc0a355eb663b2efcd2042930138e3d438c2e9e81ce83ff6a1

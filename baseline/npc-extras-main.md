@@ -10,16 +10,16 @@
 
 | 유형 | 원본 폴더 | 외형 수 |
 |---|---|---:|
-| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 19 |
+| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 18 |
 | [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 7 |
 | [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 10 |
 | [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 13 |
-| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 22 |
-| [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 6 |
+| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 21 |
+| [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 5 |
 | [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 2 |
-| 합계 | | 79 |
+| 합계 | | 76 |
 
-[지역 복색 통합표](character-story/extras-regional-main.md)에서 80종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
+[지역 복색 통합표](character-story/extras-regional-main.md)에서 83종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
 
 유형은 [공용 목록](character-story/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
 
@@ -46,7 +46,7 @@ EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. �
 | SC0143·0144 | [운송인 / 푸른 목수건·갈색 조끼](npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) · [기록](npc-extras-carrier/blue-scarf-carrier-four-directions/manifest.yaml) | 운송 거절 증인 |
 | SC0192·0193 | [담당자 / 자주 조끼·검정 치마](npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) · [기록](npc-extras-staff/salt-returns-clerk-four-directions/manifest.yaml) | 문서 전달자 |
 | SC0310·0311 | [운송인 / 회색 콧수염·붉은 상의](npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) · [기록](npc-extras-carrier/extra-carrier-gray-mustache-four-directions/manifest.yaml) | 빗을 찾는 운송인 |
-| SC0160·0161 | [담당자 / 처진 콧수염·갈색 조끼](npc-extras-staff/first-recipient-four-directions/first-recipient-four-directions-main.png) · [기록](npc-extras-staff/first-recipient-four-directions/manifest.yaml) | 주민 몫 첫 수령 담당 |
+| SC0160·0161 | [주민 / 갈색 모자·회색 수염](npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) · [기록](npc-extras-villager/cap-resident-four-directions/manifest.yaml) | 주민 몫 첫 수령 담당 |
 | SC0160·0162 | [담당자 / 남색 셔츠·황토색 허리띠](npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) · [기록](npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/manifest.yaml) | 귀환대 식량 담당 |
 | SC0200·0201 | [담당자 / 녹색 목수건 연락인](npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) · [기록](npc-extras-staff/green-scarf-courier-four-directions/manifest.yaml) | 첫 접점 연락인 |
 | SC0299·0303 | [은색 갑옷·붉은 망토 호위](npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) · [기록](npc-extras-guard/silver-armor-red-cape-four-directions/manifest.yaml) | 신병 인수와 구금 문의 |

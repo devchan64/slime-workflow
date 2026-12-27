@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../salt-gate-spearman-four-directions/manifest.yaml
+superseded_by: ../gate-moustache-sentry-four-directions/manifest.yaml
 subject: 푸른 목수건 창병
 path: blue-scarf-spearman-four-directions-main.png
 sha256: fa7d858a4039657548da90106fc9242bc5ffb57201cc21bbe059cc0323b521ea

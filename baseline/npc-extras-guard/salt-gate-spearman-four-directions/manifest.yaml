@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../gate-moustache-sentry-four-directions/manifest.yaml
 subject: 소금여울 문간 창병
 path: salt-gate-spearman-four-directions-main.png
 sha256: 7d16741709e428c4027b628a209f7cbd530d0b38ebee69d9aae2444a5d213d75
