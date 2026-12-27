@@ -1,7 +1,7 @@
 version: main
 status: user_approved
-subject: 던컨 · 갈색 조끼 첫 수령 담당
-exclusive_to: 던컨
+subject: 담당자 / 처진 콧수염·갈색 조끼
+artwork_type: shared
 path: first-recipient-four-directions-main.png
 sha256: 067133a27cc025de15028bea9f461a9acd6dd0c8a309b650391063736faa126a
 dimensions_px:

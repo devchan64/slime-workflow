@@ -8,9 +8,9 @@
 
 인물별 전용 원화는 [등급별 목록](../README.md#실명-인물과-엑스트라)에서 확인한다. 이 폴더는 실명 단역과 엑스트라 등에 배정할 공용 외형을 관리한다. 외형마다 하위 폴더 하나에 채택본과 검수본, 각 제작 기록을 함께 둔다. 채택 파일은 해당 폴더의 `manifest.yaml`에서 확인한다.
 
-혜진·혜원·석진·경수·주혁·진호·준기·인호·상철의 원본은 [등급별 인물 폴더](../README.md#실명-인물과-엑스트라)에 있다. [제3부 제작 기록](../character-story/garam/ep03-survivors/README.md)은 당시 번호를 유지한다.
+혜진·혜원·석진·경수·주혁·진호·준기·상철의 원본은 [등급별 인물 폴더](../README.md#실명-인물과-엑스트라)에 있다. [제3부 제작 기록](../character-story/garam/ep03-survivors/README.md)은 당시 번호를 유지한다.
 
-[연속 등장 11명을 포함한 실명 단역 배정표](../npc-minor/README.md#공통-원화)에서 장면별 배정을 확인한다. 이든의 공용 범위는 4방향 전신에 한정한다.
+[실명 단역 20명의 공통 원화 배정표](../npc-minor/README.md#공통-원화)에서 장면별 배정을 확인한다. 이든의 공용 범위는 4방향 전신에 한정한다.
 
 EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. 예를 들어 [운송인](carrier-four-directions/manifest.yaml)은 `baseline/npc-extras/carrier-four-directions/`에 있다. 드렌 전용 [황토색 허리띠 남성](../character-story/garam/ep03-survivors/ochre-sash-man-four-directions/manifest.yaml)은 기존 장면 폴더에 남겨 둔다.
 

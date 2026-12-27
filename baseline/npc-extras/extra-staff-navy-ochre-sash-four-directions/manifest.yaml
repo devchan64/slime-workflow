@@ -1,11 +1,11 @@
 version: main
 status: user_approved
-subject: 애쉬
-exclusive_to: 애쉬
+subject: 담당자 / 남색 셔츠·황토색 허리띠
+artwork_type: shared
 reference_id: cs-garam-ep03-jaemin-four-directions
 approved_on: '2026-12-27'
 adopted_from: jaemin-four-directions-r1.png
-path: ash-four-directions-main.png
+path: extra-staff-navy-ochre-sash-four-directions-main.png
 sha256: 4ddde3a44c7955ef206b2dbc7b99adc2baee1c92362b4a4ee74dd6c48697e2c8
 dimensions_px:
 - 1254

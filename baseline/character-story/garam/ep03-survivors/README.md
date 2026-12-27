@@ -27,9 +27,14 @@
 | 마르타 | SC0086·0099 | [4방향](../../../npc-minor-conditional/marta/marta-four-directions-main.png) · [r1](../../../npc-minor-conditional/marta/gyeongok-four-directions-r1.png) · [기록](../../../npc-minor-conditional/marta/manifest.yaml) | 식사 담당. 6번의 남색 원피스와 밝은 앞치마에 흰 머릿수건을 더했다. 주머니는 본인 오른쪽이다. 바구니는 장면 소품이다. |
 | 거스 | SC0111·0112 | [4방향](../../../npc-minor/gus/gus-four-directions-main.png) · [r1](../../../npc-minor/gus/changsu-four-directions-r1.png) · [기록](../../../npc-minor/gus/manifest.yaml) | 수레 마부. 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다. |
 | 오토 | SC0132·0135 | [4방향](../../../npc-minor-conditional/otto/otto-four-directions-main.png) · [r1](../../../npc-minor-conditional/otto/dongsik-four-directions-r1.png) · [기록](../../../npc-minor-conditional/otto/manifest.yaml) | 붉은 조끼 작업자. 33번의 갈색 웨이브와 붉은 조끼, 걷어 올린 소매를 살렸다. 금색 단추 다섯 개로 여민다. |
-| 애쉬 | SC0160·0162 | [4방향](../../../npc-minor/ash/ash-four-directions-main.png) · [r1](../../../npc-minor/ash/jaemin-four-directions-r1.png) · [기록](../../../npc-minor/ash/manifest.yaml) | 귀환대 식량 담당. 55번의 남색 셔츠와 곱슬머리를 살렸다. 황토색 띠 매듭은 본인 왼쪽에 두고 뒷머리는 낮게 묶었다. |
 | 클라라 | SC0116·0117·0118·0120·0122 | [4방향](../../../npc-minor/clara/clara-four-directions-main.png) · [r1](../../../npc-minor/clara/seonju-four-directions-r1.png) · [기록](../../../npc-minor/clara/manifest.yaml) | 현장 확인 담당. 22번의 올림머리를 짧은 낮은 묶음으로 바꿨다. 345 왼쪽과 348 오른쪽의 갈색 조끼와 밝은 소매, 허리 주머니를 맞췄다. 주머니는 본인 오른쪽이다. |
 | 클레이 | SC0109·0111 | [4방향](../../../npc-minor/clay/clay-four-directions-main.png) · [r2](../../../npc-minor/clay/minseok-four-directions-r2.png) · [기록](../../../npc-minor/clay/manifest.yaml) | 기울기를 확인하는 사람. 309의 수레 난간을 잡은 인물과 313에서 짐을 내리는 인물을 참고했다. 짧은 붉은 목수건, 어두운 조끼, 오른쪽 허리 주머니로 긴 붉은 천의 구스타프와 구분한다. |
+
+## 실명 공통 원화
+
+| 인물 | 장면 | 공통 원화 | 채택본의 식별 기준 |
+|---|---|---|---|
+| 애쉬 | SC0160·0162 | [4방향](../../../npc-extras/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) · [r1](../../../npc-extras/extra-staff-navy-ochre-sash-four-directions/jaemin-four-directions-r1.png) · [기록](../../../npc-extras/extra-staff-navy-ochre-sash-four-directions/manifest.yaml) | 귀환대 식량 담당. 55번의 남색 셔츠와 곱슬머리를 살렸다. 황토색 띠 매듭은 본인 왼쪽에 두고 뒷머리는 낮게 묶었다. |
 
 ## 기존 제작 기록
 
@@ -245,7 +250,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 52 | SC0158 | [옆길 짐꾼 r1](../../../npc-extras/side-road-porter-four-directions/side-road-porter-four-directions-r1.png) | 7.0 |
 | 52 | SC0158 | [옆길 짐꾼 r2 채택](../../../npc-extras/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | 6.6 |
 | 53 | SC0158·0159 | [녹색 조끼 인수 담당 r1 채택](../../../npc-extras/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 6.5 |
-| 54 | SC0160 | [던컨 전용 · 갈색 조끼 첫 수령 담당 r1 채택](../../../npc-minor/duncan/first-recipient-four-directions-main.png) | 6.3 |
+| 54 | SC0160·0161 | [던컨 공통 · 갈색 조끼 첫 수령 담당 r1 채택](../../../npc-extras/first-recipient-four-directions/first-recipient-four-directions-main.png) | 6.3 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 사선에서 마네킨과 비교해 51은 넓은 어깨, 53은 굵은 팔, 54는 둥근 복부를 유지했다. 52는 사선에서도 머리가 작아 보인 r1을 보정한 r2를 채택했다.
 

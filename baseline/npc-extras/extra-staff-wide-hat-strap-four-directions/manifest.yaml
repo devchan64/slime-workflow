@@ -1,11 +1,11 @@
 version: main
 status: user_approved
-subject: 렌
-exclusive_to: 렌
+subject: 담당자 / 넓은 챙모자·사선 가방끈
+artwork_type: shared
 reference_id: cs-garam-ep05-jinuk-four-directions
 approved_on: '2026-12-27'
 adopted_from: jinuk-four-directions-r2.png
-path: ren-four-directions-main.png
+path: extra-staff-wide-hat-strap-four-directions-main.png
 sha256: 8acdd981396bcfdc44f4be312fe00111c01663bf92856cc4dfb8a0927190d087
 dimensions_px:
 - 1254

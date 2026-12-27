@@ -152,6 +152,9 @@
 | [담당자 / 짧은 흰 앞치마·장화](../npc-extras/provisions-clerk-four-directions/provisions-clerk-four-directions-main.png) | 배급·운반 | 귀환대 식량 담당 |  |
 | [담당자 / 황토 앞치마·녹색 치마](../npc-extras/ration-attendant-four-directions/ration-attendant-four-directions-main.png) | 배급 | 배분 담당 |  |
 | [담당자 / 짧은 단발·자주색 숄](../npc-extras/extra-staff-purple-shawl-four-directions/extra-staff-purple-shawl-four-directions-main.png) | 인계 | 문서 전달자 | 아니타 배정 |
+| [담당자 / 처진 콧수염·갈색 조끼](../npc-extras/first-recipient-four-directions/first-recipient-four-directions-main.png) | 인수·검수 | 주민 몫 첫 수령 담당 | 던컨 배정 |
+| [담당자 / 남색 셔츠·황토색 허리띠](../npc-extras/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) | 인수·검수 | 귀환대 식량 담당 | 애쉬 배정 |
+| [담당자 / 넓은 챙모자·사선 가방끈](../npc-extras/extra-staff-wide-hat-strap-four-directions/extra-staff-wide-hat-strap-four-directions-main.png) | 관측·이동 | 관측팀 대원 | 렌 배정 |
 
 ## 경비
 
