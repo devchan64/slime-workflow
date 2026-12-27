@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 시드
-exclusive_to: 시드
+subject: 갈색 납작모자 담당
 reference_id: cs-garam-ep06-myeonghwan-four-directions
 approved_on: '2026-12-27'
 adopted_from: myeonghwan-four-directions-r2.png
-path: sid-four-directions-main.png
+path: flat-cap-clerk-four-directions-main.png
 sha256: d82b4302a03caf231f5b0e5d79cfc676fabb00f4d5474b027c12d27df01eefef
 dimensions_px:
 - 1254

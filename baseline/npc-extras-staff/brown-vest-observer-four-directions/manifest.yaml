@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 휴고
-exclusive_to: 휴고
+subject: 갈색 조끼 관측 담당
 reference_id: cs-garam-ep06-seonho-four-directions
 approved_on: '2026-12-27'
 adopted_from: seonho-four-directions-r1.png
-path: hugo-four-directions-main.png
+path: brown-vest-observer-four-directions-main.png
 sha256: 270f6fd649113e9700e437b88a0802dd41d87bc786216246751dcd439994d34d
 dimensions_px:
 - 1254

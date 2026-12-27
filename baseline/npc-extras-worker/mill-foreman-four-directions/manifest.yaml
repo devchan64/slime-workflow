@@ -1,7 +1,6 @@
 version: main
 status: user_approved
-subject: 바스 · 흰 수염 작업조 담당
-exclusive_to: 바스
+subject: 흰 수염 방앗간 정비공
 path: mill-foreman-four-directions-main.png
 sha256: 01d804c0819ba26c073a67cf235b9438c8d7b38ea77351114430ae1afe85c995
 dimensions_px:
@@ -17,7 +16,7 @@ source:
   artifact: exec-d728b3e9-9bd4-4a50-b98d-18113ec4fd03.png
   inputs:
   - index: 1
-    path: baseline/npc-minor-regular/bas/mill-foreman-four-directions-r1.png
+    path: baseline/npc-extras-worker/mill-foreman-four-directions/mill-foreman-four-directions-r1.png
     sha256: c6809fb79ce9804f56dc739af7442d81a649b5fb18ca5ca792975d0b4e516b17
     role: 흰 수염 작업조 담당 이전본 외형과 복장
   - index: 2

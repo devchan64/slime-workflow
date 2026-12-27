@@ -16,6 +16,7 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [주민 / 흰 머릿수건 주민](../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 그릇 운반과 입주 통행로 확보 | 흰 머릿수건 주민 | 4방향 |
 | [주민 / 푸른 숄·은발](../npc-extras-villager/blue-shawl-four-directions/blue-shawl-four-directions-main.png) | 일상·대기 | 푸른 숄 할머니 |  |
 | [주민 / 은발·분홍 앞치마](../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 일상·대기 | 잿빛 머리 생존자 |  |
 | [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 일상·대기 | 모자 주민 |  |
@@ -103,6 +104,8 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 적재지 작업자와 지시를 기다리는 짐꾼 | 교차 끈 작업자 | 4방향 |
+| [일꾼 / 흰 수염 방앗간 정비공](../npc-extras-worker/mill-foreman-four-directions/mill-foreman-four-directions-main.png) | 마모 점검과 시험 가동 | 흰 수염 방앗간 정비공 | 4방향 |
 | [일꾼 / 적갈색 앞치마 수선 담당](../npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png) | 출입 기록 전달과 수선 점검 | 적갈색 앞치마 수선 담당 | 4방향 |
 | [일꾼 / 남색 셔츠 적재 담당](../npc-extras-worker/navy-apron-loader-four-directions/navy-apron-loader-four-directions-main.png) | 계단 사용 첫날 안내 | 남색 셔츠 적재 담당 | 4방향 |
 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 작업 | 곡온벌 창고 작업자 |  |
@@ -135,6 +138,8 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 외곽 인수·인원 확인·짐 보관 분담 | 갈색 납작모자 담당 | 4방향 |
+| [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 길목 신호수와 높은 관측터의 관측 담당 | 갈색 조끼 관측 담당 | 4방향 |
 | [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | 수문 연락과 귀환 확인 분담 | 청회색 셔츠 담당 | 4방향 |
 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 회색고개 지시와 별도 현장 제안서 전달 | 녹색 목수건 연락인 | 4방향 |
 | [담당자 / 황토 조끼 갈대 대표](../npc-extras-staff/ochre-vest-representative-four-directions/ochre-vest-representative-four-directions-main.png) | 손실 기록 대조와 보고 요청 | 황토 조끼 갈대 대표 | 4방향 |

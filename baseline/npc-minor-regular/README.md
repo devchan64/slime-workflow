@@ -4,14 +4,13 @@
 
 [실명 단역 전체 색인](../npc-minor-main.md) · [공통 배정표](../npc-minor-main.md#공통-원화)
 
-10명 모두 전용 원화를 쓴다. 생활 거점이나 반복 업무가 있는 장소에서 재사용을 검토한다. 실제 배치는 작품과 월드별로 확인한다.
+9명 모두 전용 원화를 쓴다. 생활 거점이나 반복 업무가 있는 장소에서 재사용을 검토한다. 실제 배치는 작품과 월드별로 확인한다.
 
 ## 전용 원화
 
 | 인물 | 원화와 제작 기록 |
 |---|---|
 | 로빈 | [흰마루 녹색 망토 안내자](robin/extra-carrier-silver-olive-cape-four-directions-main.png) · [기록](robin/manifest.yaml) |
-| 바스 | [흰 수염 작업조 담당](bas/mill-foreman-four-directions-main.png) · [기록](bas/manifest.yaml) |
 | 새봄 | [4방향 전신](saebom/saebom-four-directions-main.png) · [기록](saebom/manifest.yaml) |
 | 오스카 | [106 · 방앗간 남색 조끼 노인](oscar/mill-navy-elder-four-directions-main.png) · [기록](oscar/manifest.yaml) |
 | 윌 | [4방향 전신](will/will-four-directions-main.png) · [기록](will/manifest.yaml) |

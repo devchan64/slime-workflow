@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 마르타
-exclusive_to: 마르타
+subject: 흰 머릿수건 주민
 reference_id: cs-garam-ep03-gyeongok-four-directions
 approved_on: '2026-12-27'
 adopted_from: gyeongok-four-directions-r1.png
-path: marta-four-directions-main.png
+path: white-kerchief-dishes-four-directions-main.png
 sha256: 294c99534e345df862950c1a0e2317222d3c34040e2a058db92dc42c9222f117
 dimensions_px:
 - 1254

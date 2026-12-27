@@ -2,7 +2,7 @@
 
 [공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 전용 표시는 현재 배정이며 배역명과 번호는 제작 당시 기록이다. 검수본의 입력 경로는 제작 당시 기록으로 보존한다.
 
-오스카는 SC0131·0132·0135·0137에서 [106번 남색 조끼 원화](../../../npc-minor-regular/oscar/mill-navy-elder-four-directions-main.png)를 사용한다. 477·478·510의 흰 옆머리와 턱수염, 남색 조끼의 가로 여밈을 유지한다. 바스는 SC0126·0131·0132에서 [31번 흰 수염과 가죽 앞치마 원화](../../../npc-minor-regular/bas/mill-foreman-four-directions-main.png)를 전용으로 사용한다. 아래 31번의 장면 번호는 초기 작업조 배치 기록이다. 29번 정비팀원은 바스에게 배정하지 않고 공용으로 유지한다.
+오스카는 SC0131·0132·0135·0137에서 [106번 남색 조끼 원화](../../../npc-minor-regular/oscar/mill-navy-elder-four-directions-main.png)를 사용한다. 477·478·510의 흰 옆머리와 턱수염, 남색 조끼의 가로 여밈을 유지한다. SC0126의 정비팀 연락원은 29번, SC0131·0132의 정비공은 [31번 흰 수염과 가죽 앞치마 원화](../../../npc-extras-worker/mill-foreman-four-directions/mill-foreman-four-directions-main.png)를 사용한다.
 
 문서 버전: main
 
@@ -22,7 +22,6 @@
 | 보리 | SC0125·0128·0129·0130·0134·0141 | [4방향](../../../npc-minor/bori/bori-four-directions-main.png) · [r1](../../../npc-minor/bori/gilsu-four-directions-r1.png) · [기록](../../../npc-minor/bori/manifest.yaml) | 곡온벌 운송인. 28번의 넓은 어깨와 회색 작업복을 유지했다. 검은 턱수염과 등 뒤 황토색 덧댐이 식별 기준이다. |
 | 재스퍼 | SC0076·0078·0083·0098 | [4방향](../../../npc-minor/jasper/jasper-four-directions-main.png) · [r2](../../../npc-minor/jasper/jaeuk-four-directions-r2.png) · [기록](../../../npc-minor/jasper/manifest.yaml) | 잠자리를 걱정하는 주민. 눈썹을 덮는 검은 앞머리, 올리브색 조끼와 넉넉한 갈색 바지를 반영했다. |
 | 루미 | SC0120·0121·0140 | [4방향](../../../npc-supporting/lumi/lumi-four-directions-main.png) · [r1](../../../npc-supporting/lumi/lumi-four-directions-r1.png) · [기록](../../../npc-supporting/lumi/manifest.yaml) | 발판 이동을 요청한 귀환자. 겨자색 목수건과 눈가를 덮는 곱슬머리로 구별한다. 침낭은 배낭 위, 보조 가방은 본인 오른쪽이다. 고개가 숙여져 정수리 위치에 오차가 있다. |
-| 마르타 | SC0086·0099 | [4방향](../../../npc-minor-conditional/marta/marta-four-directions-main.png) · [r1](../../../npc-minor-conditional/marta/gyeongok-four-directions-r1.png) · [기록](../../../npc-minor-conditional/marta/manifest.yaml) | 식사 담당. 6번의 남색 원피스와 밝은 앞치마에 흰 머릿수건을 더했다. 주머니는 본인 오른쪽이다. 바구니는 장면 소품이다. |
 | 오토 | SC0132·0135 | [4방향](../../../npc-minor-conditional/otto/otto-four-directions-main.png) · [r1](../../../npc-minor-conditional/otto/dongsik-four-directions-r1.png) · [기록](../../../npc-minor-conditional/otto/manifest.yaml) | 붉은 조끼 작업자. 33번의 갈색 웨이브와 붉은 조끼, 걷어 올린 소매를 살렸다. 금색 단추 다섯 개로 여민다. |
 | 클라라 | SC0116·0117·0118·0120·0122 | [4방향](../../../npc-minor/clara/clara-four-directions-main.png) · [r1](../../../npc-minor/clara/seonju-four-directions-r1.png) · [기록](../../../npc-minor/clara/manifest.yaml) | 현장 확인 담당. 22번의 올림머리를 짧은 낮은 묶음으로 바꿨다. 345 왼쪽과 348 오른쪽의 갈색 조끼와 밝은 소매, 허리 주머니를 맞췄다. 주머니는 본인 오른쪽이다. |
 
@@ -158,12 +157,12 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 
 ## 방앗간 작업조와 구매자 검수본
 
-삽화 470과 477을 근거로 31번을 공유하고 정비 담당에 29번을 쓰려던 초기안은 폐기했다. 현재는 바스 31번, 오스카 106번으로 구분한다. 480 좌우 인물은 두건과 조끼로 구분하고 485에서 가려진 구매자의 얼굴은 새로 구성했다.
+삽화 470과 477을 근거로 31번을 공유하고 정비 담당에 29번을 쓰려던 초기안은 폐기했다. 현재는 정비공 31번, 오스카 106번으로 구분한다. 480 좌우 인물은 두건과 조끼로 구분하고 485에서 가려진 구매자의 얼굴은 새로 구성했다.
 
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
-| 31 | SC0131·0132·0135·0137 | [흰 수염 작업조 담당 r1](../../../npc-minor-regular/bas/mill-foreman-four-directions-r1.png) | 6.8 |
-| 31 | SC0131·0132·0135·0137 | [바스 전용 · 흰 수염 작업조 담당 r2 채택](../../../npc-minor-regular/bas/mill-foreman-four-directions-main.png) | 6.6 |
+| 31 | SC0131·0132 | [흰 수염 작업조 담당 r1](../../../npc-extras-worker/mill-foreman-four-directions/mill-foreman-four-directions-r1.png) | 6.8 |
+| 31 | SC0131·0132 | [공용 · 흰 수염 작업조 담당 r2 채택](../../../npc-extras-worker/mill-foreman-four-directions/mill-foreman-four-directions-main.png) | 6.6 |
 | 32 | SC0132·0135 | [녹색 두건 일꾼 r1](../../../npc-minor-conditional/finn/green-kerchief-four-directions-r1.png) | 6.7 |
 | 32 | SC0132·0135 | [핀 전용 · 녹색 두건 일꾼 r2 채택](../../../npc-minor-conditional/finn/green-kerchief-four-directions-main.png) | 6.7 |
 | 33 | SC0132·0135 | [붉은 조끼 동료 r1](../../../npc-extras-worker/red-vest-four-directions/red-vest-four-directions-r1.png) | 7.1 |
@@ -576,6 +575,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 
 | 배역 | 장면 | 공통 원화 | 구분 기준 |
 |---|---|---|---|
+| 흰 머릿수건 주민 | SC0086·0099 | [4방향](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) · [r1](../../../npc-extras-villager/white-kerchief-dishes-four-directions/gyeongok-four-directions-r1.png) · [기록](../../../npc-extras-villager/white-kerchief-dishes-four-directions/manifest.yaml) | 그릇 운반인과 별도 입주민. 6번의 남색 원피스와 밝은 앞치마에 흰 머릿수건을 더했다. 주머니는 본인 오른쪽이다. 바구니는 장면 소품이다. |
 | 창고 작업자 | SC0127·0128 | [68번 4방향](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](../../../npc-extras-worker/grain-store-worker-four-directions/manifest.yaml) | 곡온벌 창고 작업자다. 삽화에서 가려진 콧수염과 앞치마는 68번을 기준으로 한다. 수선 담당은 적갈색 앞치마 공용 원화를, 제롬은 전용 원화를 사용한다. |
 | 주머니를 든 사람 | SC0107·0108 | [4방향](../../../npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) · [r3](../../../npc-extras-traveler/brown-pouch-traveler/jihu-four-directions-r3.png) · [기록](../../../npc-extras-traveler/brown-pouch-traveler/manifest.yaml) | 목에 건 갈색 주머니와 진청색 소매를 유지한다. 정면 얼굴은 이번 원화에서 확정했다. |
 | 마부 | SC0111·0112 | [4방향](../../../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) · [r1](../../../npc-extras-carrier/red-scarf-driver/changsu-four-directions-r1.png) · [기록](../../../npc-extras-carrier/red-scarf-driver/manifest.yaml) | 수레 마부. 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다. |

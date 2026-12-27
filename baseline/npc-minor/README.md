@@ -4,7 +4,7 @@
 
 [실명 단역 전체 색인](../npc-minor-main.md) · [공통 배정표](../npc-minor-main.md#공통-원화)
 
-40명 중 전용 원화 28명, 공통 원화 12명이다. 특정 지역에 고정하지 않은 실명 단역이다. 벤의 전신과 야외 원화는 한 인물의 용도별 자료다.
+36명 중 전용 원화 25명, 공통 원화 11명이다. 특정 지역에 고정하지 않은 실명 단역이다. 벤의 전신과 야외 원화는 한 인물의 용도별 자료다.
 
 ## 전용 원화
 
@@ -19,7 +19,6 @@
 | 달래 | [귀환 여성](dallae/returnee-four-directions-main.png) · [기록](dallae/manifest.yaml) |
 | 데일 | [4방향 전신](dale/dale-four-directions-main.png) · [기록](dale/manifest.yaml) |
 | 러셀 | [4방향 전신](russell/russell-four-directions-main.png) · [기록](russell/manifest.yaml) |
-| 루퍼트 | [4방향 전신](rupert/rupert-four-directions-main.png) · [기록](rupert/manifest.yaml) |
 | 리오 | [4방향 전신](rio/rio-four-directions-main.png) · [기록](rio/manifest.yaml) |
 | 릴리 | [반환 연락인](lily/extra-staff-bun-green-cape-four-directions-main.png) · [기록](lily/manifest.yaml) |
 | 바질 | [4방향 전신](basil/basil-four-directions-main.png) · [기록](basil/manifest.yaml) |
@@ -27,7 +26,6 @@
 | 보리 | [4방향 전신](bori/bori-four-directions-main.png) · [기록](bori/manifest.yaml) |
 | 솔바람 | [4방향 전신](solbaram/solbaram-four-directions-main.png) · [기록](solbaram/manifest.yaml) |
 | 스카이 | [4방향 전신](sky/sky-four-directions-main.png) · [기록](sky/manifest.yaml) |
-| 시드 | [4방향 전신](sid/sid-four-directions-main.png) · [기록](sid/manifest.yaml) |
 | 아이비 | [산비탈 인수 담당](ivy/extra-staff-sunhat-crossed-straps-four-directions-main.png) · [기록](ivy/manifest.yaml) |
 | 알렉 | [통행 연락인](alec/extra-staff-short-hair-red-cape-four-directions-main.png) · [기록](alec/manifest.yaml) |
 | 에바 | [4방향 전신](eva/eva-four-directions-main.png) · [기록](eva/manifest.yaml) |
@@ -37,11 +35,10 @@
 | 팍스 | [빈 그릇 주민](pax/empty-bowl-resident-four-directions-main.png) · [기록](pax/manifest.yaml) |
 | 펠릭스 | [4방향 전신](felix/felix-four-directions-main.png) · [기록](felix/manifest.yaml) |
 | 해리스 | [4방향 전신](harris/harris-four-directions-main.png) · [기록](harris/manifest.yaml) |
-| 휴고 | [4방향 전신](hugo/hugo-four-directions-main.png) · [기록](hugo/manifest.yaml) |
 
 ## 공통 원화
 
-가스톤·그렉·나비·렌·빈센트·에릭·올가·올리버·이든·잭·제프·토마
+그렉·나비·렌·빈센트·에릭·올가·올리버·이든·잭·제프·토마
 
 장면과 외형은 [공통 배정표](../npc-minor-main.md#공통-원화)에서 확인한다.
 
