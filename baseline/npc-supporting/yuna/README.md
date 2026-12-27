@@ -1,5 +1,9 @@
 # 유나 제작 참조
 
+문서 버전: main
+
+가람편 [조연](../README.md) 유나의 전용 원화다. 등록 ID는 `yuna`를 유지한다.
+
 현행 마네킨으로 재생성한 정식 채택본이다.
 
 - [4방향 전신](character-yuna-four-directions-v1.png) · 1254 × 1254

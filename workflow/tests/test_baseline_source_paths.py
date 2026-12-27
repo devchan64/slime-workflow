@@ -10,11 +10,14 @@ WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_SOURCE_ROOT = WORKFLOW_REPOSITORY_ROOT / 'baseline'
 LEGACY_NPC_ROOT = BASELINE_SOURCE_ROOT / 'npc'
 NPC_INDEX = BASELINE_SOURCE_ROOT / 'npc-main.md'
+KEY_FIGURES_ROOT = BASELINE_SOURCE_ROOT / 'npc-key-figures'
+GUILD_ROOT = BASELINE_SOURCE_ROOT / 'npc-guild'
+LEGACY_ROLE_ROOT = BASELINE_SOURCE_ROOT / 'npc-roles'
 NPC_DOMAIN_ROOTS = (
     BASELINE_SOURCE_ROOT / 'npc-companions',
-    BASELINE_SOURCE_ROOT / 'npc-key-figures',
+    KEY_FIGURES_ROOT,
     BASELINE_SOURCE_ROOT / 'npc-regional',
-    BASELINE_SOURCE_ROOT / 'npc-roles',
+    GUILD_ROOT,
 )
 NAMED_MINOR_ROOT = BASELINE_SOURCE_ROOT / 'npc-minor'
 MINOR_INDEX = BASELINE_SOURCE_ROOT / 'npc-minor-main.md'
@@ -25,6 +28,14 @@ MINOR_ROOTS = (
     BASELINE_SOURCE_ROOT / 'npc-minor-conditional',
 )
 SUPPORTING_ROOT = BASELINE_SOURCE_ROOT / 'npc-supporting'
+YUNA_ID = 'yuna'
+YUNA_SOURCE = SUPPORTING_ROOT / YUNA_ID
+YUNA_LEGACY_LINKS = KEY_FIGURES_ROOT / YUNA_ID
+YUNA_REFERENCED_FILES = {
+    'character-yuna-four-directions-v1.png',
+    'character-yuna-face-front-square-v1.png',
+    'character-yuna-field-walk-quarter-512x768-v1.png',
+}
 EXTRAS_CATALOG = BASELINE_SOURCE_ROOT / 'character-story' / 'extras-main.md'
 EXTRAS_BY_ROLE = {
     '주민': BASELINE_SOURCE_ROOT / 'npc-extras-villager',
@@ -49,13 +60,16 @@ MINOR_MOTION_SOURCES = {
 
 class BaselineSourcePathTests(unittest.TestCase):
     def test_npc_directories_match_approved_references(self):
-        sources = dict(MINOR_MOTION_SOURCES)
+        sources = {**MINOR_MOTION_SOURCES, YUNA_ID: YUNA_SOURCE}
         for root in NPC_DOMAIN_ROOTS:
             self.assertFalse(root.is_symlink())
             directories = [p for p in root.iterdir() if p.is_dir()]
             self.assertTrue(directories, root)
             for directory in directories:
                 self.assertFalse(directory.is_symlink())
+                if directory == YUNA_LEGACY_LINKS:
+                    # 이전 검수본과 에셋 출처용 링크만 허용하고 원본은 조연 경로에서 검증한다.
+                    continue
                 # 개명 후에도 기존 에셋 출처는 등록 ID를 사용한다.
                 manifest = yaml.safe_load((directory / 'manifest.yaml').read_text(encoding='utf-8'))
                 character_id = manifest['character_id']
@@ -104,6 +118,32 @@ class BaselineSourcePathTests(unittest.TestCase):
                     else:
                         self.assertTrue(current_image_path.is_relative_to(npc_directory))
                     self.assertEqual(sha256(current_image_path.read_bytes()).hexdigest(), current_reference_data['sha256'])
+
+    def test_yuna_registered_sources_resolve_to_supporting_art(self):
+        self.assertFalse(YUNA_LEGACY_LINKS.is_symlink())
+        self.assertEqual({p.name for p in YUNA_LEGACY_LINKS.iterdir()}, YUNA_REFERENCED_FILES)
+        for name in YUNA_REFERENCED_FILES:
+            link = YUNA_LEGACY_LINKS / name
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(link.resolve(strict=True), YUNA_SOURCE / name)
+
+    def test_registered_guild_images_and_historical_role_sources(self):
+        for path in (
+            'guild-novice/character-guild-novice-four-directions-main.png',
+            'guild-novice/character-guild-novice-spear-ready-main.png',
+        ):
+            link = LEGACY_ROLE_ROOT / path
+            self.assertTrue(link.is_symlink())
+            self.assertEqual(link.resolve(strict=True), GUILD_ROOT / path)
+
+        # 검수본과 등록 초상화가 참조하는 파일은 원래 경로에서 검증한다.
+        expected = {
+            'prisoner/character-prisoner-four-directions-v1.png': '5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff',
+            'prisoner/character-prisoner-face-front-square-v1.png': '339d443298bc465a3bc2619619270ea41d4545c1421a927b52135113503765d5',
+            'injured-traveler/character-injured-traveler-four-directions-v1.png': '87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e',
+        }
+        for path, digest in expected.items():
+            self.assertEqual(sha256((LEGACY_ROLE_ROOT / path).read_bytes()).hexdigest(), digest)
 
     def test_exclusive_art_stays_in_its_character_directory(self):
         owners = set()

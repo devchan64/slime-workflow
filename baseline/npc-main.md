@@ -11,10 +11,10 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 구분 | 원본 경로 | 인물 수 |
 |---|---|---:|
 | 동행 인물 | [npc-companions/](npc-companions/) | 4 |
-| 주요 사건 인물 | [npc-key-figures/](npc-key-figures/) | 6 |
+| 주요 사건 인물 | [npc-key-figures/](npc-key-figures/README.md) | 5 |
 | 지역 인물 | [npc-regional/](npc-regional/) | 22 |
-| 역할명 배역 | [npc-roles/](npc-roles/) | 3 |
-| 조연 | [npc-supporting/](npc-supporting/) | 11 |
+| 길드 대여 동료 | [npc-guild/](npc-guild/README.md) | 1 |
+| 조연 | [npc-supporting/](npc-supporting/README.md) | 12 |
 | 실명 단역 · 일반 | [npc-minor/](npc-minor/README.md) | 25 |
 | 지역 고정 단역 · 상시 검토 | [npc-minor-regular/](npc-minor-regular/README.md) | 9 |
 | 지역 고정 단역 · 조건부 | [npc-minor-conditional/](npc-minor-conditional/README.md) | 7 |
@@ -26,16 +26,16 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 
 ## 인물과 배역별 제작 기록
 
-동행·사건·지역 인물과 역할명 배역 35명, 실명 단역 중 다미와 이든의 제작 기록을 정리했다. 나머지 실명 단역은 [실명 단역 목록](npc-minor-main.md)에서 확인한다.
+동행·사건·지역 인물과 길드 대여 동료 32명, 실명 단역 중 다미와 이든의 제작 기록을 정리했다. 나머지 실명 단역은 [실명 단역 목록](npc-minor-main.md)에서 확인한다.
 
 이름을 누르면 현행 제작 기록이 열린다. 등록 ID와 현재 폴더명이 다른 10명만 괄호에 `등록 ID → 폴더명`을 표시했다.
 
 | 분류 | 인원 | 현재 이름과 경로 |
 |---|---:|---|
 | 동행 인물 | 4 | [미레](npc-companions/mire/README.md) · [라온](npc-companions/raon/README.md) · [세온](npc-companions/seon/README.md) · [테사](npc-companions/tesa/README.md) |
-| 주요 사건 인물 | 6 | [카일](npc-key-figures/kyle/README.md) (`doyun` → `kyle`) · [에드란](npc-key-figures/edran/README.md) · [오르센](npc-key-figures/orsen/README.md) · [사벨](npc-key-figures/sabel/README.md) · [세르크](npc-key-figures/serk/README.md) · [유나](npc-key-figures/yuna/README.md) |
+| 주요 사건 인물 | 5 | [카일](npc-key-figures/kyle/README.md) (`doyun` → `kyle`) · [에드란](npc-key-figures/edran/README.md) · [오르센](npc-key-figures/orsen/README.md) · [사벨](npc-key-figures/sabel/README.md) · [세르크](npc-key-figures/serk/README.md) |
 | 지역 인물 | 22 | [바르덴](npc-regional/barden/README.md) · [토빈](npc-regional/tobin/README.md) (`damho` → `tobin`) · [다온](npc-regional/daon/README.md) · [드렌](npc-regional/dren/README.md) · [키란](npc-regional/kieran/README.md) (`eungyeol` → `kieran`) · [볼커](npc-regional/volker/README.md) (`goram` → `volker`) · [하제](npc-regional/haje/README.md) · [리네](npc-regional/rine/README.md) (`harin` → `rine`) · [이레크](npc-regional/irek/README.md) · [이솔](npc-regional/isol/README.md) · [베라](npc-regional/vera/README.md) (`jiseo` → `vera`) · [줄리안](npc-regional/julian/README.md) (`jiwan` → `julian`) · [마엘](npc-regional/mael/README.md) · [모라](npc-regional/mora/README.md) · [브루노](npc-regional/bruno/README.md) (`mugyeom` → `bruno`) · [나린](npc-regional/narin/README.md) · [로엔](npc-regional/roen/README.md) · [로미](npc-regional/romi/README.md) · [서린](npc-regional/seorin/README.md) · [시루](npc-regional/siru/README.md) · [니카](npc-regional/nika/README.md) (`suan` → `nika`) · [샛별](npc-regional/saetbyeol/README.md) (`yeonsu` → `saetbyeol`) |
-| 역할명 배역 | 3 | [초보 길드원](npc-roles/guild-novice/README.md) · [부상자](npc-roles/injured-traveler/README.md) · [저장고 포로](npc-roles/prisoner/README.md) |
+| 길드 대여 동료 | 1 | [초보 길드원](npc-guild/guild-novice/README.md) |
 | 실명 단역 | 2 | [다미](npc-minor/dami/README.md) · [이든](npc-minor/eden/README.md) |
 
 ## 신체 비율 검수
@@ -46,7 +46,7 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 
 | 인물 | 기준 등신 | 채택본 추정 등신 | 전신·얼굴·전투 및 측정 좌표 |
 |---|---:|---:|---|
-| 초보 길드원 | 6.4 | 약 6.5 | [채택본](npc-roles/guild-novice/README.md) · [기록](npc-roles/guild-novice/manifest.yaml) |
+| 초보 길드원 | 6.4 | 약 6.5 | [채택본](npc-guild/guild-novice/README.md) · [기록](npc-guild/guild-novice/manifest.yaml) |
 | 다온 | 6.4 | 6.4 | [채택본](npc-regional/daon/README.md) · [좌표](npc-regional/daon/manifest.yaml) |
 | 카일 | 6.7 | 7.3 | [채택본](npc-key-figures/kyle/README.md) |
 | 리네 | 6.4 | 6.3 | [채택본](npc-regional/rine/README.md) · [좌표](npc-regional/rine/manifest.yaml) |
@@ -57,12 +57,10 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 로엔 | 6.7 | 6.3 | [채택본](npc-regional/roen/README.md) · [좌표](npc-regional/roen/manifest.yaml) |
 | 서린 | 6.7 | 6.4 | [채택본](npc-regional/seorin/README.md) · [좌표](npc-regional/seorin/manifest.yaml) |
 | 세르크 | 6.7 | 6.6 | [채택본](npc-key-figures/serk/README.md) · [좌표](npc-key-figures/serk/manifest.yaml) |
-| 유나 | 6.7 | 6.6 | [채택본](npc-key-figures/yuna/README.md) · [좌표](npc-key-figures/yuna/manifest.yaml) |
+| 유나 | 6.7 | 6.6 | [채택본](npc-supporting/yuna/README.md) · [좌표](npc-supporting/yuna/manifest.yaml) |
 | 드렌 | 6.4 | 6.4 | [채택본](npc-regional/dren/README.md) · [좌표](npc-regional/dren/manifest.yaml) |
 | 마엘 | 6.4 | 6.4 | [채택본](npc-regional/mael/README.md) · [좌표](npc-regional/mael/manifest.yaml) |
 | 오르센 | 6.6 | 6.3 | [채택본](npc-key-figures/orsen/README.md) · [좌표](npc-key-figures/orsen/manifest.yaml) |
-| 저장고 포로 | 6.6 | 6.5 | [채택본](npc-roles/prisoner/README.md) · [좌표](npc-roles/prisoner/manifest.yaml) |
-| 부상자 | 6.7 | 6.7 | [채택본](npc-roles/injured-traveler/README.md) · [좌표](npc-roles/injured-traveler/manifest.yaml) |
 | 다미 | 6.7 | 6.7 | [채택본](npc-minor/dami/README.md) · [좌표](npc-minor/dami/manifest.yaml) |
 | 토빈 | 6.4 | 6.3 | [채택본](npc-regional/tobin/README.md) · [좌표](npc-regional/tobin/manifest.yaml) |
 | 줄리안 | 6.4 | 6.7 | [채택본](npc-regional/julian/README.md) · [좌표](npc-regional/julian/manifest.yaml) |
@@ -75,7 +73,8 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 - [베라 main](npc-regional/vera/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 main 채택.
 
 - [키란 main](npc-regional/kieran/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 main 채택.
-- [사벨 v1](npc-key-figures/sabel/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [에드란](npc-key-figures/edran/README.md)은 정면 전신·4방향·대화 초상화 v1을 채택했다. 등신은 미측정이며 비율 재검증이 필요하다.
+- [사벨](npc-key-figures/sabel/README.md)은 정면 전신·4방향·대화 초상화 v1을 채택했다. 등신과 관절 높이는 미측정이다.
 - [하제 v1](npc-regional/haje/README.md)은 정면 전신과 4방향 채택, 정면 7.2등신 추정. 대화 초상화 v1 채택. 발가락 노출 오류 확인.
 - [바르덴 v1](npc-regional/barden/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 - [시루 v1](npc-regional/siru/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
@@ -84,7 +83,6 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 
 
 - [니카 main](npc-regional/nika/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [에드란 v1](npc-key-figures/edran/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [샛별 main](npc-regional/saetbyeol/README.md)은 정면 전신과 4방향 채택, 정면 7.3등신 추정.
 - [세온 v1](npc-companions/seon/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
 - [이레크 v1](npc-regional/irek/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
@@ -143,7 +141,6 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 브루노 | [공통](npc-regional/bruno/bruno-front-right-512x768-main.png) | [기록](npc-regional/bruno/mugyeom-front-right-v1.md) |
 | 미레 | [공통](npc-companions/mire/character-mire-field-idle-quarter-512x768-v1.png)  | [기록](npc-companions/mire/manifest.yaml) |
 | 바르덴 | [공통](npc-regional/barden/barden-front-right-512x768-v1.png) | [기록](npc-regional/barden/barden-front-right-v1.md) |
-| 부상자 | [공통](npc-roles/injured-traveler/injured-traveler-front-right-512x768-v1.png) | [기록](npc-roles/injured-traveler/manifest.yaml) |
 | 사벨 | [공통](npc-key-figures/sabel/sabel-front-right-512x768-v1.png) | [기록](npc-key-figures/sabel/sabel-front-right-v1.md) |
 | 서린 | [공통](npc-regional/seorin/seorin-front-right-512x768-v1.png) | [기록](npc-regional/seorin/seorin-front-right-v1.md) |
 | 세르크 | [공통](npc-key-figures/serk/serk-front-right-512x768-v1.png) | [기록](npc-key-figures/serk/serk-front-right-v1.md) |
@@ -153,12 +150,11 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 에드란 | [공통](npc-key-figures/edran/edran-front-right-512x768-v1.png) | [기록](npc-key-figures/edran/edran-front-right-v1.md) |
 | 샛별 | [공통](npc-regional/saetbyeol/saetbyeol-front-right-512x768-main.png) | [기록](npc-regional/saetbyeol/yeonsu-front-right-v1.md) |
 | 오르센 | [공통](npc-key-figures/orsen/orsen-front-right-512x768-v1.png) | [기록](npc-key-figures/orsen/orsen-front-right-v1.md) |
-| 유나 | [대기](npc-key-figures/yuna/character-yuna-field-idle-quarter-512x768-v1.png) [걷기](npc-key-figures/yuna/character-yuna-field-walk-quarter-512x768-v1.png)  | [기록](npc-key-figures/yuna/manifest.yaml) |
+| 유나 | [대기](npc-supporting/yuna/character-yuna-field-idle-quarter-512x768-v1.png) [걷기](npc-supporting/yuna/character-yuna-field-walk-quarter-512x768-v1.png)  | [기록](npc-supporting/yuna/manifest.yaml) |
 | 키란 | [공통](npc-regional/kieran/kieran-front-right-512x768-main.png) | [기록](npc-regional/kieran/eungyeol-front-right-v1.md) |
 | 이든 | [공통](npc-minor/eden/eden-front-right-512x768-v1.png) | [기록](npc-minor/eden/eden-front-right-v1.md) |
 | 이레크 | [공통](npc-regional/irek/irek-front-right-512x768-v1.png) | [기록](npc-regional/irek/irek-front-right-v1.md) |
 | 이솔 | [공통](npc-regional/isol/isol-front-right-512x768-v1.png) | [기록](npc-regional/isol/isol-front-right-v1.md) |
-| 저장고 포로 | [공통](npc-roles/prisoner/prisoner-front-right-512x768-v1.png) | [기록](npc-roles/prisoner/manifest.yaml) |
 | 베라 | [공통](npc-regional/vera/vera-front-right-512x768-main.png) | [기록](npc-regional/vera/jiseo-front-right-v1.md) |
 | 줄리안 | [공통](npc-regional/julian/julian-front-right-512x768-main.png) | [기록](npc-regional/julian/jiwan-front-right-v1.md) |
 | 테사 | [공통](npc-companions/tesa/tesa-front-right-512x768-v1.png) | [기록](npc-companions/tesa/tesa-front-right-v1.md) |

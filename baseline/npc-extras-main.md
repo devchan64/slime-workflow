@@ -19,7 +19,7 @@
 | [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 2 |
 | 합계 | | 52 |
 
-[지역 복색 통합표](character-story/extras-regional-main.md)에서 통합한 106종의 현재 대표본과 제작 이력으로만 보존한 1종을 확인한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
+[지역 복색 통합표](character-story/extras-regional-main.md)에서 통합한 106종의 현재 대표본과 제작 이력으로만 보존한 1종을 확인한다. 이전 원화는 집계에서 제외한다. 포로1과 부상자3은 각각 19번과 74번을 사용한다.
 
 유형은 [공용 목록](character-story/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
 

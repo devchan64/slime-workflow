@@ -2,13 +2,13 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r20.md) · [유형별 검수안](extras-groups-r20.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r21.md) · [유형별 검수안](extras-groups-r21.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
 ## 대표본으로 통합한 106종
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 제작 이력 1종은 집계에서 제외한다. 공용 52종과 역할 원화 2종을 합쳐 54종이다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 제작 이력 1종은 집계에서 제외한다. 활성 배정은 공용 원화 52종이다. 별도 역할 원화 2종은 등록 에셋의 출처로만 보존하며 위 106종에 포함하지 않는다. 대본의 직무·이름·번호에는 변화가 없다.
 
 ### 1차 통합 8쌍
 
@@ -243,6 +243,15 @@ SC0155 제작 86과 SC0163 제작 131은 각각 별개의 배경 인물이다. �
 | 132 [담당자 / 녹색 겉옷·회색 머리](../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | 114 [담당자 / 회색 머리·녹색 조끼](../npc-extras-staff/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | SC0033 전달자19와 SC0368 보고자192는 녹색 조끼를 쓴다. SC0368에서 긴 의자에 걸리는 옷자락은 오르센의 것이다. 제작 94·96의 서류 전달과 편지 보관도 114번으로 옮긴다. |
 | 73 [운송인 / 회색 콧수염·붉은 상의](../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) | 47 [여행자 / 붉은 상의·녹색 허리띠](../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) | SC0009 붙잡힌 운송대원4, SC0214 운송인97, SC0310·0311 운송인13은 별개다. 운송인13은 두 장면에서 같은 원화를 쓰며 깨진 고리와 빗으로 구분한다. |
 | 22 [주민 / 흰 수염·갈색 조끼](../npc-extras-villager/queue-elder-four-directions/queue-elder-four-directions-main.png) | 19 [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | SC0124 노인46은 줄 끝에서 자리를 양보한다. 아내는 3번을 유지한다. 직전 SC0123 수레 옆 주민은 제작 99의 현재 배정을 19번에서 4번 [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png)로 바꿔 구분한다. |
+
+### 20차 역할 원화 2종의 공용 전환
+
+| 제작 이력 | 현재 원화 | 장면별 적용 |
+|---|---|---|
+| 161 [역할 / 포로](../npc-roles/prisoner/character-prisoner-four-directions-v1.png) | 19 [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | SC0010~0012 포로1은 저장고 탈출부터 수레 경로를 설명할 때까지 같은 외형을 유지한다. |
+| 162 [역할 / 부상자](../npc-roles/injured-traveler/character-injured-traveler-four-directions-v1.png) | 74 [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | SC0006 부상자3은 유나와 가람이 양쪽에서 부축하는 운송대원이다. SC0099 지팡이를 짚은 부상자34는 32번을 유지한다. |
+
+기존 대기·걷기와 포로 초상화의 등록은 유지한다. [초보 길드원](../npc-guild/README.md)은 길드 대여 동료로 익명 배역 집계에서 제외한다.
 
 ## 동일 복색의 보조본을 유지하는 1쌍
 

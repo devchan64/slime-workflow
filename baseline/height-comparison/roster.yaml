@@ -121,7 +121,7 @@ people:
   yuna:
     name: 유나
     view: front
-    source: npc-key-figures/yuna/character-yuna-four-directions-v1.png
+    source: npc-supporting/yuna/character-yuna-four-directions-v1.png
     sha256: 5348288e0fb747ce6738eda4952b7e7d091c1a4c57032d9d4ff16c59a9cdfe03
     crown_y: 22
     chin_y: 104

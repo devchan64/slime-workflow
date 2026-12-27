@@ -76,7 +76,7 @@
 | [주민 / 푸른 숄·은발](../npc-extras-villager/blue-shawl-four-directions/blue-shawl-four-directions-main.png) | 일상·대기 | 푸른 숄 할머니 |  |
 | [주민 / 은발·분홍 앞치마](../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 일상·대기·창구 수령·식탁 이웃·돌담 휴식 | 잿빛 머리 생존자 |  |
 | [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 일상·대기·인수·검수·식탁 주민·곡물 수레 대기 | 모자 주민 |  |
-| [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 대기·일상·기록·접수·통 운반·식탁·배급 줄 노인 | 곡식 포대 주민 |  |
+| [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 대기·일상·기록·접수·통 운반·식탁·배급 줄 노인·저장고 포로 | 곡식 포대 주민 |  |
 | [주민 / 갈색 조끼·검정 바지](../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | 에릭 공용 배정 유지 | 배급 줄 갈색 조끼 주민 |  |
 | [주민 / 지팡이·정강이 붕대](../npc-extras-villager/cane-traveler-four-directions/cane-traveler-four-directions-main.png) | 피신 | 지팡이 부상자 | 지팡이와 다리 붕대 |
 | [주민 / 검은 곱슬머리·남색 셔츠](../npc-extras-villager/extra-villager-curly-navy-four-directions/extra-villager-curly-navy-four-directions-main.png) | 일상·대기 | 중계소 구출자 |  |
@@ -197,7 +197,7 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
-| [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 적재·포대 운반·포장 작업·문간 운반·방앗간 작업 | 교차 끈 작업자 | 4방향 |
+| [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 적재·포대 운반·포장 작업·문간 운반·방앗간 작업·부축받는 운송대원 | 교차 끈 작업자 | 4방향 |
 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 창고 작업·식량 운반·배식·농사·출입 기록 전달·수선 점검·계단 적재 안내 | 곡온벌 창고 작업자 |  |
 | [일꾼 / 밀짚모자·갈색 조끼](../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | 밭 작업·배급 대기 | 밀짚모자 밭 작업자 |  |
 | [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | 정비·설비·압수품 대조·하역·짚신 반환 | 소매 걷는 동료 |  |
