@@ -12,7 +12,6 @@
 | 시드 | SC0400·0401·0405·0406 | [4방향](../../../npc-minor/sid/sid-four-directions-main.png) · [r2](../../../npc-minor/sid/myeonghwan-four-directions-r2.png) · [기록](../../../npc-minor/sid/manifest.yaml) | 14번 보정. 6부의 갈색 납작모자와 녹색 셔츠를 기준으로 한다. 기록판은 장면 소품이다. |
 | 로이 | SC0348·0349 | [4방향](../../../npc-supporting/roy/roy-four-directions-main.png) · [r3](../../../npc-supporting/roy/jeonghun-four-directions-r3.png) · [기록](../../../npc-supporting/roy/manifest.yaml) | 옆길로 퇴근한 작업자. 낮게 묶은 머리와 붉은 겉옷으로 노엘과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다. |
 | 퀸 | SC0346·0347·0357 | [4방향](../../../npc-minor-regular/quinn/quinn-four-directions-main.png) · [r2](../../../npc-minor-regular/quinn/ujin-four-directions-r2.png) · [기록](../../../npc-minor-regular/quinn/manifest.yaml) | 회색고개 연락인. 9번의 녹색 목수건을 유지하고 낮은 묶음머리와 오른쪽 가방을 적용했다. 셔츠를 바지 안에 넣었다. |
-| 라스 | SC0362·0369 | [4방향](../../../npc-minor/lars/lars-four-directions-main.png) · [r2](../../../npc-minor/lars/sejun-four-directions-r2.png) · [기록](../../../npc-minor/lars/manifest.yaml) | 인계 조건 전달자. 10번을 바탕으로 갈색 망토를 무릎까지 늘렸다. 본인 오른쪽 가방은 뒤에서 망토에 가려진다. |
 | 해리스 | SC0380·0389·0391·0396 | [4방향](../../../npc-minor/harris/harris-four-directions-main.png) · [r2](../../../npc-minor/harris/wonjae-four-directions-r2.png) · [기록](../../../npc-minor/harris/manifest.yaml) | 두 번째 문 인수 담당. 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 디노와 구별한다. |
 | 바질 | SC0384·0396 | [4방향](../../../npc-minor/basil/basil-four-directions-main.png) · [r1](../../../npc-minor/basil/hyeonu-four-directions-r1.png) · [기록](../../../npc-minor/basil/manifest.yaml) | 낮은 길 인수 담당. 138번의 회색 머리와 갈색 조끼를 유지하고 247 오른쪽처럼 콧수염과 짧은 턱수염을 분리했다. 미소와 넉넉한 바지를 살렸다. |
 | 베른 | SC0350·0351 | [4방향](../../../npc-minor-conditional/bern/bern-four-directions-main.png) · [r2](../../../npc-minor-conditional/bern/gwangho-four-directions-r2.png) · [기록](../../../npc-minor-conditional/bern/manifest.yaml) | 운송 담당. 043에서 뒤를 돌아보는 운송인과 045 왼쪽을 참고했다. 갈색 조끼와 긴 장화, 장갑을 살리고 옆 주머니를 없앴다. 각진 얼굴과 여밈 세 개는 원경을 보완한 제안이다. |
@@ -37,3 +36,9 @@ SC0350·0351의 갈색 조끼 운송 담당 베른에게는 [엘리엇 전용 51
 |---|---|---|---|---|---|
 | SC0360·0366 | 098 | [알렉 전용 · 통행 연락인](../../../npc-minor/alec/extra-staff-short-hair-red-cape-four-directions-main.png) | [r2](../../../npc-minor/alec/manifest-r2.yaml) | 6.5 | 통행 측 붉은 망토 유지 |
 | SC0360·0366 | 100 | [릴리 전용 · 반환 연락인](../../../npc-minor/lily/extra-staff-bun-green-cape-four-directions-main.png) | [r1](../../../npc-minor/lily/manifest-r1.yaml) | 6.5 | 반환 측 붉은 머리끈 유지 |
+
+## 익명 배역
+
+| 배역 | 장면 | 공통 원화 | 구분 기준 |
+|---|---|---|---|
+| 갈색 망토 전달자 | SC0362·0369 | [4방향](../../../npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) · [r2](../../../npc-extras-staff/brown-cloak-messenger-four-directions/sejun-four-directions-r2.png) · [기록](../../../npc-extras-staff/brown-cloak-messenger-four-directions/manifest.yaml) | 인계 조건 전달자. 10번을 바탕으로 갈색 망토를 무릎까지 늘렸다. 본인 오른쪽 가방은 뒤에서 망토에 가려진다. |

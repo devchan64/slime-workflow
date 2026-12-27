@@ -3,8 +3,7 @@ reference_id: cs-garam-ep02-guard-surrender
 version: main
 status: user_approved
 approved_on: '2026-12-25'
-subject: 다릭 · 무장 해제 경비
-exclusive_to: 다릭
+subject: 무장 해제 경비
 path: guard-surrender-main.png
 width: 1024
 height: 1536

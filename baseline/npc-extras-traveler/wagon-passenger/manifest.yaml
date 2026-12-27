@@ -1,11 +1,10 @@
 version: main
 status: user_approved
-subject: 클레이
-exclusive_to: 클레이
+subject: 수레 승객
 reference_id: cs-garam-ep03-minseok-four-directions
 approved_on: '2026-12-27'
 adopted_from: minseok-four-directions-r2.png
-path: clay-four-directions-main.png
+path: wagon-passenger-four-directions-main.png
 sha256: 87b6beec0e2a839ce80f40b8b96ad9afe633a132b91962f6d98adc588dac2ea1
 dimensions_px:
 - 1254

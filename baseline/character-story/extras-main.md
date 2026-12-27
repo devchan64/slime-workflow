@@ -57,6 +57,8 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [여행자 / 수레 승객](../npc-extras-traveler/wagon-passenger/wagon-passenger-four-directions-main.png) | 수레 기울기 확인 | 수레 승객 | 4방향 |
+| [여행자 / 갈색 주머니를 든 사람](../npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) | 인수지 정정 | 갈색 주머니를 든 사람 | 4방향 |
 | [여행자 / 갈색 조끼·침구 배낭](../npc-extras-traveler/bedroll-traveler-four-directions/bedroll-traveler-four-directions-main.png) | 이동·귀환 | 침구 배낭 청년 |  |
 | [여행자 / 금발·갈색 망토](../npc-extras-traveler/blond-cape-four-directions/blond-cape-four-directions-main.png) | 이동·귀환 | 금발 망토 청년 |  |
 | [여행자 / 땋은 머리·청록 치마](../npc-extras-traveler/braided-sack-resident-four-directions/braided-sack-resident-four-directions-main.png) | 이동·귀환 | 땋은 머리 자루 주민 |  |
@@ -75,6 +77,7 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [운송인 / 붉은 목수건 마부](../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | 수레 정차 | 붉은 목수건 마부 | 4방향 |
 | [운송인 / 회색 머리·녹색 허리띠](../npc-extras-carrier/barrel-worker-four-directions/barrel-worker-four-directions-main.png) | 운반 | 통 운반 일꾼 |  |
 | [운송인 / 붉은 조끼·남색 바지](../npc-extras-carrier/carrier-four-directions/carrier-four-directions-main.png) | 운반 | 운송인 |  |
 | [운송인 / 흰 두건·황토 앞치마](../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 운반 | 흰 두건 수레 인부 |  |
@@ -129,6 +132,7 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [담당자 / 갈색 망토 전달자](../npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) | 인계 조건 전달 | 갈색 망토 전달자 | 4방향 |
 | [담당자 / 해진 남색 소매](../npc-extras-staff/grain-buyer-four-directions/grain-buyer-four-directions-main.png) | 인수·검수 | 곡식 구매자 |  |
 | [담당자 / 가르마·갈색 곱슬머리](../npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 인수·검수 | 결계탑 인계 담당 |  |
 | [담당자 / 콧수염·남색 조끼](../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | 인수·검수 | 도시 인수 담당 |  |
@@ -165,6 +169,8 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
+| [경비 / 은색 갑옷·붉은 망토 호위](../npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) | 신병 인수와 구금 문의 | 은색 갑옷·붉은 망토 호위 | 4방향 |
+| [경비 / 무장 해제 경비](../npc-extras-guard/surrendered-guard/guard-surrender-main.png) | 투항 자세 | 무장 해제 경비 | 투항 자세 한정 |
 | [경비 / 푸른 목수건·갈색 조끼](../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png) | 경계·호위 | 푸른 목수건 창병 |  |
 | [경비 / 갈색 후드·교차 가죽끈](../npc-extras-guard/counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png) | 경계·호위 | 갈색 후드 창병 |  |
 | [경비 / 올리브 후드·회색 수염](../npc-extras-guard/counter-olive-hood-four-directions/counter-olive-hood-four-directions-main.png) | 경계·호위 | 올리브색 후드 창병 |  |
