@@ -1,4 +1,5 @@
 """도시 원장 편집 시 건물 점유와 이동 연결을 검증한다."""
+from workflow.domains.map_assets.editor_contract import FACILITY_KIND, RESIDENCE_KIND, city_management_id
 import copy
 import re
 
@@ -20,7 +21,11 @@ OBJECT_ID = 'id'
 
 
 def validate_content_city_document(current_property_catalog, current_document_record):
-    if not isinstance(current_document_record, dict) or set(current_document_record) != {'managementId', 'data'} or not isinstance(current_document_record['data'], dict):
+    if (
+        not isinstance(current_document_record, dict)
+        or set(current_document_record) != {'managementId', 'data'}
+        or not isinstance(current_document_record['data'], dict)
+    ):
         raise ValueError('도시 원장 문서 형식 오류')
     current_city_data = copy.deepcopy(current_document_record['data'])
     current_city_required_fields = {'version', CITY_ID, COLUMNS, ROWS, 'safeTown', TERRAIN_ROWS, START_POINT, 'buildings', CONNECTIONS, 'objects'}
@@ -30,11 +35,18 @@ def validate_content_city_document(current_property_catalog, current_document_re
         raise ValueError('도시 원장 버전 오류')
     apply_sprite_display_properties(copy.deepcopy(current_city_data), current_property_catalog)
     current_city_identifier = current_city_data.get(CITY_ID)
-    if not isinstance(current_city_identifier, str) or not re.fullmatch(r'[a-z0-9-]+', current_city_identifier) or current_document_record['managementId'] != 'config.city-layouts.' + current_city_identifier:
+    if (
+        not isinstance(current_city_identifier, str)
+        or not re.fullmatch('[a-z0-9-]+', current_city_identifier)
+        or current_document_record['managementId'] != city_management_id(current_city_identifier)
+    ):
         raise ValueError('도시 관리 ID 불일치')
     current_column_count = current_city_data.get(COLUMNS)
     current_row_count = current_city_data.get(ROWS)
-    if any(type(current_count_value) is not int or current_count_value < 3 for current_count_value in (current_column_count, current_row_count)) or current_city_data.get('safeTown') is not True:
+    if (
+        any((type(current_count_value) is not int or current_count_value < 3 for current_count_value in (current_column_count, current_row_count)))
+        or current_city_data.get('safeTown') is not True
+    ):
         raise ValueError('도시 크기 또는 안전 구역 오류')
     try:
         current_blocked_cells, current_elevations = city_grid(current_city_data)
@@ -43,19 +55,32 @@ def validate_content_city_document(current_property_catalog, current_document_re
     current_terrain_rows = current_city_data[TERRAIN_ROWS]
     current_occupied_cells = set(); current_building_ids = set(); current_required_points = []
     def validate_grid_position(current_position_record):
-        if not isinstance(current_position_record, dict) or any(type(current_position_record.get(current_axis_name)) is not int for current_axis_name in (COLUMN, ROW)):
+        if (
+            not isinstance(current_position_record, dict)
+            or any((type(current_position_record.get(current_axis_name)) is not int for current_axis_name in (COLUMN, ROW)))
+        ):
             raise ValueError('도시 좌표 오류')
         current_position_value = point(current_position_record)
         if not 0 <= current_position_value[0] < current_column_count or not 0 <= current_position_value[1] < current_row_count:
             raise ValueError('도시 좌표 범위 오류')
         return current_position_value
     current_buildings = current_city_data.get('buildings'); current_objects = current_city_data.get('objects', []); current_connections = current_city_data.get(CONNECTIONS)
-    if not isinstance(current_buildings, list) or not current_buildings or not isinstance(current_objects, list) or not isinstance(current_connections, list) or not current_connections:
+    if (
+        not isinstance(current_buildings, list)
+        or not current_buildings
+        or not isinstance(current_objects, list)
+        or not isinstance(current_connections, list)
+        or not current_connections
+    ):
         raise ValueError('도시 건물·장식·출구 목록 오류')
     for current_building_record in current_buildings:
         if not isinstance(current_building_record, dict) or set(current_building_record) - {'id', 'name', 'kind', 'facilityId', 'sprite', 'origin', 'width', 'height', 'floors', 'entrance', 'facing'}: raise ValueError('건물 필드 오류')
-        current_building_kind = current_building_record.get('kind', 'facility')
-        if current_building_kind not in ('facility', 'residence') or (current_building_kind == 'facility') != (current_building_record.get('facilityId') is not None): raise ValueError('건물 시설 종류 오류')
+        current_building_kind = current_building_record.get('kind', FACILITY_KIND)
+        if current_building_kind not in (FACILITY_KIND, RESIDENCE_KIND):
+            raise ValueError('건물 시설 종류 오류')
+        has_facility_id = current_building_record.get('facilityId') is not None
+        if (current_building_kind == FACILITY_KIND) != has_facility_id:
+            raise ValueError('건물 시설 종류 오류')
         if not isinstance(current_building_record.get('name'), str) or not current_building_record['name'].strip() or type(current_building_record.get('floors', 1)) is not int or current_building_record.get('floors', 1) < 1: raise ValueError('건물 이름·층수 오류')
         current_sprite_record = current_building_record.get('sprite')
         if not isinstance(current_sprite_record, dict) or set(current_sprite_record) != {'textureKey', 'contentWidth'} or type(current_sprite_record['contentWidth']) not in (int, float) or not 0 < current_sprite_record['contentWidth'] <= 1: raise ValueError('건물 스프라이트 오류')
@@ -67,7 +92,12 @@ def validate_content_city_document(current_property_catalog, current_document_re
         current_width = current_building_record.get(BUILDING_WIDTH)
         current_height = current_building_record.get(BUILDING_HEIGHT)
         current_direction = current_building_record.get(FACING)
-        if not isinstance(current_building_id, str) or current_building_id in current_building_ids or any(type(current_size_value) is not int or current_size_value < 1 for current_size_value in (current_width, current_height)) or current_direction not in CITY_ALLOWED_DIRECTIONS:
+        if (
+            not isinstance(current_building_id, str)
+            or current_building_id in current_building_ids
+            or any((type(current_size_value) is not int or current_size_value < 1 for current_size_value in (current_width, current_height)))
+            or current_direction not in CITY_ALLOWED_DIRECTIONS
+        ):
             raise ValueError('도시 건물 ID·크기·방향 오류')
         current_building_ids.add(current_building_id)
         current_texture_key = current_sprite_record[TEXTURE_KEY]

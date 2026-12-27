@@ -1,4 +1,11 @@
 """도시맵 원장의 초안 검증과 조건부 저장."""
+from workflow.domains.map_assets.editor_contract import (
+    city_management_id,
+    CITY_PLAN_AVAILABLE,
+    CITY_PLAN_UNAVAILABLE,
+    CITY_PROPERTIES_FIELD,
+    PREVIEW_TOKEN_FIELD,
+)
 from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_FILENAME
 from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import RegistrationEdit
@@ -58,12 +65,12 @@ def read_city_editor_snapshot(current_request_payload):
     current_source_document,current_source_properties=read_validated_city_editor_sources(current_database_bundle,current_document_path)
     return {'map': current_city_identifier, 'generation': current_database_bundle['generation'],
             'revision': current_database_bundle['revisions'][current_document_path],
-            'document': current_source_document, 'properties': current_source_properties}
+            'document': current_source_document, CITY_PROPERTIES_FIELD: current_source_properties}
 
 
 def load_city_editor_document(current_request_payload):
     current_snapshot_record = read_city_editor_snapshot(current_request_payload)
-    return {current_field_name: current_field_value for current_field_name, current_field_value in current_snapshot_record.items() if current_field_name != 'properties'}
+    return {current_field_name: current_field_value for current_field_name, current_field_value in current_snapshot_record.items() if current_field_name != CITY_PROPERTIES_FIELD}
 
 
 def preview_city_editor_changes(current_request_payload):
@@ -73,14 +80,18 @@ def preview_city_editor_changes(current_request_payload):
     if (current_original_record['generation'], current_original_record['revision']) != (current_request_payload['generation'], current_request_payload['revision']):
         raise ValueError('도시 원장이 변경되었습니다. 다시 불러오세요.')
     current_document_record = current_request_payload['document']
-    if not isinstance(current_document_record, dict) or current_document_record.get('managementId') != 'config.city-layouts.' + current_request_payload['map'] or current_document_record.get('data', {}).get('cityId') != current_request_payload['map']:
+    if (
+        not isinstance(current_document_record, dict)
+        or current_document_record.get('managementId') != city_management_id(current_request_payload['map'])
+        or current_document_record.get('data', {}).get('cityId') != current_request_payload['map']
+    ):
         raise ValueError('도시 원장의 ID가 일치하지 않습니다.')
-    current_validation_record = validate_content_city_document(validate_sprite_display_properties(current_original_record['properties']), current_document_record)
+    current_validation_record = validate_content_city_document(validate_sprite_display_properties(current_original_record[CITY_PROPERTIES_FIELD]), current_document_record)
     current_preview_token = hashlib.sha256(json.dumps(current_request_payload, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
     CITY_EDITOR_STORAGE_ROOT.mkdir(parents=True, exist_ok=True)
     (CITY_EDITOR_STORAGE_ROOT / (current_preview_token + '.json')).write_text(json.dumps(current_request_payload, ensure_ascii=False, allow_nan=False))
     current_plan_summary=inspect_city_source_plan(current_original_record,current_document_record,current_preview_token)
-    return {**current_validation_record, 'changed': current_document_record != current_original_record['document'], 'token': current_preview_token,'source_plan':current_plan_summary}
+    return {**current_validation_record, 'changed': current_document_record != current_original_record['document'], PREVIEW_TOKEN_FIELD: current_preview_token,'source_plan':current_plan_summary}
 
 
 def prepare_city_source_update_plan(current_asset_root,current_snapshot_record,current_document_record,current_request_identifier,current_source_bytes,current_metadata_paths):
@@ -91,11 +102,23 @@ def prepare_city_source_update_plan(current_asset_root,current_snapshot_record,c
     if not isinstance(current_snapshot_record,dict) or set(current_snapshot_record)!={'map','generation','revision','document'}:
         raise ValueError('도시 편집 스냅샷 오류')
     current_city_identifier=current_snapshot_record['map']
-    if not isinstance(current_city_identifier,str) or not re.fullmatch(r'[a-z0-9-]+',current_city_identifier) or type(current_snapshot_record['generation']) is not int or current_snapshot_record['generation']<0 or type(current_snapshot_record['revision']) is not int or current_snapshot_record['revision']<1:
+    if (
+        not isinstance(current_city_identifier, str)
+        or not re.fullmatch('[a-z0-9-]+', current_city_identifier)
+        or type(current_snapshot_record['generation']) is not int
+        or current_snapshot_record['generation'] < 0
+        or type(current_snapshot_record['revision']) is not int
+        or current_snapshot_record['revision'] < 1
+    ):
         raise ValueError('도시 편집 신원 또는 세대 오류')
     if not isinstance(current_request_identifier,str) or not 1<=len(current_request_identifier)<=180:
         raise ValueError('맵 DB 요청 ID 오류')
-    if not isinstance(current_document_record,dict) or current_document_record.get('managementId')!='config.city-layouts.'+current_city_identifier or not isinstance(current_document_record.get('data'),dict) or current_document_record['data'].get('cityId')!=current_city_identifier:
+    if (
+        not isinstance(current_document_record, dict)
+        or current_document_record.get('managementId') != city_management_id(current_city_identifier)
+        or not isinstance(current_document_record.get('data'), dict)
+        or current_document_record['data'].get('cityId') != current_city_identifier
+    ):
         raise ValueError('도시 원장의 ID가 일치하지 않습니다.')
     try:
         current_document_record=json.loads(json.dumps(current_document_record,ensure_ascii=False,allow_nan=False))
@@ -106,7 +129,11 @@ def prepare_city_source_update_plan(current_asset_root,current_snapshot_record,c
     if not isinstance(current_metadata_paths,list) or current_metadata_paths!=current_expected_metadata:
         raise ValueError('도시 맵 등록부 또는 백엔드 잠금 경로 오류')
     current_source_path=current_asset_root/'assets/maps/city_layouts'/(current_city_identifier+'.yaml')
-    if not isinstance(current_source_bytes,dict) or current_source_path not in current_source_bytes or not isinstance(current_source_bytes[current_source_path],bytes):
+    if (
+        not isinstance(current_source_bytes, dict)
+        or current_source_path not in current_source_bytes
+        or not isinstance(current_source_bytes[current_source_path], bytes)
+    ):
         raise ValueError('도시 원본 바이트 누락')
     try:
         current_old_document=yaml.load(current_source_bytes[current_source_path],Loader=UniqueMapSourceLoader)
@@ -143,17 +170,23 @@ def inspect_city_source_plan(current_snapshot_record,current_document_record,cur
             raise ValueError('도시 DB가 조회 중 변경되었습니다.')
         if any(current_path.read_bytes()!=current_source_bytes[current_path] for current_path in current_tracked_paths):
             raise ValueError('도시 원본이 최종 DB 확인 중 변경되었습니다.')
-        return {'status':'available','before_sha256':hashlib.sha256(current_source_bytes[current_source_path]).hexdigest(),'after_sha256':hashlib.sha256(current_plan_value['pending_files'][current_source_path]).hexdigest()}
+        return {'status':CITY_PLAN_AVAILABLE,'before_sha256':hashlib.sha256(current_source_bytes[current_source_path]).hexdigest(),'after_sha256':hashlib.sha256(current_plan_value['pending_files'][current_source_path]).hexdigest()}
     except (OSError,ValueError,TypeError,KeyError,RuntimeError,yaml.YAMLError):
-        return {'status':'unavailable'}
+        return {'status':CITY_PLAN_UNAVAILABLE}
 
 
 def save_city_editor_changes(current_request_payload):
-    if not isinstance(current_request_payload, dict) or set(current_request_payload) != {'map', 'generation', 'revision', 'document', 'token'}:
+    if (
+        not isinstance(current_request_payload, dict)
+        or set(current_request_payload) != {'map', 'generation', 'revision', 'document', PREVIEW_TOKEN_FIELD}
+    ):
         raise ValueError('검증된 도시 초안과 token이 필요합니다.')
-    current_validation_payload = {current_field_name: current_field_value for current_field_name, current_field_value in current_request_payload.items() if current_field_name != 'token'}
+    current_validation_payload = {current_field_name: current_field_value for current_field_name, current_field_value in current_request_payload.items() if current_field_name != PREVIEW_TOKEN_FIELD}
     current_preview_token = hashlib.sha256(json.dumps(current_validation_payload, sort_keys=True, ensure_ascii=False, allow_nan=False).encode()).hexdigest()
-    if current_request_payload['token'] != current_preview_token or not (CITY_EDITOR_STORAGE_ROOT / (current_preview_token + '.json')).is_file():
+    if (
+        current_request_payload[PREVIEW_TOKEN_FIELD] != current_preview_token
+        or not (CITY_EDITOR_STORAGE_ROOT / (current_preview_token + '.json')).is_file()
+    ):
         raise ValueError('변경 내용을 먼저 검증하세요.')
     from workflow.domains.map_assets.map_ledger_save import configured_map_repository, save_published_map_changes
     current_asset_root = configured_map_repository()
@@ -162,7 +195,7 @@ def save_city_editor_changes(current_request_payload):
     current_preview_result = preview_city_editor_changes(current_validation_payload)
     if not current_preview_result['changed']:
         return {'saved': False, 'unchanged': True, 'map': current_request_payload['map']}
-    if current_preview_result['source_plan']['status'] != 'available':
+    if current_preview_result['source_plan']['status'] != CITY_PLAN_AVAILABLE:
         raise ValueError('도시 실행 파일과 소비자 잠금의 변경 계획을 확인할 수 없습니다.')
     current_city_identifier = current_request_payload['map']
     current_database_request = {'requestId': current_preview_token, 'expectedGeneration': current_request_payload['generation'],

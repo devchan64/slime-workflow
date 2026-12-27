@@ -1,4 +1,5 @@
 """야외 맵의 타일·고도·빌보드 초안 검증과 원본 저장."""
+from workflow.domains.map_assets.editor_contract import PREVIEW_TOKEN_FIELD
 from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_FILENAME, SPRITE_PROPERTIES_PATH
 from workflow.common.content_storage import (
     SAVE_BLOCKED_DATABASE, SAVE_BLOCKED_INTERRUPTED, uses_content_database,
@@ -271,7 +272,7 @@ def preview_map_editor_changes(current_request_payload):
         current_save_block_reason = SAVE_BLOCKED_INTERRUPTED
     elif current_pending_state is False and current_database_mode:
         current_save_block_reason = SAVE_BLOCKED_DATABASE
-    return {**current_preview_result,'token':current_preview_token,'save_available':current_pending_state is False and not current_database_mode,'save_block_reason':current_save_block_reason}
+    return {**current_preview_result,PREVIEW_TOKEN_FIELD:current_preview_token,'save_available':current_pending_state is False and not current_database_mode,'save_block_reason':current_save_block_reason}
 
 
 def update_registered_map_hashes(current_metadata_text,current_hash_replacements):
@@ -336,10 +337,10 @@ def save_map_editor_changes(current_request_payload):
 
 
 def save_locked_map_editor_changes(current_request_payload):
-    if not isinstance(current_request_payload,dict) or set(current_request_payload)-{'terrainEffects','ambientTint'}!={'token','map','revision','cells','objects'}:raise ValueError('검증된 초안과 token이 필요합니다.')
-    current_validation_payload={current_field_name:current_field_value for current_field_name,current_field_value in current_request_payload.items() if current_field_name!='token'}
+    if not isinstance(current_request_payload,dict) or set(current_request_payload)-{'terrainEffects','ambientTint'}!={PREVIEW_TOKEN_FIELD,'map','revision','cells','objects'}:raise ValueError('검증된 초안과 token이 필요합니다.')
+    current_validation_payload={current_field_name:current_field_value for current_field_name,current_field_value in current_request_payload.items() if current_field_name!=PREVIEW_TOKEN_FIELD}
     current_preview_token=hashlib.sha256(json.dumps(current_validation_payload,sort_keys=True).encode()).hexdigest()
-    if current_request_payload['token']!=current_preview_token or not (MAP_EDITOR_STORAGE_ROOT/(current_preview_token+'.json')).is_file():raise ValueError('변경 내용을 먼저 검증하세요.')
+    if current_request_payload[PREVIEW_TOKEN_FIELD]!=current_preview_token or not (MAP_EDITOR_STORAGE_ROOT/(current_preview_token+'.json')).is_file():raise ValueError('변경 내용을 먼저 검증하세요.')
     current_database_mode = uses_content_database()
     if current_database_mode and (configured_map_repository() is None or
             not (MAP_EDITOR_STORAGE_ROOT / (current_preview_token + '-database.json')).is_file()):

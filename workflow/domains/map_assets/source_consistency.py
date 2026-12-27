@@ -1,5 +1,6 @@
 """맵 원본·등록부·백엔드 잠금의 일치 여부를 읽기 전용으로 확인한다."""
 from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
+from workflow.domains.map_assets.editor_contract import city_management_id
 from workflow.domains.map_assets.source_contract import MAP_SOURCES_MATCHED, MAP_SOURCES_MISMATCHED
 from workflow.common.asset_registrations import RegistrationEdit
 import hashlib
@@ -118,7 +119,7 @@ def read_registered_city_source(current_asset_root,current_backend_lock,current_
     if (
         not isinstance(current_document_value, dict)
         or set(current_document_value) != {'managementId', 'data'}
-        or current_document_value.get('managementId') != 'config.city-layouts.' + current_city_identifier
+        or current_document_value.get('managementId') != city_management_id(current_city_identifier)
         or not isinstance(current_document_value.get('data'), dict)
         or current_document_value['data'].get('cityId') != current_city_identifier
     ):
@@ -173,7 +174,7 @@ def inspect_city_source_alignment(current_asset_root,current_backend_lock,curren
         current_source_document=yaml.load(current_source_bytes,Loader=UniqueAssetYamlLoader)
         if (
             not isinstance(current_source_document, dict)
-            or current_source_document.get('managementId') != 'config.city-layouts.' + current_city_identifier
+            or current_source_document.get('managementId') != city_management_id(current_city_identifier)
             or not isinstance(current_source_document.get('data'), dict)
             or current_source_document['data'].get('cityId') != current_city_identifier
         ):
