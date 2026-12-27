@@ -1,19 +1,57 @@
+export const billboardField = Object.freeze({
+  anchorX: "anchorX",
+  anchorY: "anchorY",
+  displayHeight: "displayHeight",
+  billboardPlacementAnchor: "billboardPlacementAnchor",
+  groundFootprintColumns: "groundFootprintColumns",
+  groundFootprintRows: "groundFootprintRows",
+  shadowOffsetColumn: "shadowOffsetColumn",
+  shadowOffsetRow: "shadowOffsetRow",
+  shadowScaleX: "shadowScaleX",
+  shadowScaleY: "shadowScaleY",
+  shadowGradientStart: "shadowGradientStart",
+  shadowLengthRatio: "shadowLengthRatio",
+  shadowOpacity: "shadowOpacity",
+  billboardBlocksMovement: "billboardBlocksMovement",
+});
+
+export const footprintFields = Object.freeze([billboardField.groundFootprintColumns, billboardField.groundFootprintRows]);
+export const offsetFields = Object.freeze([billboardField.shadowOffsetColumn, billboardField.shadowOffsetRow]);
+export const scaleFields = Object.freeze([billboardField.shadowScaleX, billboardField.shadowScaleY]);
+export const anchorFields = Object.freeze([billboardField.anchorX, billboardField.anchorY]);
+export const gradientFields = Object.freeze([billboardField.shadowGradientStart, billboardField.shadowLengthRatio, billboardField.shadowOpacity]);
+
+const tileAnchorModes = new Set(["tile-intersection", "tile-bottom-center"]);
+const BILLBOARD_PREFIX = "billboard";
+
+export function isTileAnchorMode(mode) {
+  return tileAnchorModes.has(mode);
+}
+
+export function isNumericBillboardField(key) {
+  return !key.startsWith(BILLBOARD_PREFIX);
+}
+
+export function shadowScaleMinimum(key, version) {
+  if (version === 2) return 0.001;
+  return key === billboardField.shadowScaleY ? 0.05 : 0.1;
+}
+
 export function billboardNumberInput(key, {tileAnchor, shadowVersion} = {}) {
-  if (key === "shadowGradientStart") return {min: 0, max: 1.5, step: "any"};
-  if (key === "shadowLengthRatio" || key === "shadowOpacity") return {min: 0, max: 1, step: "any"};
-  if (key === "groundFootprintColumns" || key === "groundFootprintRows") {
+  if (key === billboardField.shadowGradientStart) return {min: 0, max: 1.5, step: "any"};
+  if (key === billboardField.shadowLengthRatio || key === billboardField.shadowOpacity) return {min: 0, max: 1, step: "any"};
+  if (footprintFields.includes(key)) {
     return {min: 1, max: 8, step: 1};
   }
-  if (key === "displayHeight") return {min: 0.005, max: 1024, step: "any"};
-  if (key === "shadowOffsetColumn" || key === "shadowOffsetRow") {
+  if (key === billboardField.displayHeight) return {min: 0.005, max: 1024, step: "any"};
+  if (offsetFields.includes(key)) {
     return {min: -4, max: 4, step: "any"};
   }
-  if (key === "anchorX" || key === "anchorY") {
+  if (anchorFields.includes(key)) {
     return {min: tileAnchor ? -16 : 0, max: tileAnchor ? 16 : 1, step: "any"};
   }
-  if (key === "shadowScaleX" || key === "shadowScaleY") {
-    const legacyMinimum = key === "shadowScaleY" ? 0.05 : 0.1;
-    return {min: shadowVersion === 2 ? 0.001 : legacyMinimum, max: 4, step: "any"};
+  if (scaleFields.includes(key)) {
+    return {min: shadowScaleMinimum(key, shadowVersion), max: 4, step: "any"};
   }
   return {step: "any"};
 }
