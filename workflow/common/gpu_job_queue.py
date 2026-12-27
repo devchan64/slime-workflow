@@ -24,6 +24,7 @@ from workflow.common import gpu_residency as residency
 from workflow.common.minimax_recovery_contract import REPEATED_FAILURE_SIGNAL
 from workflow.common.gpu_job_contract import (
     HERMES_REPORT_WRITING,
+    WORKER_RESUME_LOCK_FILENAME,
     RESIDENT_RELEASE_QUEUE,
     GPU_EXECUTOR_UNVERIFIED,
     GPU_EXECUTOR_VERIFIED,
@@ -176,7 +177,7 @@ def fingerprint_resume_job_records(current_job_directory):
 
 def open_gpu_resume_lock(current_job_directory):
     """재개·취소 공용 잠금을 심볼릭 링크 추종 없이 연다."""
-    current_lock_path=Path(current_job_directory)/'resume.lock'
+    current_lock_path=Path(current_job_directory)/WORKER_RESUME_LOCK_FILENAME
     try:
         current_lock_descriptor=os.open(current_lock_path,os.O_WRONLY|os.O_CREAT|os.O_APPEND|os.O_NOFOLLOW,0o666)
     except OSError as current_lock_error:
@@ -191,7 +192,7 @@ def preview_gpu_resume_records(current_job_directory,current_service_name,curren
     current_job_directory=Path(current_job_directory)
     if not isinstance(current_service_name,str) or not current_service_name or not isinstance(current_expected_command,list) or not callable(current_validate_request):
         raise ValueError('재개 검토 인자 오류')
-    current_resume_lock=current_job_directory/'resume.lock'
+    current_resume_lock=current_job_directory/WORKER_RESUME_LOCK_FILENAME
     current_execution_lock=current_job_directory/'execution.lock'
     if current_resume_lock.is_symlink() or current_execution_lock.is_symlink():
         raise ValueError('재개 잠금 경로가 올바르지 않습니다.')

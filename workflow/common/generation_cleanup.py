@@ -8,6 +8,8 @@ from pathlib import Path
 import shutil
 import threading
 
+from workflow.common.gpu_job_contract import WORKER_RESUME_LOCK_FILENAME
+
 GENERATION_CLEANUP_TERMINAL_STATES = frozenset(('completed', 'failed', 'cancelled', 'paused'))
 GENERATION_CLEANUP_SCOPE_TEXT = '작업 폴더의 입력 사본·중간 산출물·결과·모든 시도의 로그와 기록을 함께 삭제합니다. 복구할 수 없습니다. 외부 입력 원본·등록 에셋·모델은 제외합니다. 실행·대기 중에는 삭제할 수 없습니다.'
 
@@ -49,7 +51,7 @@ def delete_generation_job_files(current_storage_root, current_job_targets, curre
             current_target_path = validate_cleanup_path(current_target_path, current_storage_root)
             if not current_target_path.is_dir():
                 raise ValueError(f'삭제할 작업 폴더가 없습니다: {current_target_path}')
-            current_resume_path = current_target_path/'resume.lock'
+            current_resume_path = current_target_path/WORKER_RESUME_LOCK_FILENAME
             if current_resume_path.is_symlink():
                 raise ValueError(f'작업 잠금 경로 오류: {current_resume_path}')
             current_resume_handle = current_lock_stack.enter_context(current_resume_path.open('a'))

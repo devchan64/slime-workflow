@@ -16,9 +16,14 @@ WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORKFLOW_REPOSITORY_ROOT))
 from scripts.hermes_workspace_archive import archive_and_verify_workspace, restore_workspace_copy
 from scripts.review_tmp_usage import completed_hermes_workspace, list_physical_directories, read_temporary_record
-from workflow.domains.hermes_agent.direct_workspace import REPOSITORIES
+from workflow.common.gpu_job_contract import WORKER_RESUME_LOCK_FILENAME
+from workflow.domains.hermes_agent.direct_workspace import DIRECT_WORKSPACE_SCOPE, REPOSITORIES
+from workflow.domains.hermes_agent.live_instruction_runtime import LIVE_INSTRUCTION_APPLIED
+from workflow.domains.hermes_agent.session_contract import CHAT_REQUEST_CANCELLED, CHAT_REQUEST_DISPATCHED
 from workflow.domains.hermes_agent.workspace_config import resolve_workspace
-from workflow.domains.hermes_agent.workspace_snapshot import run_snapshot_git_command
+from workflow.domains.hermes_agent.workspace_snapshot import (
+    MULTIPLE_REPOSITORY_MODE, WORKSPACE_RULES_FILENAME, run_snapshot_git_command,
+)
 
 HERMES_JOB_IDENTIFIER = re.compile(r'\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d-[a-f0-9]{8}')
 
@@ -45,7 +50,7 @@ def verify_workspace_records(current_job_path, current_time_value):
     if not completed_hermes_workspace(current_job_path, current_time_value):
         raise ValueError('완료 시각 또는 상태')
     for current_entry_path in current_job_path.iterdir():
-        if current_entry_path.name != 'resume.lock' and re.search(
+        if current_entry_path.name != WORKER_RESUME_LOCK_FILENAME and re.search(
                 r'keep|pin|hold|pending|resume|retry|pause|cancel|requeue', current_entry_path.name, re.I):
             raise ValueError('보존 또는 재개 표시')
     current_job_result = read_temporary_record(current_job_path/'result.json')
@@ -88,10 +93,11 @@ def check_pending_work(workflow_repository_root, current_job_path):
         if not current_session_path.exists():
             current_session_path = current_session_path.with_suffix('.archived')
         current_session_record = read_temporary_record(current_session_path)
-        if any(item.get('job_id') == current_job_path.name and item.get('state') != 'applied'
+        if any(item.get('job_id') == current_job_path.name and item.get('state') != LIVE_INSTRUCTION_APPLIED
                for item in current_session_record.get('live_instructions', [])):
             raise ValueError('미처리 지시')
-        if any(item.get('state') not in ('dispatched', 'cancelled') and current_job_path.name in json.dumps(item)
+        if any(item.get('state') not in (CHAT_REQUEST_DISPATCHED, CHAT_REQUEST_CANCELLED)
+               and current_job_path.name in json.dumps(item)
                for item in current_session_record.get('chat_queue', [])):
             raise ValueError('세션 대기열')
 
@@ -124,8 +130,8 @@ def verify_workspace_changes(workflow_repository_root, current_workspace_path, c
             or read_workspace_git(current_workspace_path, 'diff', '--cached', '--binary', '--no-ext-diff',
                                   current_commit_name, '--') != current_diff_bytes):
         raise ValueError('기준 커밋 또는 저장 패치 불일치')
-    current_direct_mode = current_baseline_record.get('execution_scope') == 'direct_workspace'
-    current_multi_mode = current_baseline_record.get('workspace_mode') == 'multi-repository'
+    current_direct_mode = current_baseline_record.get('execution_scope') == DIRECT_WORKSPACE_SCOPE
+    current_multi_mode = current_baseline_record.get('workspace_mode') == MULTIPLE_REPOSITORY_MODE
     current_source_root = resolve_workspace(workflow_repository_root) if current_multi_mode else workflow_repository_root
     if current_multi_mode and current_source_root == workflow_repository_root:
         raise ValueError('다중 저장소 위치 확인 필요')
@@ -143,7 +149,7 @@ def verify_workspace_changes(workflow_repository_root, current_workspace_path, c
         for current_entry_path in current_workspace_path.rglob('*'):
             if current_entry_path.relative_to(current_workspace_path).parts[0] == '.git' or current_entry_path.is_dir():
                 continue
-            if current_entry_path != current_workspace_path/'AGENTS.md' or current_entry_path.stat().st_size:
+            if current_entry_path != current_workspace_path/WORKSPACE_RULES_FILENAME or current_entry_path.stat().st_size:
                 raise ValueError('제어 폴더에 별도 파일 존재')
     else:
         if (current_baseline_record.get('execution_scope') is not None
@@ -154,10 +160,10 @@ def verify_workspace_changes(workflow_repository_root, current_workspace_path, c
     current_head_entries = {}
     current_repo_names = {Path(name).parts[0] for name in current_baseline_tree.keys() | current_index_tree.keys()} if current_multi_mode else {''}
     for current_repo_name in current_repo_names:
-        if current_multi_mode and current_repo_name == 'AGENTS.md':
-            current_guide_bytes = (current_source_root/'AGENTS.md').read_bytes()
+        if current_multi_mode and current_repo_name == WORKSPACE_RULES_FILENAME:
+            current_guide_bytes = (current_source_root/WORKSPACE_RULES_FILENAME).read_bytes()
             current_guide_hash = hashlib.sha1(b'blob %d\0' % len(current_guide_bytes) + current_guide_bytes).hexdigest().encode()
-            current_head_entries['AGENTS.md'] = (b'100644', current_guide_hash)
+            current_head_entries[WORKSPACE_RULES_FILENAME] = (b'100644', current_guide_hash)
             continue
         if current_multi_mode and current_repo_name not in REPOSITORIES:
             raise ValueError('미등록 저장소')
@@ -203,13 +209,13 @@ def cleanup_hermes_workspaces(workflow_repository_root, *, apply_cleanup=False, 
                 verify_workspace_changes(workflow_repository_root, current_workspace_path, *current_job_records)
                 if read_workspace_git(current_workspace_path, 'fsck', '--no-reflogs', '--unreachable', '--no-progress'):
                     raise ValueError('사본에 복구할 Git 객체 존재')
-                if apply_cleanup and not os.path.lexists(current_job_path/'resume.lock'):
+                if apply_cleanup and not os.path.lexists(current_job_path/WORKER_RESUME_LOCK_FILENAME):
                     # 재개 요청이 잠금 확인과 삭제 사이에 들어오지 못하도록 실행기와 같은 잠금을 잡는다.
                     from workflow.common.gpu_job_queue import open_gpu_resume_lock
                     current_resume_lock = current_lock_stack.enter_context(open_gpu_resume_lock(current_job_path))
                     fcntl.flock(current_resume_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
-                elif os.path.lexists(current_job_path/'resume.lock'):
-                    acquire_cleanup_lock(current_job_path/'resume.lock')
+                elif os.path.lexists(current_job_path/WORKER_RESUME_LOCK_FILENAME):
+                    acquire_cleanup_lock(current_job_path/WORKER_RESUME_LOCK_FILENAME)
                 if apply_cleanup:
                     archive_and_verify_workspace(workflow_repository_root, current_workspace_path,
                                                  current_file_states, current_job_records[0])
