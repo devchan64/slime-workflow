@@ -1,8 +1,12 @@
 # EP03 인물 베이스라인
 
-[공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 이 문서의 이름과 번호는 제작 당시 기록이다.
+[공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 전용 표시는 현재 배정이며 배역명과 번호는 제작 당시 기록이다. 전용 폴더의 이전 경로는 `baseline/extras/<외형 ID>/`다. 검수본의 입력 경로는 제작 당시 기록으로 보존한다.
+
+상철은 SC0131·0132·0135·0137에서 [106번 남색 조끼 원화](mill-navy-elder-four-directions/mill-navy-elder-four-directions-main.png)를 사용한다. 477·478·510의 흰 옆머리와 턱수염, 남색 조끼의 가로 여밈을 유지한다. 초기 배역표의 31번 가죽 앞치마 원화는 공용으로 남긴다.
 
 문서 버전: main
+
+[가람편 실명 전용 원화](../../../npc/README.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
 
 [작업자 채택본](../../../extras/woodworker-four-directions/woodworker-four-directions-main.png)은 [r2](review-r2.md)와 동일하다. 발밑의 옅은 그림자는 시트 제작 시 확인한다.
 
@@ -47,8 +51,8 @@
 | 09 | SC0097 | [연락인 r2 채택](../../../extras/messenger-four-directions/messenger-four-directions-main.png) | 6.3 |
 | 10 | SC0098 | [귀환자 r1](../../../extras/homebound-four-directions/homebound-four-directions-r1.png) | 7.4 |
 | 10 | SC0098 | [귀환자 r2 채택](../../../extras/homebound-four-directions/homebound-four-directions-main.png) | 6.4 |
-| 11 | SC0098·0100 | [주민2 · 동생 r1 채택](../../../extras/resident-sister-four-directions/resident-sister-four-directions-main.png) | 6.3 |
-| 12 | SC0100·0103 | [언니 r1 채택](../../../extras/elder-sister-four-directions/elder-sister-four-directions-main.png) | 6.5 |
+| 11 | SC0098·0100 | [혜진 전용 · 주민2 · 동생 r1 채택](resident-sister-four-directions/resident-sister-four-directions-main.png) | 6.3 |
+| 12 | SC0100·0103 | [혜원 전용 · 언니 r1 채택](elder-sister-four-directions/elder-sister-four-directions-main.png) | 6.5 |
 
 정면 머리카락의 들린 끝과 올림머리는 제외하고 측면 두상을 참고해 정수리를 추정했다. 밑창은 제외했다. 정수리 ±4px, 턱끝 ±1px, 발바닥 ±2px를 적용하면 허용 경계에 걸릴 수 있다. 연락인과 귀환자는 r2, 자매는 r1을 채택했다.
 
@@ -74,7 +78,7 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 |---|---|---|---|
 | 16 | SC0102 | [교대 호위 r1](../../../extras/relief-escort-four-directions/relief-escort-four-directions-r1.png) | 7.0 |
 | 16 | SC0102 | [교대 호위 r2 채택](../../../extras/relief-escort-four-directions/relief-escort-four-directions-main.png) | 6.3 |
-| 17 | SC0107·0108 | [결계탑 인계 담당 r1 채택](../../../extras/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 6.5 |
+| 17 | SC0107·0108 | [석진 전용 · 결계탑 인계 담당 r1 채택](tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 6.5 |
 | 18 | SC0107·0108 | [진청색 소매의 귀환자 r1 채택](../../../extras/tower-returnee-four-directions/tower-returnee-four-directions-main.png) | 6.6 |
 | 19 | SC0111 | [마부 r1 채택](../../../extras/driver-four-directions/driver-four-directions-main.png) | 6.6 |
 
@@ -133,12 +137,12 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 |---|---|---|---|
 | 31 | SC0131·0132·0135·0137 | [흰 수염 작업조 담당 r1](../../../extras/mill-foreman-four-directions/mill-foreman-four-directions-r1.png) | 6.8 |
 | 31 | SC0131·0132·0135·0137 | [흰 수염 작업조 담당 r2 채택](../../../extras/mill-foreman-four-directions/mill-foreman-four-directions-main.png) | 6.6 |
-| 32 | SC0132·0135 | [녹색 두건 일꾼 r1](../../../extras/green-kerchief-four-directions/green-kerchief-four-directions-r1.png) | 6.7 |
-| 32 | SC0132·0135 | [녹색 두건 일꾼 r2 채택](../../../extras/green-kerchief-four-directions/green-kerchief-four-directions-main.png) | 6.7 |
+| 32 | SC0132·0135 | [녹색 두건 일꾼 r1](green-kerchief-four-directions/green-kerchief-four-directions-r1.png) | 6.7 |
+| 32 | SC0132·0135 | [경수 전용 · 녹색 두건 일꾼 r2 채택](green-kerchief-four-directions/green-kerchief-four-directions-main.png) | 6.7 |
 | 33 | SC0132·0135 | [붉은 조끼 동료 r1](../../../extras/red-vest-four-directions/red-vest-four-directions-r1.png) | 7.1 |
 | 33 | SC0132·0135 | [붉은 조끼 동료 r2 채택](../../../extras/red-vest-four-directions/red-vest-four-directions-main.png) | 6.6 |
-| 34 | SC0133·0134 | [남색 소매 구매자 r1](../../../extras/grain-buyer-four-directions/grain-buyer-four-directions-r1.png) | 7.1 |
-| 34 | SC0133·0134 | [남색 소매 구매자 r2 채택](../../../extras/grain-buyer-four-directions/grain-buyer-four-directions-main.png) | 6.4 |
+| 34 | SC0133·0134 | [남색 소매 구매자 r1](grain-buyer-four-directions/grain-buyer-four-directions-r1.png) | 7.1 |
+| 34 | SC0133·0134 | [주혁 전용 · 남색 소매 구매자 r2 채택](grain-buyer-four-directions/grain-buyer-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 31은 수염을 제외해 추정했고 r2에서 발밑 그림자를 줄였다. 32는 앞치마 매듭, 33과 34는 머리 크기, 34는 가방끈도 보정했다.
 
@@ -152,8 +156,8 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 35 | SC0141 | [곡식 포대 주민 r2 채택](../../../extras/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.6 |
 | 36 | SC0141 | [푸른 숄 할머니 r1 채택](../../../extras/blue-shawl-four-directions/blue-shawl-four-directions-main.png) | 6.3 |
 | 37 | SC0142 | [반품 담당 r1 채택](../../../extras/returns-clerk-four-directions/returns-clerk-four-directions-main.png) | 6.5 |
-| 38 | SC0143·0144 | [푸른 목수건 운송인 r1](../../../extras/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-r1.png) | 6.9 |
-| 38 | SC0143·0144 | [푸른 목수건 운송인 r2 채택](../../../extras/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) | 6.4 |
+| 38 | SC0143·0144 | [푸른 목수건 운송인 r1](blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-r1.png) | 6.9 |
+| 38 | SC0143·0144 | [진호 전용 · 푸른 목수건 운송인 r2 채택](blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 35와 38은 짧은 수염을 제외하고 추정했다. 머리 비율을 조정한 r2를 채택했다.
 
@@ -197,8 +201,8 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 47 | SC0153 | [곡온벌 운영 담당 r2 채택](../../../extras/grain-operations-four-directions/grain-operations-four-directions-main.png) | 6.3 |
 | 48 | SC0154 | [뚜껑 그릇 주민 r1](../../../extras/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-r1.png) | 6.8 |
 | 48 | SC0154 | [뚜껑 그릇 주민 r2 채택](../../../extras/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-main.png) | 6.5 |
-| 49 | SC0155 | [빈 그릇 주민 r1](../../../extras/empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-r1.png) | 7.2 |
-| 49 | SC0155 | [빈 그릇 주민 r2 채택](../../../extras/empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-main.png) | 6.6 |
+| 49 | SC0155 | [빈 그릇 주민 r1](empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-r1.png) | 7.2 |
+| 49 | SC0155 | [준기 전용 · 빈 그릇 주민 r2 채택](empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-main.png) | 6.6 |
 | 50 | SC0156 | [소금여울 반품 검수 담당 r1](../../../extras/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-r1.png) | 6.7 |
 | 50 | SC0156 | [소금여울 반품 검수 담당 r2 채택](../../../extras/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | 6.5 |
 
@@ -214,7 +218,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 52 | SC0158 | [옆길 짐꾼 r1](../../../extras/side-road-porter-four-directions/side-road-porter-four-directions-r1.png) | 7.0 |
 | 52 | SC0158 | [옆길 짐꾼 r2 채택](../../../extras/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | 6.6 |
 | 53 | SC0158·0159 | [녹색 조끼 인수 담당 r1 채택](../../../extras/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 6.5 |
-| 54 | SC0160 | [갈색 조끼 첫 수령 담당 r1 채택](../../../extras/first-recipient-four-directions/first-recipient-four-directions-main.png) | 6.3 |
+| 54 | SC0160 | [인호 전용 · 갈색 조끼 첫 수령 담당 r1 채택](first-recipient-four-directions/first-recipient-four-directions-main.png) | 6.3 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 사선에서 마네킨과 비교해 51은 넓은 어깨, 53은 굵은 팔, 54는 둥근 복부를 유지했다. 52는 사선에서도 머리가 작아 보인 r1을 보정한 r2를 채택했다.
 
@@ -411,7 +415,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 103 | SC0130 | [해진 밀짚모자 농부 r1 채택](../../../extras/frayed-hat-farmer-four-directions/frayed-hat-farmer-four-directions-main.png) | 6.6 |
 | 104 | SC0132·0135 | [방앗간 갈색 모자 일꾼 r1](../../../extras/mill-flat-cap-four-directions/mill-flat-cap-four-directions-r1.png) | 7.1 |
 | 105 | SC0132·0135 | [방앗간 흰 두건 주민 r1 채택](../../../extras/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | 6.6 |
-| 106 | SC0132 | [방앗간 남색 조끼 노인 r1 채택](../../../extras/mill-navy-elder-four-directions/mill-navy-elder-four-directions-main.png) | 6.6 |
+| 106 | SC0132 | [상철 전용 · 방앗간 남색 조끼 노인 r1 채택](mill-navy-elder-four-directions/mill-navy-elder-four-directions-main.png) | 6.6 |
 | 104 | SC0132·0135 | [방앗간 갈색 모자 일꾼 r2 채택](../../../extras/mill-flat-cap-four-directions/mill-flat-cap-four-directions-main.png) | 6.5 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 모자와 수염은 측정에서 제외했다. 103은 사선에서도 눈이 보이는 r1, 104는 사선과 정면에서 눈을 뜨고 머리 비율을 조정한 r2를 채택했다. 105와 106은 사선에서 두건과 조끼 여밈이 유지된 r1을 채택했다.

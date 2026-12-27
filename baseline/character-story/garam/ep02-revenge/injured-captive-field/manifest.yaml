@@ -3,7 +3,8 @@ reference_id: cs-garam-ep02-injured-captive-field
 version: main
 status: user_approved
 approved_on: '2026-12-25'
-subject: 부상 포로 야외
+subject: 은찬 · 부상 포로 야외
+exclusive_to: 은찬
 path: injured-captive-field-main.png
 width: 1024
 height: 1536

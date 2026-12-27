@@ -1,5 +1,6 @@
 schema_version: 1
 character_id: eden
+exclusive_to: 이든
 field_motion_inputs:
   idle:
     path: eden-front-right-512x768-v1.png

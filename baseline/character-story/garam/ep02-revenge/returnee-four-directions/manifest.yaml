@@ -3,7 +3,8 @@ reference_id: cs-garam-ep02-returnee-four-directions
 version: main
 status: user_approved
 approved_on: '2026-12-25'
-subject: 귀환 여성
+subject: 정임 · 귀환 여성
+exclusive_to: 정임
 path: returnee-four-directions-main.png
 width: 1254
 height: 1254

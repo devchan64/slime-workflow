@@ -3,7 +3,8 @@ reference_id: cs-garam-ep02-escort-field
 version: main
 status: user_approved
 approved_on: '2026-12-25'
-subject: 호위대원 야외
+subject: 태경 · 호위대원 야외
+exclusive_to: 태경
 path: escort-field-main.png
 width: 1024
 height: 1536

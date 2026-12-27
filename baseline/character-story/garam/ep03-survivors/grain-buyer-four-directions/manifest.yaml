@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 남색 소매 구매자
+subject: 주혁 · 남색 소매 구매자
+exclusive_to: 주혁
 path: grain-buyer-four-directions-main.png
 sha256: d25e8a82b10da6f5c4105b2acb7a08506b475251fe314dee4d6064d0e45ebb57
 dimensions_px:
@@ -16,7 +17,7 @@ source:
   artifact: exec-def71797-8e6b-4eae-95ca-5e6202428436.png
   inputs:
   - index: 1
-    path: baseline/extras/grain-buyer-four-directions/grain-buyer-four-directions-r1.png
+    path: baseline/character-story/garam/ep03-survivors/grain-buyer-four-directions/grain-buyer-four-directions-r1.png
     sha256: 998a38910858003ab0d8c9d474005e3ed50d7ab896900cd83400dc281e2188ef
     role: 남색 소매 구매자 이전본 외형과 복장
   - index: 2

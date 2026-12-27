@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 결계탑 인계 담당
+subject: 석진 · 결계탑 인계 담당
+exclusive_to: 석진
 path: tower-clerk-four-directions-main.png
 sha256: b540ae1374af2c6f8ebefb262d1958a036333425f3f1d63efa3899c26c686730
 dimensions_px:

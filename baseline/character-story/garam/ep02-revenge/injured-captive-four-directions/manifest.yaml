@@ -3,7 +3,8 @@ reference_id: cs-garam-ep02-injured-captive-four-directions
 version: main
 status: user_approved
 approved_on: '2026-12-25'
-subject: 부상 포로
+subject: 은찬 · 부상 포로
+exclusive_to: 은찬
 path: injured-captive-four-directions-main.png
 width: 1254
 height: 1254
