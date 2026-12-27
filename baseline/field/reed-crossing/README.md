@@ -19,13 +19,11 @@
 
 ## 배경에서 제외한 원화
 
-아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/garam/props/README.md)에서 관리한다.
+아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외한다.
 
 - 인물 포함으로 폐기 · 중계소 18 · 감시병의 이탈 경로 · `reed-crossing-relay-escape-v1` · `baseline.field.reed-crossing.relay.escape` · v1 · SHA-256 `84800b767f1ece92dbc9d5c7b657d253d9a7a0055454160aaa7bc0681d0ddb52`
 - 인물 포함으로 폐기 · 중계소 15 · 후방 경비의 퇴로 차단 · `reed-crossing-relay-rear-guard-v1` · `baseline.field.reed-crossing.relay.rear-guard` · v1 · SHA-256 `2d1c1556b1cd27ca73ff2841b0170c547d053f91569fd8f0120dc459d1831c89`
 - 인물 포함으로 폐기 · 중계소 12 · 다미의 부축과 이동 동선 · `reed-crossing-relay-rescue-v1` · `baseline.field.reed-crossing.relay.rescue` · v1 · SHA-256 `38ccdc8f4019b7a0f43cac1f44a12478c1143d3029254c300214a0129380f3a5`
-- 캐릭터 스토리 이동 · [빈 적재장 05 · 화로와 소각된 장부](../../character-story/garam/props/reed-crossing-empty-yard-brazier-v1.png) · `baseline.field.reed-crossing.empty-yard.brazier` · v1 · SHA-256 `62696498e818097d7a2ea7c4f64ce358ffc9e102365192399747f11ec1c2e975`
-- 캐릭터 스토리 이동 · [중계소 17 · 인수표와 구속 부품의 분리 보관](../../character-story/garam/props/reed-crossing-relay-evidence-v1.png) · `baseline.field.reed-crossing.relay.evidence` · v1 · SHA-256 `cccc34e77a791d5ec8eb868309f131324c9bc293a614fd0515da751ad531ba0a`
 
 ### 필드 화풍 3차 검수 이력
 
@@ -34,7 +32,7 @@
 ### 필드 화풍 2차 검수 채택본
 
 - OpenAI API · [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) · [reed-crossing-landing-post-v1.png](reed-crossing-landing-post-v1.png) · [reed-crossing-relay-bolt-v1.png](reed-crossing-relay-bolt-v1.png) · 폐기한 reed-crossing-relay-rear-guard-v1 · 폐기한 reed-crossing-relay-escape-v1 · [reed-crossing-empty-yard-approach-v1.png](reed-crossing-empty-yard-approach-v1.png)
-- 이미지젠 · [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) · [reed-crossing-empty-yard-brazier-v1.png](../../character-story/garam/props/reed-crossing-empty-yard-brazier-v1.png) · [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png)
+- 이미지젠 · [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) · [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png)
 
 필드 전용으로 분리한 빈 적재장 전경은 폐기했다. 25장면의 EP01-041 원본은 유지한다.
 
@@ -142,7 +140,7 @@
 - 17은 적재 공간의 나무 상자 위에 탄 인수표와 구속 부품을 각각 다른 천에 싼 모습이다. 갈대와 나룻배 표식, 기록란, 서명과 그을린 모서리를 유지한다.
 - 18은 정문에서 수로 반대편으로 돌아 서쪽 외벽을 따라 건물 뒤로 이어지는 길이다. 별도 후문은 없다.
 
-16·17은 OpenAI Images API로 수정한 문짝과 인수표 영역을 적용했다. 인수표의 표식은 [갈대나루 서점의 기록](../../character-story/garam/props/reedhaven-bookshop-records-v1.png)을 참조했다.
+16·17은 OpenAI Images API로 수정한 문짝과 인수표 영역을 적용했다. 인수표의 표식은 갈대나루 서점의 기록을 참조했다.
 
 ## 빈 적재장
 

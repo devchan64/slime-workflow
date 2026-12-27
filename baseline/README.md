@@ -6,7 +6,7 @@
 
 [NPC 경로 색인](npc-main.md#제작-원본-경로)에서 분류를 찾고 `baseline/npc-<분류>/<경로명>/`에 원본을 둔다. [조연 원본](npc-supporting/README.md)은 오픈월드와 모든 캐릭터 스토리에서 동일한 인물 ID로 참조한다. 등장 지역이나 작품이 달라져도 원본을 복제하지 않는다.
 
-[공용 엑스트라 원본](npc-extras-main.md)은 `baseline/npc-extras-<유형>/`에서 관리한다. 가람편 조연과 실명 단역 74명의 원화와 제작 기록은 아래 등급별 목록에서 관리한다. 전용 원본과 검수 이력은 등급별 인물 폴더에서 관리한다. 태경과 은찬의 야외 원화는 각 인물의 `field/`에 둔다. 이전 에피소드 경로는 과거 검수본을 위한 상대 심볼릭 링크다. 원본을 집계할 때는 링크를 제외한다.
+[공용 엑스트라 원본](npc-extras-main.md)은 `baseline/npc-extras-<유형>/`에서 관리한다. 가람편 조연과 실명 단역 74명의 원화와 제작 기록은 아래 등급별 목록에서 관리한다. 전용 원본과 검수 이력은 등급별 인물 폴더에서 관리한다. 태경과 은찬의 야외 원화는 각 인물의 `field/`에 둔다. 가람편 배정표와 검수본은 NPC 원본 파일을 직접 참조한다.
 
 | 가람편 서사 등급 | 전용 원화 | 공통 원화 | 인원 |
 |---|---:|---:|---:|
@@ -52,13 +52,11 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 ## 캐릭터 스토리 주요 사물
 
-[가람편 주요 사물 11점](character-story/garam/props/README.md) · 인수표와 기록물, 봉인 봉투, 구속 부품, 소각된 장부 등
-
 주요 사물의 원화와 제작 기록은 `baseline/character-story/` 아래 해당 스토리 폴더에 보관한다. 도시나 필드에 등장하는 주요 사물도 캐릭터 스토리로 분류한다. 지역 문서에서 사물의 외형이나 상태를 설명할 때는 캐릭터 스토리 원본을 링크한다.
 
 ## 가람편 프롤로그 포로
 
-[저장고 포로 4방향 v1](character-story/garam/ep00-prologue/prisoner/prisoner-four-directions-v1.png) · [제작 정보](character-story/garam/ep00-prologue/prisoner/manifest.yaml) · 검토 대기. 062 재생성본 오른쪽 인물의 외형과 복장 기준이다. 배경과 조명은 장면별 원화를 따른다.
+[저장고 포로 4방향 v1](npc-extras-villager/prisoner/prisoner-four-directions-v1.png) · [제작 정보](npc-extras-villager/prisoner/manifest.yaml) · 검토 대기. 062 재생성본 오른쪽 인물의 외형과 복장 기준이다. 배경과 조명은 장면별 원화를 따른다.
 
 ## 캐릭터 스토리 가람편 프롤로그 운송대 제작 기준
 
@@ -104,7 +102,3 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 ## 캐릭터 스토리 인물
 
 [조연](npc-supporting/README.md) · [실명 단역](npc-minor-main.md) · 인물별 채택본과 제작 기록
-
-[가람편 EP01 막배가 떠난 자리](character-story/garam/ep01-footprints/README.md) · 석주 전용 원화
-
-[가람편 EP02 원수의 이름](character-story/garam/ep02-revenge/README.md) · 기존 외형 및 자세 10점과 윤재 전용 원화

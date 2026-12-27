@@ -248,8 +248,8 @@ SC0155 제작 86과 SC0163 제작 131은 각각 별개의 배경 인물이다. �
 
 | 제작 이력 | 현재 원화 | 장면별 적용 |
 |---|---|---|
-| 161 [역할 / 포로](garam/ep00-prologue/prisoner/character-prisoner-four-directions-v1.png) | 19 [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | SC0010~0012 포로1은 저장고 탈출부터 수레 경로를 설명할 때까지 같은 외형을 유지한다. |
-| 162 [역할 / 부상자](garam/ep00-prologue/injured-traveler/character-injured-traveler-four-directions-v1.png) | 74 [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | SC0006 부상자3은 유나와 가람이 양쪽에서 부축하는 운송대원이다. SC0099 지팡이를 짚은 부상자34는 32번을 유지한다. |
+| 161 [역할 / 포로](../npc-extras-villager/prisoner/character-prisoner-four-directions-v1.png) | 19 [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | SC0010~0012 포로1은 저장고 탈출부터 수레 경로를 설명할 때까지 같은 외형을 유지한다. |
+| 162 [역할 / 부상자](../npc-extras-traveler/injured-traveler/character-injured-traveler-four-directions-v1.png) | 74 [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | SC0006 부상자3은 유나와 가람이 양쪽에서 부축하는 운송대원이다. SC0099 지팡이를 짚은 부상자34는 32번을 유지한다. |
 
 기존 대기·걷기와 포로 초상화의 등록은 유지한다. [초보 길드원](../npc-guild/README.md)은 길드 대여 동료로 익명 배역 집계에서 제외한다.
 

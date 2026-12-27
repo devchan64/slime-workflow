@@ -32,10 +32,10 @@ SC0100 이웃36은 식탁에 앉아 작업대를 가리키고, SC0101 주민37�
 |---|---|---|---|---|---:|---|
 | 이슬온·습격로 | SC0005 | 검문병2 | 거점경비 | [경비 / 투구·콧수염](../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | — | 대표 |
 | 이슬온·습격로 | SC0005 | 운송대원 | 운송담당 | [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | — | 무번호 · SC0005 한정 |
-| 이슬온·습격로 | SC0006 | 부상자3 | 부상자 | [역할 / 부상자](garam/ep00-prologue/injured-traveler/character-injured-traveler-four-directions-v1.png) | — | 후보 선택 |
+| 이슬온·습격로 | SC0006 | 부상자3 | 부상자 | [역할 / 부상자](../npc-extras-traveler/injured-traveler/character-injured-traveler-four-directions-v1.png) | — | 후보 선택 |
 | 이슬온·습격로 | SC0009 | 붙잡힌 운송대원4 | 운송담당 | [여행자 / 붉은 상의·녹색 허리띠](../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) | — | 배역 교체 |
 | 이슬온·습격로 | SC0009 | 세르크의 부하14 | 무장대원 | [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | — | 대표 |
-| 이슬온·습격로 | SC0010 · SC0011 · SC0012 | 포로1 | 포로 | [역할 / 포로](garam/ep00-prologue/prisoner/character-prisoner-four-directions-v1.png) | — | 후보 선택 |
+| 이슬온·습격로 | SC0010 · SC0011 · SC0012 | 포로1 | 포로 | [역할 / 포로](../npc-extras-villager/prisoner/character-prisoner-four-directions-v1.png) | — | 후보 선택 |
 | 이슬온·습격로 | SC0011 | 추격조장15 | 무장대원 | [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | 1 | 복색 통합 |
 | 갈대나루 | SC0019 | 인계 담당5 | 기록 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | — | 복색 통합 |
 | 중계소 | SC0023 | 인수담당16 | 인수 | [담당자 / 콧수염·남색 조끼](../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | — | 대표 |

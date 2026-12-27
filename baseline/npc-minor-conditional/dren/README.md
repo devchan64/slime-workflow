@@ -7,3 +7,5 @@
 - [기존 정면 초상화](character-dren-face-front-square-v1.png)
 - [야외 대기·걷기 공통 PNG](dren-front-right-512x768-v1.png) · [출처 및 해시](dren-front-right-v1.md)
 - [원장과 측정 기록](manifest.yaml)
+
+[황토색 허리띠 남성](ochre-sash-man-four-directions/manifest.yaml)은 EP03 장면용 전용 원화다. 기존 필드 동작 입력은 유지한다.

@@ -6,7 +6,7 @@
 
 [가람편 실명 전용 원화](../npc-main.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
 
-[관리 정책과 명명 규칙](README.md) · [에피소드 03 제작 이력](garam/ep03-survivors/README.md) · [EP04](garam/ep04-divided-roads/README.md) · [EP05](garam/ep05-manifestation/README.md) · [EP06](garam/ep06-return/README.md) · [EP07](garam/ep07-epilogue/README.md)
+[관리 정책과 명명 규칙](README.md)
 
 [공용 원본](../npc-extras-main.md)은 인물별 전용 원화와 분리해 보관한다. 전용 표시는 배치 후보에서 제외한다. 관리명을 누르면 4방향 원화가 열린다. 용도나 이전 제작명은 페이지 내 검색으로 찾는다.
 
@@ -314,4 +314,4 @@
 |---|---|---|---|
 | [무장조 / 오른쪽 어깨 뒤 화살통](../npc-extras-fighter/extra-fighter-right-quiver-four-directions/extra-fighter-right-quiver-four-directions-main.png) | 사냥·경계 | 사냥꾼 |  |
 | [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | 대치·성문 무장조·추격 지휘·적재대 경계 | 짙은 목도리 남성 |  |
-| [무장조 / 황토 허리띠](garam/ep03-survivors/ochre-sash-man-four-directions/ochre-sash-man-four-directions-main.png) | 지휘·인계 | 황토색 허리띠 남성 | 드렌 전용 · 일반 배치 제외 |
+| [무장조 / 황토 허리띠](../npc-minor-conditional/dren/ochre-sash-man-four-directions/ochre-sash-man-four-directions-main.png) | 지휘·인계 | 황토색 허리띠 남성 | 드렌 전용 · 일반 배치 제외 |
