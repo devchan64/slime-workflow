@@ -10,6 +10,13 @@ from pathlib import Path
 import yaml
 from PIL import Image, ImageDraw, ImageFont
 
+FRONT_VIEW = 'front'
+FIELD_VIEW = 'field'
+HEIGHT_REFERENCE_ACTOR = 'garam'
+HEIGHT_REFERENCE_PROFILE = 'actors/player-garam.yaml'
+ROSTER_FILENAME = 'roster.yaml'
+INDEX_FILENAME = 'index.md'
+
 sheet_output_directory = Path(__file__).resolve().parent
 font_source_directory = Path('/usr/share/fonts/opentype/noto')
 comparison_sheet_capacity = 5
@@ -28,14 +35,16 @@ def draw_sheet_label(sheet_drawing_context, label_center_position, label_text_va
 
 
 def prepare_character_panel(character_source_record):
+    """정면 자료만 좌상단 패널을 사용한다. 야외 자료는 전체 이미지에서 신체 범위를 찾는다."""
     source_image_path = sheet_output_directory.parent / character_source_record['source']
     if sha256(source_image_path.read_bytes()).hexdigest() != character_source_record['sha256']:
         raise ValueError(source_image_path)
-    character_source_image = Image.open(source_image_path).convert('RGB')
-    if character_source_record['view'] == 'front':
+    with Image.open(source_image_path) as original:
+        character_source_image = original.convert('RGB')
+    if character_source_record['view'] == FRONT_VIEW:
         character_source_image = character_source_image.crop(
             (0, 0, character_source_image.width // 2, character_source_record.get('panel_bottom', character_source_image.height // 2)))
-    elif character_source_record['view'] != 'field':
+    elif character_source_record['view'] != FIELD_VIEW:
         raise ValueError(character_source_record['view'])
     # 옅은 배경과 패널 구분선을 빼고 머리 위부터 신발 아래까지 맞춘다.
     character_mask_bounds = character_source_image.convert('L').point(
@@ -47,7 +56,7 @@ def prepare_character_panel(character_source_record):
     source_chin_position = character_source_record['chin_y']
     if (source_sole_position != character_mask_bounds[3]
             or not character_mask_bounds[1] <= source_crown_position < source_sole_position
-            or (character_source_record['view'] == 'front' and
+            or (character_source_record['view'] == FRONT_VIEW and
                 not source_crown_position < source_chin_position < source_sole_position)):
         raise ValueError(source_image_path)
     target_pixel_height = round(garam_height_pixels * character_source_record['percent'] / 100
@@ -106,7 +115,7 @@ def load_field_heights(comparison_roster_data):
         field_height_percentages[actor_profile_id] = actor_height_percent
     if actor_manifest_path.read_bytes() != actor_manifest_bytes:
         raise ValueError('키 설정 조회 중 캐릭터 원장 변경')
-    if 'actors/player-garam.yaml' not in actor_manifest_document['actors'] or field_height_percentages.get('garam') != 100:
+    if HEIGHT_REFERENCE_PROFILE not in actor_manifest_document['actors'] or field_height_percentages.get(HEIGHT_REFERENCE_ACTOR) != 100:
         raise ValueError('가람의 기준 키 비율은 100입니다.')
     comparison_roster_data['garam_height_cm'] = 160
     comparison_roster_data['field_height_px'] = 80
@@ -131,7 +140,7 @@ def write_height_settings(comparison_roster_data):
         '',
         '| 시트 | 원화 | 키 설정 | 환산 키 | 필드 1배(px) | 비교 시트(px) | 정수리 C | 턱끝 H | 밑창 S | 추정 등신 | 민감도 범위 | 검수 |',
         '|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---|---|']
-    sheet_member_pairs = [('전체', 'garam')]
+    sheet_member_pairs = [('전체', HEIGHT_REFERENCE_ACTOR)]
     for sheet_number_value, sheet_slot_list in comparison_roster_data['sheets'].items():
         sheet_member_pairs.extend((f'{sheet_number_value:02}', character_record_id)
                                   for character_record_id in sheet_slot_list if character_record_id)
@@ -142,7 +151,7 @@ def write_height_settings(comparison_roster_data):
         sole_source_position = character_source_record['sole_y']
         character_height_percent = character_source_record['percent']
         displayed_height_pixels = round(garam_height_pixels * character_height_percent / 100)
-        if character_source_record['view'] == 'front':
+        if character_source_record['view'] == FRONT_VIEW:
             body_source_height = sole_source_position - crown_source_position
             head_source_height = chin_source_position - crown_source_position
             # 정수리 ±4px, 턱끝 ±2px를 움직였을 때의 양 끝값을 사용한다.
@@ -170,18 +179,18 @@ def write_height_settings(comparison_roster_data):
 
 def render_height_comparisons(field_output_only=False):
     print(datetime.now(), '/height/load')
-    comparison_roster_data = read_height_mapping((sheet_output_directory / 'roster.yaml').read_bytes())
+    comparison_roster_data = read_height_mapping((sheet_output_directory / ROSTER_FILENAME).read_bytes())
     load_field_heights(comparison_roster_data)
     character_source_records = comparison_roster_data['people']
     if character_source_records.keys() & comparison_roster_data.get('excluded_people', {}).keys():
         raise ValueError('비교 제외 인물이 현재 명단에도 포함됨')
-    assigned_character_ids = ['garam']
+    assigned_character_ids = [HEIGHT_REFERENCE_ACTOR]
     for sheet_slot_list in comparison_roster_data['sheets'].values():
         if len(sheet_slot_list) != comparison_sheet_capacity - 1:
             raise ValueError(sheet_slot_list)
         assigned_character_ids.extend(value_in_slot for value_in_slot in sheet_slot_list if value_in_slot is not None)
     if (sorted(assigned_character_ids) != sorted(character_source_records)
-            or character_source_records['garam']['percent'] != 100):
+            or character_source_records[HEIGHT_REFERENCE_ACTOR]['percent'] != 100):
         raise ValueError('명단 누락·중복 또는 가람 기준값 확인')
     write_height_settings(comparison_roster_data)
     if field_output_only:
@@ -209,7 +218,7 @@ def render_height_comparisons(field_output_only=False):
             if height_tick_percent % 10 == 0:
                 draw_sheet_label(sheet_drawing_context,(48,tick_line_position),str(height_tick_percent),19)
         sheet_member_names = []
-        for slot_index_value, character_record_id in enumerate(['garam', *sheet_slot_list]):
+        for slot_index_value, character_record_id in enumerate([HEIGHT_REFERENCE_ACTOR, *sheet_slot_list]):
             slot_center_position = 240 + 300*slot_index_value
             if character_record_id is None:
                 sheet_member_names.append('빈자리')
@@ -232,7 +241,7 @@ def render_height_comparisons(field_output_only=False):
                                            '#12756e', 4)
             draw_sheet_label(sheet_drawing_context,(slot_center_position,806),character_name_text,30)
             posture_note_text = '라이트아머' if not slot_index_value else (
-                '사선 대기' if character_source_record['view']=='field' else '정면')
+                '사선 대기' if character_source_record['view']==FIELD_VIEW else '정면')
             draw_sheet_label(sheet_drawing_context,(slot_center_position,853),
                              f"{character_source_record['percent']}%  ·  {format_character_height(comparison_roster_data, character_source_record['percent'])}  ·  {posture_note_text}",20,'#12756e')
         sheet_drawing_context.line((85,764,1590,764),'#203548',3)
@@ -241,7 +250,7 @@ def render_height_comparisons(field_output_only=False):
         sheet_index_lines.append(f'| [{sheet_number_value:02}]({sheet_output_path.name}) | {current_sheet_count} | '
                                  f'{5-current_sheet_count} | {", ".join(sheet_member_names)} | '
                                  f'`{sha256(sheet_output_path.read_bytes()).hexdigest()}` |')
-    (sheet_output_directory / 'index.md').write_text('\n'.join(sheet_index_lines)+'\n')
+    (sheet_output_directory / INDEX_FILENAME).write_text('\n'.join(sheet_index_lines)+'\n')
 
 
 if __name__ == '__main__':

@@ -216,7 +216,8 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 self.assertEqual(reloaded['animation']['markers'],current_request['markers'])
                 self.assertEqual(current_updated_metadata['frames'][0]['frameId'],'idle.0')
                 self.assertEqual(current_updated_metadata['sheet'],{'width':2,'height':2})
-                self.assertEqual(Image.open(current_image_path).size,(2,2))
+                with Image.open(current_image_path) as updated_image:
+                    self.assertEqual(updated_image.size, (2, 2))
                 _,current_updated_registry=load_registered_tiles()
                 current_lock_records=yaml.safe_load((current_frontend_root/'sprite-assets.lock.yaml').read_text())['files']
                 for current_lock_record in current_lock_records:
@@ -263,7 +264,8 @@ class SpriteSheetEditorTests(unittest.TestCase):
                 self.assertEqual(current_updated_metadata['frames'][1],current_other_frame)
                 self.assertEqual(current_other_image.read_bytes(),current_other_bytes)
                 self.assertEqual(current_updated_metadata['sheets'][1],current_metadata_record['sheets'][1])
-                self.assertEqual(Image.open(current_image_path).size,(2,2))
+                with Image.open(current_image_path) as updated_image:
+                    self.assertEqual(updated_image.size, (2, 2))
                 _,current_updated_registry=load_registered_tiles()
                 current_lock_records=yaml.safe_load((current_frontend_root/'sprite-assets.lock.yaml').read_text())['files']
                 for current_lock_record in current_lock_records:
@@ -370,7 +372,8 @@ class SpriteSheetEditorTests(unittest.TestCase):
 
                 self.assertEqual(current_updated_metadata['frames'][0]['frameId'],'idle.0')
                 self.assertEqual(current_updated_metadata['sheet'],{'width':2,'height':2})
-                self.assertEqual(Image.open(current_image_path).size,(2,2))
+                with Image.open(current_image_path) as updated_image:
+                    self.assertEqual(updated_image.size, (2, 2))
                 _,current_updated_registry=load_registered_tiles()
                 current_lock_records=yaml.safe_load((current_frontend_root/'sprite-assets.lock.yaml').read_text())['files']
                 for current_lock_record in current_lock_records:
