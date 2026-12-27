@@ -5,9 +5,11 @@ import { managementCommand } from './managementCommand.js';
 const requestPaletteCommand = (payload) =>
   managementCommand(managementServiceIds.mapAssets, managementCommandIds.paletteEditor, payload);
 const paletteVersionLabel = (record) => record.id + ' · v' + record.version;
+const TILE_KIND = 'tile';
+const TERRAIN_LAYER = 'terrain';
 const layerLabels = {
   billboard: '빌보드',
-  terrain: '지형',
+  [TERRAIN_LAYER]: '지형',
   ground: '지면',
   cliff: '절벽',
   decal: '지면 장식',
@@ -105,7 +107,7 @@ export default function MapPaletteEditor({ disabled }) {
     if (canAdd)
       entries[addition.name] = {
         textureKey: addition.key.trim(),
-        ...(source.kind === 'tile' ? { layer: addition.layer } : {}),
+        ...(source.kind === TILE_KIND ? { layer: addition.layer } : {}),
       };
     await requestPaletteCommand({
       action: 'register',
@@ -139,7 +141,7 @@ export default function MapPaletteEditor({ disabled }) {
               <option value="">팔레트 선택</option>
               {records.map((item) => (
                 <option key={paletteVersionLabel(item)} value={paletteVersionLabel(item)}>
-                  {item.kind === 'tile' ? '타일' : '빌보드'} · {paletteVersionLabel(item)}
+                  {item.kind === TILE_KIND ? '타일' : '빌보드'} · {paletteVersionLabel(item)}
                 </option>
               ))}
             </select>
@@ -177,7 +179,7 @@ export default function MapPaletteEditor({ disabled }) {
               </label>
               <fieldset>
                 <legend>외형 항목 추가 (선택)</legend>
-                {source.kind === 'tile' && (
+                {source.kind === TILE_KIND && (
                   <select
                     aria-label="추가 레이어"
                     value={addition.layer}
@@ -269,7 +271,7 @@ export default function MapPaletteEditor({ disabled }) {
                   <option value="">맵 단위 전환</option>
                   {Object.entries(positions).flatMap(([ref, items]) =>
                     items.map((item, i) =>
-                      item.layer === 'terrain' ? null : (
+                      item.layer === TERRAIN_LAYER ? null : (
                         <option key={ref + ':' + i} value={ref + ':' + i}>
                           {ref} · {item.id}{' '}
                           {item.position

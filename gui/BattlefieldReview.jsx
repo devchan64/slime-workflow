@@ -8,6 +8,10 @@ import {validBattlefieldState,battlefieldLoadFailed,sameBattlefieldState,readBat
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 import {choiceLabels} from "./choiceLabels.mjs";
 
+const UNASSIGNED_MAP = 'unassigned';
+const RUNTIME_CATALOG = 'runtime-catalog';
+const UI_BUNDLE_KIND = 'slime-ui-review';
+
 export function BattlefieldControls({state,controlsRef,selectRef,cameraReasonId,onSelect,onRetry,onSpawn,onBlocked,onCamera}){
   const failed=battlefieldLoadFailed(state);
   const choices=choiceLabels(state.choices);
@@ -93,7 +97,7 @@ export default function BattlefieldReview({targetReview=false}={}){
       if(!Array.isArray(manifest?.pages) || !Array.isArray(manifest?.files))throw new Error("전투필드 검수 manifest 형식을 확인할 수 없습니다.");
       const entry=manifest.pages.find(row=>new URL(row.path,base).pathname===url.pathname);
       const path=manifest.componentModules?.[entry?.id];
-      if(manifest.schemaVersion!==2 || manifest.kind!=="slime-ui-review" || !/^assets\/[\w-]+\.js$/.test(path) ||
+      if(manifest.schemaVersion!==2 || manifest.kind!==UI_BUNDLE_KIND || !/^assets\/[\w-]+\.js$/.test(path) ||
         !manifest.files.some(file=>file.path===path && /^[a-f0-9]{64}$/.test(file.sha256)))throw new Error("검증된 전투필드 모듈을 찾을 수 없습니다.");
       const module=await import(new URL(path,base).href);
       if(abort.signal.aborted)return;
@@ -103,7 +107,7 @@ export default function BattlefieldReview({targetReview=false}={}){
       if(selectedMap){
         const source=await read(managementRequestPaths.battlefieldSourceRoot+encodeURIComponent(selectedMap),
           "공식 전투필드를 불러오지 못했습니다. 게임 콘텐츠 API 주소·인증 파일과 서버 버전을 확인하세요.");
-        if(source.mapId!==selectedMap || source.source!=="runtime-catalog" || !Array.isArray(source.fields) || !source.fields.length)throw new Error("공식 전투필드 목록을 확인할 수 없습니다.");
+        if(source.mapId!==selectedMap || source.source!==RUNTIME_CATALOG || !Array.isArray(source.fields) || !source.fields.length)throw new Error("공식 전투필드 목록을 확인할 수 없습니다.");
         battlefields=source.fields;
       }
       if(abort.signal.aborted)return;
@@ -130,7 +134,7 @@ export default function BattlefieldReview({targetReview=false}={}){
       const currentMapIdentifier=event.target.value;
       history.replaceState(history.state,"",updateBattlefieldMap(location.href,currentMapIdentifier));
       setSelectedMap(currentMapIdentifier);
-    }}>{!targetReview && <option value="">공개 샘플</option>}<option value="unassigned">일반 조우 미연결 전투필드 · 공식 서버</option>{selectedMap && selectedMap!=="unassigned" && !mapRecords.some(record=>record.id===selectedMap) && <option value={selectedMap} disabled>{mapError ? "공식 맵 정보 확인 불가" : "공식 맵 정보 불러오는 중"}</option>}{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
+    }}>{!targetReview && <option value="">공개 샘플</option>}<option value={UNASSIGNED_MAP}>일반 조우 미연결 전투필드 · 공식 서버</option>{selectedMap && selectedMap!==UNASSIGNED_MAP && !mapRecords.some(record=>record.id===selectedMap) && <option value={selectedMap} disabled>{mapError ? "공식 맵 정보 확인 불가" : "공식 맵 정보 불러오는 중"}</option>}{mapRecords.map(record=><option key={record.id} value={record.id}>{record.name} · 공식 서버</option>)}</select></label>
     {mapError && <p role="status">공식 맵 목록을 사용할 수 없습니다: {mapError}</p>}
     {targetReview ? <>
       {state && <label className="battlefield-select">전투필드 선택<select ref={selectRef} value={state.field} onChange={event=>select(event.target.value)}>
@@ -148,7 +152,7 @@ export default function BattlefieldReview({targetReview=false}={}){
       </>}
     </> : <>
     {selectedMap && <p>공식 서버의 실행 중 전투필드 카탈로그를 표시합니다. 게임 중인 전투나 맵 저장 상태와는 별개입니다.</p>}
-    {selectedMap==="unassigned" && <p>일반 조우 목록에 없는 등록 전투필드입니다. 주변 배경은 검수용이며 실제 조우 지역을 뜻하지 않습니다.</p>}
+    {selectedMap===UNASSIGNED_MAP && <p>일반 조우 목록에 없는 등록 전투필드입니다. 주변 배경은 검수용이며 실제 조우 지역을 뜻하지 않습니다.</p>}
     </>}
     </div>
     {error && <BattlefieldError error={error} cleanupFailed={cleanupFailed} retryRef={retryRef} href={location.href} defaultHref={hasField ? defaultField.href : undefined} onRetry={event=>{if(retryPending.current)return;retryPending.current=true;restoreFocus.current=document.activeElement===event.currentTarget;setError("");retry(value=>value+1);}}/>}
