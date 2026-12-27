@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-carrier/brown-vest-stair-carrier-four-directions/manifest.yaml
 subject: 가죽 장갑 인수 담당
 path: handover-officer-four-directions-main.png
 sha256: df2c24accaca33f7279b68061203297f03de89118c662587eee89b4ffc36412a

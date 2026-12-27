@@ -1,6 +1,7 @@
 version: main
 subject: 운송인
-status: user_approved
+status: superseded
+superseded_by: ../extra-carrier-gray-mustache-four-directions/manifest.yaml
 path: carrier-four-directions-main.png
 sha256: 1e1b4862ffe4e55f37bf01e83fa1538b3c50fde6ddfe364114d246146eb5fc94
 dimensions_px:

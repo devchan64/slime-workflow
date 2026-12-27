@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-worker/straw-hat-farmer-four-directions/manifest.yaml
 subject: 삿갓 주민
 path: grain-conical-hat-four-directions-main.png
 sha256: e0607e9a2daa0328053fcc308c352b2afabd52876d6362e21ceb26582fe7521f

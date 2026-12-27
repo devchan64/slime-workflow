@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-guard/relief-escort-four-directions/manifest.yaml
 subject: 팔짱 낀 창고 일꾼
 path: warehouse-hand-four-directions-main.png
 sha256: 48cf3e7ee56406f41c8d77f7ff6587fc0efd3c131438004180d0939dd3f6254f

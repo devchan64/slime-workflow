@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../salt-brown-headband-four-directions/manifest.yaml
 subject: 물지게꾼
 path: water-carrier-four-directions-main.png
 sha256: 94cf220ef1d5a875d675275201f53a6d6f48b95f5fdb7fe2b9d328f49b407ad8

@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../homebound-four-directions/manifest.yaml
 subject: 금발 망토 청년
 path: blond-cape-four-directions-main.png
 sha256: ae30616f204f65220de6d59687e102ec99937e36eabf7d785731ca30ece77cde

@@ -2,13 +2,15 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r2.md) · [유형별 검수안](extras-groups-r2.md) · [통합 전 시각 비교](extras-visual-r1.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r3.md) · [유형별 검수안](extras-groups-r3.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html)
 
-복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 13쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
+복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 23쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
-## 대표본으로 통합한 8쌍
+## 대표본으로 통합한 18쌍
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 151종과 역할 원화 2종을 합쳐 153종이다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 141종과 역할 원화 2종을 합쳐 143종이다. 대본의 직무·이름·번호에는 변화가 없다.
+
+### 1차 통합 8쌍
 
 | 대표본 | 이전 원화 | 배치 근거 |
 |---|---|---|
@@ -20,6 +22,23 @@
 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | [담당자 / 갈색 조끼·갈색 바지](../npc-extras-staff/ledger-writer-four-directions/ledger-writer-four-directions-main.png) | 갈대나루 인계·장부와 관측 업무. 최소 9장면 간격. 장갑과 기록판은 장면에 맞춘다. |
 | [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | [담당자 / 갈색 조끼·긴 치마](../npc-extras-staff/record-clerk-four-directions/record-clerk-four-directions-main.png) | SC0117 기록과 소금여울 SC0156 반품 검수. 사이 38장면. |
 | [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | [일꾼 / 붉은 머리·가죽 앞치마](../npc-extras-worker/porter-peer-four-directions/porter-peer-four-directions-main.png) | SC0093 등 현장 일꾼과 회색고개 적재 작업. 최소 113장면 간격. |
+
+### 2차 통합 10쌍
+
+2차 비교의 권고 8쌍과 조건부 2쌍을 모두 채택했다. 간격은 배정표와 EP03 제작 기록에서 두 외형의 가장 가까운 장면 사이에 있는 장면 수다. 배역과 화자 번호는 유지한다.
+
+| 대표본 | 이전 원화 | 간격 | 배치 근거 |
+|---|---|---:|---|
+| [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | [담당자 / 가죽 장갑·갈색 조끼](../npc-extras-staff/handover-officer-four-directions/handover-officer-four-directions-main.png) | 46 | SC0148 담당52의 인수 업무를 운송과 같은 복색으로 묶는다. |
+| [운송인 / 회색 콧수염·붉은 상의](../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) | [운송인 / 붉은 조끼·남색 바지](../npc-extras-carrier/carrier-four-directions/carrier-four-directions-main.png) | 95 | SC0009 붙잡힌 운송대원4와 SC0214 운송인97에 운송인13의 복색을 쓴다. |
+| [운송인 / 금발·녹색 조끼](../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) | [운송인 / 황토 조끼·흰 소매](../npc-extras-carrier/ochre-driver-four-directions/ochre-driver-four-directions-main.png) | 15 | SC0145 수레길과 SC0161 마부66의 복색을 통일한다. |
+| [일꾼 / 밀짚모자·갈색 조끼](../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | [주민 / 삿갓·검정 바지](../npc-extras-villager/grain-conical-hat-four-directions/grain-conical-hat-four-directions-main.png) | 25 | SC0124 배급 줄에서도 SC0150 밭 작업자의 밀짚모자를 쓴다. |
+| [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | [일꾼 / 곱슬머리·갈색 앞치마](../npc-extras-worker/salt-brown-apron-four-directions/salt-brown-apron-four-directions-main.png) | 63 | SC0157 갈색 앞치마 작업자에게 적용한다. 녹색 앞치마 작업자는 유지한다. |
+| [주민 / 갈색 조끼·황토 바지](../npc-extras-villager/queue-sack-youth-four-directions/queue-sack-youth-four-directions-main.png) | [주민 / 자주 조끼·가죽띠](../npc-extras-villager/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-main.png) | 62 | SC0100 식탁 손님과 SC0163 수령인을 구분하고 포대는 수령 장면에서만 쓴다. |
+| [운송인 / 갈색 머리띠·붉은 허리끈](../npc-extras-carrier/salt-brown-headband-four-directions/salt-brown-headband-four-directions-main.png) | [운송인 / 상투·베이지 상의](../npc-extras-carrier/water-carrier-four-directions/water-carrier-four-directions-main.png) | 47 | SC0110 물지게와 SC0158 해안 짐은 장면 소품으로 구분한다. |
+| [여행자 / 갈색 어깨망토](../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png) | [여행자 / 금발·갈색 망토](../npc-extras-traveler/blond-cape-four-directions/blond-cape-four-directions-main.png) | 13 | SC0098 귀환자33과 SC0112 연락 거점의 청년에게 같은 망토를 쓴다. |
+| [일꾼 / 적갈색 앞치마 수선 담당](../npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png) | [일꾼 / 남색 셔츠 적재 담당](../npc-extras-worker/navy-apron-loader-four-directions/navy-apron-loader-four-directions-main.png) | 10 | SC0336~0339 수선담당169와 SC0350·0351 적재담당179의 복색을 통일한다. 공구와 방한 겉옷은 작업과 날씨에 맞춘다. |
+| [경비 / 갈색 조끼·황토 허리띠](../npc-extras-guard/relief-escort-four-directions/relief-escort-four-directions-main.png) | [일꾼 / 검정 조끼·걷은 소매](../npc-extras-worker/warehouse-hand-four-directions/warehouse-hand-four-directions-main.png) | 13 | SC0102 호위38과 SC0116 창고 일꾼에 같은 조끼를 쓴다. 창고에서는 팔짱을 낀 동작으로 구분한다. |
 
 ## 동일 복색의 보조본을 유지하는 5쌍
 

@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../red-apron-repairer-four-directions/manifest.yaml
 subject: 남색 셔츠 적재 담당
 reference_id: cs-garam-ep06-geonwoo-four-directions
 approved_on: '2026-12-27'
