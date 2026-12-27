@@ -1,67 +1,95 @@
 """격리된 Hermes의 고정 관리 상태 조회 명령."""
 import json
+import re
 import socket
 import sys
 
 HERMES_OBSERVER_MAX_RESPONSE = 262144
 
 
-def read_sandbox_management_status(current_request_kind='gpu-queue', current_service_name=None):
-    """고정 소켓과 고정 요청만 사용한다."""
-    if current_request_kind == 'openai-image-status':
-        import re
-        if not isinstance(current_service_name, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}', current_service_name):
-            raise ValueError('이미지 작업 ID 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind == 'openai-image':
-        if not isinstance(current_service_name, str) or len(current_service_name.encode('utf-8')) > 15000 or '\n' in current_service_name:
-            raise ValueError('이미지 요청 입력 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind == 'agent-hub-send':
-        if not isinstance(current_service_name, str) or len(current_service_name.encode('utf-8')) > 31000 or '\n' in current_service_name:
-            raise ValueError('협업 메시지 입력 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind == 'translation-evidence':
-        if not isinstance(current_service_name,str) or len(current_service_name.encode('utf-8'))>78000 or '\n' in current_service_name:
-            raise ValueError('번역 근거 검색 입력 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind == 'map-database-receipt' and current_service_name is not None:
-        if not isinstance(current_service_name,str) or len(current_service_name.encode('utf-8'))>4000 or '\n' in current_service_name:
-            raise ValueError('맵 DB 접수 입력 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind in ('legacy-anchor-history', 'expression-catalog', 'billboard-catalog', 'building-catalog', 'field-region', 'effect-catalog', 'sprite-catalog', 'sprite-detail', 'capabilities', 'service-registration', 'source-history', 'audio-source-status', 'video-source-status', 'image-source-status', 'reservation-inspect', 'capture-status', 'writer-search-paths', 'writer-job-search-paths', 'writer-job-review', 'design-references', 'relation-list', 'story-scene', 'writer-job-material', 'capture-map-check', 'video-resume-preview', 'cleanup-preview') and current_service_name is not None:
-        if not isinstance(current_service_name, str) or len(current_service_name.encode('utf-8')) > 800 or '\n' in current_service_name:
-            raise ValueError('빌보드 검색 입력 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind == 'kimodo-resume-preview':
-        import re
-        if not isinstance(current_service_name,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',current_service_name):
-            raise ValueError('Kimodo 작업 ID 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind == 'effect-detail':
-        import re
-        if not isinstance(current_service_name,str) or not re.fullmatch(r'[a-z][a-z0-9-]{0,95}',current_service_name):
-            raise ValueError('이펙트 ID 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind in ('world-map','city-map','city-source') and current_service_name is not None:
-        import re
-        if not isinstance(current_service_name,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,95}',current_service_name):
-            raise ValueError('맵 ID 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind == 'model-backup-compare':
-        if not isinstance(current_service_name, str) or not current_service_name or len(current_service_name.encode('utf-8')) > 200 or '\n' in current_service_name:
-            raise ValueError('모델 이름 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind == 'model-readiness':
-        import re
-        if not isinstance(current_service_name, str) or not re.fullmatch(r'[a-z0-9-]{1,40}', current_service_name):
-            raise ValueError('모델 서비스 식별자 형식 오류')
-        current_request_kind += ' ' + current_service_name
-    elif current_request_kind not in ('gpu-queue', 'agent-hub-read', 'minimax-forms', 'model-inventory', 'model-download-status', 'model-backup-models', 'model-backup-history', 'service-registration', 'capabilities', 'world-map', 'content-database-status', 'kimodo-build-status', 'writer-index-status', 'sprite-pending-status') or current_service_name is not None:
+# 이 파일만 격리 환경에 복사된다. 프로젝트 모듈을 가져오지 않는다.
+OBSERVER_SOCKET_PATH = '/control/management-status.sock'
+DEFAULT_QUEUE_COMMAND = 'gpu-queue'
+IMAGE_REQUEST_COMMAND = 'openai-image'
+MODEL_COMPARE_COMMAND = 'model-backup-compare'
+WORLD_MAP_COMMAND = 'world-map'
+MAP_RECEIPT_COMMAND = 'map-database-receipt'
+MAP_LOOKUP_COMMANDS = (WORLD_MAP_COMMAND, 'city-map', 'city-source')
+CAPABILITY_LIST_COMMAND = 'capabilities'
+SERVICE_LIST_COMMAND = 'service-registration'
+NO_ARGUMENT_COMMANDS = (
+    'agent-hub-read', 'minimax-forms', 'model-inventory', 'model-download-status',
+    'model-backup-models', 'model-backup-history', SERVICE_LIST_COMMAND, CAPABILITY_LIST_COMMAND,
+    WORLD_MAP_COMMAND, 'content-database-status', 'kimodo-build-status', 'writer-index-status',
+    'sprite-pending-status',
+)
+PAGE_QUERY_COMMANDS = (
+    'legacy-anchor-history', 'expression-catalog', 'billboard-catalog', 'building-catalog',
+    'field-region', 'effect-catalog', 'sprite-catalog', 'sprite-detail', CAPABILITY_LIST_COMMAND,
+    SERVICE_LIST_COMMAND, 'source-history', 'audio-source-status', 'video-source-status',
+    'image-source-status', 'reservation-inspect', 'capture-status', 'writer-search-paths',
+    'writer-job-search-paths', 'writer-job-review', 'design-references', 'relation-list',
+    'story-scene', 'writer-job-material', 'capture-map-check', 'video-resume-preview', 'cleanup-preview',
+)
+JOB_IDENTIFIER_PATTERN = re.compile(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}')
+MAP_IDENTIFIER_PATTERN = re.compile(r'[a-z0-9][a-z0-9-]{0,95}')
+IDENTIFIER_REQUESTS = {
+    'openai-image-status': (JOB_IDENTIFIER_PATTERN, '이미지 작업 ID 형식 오류'),
+    'kimodo-resume-preview': (JOB_IDENTIFIER_PATTERN, 'Kimodo 작업 ID 형식 오류'),
+    'effect-detail': (re.compile(r'[a-z][a-z0-9-]{0,95}'), '이펙트 ID 형식 오류'),
+    'model-readiness': (re.compile(r'[a-z0-9-]{1,40}'), '모델 서비스 식별자 형식 오류'),
+    **{name: (MAP_IDENTIFIER_PATTERN, '맵 ID 형식 오류') for name in MAP_LOOKUP_COMMANDS},
+}
+TEXT_REQUEST_LIMITS = {
+    IMAGE_REQUEST_COMMAND: (15000, '이미지 요청 입력 형식 오류'),
+    'agent-hub-send': (31000, '협업 메시지 입력 형식 오류'),
+    'translation-evidence': (78000, '번역 근거 검색 입력 형식 오류'),
+    MAP_RECEIPT_COMMAND: (4000, '맵 DB 접수 입력 형식 오류'),
+    MODEL_COMPARE_COMMAND: (200, '모델 이름 형식 오류'),
+    **{name: (800, '빌보드 검색 입력 형식 오류') for name in PAGE_QUERY_COMMANDS},
+}
+# 인자가 없으면 세부 형식 검사 전에 미지원 조회로 처리하던 명령들이다.
+REJECT_MISSING_ARGUMENT = (MAP_RECEIPT_COMMAND, *MAP_LOOKUP_COMMANDS, *PAGE_QUERY_COMMANDS)
+
+
+def _valid_cli_arguments(arguments: list[str]) -> bool:
+    """기본 대기열은 인자 없이 호출한다. 명령별 입력 형식은 전송 전에 검사한다."""
+    if len(arguments) == 1:
+        return True
+    if len(arguments) == 2:
+        return arguments[1] in NO_ARGUMENT_COMMANDS
+    return len(arguments) == 3 and (arguments[1] in IDENTIFIER_REQUESTS or arguments[1] in TEXT_REQUEST_LIMITS)
+
+
+def _validated_request_line(command_name: str, argument: str | None) -> str:
+    """입력값에 줄바꿈이 섞여 추가 요청이 전송되지 않도록 단일 요청만 구성한다."""
+    if not isinstance(command_name, str):
         raise ValueError('지원하지 않는 관리 조회')
+    if argument is None:
+        if command_name in (DEFAULT_QUEUE_COMMAND, *NO_ARGUMENT_COMMANDS):
+            return command_name
+        if command_name in REJECT_MISSING_ARGUMENT:
+            raise ValueError('지원하지 않는 관리 조회')
+    if command_name in IDENTIFIER_REQUESTS:
+        pattern, error_message = IDENTIFIER_REQUESTS[command_name]
+        if not isinstance(argument, str) or not pattern.fullmatch(argument):
+            raise ValueError(error_message)
+    elif command_name in TEXT_REQUEST_LIMITS:
+        byte_limit, error_message = TEXT_REQUEST_LIMITS[command_name]
+        if (not isinstance(argument, str) or (command_name == MODEL_COMPARE_COMMAND and not argument)
+                or len(argument.encode('utf-8')) > byte_limit or '\n' in argument):
+            raise ValueError(error_message)
+    else:
+        raise ValueError('지원하지 않는 관리 조회')
+    return command_name + ' ' + argument
+
+
+def read_sandbox_management_status(current_request_kind=DEFAULT_QUEUE_COMMAND, current_service_name=None):
+    """고정 소켓과 고정 요청만 사용한다."""
+    current_request_kind = _validated_request_line(current_request_kind, current_service_name)
     with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as current_client_socket:
-        current_client_socket.settimeout(270 if current_request_kind.startswith('openai-image ') else 30)
-        current_client_socket.connect('/control/management-status.sock')
+        current_client_socket.settimeout(270 if current_request_kind.startswith(IMAGE_REQUEST_COMMAND + ' ') else 30)
+        current_client_socket.connect(OBSERVER_SOCKET_PATH)
         current_client_socket.sendall((current_request_kind + '\n').encode('utf-8'))
         current_response_bytes = b''
         while b'\n' not in current_response_bytes and len(current_response_bytes) <= HERMES_OBSERVER_MAX_RESPONSE:
@@ -95,9 +123,9 @@ def read_sandbox_management_status(current_request_kind='gpu-queue', current_ser
 
 
 if __name__ == '__main__':
-    if not (len(sys.argv) == 1 or (len(sys.argv) == 2 and sys.argv[1] in ('agent-hub-read', 'minimax-forms', 'model-inventory', 'model-download-status', 'model-backup-models', 'model-backup-history', 'service-registration', 'capabilities', 'world-map', 'content-database-status', 'kimodo-build-status', 'writer-index-status', 'sprite-pending-status')) or (len(sys.argv) == 3 and sys.argv[1] in ('openai-image', 'openai-image-status', 'agent-hub-send', 'model-backup-compare', 'model-readiness', 'legacy-anchor-history', 'expression-catalog', 'billboard-catalog', 'building-catalog', 'field-region', 'city-map', 'city-source', 'kimodo-resume-preview', 'video-resume-preview', 'cleanup-preview', 'world-map', 'effect-catalog', 'effect-detail', 'sprite-catalog', 'sprite-detail', 'capabilities', 'service-registration', 'source-history', 'audio-source-status', 'video-source-status', 'image-source-status', 'reservation-inspect', 'capture-status', 'writer-search-paths', 'writer-job-search-paths', 'writer-job-review', 'design-references', 'relation-list', 'story-scene', 'writer-job-material', 'map-database-receipt', 'capture-map-check', 'translation-evidence'))):
+    if not _valid_cli_arguments(sys.argv):
         sys.exit('지원하지 않는 관리 조회입니다.')
     try:
-        print(json.dumps(read_sandbox_management_status(sys.argv[1] if len(sys.argv) > 1 else 'gpu-queue', sys.argv[2] if len(sys.argv) == 3 else None), ensure_ascii=False))
+        print(json.dumps(read_sandbox_management_status(sys.argv[1] if len(sys.argv) > 1 else DEFAULT_QUEUE_COMMAND, sys.argv[2] if len(sys.argv) == 3 else None), ensure_ascii=False))
     except (OSError, ValueError, TypeError) as current_observer_error:
         sys.exit('관리 상태 조회 실패: ' + str(current_observer_error))

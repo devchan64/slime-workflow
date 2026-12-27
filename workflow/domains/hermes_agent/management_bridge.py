@@ -7,6 +7,7 @@ from workflow.domains.hermes_agent.capabilities import list_hermes_capability_ca
 from workflow.domains.hermes_agent.asset_observer import read_hermes_billboard_catalog, read_hermes_world_map_catalog, read_hermes_building_catalog
 
 HERMES_OBSERVER_REQUEST = b'gpu-queue\n'
+SOURCE_HISTORY_PREFIX = b'source-history '
 HERMES_OBSERVER_MAX_REQUEST = 80000
 HERMES_OBSERVER_MAX_RESPONSE = 262144
 
@@ -287,16 +288,18 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None, im
                     current_response_record={'service':current_audio_request['service'],'job_id':current_audio_request['job_id'],'job':read_hermes_audio_source_job(current_audio_request['service'],current_audio_request['job_id'])}
                 except (OSError,RuntimeError,ValueError,TypeError,KeyError,UnicodeDecodeError):
                     current_response_record={'error':'오디오 원본 상태 조회 실패: 서비스와 작업 ID를 확인하세요.'}
-            elif current_request_bytes.startswith(b'source-history ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n')==1:
+            elif current_request_bytes.startswith(SOURCE_HISTORY_PREFIX) and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n')==1:
                 try:
                     from workflow.common.management_gateway import parse_management_request_json
                     from generators.music.service_constants import AUDIO_SERVICE_NAMES
                     from workflow.domains.hermes_agent.audio_operations import read_hermes_audio_source_history,read_hermes_generator_source_history
-                    current_history_request=parse_management_request_json(current_request_bytes[len(b'source-history '):-1].decode('utf-8'))
-                    if not isinstance(current_history_request,dict) or 'service' not in current_history_request or set(current_history_request)-{'service','offset','limit','snapshot','query'}:
+                    current_history_request=parse_management_request_json(current_request_bytes[len(SOURCE_HISTORY_PREFIX):-1].decode('utf-8'))
+                    from workflow.domains.hermes_agent.history_catalog import split_history_page_request
+                    if not isinstance(current_history_request, dict):
                         raise ValueError('이력 조회 입력 오류')
-                    current_service_name=current_history_request['service']
-                    current_page_request={key:value for key,value in current_history_request.items() if key!='service'}
+                    current_service_name, current_page_request = split_history_page_request(
+                        current_history_request, '이력 조회 입력 오류'
+                    )
                     current_history_reader=read_hermes_audio_source_history if current_service_name in AUDIO_SERVICE_NAMES else read_hermes_generator_source_history
                     current_response_record=current_history_reader(current_service_name,current_page_request)
                 except (OSError,RuntimeError,ValueError,TypeError,KeyError,UnicodeDecodeError):

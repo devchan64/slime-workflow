@@ -61,6 +61,7 @@ from workflow.domains.hermes_agent.worker_event_contract import (
 )
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME
 from workflow.domains.hermes_agent import command_ids
+from workflow.domains.hermes_agent.history_catalog import split_history_page_request
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation
 from workflow.common.management_transport import validate_management_http_request, send_management_json_response
@@ -82,7 +83,6 @@ HERMES_REQUEST_PATTERN = re.compile(r'[A-Za-z0-9_-]{8,80}')
 from workflow.common.hermes_model_routing import COMPLEX_MODEL, OPENAI_MODELS, ACTIVE_OPENAI_MODELS, route_hermes_request
 
 
-HISTORY_SERVICE_FIELD = 'service'
 LEGACY_CANCELLED_STATUS = 'canceled'
 UNKNOWN_JOB_STATUS = 'unknown'
 OBSERVABLE_JOB_STATES = (WORKER_QUEUED_STATE, WORKER_RUNNING_STATE, UNKNOWN_JOB_STATUS)
@@ -1652,26 +1652,22 @@ class HermesServiceManager:
             from workflow.domains.hermes_agent.cleanup_preview_observer import read_hermes_cleanup_preview
             return read_hermes_cleanup_preview(hermes_payload_record['service'])
         if hermes_command_name==command_ids.GENERATOR_SOURCE_HISTORY_COMMAND:
-            if 'service' not in hermes_payload_record or set(hermes_payload_record)-{'service','offset','limit','snapshot','query'}:
-                raise ValueError('생성기 서비스와 이력 페이지 입력을 확인하세요.')
-            from workflow.domains.hermes_agent.audio_operations import read_hermes_generator_source_history
-            return read_hermes_generator_source_history(
-                hermes_payload_record[HISTORY_SERVICE_FIELD],
-                {key: value for key, value in hermes_payload_record.items() if key != HISTORY_SERVICE_FIELD},
+            service_name, page_request = split_history_page_request(
+                hermes_payload_record, '생성기 서비스와 이력 페이지 입력을 확인하세요.'
             )
+            from workflow.domains.hermes_agent.audio_operations import read_hermes_generator_source_history
+            return read_hermes_generator_source_history(service_name, page_request)
         if hermes_command_name==command_ids.AUDIO_SOURCE_STATUS_COMMAND:
             if set(hermes_payload_record)!={'service','job_id'}:
                 raise ValueError('오디오 서비스와 원본 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.audio_operations import read_hermes_audio_source_job
             return {'service':hermes_payload_record['service'],'job_id':hermes_payload_record['job_id'],'job':read_hermes_audio_source_job(hermes_payload_record['service'],hermes_payload_record['job_id'])}
         if hermes_command_name==command_ids.AUDIO_SOURCE_HISTORY_COMMAND:
-            if 'service' not in hermes_payload_record or set(hermes_payload_record)-{'service','offset','limit','snapshot','query'}:
-                raise ValueError('오디오 서비스와 이력 페이지 입력을 확인하세요.')
-            from workflow.domains.hermes_agent.audio_operations import read_hermes_audio_source_history
-            return read_hermes_audio_source_history(
-                hermes_payload_record[HISTORY_SERVICE_FIELD],
-                {key: value for key, value in hermes_payload_record.items() if key != HISTORY_SERVICE_FIELD},
+            service_name, page_request = split_history_page_request(
+                hermes_payload_record, '오디오 서비스와 이력 페이지 입력을 확인하세요.'
             )
+            from workflow.domains.hermes_agent.audio_operations import read_hermes_audio_source_history
+            return read_hermes_audio_source_history(service_name, page_request)
         if hermes_command_name in (command_ids.DELEGATE_AUDIO_COMMAND,command_ids.AUDIO_STATUS_COMMAND,command_ids.AUDIO_HISTORY_COMMAND,command_ids.AUDIO_CANCEL_COMMAND):
             from workflow.domains.hermes_agent.audio_operations import submit_hermes_audio_request, read_hermes_audio_status, list_hermes_audio_receipts, cancel_hermes_audio_request
             if hermes_command_name==command_ids.AUDIO_HISTORY_COMMAND:
