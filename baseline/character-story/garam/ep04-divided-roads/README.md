@@ -16,6 +16,9 @@
 | 인경 | SC0244·0245·0247 | [4방향](ingyeong-four-directions/ingyeong-four-directions-main.png) · [r1](ingyeong-four-directions/ingyeong-four-directions-r1.png) · [기록](ingyeong-four-directions/manifest.yaml) | 올린 머리와 녹색 어깨 천, 장갑과 구호 가방이 기준이다. 선아와 분리한다. |
 | 석준 | SC0185·0189 | [4방향](seokjun-four-directions/seokjun-four-directions-main.png) · [r1](seokjun-four-directions/seokjun-four-directions-r1.png) · [기록](seokjun-four-directions/manifest.yaml) | 83번 보정. 검은 머리와 붉은 목도리, 침낭을 멘 전달자다. 158의 회색 머리 담당과 구별한다. |
 | 광수 | SC0215·0216 | [4방향](gwangsu-four-directions/gwangsu-four-directions-main.png) · [r2](gwangsu-four-directions/gwangsu-four-directions-r2.png) · [기록](gwangsu-four-directions/manifest.yaml) | 112번 보정. 밝은 머리띠와 붉은 앞치마, 허리끈이 기준이다. 대패는 장면 소품이다. |
+| 상훈 | SC0194·0203·0204 | [4방향](sanghun-four-directions/sanghun-four-directions-main.png) · [r1](sanghun-four-directions/sanghun-four-directions-r1.png) · [기록](sanghun-four-directions/manifest.yaml) | 철륜 측 대조 담당. 68번에 짧은 머리와 콧수염, 남색 셔츠와 가죽 앞치마를 반영했다. 등에서는 끈이 교차한다. |
+| 길현 | SC0194·0203·0204 | [4방향](gilhyeon-four-directions/gilhyeon-four-directions-main.png) · [r1](gilhyeon-four-directions/gilhyeon-four-directions-r1.png) · [기록](gilhyeon-four-directions/manifest.yaml) | 갈대 측 대조 담당. 황토색 누빔 조끼와 나무 단추, 걷어 올린 녹색 소매가 기준이다. 삽화에서 가려진 하체는 갈색 작업 바지와 장화로 제안한다. |
+| 재성 | SC0213·0214·0237 | [4방향](jaeseong-four-directions/jaeseong-four-directions-main.png) · [r2](jaeseong-four-directions/jaeseong-four-directions-r2.png) · [기록](jaeseong-four-directions/manifest.yaml) | 일감을 구한 미수금 당사자. 어두운 머리띠와 갈색 앞치마, 두 칸 주머니의 송곳과 집게로 광수·병호와 구별했다. |
 
 ## 기존 제작 기록
 

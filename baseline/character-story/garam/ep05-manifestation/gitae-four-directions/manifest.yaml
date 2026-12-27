@@ -1,0 +1,51 @@
+version: main
+status: user_approved
+subject: 기태
+exclusive_to: 기태
+reference_id: cs-garam-ep05-gitae-four-directions
+approved_on: '2026-12-27'
+adopted_from: gitae-four-directions-r1.png
+path: gitae-four-directions-main.png
+sha256: b98aaabe2077c8e246af04dc010f569ec59b10941b79186f8d23bbab9f8a5c80
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-3bdf38d3-e281-45ee-8030-e67a0ac10a05.png
+  inputs:
+  - path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-357-main.webp
+    sha256: 2590bf19202201c9ec2e16526b0ec0b1c89436605a7d1d70f0880fbab62779c7
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-358-main.webp
+    sha256: 8ad17bb2f5f0e510c9c23512e9a8b1ea19c84249b410db9dd2c3227abf37b477
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-320-main.webp
+    sha256: 3afe1e0b39851ac84dc476b208f09634fb9225a3a16d078d55a3b9df092f8459
+  revisions:
+  - version: r1
+    artifact: exec-3bdf38d3-e281-45ee-8030-e67a0ac10a05.png
+    sha256: b98aaabe2077c8e246af04dc010f569ec59b10941b79186f8d23bbab9f8a5c80
+    input_hashes:
+    - fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    - 2590bf19202201c9ec2e16526b0ec0b1c89436605a7d1d70f0880fbab62779c7
+    - 8ad17bb2f5f0e510c9c23512e9a8b1ea19c84249b410db9dd2c3227abf37b477
+    - 3afe1e0b39851ac84dc476b208f09634fb9225a3a16d078d55a3b9df092f8459
+front_landmarks_y_px:
+  crown: 20
+  chin: 102
+  sole: 565
+estimated_heads: 6.65
+oblique_review: 은색 갑옷과 짙은 붉은 망토를 유지했다. 브로치와 검은 본인 왼쪽에 있다. 투구 안 정수리는 추정했다.
+range_heads:
+- 6.2
+- 7.16
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

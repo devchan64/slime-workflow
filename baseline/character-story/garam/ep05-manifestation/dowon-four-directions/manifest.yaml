@@ -1,0 +1,56 @@
+version: main
+status: user_approved
+subject: 도원
+exclusive_to: 도원
+reference_id: cs-garam-ep05-dowon-four-directions
+approved_on: '2026-12-27'
+adopted_from: dowon-four-directions-r2.png
+path: dowon-four-directions-main.png
+sha256: 6c847120c0735cc42e516bf4b0ffa3f3bfb23a09c01e950a7a3fc9e2fbfef9eb
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-ad1d5b66-46de-4de7-a99b-def0f0d41cc2.png
+  inputs:
+  - path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-505-main.webp
+    sha256: a19b20d69920f93bfdb56ac8799edcafbbe9412d42dd764e9b6417d91d676a49
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-483-main.webp
+    sha256: a657c401d835589a980205a63f98f8e43f7d8552bd2f012c1305310f74ead64c
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-485-main.webp
+    sha256: 55f28bed1549740659c50def0cf8d9ea39d7901016470a1026b620cf294e5b60
+  revisions:
+  - version: r1
+    artifact: exec-4043756c-d37a-4dc4-b2f1-3ddbc0ac72c6.png
+    sha256: c2e159ede6be3a0ca4c321023ece0fdd2ba70bf1ec1b36e76846a3e55ba89d44
+    input_hashes:
+    - fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    - a19b20d69920f93bfdb56ac8799edcafbbe9412d42dd764e9b6417d91d676a49
+    - a657c401d835589a980205a63f98f8e43f7d8552bd2f012c1305310f74ead64c
+    - 55f28bed1549740659c50def0cf8d9ea39d7901016470a1026b620cf294e5b60
+  - version: r2
+    artifact: exec-ad1d5b66-46de-4de7-a99b-def0f0d41cc2.png
+    sha256: 6c847120c0735cc42e516bf4b0ffa3f3bfb23a09c01e950a7a3fc9e2fbfef9eb
+    input_hashes:
+    - c2e159ede6be3a0ca4c321023ece0fdd2ba70bf1ec1b36e76846a3e55ba89d44
+front_landmarks_y_px:
+  crown: 19
+  chin: 103
+  sole: 576
+estimated_heads: 6.63
+oblique_review: 흰 이마띠와 짧게 세운 머리, 배낭 오른쪽의 푸른 장비로 진욱과 구별했다.
+range_heads:
+- 6.33
+- 6.96
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

@@ -1,0 +1,56 @@
+version: main
+status: user_approved
+subject: 정아
+exclusive_to: 정아
+reference_id: cs-garam-ep05-jeonga-four-directions
+approved_on: '2026-12-27'
+adopted_from: jeonga-four-directions-r2.png
+path: jeonga-four-directions-main.png
+sha256: 8f76d5836608cb22b79590620a1b1a029344e5bc56e98e9976f2b22254296ab1
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-f93acd73-3778-4c42-b91d-6da54bc63a67.png
+  inputs:
+  - path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-653-main.webp
+    sha256: 1d1345471025ca7804679ed0114894667676c178397930cb16d8c4fe564bb121
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-519-main.webp
+    sha256: 602788ba8030626e6b6ca18ad48510ade1d77d0cae9c39aa85bb9aedc1b2311e
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-520-main.webp
+    sha256: f62ebc6384f2e8a4ab2da323b30653294167889369e9e7c8b6417b0c979661bd
+  revisions:
+  - version: r1
+    artifact: exec-d402adb5-b171-4e87-93da-ce9c3dbd1e49.png
+    sha256: 05e30f0e3e094aa0c449f7981ad1aa368996f0ccc110ac06178c54814bd2a1c2
+    input_hashes:
+    - c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    - 1d1345471025ca7804679ed0114894667676c178397930cb16d8c4fe564bb121
+    - 602788ba8030626e6b6ca18ad48510ade1d77d0cae9c39aa85bb9aedc1b2311e
+    - f62ebc6384f2e8a4ab2da323b30653294167889369e9e7c8b6417b0c979661bd
+  - version: r2
+    artifact: exec-f93acd73-3778-4c42-b91d-6da54bc63a67.png
+    sha256: 8f76d5836608cb22b79590620a1b1a029344e5bc56e98e9976f2b22254296ab1
+    input_hashes:
+    - 05e30f0e3e094aa0c449f7981ad1aa368996f0ccc110ac06178c54814bd2a1c2
+front_landmarks_y_px:
+  crown: 18
+  chin: 104
+  sole: 589
+estimated_heads: 6.64
+oblique_review: 갈색 올림머리, 흰 목장식과 금실 자수를 넣은 녹색 연미복으로 해령·소연과 구별했다.
+range_heads:
+- 6.34
+- 6.96
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

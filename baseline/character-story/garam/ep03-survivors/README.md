@@ -11,13 +11,15 @@
 다른 배역에 재사용하지 않는다. 기존 공용 원화는 해당 인물의 기준에서 제외한다.
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
-|---|---|---|---|---|---|
+|---|---|---|---|
 | 일남 | SC0129·0130·0141 | [4방향](ilnam-four-directions/ilnam-four-directions-main.png) · [r1](ilnam-four-directions/ilnam-four-directions-r1.png) · [기록](ilnam-four-directions/manifest.yaml) | 30번 농작업자의 체형과 얼굴을 유지하고 밀짚모자와 조끼를 적용했다. |
 | 지후 | SC0107·0108 | [4방향](jihu-four-directions/jihu-four-directions-main.png) · [r3](jihu-four-directions/jihu-four-directions-r3.png) · [기록](jihu-four-directions/manifest.yaml) | 목에 건 갈색 주머니와 진청색 소매를 유지한다. 정면 얼굴은 이번 원화에서 확정했다. |
 | 명희 | SC0105 | [4방향](myeonghui-four-directions/myeonghui-four-directions-main.png) · [r1](myeonghui-four-directions/myeonghui-four-directions-r1.png) · [기록](myeonghui-four-directions/manifest.yaml) | 78번을 바탕으로 낮은 쪽머리와 회보라색 숄, 둥근 금색 브로치를 적용했다. SC0113은 회상이다. |
 | 성진 | SC0157·0161 | [51번 4방향](cart-witness-four-directions/cart-witness-four-directions-main.png) · [기록](cart-witness-four-directions/manifest.yaml) | 662에서 손을 턱 높이로 드는 수레 위 운송인이다. 56번과 다음 수레의 마부는 성진에게 배정하지 않는다. |
 | 은실 | SC0076·0078·0098 | [4방향](eunsil-four-directions/eunsil-four-directions-main.png) · [r2](eunsil-four-directions/eunsil-four-directions-r2.png) · [기록](eunsil-four-directions/manifest.yaml) | 84번 보정. 붉은 치마와 밝은 앞치마, 오른손목 바늘꽂이를 유지한다. |
 | 만석 | SC0086·0087·0090·0099 | [4방향](manseok-four-directions/manseok-four-directions-main.png) · [r1](manseok-four-directions/manseok-four-directions-r1.png) · [기록](manseok-four-directions/manifest.yaml) | 104번 보정. 붉은 두건과 검은 수염, 가죽 앞치마와 장갑으로 두진과 구별한다. |
+| 두진 | SC0073·0074·0081·0096·0101 | [4방향](dujin-four-directions/dujin-four-directions-main.png) · [r1](dujin-four-directions/dujin-four-directions-r1.png) · [기록](dujin-four-directions/manifest.yaml) | 들보 운송인. 99번의 갈색 조끼와 붉은 허리띠를 삽화에 맞췄다. 상길과 달리 등짐이나 어깨끈이 없다. |
+| 상길 | SC0084·0085·0092 | [4방향](sanggil-four-directions/sanggil-four-directions-main.png) · [r1](sanggil-four-directions/sanggil-four-directions-r1.png) · [기록](sanggil-four-directions/manifest.yaml) | 대패를 쓰는 작업자. 두진과 비슷한 조끼와 허리띠를 유지하면서 굵은 밧줄과 나무 등짐을 네 방향에 반영했다. 등짐이 가려지면 두진과 혼동할 수 있다. |
 
 ## 기존 제작 기록
 

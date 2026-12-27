@@ -1,0 +1,53 @@
+version: r1
+status: user_approved
+subject: 상훈
+exclusive_to: 상훈
+reference_id: cs-garam-ep04-sanghun-four-directions
+approved_on: '2026-12-27'
+path: sanghun-four-directions-r1.png
+sha256: 8ae5a631f4d90a07b199cddd33b198ce142fc3631e59717979856471381a6503
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-537ad67f-b13b-4196-b380-0df9339bb116.png
+  inputs:
+  - path: baseline/extras/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png
+    sha256: 98b40a1abfef656cd8e84dcefe6e78dade085a5e0f5fadc35a95e5780dbd6aa1
+  - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-215-main.webp
+    sha256: f03bb933585a4f172ebd5bb785a063cd303868c827e7ef29ae18c77715d9c9e3
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-216-main.webp
+    sha256: f4fd49602a2c4e51465e212efdb9abdbdfd252b5d44953b8395258fd442f03cf
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-218-main.webp
+    sha256: fe920ca8507deb46fa41de1fb21cbcea5cec47f7c8f587dc81bff2a32776276d
+  revisions:
+  - version: r1
+    artifact: exec-537ad67f-b13b-4196-b380-0df9339bb116.png
+    sha256: 8ae5a631f4d90a07b199cddd33b198ce142fc3631e59717979856471381a6503
+    input_hashes:
+    - 98b40a1abfef656cd8e84dcefe6e78dade085a5e0f5fadc35a95e5780dbd6aa1
+    - c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    - f03bb933585a4f172ebd5bb785a063cd303868c827e7ef29ae18c77715d9c9e3
+    - f4fd49602a2c4e51465e212efdb9abdbdfd252b5d44953b8395258fd442f03cf
+    - fe920ca8507deb46fa41de1fb21cbcea5cec47f7c8f587dc81bff2a32776276d
+front_landmarks_y_px:
+  crown: 18
+  chin: 107
+  sole: 587
+estimated_heads: 6.39
+oblique_review: 68번에 짧은 머리와 콧수염, 남색 셔츠와 가죽 앞치마를 반영했다. 등에서는 끈이 교차한다.
+range_heads:
+- 6.12
+- 6.69
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

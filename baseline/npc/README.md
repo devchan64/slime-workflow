@@ -179,5 +179,18 @@
 | 광수 | [4방향 전신](../character-story/garam/ep04-divided-roads/gwangsu-four-directions/gwangsu-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/gwangsu-four-directions/manifest.yaml) |
 | 영식 | [4방향 전신](../character-story/garam/ep05-manifestation/yeongsik-four-directions/yeongsik-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/yeongsik-four-directions/manifest.yaml) |
 | 명환 | [4방향 전신](../character-story/garam/ep06-return/myeonghwan-four-directions/myeonghwan-four-directions-main.png) · [기록](../character-story/garam/ep06-return/myeonghwan-four-directions/manifest.yaml) |
+| 두진 | [4방향 전신](../character-story/garam/ep03-survivors/dujin-four-directions/dujin-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/dujin-four-directions/manifest.yaml) |
+| 상훈 | [4방향 전신](../character-story/garam/ep04-divided-roads/sanghun-four-directions/sanghun-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/sanghun-four-directions/manifest.yaml) |
+| 길현 | [4방향 전신](../character-story/garam/ep04-divided-roads/gilhyeon-four-directions/gilhyeon-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/gilhyeon-four-directions/manifest.yaml) |
+| 명수 | [4방향 전신](../character-story/garam/ep05-manifestation/myeongsu-four-directions/myeongsu-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/myeongsu-four-directions/manifest.yaml) |
+| 기태 | [4방향 전신](../character-story/garam/ep05-manifestation/gitae-four-directions/gitae-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/gitae-four-directions/manifest.yaml) |
+| 소연 | [4방향 전신](../character-story/garam/ep05-manifestation/soyeon-four-directions/soyeon-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/soyeon-four-directions/manifest.yaml) |
+| 복만 | [4방향 전신](../character-story/garam/ep05-manifestation/bokman-four-directions/bokman-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/bokman-four-directions/manifest.yaml) |
+| 정훈 | [4방향 전신](../character-story/garam/ep06-return/jeonghun-four-directions/jeonghun-four-directions-main.png) · [기록](../character-story/garam/ep06-return/jeonghun-four-directions/manifest.yaml) |
+| 상길 | [4방향 전신](../character-story/garam/ep03-survivors/sanggil-four-directions/sanggil-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/sanggil-four-directions/manifest.yaml) |
+| 재성 | [4방향 전신](../character-story/garam/ep04-divided-roads/jaeseong-four-directions/jaeseong-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/jaeseong-four-directions/manifest.yaml) |
+| 진욱 | [4방향 전신](../character-story/garam/ep05-manifestation/jinuk-four-directions/jinuk-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/jinuk-four-directions/manifest.yaml) |
+| 도원 | [4방향 전신](../character-story/garam/ep05-manifestation/dowon-four-directions/dowon-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/dowon-four-directions/manifest.yaml) |
+| 정아 | [4방향 전신](../character-story/garam/ep05-manifestation/jeonga-four-directions/jeonga-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/jeonga-four-directions/manifest.yaml) |
 
 제3부의 이전 배치안에서 SC0102·0106의 호위 대역으로 제안한 태경, SC0105 명희의 대역으로 제안한 정임은 재사용 대상에서 제외한다. SC0105에는 명희 전용 원화를 사용한다. 호위 대역은 별도로 선정한다.

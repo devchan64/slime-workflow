@@ -10,6 +10,7 @@
 |---|---|---|---|
 | 민규 | SC0363·0364·0370·0374 | [4방향](mingyu-four-directions/mingyu-four-directions-main.png) · [r3](mingyu-four-directions/mingyu-four-directions-r3.png) · [기록](mingyu-four-directions/manifest.yaml) | 116·120의 회색 관자놀이와 황토색 조끼를 유지하고 하체는 갈색 바지와 가죽 신발로 정했다. |
 | 명환 | SC0400·0401·0405·0406 | [4방향](myeonghwan-four-directions/myeonghwan-four-directions-main.png) · [r2](myeonghwan-four-directions/myeonghwan-four-directions-r2.png) · [기록](myeonghwan-four-directions/manifest.yaml) | 14번 보정. 6부의 갈색 납작모자와 녹색 셔츠를 기준으로 한다. 기록판은 장면 소품이다. |
+| 정훈 | SC0348·0349 | [4방향](jeonghun-four-directions/jeonghun-four-directions-main.png) · [r3](jeonghun-four-directions/jeonghun-four-directions-r3.png) · [기록](jeonghun-four-directions/manifest.yaml) | 옆길로 퇴근한 작업자. 낮게 묶은 머리와 붉은 겉옷으로 석준과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다. |
 
 ## 배역 분리
 
