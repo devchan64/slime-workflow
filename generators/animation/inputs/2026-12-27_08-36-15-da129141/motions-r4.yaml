@@ -1,0 +1,69 @@
+revision: r4
+species: spore-snail
+service: minimax-h3-i2v
+sourceFps: 24
+sheetFps: 6
+canvas:
+- 1024
+- 768
+inputs:
+  idle:
+    file: idle-r1.png
+    size:
+    - 936
+    - 624
+    offset:
+    - 44
+    - 72
+  start:
+    file: battle-start-r1.png
+    size:
+    - 936
+    - 624
+    offset:
+    - 44
+    - 72
+  warning:
+    file: battle-warning-r1.png
+    size:
+    - 936
+    - 624
+    offset:
+    - 44
+    - 72
+requests:
+  idle:
+    id: 2026-12-27_08-36-15-da129141
+    frames: 56
+    first: idle
+    last: idle
+    loop: true
+  hurt:
+    id: 2026-12-27_14-16-35-f7c08bec
+    frames: 39
+    first: start
+    last: start
+    loop: false
+  hide:
+    id: 2026-12-27_13-56-55-92e83dff
+    frames: 39
+    first: start
+    last: warning
+    loop: false
+  release:
+    id: 2026-12-27_13-56-55-4123da4d
+    frames: 39
+    first: warning
+    last: start
+    loop: false
+editedMotions:
+  attack:
+    sourceJob: 2026-12-27_13-56-54-aa69b6e0
+    file: attack-r3.mp4
+    sha256: fb987362f690f5a8d063900e63ab34edf9bed791a8b146f58dd2a5da6b24b228
+    frames: 39
+    fps: 24
+    first: start
+    last: start
+    loop: false
+    tag: 독갓달팽이·공격·전투 측면·타격 효과 제거·r3
