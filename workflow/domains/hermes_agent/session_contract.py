@@ -1,7 +1,7 @@
 """세션의 실행 주체, 연결 요청, 대기열과 대화 전송 상태는 독립적으로 바뀐다."""
 
-USER_MESSAGE_ROLE = 'user'
-ASSISTANT_MESSAGE_ROLE = 'assistant'
+from workflow.domains.hermes_agent.context_runtime import ASSISTANT_MESSAGE_ROLE, USER_MESSAGE_ROLE
+
 SESSION_TITLE_FIELD = 'title'
 LEGACY_EXECUTION_OWNER = 'legacy'
 OFFICIAL_EXECUTION_OWNER = 'official'

@@ -11,10 +11,21 @@ from http.server import BaseHTTPRequestHandler, HTTPServer
 
 from workflow.domains.hermes_agent.worker import serve_worker_model_proxy
 
-from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
+from workflow.domains.hermes_agent.runtime_integrity import (
+    LEGACY_RUNTIME_DIRECTORY, LEGACY_RUNTIME_MODE, OFFICIAL_RUNTIME_HOME, OFFICIAL_SOURCE_DIRECTORY,
+    chat_runtime_mounts, selected_runtime_mode,
+)
 
 ROOT = Path(__file__).resolve().parents[2]
 DOMAIN = ROOT / 'workflow/domains/hermes_agent'
+
+
+def sandbox_runtime_available():
+    if not shutil.which('bwrap'):
+        return False
+    if selected_runtime_mode() == LEGACY_RUNTIME_MODE:
+        return (ROOT / LEGACY_RUNTIME_DIRECTORY).is_dir()
+    return (Path.home() / OFFICIAL_RUNTIME_HOME / OFFICIAL_SOURCE_DIRECTORY).is_dir()
 
 
 class MockModel(BaseHTTPRequestHandler):
@@ -50,7 +61,7 @@ class MockModel(BaseHTTPRequestHandler):
 
 class ContextSandboxTest(unittest.TestCase):
     def test_real_runtime_compresses_through_isolated_model_socket(self):
-        if not shutil.which('bwrap') or not (Path.home() / '.hermes/hermes-agent').is_dir():
+        if not sandbox_runtime_available():
             self.skipTest('bubblewrap 또는 고정 Hermes 런타임이 없습니다.')
         with tempfile.TemporaryDirectory(prefix='hermes-context-test-') as temp:
             root = Path(temp)
@@ -89,7 +100,10 @@ class ContextSandboxTest(unittest.TestCase):
                     self.assertLess(len(result['messages']), len(messages))
                     self.assertIn('follow-up task', result['query'])
                     self.assertIn('Keep context.', server.followup)
-                    self.assertIn('SLIME 관리 화면과 CLI', server.followup)
+                    if selected_runtime_mode() == LEGACY_RUNTIME_MODE:
+                        self.assertNotIn('SLIME 관리 화면과 CLI', server.followup)
+                    else:
+                        self.assertIn('SLIME 관리 화면과 CLI', server.followup)
                     events = [json.loads(line) for line in completed.stdout.splitlines() if line.startswith('{')]
                     self.assertEqual(events[-1]['type'], 'result')
                     self.assertIn('Keep context.', events[-1]['text'])

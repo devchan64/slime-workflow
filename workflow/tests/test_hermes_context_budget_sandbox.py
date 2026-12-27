@@ -1,9 +1,9 @@
 """격리 Hermes 런타임에서 기준 초과 후 추가 요약 경로를 확인한다."""
-import json, shutil, socket, subprocess, tempfile, threading, unittest
+import json, socket, subprocess, tempfile, threading, unittest
 from http.server import HTTPServer
 from pathlib import Path
 from workflow.domains.hermes_agent.worker import serve_worker_model_proxy
-from workflow.tests.test_hermes_context_sandbox import MockModel, chat_runtime_mounts, DOMAIN
+from workflow.tests.test_hermes_context_sandbox import MockModel, chat_runtime_mounts, DOMAIN, sandbox_runtime_available
 
 class BudgetModel(MockModel):
     counts = None
@@ -20,7 +20,8 @@ class BudgetModel(MockModel):
 
 class BudgetSandboxTest(unittest.TestCase):
     def test_real_runtime_second_summary_is_bounded(self):
-        if not shutil.which('bwrap') or not (Path.home() / '.hermes/hermes-agent').is_dir(): self.skipTest('런타임 또는 bubblewrap 없음')
+        if not sandbox_runtime_available():
+            self.skipTest('런타임 또는 bubblewrap 없음')
         BudgetModel.counts=iter([100000,2000,12000,2000,4000]); BudgetModel.summaries=0
         with tempfile.TemporaryDirectory(prefix='hermes-budget-') as tmp:
             root=Path(tmp); (root/'workspace').mkdir(); exchange=root/'exchange'; exchange.mkdir()

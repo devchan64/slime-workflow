@@ -28,6 +28,7 @@ from workflow.domains.hermes_agent.worker_event_contract import (
     TOOL_USE_EVENT_TYPE,
     WORKER_RESULT_EVENT,
 )
+from workflow.domains.hermes_agent.context_runtime import COMPRESSED_CONTEXT_STATE, CONTEXT_RESULT_STATES
 from workflow.common.generation_records import write_record_atomically
 from workflow.domains.hermes_agent.process_identity import read_current_process_start_token
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME, WORKER_FAILED_STATE, WORKER_STATUS_FILENAME
@@ -263,8 +264,6 @@ WORKER_QUERY_FILENAME = 'query.txt'
 MAXIMUM_CONTEXT_RESULT_BYTES = 16_000_000
 CONTEXT_STATE_KEY = 'state'
 CONTEXT_QUERY_KEY = 'query'
-COMPRESSED_CONTEXT_STATE = 'compressed'
-CONTEXT_RESULT_STATES = ('disabled', 'not_needed', 'unchanged', COMPRESSED_CONTEXT_STATE)
 CONTEXT_STATUS_FIELDS = (CONTEXT_STATE_KEY, 'tokens', 'tokens_after', 'protected_tokens', 'threshold')
 OPENAI_SANDBOX_OPTION = '--openai'
 CONTEXT_MEASUREMENT_KEY = 'measurement'

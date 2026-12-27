@@ -46,38 +46,66 @@ def verify_hermes_source_checkout(hermes_runtime_path, *, prepared, revision=Non
         raise ValueError('Hermes 소스에 수정되거나 새로 추가된 파일이 있습니다.')
 
 
+RUNTIME_MODE_VARIABLE = 'SLIME_HERMES_RUNTIME'
+OFFICIAL_RUNTIME_MODE = 'official'
+LEGACY_RUNTIME_MODE = 'legacy'
+LEGACY_RUNTIME_DIRECTORY = '.local/hermes-agent-runtime'
+OFFICIAL_RUNTIME_HOME = '.hermes'
+OFFICIAL_SOURCE_DIRECTORY = 'hermes-agent'
+RUNTIME_INSTALL_DIRECTORY = 'installs'
+INSTALLATION_FACTS_FILE = 'facts.json'
+VIRTUAL_ENVIRONMENT_NAME = 'venv'
+EXECUTABLE_DIRECTORY_NAME = 'bin'
+VIRTUAL_PYTHON_PATH = 'bin/python'
+RUNTIME_TOOLS_DIRECTORY = 'tools'
+RUNTIME_ENVIRONMENTS_DIRECTORY = 'environments'
+PYTHON_DIRECTORY_PREFIX = 'python-'
+READONLY_MOUNT_OPTION = '--ro-bind'
+SANDBOX_RUNTIME_ROOT = '/runtime'
+SANDBOX_SOURCE_PATH = '/runtime/source'
+SANDBOX_ENVIRONMENT_PATH = '/runtime/.venv'
+OFFICIAL_SKILLS_DIRECTORY = 'official_skills'
+SANDBOX_SKILLS_PATH = '/control/skills'
+
+
+def selected_runtime_mode() -> str:
+    """기본 실행 환경은 공식 설치본이다. 잘못된 설정으로 다른 설치본을 선택하지 않는다."""
+    mode = os.environ.get(RUNTIME_MODE_VARIABLE, OFFICIAL_RUNTIME_MODE)
+    if mode not in (OFFICIAL_RUNTIME_MODE, LEGACY_RUNTIME_MODE):
+        raise ValueError('Hermes 실행 환경은 official 또는 legacy여야 합니다.')
+    return mode
+
+
 def chat_runtime_mounts():
-    """공식 PM이 선택한 venv와 Python만 격리 대화에 읽기 전용으로 연결한다."""
+    """검증된 런타임을 읽기 전용으로 연결한다. 공식 스킬은 공식 설치본에만 제공한다."""
     from hashlib import sha256
     from .official_install import OFFICIAL_REVISION
 
-    mode = os.environ.get('SLIME_HERMES_RUNTIME', 'official')
-    if mode == 'legacy':
-        runtime = Path(__file__).resolve().parents[3] / '.local/hermes-agent-runtime'
+    mode = selected_runtime_mode()
+    if mode == LEGACY_RUNTIME_MODE:
+        runtime = Path(__file__).resolve().parents[3] / LEGACY_RUNTIME_DIRECTORY
         verify_hermes_runtime_integrity(runtime)
-        return ['--ro-bind', str(runtime), '/runtime']
-    if mode != 'official':
-        raise ValueError('Hermes 실행 환경은 official 또는 legacy여야 합니다.')
+        return [READONLY_MOUNT_OPTION, str(runtime), SANDBOX_RUNTIME_ROOT]
 
-    home = Path.home() / '.hermes'
-    source = home / 'hermes-agent'
+    home = Path.home() / OFFICIAL_RUNTIME_HOME
+    source = home / OFFICIAL_SOURCE_DIRECTORY
     verify_hermes_source_checkout(source, prepared=False, revision=OFFICIAL_REVISION)
     # 공식 pm.environments.install_key와 같은 설치 경로 키를 사용한다.
     key = sha256(str(source.resolve()).encode()).hexdigest()[:16]
-    store = home / 'installs' / key
+    store = home / RUNTIME_INSTALL_DIRECTORY / key
     try:
-        facts = json.loads((store / 'facts.json').read_text(encoding='utf-8'))
+        facts = json.loads((store / INSTALLATION_FACTS_FILE).read_text(encoding='utf-8'))
         venv = Path(facts['packages']['venv']['environment'])
-        python = (venv / 'bin/python').resolve(strict=True)
+        python = (venv / VIRTUAL_PYTHON_PATH).resolve(strict=True)
     except (OSError, KeyError, TypeError, ValueError) as error:
         raise ValueError('공식 Hermes Python 환경을 확인할 수 없습니다.') from error
     tools = python.parent.parent
-    if (venv.resolve() != venv or venv.parent.parent != store / 'environments'
-            or venv.name != 'venv' or tools.parent != home / 'tools'
-            or not tools.name.startswith('python-') or python.parent.name != 'bin'
+    if (venv.resolve() != venv or venv.parent.parent != store / RUNTIME_ENVIRONMENTS_DIRECTORY
+            or venv.name != VIRTUAL_ENVIRONMENT_NAME or tools.parent != home / RUNTIME_TOOLS_DIRECTORY
+            or not tools.name.startswith(PYTHON_DIRECTORY_PREFIX) or python.parent.name != EXECUTABLE_DIRECTORY_NAME
             or not python.is_file() or not os.access(python, os.X_OK)):
         raise ValueError('공식 Hermes Python 경로가 올바르지 않습니다.')
-    return ['--ro-bind', str(source), '/runtime/source',
-            '--ro-bind', str(venv), '/runtime/.venv',
-            '--ro-bind', str(tools), str(tools),
-            '--ro-bind', str(Path(__file__).with_name('official_skills')), '/control/skills']
+    return [READONLY_MOUNT_OPTION, str(source), SANDBOX_SOURCE_PATH,
+            READONLY_MOUNT_OPTION, str(venv), SANDBOX_ENVIRONMENT_PATH,
+            READONLY_MOUNT_OPTION, str(tools), str(tools),
+            READONLY_MOUNT_OPTION, str(Path(__file__).with_name(OFFICIAL_SKILLS_DIRECTORY)), SANDBOX_SKILLS_PATH]
