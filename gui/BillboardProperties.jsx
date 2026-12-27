@@ -1,7 +1,7 @@
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {BILLBOARD_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import {billboardNumberInput} from "./billboardNumberInput.mjs";
-import BillboardHistory,{receiptLabel} from "./BillboardHistory.jsx";
+import BillboardHistory from "./BillboardHistory.jsx";
 import BillboardGroundPreview from "./BillboardGroundPreview.jsx";
 import {DecimalStepField} from "./RatioField.jsx";
 import ActionButton from "./ActionButton.jsx";
@@ -10,7 +10,7 @@ import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {billboardPreviewError, requestErrorMessage} from "./requestError.mjs";
 import ResultTable from "./ResultTable.jsx";
-import {billboardSaveNotice} from "./billboardSaveNotice.mjs";
+import {billboardSaveNotice, isCompletedBillboardReceipt, receiptLabel} from "./billboardSaveNotice.mjs";
 
 export const billboardPropertyLabels={anchorX:"앵커 X",anchorY:"앵커 Y",displayHeight:"표시 높이",billboardPlacementAnchor:"배치 기준",groundFootprintColumns:"점유 열",groundFootprintRows:"점유 행",
   shadowOffsetColumn:"그림자 열 이동",shadowOffsetRow:"그림자 행 이동",shadowScaleX:"그림자 가로 배율",shadowScaleY:"그림자 세로 배율",
@@ -160,7 +160,7 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
       const record=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesBillboardSave,{request_id:review.id,draft:review.draft,
         token:review.result.token,review_sha256:review.result.review_sha256},{signal:controller.signal}),controller.signal);
       if(saving.current!==controller)return;
-      if(record.state!=="completed" || record.request_id!==review.id || typeof record.saved!=="boolean")throw new Error("저장 결과 확인 필요 · 접수 "+review.id);
+      if(!isCompletedBillboardReceipt(record, review.id, texture))throw new Error("저장 결과 확인 필요 · 접수 "+review.id);
       if(!record.saved){setReview(null);setHistoryRefresh(n=>n+1);setNotice("저장되지 않음 · 접수 "+review.id);return;}
       setReview(null);setSource(null);setEdits({});onDirtyChange(false);setNotice(billboardSaveNotice(record,review.id));setHistoryRefresh(n=>n+1);
     }catch(problem){if(saving.current===controller && (!controller.signal.aborted || timedOut)){const warning=`저장 결과를 확인하지 못했습니다. 다시 저장하기 전에 접수 ID ${review.id}를 기록하고 원본과 이력을 확인하세요. · ${timedOut ? "응답 시간이 초과됐습니다." : problem?.message ? requestErrorMessage(problem) : "오류 내용이 제공되지 않았습니다."}`;setSaveWarning(warning);onSaveUncertain({texture,requestId:review.id,message:warning});}}
@@ -171,9 +171,9 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
     setBusy(true);
     try{
       const result=await read(managementCommandIds.hermesBillboardReceipt,{request_id:requestId});
-      if(result.state!=="not_found" && (result.request_id!==requestId || (result.textures && !result.textures.includes(texture))))throw new Error("접수 대상이 일치하지 않습니다.");
+      const receiptIsComplete = isCompletedBillboardReceipt(result, requestId, texture);
       setNotice(receiptLabel(result)+" · 접수 "+requestId);
-      if(result.state==="completed"){
+      if(receiptIsComplete){
         setSaveWarning("");onSaveResolved(requestId);setHistoryRefresh(n=>n+1);
         if(result.saved && review?.id===requestId){setReview(null);setSource(null);setEdits({});onDirtyChange(false);}
       }

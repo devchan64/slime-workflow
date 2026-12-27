@@ -5,11 +5,8 @@ import React,{useEffect,useState} from "react";
 import {managementCommand} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 
-export function receiptLabel(receipt){
-  if(receipt.state==="completed")return receipt.saved ? "저장 완료" : "저장되지 않음";
-  if(receipt.state==="not_found")return "접수 기록 미확인";
-  return "저장 결과 미확인";
-}
+import {receiptLabel} from "./billboardSaveNotice.mjs";
+export {receiptLabel};
 
 export default function BillboardHistory({texture,labels,refresh}){
   const [open,setOpen]=useState(false),[attempt,setAttempt]=useState(0);
