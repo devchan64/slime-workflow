@@ -7,11 +7,29 @@ from unittest.mock import patch
 from unittest import TestCase, skipUnless
 
 from workflow.common.story_episode import (
-    EpisodeReviewError, additional_release_locks, asset_catalog, episode_review, pending_frames, production_frames,
+    EpisodeReviewError, additional_release_locks, asset_catalog, episode_display_titles, episode_review, pending_frames, production_frames,
     published_pictures, published_screen_pictures, resolve_locked_picture, story_progress, story_routes, verify_picture_file,
 )
 
 ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
+
+
+class EpisodeDisplayTitleTest(TestCase):
+    def test_index_renames_registered_episodes_without_changing_route_order(self):
+        archived = {'CS-GARAM-EP00': '첫 편', 'CS-GARAM-EP01': '이전 제목'}
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            index = root / 'episodes/README.md'
+            self.assertEqual(episode_display_titles(root, archived), archived)
+            index.parent.mkdir()
+            index.write_text(
+                '| CS-GARAM-PT01 | [새 제목](01-test.md) | 설명 |\n'
+                '| CS-GARAM-PT02 | [미등록](02-test.md) | 설명 |\n',
+                encoding='utf-8',
+            )
+            titles = episode_display_titles(root, archived)
+            self.assertEqual(list(titles.items()), [('CS-GARAM-EP00', '첫 편'), ('CS-GARAM-EP01', '새 제목')])
+            self.assertEqual(archived['CS-GARAM-EP01'], '이전 제목')
 
 
 class PictureReleaseTest(TestCase):

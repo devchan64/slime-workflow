@@ -14,6 +14,11 @@ HOLD_PICTURE = 'hold'
 MAIN_SUFFIX = '-main'
 LEGACY_SUFFIX = '-v1'
 ARCHIVED_ROUTES = 'routes.json'
+EPISODE_INDEX = Path('episodes/README.md')
+EPISODE_PREFIX = 'CS-GARAM-EP'
+EPISODE_TITLE_ROW = re.compile(
+    r'^\|[ \t]*CS-GARAM-PT([0-9]{2})[ \t]*\|[ \t]*\[([^\]\n]+)\]\(', re.MULTILINE
+)
 CHARACTER_NAMES = 'garam-character-names-main.md'
 NAME_ROW = re.compile(r'^\| ([^| ]+) \| ([^| ]+) \| `[^|]+` \|$', re.MULTILINE)
 SCENE_SOURCE = re.compile(r'scenes/(CS-GARAM-SC[0-9]{4})\.md')
@@ -381,6 +386,19 @@ def story_progress(root, *, verify_files=False):
                 registered_versions=len(registered), locked_versions=len(locked))
 
 
+def episode_display_titles(root: Path, archived: dict[str, str]) -> dict[str, str]:
+    """경로표 순서를 유지하고 편성표에 없는 부만 보관 제목으로 표시한다."""
+    index = root / EPISODE_INDEX
+    if not index.is_file() or index.resolve() != root.resolve() / EPISODE_INDEX:
+        return archived
+    titles = archived.copy()
+    for number, label in EPISODE_TITLE_ROW.findall(index.read_text(encoding='utf-8')):
+        episode = EPISODE_PREFIX + number
+        if episode in titles and label.strip():
+            titles[episode] = label.strip()
+    return titles
+
+
 def episode_review(episode, root=None):
     if root is None:
         assets = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
@@ -429,7 +447,8 @@ def episode_review(episode, root=None):
                         uses.append(key)
                 if owner == episode:
                     rows.append(dict(scene=scene, prior=decisions.get(key), **row))
-    return dict(episodes=titles, scenes=scenes, rows=rows, assets=assets, archiveUnavailable=archive is None)
+    return dict(episodes=episode_display_titles(root, titles), scenes=scenes, rows=rows,
+                assets=assets, archiveUnavailable=archive is None)
 
 
 if __name__ == '__main__':
