@@ -310,6 +310,14 @@ class MusicGenerationTests(unittest.TestCase):
                     self.current_music_service.execute_music_command('resume',{'id':current_job_root.name,'expected_resume_fingerprint':current_invalid_value})
                 current_resume_mock.assert_not_called()
 
+    def test_resume_preview_does_not_infer_preparation_from_error_text(self):
+        service = self.current_music_service
+        service.current_service_name = 'sfx-dasheng-audiogen'
+        job = self.create_test_job('failed')
+        message = '모델 준비가 이미 대기 중이거나 실행 중입니다.'
+        with patch.object(service, 'download_running', side_effect=ValueError(message)):
+            self.assertEqual(service.resume_availability(job), 'unknown')
+
     def test_resume_preview_reports_current_download_and_other_preparation(self):
         self.current_music_service.current_service_name='sfx-dasheng-audiogen'
         current_job_root=self.create_test_job('failed')
