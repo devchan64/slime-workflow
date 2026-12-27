@@ -1,4 +1,8 @@
 """명시적으로 전달한 게임 UI 검수 빌드를 검증하고 독립 사본으로 가져온다."""
+from workflow.common.ui_bundle_contract import (
+    BUNDLE_KIND,
+    MANIFEST_FILENAME,
+)
 from workflow.common.static_review_registry import retired_design_review
 from gui.ui_assets import resolve_review_ui_asset, read_review_shared_styles
 import hashlib
@@ -6,6 +10,10 @@ import json
 import re
 from pathlib import Path, PurePosixPath
 from urllib.parse import urlsplit
+
+TERRAIN_LAYOUT_PAGE = 'terrain-layout'
+TERRAIN_LAYOUT_TEMPLATE = 'terrain-layout.html'
+TERRAIN_LAYOUT_PATH = 'review/terrain-layout-manager.html'
 
 BUNDLE_ALLOWED_SUFFIXES = {'.html', '.js', '.css', '.png', '.jpg', '.jpeg', '.webp', '.gif', '.json', '.svg', '.woff', '.woff2'}
 
@@ -30,12 +38,12 @@ def validate_bundle_path(current_relative_path):
 
 def load_ui_bundle(source_bundle_directory):
     source_bundle_directory = Path(source_bundle_directory).resolve()
-    manifest_source_bytes = (source_bundle_directory/'manifest.json').read_bytes()
+    manifest_source_bytes = (source_bundle_directory/MANIFEST_FILENAME).read_bytes()
     bundle_manifest_data = json.loads(manifest_source_bytes, object_pairs_hook=reject_manifest_duplicates)
     expected_manifest_fields = {'schemaVersion', 'kind', 'sourceCommit', 'sourceDirty', 'createdAt', 'pages', 'files'}
     if isinstance(bundle_manifest_data, dict) and bundle_manifest_data.get('schemaVersion') == 2:
         expected_manifest_fields.add('componentModules')
-    if not isinstance(bundle_manifest_data, dict) or set(bundle_manifest_data) != expected_manifest_fields or type(bundle_manifest_data['schemaVersion']) is not int or bundle_manifest_data['schemaVersion'] not in (1, 2) or bundle_manifest_data['kind'] != 'slime-ui-review':
+    if not isinstance(bundle_manifest_data, dict) or set(bundle_manifest_data) != expected_manifest_fields or type(bundle_manifest_data['schemaVersion']) is not int or bundle_manifest_data['schemaVersion'] not in (1, 2) or bundle_manifest_data['kind'] != BUNDLE_KIND:
         raise ValueError('지원하지 않는 UI 검수 manifest')
     if not isinstance(bundle_manifest_data['sourceCommit'], str) or not re.fullmatch('[a-f0-9]{40}', bundle_manifest_data['sourceCommit']) or type(bundle_manifest_data['sourceDirty']) is not bool or not isinstance(bundle_manifest_data['createdAt'], str):
         raise ValueError('검수 출처 형식 오류')
@@ -93,10 +101,28 @@ def import_ui_bundle(source_bundle_directory, output_review_directory, emit_revi
         destination_file_path = destination_bundle_root/current_relative_path
         destination_file_path.parent.mkdir(parents=True, exist_ok=True)
         destination_file_path.write_bytes(current_source_bytes)
-    (destination_bundle_root/'manifest.json').write_bytes(manifest_source_bytes)
-    if any(current_page_record['id'] == 'terrain-layout' for current_page_record in bundle_manifest_data['pages']):
-        manager_layout_template = resolve_review_ui_asset('terrain-layout.html').read_text()
-        (destination_bundle_root/'review'/'terrain-layout-manager.html').write_text(manager_layout_template.replace('__SHARED_REVIEW_STYLES__', read_review_shared_styles()))
+    (destination_bundle_root/MANIFEST_FILENAME).write_bytes(manifest_source_bytes)
+    if any(current_page_record['id'] == TERRAIN_LAYOUT_PAGE for current_page_record in bundle_manifest_data['pages']):
+        manager_layout_template = resolve_review_ui_asset(TERRAIN_LAYOUT_TEMPLATE).read_text()
+        (destination_bundle_root / TERRAIN_LAYOUT_PATH).write_text(manager_layout_template.replace('__SHARED_REVIEW_STYLES__', read_review_shared_styles()))
     emit_review_trace('ui-bundle', f'{destination_bundle_name} files={len(validated_bundle_files)} commit={bundle_manifest_data["sourceCommit"]}')
-    return [{'id': destination_bundle_name+'-'+current_page_record['id'], 'label': current_page_record['label'], 'path': destination_bundle_name+'/'+('review/terrain-layout-manager.html' if current_page_record['id']=='terrain-layout' else current_page_record['path']), 'category': 'game-ui', 'anchorEditor': False, 'uiMode':'static', 'description': f'React · {bundle_manifest_data["sourceCommit"]} · {"로컬 수정 포함" if bundle_manifest_data["sourceDirty"] else "커밋 원본"} · {bundle_manifest_data["createdAt"]} · {bundle_content_digest}'} for current_page_record in bundle_manifest_data['pages']
-            if not retired_design_review(current_page_record['id'], current_page_record['path'])]
+    source_state = "로컬 수정 포함" if bundle_manifest_data["sourceDirty"] else "커밋 원본"
+    description = (
+        f'React · {bundle_manifest_data["sourceCommit"]} · {source_state} · '
+        f'{bundle_manifest_data["createdAt"]} · {bundle_content_digest}'
+    )
+    pages = []
+    for page in bundle_manifest_data['pages']:
+        if retired_design_review(page["id"], page["path"]):
+            continue
+        relative_path = TERRAIN_LAYOUT_PATH if page['id'] == TERRAIN_LAYOUT_PAGE else page['path']
+        pages.append({
+            'id': destination_bundle_name + '-' + page['id'],
+            'label': page['label'],
+            'path': destination_bundle_name + '/' + relative_path,
+            'category': 'game-ui',
+            'anchorEditor': False,
+            'uiMode': 'static',
+            'description': description,
+        })
+    return pages

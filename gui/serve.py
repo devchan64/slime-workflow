@@ -12,6 +12,12 @@ import argparse
 import fcntl
 import errno
 import os
+from workflow.common.ui_bundle_contract import (
+    BUNDLE_DIRECTORY,
+    BUNDLE_GLOB,
+    MANIFEST_FILENAME,
+    SNAPSHOT_SOURCE_FILENAME,
+)
 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
 from workflow.common.management_transport import proxy_management_request
 import io
@@ -40,6 +46,10 @@ REVIEW_SERVER_SHUTDOWN_SECONDS = 30
 REVIEW_LIVE_RELOAD_PATH = '/__review_live_reload__'
 REVIEW_LIVE_RELOAD_SCRIPT = b'''<script id="review-live-reload">(()=>{let instanceId;const poll=async()=>{try{const response=await fetch('/__review_live_reload__',{cache:'no-store'});if(!response.ok)throw new Error('watch unavailable');const nextInstanceId=(await response.json()).instanceId;if(instanceId&&instanceId!==nextInstanceId){location.reload();return}instanceId=nextInstanceId}catch(_error){}finally{setTimeout(poll,5000)}};poll()})()</script>'''
 
+DEFAULT_PREVIEW_ENTRY = 'preview.html'
+BUNDLE_COMPLETION_MARKER = '/ui-review/complete '
+
+
 def is_review_live_reload_request(request_path):
     return urlsplit(request_path).path == REVIEW_LIVE_RELOAD_PATH
 
@@ -67,7 +77,7 @@ def load_static_review_route_identifiers(manager_source_path):
 def read_review_document_content(review_root_directory, requested_document_path):
     """과거 허브 게시본도 원본 파일을 바꾸지 않고 현재 메뉴 연결문으로 제공한다."""
     manager_source_path = review_root_directory/'manager-source.json'
-    if requested_document_path != review_root_directory/'preview.html' or not manager_source_path.is_file():
+    if requested_document_path != review_root_directory/DEFAULT_PREVIEW_ENTRY or not manager_source_path.is_file():
         return requested_document_path.read_bytes()
     manager_source_record = json.loads(manager_source_path.read_text())
     current_page_records = manager_source_record.get('pages')
@@ -92,7 +102,7 @@ def inject_review_live_reload(html_content):
     return html_content[:closing_body_index] + REVIEW_LIVE_RELOAD_SCRIPT + html_content[closing_body_index:]
 
 
-def resolve_review_request(review_root_directory, requested_url_path, review_entry_path="preview.html"):
+def resolve_review_request(review_root_directory, requested_url_path, review_entry_path=DEFAULT_PREVIEW_ENTRY):
     decoded_request_path = unquote(urlsplit(requested_url_path).path)
     if decoded_request_path == '/': decoded_request_path = '/'+review_entry_path
     relative_request_parts = Path(decoded_request_path.lstrip('/')).parts
@@ -110,7 +120,7 @@ def parse_review_arguments(command_argument_values=None):
     source_argument_group.add_argument('--root',type=Path,help='기존 검수 또는 관리도구 폴더')
     source_argument_group.add_argument('--walking',type=Path,help='관리도구에 묶을 걷기 검수 폴더')
     argument_value_parser.add_argument('--standing',type=Path,help='관리도구에 묶을 스탠딩 검수 폴더 (--walking과 함께 사용)')
-    argument_value_parser.add_argument('--entry',default='preview.html',help='--root 폴더 기준 HTML 진입 페이지')
+    argument_value_parser.add_argument('--entry',default=DEFAULT_PREVIEW_ENTRY,help='--root 폴더 기준 HTML 진입 페이지')
     argument_value_parser.add_argument('--port',type=int,default=REVIEW_SERVER_PORT,help='관리도구 고정 포트 (8770만 허용)')
     argument_value_parser.add_argument('--ui-bundle',type=Path,help='프론트엔드에서 전달한 UI 검수 빌드 폴더')
     argument_value_parser.add_argument('--gateway-url',default=os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS),type=validate_gateway_address,help='독립 명령 게이트웨이 주소 (기본: 127.0.0.1:8771)')
@@ -123,7 +133,7 @@ def parse_review_arguments(command_argument_values=None):
         argument_value_parser.error('--ui-bundle은 프론트엔드 관리도구 생성 모드에서 사용하세요.')
     if bool(parsed_argument_values.walking) != bool(parsed_argument_values.standing):
         argument_value_parser.error('--walking과 --standing을 함께 지정하세요.')
-    if (parsed_argument_values.walking or parsed_argument_values.frontend_repo) and parsed_argument_values.entry != 'preview.html':
+    if (parsed_argument_values.walking or parsed_argument_values.frontend_repo) and parsed_argument_values.entry != DEFAULT_PREVIEW_ENTRY:
         argument_value_parser.error('관리도구 생성 모드에서는 --entry를 변경할 수 없습니다.')
     if parsed_argument_values.port != REVIEW_SERVER_PORT:
         argument_value_parser.error('검수 GUI는 8770 관리도구로 통일합니다. 별도 포트는 지원하지 않습니다.')
@@ -316,7 +326,7 @@ def calculate_frontend_review_source_hash(frontend_repository_path):
     return digest_builder.hexdigest()
 
 def ensure_frontend_ui_review_bundle(frontend_repository_path):
-    ui_review_snapshot_root = Path(__file__).resolve().parents[1]/'.tmp/ui-review'
+    ui_review_snapshot_root = Path(__file__).resolve().parents[1]/'.tmp'/BUNDLE_DIRECTORY
     ui_review_snapshot_root.mkdir(parents=True, exist_ok=True)
     with (ui_review_snapshot_root/'.build.lock').open('a') as current_build_lock:
         fcntl.flock(current_build_lock, fcntl.LOCK_EX)
@@ -347,14 +357,14 @@ def snapshot_review_bundle(source, destination):
                 if error.errno not in (errno.EXDEV, errno.EMLINK, errno.EPERM, errno.EOPNOTSUPP):
                     raise
         target.write_bytes(content)
-    (destination/'manifest.json').write_bytes(manifest)
+    (destination/MANIFEST_FILENAME).write_bytes(manifest)
 
 
 def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_root):
     from workflow.import_ui_bundle import load_ui_bundle
     source_hash_value = calculate_frontend_review_source_hash(frontend_repository_path)
-    for current_bundle_path in sorted(ui_review_snapshot_root.glob('*/ui-review'), reverse=True):
-        source_hash_path = current_bundle_path.parent/'ui-review-source.json'
+    for current_bundle_path in sorted(ui_review_snapshot_root.glob(BUNDLE_GLOB), reverse=True):
+        source_hash_path = current_bundle_path.parent/SNAPSHOT_SOURCE_FILENAME
         if not source_hash_path.is_file():
             continue
         try:
@@ -364,9 +374,9 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
                     or source_hash_record.get('snapshotBundle') != str(current_bundle_path)):
                 continue
             cached_source_path = Path(source_hash_record['sourceBundle'])
-            if cached_source_path.parent.parent != frontend_repository_path/'.tmp' or cached_source_path.name != 'ui-review':
+            if cached_source_path.parent.parent != frontend_repository_path/'.tmp' or cached_source_path.name != BUNDLE_DIRECTORY:
                 continue
-            if (cached_source_path/'manifest.json').read_bytes() != (current_bundle_path/'manifest.json').read_bytes():
+            if (cached_source_path/MANIFEST_FILENAME).read_bytes() != (current_bundle_path/MANIFEST_FILENAME).read_bytes():
                 continue
             load_ui_bundle(current_bundle_path)
             load_ui_bundle(cached_source_path)
@@ -381,22 +391,22 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
                                           stdout=subprocess.PIPE, text=True)
     print(current_build_result.stdout, end='', flush=True)
     current_build_result.check_returncode()
-    completed_bundle_paths = [Path(current_output_line.split('/ui-review/complete ', 1)[1])
+    completed_bundle_paths = [Path(current_output_line.split(BUNDLE_COMPLETION_MARKER, 1)[1])
                               for current_output_line in current_build_result.stdout.splitlines()
-                              if '/ui-review/complete ' in current_output_line]
+                              if BUNDLE_COMPLETION_MARKER in current_output_line]
     if len(completed_bundle_paths) != 1:
         raise ValueError('npm run build:review 완료 경로를 확인할 수 없습니다.')
     source_bundle_path = completed_bundle_paths[0]
-    if (source_bundle_path.parent.parent != frontend_repository_path/'.tmp' or source_bundle_path.name != 'ui-review'
+    if (source_bundle_path.parent.parent != frontend_repository_path/'.tmp' or source_bundle_path.name != BUNDLE_DIRECTORY
             or source_bundle_path.resolve() != source_bundle_path):
         raise ValueError('검수 빌드 경로가 올바르지 않습니다.')
     snapshot_directory = ui_review_snapshot_root/(datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+source_hash_value[:12])
     snapshot_directory.mkdir(parents=True, exist_ok=False)
-    destination_bundle_path = snapshot_directory/'ui-review'
+    destination_bundle_path = snapshot_directory/BUNDLE_DIRECTORY
     snapshot_review_bundle(source_bundle_path, destination_bundle_path)
     load_ui_bundle(destination_bundle_path)
     source_record = {'sourceHash': source_hash_value, 'sourceRepository': str(frontend_repository_path), 'sourceBundle': str(source_bundle_path), 'snapshotBundle': str(destination_bundle_path)}
-    (snapshot_directory/'ui-review-source.json').write_text(json.dumps(source_record, ensure_ascii=False, indent=2))
+    (snapshot_directory/SNAPSHOT_SOURCE_FILENAME).write_text(json.dumps(source_record, ensure_ascii=False, indent=2))
     publish_latest_review_record(ui_review_snapshot_root, source_record)
     return destination_bundle_path
 
@@ -473,7 +483,7 @@ def run_review_server(parsed_argument_values, listener=None):
                 current_published_asset = review_root_directory/current_relative_asset
                 if not current_published_asset.is_file():
                     current_cached_asset = read_cached_review_asset(current_asset_request_path,
-                        Path(__file__).resolve().parents[1]/'.tmp/ui-review')
+                        Path(__file__).resolve().parents[1]/'.tmp'/BUNDLE_DIRECTORY)
                     if current_cached_asset is not None:
                         current_asset_bytes,current_asset_type = current_cached_asset
                         self.send_response(200);self.send_header('Content-Type',current_asset_type);self.send_header('Content-Length',str(len(current_asset_bytes)));self.end_headers();self.wfile.write(current_asset_bytes)

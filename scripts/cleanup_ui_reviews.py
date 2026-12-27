@@ -16,6 +16,13 @@ import time
 WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORKFLOW_REPOSITORY_ROOT))
 from scripts.review_tmp_usage import collect_review_candidates, read_temporary_record
+from workflow.common.ui_bundle_contract import (
+    BUNDLE_DIRECTORY,
+    MANIFEST_FILENAME,
+    MANIFEST_GLOB,
+    SNAPSHOT_SOURCE_FILENAME,
+    SOURCE_GLOB,
+)
 from workflow.import_ui_bundle import load_ui_bundle, validate_bundle_path
 
 REVIEW_AGE_SECONDS = 48 * 3600
@@ -61,14 +68,14 @@ def verify_latest_bundles(snapshot_bundle_root, frontend_temporary_root):
     current_snapshot_path = Path(latest_source_record['snapshotBundle'])
     if (current_snapshot_path.parent.parent != snapshot_bundle_root or current_snapshot_path.resolve() != current_snapshot_path
             or latest_source_record.get('sourceRepository') != str(frontend_temporary_root.parent)
-            or read_temporary_record(current_snapshot_path.parent/'ui-review-source.json') != latest_source_record):
+            or read_temporary_record(current_snapshot_path.parent/SNAPSHOT_SOURCE_FILENAME) != latest_source_record):
         raise ValueError('최신 검수 출처 불일치')
     current_manifest_bytes = []
     for current_bundle_path, expected_parent_root in ((current_source_path, frontend_temporary_root),
                                                      (current_snapshot_path, snapshot_bundle_root)):
-        if (current_bundle_path.parent.parent != expected_parent_root or current_bundle_path.name != 'ui-review'
+        if (current_bundle_path.parent.parent != expected_parent_root or current_bundle_path.name != BUNDLE_DIRECTORY
                 or current_bundle_path.resolve(strict=True) != current_bundle_path
-                or (current_bundle_path/'manifest.json').is_symlink()):
+                or (current_bundle_path/MANIFEST_FILENAME).is_symlink()):
             raise ValueError('최신 검수 경로 오류')
         current_manifest_bytes.append(load_ui_bundle(current_bundle_path)[2])
     if current_manifest_bytes[0] != current_manifest_bytes[1]:
@@ -80,13 +87,13 @@ def inspect_bundle_files(current_bundle_path, current_bundle_root, is_snapshot_b
     """생성기가 소유한 파일만 정확히 일치하는지 검사하고 변경 감지용 상태를 반환한다."""
     current_run_path = current_bundle_path.parent
     expected_run_pattern = REVIEW_RUN_PREFIX + ('[a-f0-9]{12}' if is_snapshot_bundle else '[a-zA-Z0-9]{6}')
-    if (current_bundle_path.name != 'ui-review' or current_run_path.parent != current_bundle_root
+    if (current_bundle_path.name != BUNDLE_DIRECTORY or current_run_path.parent != current_bundle_root
             or not re.fullmatch(expected_run_pattern, current_run_path.name)
             or current_bundle_path.resolve(strict=True) != current_bundle_path):
         raise ValueError('실행 경로 불일치')
-    expected_file_paths = {current_bundle_path/'manifest.json'}
+    expected_file_paths = {current_bundle_path/MANIFEST_FILENAME}
     if is_snapshot_bundle:
-        current_source_path = current_run_path/'ui-review-source.json'
+        current_source_path = current_run_path/SNAPSHOT_SOURCE_FILENAME
         current_source_record = read_temporary_record(current_source_path)
         if (set(current_source_record) != {'sourceHash', 'sourceRepository', 'sourceBundle', 'snapshotBundle'}
                 or current_source_record['snapshotBundle'] != str(current_bundle_path)
@@ -94,7 +101,7 @@ def inspect_bundle_files(current_bundle_path, current_bundle_root, is_snapshot_b
                 or not current_run_path.name.endswith(current_source_record['sourceHash'][:12])):
             raise ValueError('스냅샷 출처 불일치')
         expected_file_paths.add(current_source_path)
-    current_manifest_data = read_temporary_record(current_bundle_path/'manifest.json')
+    current_manifest_data = read_temporary_record(current_bundle_path/MANIFEST_FILENAME)
     for current_file_record in current_manifest_data['files']:
         expected_file_paths.add(current_bundle_path/validate_bundle_path(current_file_record['path']))
     expected_directory_paths = {current_run_path, current_bundle_path}
@@ -124,9 +131,9 @@ def inspect_bundle_files(current_bundle_path, current_bundle_root, is_snapshot_b
 def recent_verified_bundles(current_bundle_root):
     """최근 빌드가 깨졌을 때도 사용 가능한 세 버전을 남긴다."""
     current_manifest_paths = []
-    for current_manifest_path in current_bundle_root.glob('*/ui-review/manifest.json'):
+    for current_manifest_path in current_bundle_root.glob(MANIFEST_GLOB):
         if (current_manifest_path.resolve() == current_manifest_path and current_manifest_path.is_file()
-                and re.fullmatch(REVIEW_RUN_PREFIX + ('[a-f0-9]{12}' if current_bundle_root.name == 'ui-review'
+                and re.fullmatch(REVIEW_RUN_PREFIX + ('[a-f0-9]{12}' if current_bundle_root.name == BUNDLE_DIRECTORY
                                                      else '[a-zA-Z0-9]{6}'), current_manifest_path.parent.parent.name)):
             current_manifest_paths.append((current_manifest_path.parent.parent.name, current_manifest_path))
     protected_bundle_paths = set()
@@ -145,7 +152,7 @@ def cleanup_review_cache(workflow_repository_root, *, apply_cleanup=False):
     frontend_repository_root = workflow_repository_root.parent/'slime-frontend'
     frontend_temporary_root = frontend_repository_root/'.tmp'
     workflow_temporary_root = workflow_repository_root/'.tmp'
-    snapshot_bundle_root = workflow_temporary_root/'ui-review'
+    snapshot_bundle_root = workflow_temporary_root/BUNDLE_DIRECTORY
     for current_root_path in (frontend_temporary_root, snapshot_bundle_root):
         if current_root_path.resolve(strict=True) != current_root_path:
             raise ValueError('검수 루트 링크')
@@ -170,15 +177,15 @@ def cleanup_review_cache(workflow_repository_root, *, apply_cleanup=False):
         for current_bundle_root in (snapshot_bundle_root, frontend_temporary_root):
             retained_source_paths = recent_verified_bundles(current_bundle_root)
             if current_bundle_root == frontend_temporary_root:
-                for current_record_path in snapshot_bundle_root.glob('*/ui-review-source.json'):
-                    if current_record_path.parent/'ui-review' not in selected_review_paths:
+                for current_record_path in snapshot_bundle_root.glob(SOURCE_GLOB):
+                    if current_record_path.parent/BUNDLE_DIRECTORY not in selected_review_paths:
                         retained_source_paths.add(Path(read_temporary_record(current_record_path)['sourceBundle']))
             for current_bundle_path in sorted(current_ui_candidates):
                 if current_bundle_path.parent.parent != current_bundle_root or current_bundle_path in retained_source_paths:
                     continue
                 if any(current_mount_path.is_relative_to(current_bundle_path.parent) for current_mount_path in current_mount_paths):
                     continue
-                current_manifest_path = current_bundle_path/'manifest.json'
+                current_manifest_path = current_bundle_path/MANIFEST_FILENAME
                 try:
                     current_bundle_digest = 'ui-'+hashlib.sha256(current_manifest_path.read_bytes()).hexdigest()[:16]
                     if (current_bundle_digest in protected_review_names or

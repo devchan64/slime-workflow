@@ -7,6 +7,11 @@ from pathlib import Path
 import re
 import threading
 from urllib.parse import unquote
+from workflow.common.ui_bundle_contract import (
+    BUNDLE_KIND,
+    MANIFEST_FILENAME,
+    MANIFEST_GLOB,
+)
 from workflow.import_ui_bundle import reject_manifest_duplicates, validate_bundle_path
 
 BUNDLE_CACHE_SCAN_LOCK = threading.Lock()
@@ -18,7 +23,7 @@ def find_cached_review_bundle(current_cache_root, current_bundle_digest):
     current_cache_path = Path(current_cache_root)
     if current_cache_path.is_symlink() or not current_cache_path.is_dir():
         raise LookupError('검수 번들 캐시가 없습니다.')
-    for current_manifest_path in sorted(current_cache_path.glob('*/ui-review/manifest.json'), reverse=True):
+    for current_manifest_path in sorted(current_cache_path.glob(MANIFEST_GLOB), reverse=True):
         try:
             if any(current_path.is_symlink() for current_path in (current_manifest_path, current_manifest_path.parent, current_manifest_path.parent.parent)):
                 continue
@@ -40,14 +45,14 @@ def read_cached_review_asset(current_request_path, current_cache_root):
         validate_bundle_path(current_relative_name)
         with BUNDLE_CACHE_SCAN_LOCK:
             current_bundle_path = find_cached_review_bundle(str(Path(current_cache_root).resolve()), current_digest)
-        current_manifest_path = current_bundle_path/'manifest.json'
+        current_manifest_path = current_bundle_path/MANIFEST_FILENAME
         current_manifest_bytes = current_manifest_path.read_bytes()
         if sha256(current_manifest_bytes).hexdigest()[:16] != current_digest:
             raise ValueError('검수 번들 manifest가 변경되었습니다.')
-        if current_relative_name == 'manifest.json':
+        if current_relative_name == MANIFEST_FILENAME:
             return current_manifest_bytes, 'application/json; charset=utf-8'
         current_manifest_record = json.loads(current_manifest_bytes, object_pairs_hook=reject_manifest_duplicates)
-        if not isinstance(current_manifest_record, dict) or current_manifest_record.get('kind') != 'slime-ui-review' or current_manifest_record.get('schemaVersion') not in (1, 2) or not isinstance(current_manifest_record.get('files'), list):
+        if not isinstance(current_manifest_record, dict) or current_manifest_record.get('kind') != BUNDLE_KIND or current_manifest_record.get('schemaVersion') not in (1, 2) or not isinstance(current_manifest_record.get('files'), list):
             raise ValueError('검수 번들 manifest 형식 오류')
         current_matching_files = [current_record for current_record in current_manifest_record['files']
                                   if isinstance(current_record, dict) and current_record.get('path') == current_relative_name]

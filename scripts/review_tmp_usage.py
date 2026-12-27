@@ -8,6 +8,13 @@ from pathlib import Path
 
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from workflow.common.ui_bundle_contract import (
+    BUNDLE_DIRECTORY,
+    BUNDLE_KIND,
+    MANIFEST_FILENAME,
+    SNAPSHOT_SOURCE_FILENAME,
+)
+from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME, WORKER_COMMAND_FILENAME, WORKER_COMPLETED_STATE, WORKER_STATUS_FILENAME
 from workflow.common.generation_storage import GENERATION_SERVICE_NAMES, ARCHIVED_HISTORY_NAMES, legacy_generation_paths
 
 
@@ -34,17 +41,17 @@ def review_bundle_candidates(current_bundle_root, protected_bundle_paths, curren
     for current_run_path in list_physical_directories(current_bundle_root):
         if not re.fullmatch(r'\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d-(?:[a-zA-Z0-9]{6}|[a-f0-9]{12})', current_run_path.name):
             continue
-        current_bundle_path = current_run_path/'ui-review'
-        current_manifest_path = current_bundle_path/'manifest.json'
+        current_bundle_path = current_run_path/BUNDLE_DIRECTORY
+        current_manifest_path = current_bundle_path/MANIFEST_FILENAME
         if current_bundle_path.is_symlink() or current_bundle_path.is_mount():
             continue
         try:
             current_manifest_data = read_temporary_record(current_manifest_path)
-            if current_manifest_data.get('kind') != 'slime-ui-review' or not current_manifest_data.get('files'):
+            if current_manifest_data.get('kind') != BUNDLE_KIND or not current_manifest_data.get('files'):
                 continue
             current_completion_time = current_manifest_path.stat().st_mtime
-            if current_bundle_root.name == 'ui-review':
-                current_source_path = current_run_path/'ui-review-source.json'
+            if current_bundle_root.name == BUNDLE_DIRECTORY:
+                current_source_path = current_run_path/SNAPSHOT_SOURCE_FILENAME
                 if read_temporary_record(current_source_path).get('snapshotBundle') != str(current_bundle_path):
                     continue
                 current_completion_time = max(current_completion_time, current_source_path.stat().st_mtime)
@@ -57,8 +64,8 @@ def review_bundle_candidates(current_bundle_root, protected_bundle_paths, curren
 
 
 def completed_hermes_workspace(current_job_path, current_time_value):
-    current_job_status = read_temporary_record(current_job_path/'status.json')
-    if current_job_status.get('status') != 'completed' or current_job_status.get('exit_code') != 0:
+    current_job_status = read_temporary_record(current_job_path/WORKER_STATUS_FILENAME)
+    if current_job_status.get('status') != WORKER_COMPLETED_STATE or current_job_status.get('exit_code') != 0:
         return False
     if 'completed_at' in current_job_status:
         current_end_time = datetime.fromisoformat(current_job_status['completed_at'].replace('Z', '+00:00'))
@@ -68,14 +75,14 @@ def completed_hermes_workspace(current_job_path, current_time_value):
     else:
         # 과거 상주 실행기는 완료 시각이 없어 최종 상태와 결과 중 늦은 시각부터 센다.
         completion_time_value = max((current_job_path/current_record_name).stat().st_mtime
-                                    for current_record_name in ('status.json', 'result.json'))
+                                    for current_record_name in (WORKER_STATUS_FILENAME, 'result.json'))
     return current_time_value - completion_time_value >= 7 * 86400
 
 
 def collect_review_candidates(workflow_repository_root, current_time_value):
     workflow_temporary_root = workflow_repository_root/'.tmp'
     frontend_temporary_root = workflow_repository_root.parent/'slime-frontend/.tmp'
-    snapshot_bundle_root = workflow_temporary_root/'ui-review'
+    snapshot_bundle_root = workflow_temporary_root/BUNDLE_DIRECTORY
     try:
         if snapshot_bundle_root.resolve() != snapshot_bundle_root:
             raise ValueError('검수 경로 링크')
@@ -83,9 +90,9 @@ def collect_review_candidates(workflow_repository_root, current_time_value):
         protected_bundle_paths = set()
         for current_record_key, current_bundle_root in [('sourceBundle', frontend_temporary_root), ('snapshotBundle', snapshot_bundle_root)]:
             current_bundle_path = Path(latest_review_record[current_record_key])
-            if (current_bundle_path.parent.parent != current_bundle_root or current_bundle_path.name != 'ui-review'
+            if (current_bundle_path.parent.parent != current_bundle_root or current_bundle_path.name != BUNDLE_DIRECTORY
                     or current_bundle_path.resolve() != current_bundle_path
-                    or read_temporary_record(current_bundle_path/'manifest.json').get('kind') != 'slime-ui-review'):
+                    or read_temporary_record(current_bundle_path/MANIFEST_FILENAME).get('kind') != BUNDLE_KIND):
                 raise ValueError('현재 번들 확인 실패')
             protected_bundle_paths.add(current_bundle_path)
     except (OSError, ValueError, KeyError, TypeError) as current_record_error:
@@ -95,7 +102,7 @@ def collect_review_candidates(workflow_repository_root, current_time_value):
             yield from review_bundle_candidates(current_bundle_root, protected_bundle_paths, current_time_value)
 
     workflow_test_root = workflow_temporary_root/'test'
-    for current_job_path in list_physical_directories(workflow_test_root/'hermes-agent/jobs'):
+    for current_job_path in list_physical_directories(workflow_test_root/HERMES_SERVICE_NAME/'jobs'):
         try:
             if completed_hermes_workspace(current_job_path, current_time_value):
                 yield 'Hermes 변경·재개 확인', current_job_path
@@ -104,10 +111,10 @@ def collect_review_candidates(workflow_repository_root, current_time_value):
     protected_job_roots = {legacy_generation_paths(workflow_repository_root, current_service_name)[0]
                            for current_service_name in GENERATION_SERVICE_NAMES + ARCHIVED_HISTORY_NAMES}
     for current_experiment_root in list_physical_directories(workflow_test_root):
-        if current_experiment_root in protected_job_roots or current_experiment_root.name == 'hermes-agent':
+        if current_experiment_root in protected_job_roots or current_experiment_root.name == HERMES_SERVICE_NAME:
             continue
         for current_run_path in list_physical_directories(current_experiment_root):
-            if any((current_run_path/current_file_name).exists() for current_file_name in ('request.json', 'status.json', 'gpu-command.json')):
+            if any((current_run_path/current_file_name).exists() for current_file_name in ('request.json', WORKER_STATUS_FILENAME, WORKER_COMMAND_FILENAME)):
                 continue
             if re.fullmatch(r'\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d', current_run_path.name):
                 if current_time_value - current_run_path.stat().st_mtime >= 30 * 86400:
