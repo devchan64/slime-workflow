@@ -29,6 +29,7 @@ WORKFLOW_REPO_ROOT = Path(__file__).resolve().parents[1]
 REVIEW_DIRECTION_NAMES = ('down_left', 'down_right', 'up_left', 'up_right')
 REVIEW_IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
 REVIEW_HEARTBEAT_SECONDS = 5
+SIX_FPS_CENTISECOND_DURATIONS_MS = frozenset({160, 170})
 ACTOR_KIND = 'actorKind'
 SCENERY_KIND = 'scenery'
 REST_KIND = 'human-rest'
@@ -311,9 +312,13 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
             seen_frame_identifiers.add(current_frame_identifier)
             current_frame_record = source_frame_lookup[current_frame_identifier]
             review_frame_records.append({**current_frame_record, 'durationMs':clip_frame_record['durationMs'], 'direction': current_direction_name, 'image': direction_sheet_paths[current_direction_name].name, 'contacts': [dict(current_frame_record['anchor']), dict(current_frame_record['anchor'])], 'endpoints': []})
-    # 6fps의 167·166·167ms처럼 정수 반올림에 의한 1ms 차이만 허용한다.
-    if max(frame_duration_values)-min(frame_duration_values)>1 or seen_frame_identifiers != set(source_frame_lookup):
-        raise ValueError('1ms 이내의 프레임 시간 차이 및 전체 프레임 참조가 필요합니다.')
+    # 6fps를 밀리초(166·167) 또는 10ms 단위(160·170)로 반올림한 등록 시간을 그대로 보존한다.
+    duration_spread = max(frame_duration_values) - min(frame_duration_values)
+    if duration_spread > 1 and frame_duration_values != SIX_FPS_CENTISECOND_DURATIONS_MS:
+        raise ValueError(f'{animation_metadata_path}: 지원하지 않는 프레임 시간 조합(ms) {sorted(frame_duration_values)}')
+    unused_frames = set(source_frame_lookup) - seen_frame_identifiers
+    if unused_frames:
+        raise ValueError(f'{animation_metadata_path}: 클립에서 참조하지 않은 프레임 {sorted(unused_frames)}')
     if 'markers' in animation_source_data:
         from workflow.domains.character_animation.sprite_sheet_editor import validate_sprite_frame_markers
         validate_sprite_frame_markers(animation_source_data['markers'], animation_source_data)

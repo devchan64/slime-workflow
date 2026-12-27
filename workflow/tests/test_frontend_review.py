@@ -98,6 +98,27 @@ class FrontendReviewTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             load_animation_review(self.frontend_asset_root,self.animation_metadata_path)
 
+    def test_hurt_clip_preserves_centisecond_rounding(self):
+        clip = self.animation_source_data['clips'][0]
+        clip['loop'] = False
+        durations = [170, 160, 170, 170, 160, 170, 170, 160]
+        frame = self.animation_source_data['frames'][0]
+        frames = [dict(frame, frameId=f"{clip['direction']}.{index}") for index in range(len(durations))]
+        clip['frames'] = [
+            {'frameId': item['frameId'], 'durationMs': duration}
+            for item, duration in zip(frames, durations)
+        ]
+        self.animation_source_data.update(frames=frames, clips=[clip])
+        self.write_source_fixture()
+        records, metadata, _ = load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+        self.assertEqual([record['durationMs'] for record in records], durations)
+        self.assertEqual(metadata['clips'], [clip])
+
+        clip['frames'].pop()
+        self.write_source_fixture()
+        with self.assertRaisesRegex(ValueError, '참조하지 않은 프레임'):
+            load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
+
     def test_anchor_version_uses_declared_sheet(self):
         import hashlib
         self.animation_metadata_path = self.frontend_asset_root/'idle-anchor-v3.animation.json'
