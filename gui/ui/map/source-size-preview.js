@@ -1,3 +1,5 @@
+const SOURCE_FIELD_MAP_KIND = 'field';
+const SOURCE_TOWN_MAP_KIND = 'town';
 const SOURCE_PREVIEW_TILE_FILL = '#ffffff';
 const SOURCE_PREVIEW_GUIDE_STYLE = Object.freeze({
   fill: SOURCE_PREVIEW_TILE_FILL,
@@ -89,7 +91,7 @@ export function installSourceSizePreview(
     currentDisplayHeight,
   ) => ({
     map: currentMapRecord.id,
-    kind: currentMapRecord.safeTown === false ? 'field' : 'town',
+    kind: currentMapRecord.safeTown === false ? SOURCE_FIELD_MAP_KIND : SOURCE_TOWN_MAP_KIND,
     texture: currentGameKey,
     anchorX: currentAnchorX,
     anchorY: currentAnchorY,
@@ -107,7 +109,7 @@ export function installSourceSizePreview(
       : {}),
   });
   window.mapSourceAnchorCommitted = (currentSaveResult) => {
-    if (!currentSaveResult?.saved) return;
+    if (currentSaveResult?.saved !== true || !currentSaveResult.payload) return;
     const currentSavedPayload = currentSaveResult.payload;
     if (currentSavedPayload.map !== currentMapRecord.id) return;
     currentSharedProperties[currentSavedPayload.texture] = {

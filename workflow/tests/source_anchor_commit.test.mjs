@@ -12,6 +12,12 @@ test('연속 저장은 성공한 공통 속성을 기대값으로 사용한다',
  assert.equal(currentNextPayload.expected.displayHeight,57);
  assert.equal(currentNextPayload.expected.anchorY,0.9);
  window.mapSourceAnchorCommitted({saved:false,payload:currentNextPayload});
+ for(const invalidSaveFlag of ["false",1,null]){
+   window.mapSourceAnchorCommitted({saved:invalidSaveFlag,payload:currentNextPayload});
+   assert.equal(window.mapSourceAnchorRead("grass")[4],57);
+ }
+ window.mapSourceAnchorCommitted({saved:true});
+ assert.equal(currentNextPayload.kind,"field");
  assert.equal(window.mapSourceAnchorRead('grass')[4],57);
  window.mapSourceAnchorCommitted({saved:true,payload:{...currentNextPayload,map:'another'}});
  assert.equal(window.mapSourceAnchorRead('grass')[4],57);
