@@ -7,6 +7,8 @@ import unittest
 from workflow.domains.hermes_agent import official_session_protocol as protocol
 from workflow.domains.hermes_agent.official_gateway_connection import _require_committed_environment
 
+from workflow.tests.official_runtime import official_runtime
+
 
 class OfficialSessionProtocolTests(unittest.TestCase):
     def test_only_the_committed_python_environment_is_accepted(self):
@@ -51,18 +53,7 @@ class OfficialSessionProtocolTests(unittest.TestCase):
                 protocol.create_qwen_params('a' * 32, 'request_123', {**creds, 'base_url': bad_url})
 
     def test_installed_official_gateway_accepts_wire_shapes(self):
-        home = Path.home()
-        source = home / '.hermes/hermes-agent'
-        try:
-            revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'], capture_output=True,
-                                      text=True, check=True, timeout=10).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            self.skipTest('공식 Hermes 소스를 확인할 수 없습니다.')
-        if revision != '3158e0779add50282a6fa69e16e4eb2a26a9a623':
-            self.skipTest('검증 대상 공식 Hermes 리비전이 아닙니다.')
-        pythons = list((home / '.hermes/installs').glob('*/environments/*/venv/bin/python'))
-        if len(pythons) != 1:
-            self.skipTest('공식 Hermes Python 환경이 유일하지 않습니다.')
+        source, python = official_runtime()
         code = '''import json, sys
 from dataclasses import asdict
 sys.path[:0] = [sys.argv[1], sys.argv[2]]
@@ -103,6 +94,6 @@ assert p.parse_receipt(terminal,expected_profile="default",expected_session=sid)
         with tempfile.TemporaryDirectory(prefix='hermes-wire-test-') as directory:
             env = {**os.environ, 'HOME': directory, 'HERMES_HOME': directory, 'PYTHONDONTWRITEBYTECODE': '1'}
             workspace = Path(__file__).resolve().parents[2]
-            result = subprocess.run([str(pythons[0]), '-B', '-c', code, str(source), str(workspace)],
+            result = subprocess.run([str(python), '-B', '-c', code, str(source), str(workspace)],
                                     env=env, capture_output=True, text=True, timeout=30)
             self.assertEqual(result.returncode, 0, result.stderr[-1800:])

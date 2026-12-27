@@ -86,6 +86,16 @@ class SandboxHandoffDeadlineTests(TestCase):
         self.server_identity_proof.close.assert_called_once_with()
         self._assert_temporary_resources_closed()
 
+    def test_multiline_info_survives_split_after_child_pid(self):
+        self.handoff_test_clock.monotonic.side_effect = [100, 101, 102, 103, 108]
+        chunks = [b'{\n  "child-pid": 43', b',\n  "userns": 7\n}\n']
+        with patch.object(sandbox_handoff_module.os, 'read', side_effect=chunks):
+            _, proof = self._perform_test_handoff()
+        self.open_init_descriptor.assert_called_once_with(43)
+        self.provision_socket_mock.settimeout.assert_called_once_with(7)
+        self.assertIs(proof, self.server_identity_proof)
+        self._assert_temporary_resources_closed()
+
     def test_oversized_info_stops_before_opening_identity(self):
         with patch.object(sandbox_handoff_module, 'MAX_SANDBOX_INFO_BYTES', 32):
             with self.assertRaisesRegex(ValueError, '크기 초과'):

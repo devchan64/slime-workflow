@@ -9,6 +9,7 @@ import re
 import shutil
 import subprocess
 import sys
+import tarfile
 import tempfile
 import time
 from uuid import uuid4
@@ -20,6 +21,8 @@ from workflow.common.engine_distribution import CHECKSUM_FILE, ENGINE_VENDOR, RE
 from workflow.tests.audit_timing import stage, write_stages
 
 RUNS = ROOT / '.tmp/test/docker-audit'
+AUDIT_USER_ENV = 'USER=regression'
+NPM_PACKAGE_ROOT = 'package'
 IMAGE_FILES = (
     f'{ENGINE_VENDOR}/{CHECKSUM_FILE}', f'{ENGINE_VENDOR}/engine_distribution.py',
     'workflow/domains/hermes_agent/documents/requirements-ontology.txt',
@@ -146,12 +149,29 @@ def copy_repository(destination, name):
                     '-c', 'user.email=test@localhost', 'commit', '-qm', 'Regression snapshot'], check=True)
 
 
+def install_snapshot_engine(frontend):
+    """호스트의 node_modules 없이 잠금 검증을 통과한 게임 엔진만 임시 작업공간에 설치한다."""
+    from workflow.renderer_release import ENGINE, MODULES, VENDOR, pinned_runtime, verify_installed_engine
+
+    version, _ = pinned_runtime(frontend)
+    target = frontend / MODULES / ENGINE
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as staging:
+        with tarfile.open(frontend / VENDOR / f'slime-engine-{version}.tgz') as archive:
+            archive.extractall(staging, filter='data')
+        (Path(staging) / NPM_PACKAGE_ROOT).rename(target)
+    verify_installed_engine(frontend, version)
+
+
 def prepare_workspace(destination):
     names = ('slime-workflow', 'slime-assets', 'slime-server', 'slime-frontend')
     with ThreadPoolExecutor(max_workers=4 if use_parallel_workers() else 1) as workers:
         tasks = [workers.submit(copy_repository, destination, name) for name in names]
         for task in tasks:
             task.result()
+
+    from workflow.renderer_release import ADAPTER_REPOSITORY
+    install_snapshot_engine(destination / ADAPTER_REPOSITORY)
 
     # Renderer bundles are gitignored. Only copy files pinned by the snapshot.
     for relative in ('gui/ui/map/vendor/field-renderer', 'gui/ui/battle/vendor/battle-renderer'):
@@ -226,7 +246,7 @@ def worker(run_id):
             (project / '.local').mkdir(exist_ok=True)
             (project / '.local/hermes-mcp').symlink_to('/opt/hermes-mcp')
             (project / 'gui/node_modules').symlink_to('/opt/deps/gui/node_modules')
-            command = ['docker', 'run', '--rm', '--init', '--network', 'none', '--env', 'HOME=/tmp', '--user',
+            command = ['docker', 'run', '--rm', '--init', '--network', 'none', '--env', 'HOME=/tmp', '--env', AUDIT_USER_ENV, '--user',
                        f'{os.getuid()}:{os.getgid()}', f'--env=SLIME_AUDIT_SERIAL={int(not parallel)}', '-v', f'{workspace}:/workspace',
                        '-v', f'{artifacts}:/report', image_id.read_text().strip(),
                        'python', '-m', 'workflow.tests.docker_audit', '--inside']

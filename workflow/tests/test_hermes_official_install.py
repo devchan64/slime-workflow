@@ -73,7 +73,7 @@ class OfficialInstallTests(unittest.TestCase):
             marker = source / '.hermes-bootstrap-complete'
             marker.write_text(json.dumps({'pinnedCommit': official_install.OFFICIAL_REVISION}))
             with patch.object(official_install, 'verify_hermes_source_checkout') as source_check, \
-                 patch.object(official_install.subprocess, 'run', return_value=Mock(stdout='upstream 3158e077')) as version:
+                 patch.object(official_install.subprocess, 'run', return_value=Mock(stdout='upstream ' + official_install.OFFICIAL_REVISION[:8])) as version:
                 official_install._verify_install(home)
                 source_check.assert_called_once_with(source, prepared=False, revision=official_install.OFFICIAL_REVISION)
                 self.assertEqual(version.call_args.args[0], [str(executable), '--version'])

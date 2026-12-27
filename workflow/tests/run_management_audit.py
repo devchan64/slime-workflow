@@ -29,7 +29,10 @@ HERMES_VERIFICATION_MODULES = tuple('workflow.tests.' + current_module_name for 
     'test_dasheng_audio_sfx', 'test_music_generation', 'test_music_management_audit', 'test_rocm_audio_guards', 'test_demucs_separation', )) + ('generators.writer_agent.tests.test_writer_agent', 'generators.writer_agent.tests.test_writer_api')
 
 # Deployment uses the Codex CLI in CI. Mesh checks use the experiment interpreter.
+# Run both simulations from slime-server as documented in references/field-simulation.md.
 SEPARATE_MODULES = {
+    'skills.shared.slime-game-login-review.scripts.test_field_simulation': 'slime-server',
+    'skills.shared.slime-game-login-review.scripts.test_story_simulation': 'slime-server',
     'workflow.tests.test_mcp_deployment': 'codex-ci',
     'workflow.domains.trellis_experiment.test_clean_mesh': 'trellis',
     'workflow.domains.trellis_experiment.test_inspect_repair_mesh': 'trellis',

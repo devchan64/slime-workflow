@@ -9,8 +9,8 @@ from urllib.request import urlopen
 
 from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_source_checkout
 
-OFFICIAL_REVISION = '3158e0779add50282a6fa69e16e4eb2a26a9a623'
-INSTALLER_SHA256 = '834210f073bf44b46d7831cb909287a5582de9dcad322c76e8fd7a70339faa39'
+OFFICIAL_REVISION = 'a6a705983d77be85fa50121eb5f7768f4f6c321d'
+INSTALLER_SHA256 = '4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c'
 INSTALLER_URL = ('https://raw.githubusercontent.com/NousResearch/hermes-agent/'
                  + OFFICIAL_REVISION + '/scripts/install.sh')
 MAX_INSTALLER_BYTES = 1024 * 1024

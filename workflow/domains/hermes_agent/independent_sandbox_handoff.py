@@ -21,7 +21,7 @@ from workflow.domains.hermes_agent.independent_process import capture_owned_herm
 PROCESS_TOKEN_PATTERN = r'[0-9a-f]{32}'
 MAX_HANDOFF_TIMEOUT_SECONDS = 60
 MAX_SANDBOX_INFO_BYTES = 4096
-SANDBOX_INFO_TERMINATOR = b'\n'
+SANDBOX_INFO_TERMINATOR = b'}\n'
 SANDBOX_CHILD_PID_FIELD = 'child-pid'
 PROCESS_STAT_PATH = '/proc/{pid}/stat'
 PROCESS_NAME_TERMINATOR = ') '
@@ -52,9 +52,9 @@ def _remaining_handoff_seconds(handoff_deadline_time: float, timeout_error_messa
 
 
 def _read_sandbox_init_pid(process, info_fd, handoff_deadline_time: float) -> int:
-    """전용 파이프에서 줄바꿈 또는 EOF까지 읽는다. 상한을 넘긴 입력은 잘라서 해석하지 않는다."""
+    """bubblewrap은 JSON을 여러 줄로 쓴다. 마지막 중괄호와 줄바꿈 또는 EOF까지 같은 기한을 적용한다."""
     sandbox_info_bytes = bytearray()
-    while SANDBOX_INFO_TERMINATOR not in sandbox_info_bytes:
+    while not sandbox_info_bytes.endswith(SANDBOX_INFO_TERMINATOR):
         remaining_wait_seconds = _remaining_handoff_seconds(handoff_deadline_time, '격리 프로세스 정보 시간 초과')
         if not select.select([info_fd], [], [], remaining_wait_seconds)[0]:
             raise TimeoutError('격리 프로세스 정보 시간 초과')

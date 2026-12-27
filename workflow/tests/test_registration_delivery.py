@@ -103,3 +103,7 @@ class RegistrationDeliveryTests(unittest.TestCase):
         current_lock_entries[0]['path'] = 'assets/structures/other.png'
         with self.assertRaises(ValueError):
             validate_animation_lock_pair(current_lock_entries, metadata_source_path)
+
+
+# 두 등록 시트의 원장 복사와 발행 검증에는 일반 단위 검사보다 긴 시간이 필요하다.
+RegistrationDeliveryTests.test_anchor_delivery_uses_only_the_registered_sheet.regression_timeout_seconds = 150

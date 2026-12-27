@@ -3,7 +3,7 @@ from multiprocessing import get_context
 import os
 from pathlib import Path
 from tempfile import TemporaryDirectory
-import shutil
+import yaml
 import unittest
 from unittest.mock import patch
 
@@ -13,6 +13,35 @@ from generators.writer_agent.jobs import resolve_job_directory
 from generators.writer_agent.story_edit import propose_story_body_edit, propose_story_membership_edit
 from generators.writer_agent.story_consistency import inspect_scene_membership_consistency
 from generators.writer_agent.story_ontology import STORY_REGISTER_PATH, read_story_scene_evidence
+
+
+def prepare_membership_fixture(design_root, lore_root):
+    """네 번째 장면은 두 번째 사건으로만 순서를 유지하며 이동할 수 있다."""
+    register = design_root / STORY_REGISTER_PATH
+    register.parent.mkdir(parents=True)
+    manuscript = lore_root / Path(STORY_REGISTER_PATH).parent
+    (manuscript / 'scenes').mkdir(parents=True)
+    guide = 'scenario.md'
+    (manuscript / guide).write_text('# 예제 시나리오\n')
+    records = []
+
+    def add(identifier, level, parent, order, source=guide):
+        records.append(dict(classification_id=identifier, level=level, parent_id=parent,
+                            order=order, source=source, title='예제'))
+
+    add('CS-GARAM', 'story', None, 1)
+    add('CS-GARAM-PT00', 'part', 'CS-GARAM', 1)
+    add('CS-GARAM-CH001', 'chapter', 'CS-GARAM-PT00', 1)
+    for number, scenes in enumerate(((1, 2, 3, 4), (5,), (6,)), 1):
+        event = f'CS-GARAM-EV{number:03d}'
+        add(event, 'event', 'CS-GARAM-CH001', number)
+        for order, scene in enumerate(scenes, 1):
+            identifier = f'CS-GARAM-SC{scene:04d}'
+            source = f'scenes/{identifier}.md'
+            add(identifier, 'scene', event, order, source)
+            (manuscript / source).write_text(f'# {identifier} 예제\n\n## 대화\n\n**화자** 안녕.\n')
+    register.write_text(yaml.safe_dump(dict(schema_version=6, status='active', records=records),
+                                       allow_unicode=True, sort_keys=False))
 
 
 class StoryMembershipIntegration(unittest.TestCase):
@@ -103,17 +132,11 @@ class StoryMembershipIntegration(unittest.TestCase):
                                            '# 연출\n[CS-GARAM-SC0001 첫 장면](CS-GARAM-SC0001.md)\n')
 
     def test_recover_membership_and_reject_obsolete_proposal(self):
-        source_design_root = Path(__file__).resolve().parents[4] / '.private/content-studio/reference/docs/design'
-        lore_root = Path(__file__).resolve().parents[4] / 'slime-lore'
-        if not (source_design_root / STORY_REGISTER_PATH).exists() or not (lore_root / 'world/character-story/scenes').is_dir():
-            self.skipTest('본편 등록부가 포함된 작업공간에서 실행하세요.')
         with TemporaryDirectory() as temporary_directory:
             temporary_workspace_root = Path(temporary_directory)
             design_document_root = temporary_workspace_root / 'docs'
-            story_relative_root = Path(STORY_REGISTER_PATH).parent
-            shutil.copytree(source_design_root / story_relative_root, design_document_root / story_relative_root)
             story_root = temporary_workspace_root / 'lore'
-            shutil.copytree(lore_root / story_relative_root, story_root / story_relative_root)
+            prepare_membership_fixture(design_document_root, story_root)
             writer_state_root = temporary_workspace_root / 'state'
             writer_state_root.mkdir()
             workspace_config_values = dict(story_document_root=str(story_root), lore_document_root=str(story_root), document_root=str(design_document_root), state_root=str(writer_state_root),

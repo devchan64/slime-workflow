@@ -16,6 +16,7 @@ import unittest
 import uuid
 
 from workflow.domains.hermes_agent.independent_fd_handoff import receive_listener_and_secret, send_listener_and_secret
+from workflow.domains.hermes_agent.independent_sandbox_handoff import _read_sandbox_init_pid
 
 
 class IndependentFDHandoffTests(unittest.TestCase):
@@ -298,8 +299,7 @@ with open_private_process_registry(sys.argv[1]) as registry:
                         proof = recover_sandbox_identity(record, saved_identity)
                         self.assertIsNotNone(proof)
                     else:
-                        self.assertTrue(select.select([read_fd], [], [], 10)[0])
-                        init_pid = json.loads(os.read(read_fd, 8192))['child-pid']
+                        init_pid = _read_sandbox_init_pid(process, read_fd, time.monotonic() + 10)
                         init_fd = os.pidfd_open(init_pid)
                         init_start = Path(f'/proc/{init_pid}/stat').read_text().rpartition(') ')[2].split()[19]
                         leader_start = Path(f'/proc/{process.pid}/stat').read_text().rpartition(') ')[2].split()[19]
@@ -508,9 +508,7 @@ with socket.socket(socket.AF_UNIX, socket.SOCK_STREAM) as connection:
                 os.close(write_fd)
                 init_fd = None
                 try:
-                    self.assertTrue(select.select([read_fd], [], [], 10)[0], 'bwrap child-pid 누락')
-                    info = json.loads(os.read(read_fd, 8192))
-                    peer_pid = info['child-pid']
+                    peer_pid = _read_sandbox_init_pid(process, read_fd, time.monotonic() + 10)
                     init_fd = os.pidfd_open(peer_pid)
                     peer_start = Path(f'/proc/{peer_pid}/stat').read_text().rpartition(') ')[2].split()[19]
                     leader_start = Path(f'/proc/{process.pid}/stat').read_text().rpartition(') ')[2].split()[19]

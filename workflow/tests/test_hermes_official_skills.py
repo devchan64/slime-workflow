@@ -4,6 +4,8 @@ import subprocess
 import tempfile
 import unittest
 
+from workflow.tests.official_runtime import official_runtime
+
 
 WORKSPACE = Path(__file__).resolve().parents[2]
 SKILLS = WORKSPACE / 'workflow/domains/hermes_agent/official_skills'
@@ -31,17 +33,7 @@ class OfficialSkillsTests(unittest.TestCase):
                 self.assertIn('`r1`', text)
 
     def test_installed_hermes_discovers_external_git_skill(self):
-        source = Path.home() / '.hermes/hermes-agent'
-        try:
-            revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'],
-                                      capture_output=True, text=True, check=True, timeout=10).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            self.skipTest('공식 Hermes 소스를 확인할 수 없습니다.')
-        if revision != '3158e0779add50282a6fa69e16e4eb2a26a9a623':
-            self.skipTest('검증 대상 공식 Hermes 리비전이 아닙니다.')
-        pythons = list((Path.home() / '.hermes/installs').glob('*/environments/*/venv/bin/python'))
-        if len(pythons) != 1:
-            self.skipTest('검증 대상 Hermes Python 환경이 유일하지 않습니다.')
+        source, python = official_runtime()
         code = '''import os, sys
 from pathlib import Path
 sys.path.insert(0, sys.argv[1])
@@ -58,7 +50,7 @@ assert len(rows) == len(expected) and all(row.get("description") for row in rows
             import yaml
             (home / 'config.yaml').write_text(yaml.safe_dump({'skills': {'external_dirs': [str(SKILLS)]}}))
             environment = {**os.environ, 'HERMES_HOME': str(home), 'HOME': str(home), 'PYTHONDONTWRITEBYTECODE': '1'}
-            result = subprocess.run([str(pythons[0]), '-B', '-c', code, str(source), str(SKILLS)],
+            result = subprocess.run([str(python), '-B', '-c', code, str(source), str(SKILLS)],
                                     env=environment, capture_output=True, text=True, timeout=20)
             self.assertEqual(result.returncode, 0, result.stderr[-1500:])
 

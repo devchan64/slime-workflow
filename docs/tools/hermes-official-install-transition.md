@@ -155,7 +155,9 @@ hermes config set display.language ko
 
 ## 설치와 업데이트
 
-`setup --scope hermes-official`은 공식 설치본 기준 리비전 `3158e0779add50282a6fa69e16e4eb2a26a9a623`의 설치기를 공식 기본 사용자 경로에 실행한다. 이 기준은 기존 SLIME 작업자의 v0.23.1 리비전과 독립적이다. 같은 리비전의 기존 공식 설치는 소스 작업 트리·설치 완료 기록·실행 명령 버전을 확인하고 변경하지 않는다. 기존 `setup --scope hermes-agent`와 `--update`는 자체 Git·uv 준비 경로이며 `--update`는 후보 준비까지만 수행한다. 공식 업데이트는 계획 조회까지 지원한다.
+설치기 `scripts/install.sh`의 SHA-256은 `4ce214a9ab9b862c1c950f2fa7fc5cb7d8da4e62fae82e3f775e82ce8ed0265c`이다. 공식 설치 통합 검사는 소스 리비전을 검증하고 설치 관리자의 `facts.json`에 기록된 Python 환경을 사용한다. 과거 환경이 남아 있어도 같은 기준으로 실행한다.
+
+`setup --scope hermes-official`은 공식 Hermes v1.0.8 기준 리비전 `a6a705983d77be85fa50121eb5f7768f4f6c321d`의 설치기를 공식 기본 사용자 경로에 실행한다. 이 기준은 기존 SLIME 작업자의 v0.23.1 리비전과 독립적이다. 같은 리비전의 기존 공식 설치는 소스 작업 트리·설치 완료 기록·실행 명령 버전을 확인하고 변경하지 않는다. 기존 `setup --scope hermes-agent`와 `--update`는 자체 Git·uv 준비 경로이며 `--update`는 후보 준비까지만 수행한다. 공식 업데이트는 계획 조회까지 지원한다.
 
 ```bash
 ./scripts/workflow.sh setup --scope hermes-official --plan

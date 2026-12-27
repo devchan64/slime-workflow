@@ -13,6 +13,8 @@ from unittest.mock import patch
 
 from workflow.domains.hermes_agent.official_qwen_listener import OfficialQwenListener
 
+from workflow.tests.official_runtime import official_runtime
+
 
 class OfficialQwenListenerTests(unittest.TestCase):
     def test_scoped_credentials_and_unauthorized_request(self):
@@ -53,16 +55,7 @@ class OfficialQwenListenerTests(unittest.TestCase):
         with self.assertRaises(ValueError): OfficialQwenListener('a' * 32, '../escape')
 
     def test_installed_official_openai_sdk_streams_through_listener(self):
-        home = Path.home()
-        source = home / '.hermes/hermes-agent'
-        try:
-            revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'], capture_output=True,
-                                      text=True, check=True, timeout=10).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            self.skipTest('공식 Hermes 소스를 확인할 수 없습니다.')
-        pythons = list((home / '.hermes/installs').glob('*/environments/*/venv/bin/python'))
-        if revision != '3158e0779add50282a6fa69e16e4eb2a26a9a623' or len(pythons) != 1:
-            self.skipTest('검증 대상 공식 Hermes 환경이 아닙니다.')
+        source, python = official_runtime()
         upstream, peer = socket.socketpair()
         failures = []
         @contextmanager
@@ -100,7 +93,7 @@ assert ''.join((item.choices[0].delta.content or '') for item in stream if item.
                 with tempfile.TemporaryDirectory(prefix='hermes-sdk-test-') as directory:
                     env = {'PATH': os.environ.get('PATH', ''), 'HOME': directory, 'PYTHONDONTWRITEBYTECODE': '1',
                            'NO_PROXY': '127.0.0.1,localhost'}
-                    result = subprocess.run([str(pythons[0]), '-B', '-c', code], input=json.dumps(listener.credentials()),
+                    result = subprocess.run([str(python), '-B', '-c', code], input=json.dumps(listener.credentials()),
                                             env=env, capture_output=True, text=True, timeout=15)
                 self.assertEqual(result.returncode, 0, result.stderr[-1200:])
             finally:

@@ -8,6 +8,13 @@ from workflow.domains.hermes_agent.official_context_snapshot import (
     build_official_import_params, context_snapshot_digest, prepare_context_snapshot, verify_official_import_result,
 )
 
+from workflow.tests.official_runtime import official_runtime
+
+
+# 실제 CLI 초기화와 이력 복구가 끝난 후에도 하위 프로세스를 회수할 시간을 남긴다.
+CLI_TIMEOUT_SECONDS = 90
+CASE_TIMEOUT_SECONDS = CLI_TIMEOUT_SECONDS + 15
+
 
 class OfficialContextSnapshotTests(unittest.TestCase):
     def test_import_result_refuses_collision_and_mismatched_receipts(self):
@@ -75,16 +82,7 @@ class OfficialContextSnapshotTests(unittest.TestCase):
         self.assertEqual(snapshot['jobs'][0]['status'], 'failed')
 
     def test_installed_official_import_is_durable_and_does_not_replace_existing_history(self):
-        home = Path.home()
-        source = home / '.hermes/hermes-agent'
-        pythons = list((home / '.hermes/installs').glob('*/environments/*/venv/bin/python'))
-        try:
-            revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'],
-                                      check=True, capture_output=True, text=True, timeout=10).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            self.skipTest('공식 Hermes 설치를 확인할 수 없습니다.')
-        if revision != '3158e0779add50282a6fa69e16e4eb2a26a9a623' or len(pythons) != 1:
-            self.skipTest('검증 대상 공식 Hermes 환경이 유일하지 않습니다.')
+        source, python = official_runtime()
         program = r'''
 import asyncio
 from pathlib import Path
@@ -131,21 +129,14 @@ asyncio.run(main())
         with tempfile.TemporaryDirectory(prefix='slime-official-import-') as directory:
             env = dict(os.environ, HOME=directory, HERMES_HOME=directory,
                        PYTHONPATH=str(source), PYTHONDONTWRITEBYTECODE='1')
-            result = subprocess.run([str(pythons[0]), '-c', program], cwd=directory, env=env,
-                                    capture_output=True, text=True, timeout=30)
+            result = subprocess.run([str(python), '-c', program], cwd=directory, env=env,
+                                    capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS)
         self.assertEqual(result.returncode, 0, result.stderr[-3000:])
 
+    test_installed_official_import_is_durable_and_does_not_replace_existing_history.regression_timeout_seconds = CASE_TIMEOUT_SECONDS
+
     def test_installed_official_imported_cli_history_can_resume(self):
-        home = Path.home()
-        source = home / '.hermes/hermes-agent'
-        pythons = list((home / '.hermes/installs').glob('*/environments/*/venv/bin/python'))
-        try:
-            revision = subprocess.run(['git', '-C', str(source), 'rev-parse', 'HEAD'],
-                                      check=True, capture_output=True, text=True, timeout=10).stdout.strip()
-        except (OSError, subprocess.SubprocessError):
-            self.skipTest('공식 Hermes 설치를 확인할 수 없습니다.')
-        if revision != '3158e0779add50282a6fa69e16e4eb2a26a9a623' or len(pythons) != 1:
-            self.skipTest('검증 대상 공식 Hermes 환경이 유일하지 않습니다.')
+        source, python = official_runtime()
         program = r'''
 import asyncio
 from pathlib import Path
@@ -212,6 +203,8 @@ asyncio.run(main())
             env = dict(os.environ, HOME=directory, HERMES_HOME=directory,
                        PYTHONPATH=os.pathsep.join((str(source), str(Path(__file__).resolve().parents[2]))),
                        PYTHONDONTWRITEBYTECODE='1')
-            result = subprocess.run([str(pythons[0]), '-c', program, str(Path(__file__).resolve().parents[2])], cwd=directory, env=env,
-                                    capture_output=True, text=True, timeout=30)
+            result = subprocess.run([str(python), '-c', program, str(Path(__file__).resolve().parents[2])], cwd=directory, env=env,
+                                    capture_output=True, text=True, timeout=CLI_TIMEOUT_SECONDS)
         self.assertEqual(result.returncode, 0, result.stderr[-3000:])
+
+    test_installed_official_imported_cli_history_can_resume.regression_timeout_seconds = CASE_TIMEOUT_SECONDS

@@ -5,7 +5,7 @@ import subprocess
 import tempfile
 import unittest
 
-from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
+from workflow.tests.official_runtime import official_runtime
 
 ROOT = Path(__file__).resolve().parents[2]
 
@@ -13,12 +13,8 @@ ROOT = Path(__file__).resolve().parents[2]
 class HermesConfigureTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        if not (Path.home() / '.hermes/hermes-agent').is_dir():
-            raise unittest.SkipTest('공식 Hermes 미설치')
-        mounts = chat_runtime_mounts()
-        if len(mounts) < 6:
-            raise unittest.SkipTest('공식 모드 전용')
-        cls.source, cls.python = mounts[1], Path(mounts[4]) / 'bin/python'
+        source, cls.python = official_runtime()
+        cls.source = str(source)
 
     def run_case(self, case):
         code = """
