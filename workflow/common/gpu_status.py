@@ -12,9 +12,16 @@ import time
 from pathlib import Path
 from workflow.common.gpu_job_contract import (
     GPU_BYTE_UNIT,
+    HERMES_SERVICE_NAME,
+    KIMODO_GENERATOR_SERVICE,
     GPU_EMPTY_PROCESS_MESSAGE,
     GPU_MEMORY_GTT,
     GPU_MEMORY_VRAM,
+)
+
+GPU_COMMANDS = (
+    ('workflow/domains/hermes_agent/', HERMES_SERVICE_NAME, '헤르메스 작업'),
+    ('generators/kimodo/', KIMODO_GENERATOR_SERVICE, 'Kimodo 모션·SOMA 렌더'),
 )
 
 _status_lock = threading.Lock()
@@ -38,12 +45,14 @@ def identify_gpu_command(process_identifier):
     combined = ' '.join(process_chain)
     generation_id = re.search(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}', combined)
     label = '식별되지 않은 GPU 프로세스'
-    for marker, name in [('workflow/domains/hermes_agent/','헤르메스 작업'),('generators/kimodo/','Kimodo 모션·SOMA 렌더')]:
+    service = None
+    for marker, service_id, name in GPU_COMMANDS:
         if marker in combined:
             label = name
+            service = service_id
             break
     current_process_role = 'DWPose 출력' if process_chain and 'dwpose_export.py' in process_chain[0] else '생성 작업자' if process_chain and 'worker.py' in process_chain[0] else None
-    return {'command':label,'id':generation_id[0] if generation_id else None,'ancestor_pids':current_ancestor_identifiers,'process_role':current_process_role}
+    return {'service':service,'command':label,'id':generation_id[0] if generation_id else None,'ancestor_pids':current_ancestor_identifiers,'process_role':current_process_role}
 
 
 def read_gpu_status():

@@ -16,11 +16,12 @@ class GpuStatusTests(unittest.TestCase):
                 self.assertEqual(gpu_status.read_gpu_status(), {'status':'unavailable','processes':[],'gpu_activity_percent':None})
 
     def test_hermes_and_kimodo_worker_are_identified_from_process_command(self):
-        for command, label in ((b'python\0workflow/domains/hermes_agent/worker.py\0.tmp/test/hermes-agent/jobs/2026-11-22_10-32-00-62c162ba\0', '헤르메스 작업'),
-                               (b'python\0generators/kimodo/worker.py\0.tmp/test/kimodo/2026-11-22_14-18-27-ff28fdbc\0', 'Kimodo 모션·SOMA 렌더')):
+        for command, label, service in ((b'python\0workflow/domains/hermes_agent/worker.py\0.tmp/test/hermes-agent/jobs/2026-11-22_10-32-00-62c162ba\0', '헤르메스 작업', 'hermes-agent'),
+                               (b'python\0generators/kimodo/worker.py\0.tmp/test/kimodo/2026-11-22_14-18-27-ff28fdbc\0', 'Kimodo 모션·SOMA 렌더', 'kimodo')):
             with self.subTest(label=label), patch.object(gpu_status.Path,'read_bytes',return_value=command), patch.object(gpu_status.Path,'read_text',return_value='PPid:\t1\n'):
                 record=gpu_status.identify_gpu_command(123)
                 self.assertEqual(record['command'],label)
+                self.assertEqual(record['service'],service)
                 self.assertIsNotNone(record['id'])
 
     def test_unrecognized_process_is_not_claimed_external(self):
@@ -28,6 +29,7 @@ class GpuStatusTests(unittest.TestCase):
             record=gpu_status.identify_gpu_command(123)
         self.assertEqual(record['command'],'식별되지 않은 GPU 프로세스')
         self.assertIsNone(record['id'])
+        self.assertIsNone(record['service'])
 
     def test_gpu_status_includes_total_used_and_free_memory(self):
         compute_result = subprocess.CompletedProcess(

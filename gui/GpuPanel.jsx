@@ -1,3 +1,4 @@
+import {gpuActivity, gpuMemory, isGpuActivity, processJobLink, validGpuProcesses} from './gpuActivity.mjs';
 import {managementRequestPaths} from './managementPaths.mjs';
 import React, {useEffect, useRef, useState} from "react";
 import JobIdentifier from "./JobIdentifier.jsx";
@@ -25,17 +26,6 @@ function UsageMeter({label, value, max=100, text}) {
   </div>;
 }
 
-function processJobLink(process) {
-  const pages={"Kimodo 모션·SOMA 렌더":"kimodo-generator","헤르메스 작업":"hermes-agent"};
-  const page=pages[process.command];
-  if(!page || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(process.id || ""))return null;
-  const parameters=new URLSearchParams({job:process.id});
-  if(page==="hermes-agent")parameters.set("panel","jobs");
-  const session=new URLSearchParams(location.search).get("session");
-  if(session && /^[a-f0-9]{32}$/.test(session))parameters.set("session",session);
-  return `/management/frame/${page}/?${parameters}`;
-}
-
 export function useGpuTelemetry() {
   const [status, setStatus] = useState(null);
   const [error, setError] = useState("");
@@ -53,9 +43,9 @@ export function useGpuTelemetry() {
       setLoading(true);
       try {
         const next = await Promise.race([(async()=>{const response=await fetch(managementRequestPaths.gpuStatus, {cache:"no-store",signal:controller.signal});if(!response.ok)throw new Error("GPU 상태 조회 실패");return response.json();})(),new Promise((_,reject)=>{deadline=setTimeout(()=>{reject(new Error("GPU 상태 조회 시간이 초과됐습니다. 다시 조회하세요."));controller.abort();},25000);})]);
-        if(!next || typeof next!=="object" || Array.isArray(next) || !["busy","idle","unavailable"].includes(next.status))throw new Error("GPU 상태 응답을 확인할 수 없습니다. 다시 조회하세요.");
-        if(next.status==="unavailable")throw new Error("GPU 상태를 수집할 수 없습니다. 다시 조회하세요.");
-        if(next.processes!=null && (!Array.isArray(next.processes) || next.processes.some(process=>!process || typeof process!=="object" || Array.isArray(process) || [process.command,process.id].some(value=>value!=null && typeof value!=="string") || [process.pid,process.gpu_parent_pid].some(value=>value!=null && typeof value!=="number" && typeof value!=="string")) || (next.status==="idle" && next.processes.length>0) || (next.status==="busy" && next.processes.length===0)))throw new Error("GPU 상태와 프로세스 목록을 확인할 수 없습니다. 다시 조회하세요.");
+        if(!next || typeof next!=="object" || Array.isArray(next) || !isGpuActivity(next.status))throw new Error("GPU 상태 응답을 확인할 수 없습니다. 다시 조회하세요.");
+        if(next.status===gpuActivity.unavailable)throw new Error("GPU 상태를 수집할 수 없습니다. 다시 조회하세요.");
+        if (!validGpuProcesses(next.status, next.processes)) throw new Error("GPU 상태와 프로세스 목록을 확인할 수 없습니다. 다시 조회하세요.");
         if (active) {setStatus(next);setCheckedAt(new Date());setError("");}
       } catch (problem) {
         if (active) setError(problem instanceof TypeError ? "GPU 상태에 연결하지 못했습니다. 다시 조회하세요." : requestErrorMessage(problem));
@@ -73,13 +63,13 @@ export default function GpuPanel({embedded=false,telemetry}) {
   const {status,error,checkedAt,loading,live,requestRefresh}=telemetry;
   const processes = Array.isArray(status?.processes) ? status.processes : null;
   const rankedProcesses = processes?.slice().sort((a,b)=>(b.vram_memory_mib ?? -1) - (a.vram_memory_mib ?? -1));
-  const domains = ["vram","gtt"].filter(domain=>["used","free","total"].some(field=>status?.[domain+"_"+field+"_mib"] != null));
+  const domains = Object.values(gpuMemory).filter(domain=>["used","free","total"].some(field=>status?.[domain+"_"+field+"_mib"] != null));
   const vramPercent=memoryPercent(status?.vram_used_mib,status?.vram_total_mib);
   const vramMismatch=Number.isFinite(status?.vram_used_mib) && Number.isFinite(status?.vram_total_mib) && status.vram_total_mib>0 && status.vram_used_mib>status.vram_total_mib;
   return <section id="gpu-panel" className={embedded?"gpu-panel-content":"floating-panel"} aria-label="GPU 프로세스 정보">
     {!embedded && <h2>GPU 프로세스 정보</h2>}
     {status && <>
-      <p>{status.status==="idle" && !processes ? "GPU 상태 확인 불가" : ({busy:"GPU 사용 중",idle:"실행 중인 GPU 작업 없음"}[status.status] || "GPU 상태 확인 불가")}</p>
+      <p>{status.status===gpuActivity.idle && !processes ? "GPU 상태 확인 불가" : ({busy:"GPU 사용 중",idle:"실행 중인 GPU 작업 없음"}[status.status] || "GPU 상태 확인 불가")}</p>
       <div className="gpu-overview">
         <UsageMeter label="GPU 연산 사용률" value={status.gpu_activity_percent}/>
         <div className="gpu-reading">남은 VRAM<strong>{gib(status.vram_free_mib)}</strong><small>전체 {gib(status.vram_total_mib)}</small></div>
@@ -95,7 +85,7 @@ export default function GpuPanel({embedded=false,telemetry}) {
         {rankedProcesses?.map((process,index)=>{
           const named=process.command && process.command!=="식별되지 않은 GPU 프로세스";
           const pid=process.pid!=null ? "PID "+process.pid : "PID 미확인";
-          const jobLink=processJobLink(process);
+          const jobLink=processJobLink(process, globalThis.location?.search);
           return <details className="gpu-detail-card" key={process.pid ?? process.id ?? index}>
             <summary><span>{named ? process.command : pid}</span>
               <strong className="gpu-process-memory">{gib(process.vram_memory_mib)}</strong>
@@ -120,7 +110,7 @@ export default function GpuPanel({embedded=false,telemetry}) {
         <div className="gpu-detail-body gpu-memory-detail">
           <UsageMeter label="VRAM 사용률" value={status.vram_used_mib} max={status.vram_total_mib ?? null} text={vramPercent}/>
           {domains.length ? <table className="gpu-memory-table" aria-label="메모리 용량 비교 (MiB)">
-            <thead><tr><th scope="col">용량 (MiB)</th>{domains.map(domain=><th key={domain} scope="col">{domain==="vram" ? "전용 (VRAM)" : "공유 (GTT)"}</th>)}</tr></thead>
+            <thead><tr><th scope="col">용량 (MiB)</th>{domains.map(domain=><th key={domain} scope="col">{domain===gpuMemory.vram ? "전용 (VRAM)" : "공유 (GTT)"}</th>)}</tr></thead>
             <tbody>{[["used","사용"],["free","여유"],["total","총량"]].map(([field,label])=><tr key={field}>
               <th scope="row">{label}</th>{domains.map(domain=><td key={domain}>{memory(status[domain+"_"+field+"_mib"],"")}</td>)}
             </tr>)}</tbody>
