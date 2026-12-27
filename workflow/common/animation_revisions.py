@@ -8,10 +8,18 @@ import os
 from pathlib import Path
 import re
 
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
+from workflow.domains.character_animation.anchor_contract import (
+    ANCHOR_REQUEST_FILENAME, ANCHOR_RESULT_FILENAME, COORDINATES_FILENAME,
+)
 from workflow.common.generation_records import write_record_atomically
 
+AUTO_REVISION = 'test'
+MAIN_VERSION = 'main'
+ADOPTED_VERSIONS = (MAIN_VERSION, 'v1')
+ANCHOR_ENTRY_PAGE = 'anchors.html'
 ANIMATION_REVIEW_ROOT = Path(__file__).resolve().parents[2] / '.tmp/test'
-DEFAULT_ASSET_REPOSITORY = Path(__file__).resolve().parents[3] / 'slime-assets'
+DEFAULT_ASSET_REPOSITORY = Path(__file__).resolve().parents[3] / ASSET_REPOSITORY_NAME
 CANDIDATE_VERSION_PATTERN = re.compile(r'(?:v1-)?r([1-9][0-9]{0,8})')
 
 
@@ -114,13 +122,13 @@ def verify_anchor_revision(document):
 
 def saved_anchor_source(directory):
     # 결과 파일이 손상되면 같은 저장의 좌표와 요청 사본에서 회차만 읽는다.
-    for name in ('result.json', 'coordinates.json', 'request.json'):
+    for name in (ANCHOR_RESULT_FILENAME, COORDINATES_FILENAME, ANCHOR_REQUEST_FILENAME):
         path = directory / name
         if not path.exists() or path.is_symlink():
             continue
         try:
             record = json.loads(path.read_bytes())
-            if name == 'request.json':
+            if name == ANCHOR_REQUEST_FILENAME:
                 record = record['document']
             source = record['source']
             if isinstance(source['animationId'], str) and isinstance(source['animationVersion'], str):
@@ -148,7 +156,7 @@ def previous_anchor_revision(identifier):
 
 
 @contextmanager
-def allocate_animation_revision(animation_asset_identifier, requested_version_label='test', *,
+def allocate_animation_revision(animation_asset_identifier, requested_version_label=AUTO_REVISION, *,
                                 asset_repository_root=None, output_history_root=None, candidate_source_key=None,
                                 imported_coordinate_path=None):
     """등록 영수증과 생성 기록을 구분해 생성 기록만으로 등록을 승인하지 않는다."""
@@ -195,7 +203,7 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
                     raise ValueError('같은 후보에 여러 회차가 발급되어 이력 확인이 필요합니다.')
                 reusable_version = existing_receipt_path.stem
         if reusable_version is not None:
-            if requested_version_label not in ('test', reusable_version):
+            if requested_version_label not in (AUTO_REVISION, reusable_version):
                 raise ValueError('같은 후보에 다른 회차를 지정할 수 없습니다.')
             yield reusable_version
             return
@@ -213,7 +221,7 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
         next_revision_label = f'r{greatest_revision_number + 1}'
         if not CANDIDATE_VERSION_PATTERN.fullmatch(next_revision_label):
             raise ValueError('테스트 회차 한도 초과')
-        if requested_version_label not in ('test', next_revision_label, 'v1-' + next_revision_label):
+        if requested_version_label not in (AUTO_REVISION, next_revision_label, 'v1-' + next_revision_label):
             raise ValueError('다음 테스트 회차는 ' + next_revision_label + '입니다.')
         # 생성 실패는 같은 번호로 다시 시도한다. 등록기는 작성 완료 후 별도 채택 영수증을 남긴다.
         generated_receipt_path = generated_history_root / (next_revision_label + '.json')
