@@ -3,18 +3,18 @@ character_id: trace
 version: main
 status: user_approved
 exclusive_to: 트레이스
-proposed_height_cm: 157
+height_cm: 157
 four_directions_reference:
   path: trace-four-directions-main.png
-  adopted_from: trace-four-directions-r3.png
-  sha256: d71f32b2df65ca23d9722c0cf6e1b7582bcc7f276b8270ff09241c6e6ba68cd0
+  adopted_from: trace-four-directions-r5.png
+  sha256: ec2b8956676a3f4c619a1b14cb5eeee5e7e818364b0f98420ac5b21cb8e01def
   width: 1254
   height: 1254
 body_front_reference:
   source: four_directions_reference
   panel: top_left
   crop_xywh_px: [0, 0, 627, 627]
-  crown_y: 25.5
-  chin_y: 115
-  sole_y: 600
-  estimated_heads: 6.42
+  crown_y: 21
+  chin_y: 109.5
+  sole_y: 588
+  estimated_heads: 6.41
