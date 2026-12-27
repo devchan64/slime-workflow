@@ -2,6 +2,7 @@
 import contextlib
 import io
 import json
+import subprocess
 import sys
 from pathlib import Path
 from types import SimpleNamespace
@@ -12,6 +13,28 @@ from workflow.common.management_gateway import identify_management_command, Mana
 
 
 class GatewayContractTest(unittest.TestCase):
+    def test_gui_can_load_gateway_with_cached_management_commands(self):
+        """GUI가 먼저 읽은 명령 모듈에 새 작업 명령이 없어도 지연 로딩이 가능해야 한다."""
+        probe = """
+from workflow.common import management_commands as cached
+
+for name in ('GENERATOR_RESUME_COMMAND', 'HISTORY_RESET_PREVIEW_COMMAND', 'TRANSLATION_SUBMIT_COMMAND'):
+    if hasattr(cached, name):
+        delattr(cached, name)
+
+from workflow.common.management_transport import is_management_runtime_request
+if is_management_runtime_request('/management/gpu-queue-confirmation.js'):
+    raise AssertionError('GUI 정적 파일이 게이트웨이로 전달됨')
+if not is_management_runtime_request('/management/command'):
+    raise AssertionError('게이트웨이 명령 전달 누락')
+"""
+        result = subprocess.run(
+            [sys.executable, '-c', probe],
+            cwd=Path(__file__).resolve().parents[2],
+            capture_output=True, text=True, timeout=30,
+        )
+        self.assertEqual(result.returncode, 0, result.stderr)
+
     def test_route_id_and_history_page_override_body_without_mutation(self):
         original_request_body = {'id': 'other', 'page': 9}
         generation_job_id = '2026-12-25_12-00-00-1234abcd'

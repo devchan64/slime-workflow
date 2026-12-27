@@ -34,7 +34,7 @@ from workflow.domains.character_animation.sprite_commands import (
 import argparse
 from datetime import datetime
 import os
-from workflow.common.management_commands import (
+from workflow.common.generation_commands import (
     GENERATOR_RESUME_COMMAND,
     HISTORY_COMMAND_NAME,
     HISTORY_DELETE_COMMAND,
@@ -49,19 +49,24 @@ from workflow.common.management_commands import (
     TRANSLATION_STATUS_COMMAND,
     TRANSLATION_SUBMIT_COMMAND,
     WORKER_LOGS_COMMAND,
+)
+from workflow.common.management_commands import (
     ACTIVE_OBSERVATION_COMMAND,
     CLI_GATEWAY_ENVIRONMENT_KEY,
     DOWNLOAD_INVENTORY_COMMAND,
     DOWNLOAD_OBSERVE_COMMAND,
+    DOWNLOAD_PROGRESS_COMMAND,
     DOWNLOAD_STATUS_COMMAND,
+    GENERATION_COMMAND_NAME,
     HERMES_MODEL_SERVICE,
+    JOB_STATUS_COMMAND,
     MAP_ASSET_SERVICE,
+    MODEL_DOWNLOAD_SERVICE,
     MODEL_PREPARATION_FAILED,
     MODEL_PREPARATION_RUNNING,
     MODEL_PREPARATION_UNKNOWN,
-    JOB_STATUS_COMMAND,
-    DOWNLOAD_PROGRESS_COMMAND, GENERATION_COMMAND_NAME, MODEL_DOWNLOAD_SERVICE,
-    MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME,
+    MODEL_STATUS_COMMAND,
+    PREPARATION_COMMAND_NAME,
 )
 from generators.music.service_constants import (
     HEARTMULA_MUSIC_SERVICE, MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE,

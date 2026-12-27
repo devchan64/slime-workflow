@@ -5,7 +5,7 @@ from workflow.common.gpu_job_contract import (
     WORKER_QUEUED_STATE,
     WORKER_STATUS_FILENAME,
 )
-from workflow.common.management_commands import (
+from workflow.common.generation_commands import (
     GENERATOR_RESUME_COMMAND,
     HISTORY_COMMAND_NAME,
     HISTORY_DELETE_COMMAND,
@@ -13,7 +13,6 @@ from workflow.common.management_commands import (
     HISTORY_RESET_COMMAND,
     HISTORY_RESET_PREVIEW_COMMAND,
     JOB_CANCEL_COMMAND,
-    JOB_STATUS_COMMAND,
     RESUME_PREVIEW_COMMAND,
     TRANSLATION_CANCEL_COMMAND,
     TRANSLATION_HISTORY_COMMAND,
@@ -22,6 +21,7 @@ from workflow.common.management_commands import (
     TRANSLATION_SUBMIT_COMMAND,
     WORKER_LOGS_COMMAND,
 )
+from workflow.common.management_commands import JOB_STATUS_COMMAND
 from workflow.common.generation_storage import resolve_generation_paths
 from contextlib import contextmanager
 import fcntl
