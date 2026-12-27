@@ -6,8 +6,38 @@ import re
 from workflow.common.model_backup_service import read_model_source, read_backup_roots, latest_model_snapshot
 from workflow.common.model_file_inventory import resolve_model_inventory_paths
 from workflow.common.model_backup_targets import target_path
+from workflow.common.model_catalog_ids import HERMES_CODING_TARGET
 
 SHA256 = re.compile(r'^[0-9a-fA-F]{64}$')
+
+
+MINIMAX_ENCODER = 'qwen3vl-32b-minimax-h3-int8-convrot'
+FLAN_T5_BASE = 'flan-t5-base'
+FLAN_T5_REPOSITORY = 'google/flan-t5-base'
+ANIMATIONGPT_AUTHOR = 'animationgpt-author'
+HERMES_READY_MODELS = ('hermes-agent', 'hermes-coding', 'qwen3.8-27b-iq4-xs', HERMES_CODING_TARGET)
+READY_FILENAME = 'ready.sha256'
+CODE_PINNED = 'code_pinned'
+APPLICATION_PINNED = 'application_pinned'
+
+
+def _pinned_model_files(model: str) -> tuple[dict, str | None, str | None] | None:
+    """설치 명세가 없을 때 코드에 고정된 파일 해시와 출처만 돌려준다. 실제 파일은 검증하지 않는다."""
+    if model == MINIMAX_ENCODER:
+        from generators.minimax_h3.assets import FILES
+
+        path, _, digest = FILES[1]
+        return {Path(path).name: digest}, None, None
+
+    if model not in (FLAN_T5_BASE, ANIMATIONGPT_AUTHOR):
+        return None
+    from workflow.common.animationgpt_model_download import (
+        AUTHOR_WEIGHT_SHA256, FILENAME, T5_REVISION, author_t5_required_files,
+    )
+
+    if model == FLAN_T5_BASE:
+        return author_t5_required_files(), FLAN_T5_REPOSITORY, T5_REVISION
+    return {FILENAME: AUTHOR_WEIGHT_SHA256}, None, None
 
 
 def model_metadata(model, *, config_path=None, service_paths=None):
@@ -67,32 +97,21 @@ def model_metadata(model, *, config_path=None, service_paths=None):
             else:
                 manifest = None
         if manifest is None:
-            if model == 'qwen3vl-32b-minimax-h3-int8-convrot':
-                from generators.minimax_h3.assets import FILES
-                path, _, digest = FILES[1]
-                result['manifest_state'] = 'code_pinned'
-                result['declared_files'] = [{'path': Path(path).name, 'sha256': digest,
-                                             'hash_origin': 'application_pinned',
-                                             'repository': None, 'revision': None}]
-                return result
-            if model in ('flan-t5-base', 'animationgpt-author'):
-                from workflow.common.animationgpt_model_download import (AUTHOR_WEIGHT_SHA256, FILENAME,
-                    T5_REVISION, author_t5_required_files)
-                if model == 'flan-t5-base':
-                    repository, revision = 'google/flan-t5-base', T5_REVISION
-                    hashes = author_t5_required_files()
+            pinned = _pinned_model_files(model)
+            if pinned is not None:
+                hashes, repository, revision = pinned
+                if repository is not None:
                     result['declared_sources'] = [{'repository': repository, 'revision': revision}]
-                else:
-                    repository, revision = None, None
-                    hashes = {FILENAME: AUTHOR_WEIGHT_SHA256}
-                result['manifest_state'] = 'code_pinned'
-                result['declared_files'] = [{'path': path, 'sha256': digest, 'hash_origin': 'application_pinned',
-                                             'repository': repository, 'revision': revision}
-                                            for path, digest in sorted(hashes.items())]
+                result['manifest_state'] = CODE_PINNED
+                result['declared_files'] = [
+                    {'path': path, 'sha256': digest, 'hash_origin': APPLICATION_PINNED,
+                     'repository': repository, 'revision': revision}
+                    for path, digest in sorted(hashes.items())
+                ]
                 return result
-            if model in ('hermes-agent', 'hermes-coding', 'qwen3.8-27b-iq4-xs', 'catalog-hermes-coding'):
+            if model in HERMES_READY_MODELS:
                 from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME
-                ready = folder / 'ready.sha256'
+                ready = folder / READY_FILENAME
                 try:
                     if not ready.exists() and not ready.is_symlink():
                         return result
