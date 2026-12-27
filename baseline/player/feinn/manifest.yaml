@@ -1,0 +1,20 @@
+schema_version: 1
+character_id: feinn
+version: main
+status: user_approved
+exclusive_to: 페인
+height_cm: 175
+four_directions_reference:
+  path: feinn-four-directions-main.png
+  adopted_from: feinn-four-directions-r3.png
+  sha256: d41a9ec78a9d8c205cb4ee57817cbb4895444660363afa317d300ad8cfc90dd1
+  width: 1254
+  height: 1254
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px: [0, 0, 627, 627]
+  crown_y: 18
+  chin_y: 105
+  sole_y: 603
+  estimated_heads: 6.72

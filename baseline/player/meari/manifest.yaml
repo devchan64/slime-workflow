@@ -1,0 +1,20 @@
+schema_version: 1
+character_id: meari
+version: main
+status: user_approved
+exclusive_to: 메아리
+height_cm: 160
+four_directions_reference:
+  path: meari-four-directions-main.png
+  adopted_from: meari-four-directions-r1.png
+  sha256: 06dd3b53a032dff606fb8a7f530f6b828e1c1522b3bd9c282701adcdcfa99b8d
+  width: 1254
+  height: 1254
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px: [0, 0, 627, 627]
+  crown_y: 20
+  chin_y: 104
+  sole_y: 593
+  estimated_heads: 6.82

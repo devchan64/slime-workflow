@@ -1,0 +1,20 @@
+schema_version: 1
+character_id: mimyeong
+version: main
+status: user_approved
+exclusive_to: 새녘
+height_cm: 165
+four_directions_reference:
+  path: mimyeong-four-directions-main.png
+  adopted_from: mimyeong-four-directions-r2.png
+  sha256: 5fc42a12903b01601c77a9343450547d2cfb7c2c69371bd3c95aff93672a3e7a
+  width: 1254
+  height: 1254
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px: [0, 0, 627, 627]
+  crown_y: 33.5
+  chin_y: 118
+  sole_y: 599
+  estimated_heads: 6.69

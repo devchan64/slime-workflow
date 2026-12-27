@@ -1,0 +1,20 @@
+schema_version: 1
+character_id: signa
+version: main
+status: user_approved
+exclusive_to: 시그나
+height_cm: 165
+four_directions_reference:
+  path: signa-four-directions-main.png
+  adopted_from: signa-four-directions-r1.png
+  sha256: 736b229b4daefc5ca92284c201fef6fcaf84124d752f63cab393f0668870e56e
+  width: 1254
+  height: 1254
+body_front_reference:
+  source: four_directions_reference
+  panel: top_left
+  crop_xywh_px: [0, 0, 627, 627]
+  crown_y: 22
+  chin_y: 106
+  sole_y: 598
+  estimated_heads: 6.86
