@@ -44,6 +44,8 @@ export const managementCommandIds = Object.freeze({
   backupVerifyHistory: "backup-verify-history",
   backupVerifyStatus: "backup-verify-status",
   buildingList: "building-list",
+  buildingReplace: "building-replace",
+  buildingReplacePreview: "building-replace-preview",
   buildingReviewRead: "building-review-read",
   buildingReviewSend: "building-review-send",
   buildingSave: "building-save",

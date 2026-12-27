@@ -1,4 +1,4 @@
-import {managementServiceIds} from "./managementIds.mjs";
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React,{useEffect,useId,useRef,useState} from "react";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import ActionButton from "./ActionButton.jsx";
@@ -39,14 +39,19 @@ export default function BuildingImageReplacement({building,generation,selectedIm
       const imageBase64=saveReviewedImage ? replacementReview.imageBase64 : await readLocalImageBase64(candidateImageFile,replacementOptions);
       const replacementPayload={texture:building.texture,imageBase64};
       if(saveReviewedImage)replacementPayload.reviewSha256=replacementReview.reviewSha256;
-      const replacementResult=await managementCommand(managementServiceIds.mapAssets,saveReviewedImage ? "building-replace" : "building-replace-preview",replacementPayload,replacementOptions);
+      const replacementCommandId = saveReviewedImage
+        ? managementCommandIds.buildingReplace
+        : managementCommandIds.buildingReplacePreview;
+      const replacementResult = await managementCommand(
+        managementServiceIds.mapAssets, replacementCommandId, replacementPayload, replacementOptions,
+      );
       if(replacementResult?.texture!==building.texture || replacementResult.generation!==generation ||
           replacementResult.before?.sha256!==building.imageSha256 || !/^[a-f0-9]{64}$/.test(replacementResult.reviewSha256) ||
           !replacementResult.after?.sha256 || !Array.isArray(replacementResult.maps)){
         throw new Error("대상 정보가 달라졌습니다. 건물 목록을 다시 읽으세요.");
       }
       if(saveReviewedImage){
-        if(!replacementResult.saved || replacementResult.reviewSha256!==replacementReview.reviewSha256 ||
+        if(replacementResult.saved !== true || replacementResult.reviewSha256!==replacementReview.reviewSha256 ||
            replacementResult.after.sha256!==replacementReview.after.sha256)throw new Error("교체 응답을 확인할 수 없습니다.");
         clearReplacementReview();
         onReplaced(replacementResult);
