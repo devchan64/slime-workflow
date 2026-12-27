@@ -2,7 +2,7 @@ import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
-import {isSpriteAnchorHistoryId,restoreSpriteAnchors} from "./spriteAnchorRestore.mjs";
+import {anchorFocus,isSpriteAnchorHistoryId,restoreSpriteAnchors} from "./spriteAnchorRestore.mjs";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
 
 
@@ -31,8 +31,29 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
   const latestRows=useRef(rows);latestRows.current=rows;
   const focusPending=useRef(null),selectRef=useRef(null),reviewRef=useRef(null),expiredRef=useRef(null),prepareRef=useRef(null),noticeRef=useRef(null);
   useEffect(()=>{mounted.current=true;return ()=>{mounted.current=false;const current=readRequest.current;readRequest.current=null;current?.abort();writeRequest.current?.abort();};},[]);
-  useEffect(()=>{if(busy || !focusPending.current)return;const pending=focusPending.current;focusPending.current=null;const target=pending.target==="select" ? selectRef.current : pending.target==="review" ? reviewRef.current || expiredRef.current : pending.target==="prepare" ? prepareRef.current : pending.target==="notice" ? noticeRef.current : pending.trigger;restoreLostFocus(document,target);},[busy,review,notice]);
-  function beginFocus(event){focusPending.current=event?.currentTarget===document.activeElement ? {trigger:event.currentTarget,target:"trigger"} : null;}
+  useEffect(() => {
+    if (busy || !focusPending.current) return;
+    const pending = focusPending.current;
+    focusPending.current = null;
+    let target = pending.trigger;
+    switch (pending.target) {
+      case anchorFocus.select:
+        target = selectRef.current;
+        break;
+      case anchorFocus.review:
+        target = reviewRef.current || expiredRef.current;
+        break;
+      case anchorFocus.prepare:
+        target = prepareRef.current;
+        break;
+      case anchorFocus.notice:
+        target = noticeRef.current;
+        break;
+    }
+    restoreLostFocus(document, target);
+  }, [busy, review, notice]);
+
+  function beginFocus(event){focusPending.current=event?.currentTarget===document.activeElement ? {trigger:event.currentTarget,target:anchorFocus.trigger} : null;}
   function selectId(value){selectedId.current=value;select(value);}
   async function readAnchorHistory(anchorReadCommand, anchorReadPayload) {
     // 목록 조회와 복원 조회가 각자 소유한 컨트롤러를 사용한다. 화면 종료는 시간 초과로 표시하지 않는다.
@@ -66,7 +87,7 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
       });
       if(!Array.isArray(result?.items) || result.items.some(item=>!item || !isSpriteAnchorHistoryId(item.id)) || new Set(result.items.map(item=>item.id)).size!==result.items.length)throw new Error("앵커 이력 목록을 확인할 수 없습니다.");
       if(readRequest.current!==controller)return;
-      if(focusPending.current && result.items.length)focusPending.current.target="select";
+      if(focusPending.current && result.items.length)focusPending.current.target=anchorFocus.select;
       setItems(result.items);selectId(result.items.some(item=>item.id===selectedId.current) ? selectedId.current : result.items[0]?.id || "");setReview(null);setLoaded(true);setNotice(result.items.length+"개 이력");
     }catch(problem){if(readRequest.current===controller){setFailed(true);setNotice((problem.message || "앵커 이력을 확인할 수 없습니다.")+(loaded ? " 이전 목록을 유지합니다." : ""));}}
     finally{if(readRequest.current===controller){readRequest.current=null;setBusy(false);}}
@@ -101,9 +122,9 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
         sheet:{source:original.source || "assets",path:original.path,metadataSha256:original.metadataSha256}},{signal:controller.signal}),controller.signal);
       if(!isSpriteAnchorHistoryId(saved?.id))throw new Error("저장된 앵커 이력 ID를 확인할 수 없습니다.");
       setItems(previous=>[{id:saved.id},...previous.filter(item=>item.id!==saved.id)]);
-      if(focusPending.current)focusPending.current.target="select";
+      if(focusPending.current)focusPending.current.target=anchorFocus.select;
       selectId(saved.id);setNotice("앵커 이력 저장 완료 · "+saved.id+(latestRows.current!==rows ? " · 저장 요청 후 편집표가 변경되어 현재 값은 이 기록과 다를 수 있습니다." : ""));
-    }catch(problem){if(mounted.current){setFailed(true);if(focusPending.current)focusPending.current.target="notice";if(dispatched){uncertainRef.current=true;setSaveUncertain(true);setNotice("저장 결과를 확인할 수 없습니다. 중복 저장하지 말고 이력을 확인한 뒤 편집기를 다시 여세요.");}else setNotice(problem.message || "앵커 입력을 확인할 수 없습니다.");}}
+    }catch(problem){if(mounted.current){setFailed(true);if(focusPending.current)focusPending.current.target=anchorFocus.notice;if(dispatched){uncertainRef.current=true;setSaveUncertain(true);setNotice("저장 결과를 확인할 수 없습니다. 중복 저장하지 말고 이력을 확인한 뒤 편집기를 다시 여세요.");}else setNotice(problem.message || "앵커 입력을 확인할 수 없습니다.");}}
     finally{if(timer!==null)clearTimeout(timer);if(writeRequest.current===controller)writeRequest.current=null;saving.current=false;if(mounted.current)setBusy(false);}
   }
   async function prepare(event){
@@ -116,7 +137,7 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
       const result=await readAnchorHistory(managementCommandIds.anchorLoad,{id:chosenId});
       if(readRequest.current!==controller || selectedId.current!==chosenId)return;
       const next={...restoreSpriteAnchors(result.document,original),before:rows};
-      if(readRequest.current===controller){if(focusPending.current)focusPending.current.target="review";setReview(next);}
+      if(readRequest.current===controller){if(focusPending.current)focusPending.current.target=anchorFocus.review;setReview(next);}
     }catch(problem){if(readRequest.current===controller && selectedId.current===chosenId){setFailed(true);setNotice(problem.message || "복원 이력을 확인할 수 없습니다.");}}
     finally{if(readRequest.current===controller){readRequest.current=null;setBusy(false);}}
   }
@@ -136,8 +157,8 @@ function SpriteAnchorRestoreForSource({original,rows,onRestore,saveButton}){
     <SpriteAnchorRestoreExpired review={review} rows={rows} noticeRef={expiredRef}/>
     {review?.before===rows && <section ref={reviewRef} tabIndex={-1} className="ui-focus-target" aria-label="앵커 복원 검토"><p>{id} · {review.rows.length}프레임의 크롭과 앵커를 복원하면 현재 편집표의 좌표가 교체됩니다.</p>
       <div className="ui-action-row">
-      <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target="notice";onRestore(review);setReview(null);setFailed(false);setNotice("편집표에 복원했습니다.");}}>편집표에 복원</button>
-      <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target="prepare";setReview(null);}}>복원 취소</button></div></section>}
+      <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target=anchorFocus.notice;onRestore(review);setReview(null);setFailed(false);setNotice("편집표에 복원했습니다.");}}>편집표에 복원</button>
+      <button type="button" onClick={event=>{beginFocus(event);if(focusPending.current)focusPending.current.target=anchorFocus.prepare;setReview(null);}}>복원 취소</button></div></section>}
     {busy && <p role="status">앵커 이력을 처리하고 있습니다.</p>}
     {notice && <p ref={noticeRef} tabIndex={-1} className="ui-focus-target" role={failed ? "alert" : "status"}>{notice}</p>}
     {saveButton && !review && <div className="ui-action-row">{saveButton}</div>}

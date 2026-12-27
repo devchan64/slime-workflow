@@ -1,3 +1,25 @@
+export const anchorFocus = Object.freeze({
+  select: 'select',
+  review: 'review',
+  prepare: 'prepare',
+  notice: 'notice',
+  trigger: 'trigger',
+});
+
+const coordinateModes = new Map([
+  ['anchor', { pointCount: 1 }],
+  ['foot-centers', { pointCount: 2, footCenters: points => points }],
+  ['endpoints', { pointCount: 4, footCenters: midpointOfEachFoot }],
+]);
+
+// 끝점 모드는 연속된 두 점을 한 발의 양 끝점으로 해석한다.
+function midpointOfEachFoot(points) {
+  return [0, 2].map(i => ({
+    x: (points[i].x + points[i + 1].x) / 2,
+    y: (points[i].y + points[i + 1].y) / 2,
+  }));
+}
+
 export function isSpriteAnchorHistoryId(value) {
   return typeof value === 'string' && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(value);
 }
@@ -11,10 +33,11 @@ export function restoreSpriteAnchors(document, original) {
     !Array.isArray(document.frames)
   )
     throw new Error('앵커 이력 형식을 확인할 수 없습니다.');
+  const mode = coordinateModes.get(document.coordinateMode);
   if (
     document.source.animationId !== animation.animationId ||
     document.source.animationVersion !== animation.version ||
-    !['anchor', 'foot-centers', 'endpoints'].includes(document.coordinateMode)
+    !mode
   )
     throw new Error('애니메이션 또는 좌표 모드가 일치하지 않습니다.');
   const images = new Set(
@@ -41,20 +64,14 @@ export function restoreSpriteAnchors(document, original) {
       point.y >= 0 &&
       point.x < rect.width &&
       point.y < rect.height;
-    const pointCount = { anchor: 1, 'foot-centers': 2, endpoints: 4 }[document.coordinateMode];
     if (
       !validPoint(frame.anchor) ||
       !Array.isArray(frame.points) ||
-      frame.points.length !== pointCount ||
+      frame.points.length !== mode.pointCount ||
       !frame.points.every(validPoint)
     )
       throw new Error('앵커 이력의 좌표를 확인할 수 없습니다.');
-    if (document.coordinateMode === 'foot-centers') feet[index] = frame.points;
-    if (document.coordinateMode === 'endpoints')
-      feet[index] = [0, 2].map((i) => ({
-        x: (frame.points[i].x + frame.points[i + 1].x) / 2,
-        y: (frame.points[i].y + frame.points[i + 1].y) / 2,
-      }));
+    if (mode.footCenters) feet[index] = mode.footCenters(frame.points);
     return { ...rect, anchorX: frame.anchor.x, anchorY: frame.anchor.y };
   });
   return { rows, feet };
