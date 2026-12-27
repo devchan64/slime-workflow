@@ -1,4 +1,25 @@
 """공용 대기열·누적 이력·실제 파일 삭제 계약을 사용하는 Kimodo 서비스."""
+from workflow.common.gpu_job_contract import (
+    KIMODO_GENERATOR_SERVICE,
+    WORKER_CANCELLED_STATE,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_PAUSED_STATE,
+    WORKER_QUEUED_STATE,
+    WORKER_RUNNING_STATE,
+)
+from workflow.common.management_commands import (
+    MODEL_PREPARATION_FAILED,
+    MODEL_PREPARATION_RUNNING,
+    PREPARATION_COMMAND_NAME,
+)
+from workflow.common.preparation_contract import (
+    MODEL_PREPARATION_COMPLETED,
+    MODEL_PREPARATION_IDLE,
+    INACTIVE_PREPARATION_STATES,
+    preparation_resume_availability,
+    RESUME_INPUT_UNKNOWN,
+)
 from pathlib import Path
 from workflow.common.model_prepare_process import inspect_registered_preparation, start_registered_preparation
 
@@ -6,30 +27,34 @@ from workflow.common.management_transport import send_management_json_response
 from generators.kimodo.contracts import KIMODO_JOB_STORAGE,KIMODO_ENVIRONMENT_PYTHON,inspect_kimodo_assets,validate_kimodo_assets,validate_kimodo_request
 from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
 
+KIMODO_ROUTE = '/' + KIMODO_GENERATOR_SERVICE
+KIMODO_JOBS_PATH = KIMODO_ROUTE + '/jobs'
+
+
 def inspect_kimodo_preparation_for_resume(current_workflow_root):
     """모델 준비 충돌을 확인하지 못하면 재개를 차단한다."""
     import fcntl
     import json
     import os
     from workflow.common.model_prepare_process import resolve_model_preparation_root
-    current_preparation_root=resolve_model_preparation_root(current_workflow_root,'kimodo')
+    current_preparation_root=resolve_model_preparation_root(current_workflow_root,KIMODO_GENERATOR_SERVICE)
     if current_preparation_root.is_symlink():raise ValueError('모델 준비 경로 오류')
     try:
         current_preparation_root.stat()
     except FileNotFoundError:
-        return 'idle'
+        return MODEL_PREPARATION_IDLE
     current_lock_path=current_preparation_root/'worker.lock'
     if current_lock_path.is_symlink():raise ValueError('모델 준비 잠금 경로 오류')
     try:
         current_lock_descriptor=os.open(current_lock_path,os.O_WRONLY|os.O_CREAT|os.O_APPEND|os.O_NOFOLLOW,0o666)
         with os.fdopen(current_lock_descriptor,'a') as current_lock_stream:
             try:fcntl.flock(current_lock_stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
-            except BlockingIOError:return 'running'
+            except BlockingIOError:return MODEL_PREPARATION_RUNNING
             current_status_path=current_preparation_root/'status.json'
             if current_status_path.is_symlink():raise ValueError('모델 준비 상태 경로 오류')
             try:current_status_record=json.loads(current_status_path.read_text(encoding='utf-8'))
-            except FileNotFoundError:return 'idle'
-            if not isinstance(current_status_record,dict) or current_status_record.get('status') not in ('idle','completed','failed'):
+            except FileNotFoundError:return MODEL_PREPARATION_IDLE
+            if not isinstance(current_status_record,dict) or current_status_record.get('status') not in INACTIVE_PREPARATION_STATES:
                 raise ValueError('모델 준비 상태를 확인할 수 없습니다.')
             return current_status_record['status']
     except (OSError,TypeError,json.JSONDecodeError) as current_preparation_error:
@@ -38,7 +63,7 @@ def inspect_kimodo_preparation_for_resume(current_workflow_root):
 
 class KimodoGenerationManager(ReferenceVideoGenerationManager):
     def __init__(self):
-        super().__init__('/kimodo',KIMODO_JOB_STORAGE,'generators/kimodo/worker.py',validate_kimodo_request,validate_kimodo_assets,self.inspect_model_preparation)
+        super().__init__(KIMODO_ROUTE,KIMODO_JOB_STORAGE,'generators/kimodo/worker.py',validate_kimodo_request,validate_kimodo_assets,self.inspect_model_preparation)
         from workflow.domains.kimodo.keyframe_storage import KIMODO_KEYFRAME_STORAGE
         self.keyframe_storage_root = KIMODO_KEYFRAME_STORAGE
 
@@ -49,26 +74,26 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
         from workflow.common.model_licenses import add_license_status
         with self.current_request_lock:
             current_asset_status = inspect_kimodo_assets()
-            current_prepare_state = inspect_registered_preparation(Path(__file__).resolve().parents[3], 'kimodo')
-            if current_prepare_state == 'running':
+            current_prepare_state = inspect_registered_preparation(Path(__file__).resolve().parents[3], KIMODO_GENERATOR_SERVICE)
+            if current_prepare_state == MODEL_PREPARATION_RUNNING:
                 current_asset_status.update(ready=False, message='모델 다운로드 및 무결성 확인 중입니다.')
-            elif current_prepare_state == 'failed' and not current_asset_status['ready']:
+            elif current_prepare_state == MODEL_PREPARATION_FAILED and not current_asset_status['ready']:
                 current_asset_status['message'] = '모델 준비 실패. 상세 오류는 .local/model-preparation/kimodo/worker.log 및 .tmp/test/kimodo-prepare/ 로그를 확인하세요.'
-            return add_license_status({**current_asset_status, 'preparation_status': current_prepare_state}, 'kimodo')
+            return add_license_status({**current_asset_status, 'preparation_status': current_prepare_state}, KIMODO_GENERATOR_SERVICE)
 
     def start_model_preparation(self):
         from workflow.common.model_licenses import license_preparation_needed
         with self.current_request_lock:
             current_workflow_root = Path(__file__).resolve().parents[3]
-            if inspect_registered_preparation(current_workflow_root, 'kimodo') == 'running':
-                return {'preparation_status': 'running'}
+            if inspect_registered_preparation(current_workflow_root, KIMODO_GENERATOR_SERVICE) == MODEL_PREPARATION_RUNNING:
+                return {'preparation_status': MODEL_PREPARATION_RUNNING}
             if inspect_kimodo_assets()['ready']:
-                if license_preparation_needed('kimodo'):
-                    return start_registered_preparation(current_workflow_root, 'kimodo', licenses_only=True)
-                return {'preparation_status': 'completed'}
-            license_preparation_needed('kimodo')
+                if license_preparation_needed(KIMODO_GENERATOR_SERVICE):
+                    return start_registered_preparation(current_workflow_root, KIMODO_GENERATOR_SERVICE, licenses_only=True)
+                return {'preparation_status': MODEL_PREPARATION_COMPLETED}
+            license_preparation_needed(KIMODO_GENERATOR_SERVICE)
             try:
-                return start_registered_preparation(current_workflow_root, 'kimodo')
+                return start_registered_preparation(current_workflow_root, KIMODO_GENERATOR_SERVICE)
             except OSError as current_start_error:
                 raise ValueError('모델 다운로드를 시작할 수 없습니다.') from current_start_error
 
@@ -117,9 +142,12 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
                     if current_status_path.is_symlink() or not current_status_path.is_file():
                         raise ValueError('Kimodo 작업 상태 누락')
                     current_status_record=json.loads(current_status_path.read_text(encoding='utf-8'))
-                    if not isinstance(current_status_record,dict) or current_status_record.get('status') not in ('queued','running','completed','failed','cancelled','paused'):
+                    if (
+                        not isinstance(current_status_record, dict)
+                        or current_status_record.get('status') not in (WORKER_QUEUED_STATE, WORKER_RUNNING_STATE, WORKER_COMPLETED_STATE, WORKER_FAILED_STATE, WORKER_CANCELLED_STATE, WORKER_PAUSED_STATE)
+                    ):
                         raise ValueError('Kimodo 작업 상태 형식 오류')
-                    if current_status_record['status'] in ('queued','running'):
+                    if current_status_record['status'] in (WORKER_QUEUED_STATE,WORKER_RUNNING_STATE):
                         current_active_identifiers.append(current_job_path.name)
                 except (OSError,ValueError,TypeError):
                     current_unknown_count+=1
@@ -131,7 +159,10 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
         import re
         from workflow.common.gpu_job_queue import preview_gpu_resume_records
         from workflow.domains.image.image_generation import WORKFLOW_ROOT_PATH
-        if not isinstance(current_job_identifier,str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',current_job_identifier):
+        if (
+            not isinstance(current_job_identifier, str)
+            or not re.fullmatch('\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}-[a-f0-9]{8}', current_job_identifier)
+        ):
             raise ValueError('Kimodo 작업 ID 형식 오류')
         current_job_directory=self.job_storage_root/current_job_identifier
         if current_job_directory.is_symlink() or not current_job_directory.is_dir():
@@ -149,13 +180,13 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
         with self.current_request_lock:
             try:
                 current_preparation_state=inspect_kimodo_preparation_for_resume(Path(__file__).resolve().parents[3])
-                current_resume_availability='download_running' if current_preparation_state=='running' else 'available' if current_preparation_state in ('idle','completed','failed') else 'unknown'
+                current_resume_availability = preparation_resume_availability(current_preparation_state)
             except (OSError,ValueError,TypeError):
-                current_resume_availability='unknown'
+                current_resume_availability=RESUME_INPUT_UNKNOWN
             current_preview_record=preview_gpu_resume_records(current_job_directory,self.select_generation_service(),current_expected_command,inspect_kimodo_resume_inputs)
             current_request_record=json.loads((current_job_directory/'request.json').read_text())
             if fingerprint_kimodo_job_keyframes(current_job_directory,current_request_record)!=current_keyframe_fingerprints[0]:raise ValueError('검토 중 키프레임이 변경됐습니다.')
-        return {'id':current_job_identifier,'service':'kimodo',**current_preview_record,'keyframe_fingerprint':current_keyframe_fingerprints[0],'resume_availability':current_resume_availability,'note':'작업 기록·키프레임과 모델 준비 충돌을 조회한 시점의 결과입니다. 접수 시 다시 확인하며 GPU 가용성은 별도입니다.'}
+        return {'id':current_job_identifier,'service':KIMODO_GENERATOR_SERVICE,**current_preview_record,'keyframe_fingerprint':current_keyframe_fingerprints[0],'resume_availability':current_resume_availability,'note':'작업 기록·키프레임과 모델 준비 충돌을 조회한 시점의 결과입니다. 접수 시 다시 확인하며 GPU 가용성은 별도입니다.'}
 
     def resume_kimodo_reviewed_records(self,current_job_identifier,current_expected_fingerprint,current_keyframe_fingerprint):
         """검토한 기록·키프레임을 공용 재개 잠금에서 다시 확인한다."""
@@ -172,7 +203,7 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
         current_expected_command=[str(self.select_generation_python()),str(WORKFLOW_ROOT_PATH/self.select_generation_runner()),'--job-dir',str(current_job_directory)]
         def validate_kimodo_resume_guard(current_checked_directory):
             current_preparation_state=inspect_kimodo_preparation_for_resume(Path(__file__).resolve().parents[3])
-            if current_preparation_state not in ('idle','completed','failed'):
+            if current_preparation_state not in INACTIVE_PREPARATION_STATES:
                 raise ValueError('모델 준비가 진행 중이거나 상태를 확인할 수 없습니다.')
             current_request_record=json.loads((current_checked_directory/'request.json').read_text())
             if fingerprint_kimodo_job_keyframes(current_checked_directory,current_request_record)!=current_keyframe_fingerprint:raise ValueError('검토한 키프레임이 변경됐습니다.')
@@ -188,7 +219,11 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
         current_request_path = urlsplit(current_http_handler.path).path
         current_command_payload = getattr(current_http_handler, 'management_command_payload', None)
         if current_request_path == '/kimodo/resume/reviewed':
-            if current_http_handler.command!='POST' or not isinstance(current_command_payload,dict) or set(current_command_payload)!={'id','expected_resume_fingerprint','keyframe_fingerprint'}:
+            if (
+                current_http_handler.command != 'POST'
+                or not isinstance(current_command_payload, dict)
+                or set(current_command_payload) != {'id', 'expected_resume_fingerprint', 'keyframe_fingerprint'}
+            ):
                 raise ValueError('Kimodo 재개에는 작업 ID와 검토한 두 확인값이 필요합니다.')
             current_result_value=self.resume_kimodo_reviewed_records(current_command_payload['id'],current_command_payload['expected_resume_fingerprint'],current_command_payload['keyframe_fingerprint'])
             send_management_json_response(current_http_handler,200,current_result_value)
@@ -217,7 +252,12 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
             current_build_status = start_pose_build_job() if current_expected_method == 'POST' else inspect_pose_build_status()
             send_management_json_response(current_http_handler, 200, current_build_status)
             return True
-        if current_request_path == '/kimodo/jobs' and current_http_handler.command == 'POST' and isinstance(current_command_payload, dict) and current_command_payload.get('action') == 'prepare':
+        if (
+            current_request_path == KIMODO_JOBS_PATH
+            and current_http_handler.command == 'POST'
+            and isinstance(current_command_payload, dict)
+            and current_command_payload.get('action') == PREPARATION_COMMAND_NAME
+        ):
             if set(current_command_payload) != {'action'}:
                 raise ValueError('Kimodo 모델 준비는 추가 입력을 받지 않습니다.')
             send_management_json_response(current_http_handler, 200, self.start_model_preparation())
@@ -370,7 +410,12 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
                 from workflow.domains.kimodo.face_anchor_depth import read_face_anchor_depth_summary
                 current_depth_path=current_job_root/'attempts'/current_result_record['attempt']/'soma-face-anchor-depth.json'
                 try:
-                    if current_result_record['face_anchor_depth']!='soma-face-anchor-depth.json' or current_depth_path.is_symlink() or not current_depth_path.resolve().is_relative_to(current_job_root.resolve()) or not current_depth_path.is_file():
+                    if (
+                        current_result_record['face_anchor_depth'] != 'soma-face-anchor-depth.json'
+                        or current_depth_path.is_symlink()
+                        or not current_depth_path.resolve().is_relative_to(current_job_root.resolve())
+                        or not current_depth_path.is_file()
+                    ):
                         raise ValueError('얼굴 앵커 깊이 파일 누락 또는 경로 오류')
                     current_depth_stat=current_depth_path.stat()
                     current_status_record['face_anchor_depth_summary']=read_face_anchor_depth_summary(str(current_depth_path.resolve()),current_depth_stat.st_mtime_ns,current_depth_stat.st_size,current_frame_count,tuple(current_result_record.get('soma_render_videos',{})))

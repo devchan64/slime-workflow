@@ -1,4 +1,10 @@
 """음악생성 공용 작업 서비스: GUI·CLI는 같은 이력과 GPU 대기열을 사용한다."""
+from workflow.common.preparation_contract import (
+    RESUME_INPUT_AVAILABLE as RESUME_AVAILABLE,
+    RESUME_INPUT_UNKNOWN as RESUME_UNKNOWN,
+    RESUME_DOWNLOAD_RUNNING,
+    RESUME_OTHER_PREPARATION,
+)
 from generators.music.audio_layout import (
     ATTEMPTS_DIRECTORY, REQUEST_FILENAME, RESULT_FILENAME, SOUND_OUTPUT, MUSIC_OUTPUT, WAV_FORMAT, LOG_FILENAME,
 )
@@ -54,10 +60,6 @@ from workflow.common.management_transport import validate_management_http_reques
 
 LEGACY_CANCELED_STATE = 'canceled'
 ACTIVE_JOB_COMMAND = 'active'
-RESUME_AVAILABLE = 'available'
-RESUME_DOWNLOAD_RUNNING = 'download_running'
-RESUME_OTHER_PREPARATION = 'other_preparation'
-RESUME_UNKNOWN = 'unknown'
 
 DOWNLOAD_SERVICES = (HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE)
 MUSIC_COMMAND_FIELDS = {

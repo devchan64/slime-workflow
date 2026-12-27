@@ -1,9 +1,11 @@
 """재개 검토 시점과 실제 접수 시점 사이의 변경을 확인한다."""
+from workflow.common.preparation_contract import (
+    RESUME_INPUT_AVAILABLE,
+    RESUME_INPUT_UNKNOWN,
+    RESUME_DOWNLOAD_RUNNING,
+    RESUME_OTHER_PREPARATION,
+)
 
-RESUME_INPUT_AVAILABLE = 'available'
-RESUME_INPUT_UNKNOWN = 'unknown'
-RESUME_DOWNLOAD_RUNNING = 'download_running'
-RESUME_OTHER_PREPARATION = 'other_preparation'
 RESUME_INPUT_UNAVAILABLE = 'unavailable'
 RESUME_FINGERPRINT_CHANGED = 'fingerprint_changed'
 RESUME_BLOCKING_REASONS = (
