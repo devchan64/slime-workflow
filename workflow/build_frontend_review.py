@@ -5,7 +5,6 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.animation_labels import add_companion_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
-from workflow.common.map_asset_sources import load_review_map_identifiers
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
 from workflow.common.actor_ledger import read_actor_source, read_asset_bytes
 from gui.ui_assets import resolve_review_ui_asset, read_review_shared_styles, read_animation_anchor_template
@@ -28,6 +27,8 @@ except ImportError:
 WORKFLOW_REPO_ROOT = Path(__file__).resolve().parents[1]
 REVIEW_DIRECTION_NAMES = ('down_left', 'down_right', 'up_left', 'up_right')
 REVIEW_IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
+# 검증된 block-map-index의 분류를 사용해 관리도구 시작 시 편집 DB를 다시 조회하지 않는다.
+MAP_REVIEW_MENU = {'town': ('town-map-review', '도시맵 검수'), 'field': ('field-map-review', '필드맵 검수')}
 REVIEW_HEARTBEAT_SECONDS = 5
 SIX_FPS_CENTISECOND_DURATIONS_MS = frozenset({160, 170})
 ACTOR_KIND = 'actorKind'
@@ -506,14 +507,12 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
             from .build_map_review import build_map_review
         else:
             from build_map_review import build_map_review
-        current_city_identifiers, _ = load_review_map_identifiers()
         isloon_review_directory = build_map_review(output_root=output_review_directory/'isloon-map-review')
         map_review_relative_path=isloon_review_directory.relative_to(output_review_directory).as_posix()+'/map-review.html'
         map_index_record=json.loads((isloon_review_directory/'block-map-index.json').read_text(encoding='utf-8'))
         for current_map_record in map_index_record:
             current_map_identifier=current_map_record['id']
-            current_review_category = 'town-map-review' if current_map_identifier in current_city_identifiers else 'field-map-review'
-            current_review_label = '도시맵 검수' if current_map_identifier in current_city_identifiers else '필드맵 검수'
+            current_review_category, current_review_label = MAP_REVIEW_MENU[current_map_record['kind']]
             manager_page_records.append({'id': f'map-review-{current_map_identifier}', 'label': current_map_record['name']+' · '+current_review_label, 'path': map_review_relative_path+f'?map={current_map_identifier}&townPage=1', 'anchorEditor': False, 'category': current_review_category, 'uiMode':'react', 'frameIdentifier':'map-review', 'frameQuery':f'map={current_map_identifier}&townPage=1', 'description': 'React · '+current_map_record['name']+' 전용 검수 · 타일 연결 · 건물 충돌 검수'})
         emit_review_trace('tile-map-review', str(isloon_review_directory.relative_to(WORKFLOW_REPO_ROOT)))
         if __package__:
