@@ -194,3 +194,36 @@ class HermesBillboardOperationTests(unittest.TestCase):
             current_server_value.shutdown()
             current_server_value.server_close()
             current_server_thread.join(timeout=5)
+
+
+class BillboardReceiptTests(unittest.TestCase):
+    def inspect_saved_receipt(self, **fields):
+        record = dict(version=7, id='request', state='completed', saved=True)
+        record.update(fields)
+        return billboard_operations.inspect_billboard_edit_receipt(record, 'request')
+
+    def test_legacy_receipt_omits_missing_targets(self):
+        expected = dict(request_id='request', state='completed', saved=True)
+        self.assertEqual(self.inspect_saved_receipt(), expected)
+        self.assertEqual(self.inspect_saved_receipt(textures=None), expected)
+
+    def test_pending_requires_confirmed_save(self):
+        pending = dict(ledger_status_at_save='pending')
+        unknown = self.inspect_saved_receipt(state='dispatching', saved=None, **pending)
+        self.assertEqual(unknown, dict(request_id='request', state='unknown', saved=None))
+        self.assertNotIn('ledger_status_at_save', self.inspect_saved_receipt(saved=False, **pending))
+        targets = [f'tree-{index}' for index in range(20)]
+        receipt = self.inspect_saved_receipt(textures=targets, **pending)
+        self.assertEqual(receipt['textures'], targets)
+        self.assertEqual(receipt['ledger_status_at_save'], 'pending')
+
+    def test_rejects_invalid_target_lists(self):
+        for targets in ('tree', [], ['tree', 'tree'], [[]], ['a/b'], [f't-{i}' for i in range(21)]):
+            with self.subTest(targets=targets), self.assertRaisesRegex(ValueError, '접수 대상 오류'):
+                self.inspect_saved_receipt(textures=targets)
+
+    def test_rejects_unrelated_or_ambiguous_records(self):
+        for fields in (dict(id='other'), dict(version=6), dict(state='unknown'),
+                       dict(saved='false'), dict(saved=1), dict(saved=None)):
+            with self.subTest(fields=fields), self.assertRaises(ValueError):
+                self.inspect_saved_receipt(**fields)

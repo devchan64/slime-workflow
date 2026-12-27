@@ -9,6 +9,13 @@ from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 from workflow.domains.hermes_agent.field_map_operations import call_field_map_editor, HERMES_FIELD_TOKEN_PATTERN
 from workflow.domains.map_assets.editor import EDITOR_MUTABLE_FIELDS, hash_billboard_review_result
 
+BILLBOARD_TARGET_LIMIT = 20
+BILLBOARD_RECEIPT_VERSION = 7
+RECEIPT_DISPATCHING = 'dispatching'
+RECEIPT_COMPLETED = 'completed'
+RECEIPT_UNKNOWN = 'unknown'
+RECEIPT_NOT_FOUND = 'not_found'
+LEDGER_PENDING = 'pending'
 BILLBOARD_IDENTIFIER_PATTERN = re.compile(r'[a-z][a-z0-9-]{0,95}')
 
 
@@ -18,7 +25,7 @@ def validate_billboard_edit_draft(current_draft_record):
     if not isinstance(current_draft_record['revision'],str) or not 1<=len(current_draft_record['revision'])<=100000:
         raise ValueError('빌보드 revision 오류')
     current_change_records=current_draft_record['changes']
-    if not isinstance(current_change_records,list) or not 1<=len(current_change_records)<=20:
+    if not isinstance(current_change_records,list) or not 1<=len(current_change_records) <= BILLBOARD_TARGET_LIMIT:
         raise ValueError('빌보드 변경은 1~20개입니다.')
     current_identifiers=set()
     for current_change_record in current_change_records:
@@ -84,16 +91,45 @@ def preview_hermes_billboard_edit(current_draft_record):
     return {**current_review_record,'token':current_expected_token,'review_sha256':hash_billboard_review_result(current_review_record)}
 
 
-def inspect_billboard_edit_receipt(current_receipt_record,current_request_identifier):
-    if not isinstance(current_receipt_record,dict) or current_receipt_record.get('version')!=7 or current_receipt_record.get('id')!=current_request_identifier or current_receipt_record.get('state') not in ('dispatching','completed'):
-        raise ValueError('빌보드 저장 접수 기록 오류')
-    current_state_value='unknown' if current_receipt_record['state']=='dispatching' else 'completed'
-    if current_state_value=='completed' and type(current_receipt_record.get('saved')) is not bool:
-        raise ValueError('빌보드 저장 접수 상태 오류')
-    current_target_identifiers=current_receipt_record.get('textures')
-    if current_target_identifiers is not None and (not isinstance(current_target_identifiers,list) or not 1<=len(current_target_identifiers)<=20 or any(not isinstance(current_identifier,str) or not BILLBOARD_IDENTIFIER_PATTERN.fullmatch(current_identifier) for current_identifier in current_target_identifiers) or len(set(current_target_identifiers))!=len(current_target_identifiers)):
+def validate_billboard_receipt_targets(targets):
+    """대상 목록이 없는 이전 기록은 호출부에서 건너뛴다."""
+    if not isinstance(targets, list) or not 1 <= len(targets) <= BILLBOARD_TARGET_LIMIT:
         raise ValueError('빌보드 접수 대상 오류')
-    return {'request_id':current_request_identifier,'state':current_state_value,'saved':current_receipt_record.get('saved'),**({'textures':current_target_identifiers} if current_target_identifiers is not None else {}),**({'ledger_status_at_save':'pending'} if current_state_value=='completed' and current_receipt_record.get('saved') is True and current_receipt_record.get('ledger_status_at_save')=='pending' else {})}
+    for identifier in targets:
+        if not isinstance(identifier, str) or not BILLBOARD_IDENTIFIER_PATTERN.fullmatch(identifier):
+            raise ValueError('빌보드 접수 대상 오류')
+    if len(set(targets)) != len(targets):
+        raise ValueError('빌보드 접수 대상 오류')
+
+
+def inspect_billboard_edit_receipt(current_receipt_record, current_request_identifier):
+    """편집기 호출 후 응답이 유실될 수 있어 접수 중인 기록은 결과 미상으로 돌려준다."""
+    record = current_receipt_record
+    if (
+        not isinstance(record, dict)
+        or record.get('version') != BILLBOARD_RECEIPT_VERSION
+        or record.get('id') != current_request_identifier
+        or record.get('state') not in (RECEIPT_DISPATCHING, RECEIPT_COMPLETED)
+    ):
+        raise ValueError('빌보드 저장 접수 기록 오류')
+
+    completed = record['state'] == RECEIPT_COMPLETED
+    saved = record.get('saved')
+    if completed and type(saved) is not bool:
+        raise ValueError('빌보드 저장 접수 상태 오류')
+
+    receipt = {
+        'request_id': current_request_identifier,
+        'state': RECEIPT_COMPLETED if completed else RECEIPT_UNKNOWN,
+        'saved': saved,
+    }
+    targets = record.get('textures')
+    if targets is not None:
+        validate_billboard_receipt_targets(targets)
+        receipt['textures'] = targets
+    if completed and saved is True and record.get('ledger_status_at_save') == LEDGER_PENDING:
+        receipt['ledger_status_at_save'] = LEDGER_PENDING
+    return receipt
 
 
 def save_hermes_billboard_edit_once(current_request_identifier,current_draft_record,current_preview_token,current_review_digest):
@@ -112,7 +148,7 @@ def save_hermes_billboard_edit_once(current_request_identifier,current_draft_rec
         current_review_record=preview_hermes_billboard_edit(current_draft_record)
         if current_review_record['review_sha256']!=current_review_digest:
             raise ValueError('맵 경고 또는 검수 결과가 변경되었습니다. 다시 확인하세요.')
-        current_receipt_record={'version':7,'id':current_request_identifier,'token':current_preview_token,'review_sha256':current_review_digest,'state':'dispatching','textures':sorted(current_change_record['texture'] for current_change_record in current_draft_record['changes'])}
+        current_receipt_record={'version': BILLBOARD_RECEIPT_VERSION,'id':current_request_identifier,'token':current_preview_token,'review_sha256':current_review_digest,'state':RECEIPT_DISPATCHING,'textures':sorted(current_change_record['texture'] for current_change_record in current_draft_record['changes'])}
         current_receipt_record['requested_at']=datetime.now(timezone.utc).isoformat()
         current_receipt_record['changes']=current_review_record['changes']
         write_record_atomically(current_receipt_path,current_receipt_record)
@@ -120,9 +156,9 @@ def save_hermes_billboard_edit_once(current_request_identifier,current_draft_rec
         if not isinstance(current_save_record,dict) or type(current_save_record.get('saved')) is not bool:
             raise ValueError('빌보드 저장 결과 확인 필요. 자동 재접수하지 않습니다.')
         if read_bounded_delegation_record(current_receipt_path)!=current_receipt_record:raise ValueError('저장 중 접수 기록이 변경됐습니다. 원본과 이력을 확인하고 자동 재저장하지 마세요.')
-        current_receipt_record.update(state='completed',saved=current_save_record['saved'],completed_at=datetime.now(timezone.utc).isoformat())
-        if current_save_record['saved'] is True and current_save_record.get('snapshot')=='pending':
-            current_receipt_record['ledger_status_at_save']='pending'
+        current_receipt_record.update(state=RECEIPT_COMPLETED,saved=current_save_record['saved'],completed_at=datetime.now(timezone.utc).isoformat())
+        if current_save_record['saved'] is True and current_save_record.get('snapshot')==LEDGER_PENDING:
+            current_receipt_record['ledger_status_at_save']=LEDGER_PENDING
         write_record_atomically(current_receipt_path,current_receipt_record)
         return {**inspect_billboard_edit_receipt(current_receipt_record,current_request_identifier),'duplicate':False}
 
@@ -132,7 +168,7 @@ def read_hermes_billboard_edit_receipt(current_request_identifier):
     with current_storage_value.hold_delegation_storage_lock():
         current_receipt_path=current_storage_value.resolve_delegation_record_path(current_request_identifier)
         if not check_delegation_record_exists(current_receipt_path):
-            return {'state':'not_found'}
+            return {'state':RECEIPT_NOT_FOUND}
         return inspect_billboard_edit_receipt(read_bounded_delegation_record(current_receipt_path),current_request_identifier)
 
 
@@ -144,7 +180,7 @@ def list_billboard_edit_history(texture):
     with store.hold_delegation_storage_lock():
         for path in list_delegation_record_paths(store.delegation_storage_root):
             record=read_bounded_delegation_record(path)
-            if record.get('version')!=7 or texture not in (record.get('textures') or []):
+            if record.get('version') != BILLBOARD_RECEIPT_VERSION or texture not in (record.get('textures') or []):
                 continue
             receipt=inspect_billboard_edit_receipt(record,path.stem)
             change=next((item for item in record.get('changes',[]) if item['texture']==texture),None)
