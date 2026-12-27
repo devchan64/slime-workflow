@@ -1,4 +1,10 @@
 """비양자화 BF16 인코더와 원본 FP32 모션 모델을 AMD ROCm에서 순차 실행한다."""
+from generators.kimodo.generation_contract import (
+    COMPUTE_DEVICE_TYPE,
+    POSE_COMPLETED,
+    PRIMARY_DEVICE,
+)
+from workflow.domains.kimodo.motion_contract import KIMODO_SKELETON, SKELETON_FILENAME
 from generators.kimodo.face_contract import DEPTH_FILENAME
 import gc
 import hashlib
@@ -17,7 +23,7 @@ def encode_kimodo_prompt(current_prompt_text, current_attempt_root):
     from peft import PeftModel
     from kimodo.model.llm2vec.models.bidirectional_llama import LlamaBiModel
     from kimodo.model.llm2vec.llm2vec import LLM2Vec
-    current_gpu_device = torch.device('cuda:0')
+    current_gpu_device = torch.device(PRIMARY_DEVICE)
     current_base_encoder = LlamaBiModel.from_pretrained(
         str(KIMODO_MODEL_ROOT/'encoder-base-ollama'), local_files_only=True,
         device_map={'': current_gpu_device},
@@ -29,7 +35,7 @@ def encode_kimodo_prompt(current_prompt_text, current_attempt_root):
     current_adapted_encoder = PeftModel.from_pretrained(
         current_mntp_encoder, str(KIMODO_MODEL_ROOT/'encoder-supervised'), local_files_only=True,
     ).eval()
-    if any(current_parameter_value.device.type != 'cuda' for current_parameter_value in current_adapted_encoder.parameters()):
+    if any(current_parameter_value.device.type != COMPUTE_DEVICE_TYPE for current_parameter_value in current_adapted_encoder.parameters()):
         raise RuntimeError('인코더 가중치가 ROCm GPU에 로드되지 않았습니다.')
     current_adapted_encoder.config._name_or_path = 'meta-llama/Meta-Llama-3-8B-Instruct'
     current_tokenizer_value = AutoTokenizer.from_pretrained(str(KIMODO_MODEL_ROOT/'encoder-mntp'),local_files_only=True)
@@ -45,7 +51,7 @@ def encode_kimodo_prompt(current_prompt_text, current_attempt_root):
             raise ValueError('인코더 400토큰 한도 초과: 자동 잘림 없이 중단합니다.')
         current_prompt_records.append({'prompt':current_segment_prompt,'word_count':len(current_segment_prompt.split()),'sha256':hashlib.sha256(current_segment_prompt.encode()).hexdigest(),'encoder_text':current_prepared_text,'encoder_word_count':len(current_prepared_text.split()),'encoder_sha256':hashlib.sha256(current_prepared_text.encode()).hexdigest()})
         current_token_features = current_llm_encoder.tokenize([current_prepared_text])
-        current_token_features = {current_field_name:current_tensor_value.to('cuda:0') for current_field_name,current_tensor_value in current_token_features.items()}
+        current_token_features = {current_field_name:current_tensor_value.to(PRIMARY_DEVICE) for current_field_name,current_tensor_value in current_token_features.items()}
         with torch.inference_mode():
             current_segment_embedding = current_llm_encoder(current_token_features).float().detach()
         if current_segment_embedding.shape != (1,4096) or not torch.isfinite(current_segment_embedding).all():
@@ -103,13 +109,13 @@ def execute_kimodo_inference(current_job_root,current_attempt_root,current_reque
     current_model_config = OmegaConf.to_container(current_model_config,resolve=True)
     current_model_config.pop('checkpoint_dir')
     current_model_config['text_encoder'] = None
-    current_motion_model = instantiate_from_dict(current_model_config,overrides={'device':'cuda:0'}).eval()
-    if any(current_parameter_value.device.type != 'cuda' for current_parameter_value in current_motion_model.parameters()):
+    current_motion_model = instantiate_from_dict(current_model_config,overrides={'device':PRIMARY_DEVICE}).eval()
+    if any(current_parameter_value.device.type != COMPUTE_DEVICE_TYPE for current_parameter_value in current_motion_model.parameters()):
         raise RuntimeError('모션 모델 CUDA 배치 오류')
     def provide_cached_embedding(current_prompt_values):
         if any(current_prompt_value not in current_final_prompts for current_prompt_value in current_prompt_values):
             raise ValueError('인코딩 프롬프트와 모션 요청 불일치')
-        return current_embedding_tensor[[current_final_prompts.index(current_prompt_value) for current_prompt_value in current_prompt_values]].to('cuda:0'),[1]*len(current_prompt_values)
+        return current_embedding_tensor[[current_final_prompts.index(current_prompt_value) for current_prompt_value in current_prompt_values]].to(PRIMARY_DEVICE),[1]*len(current_prompt_values)
     current_motion_model.text_encoder = provide_cached_embedding
     torch.manual_seed(current_request_record['seed'])
     torch.cuda.manual_seed_all(current_request_record['seed'])
@@ -138,7 +144,7 @@ def execute_kimodo_inference(current_job_root,current_attempt_root,current_reque
         from workflow.domains.kimodo.keyframe_storage import build_kimodo_keyframe_constraints
         current_constraint_records = build_kimodo_keyframe_constraints(current_job_root,current_request_record)
         write_record_atomically(current_attempt_root/'keyframe-constraints.json',current_constraint_records)
-        current_endpoint_constraints = load_constraints_lst(current_constraint_records,current_motion_model.skeleton,device='cuda')
+        current_endpoint_constraints = load_constraints_lst(current_constraint_records,current_motion_model.skeleton,device=COMPUTE_DEVICE_TYPE)
     from contextlib import nullcontext
     from generators.kimodo.sequence_constraints import support_empty_sequence_constraints
     if current_sequence_enabled and current_request_record.get('keyframes'):
@@ -178,7 +184,7 @@ def execute_kimodo_inference(current_job_root,current_attempt_root,current_reque
     current_joint_names = current_motion_model.output_skeleton.bone_order_names
     current_metrics_recorder.update_generation_stage('saving')
     save_kimodo_npz(str(current_attempt_root/'motion.npz'),current_motion_output)
-    write_record_atomically(current_attempt_root/'skeleton.json',{'skeleton':'somaskel77','fps':30,'parents':current_joint_parents,'joint_names':current_joint_names})
+    write_record_atomically(current_attempt_root/SKELETON_FILENAME,{'skeleton':KIMODO_SKELETON,'fps':30,'parents':current_joint_parents,'joint_names':current_joint_names})
     if current_request_record.get('remove_horizontal_motion',False):
         from generators.kimodo.motion_processing import remove_horizontal_translation
         current_corrected_output = remove_horizontal_translation(current_motion_output,current_joint_names)
@@ -211,19 +217,19 @@ def execute_kimodo_inference(current_job_root,current_attempt_root,current_reque
         if (current_attempt_root/'reference-proportions.json').is_file():
             for current_reference_artifact in [current_attempt_root/'reference-proportions.json',*sorted(current_attempt_root.glob('reference-pose-*.png'))]:
                 current_output_archive.write(current_reference_artifact,current_reference_artifact.name)
-        for current_artifact_name in ('motion.npz','skeleton.json','prompt.json','text-embedding.npy'):
+        for current_artifact_name in ('motion.npz',SKELETON_FILENAME,'prompt.json','text-embedding.npy'):
             current_output_archive.write(current_attempt_root/current_artifact_name,current_artifact_name)
         if current_request_record.get('keyframes'):
             for current_artifact_name in ('keyframe-constraints.json','keyframe-measurement.json'):
                 current_output_archive.write(current_attempt_root/current_artifact_name,current_artifact_name)
         for current_artifact_name in ('soma-pose.json','comparison.mp4','joint-preview.mp4'):
             current_output_archive.write(current_attempt_root/current_artifact_name,current_artifact_name)
-    current_result_record = {'attempt':current_attempt_root.name,'frames':current_request_record['frames'],'fps':30,'width':640,'height':480,'frame_sha256':current_frame_hashes,'model':'nvidia/Kimodo-SOMA-RP-v1.2','encoder':'meta-llama/Meta-Llama-3-8B-Instruct','encoder_source':'ollama:llama3:8b-instruct-fp16','encoder_quantization':None,'encoder_precision':'BF16','motion_precision':'FP32','source_revision':KIMODO_ASSET_CONFIG['source_revision'],'model_revisions':{current_asset_record['role']:current_asset_record['revision'] for current_asset_record in KIMODO_ASSET_CONFIG['models']},'skeleton':'somaskel77','compute_device':'rocm','post_processing':current_request_record['post_processing'],'torch_peak_allocated_mib':torch.cuda.max_memory_allocated()/2**20}
+    current_result_record = {'attempt':current_attempt_root.name,'frames':current_request_record['frames'],'fps':30,'width':640,'height':480,'frame_sha256':current_frame_hashes,'model':'nvidia/Kimodo-SOMA-RP-v1.2','encoder':'meta-llama/Meta-Llama-3-8B-Instruct','encoder_source':'ollama:llama3:8b-instruct-fp16','encoder_quantization':None,'encoder_precision':'BF16','motion_precision':'FP32','source_revision':KIMODO_ASSET_CONFIG['source_revision'],'model_revisions':{current_asset_record['role']:current_asset_record['revision'] for current_asset_record in KIMODO_ASSET_CONFIG['models']},'skeleton':KIMODO_SKELETON,'compute_device':'rocm','post_processing':current_request_record['post_processing'],'torch_peak_allocated_mib':torch.cuda.max_memory_allocated()/2**20}
     current_result_record.update(openpose_scale_basis='legacy-fit',openpose_scale_percent=current_request_record.get('openpose_scale_percent',100.0),remove_horizontal_motion=current_request_record.get('remove_horizontal_motion',False),directions=current_request_record.get('directions',['front_left']),pose_source='soma',anny_enabled=False,reference_proportions=bool(current_request_record.get('references')))
     current_result_record['camera_elevation_degrees'] = current_request_record.get('camera_elevation_degrees',0)
     current_result_record['direct_pose_videos'] = {current_direction_name:current_direction_record['video'] for current_direction_name,current_direction_record in current_direct_record['directions'].items()}
     current_result_record['quality_warnings'] = current_quality_warnings
-    current_result_record['dwpose_status'] = current_dwpose_record.get('status','completed')
+    current_result_record['dwpose_status'] = current_dwpose_record.get('status',POSE_COMPLETED)
     current_result_record['dwpose_videos'] = current_dwpose_record['videos']
     current_result_record['soma_render_videos'] = current_soma_videos
     if (current_attempt_root/DEPTH_FILENAME).is_file():

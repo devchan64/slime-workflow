@@ -1,4 +1,6 @@
 """Git으로 관리하는 SOMA 기준 자세 세트와 공식 양 끝 제약."""
+from generators.kimodo.generation_contract import COMPUTE_DEVICE_TYPE
+from workflow.domains.kimodo.motion_contract import KIMODO_SKELETON
 import hashlib
 import re
 import shutil
@@ -44,7 +46,7 @@ def load_soma_pose_arrays(current_pose_identifier):
         raise ValueError('등록되지 않은 SOMA 기준 자세')
     current_pose_directory = KIMODO_POSE_LIBRARY_ROOT/current_pose_identifier
     current_skeleton_record = yaml.load((current_pose_directory/'skeleton.yaml').read_text(),Loader=UniqueConfigLoader)
-    if set(current_skeleton_record) != {'skeleton','fps','parents','joint_names'} or current_skeleton_record['skeleton'] != 'somaskel77' or current_skeleton_record['fps'] != 30 or len(current_skeleton_record['parents']) != 77 or len(set(current_skeleton_record['joint_names'])) != 77:
+    if set(current_skeleton_record) != {'skeleton','fps','parents','joint_names'} or current_skeleton_record['skeleton'] != KIMODO_SKELETON or current_skeleton_record['fps'] != 30 or len(current_skeleton_record['parents']) != 77 or len(set(current_skeleton_record['joint_names'])) != 77:
         raise ValueError('SOMA 기준 스켈레톤 계약 오류')
     with np.load(current_pose_directory/'motion.npz',allow_pickle=False) as current_motion_archive:
         current_motion_arrays = {current_field_name:current_motion_archive[current_field_name] for current_field_name in current_motion_archive.files}
@@ -81,4 +83,4 @@ def prepare_soma_endpoint_constraints(current_request_record,current_attempt_roo
     write_record_atomically(current_attempt_root/'endpoint-constraints.json',current_constraint_records)
     from datetime import datetime, timezone
     print(f'{datetime.now(timezone.utc).isoformat()}/kimodo/endpoint-constraints SOMA 양 끝 자세 적용: {current_pose_identifier} · 프레임 0/{current_request_record["frames"]-1}',flush=True)
-    return load_constraints_lst(current_constraint_records,current_model_skeleton,device='cuda')
+    return load_constraints_lst(current_constraint_records,current_model_skeleton,device=COMPUTE_DEVICE_TYPE)

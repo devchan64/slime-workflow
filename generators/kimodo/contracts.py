@@ -1,4 +1,6 @@
 """Kimodo의 고정 모델·입력·준비 상태 계약."""
+from generators.kimodo.generation_contract import PROPORTION_IMAGES_FIELD
+from workflow.common.management_commands import GENERATION_COMMAND_NAME
 from workflow.common.generation_storage import resolve_generation_paths
 import base64
 import hashlib
@@ -34,44 +36,87 @@ UniqueConfigLoader.add_constructor(yaml.resolver.BaseResolver.DEFAULT_MAPPING_TA
 KIMODO_ASSET_CONFIG = yaml.load((KIMODO_CONFIG_ROOT / 'assets.yaml').read_text(), Loader=UniqueConfigLoader)
 KIMODO_SCHEMA_FIELD = 'schema_version'
 KIMODO_DEFAULT_SETTINGS = yaml.load((KIMODO_CONFIG_ROOT / 'defaults.yaml').read_text(), Loader=UniqueConfigLoader)
-if not isinstance(KIMODO_ASSET_CONFIG,dict) or set(KIMODO_ASSET_CONFIG) != {'source_revision','models'} or not re.fullmatch(r'[a-f0-9]{40}',KIMODO_ASSET_CONFIG['source_revision']):
+if (
+    not isinstance(KIMODO_ASSET_CONFIG, dict)
+    or set(KIMODO_ASSET_CONFIG) != {'source_revision', 'models'}
+    or not re.fullmatch('[a-f0-9]{40}', KIMODO_ASSET_CONFIG['source_revision'])
+):
     raise ValueError('Kimodo 자료 설정 계약 오류')
 if not isinstance(KIMODO_ASSET_CONFIG['models'],list) or len(KIMODO_ASSET_CONFIG['models']) != 3:
     raise ValueError('Kimodo 모델 구성은 모션·MNTP·supervised여야 합니다.')
 for current_asset_record in KIMODO_ASSET_CONFIG['models']:
-    if not isinstance(current_asset_record,dict) or set(current_asset_record) != {'role','repository','revision','files'} or not re.fullmatch(r'[a-f0-9]{40}',current_asset_record['revision']):
+    if (
+        not isinstance(current_asset_record, dict)
+        or set(current_asset_record) != {'role', 'repository', 'revision', 'files'}
+        or not re.fullmatch('[a-f0-9]{40}', current_asset_record['revision'])
+    ):
         raise ValueError('Kimodo 모델 리비전 설정 오류')
-    if not isinstance(current_asset_record['repository'],str) or not isinstance(current_asset_record['files'],list) or not current_asset_record['files']:
+    if (
+        not isinstance(current_asset_record['repository'], str)
+        or not isinstance(current_asset_record['files'], list)
+        or not current_asset_record['files']
+    ):
         raise ValueError('Kimodo 저장소·파일 목록 설정 오류')
     current_seen_paths = set()
     for current_file_record in current_asset_record['files']:
         if not isinstance(current_file_record,dict) or set(current_file_record) != {'path','size','sha256'}:
             raise ValueError('Kimodo 자료 파일 설정 오류')
         current_file_name = current_file_record['path']
-        if not isinstance(current_file_name,str) or Path(current_file_name).is_absolute() or '..' in Path(current_file_name).parts or current_file_name in current_seen_paths:
+        if (
+            not isinstance(current_file_name, str)
+            or Path(current_file_name).is_absolute()
+            or '..' in Path(current_file_name).parts
+            or current_file_name in current_seen_paths
+        ):
             raise ValueError('Kimodo 자료 경로 오류')
         current_seen_paths.add(current_file_name)
-        if type(current_file_record['size']) is not int or current_file_record['size'] <= 0 or (current_file_record['sha256'] is not None and not re.fullmatch(r'[a-f0-9]{64}',current_file_record['sha256'])):
+        if (
+            type(current_file_record['size']) is not int
+            or current_file_record['size'] <= 0
+            or (current_file_record['sha256'] is not None and (not re.fullmatch('[a-f0-9]{64}', current_file_record['sha256'])))
+        ):
             raise ValueError('Kimodo 자료 크기·해시 설정 오류')
 if {current_asset_record['role'] for current_asset_record in KIMODO_ASSET_CONFIG['models']} != {'motion','encoder-mntp','encoder-supervised'}:
     raise ValueError('Kimodo 모델 역할 설정 오류')
-if set(KIMODO_DEFAULT_SETTINGS) != {KIMODO_SCHEMA_FIELD,'prompt','frames','steps','seed','guidance_scale','heading_degrees','post_processing','directions','remove_horizontal_motion','openpose_scale_percent','pose_include_hands','pose_include_face'} or KIMODO_DEFAULT_SETTINGS[KIMODO_SCHEMA_FIELD] != 1:
+if (
+    set(KIMODO_DEFAULT_SETTINGS) != {KIMODO_SCHEMA_FIELD, 'prompt', 'frames', 'steps', 'seed', 'guidance_scale', 'heading_degrees', 'post_processing', 'directions', 'remove_horizontal_motion', 'openpose_scale_percent', 'pose_include_hands', 'pose_include_face'}
+    or KIMODO_DEFAULT_SETTINGS[KIMODO_SCHEMA_FIELD] != 1
+):
     raise ValueError('Kimodo 기본 설정 계약 오류')
 
 
 KIMODO_DIRECTION_CONFIG = yaml.load((KIMODO_CONFIG_ROOT/'output-directions.yaml').read_text(),Loader=UniqueConfigLoader)
-if not isinstance(KIMODO_DIRECTION_CONFIG,dict) or set(KIMODO_DIRECTION_CONFIG)!={KIMODO_SCHEMA_FIELD,'directions'} or KIMODO_DIRECTION_CONFIG[KIMODO_SCHEMA_FIELD]!=1:
+if (
+    not isinstance(KIMODO_DIRECTION_CONFIG, dict)
+    or set(KIMODO_DIRECTION_CONFIG) != {KIMODO_SCHEMA_FIELD, 'directions'}
+    or KIMODO_DIRECTION_CONFIG[KIMODO_SCHEMA_FIELD] != 1
+):
     raise ValueError('출력 방향 설정 계약 오류')
 KIMODO_DIRECTION_RECORDS = KIMODO_DIRECTION_CONFIG['directions']
-if not isinstance(KIMODO_DIRECTION_RECORDS,dict) or set(KIMODO_DIRECTION_RECORDS)!={'front','front_left_30','front_left','left','back_left','back','back_right','right','front_right_75','front_right_60','front_right','front_right_30','front_right_15'}:
+if (
+    not isinstance(KIMODO_DIRECTION_RECORDS, dict)
+    or set(KIMODO_DIRECTION_RECORDS) != {'front', 'front_left_30', 'front_left', 'left', 'back_left', 'back', 'back_right', 'right', 'front_right_75', 'front_right_60', 'front_right', 'front_right_30', 'front_right_15'}
+):
     raise ValueError('출력 방향 목록 오류')
 for current_direction_record in KIMODO_DIRECTION_RECORDS.values():
-    if not isinstance(current_direction_record,dict) or set(current_direction_record)!={'label','angle'} or not isinstance(current_direction_record['label'],str) or not current_direction_record['label'] or type(current_direction_record['angle']) is not int or not -180<=current_direction_record['angle']<=180:
+    if (
+        not isinstance(current_direction_record, dict)
+        or set(current_direction_record) != {'label', 'angle'}
+        or not isinstance(current_direction_record['label'], str)
+        or not current_direction_record['label']
+        or type(current_direction_record['angle']) is not int
+        or not -180 <= current_direction_record['angle'] <= 180
+    ):
         raise ValueError('출력 방향 라벨·각도 오류')
 
 
 def validate_kimodo_directions(current_direction_names):
-    if not isinstance(current_direction_names,list) or not current_direction_names or any(not isinstance(current_direction_name,str) or current_direction_name not in KIMODO_DIRECTION_RECORDS for current_direction_name in current_direction_names) or len(set(current_direction_names))!=len(current_direction_names):
+    if (
+        not isinstance(current_direction_names, list)
+        or not current_direction_names
+        or any((not isinstance(current_direction_name, str) or current_direction_name not in KIMODO_DIRECTION_RECORDS for current_direction_name in current_direction_names))
+        or len(set(current_direction_names)) != len(current_direction_names)
+    ):
         raise ValueError('출력 방향을 중복 없이 한 개 이상 선택하세요.')
     return list(current_direction_names)
 
@@ -84,9 +129,23 @@ def kimodo_generation_defaults():
 
 
 
+REQUIRED_GENERATION_FIELDS = {
+    'action', 'prompt', 'frames', 'steps', 'seed', 'guidance_scale', 'heading_degrees', 'post_processing',
+}
+ALLOWED_GENERATION_FIELDS = REQUIRED_GENERATION_FIELDS | {
+    'endpoint_pose_id', 'keyframes', 'keyframe_source_hashes', 'segment_frames', 'directions',
+    'remove_horizontal_motion', PROPORTION_IMAGES_FIELD, 'proportion_joint_edits',
+    'proportion_multiview_angles', 'proportion_reviewed_multiview', 'proportion_projected_hip',
+    'proportion_face_anchor_calibration', 'openpose_scale_percent', 'pose_include_hands',
+    'pose_include_face', 'camera_elevation_degrees',
+}
+
+
 def validate_kimodo_request(current_request_record):
-    current_required_fields = {'action','prompt','frames','steps','seed','guidance_scale','heading_degrees','post_processing'}
-    if not isinstance(current_request_record, dict) or not current_required_fields <= set(current_request_record) or set(current_request_record) - current_required_fields - {'endpoint_pose_id','keyframes','keyframe_source_hashes','segment_frames','directions','remove_horizontal_motion','proportion_images','proportion_joint_edits','proportion_multiview_angles','proportion_reviewed_multiview','proportion_projected_hip','proportion_face_anchor_calibration','openpose_scale_percent','pose_include_hands','pose_include_face','camera_elevation_degrees'}:
+    if not isinstance(current_request_record, dict):
+        raise ValueError('Kimodo 요청 필드 오류')
+    fields = set(current_request_record)
+    if not REQUIRED_GENERATION_FIELDS <= fields <= ALLOWED_GENERATION_FIELDS:
         raise ValueError('Kimodo 요청 필드 오류')
     current_elevation_angle = current_request_record.get('camera_elevation_degrees',0)
     if type(current_elevation_angle) is not int or current_elevation_angle not in (0,15,30):
@@ -97,16 +156,24 @@ def validate_kimodo_request(current_request_record):
         if not isinstance(current_pose_identifier,str):
             raise ValueError('SOMA 기준 자세 ID는 문자열이어야 합니다.')
         current_pose_record,_ = load_soma_pose_arrays(current_pose_identifier)
-        if not current_request_record['post_processing'] or current_request_record['heading_degrees'] != current_pose_record['heading_degrees']:
+        if (
+            not current_request_record['post_processing']
+            or current_request_record['heading_degrees'] != current_pose_record['heading_degrees']
+        ):
             raise ValueError('SOMA 양 끝 자세 적용은 공식 후처리와 기준 자세의 초기 방향이 필요합니다.')
         if current_request_record.get('keyframes') is not None:
             raise ValueError('이전 양 끝 자세와 키프레임을 함께 지정할 수 없습니다.')
         current_request_record={**current_request_record,'keyframes':[{'id':'b0000000000000000000000000000004','frame':1},{'id':'b0000000000000000000000000000004','frame':current_request_record['frames']}]}
         current_request_record.pop('endpoint_pose_id')
-    if current_request_record['action'] != 'generate':
+    if current_request_record['action'] != GENERATION_COMMAND_NAME:
         raise ValueError('generate 명령만 지원합니다.')
     current_prompt_text = current_request_record['prompt']
-    if not isinstance(current_prompt_text, str) or not current_prompt_text.strip() or len(current_prompt_text) > 2000 or len(current_prompt_text.split()) > 100:
+    if (
+        not isinstance(current_prompt_text, str)
+        or not current_prompt_text.strip()
+        or len(current_prompt_text) > 2000
+        or len(current_prompt_text.split()) > 100
+    ):
         raise ValueError('프롬프트는 1~100단어, 2000자 이내로 입력하세요.')
     if not any(current_character_value.isalnum() for current_character_value in current_prompt_text):
         raise ValueError('프롬프트에 문자 또는 숫자가 필요합니다.')
@@ -131,7 +198,11 @@ def validate_kimodo_request(current_request_record):
     resolve_motion_segments(current_prompt_text,current_request_record['frames'],current_request_record.get('segment_frames'))
     for current_field_name, current_minimum_value, current_maximum_value in [('guidance_scale',0,10),('heading_degrees',-180,180)]:
         current_field_value = current_request_record[current_field_name]
-        if type(current_field_value) not in (float,int) or not math.isfinite(current_field_value) or not current_minimum_value <= current_field_value <= current_maximum_value:
+        if (
+            type(current_field_value) not in (float, int)
+            or not math.isfinite(current_field_value)
+            or not current_minimum_value <= current_field_value <= current_maximum_value
+        ):
             raise ValueError(f'{current_field_name}: 범위 오류')
     if type(current_request_record['post_processing']) is not bool:
         raise ValueError('후처리 여부는 참/거짓이어야 합니다.')
@@ -143,12 +214,17 @@ def validate_kimodo_request(current_request_record):
     current_scale_percent=current_request_record.get('openpose_scale_percent',KIMODO_DEFAULT_SETTINGS['openpose_scale_percent'])
     if type(current_scale_percent) not in (int,float) or not math.isfinite(current_scale_percent) or not 10<=current_scale_percent<=100:
         raise ValueError('OpenPose 크기 비율은 10~100% 숫자여야 합니다.')
-    current_reference_images=current_request_record.get('proportion_images',[])
+    current_reference_images=current_request_record.get(PROPORTION_IMAGES_FIELD,[])
     if not isinstance(current_reference_images,list) or len(current_reference_images)>8:
         raise ValueError('신체 비율 참조 이미지는 선택 입력이며 최대 8장입니다.')
     if 'proportion_multiview_angles' in current_request_record:
         current_multiview_angles=current_request_record['proportion_multiview_angles']
-        if not current_reference_images or not isinstance(current_multiview_angles,list) or len(current_multiview_angles)!=8 or any(type(current_angle_value) not in (int,float) or not math.isfinite(current_angle_value) or not -360<=current_angle_value<=360 for current_angle_value in current_multiview_angles):
+        if (
+            not current_reference_images
+            or not isinstance(current_multiview_angles, list)
+            or len(current_multiview_angles) != 8
+            or any((type(current_angle_value) not in (int, float) or not math.isfinite(current_angle_value) or (not -360 <= current_angle_value <= 360) for current_angle_value in current_multiview_angles))
+        ):
             raise ValueError('다중 시점 시험에는 참조와 유한한 카메라 각도 8개가 필요합니다.')
         if len({round(current_angle_value%360,6) for current_angle_value in current_multiview_angles})!=8:
             raise ValueError('다중 시점 카메라 각도 8개가 서로 달라야 합니다.')
@@ -179,7 +255,14 @@ def validate_kimodo_request(current_request_record):
         current_image_index=current_edit_record['image']
         current_person_index=current_edit_record['person']
         current_joint_index=current_edit_record['joint']
-        if type(current_image_index) is not int or not 1<=current_image_index<=len(current_normalized_images) or type(current_person_index) is not int or current_person_index<1 or type(current_joint_index) is not int or not 0<=current_joint_index<18:
+        if (
+            type(current_image_index) is not int
+            or not 1 <= current_image_index <= len(current_normalized_images)
+            or type(current_person_index) is not int
+            or current_person_index < 1
+            or type(current_joint_index) is not int
+            or not 0 <= current_joint_index < 18
+        ):
             raise ValueError('참조 관절 수정 대상 오류')
         if current_edit_record['image_sha256']!=hashlib.sha256(base64.b64decode(current_normalized_images[current_image_index-1])).hexdigest():
             raise ValueError('관절 수정 대상 참조 이미지가 다릅니다.')
@@ -189,7 +272,11 @@ def validate_kimodo_request(current_request_record):
         current_seen_edits.add(current_edit_key)
         for current_coordinate_name in ('original','edited'):
             current_coordinates=current_edit_record[current_coordinate_name]
-            if not isinstance(current_coordinates,list) or len(current_coordinates)!=2 or any(type(current_coordinate_value) not in (int,float) or not math.isfinite(current_coordinate_value) for current_coordinate_value in current_coordinates):
+            if (
+                not isinstance(current_coordinates, list)
+                or len(current_coordinates) != 2
+                or any((type(current_coordinate_value) not in (int, float) or not math.isfinite(current_coordinate_value) for current_coordinate_value in current_coordinates))
+            ):
                 raise ValueError('참조 관절 수정 좌표 형식 오류')
     if type(current_request_record.get('proportion_projected_hip',False)) is not bool:
         raise ValueError('3D 투영 골반 시험 여부는 참/거짓이어야 합니다.')
@@ -208,7 +295,21 @@ def validate_kimodo_request(current_request_record):
         from generators.kimodo.multiview_reviewed_bundle import validate_reviewed_multiview_bundle
         current_ordered_hashes=[hashlib.sha256(base64.b64decode(current_encoded_image)).hexdigest() for current_encoded_image in current_normalized_images]
         validate_reviewed_multiview_bundle(current_request_record['proportion_reviewed_multiview'],current_ordered_hashes)
-    return {**{current_field_name:current_field_value for current_field_name,current_field_value in current_request_record.items() if current_field_name!='proportion_images'}, 'camera_elevation_degrees':current_elevation_angle, 'pose_include_hands':current_request_record.get('pose_include_hands',False),'pose_include_face':current_request_record.get('pose_include_face',False),'openpose_scale_percent':current_scale_percent, 'remove_horizontal_motion':current_request_record.get('remove_horizontal_motion',False), 'directions':validate_kimodo_directions(current_request_record.get('directions',['front_left'])), 'prompt':current_prompt_text.strip(), 'images':current_normalized_images, 'width':512, 'height':512, 'tag':'kimodo'}
+    # 원본 이미지 대신 검증한 참조만 공용 작업 입력으로 전달한다.
+    return {
+        **{key: value for key, value in current_request_record.items() if key != PROPORTION_IMAGES_FIELD},
+        'camera_elevation_degrees': current_elevation_angle,
+        'pose_include_hands': current_request_record.get('pose_include_hands', False),
+        'pose_include_face': current_request_record.get('pose_include_face', False),
+        'openpose_scale_percent': current_scale_percent,
+        'remove_horizontal_motion': current_request_record.get('remove_horizontal_motion', False),
+        'directions': validate_kimodo_directions(current_request_record.get('directions', ['front_left'])),
+        'prompt': current_prompt_text.strip(),
+        'images': current_normalized_images,
+        'width': 512,
+        'height': 512,
+        'tag': 'kimodo',
+    }
 
 
 def read_converted_encoder_files(current_verify_hashes=False):
@@ -223,7 +324,10 @@ def read_converted_encoder_files(current_verify_hashes=False):
         raise ValueError('Ollama 변환 파일 목록 불일치')
     for current_file_name, current_file_record in current_file_records.items():
         current_file_path = current_encoder_root/current_file_name
-        if not current_file_path.resolve().is_relative_to(current_encoder_root.resolve()) or current_file_path.stat().st_size != current_file_record['size']:
+        if (
+            not current_file_path.resolve().is_relative_to(current_encoder_root.resolve())
+            or current_file_path.stat().st_size != current_file_record['size']
+        ):
             raise ValueError('Ollama 변환 파일 크기 또는 경로 불일치')
         if current_verify_hashes:
             with current_file_path.open('rb') as current_file_stream:
@@ -268,7 +372,10 @@ def inspect_kimodo_assets():
     if current_prepared_path.is_file():
         try:
             current_prepared_record = json.loads(current_prepared_path.read_text())
-            if current_prepared_record.get('source_revision') != KIMODO_ASSET_CONFIG['source_revision'] or current_prepared_record.get('models') != KIMODO_ASSET_CONFIG['models']:
+            if (
+                current_prepared_record.get('source_revision') != KIMODO_ASSET_CONFIG['source_revision']
+                or current_prepared_record.get('models') != KIMODO_ASSET_CONFIG['models']
+            ):
                 current_missing_paths.append('준비 기록의 모델 리비전 불일치')
         except (ValueError,AttributeError):
             current_missing_paths.append('준비 기록 형식 오류')

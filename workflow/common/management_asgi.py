@@ -1,4 +1,5 @@
 """추가 TCP 포트 없이 관리 화면과 기존 HTTP 계약을 같은 서버에서 제공한다."""
+from generators.kimodo.generation_contract import PROPORTION_IMAGES_FIELD, REFERENCE_ANALYSIS_ACTION
 from workflow.common.building_contract import BUILDING_TEXTURE_PATTERN
 from workflow.common.generation_storage import managed_generation_path
 import asyncio
@@ -30,7 +31,6 @@ MANAGEMENT_TOOL_QUERY = 'tool'
 MANAGEMENT_REVIEW_QUERY = 'review'
 MANAGEMENT_CATEGORY_QUERY = 'category'
 FACE_PREVIEW_STAGE = 'face'
-REFERENCE_ANALYSIS_ACTION = 'reference-analysis'
 PREVIEW_PNG_FORMAT = 'PNG'
 RELAXED_STANDING_POSE = 'relaxed-standing-v1'
 DOWNLOAD_RUNNING_STATE = 'running'
@@ -435,7 +435,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         import json
         from fastapi import HTTPException
         from generators.kimodo.contracts import validate_kimodo_request
-        if inputs.keys() - {"proportion_joint_edits", "keyframes", "keyframe_source_hashes", "segment_frames", "proportion_images", "proportion_multiview_angles",
+        if inputs.keys() - {"proportion_joint_edits", "keyframes", "keyframe_source_hashes", "segment_frames", PROPORTION_IMAGES_FIELD, "proportion_multiview_angles",
                             "proportion_reviewed_multiview", "proportion_projected_hip", "proportion_face_anchor_calibration"} != kimodo_generation_template()["inputs"].keys():
             raise HTTPException(422, "생성 폼의 입력 항목을 확인하세요.")
         request = {**inputs, "action": GENERATION_COMMAND_NAME}
@@ -444,8 +444,8 @@ def build_management_application(current_handler_class, current_root_path, curre
                 if isinstance(request.get(field), str):
                     request[field] = json.loads(request[field])
             validated = validate_kimodo_request(request)
-            if "proportion_images" in request:
-                request["proportion_images"] = validated["images"]
+            if PROPORTION_IMAGES_FIELD in request:
+                request[PROPORTION_IMAGES_FIELD] = validated["images"]
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
         if serialized:

@@ -1,4 +1,10 @@
 """공용 대기열·누적 이력·실제 파일 삭제 계약을 사용하는 Kimodo 서비스."""
+from generators.kimodo.generation_contract import (
+    POSE_COMPLETED,
+    POSE_UNRECORDED,
+    POSE_WARNING,
+    REFERENCE_ANALYSIS_ACTION,
+)
 from generators.kimodo.face_contract import DEPTH_FILENAME
 from workflow.domains.kimodo.motion_contract import KIMODO_ATTEMPT_DIRECTORY
 from workflow.common.gpu_job_contract import (
@@ -354,7 +360,7 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
     def validate_generation_resume(self,selected_job_directory):
         import json
         current_saved_request=json.loads((selected_job_directory/'request.json').read_text())
-        if current_saved_request.get('action')=='reference-analysis':
+        if current_saved_request.get('action')==REFERENCE_ANALYSIS_ACTION:
             raise ValueError('참조 추출 검증은 모션 생성 재개 대상이 아닙니다. 참조 입력을 불러와 새 작업을 생성하세요.')
         if current_saved_request.get('keyframes'):
             from workflow.domains.kimodo.keyframe_storage import validate_kimodo_job_keyframe_snapshots
@@ -378,13 +384,13 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
             current_frame_count=current_result_record.get('frames')
             if type(current_frame_count) is int and current_frame_count > 0:
                 current_status_record['source_frame_count']=current_frame_count
-            current_status_record['dwpose_status']=current_result_record.get('dwpose_status','completed' if current_result_record.get('dwpose_videos') else 'unrecorded')
-            current_status_record['direct_pose_status']='completed' if current_result_record.get('direct_pose_videos') else 'unrecorded'
+            current_status_record['dwpose_status']=current_result_record.get('dwpose_status',POSE_COMPLETED if current_result_record.get('dwpose_videos') else POSE_UNRECORDED)
+            current_status_record['direct_pose_status']=POSE_COMPLETED if current_result_record.get('direct_pose_videos') else POSE_UNRECORDED
             current_status_record['quality_warnings']=current_result_record.get('quality_warnings',[])
             current_error_path=current_job_root/KIMODO_ATTEMPT_DIRECTORY/current_result_record['attempt']/'dwpose-error.json'
             if current_error_path.is_file():
                 current_status_record['dwpose_error']=json.loads(current_error_path.read_text())['error']
-            elif current_status_record['dwpose_status']=='warning':
+            elif current_status_record['dwpose_status']==POSE_WARNING:
                 # 구조화 오류가 없던 과거 기록에서 명시된 검출 오류만 읽는다.
                 import re
                 current_log_path=current_job_root/'worker.log'

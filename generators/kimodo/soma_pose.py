@@ -1,4 +1,5 @@
 """SOMA77 원본 위치를 BODY_18 몸 포즈로 직접 투영한다. 실제 눈 관절만 사용하며 코·귀를 합성하지 않는다."""
+from workflow.domains.kimodo.motion_contract import KIMODO_SKELETON, SKELETON_FILENAME
 import json
 from pathlib import Path
 import numpy as np
@@ -51,8 +52,8 @@ def project_soma_body_points(current_joint_positions,current_joint_names,current
 
 def load_soma_pose_points(current_attempt_root,current_direction_names,current_scale_percent=SOMA_POSE_LEGACY_PERCENT):
     current_attempt_root=Path(current_attempt_root)
-    current_skeleton_record=json.loads((current_attempt_root/'skeleton.json').read_text())
-    if current_skeleton_record['skeleton']!='somaskel77' or current_skeleton_record['fps']!=30:
+    current_skeleton_record=json.loads((current_attempt_root/SKELETON_FILENAME).read_text())
+    if current_skeleton_record['skeleton']!=KIMODO_SKELETON or current_skeleton_record['fps']!=30:
         raise ValueError('SOMA 골격 종류·FPS 오류')
     current_motion_path = current_attempt_root/('motion-in-place.npz' if (current_attempt_root/'motion-in-place.npz').is_file() else 'motion.npz')
     with np.load(current_motion_path,allow_pickle=False) as current_motion_archive:

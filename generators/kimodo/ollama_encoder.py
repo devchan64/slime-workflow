@@ -3,6 +3,7 @@ import hashlib
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
+GENERATION_CONFIG_FILENAME = 'generation_config.json'
 OLLAMA_ENCODER_TAG = 'llama3:8b-instruct-fp16'
 OLLAMA_ENCODER_SHA256 = 'f2296999531d6120801529a45b1d103f7370c5970be939ebfc2ba5d0833e9e1e'
 OLLAMA_ENCODER_BYTES = 16068890912
@@ -46,7 +47,7 @@ def publish_converted_encoder(current_blob_path, current_output_root):
         convert_ollama_encoder(current_blob_path, current_staging_root)
         current_file_records = {}
         for current_file_path in current_staging_root.iterdir():
-            if current_file_path.suffix not in ('.safetensors', '.json') or current_file_path.name == 'generation_config.json':
+            if current_file_path.suffix not in ('.safetensors', '.json') or current_file_path.name == GENERATION_CONFIG_FILENAME:
                 continue
             with current_file_path.open('rb') as current_file_stream:
                 current_file_records[current_file_path.name] = {

@@ -1,4 +1,5 @@
 """직접 포즈는 필수로 생성하고 DWPose 실패는 별도 경고로 보존한다."""
+from generators.kimodo.generation_contract import POSE_WARNING
 import importlib.util
 import json
 import os
@@ -43,7 +44,7 @@ def export_kimodo_pose_outputs(current_job_root,current_attempt_root,current_req
     except (subprocess.CalledProcessError,OSError,ValueError) as current_export_error:
         current_warning_text = f'DWPose 생성 오류: {current_export_error}. 직접 포즈 결과는 유지합니다. 상세 원인은 실행 로그를 확인하세요.'
         current_quality_warnings.append(current_warning_text)
-        current_dwpose_record = {'status':'warning','videos':{},'quality_warnings':current_quality_warnings}
+        current_dwpose_record = {'status':POSE_WARNING,'videos':{},'quality_warnings':current_quality_warnings}
         (current_attempt_root/'dwpose-export.json').write_text(json.dumps(current_dwpose_record,ensure_ascii=False))
         print(f'{datetime.now().astimezone().isoformat()}/kimodo/dwpose-export WARN {current_warning_text}',flush=True)
     return current_direct_record,current_dwpose_record,current_quality_warnings

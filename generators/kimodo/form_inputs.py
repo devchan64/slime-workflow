@@ -1,4 +1,5 @@
 """Kimodo 입력과 예제 카탈로그의 공통 검증."""
+from generators.kimodo.generation_contract import PROPORTION_IMAGES_FIELD
 import base64
 from pathlib import Path
 
@@ -54,7 +55,7 @@ def build_kimodo_payload(current_prompt_text,current_frame_count,current_step_co
     if current_proportions_enabled:
         if not current_reference_paths:
             raise ValueError('신체 비율 맞춤을 켰다면 참조 이미지를 첨부하세요.')
-        current_request_record['proportion_images']=[base64.b64encode(Path(current_reference_path).read_bytes()).decode() for current_reference_path in current_reference_paths]
+        current_request_record[PROPORTION_IMAGES_FIELD]=[base64.b64encode(Path(current_reference_path).read_bytes()).decode() for current_reference_path in current_reference_paths]
     if current_multiview_text.strip():
         try:
             current_request_record['proportion_multiview_angles']=[float(current_angle_value) for current_angle_value in current_multiview_text.split()]
@@ -70,7 +71,7 @@ def build_kimodo_payload(current_prompt_text,current_frame_count,current_step_co
         current_request_record['proportion_face_anchor_calibration']=current_face_calibration
     current_validated_request=validate_kimodo_request(current_request_record)
     if current_proportions_enabled:
-        current_request_record['proportion_images']=current_validated_request['images']
+        current_request_record[PROPORTION_IMAGES_FIELD]=current_validated_request['images']
     return current_request_record
 
 
