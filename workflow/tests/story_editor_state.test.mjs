@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import {previewRevision,storySpeakerName,openingRows,restoreStoryPortraits,storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
+import {inputChoices,previewRevision,storySpeakerName,openingRows,restoreStoryPortraits,storyNavigationOptions,storyPreviewPage,buildStorySceneOptions,findStoryErrorLocation,findStorySourceLocation,getStoryPreviewTiming,parseStoryPreviewFacts,readStoryPreviewResult} from "../../gui/storyEditorState.mjs";
 
 test("장면 교체 응답은 오류와 필수 데이터 누락을 반영 전에 거부한다",async()=>{
   const validPreviewResult={source:"sceneId: opening",header:{sceneId:"opening"},steps:[],view:{status:"COMPLETED"}};
@@ -181,4 +181,20 @@ test("장면 초안 재생만 열린 장면의 최신 내보내기 지문을 보
   for(const kind of ["rehearsal","registered"])assert.equal(previewRevision({...key,kind},workspace),undefined);
   assert.equal(previewRevision(null,null),undefined);
   assert.equal(previewRevision(key,{revisions:[{direction:"import"},latest]}),undefined);
+});
+
+test("승인 버튼은 장면 종료, 영역 이탈, 도착 순으로 판정하고 동일한 승인 이벤트를 보낸다", () => {
+  const choices = (op, trigger) => inputChoices({status:"WAIT_EVENT", op, trigger});
+  assert.deepEqual(choices("complete", "exit"), [["장면 종료", "approved"]]);
+  assert.deepEqual(choices("arrive", "exit"), [["영역 이탈 승인", "approved"]]);
+  assert.deepEqual(choices("arrive", "enter"), [["영역 도착 승인", "approved"]]);
+  assert.deepEqual(choices("unknown"), [["승인 결과 입력", "approved"]]);
+  assert.deepEqual(inputChoices({status:"unknown"}), []);
+});
+
+test("자식 연출 대기에서는 완료할 대상을 보내고 단일 연출에서는 표시 완료를 보낸다", () => {
+  const view = {status:"WAIT_ANIMATION"};
+  assert.deepEqual(inputChoices(view), [["연출 완료", "shown"]]);
+  assert.deepEqual(inputChoices({...view, children:[]}), []);
+  assert.deepEqual(inputChoices({...view, children:[{id:"a"}]}), [["a 완료", "child", "a"]]);
 });

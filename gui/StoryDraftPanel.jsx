@@ -1,3 +1,4 @@
+import { storyWorkspaceAction } from './storyIds.mjs';
 import React from "react";
 
 export default function StoryDraftPanel({workspace,source,busy,timelineDirty,syncing,onRetry,onReload,onSync}){
@@ -17,13 +18,13 @@ export default function StoryDraftPanel({workspace,source,busy,timelineDirty,syn
     {workspace.saveErrorMessage&&<p role="alert">{workspace.saveErrorMessage} <button disabled={busy||timelineDirty||syncing} onClick={onRetry}>다시 검사하고 저장</button></p>}
     <div className="story-toolbar">
       <button disabled={busy||timelineDirty||syncing||workspace.saving} onClick={onReload}>DEV DB 다시 불러오기</button>
-      <button disabled={blockWorkspaceSync} onClick={()=>onSync("import")}>Git 원장 가져오기</button>
-      <button disabled={blockWorkspaceSync||!workspace.changed} onClick={()=>onSync("export")}>원장 리비전 내보내기</button>
+      <button disabled={blockWorkspaceSync} onClick={()=>onSync(storyWorkspaceAction.import)}>Git 원장 가져오기</button>
+      <button disabled={blockWorkspaceSync||!workspace.changed} onClick={()=>onSync(storyWorkspaceAction.export)}>원장 리비전 내보내기</button>
     </div>
     {blockWorkspaceSync?<p>{syncReason}</p>:!workspace.changed&&<p>원장과 일치합니다. 변경을 저장하면 검수 후보를 내보낼 수 있습니다.</p>}
     <details><summary>원장 이력 · 최근 {workspace.revisions.length}건</summary>
       <p>검사와 저장이 끝난 뒤 원장 단위로 동기화합니다. 변경이 있을 때만 검수 후보를 내보냅니다. 게임에는 자동으로 반영되지 않습니다.</p>
-      <ol>{workspace.revisions.map(item=><li key={item.revision}>r{item.revision} · {item.direction==="export"?"검수 후보":"가져오기"} · {item.author} · {new Date(item.createdAt).toLocaleString()}</li>)}</ol>
+      <ol>{workspace.revisions.map(item=><li key={item.revision}>r{item.revision} · {item.direction===storyWorkspaceAction.export?"검수 후보":"가져오기"} · {item.author} · {new Date(item.createdAt).toLocaleString()}</li>)}</ol>
     </details>
   </div>;
 }

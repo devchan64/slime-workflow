@@ -1,3 +1,4 @@
+import { storyWorkspaceAction } from './storyIds.mjs';
 // 같은 장면의 요청은 직렬화한다. 저장 중 입력한 여러 초안은 마지막 검증본만 보낸다.
 export function createStoryDraftQueue(sceneWorkspaceKey,initialWorkspaceData,sendWorkspaceCommand,onWorkspaceChange){
   let currentWorkspaceData=initialWorkspaceData;
@@ -15,7 +16,7 @@ export function createStoryDraftQueue(sceneWorkspaceKey,initialWorkspaceData,sen
     if(nextSceneSource===savedSceneSource&&!failedSaveRequest){notifyEditorState();return;}
     const {baseRevision,editVersion}=currentWorkspaceData;
     activeSaveRequest=failedSaveRequest?.source===nextSceneSource?failedSaveRequest:{
-      ...sceneWorkspaceKey,action:"save",source:nextSceneSource,baseRevision,editVersion,requestId:crypto.randomUUID(),
+      ...sceneWorkspaceKey,action:storyWorkspaceAction.save,source:nextSceneSource,baseRevision,editVersion,requestId:crypto.randomUUID(),
     };
     notifyEditorState();
     let saveErrorMessage="";

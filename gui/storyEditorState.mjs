@@ -1,14 +1,35 @@
-const previewKind = "preview";
-const exportDirection = "export";
+import { storyBattleResult, storyInput, storyStatus, storyTrigger, storyWorkspaceKind, storyWorkspaceAction, storyOp, storyScope } from './storyIds.mjs';
+
+function eventApprovalLabel(view) {
+  if (view.op === storyOp.complete) return "장면 종료";
+  if (view.trigger === storyTrigger.exit) return "영역 이탈 승인";
+  return view.op === storyOp.arrive ? "영역 도착 승인" : "승인 결과 입력";
+}
+
+// 수동 버튼과 경로 재생이 같은 [표시명, 이벤트, 선택값?]을 사용한다.
+export function inputChoices(view) {
+  switch (view.status) {
+    case storyStatus.WAIT_CHOICE: return view.options.map(option=>[option.label,storyInput.choice,option.id]);
+    case storyStatus.WAIT_INPUT: return [["대사 확인",storyInput.continue]];
+    case storyStatus.WAIT_BATTLE: return [
+      ["승리", storyInput.battle, storyBattleResult.victory],
+      ["패배", storyInput.battle, storyBattleResult.defeat],
+      ["도주", storyInput.battle, storyBattleResult.escape],
+    ];
+    case storyStatus.WAIT_EVENT: return [[eventApprovalLabel(view), storyInput.approved]];
+    case storyStatus.WAIT_ANIMATION: return view.children?.map(child=>[child.id+" 완료",storyInput.child,child.id]) ?? [["연출 완료",storyInput.shown]];
+    default: return [];
+  }
+}
 
 // 자동 저장은 대사만 바꾸므로 열어 둔 장면의 마지막 내보내기에서 삽화 연결을 가져온다.
 export function previewRevision(key, workspace) {
   const latest = workspace?.revisions?.[0];
-  if (key?.kind !== previewKind || latest?.direction !== exportDirection) return undefined;
+  if (key?.kind !== storyWorkspaceKind.preview || latest?.direction !== storyWorkspaceAction.export) return undefined;
   return {sceneId:key.sceneId, revision:latest.revision, contentHash:latest.contentHash};
 }
 
-const openingSceneOption = {key:"opening",label:"오프닝",kind:"원본",sceneId:"opening"};
+const openingSceneOption = {key:storyScope.opening,label:"오프닝",kind:"원본",sceneId:storyScope.opening};
 
 export function buildStorySceneOptions(sceneCatalog, searchText) {
   const searchWords = searchText.trim().toLowerCase().split(/\s+/).filter(Boolean);
@@ -37,7 +58,7 @@ export const STORY_PREVIEW_DEFAULT_DURATION_MS = 500;
 
 export function getStoryPreviewTiming(storyCommand) {
   const usesPreviewDefault = storyCommand.durationMs == null;
-  const durationMs = storyCommand.durationMs ?? (storyCommand.op==="say"
+  const durationMs = storyCommand.durationMs ?? (storyCommand.op===storyOp.say
     ? Math.max(2000,Array.from(storyCommand.text??"").length*90):STORY_PREVIEW_DEFAULT_DURATION_MS);
   return {durationMs, label: `${durationMs} ms${usesPreviewDefault ? " (검수 기본값)" : " (대본 지정)"}`};
 }
@@ -72,7 +93,7 @@ export const storySpeakerName = actor => actor === "주인공" ? "가람" : acto
 export function storyPreviewPage(view, index) {
   const turn = view.readingTurns?.[index];
   const picture = turn?.propImage ?? view.propImage;
-  const asset = picture?.asset ?? (view.op === "show" ? view.asset : null);
+  const asset = picture?.asset ?? (view.op === storyOp.show ? view.asset : null);
   return {
     asset, alt: picture?.alt ?? asset,
     text: turn ? (turn.speaker === "지문" ? turn.line : storySpeakerName(turn.speaker) + " · " + turn.line)
@@ -81,10 +102,10 @@ export function storyPreviewPage(view, index) {
 }
 
 export function storyNavigationOptions(catalog,scenes,scope,searchText){
-  if(scope==="opening")return [openingSceneOption];
-  if(scope==="all")return buildStorySceneOptions(catalog,searchText);
-  if(scope==="special")return buildStorySceneOptions(catalog,searchText)
-    .filter(o=>o.sceneId==="opening"||o.rehearsal||o.draft);
+  if(scope===storyScope.opening)return [openingSceneOption];
+  if(scope===storyScope.all)return buildStorySceneOptions(catalog,searchText);
+  if(scope===storyScope.special)return buildStorySceneOptions(catalog,searchText)
+    .filter(o=>o.sceneId===storyScope.opening||o.rehearsal||o.draft);
   const options=buildStorySceneOptions(catalog,"");
   const words=searchText.trim().toLowerCase().split(/\s+/);
   return Object.entries(scenes??{}).flatMap(([sceneId,title])=>{
