@@ -2,7 +2,7 @@ version: main
 status: user_approved
 subject: 엘라 · 주민2 · 동생
 exclusive_to: 엘라
-path: resident-sister-four-directions-main.png
+path: ella-four-directions-main.png
 sha256: e9c32b5d62c56b1f3e3d2dedbb28903b40038c7b5adcf35015b0d50a73cb7bae
 dimensions_px:
 - 1254
@@ -57,4 +57,4 @@ range_heads:
 - 6.63
 reference_id: cs-garam-ep03-resident-sister-four-directions
 approved_on: '2026-12-26'
-adopted_from: resident-sister-four-directions-r1.png
+adopted_from: ella-four-directions-r1.png

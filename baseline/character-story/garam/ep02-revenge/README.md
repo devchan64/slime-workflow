@@ -8,8 +8,8 @@
 
 |번호|채택 원화|검수 원본|기록|
 |---|---|---|---|
-|02|[오웬 전용 · 고립된 호위대원](../../../npc-supporting/owen/escort-four-directions-main.png)|escort-four-directions-r3.png|[출처·해시](../../../npc-supporting/owen/manifest.yaml)|
-|03|[오웬 전용 · 호위대원 야외](../../../npc-supporting/owen/field/escort-field-main.png)|escort-field-r1.png|[출처·해시](../../../npc-supporting/owen/field/manifest.yaml)|
+|02|[오웬 전용 · 고립된 호위대원](../../../npc-supporting/owen/owen-four-directions-main.png)|owen-four-directions-r3.png|[출처·해시](../../../npc-supporting/owen/manifest.yaml)|
+|03|[오웬 전용 · 호위대원 야외](../../../npc-supporting/owen/field/owen-field-main.png)|owen-field-r1.png|[출처·해시](../../../npc-supporting/owen/field/manifest.yaml)|
 |04|[증언 생존자](witness-four-directions/witness-four-directions-main.png)|witness-four-directions-r1.png|[출처·해시](witness-four-directions/manifest.yaml)|
 |06|[벤 전용 · 부상 포로](../../../npc-minor/ben/injured-captive-four-directions-main.png)|injured-captive-four-directions-r2.png|[출처·해시](../../../npc-minor/ben/manifest.yaml)|
 |07|[벤 전용 · 부상 포로 야외](../../../npc-minor/ben/field/injured-captive-field-main.png)|injured-captive-field-r1.png|[출처·해시](../../../npc-minor/ben/field/manifest.yaml)|

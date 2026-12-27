@@ -2,7 +2,7 @@ version: main
 status: user_approved
 subject: 아델 · 언니
 exclusive_to: 아델
-path: elder-sister-four-directions-main.png
+path: adele-four-directions-main.png
 sha256: 897a933f073916cf1c67596981aeb3a189270e76cf063d8b69e0fd6f771e3e54
 dimensions_px:
 - 1254
@@ -58,4 +58,4 @@ range_heads:
 - 6.9
 reference_id: cs-garam-ep03-elder-sister-four-directions
 approved_on: '2026-12-26'
-adopted_from: elder-sister-four-directions-r1.png
+adopted_from: adele-four-directions-r1.png

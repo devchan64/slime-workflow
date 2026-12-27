@@ -1,7 +1,7 @@
 version: r3
 status: selected
 subject: 라온의 옛 동료
-path: extra-guard-bandage-rust-tunic-four-directions-r3.png
+path: bran-four-directions-r3.png
 sha256: f314aad00687dd41ce0a644ee4587874691dfc301c3ebb67c422ce9d8733cce8
 dimensions_px:
 - 1254
@@ -11,7 +11,7 @@ source:
   artifact: exec-9dd47817-f80b-435c-8f92-dbc02e2ed034.png
   inputs:
   - index: 1
-    path: slime-workflow/baseline/extras/extra-guard-bandage-rust-tunic-four-directions/extra-guard-bandage-rust-tunic-four-directions-r2.png
+    path: slime-workflow/baseline/npc-supporting/bran/bran-four-directions-r2.png
     sha256: 6ee94176ff3b431f0973f63da93ef6cf569a36675777f923039a7dab4c695bb3
     role: 외형과 복색
   - index: 2

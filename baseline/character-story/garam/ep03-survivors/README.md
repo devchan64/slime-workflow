@@ -13,7 +13,7 @@
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
 | 프랭크 | SC0129·0130·0141 | [4방향](../../../npc-minor-regular/frank/frank-four-directions-main.png) · [r1](../../../npc-minor-regular/frank/ilnam-four-directions-r1.png) · [기록](../../../npc-minor-regular/frank/manifest.yaml) | 30번 농작업자의 체형과 얼굴을 유지하고 밀짚모자와 조끼를 적용했다. |
-| 헬렌 | SC0105 | [4방향](../../../npc-supporting/helen/helen-four-directions-main.png) · [r1](../../../npc-supporting/helen/myeonghui-four-directions-r1.png) · [기록](../../../npc-supporting/helen/manifest.yaml) | 78번을 바탕으로 낮은 쪽머리와 회보라색 숄, 둥근 금색 브로치를 적용했다. SC0113은 회상이다. |
+| 헬렌 | SC0105 | [4방향](../../../npc-supporting/helen/helen-four-directions-main.png) · [r1](../../../npc-supporting/helen/helen-four-directions-r1.png) · [기록](../../../npc-supporting/helen/manifest.yaml) | 78번을 바탕으로 낮은 쪽머리와 회보라색 숄, 둥근 금색 브로치를 적용했다. SC0113은 회상이다. |
 | 엘리엇 | SC0157·0161 | [51번 4방향](../../../npc-minor/elliot/cart-witness-four-directions-main.png) · [기록](../../../npc-minor/elliot/manifest.yaml) | 662에서 손을 턱 높이로 드는 수레 위 운송인이다. 56번과 다음 수레의 마부는 엘리엇에게 배정하지 않는다. |
 | 새봄 | SC0076·0078·0098 | [4방향](../../../npc-minor-regular/saebom/saebom-four-directions-main.png) · [r2](../../../npc-minor-regular/saebom/eunsil-four-directions-r2.png) · [기록](../../../npc-minor-regular/saebom/manifest.yaml) | 84번 보정. 붉은 치마와 밝은 앞치마, 오른손목 바늘꽂이를 유지한다. |
 | 헥터 | SC0086·0087·0090·0099 | [4방향](../../../npc-minor-conditional/hector/hector-four-directions-main.png) · [r1](../../../npc-minor-conditional/hector/manseok-four-directions-r1.png) · [기록](../../../npc-minor-conditional/hector/manifest.yaml) | 104번 보정. 붉은 두건과 검은 수염, 가죽 앞치마와 장갑으로 마일로와 구별한다. |
@@ -21,7 +21,7 @@
 | 나루 | SC0084·0085·0092 | [4방향](../../../npc-minor/naru/naru-four-directions-main.png) · [r1](../../../npc-minor/naru/sanggil-four-directions-r1.png) · [기록](../../../npc-minor/naru/manifest.yaml) | 대패를 쓰는 작업자. 마일로와 비슷한 조끼와 허리띠를 유지하면서 굵은 밧줄과 나무 등짐을 네 방향에 반영했다. 등짐이 가려지면 마일로와 혼동할 수 있다. |
 | 보리 | SC0125·0128·0129·0130·0134·0141 | [4방향](../../../npc-minor/bori/bori-four-directions-main.png) · [r1](../../../npc-minor/bori/gilsu-four-directions-r1.png) · [기록](../../../npc-minor/bori/manifest.yaml) | 곡온벌 운송인. 28번의 넓은 어깨와 회색 작업복을 유지했다. 검은 턱수염과 등 뒤 황토색 덧댐이 식별 기준이다. |
 | 재스퍼 | SC0076·0078·0083·0098 | [4방향](../../../npc-minor/jasper/jasper-four-directions-main.png) · [r2](../../../npc-minor/jasper/jaeuk-four-directions-r2.png) · [기록](../../../npc-minor/jasper/manifest.yaml) | 잠자리를 걱정하는 주민. 눈썹을 덮는 검은 앞머리, 올리브색 조끼와 넉넉한 갈색 바지를 반영했다. |
-| 루미 | SC0120·0121·0140 | [4방향](../../../npc-supporting/lumi/lumi-four-directions-main.png) · [r1](../../../npc-supporting/lumi/suhyeon-four-directions-r1.png) · [기록](../../../npc-supporting/lumi/manifest.yaml) | 발판 이동을 요청한 귀환자. 겨자색 목수건과 눈가를 덮는 곱슬머리로 구별한다. 침낭은 배낭 위, 보조 가방은 본인 오른쪽이다. 고개가 숙여져 정수리 위치에 오차가 있다. |
+| 루미 | SC0120·0121·0140 | [4방향](../../../npc-supporting/lumi/lumi-four-directions-main.png) · [r1](../../../npc-supporting/lumi/lumi-four-directions-r1.png) · [기록](../../../npc-supporting/lumi/manifest.yaml) | 발판 이동을 요청한 귀환자. 겨자색 목수건과 눈가를 덮는 곱슬머리로 구별한다. 침낭은 배낭 위, 보조 가방은 본인 오른쪽이다. 고개가 숙여져 정수리 위치에 오차가 있다. |
 | 마르타 | SC0086·0099 | [4방향](../../../npc-minor-conditional/marta/marta-four-directions-main.png) · [r1](../../../npc-minor-conditional/marta/gyeongok-four-directions-r1.png) · [기록](../../../npc-minor-conditional/marta/manifest.yaml) | 식사 담당. 6번의 남색 원피스와 밝은 앞치마에 흰 머릿수건을 더했다. 주머니는 본인 오른쪽이다. 바구니는 장면 소품이다. |
 | 오토 | SC0132·0135 | [4방향](../../../npc-minor-conditional/otto/otto-four-directions-main.png) · [r1](../../../npc-minor-conditional/otto/dongsik-four-directions-r1.png) · [기록](../../../npc-minor-conditional/otto/manifest.yaml) | 붉은 조끼 작업자. 33번의 갈색 웨이브와 붉은 조끼, 걷어 올린 소매를 살렸다. 금색 단추 다섯 개로 여민다. |
 | 클라라 | SC0116·0117·0118·0120·0122 | [4방향](../../../npc-minor/clara/clara-four-directions-main.png) · [r1](../../../npc-minor/clara/seonju-four-directions-r1.png) · [기록](../../../npc-minor/clara/manifest.yaml) | 현장 확인 담당. 22번의 올림머리를 짧은 낮은 묶음으로 바꿨다. 345 왼쪽과 348 오른쪽의 갈색 조끼와 밝은 소매, 허리 주머니를 맞췄다. 주머니는 본인 오른쪽이다. |
@@ -79,8 +79,8 @@
 | 09 | SC0097 | [연락인 r2 채택](../../../npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png) | 6.3 |
 | 10 | SC0098 | [귀환자 r1](../../../npc-extras-traveler/homebound-four-directions/homebound-four-directions-r1.png) | 7.4 |
 | 10 | SC0098 | [귀환자 r2 채택](../../../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png) | 6.4 |
-| 11 | SC0098·0100 | [엘라 전용 · 주민2 · 동생 r1 채택](../../../npc-supporting/ella/resident-sister-four-directions-main.png) | 6.3 |
-| 12 | SC0100·0103 | [아델 전용 · 언니 r1 채택](../../../npc-supporting/adele/elder-sister-four-directions-main.png) | 6.5 |
+| 11 | SC0098·0100 | [엘라 전용 · 주민2 · 동생 r1 채택](../../../npc-supporting/ella/ella-four-directions-main.png) | 6.3 |
+| 12 | SC0100·0103 | [아델 전용 · 언니 r1 채택](../../../npc-supporting/adele/adele-four-directions-main.png) | 6.5 |
 
 정면 머리카락의 들린 끝과 올림머리는 제외하고 측면 두상을 참고해 정수리를 추정했다. 밑창은 제외했다. 정수리 ±4px, 턱끝 ±1px, 발바닥 ±2px를 적용하면 허용 경계에 걸릴 수 있다. 연락인과 귀환자는 r2, 자매는 r1을 채택했다.
 

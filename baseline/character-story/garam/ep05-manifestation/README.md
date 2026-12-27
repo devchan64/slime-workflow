@@ -15,7 +15,7 @@
 | 이브 | SC0325·0344 | [4방향](../../../npc-minor-regular/eve/eve-four-directions-main.png) · [r2](../../../npc-minor-regular/eve/jeonga-four-directions-r2.png) · [기록](../../../npc-minor-regular/eve/manifest.yaml) | 별우물 연락인. 갈색 올림머리, 흰 목장식과 금실 자수를 넣은 녹색 연미복으로 이리스·로제와 구별했다. |
 | 러셀 | SC0270·0273 | [4방향](../../../npc-minor/russell/russell-four-directions-main.png) · [r2](../../../npc-minor/russell/jeonggil-four-directions-r2.png) · [기록](../../../npc-minor/russell/manifest.yaml) | 흰 두건의 운반 담당. 66번을 바탕으로 흰 두건과 검은 콧수염, 짙은 조끼를 살렸다. 양쪽 소매에 돌가루를 묻히고 뒤 버클을 없앴다. |
 | 에바 | SC0300·0303 | [4방향](../../../npc-minor/eva/eva-four-directions-main.png) · [r3](../../../npc-minor/eva/yeojin-four-directions-r3.png) · [기록](../../../npc-minor/eva/manifest.yaml) | 모임 참석자·안내 분기. 어깨에 닿는 갈색 머리와 금테 녹색 겉옷을 반영했다. 긴 머리와 치마 차림인 로제와 구분한다. |
-| 디노 | SC0328·0329·0343 | [4방향](../../../npc-supporting/dino/dino-four-directions-main.png) · [r3](../../../npc-supporting/dino/hyeonsu-four-directions-r3.png) · [기록](../../../npc-supporting/dino/manifest.yaml) | 자기 이름을 들은 구출자. 흐트러진 짙은 앞머리와 피곤한 눈매, 열린 셔츠 깃이 기준이다. 수염은 옅게만 표현했다. |
+| 디노 | SC0328·0329·0343 | [4방향](../../../npc-supporting/dino/dino-four-directions-main.png) · [r3](../../../npc-supporting/dino/dino-four-directions-r3.png) · [기록](../../../npc-supporting/dino/manifest.yaml) | 자기 이름을 들은 구출자. 흐트러진 짙은 앞머리와 피곤한 눈매, 열린 셔츠 깃이 기준이다. 수염은 옅게만 표현했다. |
 
 ## 배역 분리
 

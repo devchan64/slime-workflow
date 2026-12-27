@@ -8,9 +8,9 @@
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 개럿 | SC0363·0364·0370·0374 | [4방향](../../../npc-supporting/garrett/garrett-four-directions-main.png) · [r3](../../../npc-supporting/garrett/mingyu-four-directions-r3.png) · [기록](../../../npc-supporting/garrett/manifest.yaml) | 116·120의 회색 관자놀이와 황토색 조끼를 유지하고 하체는 갈색 바지와 가죽 신발로 정했다. |
+| 개럿 | SC0363·0364·0370·0374 | [4방향](../../../npc-supporting/garrett/garrett-four-directions-main.png) · [r3](../../../npc-supporting/garrett/garrett-four-directions-r3.png) · [기록](../../../npc-supporting/garrett/manifest.yaml) | 116·120의 회색 관자놀이와 황토색 조끼를 유지하고 하체는 갈색 바지와 가죽 신발로 정했다. |
 | 시드 | SC0400·0401·0405·0406 | [4방향](../../../npc-minor/sid/sid-four-directions-main.png) · [r2](../../../npc-minor/sid/myeonghwan-four-directions-r2.png) · [기록](../../../npc-minor/sid/manifest.yaml) | 14번 보정. 6부의 갈색 납작모자와 녹색 셔츠를 기준으로 한다. 기록판은 장면 소품이다. |
-| 로이 | SC0348·0349 | [4방향](../../../npc-supporting/roy/roy-four-directions-main.png) · [r3](../../../npc-supporting/roy/jeonghun-four-directions-r3.png) · [기록](../../../npc-supporting/roy/manifest.yaml) | 옆길로 퇴근한 작업자. 낮게 묶은 머리와 붉은 겉옷으로 노엘과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다. |
+| 로이 | SC0348·0349 | [4방향](../../../npc-supporting/roy/roy-four-directions-main.png) · [r3](../../../npc-supporting/roy/roy-four-directions-r3.png) · [기록](../../../npc-supporting/roy/manifest.yaml) | 옆길로 퇴근한 작업자. 낮게 묶은 머리와 붉은 겉옷으로 노엘과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다. |
 | 퀸 | SC0346·0347·0357 | [4방향](../../../npc-minor-regular/quinn/quinn-four-directions-main.png) · [r2](../../../npc-minor-regular/quinn/ujin-four-directions-r2.png) · [기록](../../../npc-minor-regular/quinn/manifest.yaml) | 회색고개 연락인. 9번의 녹색 목수건을 유지하고 낮은 묶음머리와 오른쪽 가방을 적용했다. 셔츠를 바지 안에 넣었다. |
 | 해리스 | SC0380·0389·0391·0396 | [4방향](../../../npc-minor/harris/harris-four-directions-main.png) · [r2](../../../npc-minor/harris/wonjae-four-directions-r2.png) · [기록](../../../npc-minor/harris/manifest.yaml) | 두 번째 문 인수 담당. 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 디노와 구별한다. |
 | 바질 | SC0384 | [4방향](../../../npc-minor/basil/basil-four-directions-main.png) · [r1](../../../npc-minor/basil/hyeonu-four-directions-r1.png) · [기록](../../../npc-minor/basil/manifest.yaml) | 낮은 길에서 식량과 붕대를 받는다. 138번의 회색 머리와 갈색 조끼를 유지하고 247 오른쪽처럼 콧수염과 짧은 턱수염을 분리했다. 미소와 넉넉한 바지를 살렸다. |

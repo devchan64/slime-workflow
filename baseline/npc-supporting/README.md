@@ -16,12 +16,12 @@
 |---|---|---|
 | 개럿 | [4방향 전신](garrett/garrett-four-directions-main.png) · [기록](garrett/manifest.yaml) | `mingyu` |
 | 루미 | [4방향 전신](lumi/lumi-four-directions-main.png) · [기록](lumi/manifest.yaml) | `suhyeon` |
-| 브란 | [라온의 옛 동료](bran/extra-guard-bandage-rust-tunic-four-directions-main.png) · [기록](bran/manifest.yaml) | `jeongho` |
-| 오웬 | [고립된 호위대원](owen/escort-four-directions-main.png) · [기록](owen/manifest.yaml) · [호위대원 야외](owen/field/escort-field-main.png) · [기록](owen/field/manifest.yaml) | `taegyeong` |
-| 태오 | [첫 호위 초보](taeo/extra-traveler-teal-scarf-ochre-vest-four-directions-main.png) · [기록](taeo/manifest.yaml) | `taeo` |
+| 브란 | [라온의 옛 동료](bran/bran-four-directions-main.png) · [기록](bran/manifest.yaml) | `jeongho` |
+| 오웬 | [고립된 호위대원](owen/owen-four-directions-main.png) · [기록](owen/manifest.yaml) · [호위대원 야외](owen/field/owen-field-main.png) · [기록](owen/field/manifest.yaml) | `taegyeong` |
+| 태오 | [첫 호위 초보](taeo/taeo-four-directions-main.png) · [기록](taeo/manifest.yaml) | `taeo` |
 | 디노 | [4방향 전신](dino/dino-four-directions-main.png) · [기록](dino/manifest.yaml) | `hyeonsu` |
-| 아델 | [언니](adele/elder-sister-four-directions-main.png) · [기록](adele/manifest.yaml) | `hyewon` |
-| 엘라 | [주민2 · 동생](ella/resident-sister-four-directions-main.png) · [기록](ella/manifest.yaml) | `hyejin` |
+| 아델 | [언니](adele/adele-four-directions-main.png) · [기록](adele/manifest.yaml) | `hyewon` |
+| 엘라 | [주민2 · 동생](ella/ella-four-directions-main.png) · [기록](ella/manifest.yaml) | `hyejin` |
 | 도미닉 | [4방향 전신](dominic/dominic-four-directions-main.png) · [기록](dominic/manifest.yaml) | `byeongho` |
 | 헬렌 | [4방향 전신](helen/helen-four-directions-main.png) · [기록](helen/manifest.yaml) | `myeonghui` |
 | 로이 | [4방향 전신](roy/roy-four-directions-main.png) · [기록](roy/manifest.yaml) | `jeonghun` |

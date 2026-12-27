@@ -2,7 +2,7 @@ version: main
 status: adopted
 subject: 태오 · 첫 호위 초보
 exclusive_to: 태오
-path: extra-traveler-teal-scarf-ochre-vest-four-directions-main.png
+path: taeo-four-directions-main.png
 sha256: 4716affde176614d77a4257cb102fe9289cad03f4a4a7e06c74afcbb26960aaa
 dimensions_px:
 - 1254
@@ -54,4 +54,4 @@ range_heads:
 - 6.72
 review: 채택. 측면 두상과 곱슬머리 안쪽을 기준으로 윗머리 22px와 밑창 8px 제외. 사선과 측면, 목수건 매듭과 후면, 손목과 장화 확인.
   배낭을 내려놓은 상태.
-adopted_from: extra-traveler-teal-scarf-ochre-vest-four-directions-r1.png
+adopted_from: taeo-four-directions-r1.png

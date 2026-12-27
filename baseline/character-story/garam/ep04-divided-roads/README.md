@@ -10,7 +10,7 @@
 |---|---|---|---|---|
 | 펠릭스 | SC0177·0191 | [4방향](../../../npc-minor/felix/felix-four-directions-main.png) · [r1](../../../npc-minor/felix/seokhwan-four-directions-r1.png) · [기록](../../../npc-minor/felix/manifest.yaml) | 흰 상투와 긴 수염, 해진 숄을 유지한다. 양말 차림은 수레 장면 기준이다. |
 | 잔디 | SC0200·0201 | [4방향](../../../npc-minor-conditional/jandi/jandi-four-directions-main.png) · [r1](../../../npc-minor-conditional/jandi/hyojin-four-directions-r1.png) · [기록](../../../npc-minor-conditional/jandi/manifest.yaml) | 푸른 두건과 적갈색 땋은 머리, 단추 달린 조끼가 기준이다. SC0210은 회상이다. |
-| 도미닉 | SC0214·0221·0237 | [4방향](../../../npc-supporting/dominic/dominic-four-directions-main.png) · [r2](../../../npc-supporting/dominic/byeongho-four-directions-r2.png) · [기록](../../../npc-supporting/dominic/manifest.yaml) | 119번을 바탕으로 짧은 수염과 앞치마 어깨 버클, 왼쪽 공구 주머니를 적용했다. |
+| 도미닉 | SC0214·0221·0237 | [4방향](../../../npc-supporting/dominic/dominic-four-directions-main.png) · [r2](../../../npc-supporting/dominic/dominic-four-directions-r2.png) · [기록](../../../npc-supporting/dominic/manifest.yaml) | 119번을 바탕으로 짧은 수염과 앞치마 어깨 버클, 왼쪽 공구 주머니를 적용했다. |
 | 다솔 | SC0238·0240 | [4방향](../../../npc-minor/dasol/dasol-four-directions-main.png) · [r1](../../../npc-minor/dasol/dasol-four-directions-r1.png) · [기록](../../../npc-minor/dasol/manifest.yaml) | 긴 땋은 머리와 밝은 리본, 붉은 목도리로 아이비와 구별한다. |
 | 그레타 | SC0244·0245·0247 | [4방향](../../../npc-minor/greta/greta-four-directions-main.png) · [r1](../../../npc-minor/greta/ingyeong-four-directions-r1.png) · [기록](../../../npc-minor/greta/manifest.yaml) | 올린 머리와 녹색 어깨 천, 장갑과 구호 가방이 기준이다. 아이비와 분리한다. |
 | 노엘 | SC0185·0189 | [4방향](../../../npc-minor/noel/noel-four-directions-main.png) · [r1](../../../npc-minor/noel/seokjun-four-directions-r1.png) · [기록](../../../npc-minor/noel/manifest.yaml) | 83번 보정. 검은 머리와 붉은 목도리, 침낭을 멘 전달자다. 158의 회색 머리 담당과 구별한다. |
@@ -32,7 +32,7 @@
 | 장면 | 삽화 | 배역과 채택본 | 검수본 | 등신 | 배치 시 유의점 |
 |---|---|---|---|---|---|
 | SC0175~0176·0178~0179·0182~0184 | 133 | [로빈 전용 · 흰마루 녹색 망토 안내자](../../../npc-minor-regular/robin/extra-carrier-silver-olive-cape-four-directions-main.png) | [r4](../../../npc-minor-regular/robin/manifest-r4.yaml) | 6.5 | 자루와 빈 짐틀은 장면에 따라 교체 |
-| SC0196~0197·0199 | 232 | [브란 전용 · 라온의 옛 동료](../../../npc-supporting/bran/extra-guard-bandage-rust-tunic-four-directions-main.png) | [r3](../../../npc-supporting/bran/manifest-r3.yaml) | 6.5 | 부축과 착석은 삽화 유지 |
+| SC0196~0197·0199 | 232 | [브란 전용 · 라온의 옛 동료](../../../npc-supporting/bran/bran-four-directions-main.png) | [r3](../../../npc-supporting/bran/manifest-r3.yaml) | 6.5 | 부축과 착석은 삽화 유지 |
 | SC0219·0225·0228~0231 | 489 | [코너 전용 · 온새김 수선 담당](../../../npc-minor-regular/connor/extra-worker-headband-tool-apron-four-directions-main.png) | [r2](../../../npc-minor-regular/connor/manifest-r2.yaml) | 6.5 | 오른쪽 공구 주머니 유지 |
 | SC0238·0240 | 584 | [아이비 전용 · 산비탈 인수 담당](../../../npc-minor/ivy/extra-staff-sunhat-crossed-straps-four-directions-main.png) | [r2](../../../npc-minor/ivy/manifest-r2.yaml) | 6.5 | 모자 착용 기준, 탈의는 삽화 유지 |
 
