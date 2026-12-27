@@ -1,10 +1,21 @@
 # EP03 인물 베이스라인
 
-[공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 전용 표시는 현재 배정이며 배역명과 번호는 제작 당시 기록이다. 전용 폴더의 이전 경로는 `baseline/extras/<외형 ID>/`다. 검수본의 입력 경로는 제작 당시 기록으로 보존한다.
+[공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 전용 표시는 현재 배정이며 배역명과 번호는 제작 당시 기록이다. 공용에서 이관한 전용 폴더의 이전 경로는 `baseline/extras/<외형 ID>/`다. 검수본의 입력 경로는 제작 당시 기록으로 보존한다.
 
 상철은 SC0131·0132·0135·0137에서 [106번 남색 조끼 원화](mill-navy-elder-four-directions/mill-navy-elder-four-directions-main.png)를 사용한다. 477·478·510의 흰 옆머리와 턱수염, 남색 조끼의 가로 여밈을 유지한다. 초기 배역표의 31번 가죽 앞치마 원화는 공용으로 남긴다.
 
 문서 버전: main
+
+## 실명 전용 원화
+
+다른 배역에 재사용하지 않는다. 기존 공용 원화는 해당 인물의 기준에서 제외한다.
+
+| 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
+|---|---|---|
+| 일남 | SC0129·0130·0141 | [4방향](ilnam-four-directions/ilnam-four-directions-main.png) · [r1](ilnam-four-directions/ilnam-four-directions-r1.png) · [기록](ilnam-four-directions/manifest.yaml) | 30번 농작업자의 체형과 얼굴을 유지하고 밀짚모자와 조끼를 적용했다. |
+| 지후 | SC0107·0108 | [4방향](jihu-four-directions/jihu-four-directions-main.png) · [r3](jihu-four-directions/jihu-four-directions-r3.png) · [기록](jihu-four-directions/manifest.yaml) | 목에 건 갈색 주머니와 진청색 소매를 유지한다. 정면 얼굴은 이번 원화에서 확정했다. |
+
+## 기존 제작 기록
 
 [가람편 실명 전용 원화](../../../npc/README.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
 

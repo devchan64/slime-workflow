@@ -1,0 +1,55 @@
+version: r3
+status: user_approved
+subject: 민규
+exclusive_to: 민규
+reference_id: cs-garam-ep06-mingyu-four-directions
+approved_on: '2026-12-27'
+path: mingyu-four-directions-r3.png
+sha256: 2a3be50b7a3e12b5816a9592ba9174c2e8a5acaddf01f24504ada4a31dc884a4
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-c4dc2589-deb2-47ed-b75c-e70739d109fb.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-116-main.webp
+    sha256: cb0a0a46afd98fd8c69d5776e0a093c272f23199df68eff2ac3bafb1aff70207
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-120-main.webp
+    sha256: f5690fb093e4bdb7ee7d4079a5da306ac37edc8a77c0d5acfacc2deff46e7a79
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-157-main.webp
+    sha256: 5ec44895f61baf3cc139fb3be1ecf287a87b321e5df59ddbdb9b791d68ecac4c
+  revisions:
+  - version: r1
+    artifact: exec-e33cdc8d-2174-448e-8e8b-720d8436eb68.png
+    sha256: 93f5aaeb64aa1d581c04aa0eeabc276acbb24fe72fde123898d7bc43105c1f47
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - cb0a0a46afd98fd8c69d5776e0a093c272f23199df68eff2ac3bafb1aff70207
+    - f5690fb093e4bdb7ee7d4079a5da306ac37edc8a77c0d5acfacc2deff46e7a79
+    - 5ec44895f61baf3cc139fb3be1ecf287a87b321e5df59ddbdb9b791d68ecac4c
+  - version: r2
+    artifact: exec-0056bec7-28f7-4573-9f43-b1b5c4919581.png
+    sha256: 73941832a7d15aaa160a7d8c9a62d9b28ad5d9c9a18d19740e31d3711bce50dc
+    input_hashes:
+    - 93f5aaeb64aa1d581c04aa0eeabc276acbb24fe72fde123898d7bc43105c1f47
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - version: r3
+    artifact: exec-c4dc2589-deb2-47ed-b75c-e70739d109fb.png
+    sha256: 2a3be50b7a3e12b5816a9592ba9174c2e8a5acaddf01f24504ada4a31dc884a4
+    input_hashes:
+    - 93f5aaeb64aa1d581c04aa0eeabc276acbb24fe72fde123898d7bc43105c1f47
+    - 73941832a7d15aaa160a7d8c9a62d9b28ad5d9c9a18d19740e31d3711bce50dc
+front_landmarks_y_px:
+  crown: 20
+  chin: 106
+  sole: 590
+estimated_heads: 6.63
+oblique_review: 관자놀이의 흰머리, 조끼 길이와 단추, 걷은 소매가 정면과 이어진다.
