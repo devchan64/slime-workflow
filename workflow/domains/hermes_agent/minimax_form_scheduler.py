@@ -1,4 +1,14 @@
 """Prepare forms for newly completed conversation proposals, including after restart."""
+from workflow.common.gpu_job_contract import (
+    MINIMAX_IMAGE_SERVICE,
+    MINIMAX_VIDEO_SERVICE,
+    WORKER_CANCELLED_STATE,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_QUEUED_STATE,
+    WORKER_RUNNING_STATE,
+)
+from workflow.domains.hermes_agent.command_ids import HERMES_DETAIL_COMMAND, MINIMAX_FORM_PREPARE_COMMAND
 import json
 import logging
 from pathlib import Path
@@ -15,14 +25,21 @@ def advance_form_marker(path, dispatch):
         raise ValueError('폼 준비 기록 오류')
     marker = json.loads(path.read_text(encoding='utf-8'))
     session, job = marker.get('session_id'), marker.get('job_id')
-    if set(marker) != {'session_id', 'job_id'} or not isinstance(session, str) or not re.fullmatch(r'[a-f0-9]{32}', session) or not isinstance(job, str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}', job) or path.parent.name != job:
+    if (
+        set(marker) != {'session_id', 'job_id'}
+        or not isinstance(session, str)
+        or not re.fullmatch('[a-f0-9]{32}', session)
+        or not isinstance(job, str)
+        or not re.fullmatch('\\d{4}-\\d{2}-\\d{2}_\\d{2}-\\d{2}-\\d{2}-[a-f0-9]{8}', job)
+        or path.parent.name != job
+    ):
         raise ValueError('폼 준비 원본 오류')
-    detail = dispatch('hermes-detail', {'id':job})
+    detail = dispatch(HERMES_DETAIL_COMMAND, {'id':job})
     state = detail.get('status', {}).get('status')
-    if state in ('queued', 'running', 'unknown'):
+    if state in (WORKER_QUEUED_STATE, WORKER_RUNNING_STATE, 'unknown'):
         return 'waiting'
-    if state != 'completed':
-        if state not in ('failed', 'cancelled', 'canceled'):
+    if state != WORKER_COMPLETED_STATE:
+        if state not in (WORKER_FAILED_STATE, WORKER_CANCELLED_STATE, 'canceled'):
             return 'waiting'
         path.unlink()
         return 'skipped'
@@ -34,10 +51,10 @@ def advance_form_marker(path, dispatch):
     try:
         if 'HERMES_IMAGE_PROPOSAL' in answer:
             value = select_image_proposal(parse_hermes_image_proposal(answer), request)
-            if value.get('service') == 'minimax-h3-image': service = value['service']
+            if value.get('service') == MINIMAX_IMAGE_SERVICE: service = value['service']
         elif 'HERMES_VIDEO_PROPOSAL' in answer:
             value = select_video_proposal(parse_hermes_video_proposal(answer), request)
-            if value.get('service') == 'minimax-h3-i2v': service = value['service']
+            if value.get('service') == MINIMAX_VIDEO_SERVICE: service = value['service']
     except ValueError:
         path.unlink()
         return 'skipped'
@@ -46,7 +63,7 @@ def advance_form_marker(path, dispatch):
         return 'skipped'
     # The gateway validates the completed job and session again.  An interrupted
     # prepare is idempotent and the marker remains until it succeeds.
-    dispatch('hermes-minimax-form-prepare', {'session_id':session, 'proposal_job_id':job, 'service':service})
+    dispatch(MINIMAX_FORM_PREPARE_COMMAND, {'session_id':session, 'proposal_job_id':job, 'service':service})
     path.unlink()
     return 'prepared'
 

@@ -3,6 +3,9 @@ import json
 
 from workflow.domains.hermes_agent.minimax_form_action import apply_requested_form_update, submit_requested_form, confirm_question_handoff
 
+FORM_OPERATION_FIELD = 'operation'
+SUBMIT_FORM_OPERATION = 'submit'
+CONFIRM_HANDOFF_OPERATION = 'confirm-handoff'
 MAX_REQUEST = 40000
 MAX_RESPONSE = 4096
 
@@ -20,10 +23,14 @@ def handle_form_connection(client, session_id, user_prompt, dispatch):
                 raise ValueError('폼 수정 요청 형식 오류')
             from workflow.common.management_gateway import parse_management_request_json
             payload = parse_management_request_json(data[:-1])
-            if isinstance(payload, dict) and payload.get('operation') == 'submit':
-                result = submit_requested_form(session_id, user_prompt, {key:value for key,value in payload.items() if key != 'operation'}, dispatch)
-            elif isinstance(payload, dict) and payload.get('operation') == 'confirm-handoff':
-                result = confirm_question_handoff(session_id, user_prompt, {key:value for key,value in payload.items() if key != 'operation'}, dispatch)
+            requested_form_operation = payload.get(FORM_OPERATION_FIELD) if isinstance(payload, dict) else None
+            if requested_form_operation in (SUBMIT_FORM_OPERATION, CONFIRM_HANDOFF_OPERATION):
+                form_action_payload = dict(payload)
+                del form_action_payload[FORM_OPERATION_FIELD]
+                handle_form_action = (
+                    submit_requested_form if requested_form_operation == SUBMIT_FORM_OPERATION else confirm_question_handoff
+                )
+                result = handle_form_action(session_id, user_prompt, form_action_payload, dispatch)
             else:
                 result = apply_requested_form_update(session_id, user_prompt, payload, dispatch)
         except (OSError, RuntimeError, ValueError, TypeError, KeyError):
