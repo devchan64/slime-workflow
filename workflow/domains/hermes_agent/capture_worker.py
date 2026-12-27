@@ -4,6 +4,8 @@ import json
 import signal
 from pathlib import Path
 
+from workflow.domains.hermes_agent.capture_contract import CAPTURE_REQUEST_FILENAME, CAPTURE_RESULT_FILENAME
+from workflow.common.gpu_job_contract import WORKER_COMPLETED_STATE
 from workflow.common.generation_records import write_record_atomically
 from workflow.domains.hermes_agent.capture_delegation import normalize_capture_delegation_request
 
@@ -13,23 +15,31 @@ def execute_capture_worker_job(current_job_directory):
     current_job_directory = Path(current_job_directory)
     if current_job_directory.is_symlink() or not current_job_directory.is_dir():
         raise ValueError('캡처 작업 폴더 오류')
-    current_request_path = current_job_directory / 'request.json'
+    current_request_path = current_job_directory / CAPTURE_REQUEST_FILENAME
     if current_request_path.is_symlink() or not current_request_path.is_file():
         raise ValueError('캡처 요청 기록 오류')
-    current_result_path = current_job_directory / 'capture-result.json'
+    current_result_path = current_job_directory / CAPTURE_RESULT_FILENAME
     if current_result_path.is_symlink() or current_result_path.exists():
         raise ValueError('캡처 결과 경로가 이미 있거나 심볼릭 링크입니다.')
     current_request_record = json.loads(current_request_path.read_text(encoding='utf-8'))
     if not isinstance(current_request_record, dict) or set(current_request_record) != {'request_id', 'service', 'settings'}:
         raise ValueError('캡처 요청 형식 오류')
     from workflow.domains.hermes_agent.delegation_store import HERMES_DELEGATION_ID_PATTERN
-    if not isinstance(current_request_record['request_id'],str) or not HERMES_DELEGATION_ID_PATTERN.fullmatch(current_request_record['request_id']):
+    if (
+        not isinstance(current_request_record['request_id'], str)
+        or not HERMES_DELEGATION_ID_PATTERN.fullmatch(current_request_record['request_id'])
+    ):
         raise ValueError('캡처 접수 ID 형식 오류')
     current_service_name = current_request_record['service']
     current_capture_settings = normalize_capture_delegation_request(current_service_name, current_request_record['settings'])
     from workflow.domains.map_review.capture import capture_map_review
     current_capture_result = capture_map_review(current_capture_settings)
-    if not isinstance(current_capture_result, dict) or current_capture_result.get('status') != 'completed' or not isinstance(current_capture_result.get('images'), dict) or not current_capture_result['images']:
+    if (
+        not isinstance(current_capture_result, dict)
+        or current_capture_result.get('status') != WORKER_COMPLETED_STATE
+        or not isinstance(current_capture_result.get('images'), dict)
+        or not current_capture_result['images']
+    ):
         raise ValueError('캡처 결과를 확인할 수 없습니다.')
     write_record_atomically(current_result_path, current_capture_result)
     return current_capture_result

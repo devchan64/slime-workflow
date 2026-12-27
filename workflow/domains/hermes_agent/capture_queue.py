@@ -5,10 +5,11 @@ import subprocess
 import sys
 import uuid
 
+from workflow.domains.hermes_agent.capture_contract import CAPTURE_REQUEST_FILENAME, CAPTURE_JOB_DIRECTORY, REVIEW_CAPTURE_SERVICE
 from workflow.common.generation_records import write_record_atomically
 from workflow.domains.hermes_agent.capture_delegation import prepare_capture_delegation_once
 
-CAPTURE_QUEUE_SERVICE_NAME = 'review-capture'
+CAPTURE_QUEUE_SERVICE_NAME = REVIEW_CAPTURE_SERVICE
 CAPTURE_QUEUE_EXECUTION_VERIFIED = False  # 실제 GPU 사용량과 프로세스 정리가 검증되기 전에는 실행을 허용하지 않는다.
 
 
@@ -21,14 +22,20 @@ def submit_capture_queue_request(current_delegation_store, current_storage_root,
     if type(current_memory_limit) is not int or current_memory_limit <= 0:
         raise ValueError('검수 캡처의 GPU 자원 정책이 준비되지 않았습니다.')
     current_storage_root = Path(current_storage_root)
-    current_expected_root = Path(current_workflow_root or WORKFLOW_ROOT_DIRECTORY) / '.tmp' / 'test' / 'review-capture'
-    if current_storage_root != current_expected_root or not current_storage_root.is_absolute() or current_storage_root.is_symlink() or not current_storage_root.is_dir() or current_storage_root.resolve() != current_storage_root:
+    current_expected_root = Path(current_workflow_root or WORKFLOW_ROOT_DIRECTORY) / CAPTURE_JOB_DIRECTORY
+    if (
+        current_storage_root != current_expected_root
+        or not current_storage_root.is_absolute()
+        or current_storage_root.is_symlink()
+        or not current_storage_root.is_dir()
+        or current_storage_root.resolve() != current_storage_root
+    ):
         raise ValueError('검수 캡처 작업 루트 오류')
     def submit_normalized_capture_job(current_capture_settings):
         current_job_identifier = datetime.now(timezone.utc).strftime('%Y-%m-%d_%H-%M-%S-') + uuid.uuid4().hex[:8]
         current_job_directory = current_storage_root / current_job_identifier
         current_job_directory.mkdir(mode=0o700, exist_ok=False)
-        write_record_atomically(current_job_directory/'request.json', {'request_id':current_request_identifier, 'service':current_service_name, 'settings':current_capture_settings})
+        write_record_atomically(current_job_directory/CAPTURE_REQUEST_FILENAME, {'request_id':current_request_identifier, 'service':current_service_name, 'settings':current_capture_settings})
         current_worker_command = [sys.executable, '-m', 'workflow.domains.hermes_agent.capture_worker', '--job-dir', str(current_job_directory)]
         with (current_job_directory/'worker.log').open('x', encoding='utf-8') as current_worker_log:
             launch_gpu_process(current_worker_command, current_job_directory, CAPTURE_QUEUE_SERVICE_NAME, stdout=current_worker_log, stderr=subprocess.STDOUT, start_new_session=True)

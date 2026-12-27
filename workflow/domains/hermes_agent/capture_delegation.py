@@ -2,6 +2,7 @@
 
 import threading
 
+from workflow.domains.hermes_agent.capture_contract import MAP_REVIEW_SERVICE
 from workflow.domains.map_review.capture import validate_map_capture_settings
 
 
@@ -10,7 +11,7 @@ CAPTURE_MAP_REGISTRATION_LOCK = threading.Lock()
 
 def normalize_capture_delegation_request(current_service_name, current_request_payload):
     """기존 캡처 검증기로 기본값을 포함한 입력을 고정한다."""
-    if current_service_name == 'map-review':
+    if current_service_name == MAP_REVIEW_SERVICE:
         return validate_map_capture_settings(current_request_payload)
     raise ValueError('지원하지 않는 검수 캡처 서비스입니다.')
 
@@ -33,14 +34,17 @@ def inspect_capture_map_registration(current_proposal_record):
         raise ValueError('캡처 제안 형식 오류')
     current_service_name=current_proposal_record['service']
     current_settings_record=normalize_capture_delegation_request(current_service_name,current_proposal_record['settings'])
-    if current_service_name!='map-review':
+    if current_service_name!=MAP_REVIEW_SERVICE:
         return {'status':'not_applicable'}
     if not CAPTURE_MAP_REGISTRATION_LOCK.acquire(blocking=False):
         return {'status':'unavailable','map':current_settings_record['map']}
     try:
         from workflow.common.map_asset_sources import load_review_map_menu
         current_menu_records=load_review_map_menu()
-        if not isinstance(current_menu_records,list) or any(not isinstance(current_map_record,dict) or not isinstance(current_map_record.get('id'),str) for current_map_record in current_menu_records):
+        if (
+            not isinstance(current_menu_records, list)
+            or any((not isinstance(current_map_record, dict) or not isinstance(current_map_record.get('id'), str) for current_map_record in current_menu_records))
+        ):
             raise ValueError('맵 목록 형식 오류')
         current_map_identifiers=[current_map_record['id'] for current_map_record in current_menu_records]
         if len(current_map_identifiers)!=len(set(current_map_identifiers)):

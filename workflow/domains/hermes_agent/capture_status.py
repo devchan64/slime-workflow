@@ -1,6 +1,9 @@
 """접수 기록과 대기열 작업의 신원이 맞는 캡처 상태만 읽는다."""
-from workflow.common.gpu_job_contract import WORKER_COMPLETED_STATE
+from workflow.common.gpu_job_contract import WORKER_COMPLETED_STATE, WORKER_STATUS_FILENAME
 from workflow.domains.hermes_agent.capture_contract import (
+    CAPTURE_JOB_DIRECTORY,
+    CAPTURE_REQUEST_FILENAME,
+    CAPTURE_RESULT_FILENAME,
     CAPTURE_PNG_FORMAT,
     CAPTURE_RGBA_MODE,
     MAP_REVIEW_SERVICE,
@@ -106,7 +109,7 @@ def read_capture_delegation_status(current_delegation_store, current_request_ide
         return {'receipt':current_receipt_record, 'job':None}
     current_unknown_result = {'receipt':current_receipt_record, 'job':{'status':UNKNOWN_GENERATOR_STATUS, 'result_available':False}}
     current_root_path = Path(current_workflow_root)
-    current_job_root = current_root_path / '.tmp' / 'test' / 'review-capture'
+    current_job_root = current_root_path / CAPTURE_JOB_DIRECTORY
     current_job_directory = current_job_root / current_receipt_record['job_id']
     try:
         for current_path_value in (current_root_path, current_root_path/'.tmp', current_root_path/'.tmp'/'test', current_job_root, current_job_directory):
@@ -114,8 +117,8 @@ def read_capture_delegation_status(current_delegation_store, current_request_ide
                 return current_unknown_result
         if current_job_directory.resolve() != current_job_directory.absolute():
             return current_unknown_result
-        current_request_path = current_job_directory/'request.json'
-        current_status_path = current_job_directory/'status.json'
+        current_request_path = current_job_directory/CAPTURE_REQUEST_FILENAME
+        current_status_path = current_job_directory/WORKER_STATUS_FILENAME
         current_command_path = current_job_directory/'gpu-command.json'
         for current_file_path in (current_request_path,current_status_path,current_command_path):
             if current_file_path.is_symlink() or not current_file_path.is_file():
@@ -161,7 +164,7 @@ def read_capture_delegation_status(current_delegation_store, current_request_ide
         if current_status_name not in ('queued','running',WORKER_COMPLETED_STATE,'failed','cancelled'):
             return current_unknown_result
         current_result_available = False
-        current_result_path = current_job_directory/'capture-result.json'
+        current_result_path = current_job_directory/CAPTURE_RESULT_FILENAME
         if current_status_name == WORKER_COMPLETED_STATE and not current_result_path.is_symlink() and current_result_path.is_file():
             current_result_record = json.loads(read_bounded_capture_record(current_result_path))
             current_result_available = verify_capture_result_files(current_result_record,current_service_name,current_root_path,current_normalized_settings)
@@ -175,8 +178,8 @@ def find_verified_capture_request_identity(current_delegation_store, current_job
     from workflow.domains.hermes_agent.delegation_store import HERMES_DELEGATION_JOB_PATTERN
     if not isinstance(current_job_identifier,str) or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_job_identifier):
         return None
-    current_job_directory=Path(current_workflow_root)/'.tmp'/'test'/'review-capture'/current_job_identifier
-    current_request_path=current_job_directory/'request.json'
+    current_job_directory=Path(current_workflow_root)/CAPTURE_JOB_DIRECTORY/current_job_identifier
+    current_request_path=current_job_directory/CAPTURE_REQUEST_FILENAME
     try:
         if (
             current_job_directory.is_symlink()
