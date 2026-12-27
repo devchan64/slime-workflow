@@ -12,14 +12,14 @@
 |---|---|---:|
 | [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 18 |
 | [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 7 |
-| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 10 |
+| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 9 |
 | [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 13 |
-| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 21 |
+| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 20 |
 | [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 5 |
 | [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 2 |
-| 합계 | | 76 |
+| 합계 | | 74 |
 
-[지역 복색 통합표](character-story/extras-regional-main.md)에서 83종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
+[지역 복색 통합표](character-story/extras-regional-main.md)에서 85종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
 
 유형은 [공용 목록](character-story/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
 
@@ -41,7 +41,7 @@ EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. �
 | SC0027·0028 | [주민 / 회색 머리·남색 셔츠](npc-extras-villager/extra-villager-gray-navy-four-directions/extra-villager-gray-navy-four-directions-main.png) · [기록](npc-extras-villager/extra-villager-gray-navy-four-directions/manifest.yaml) | 하선 목격자 |
 | SC0061~0063 | [무장 해제 경비](npc-extras-guard/surrendered-guard/guard-surrender-main.png) | 투항 자세 |
 | SC0107~0108 | [갈색 주머니를 든 사람](npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) | 인수지 정정 |
-| SC0109·0111 | [붉은 후드 수레 승객](npc-extras-staff/queue-guide-four-directions/queue-guide-four-directions-main.png) | 수레 기울기 확인 |
+| SC0109·0111 | [녹색 목수건 수레 승객](npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 수레 기울기 확인 |
 | SC0111~0112 | [붉은 목수건 마부](npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | 수레 정차 |
 | SC0143·0144 | [운송인 / 푸른 목수건·갈색 조끼](npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) · [기록](npc-extras-carrier/blue-scarf-carrier-four-directions/manifest.yaml) | 운송 거절 증인 |
 | SC0192·0193 | [담당자 / 자주 조끼·검정 치마](npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) · [기록](npc-extras-staff/salt-returns-clerk-four-directions/manifest.yaml) | 문서 전달자 |

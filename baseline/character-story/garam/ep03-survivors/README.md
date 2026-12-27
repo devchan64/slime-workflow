@@ -485,7 +485,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 115 | SC0145 | [콧수염 성문 경비 r1](../../../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-r1.png) | 6.4 |
-| 116 | SC0145 | [멜빵 손수레 인부 r1 채택](../../../npc-extras-carrier/gate-handcart-worker-four-directions/gate-handcart-worker-four-directions-main.png) | 6.3 |
+| 116 | SC0145 | [멜빵 손수레 인부 r1 당시 채택](../../../npc-extras-carrier/gate-handcart-worker-four-directions/gate-handcart-worker-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 6.3 |
 | 117 | SC0145 | [문 앞 묶음머리 남성 r1](../../../npc-extras-fighter/gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-r1.png) | 7.1 |
 | 118 | SC0148 | [방앗간 황토색 앞치마 주민 r1 당시 채택](../../../npc-extras-worker/mill-ochre-apron-four-directions/mill-ochre-apron-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | 6.3 |
 | 115 | SC0145 | [콧수염 성문 경비 r2 채택](../../../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 6.4 |
@@ -552,7 +552,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 134 | SC0158 | [적재대 상투 무장조원 r1](../../../npc-extras-fighter/platform-lookout-four-directions/platform-lookout-four-directions-r1.png) | 8.0 |
 | 133 | SC0163 | [붉은 후드 대기열 안내인 r2](../../../npc-extras-staff/queue-guide-four-directions/queue-guide-four-directions-r2.png) | 5.3 |
 | 134 | SC0158 | [적재대 상투 무장조원 r2 당시 채택](../../../npc-extras-fighter/platform-lookout-four-directions/platform-lookout-four-directions-main.png) · [현재 대표본](../../../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | 6.4 |
-| 133 | SC0163 | [붉은 후드 대기열 안내인 r3 채택](../../../npc-extras-staff/queue-guide-four-directions/queue-guide-four-directions-main.png) | 6.7 |
+| 133 | SC0163 | [붉은 후드 대기열 안내인 r3 당시 채택](../../../npc-extras-staff/queue-guide-four-directions/queue-guide-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 6.7 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 131과 132는 배낭과 허리 가방이 유지된 r1, 133은 r1과 r2 중간 비율인 r3, 134는 상투를 제외하고 머리 크기를 보정한 r2를 채택했다.
 
@@ -581,5 +581,5 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 창고 작업자 | SC0127·0128 | [68번 4방향](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](../../../npc-extras-worker/grain-store-worker-four-directions/manifest.yaml) | 곡온벌 창고 작업자다. 삽화에서 가려진 콧수염과 앞치마는 68번을 기준으로 한다. 수선 담당은 적갈색 앞치마 공용 원화를, 제롬은 전용 원화를 사용한다. |
 | 주머니를 든 사람 | SC0107·0108 | [4방향](../../../npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) · [r3](../../../npc-extras-traveler/brown-pouch-traveler/jihu-four-directions-r3.png) · [기록](../../../npc-extras-traveler/brown-pouch-traveler/manifest.yaml) | 목에 건 갈색 주머니와 진청색 소매를 유지한다. 정면 얼굴은 이번 원화에서 확정했다. |
 | 마부 | SC0111·0112 | [4방향](../../../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) · [r1](../../../npc-extras-carrier/red-scarf-driver/changsu-four-directions-r1.png) · [기록](../../../npc-extras-carrier/red-scarf-driver/manifest.yaml) | 수레 마부. 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다. |
-| 승객 | SC0109·0111 | [4방향](../../../npc-extras-staff/queue-guide-four-directions/queue-guide-four-directions-main.png) · [기록](../../../npc-extras-staff/queue-guide-four-directions/manifest.yaml) · [이전 원화](../../../npc-extras-traveler/wagon-passenger/wagon-passenger-four-directions-main.png) · [r2](../../../npc-extras-traveler/wagon-passenger/minseok-four-directions-r2.png) · [이전 기록](../../../npc-extras-traveler/wagon-passenger/manifest.yaml) | 수레 기울기를 확인하는 승객은 붉은 후드와 장갑으로 구분한다. 309·313은 이전 원화의 참고 컷이다. |
+| 승객 | SC0109·0111 | [4방향](../../../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) · [기록](../../../npc-extras-staff/green-scarf-courier-four-directions/manifest.yaml) · [이전 원화](../../../npc-extras-traveler/wagon-passenger/wagon-passenger-four-directions-main.png) · [r2](../../../npc-extras-traveler/wagon-passenger/minseok-four-directions-r2.png) · [이전 기록](../../../npc-extras-traveler/wagon-passenger/manifest.yaml) | 수레 기울기를 확인하는 승객은 녹색 목수건과 난간을 잡는 동작으로 구분한다. 309·313은 이전 원화의 참고 컷이다. |
 | 귀환대 배분·인수 담당 | SC0160·0162 | [4방향](../../../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) · [r1](../../../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/jaemin-four-directions-r1.png) · [기록](../../../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/manifest.yaml) | 귀환대 식량 담당. 55번의 남색 셔츠와 곱슬머리를 살렸다. 황토색 띠 매듭은 본인 왼쪽에 두고 뒷머리는 낮게 묶었다. |

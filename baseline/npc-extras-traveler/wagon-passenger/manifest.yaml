@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../../npc-extras-staff/queue-guide-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-staff/green-scarf-courier-four-directions/manifest.yaml
 subject: 수레 승객
 reference_id: cs-garam-ep03-minseok-four-directions
 approved_on: '2026-12-27'

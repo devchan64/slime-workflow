@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../cart-laborer-four-directions/manifest.yaml
 subject: 멜빵 손수레 인부
 path: gate-handcart-worker-four-directions-main.png
 sha256: 686e11395e45d89f6c1a4633a58700bae3ab9297b557f2c92c84fa78e3648f38
