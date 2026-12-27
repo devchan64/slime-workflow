@@ -12,6 +12,7 @@ import stat
 from workflow.common.model_backup_inventory import inventory_model_tree, compare_inventories, _identity
 from workflow.common.model_backup_service import read_backup_roots, latest_model_snapshot
 from workflow.common.model_backup_targets import target_path
+from workflow.common.model_catalog_ids import current_backup_target
 from workflow.common.model_storage_move import _rename_noreplace
 
 
@@ -41,6 +42,9 @@ def sync_snapshot(model, job_id, *, roots=None, progress=None, model_info=None, 
         raise ValueError('모델 이름이 올바르지 않습니다.')
     if not isinstance(job_id, str) or not re.fullmatch(r'[0-9a-f]{32}', job_id):
         raise ValueError('백업 작업 ID가 올바르지 않습니다.')
+    # 중단된 작업은 기존 스테이징 경로와 작업 ID를 유지한다.
+    if not resume:
+        model = current_backup_target(model)
     source_root, backup_root, _ = roots if roots is not None else read_backup_roots()
     source_root, backup_root = Path(source_root).resolve(strict=True), Path(backup_root).resolve(strict=True)
     model_root = target_path(source_root, model)
@@ -70,7 +74,7 @@ def sync_snapshot(model, job_id, *, roots=None, progress=None, model_info=None, 
                 raise ValueError('기존 스냅샷 매니페스트가 변경됐습니다.')
         metadata = model_info if model_info is not None else {'state': 'unavailable'}
         if (not isinstance(previous_manifest, dict) or previous_manifest.get('version') != 1
-                or previous_manifest.get('model') != model or previous_manifest.get('job_id') != latest.name):
+                or previous_manifest.get('model') != latest.parent.name or previous_manifest.get('job_id') != latest.name):
             raise ValueError('기존 스냅샷 식별 정보가 올바르지 않습니다.')
         if same_sizes and previous_manifest.get('model_metadata') == metadata:
             source_progress = (lambda path, done, total: phase('원본 해시 확인', path, done, total)) if phase else None

@@ -6,6 +6,7 @@ from workflow.common.model_license_contract import (
     LICENSE_STATUS_READY,
     LICENSE_STATUS_UNDECLARED,
 )
+from workflow.common.model_catalog_ids import DEMUCS_COMPONENT, LEGACY_DEMUCS_COMPONENT
 import hashlib
 import os
 from contextlib import ExitStack
@@ -30,8 +31,12 @@ def inspect_component_licenses(component, *, root=None):
     if not entries:
         return LICENSE_STATUS_UNDECLARED
     missing = False
+    folder = root / component['id']
+    # 기존 설치본은 읽기 전용으로 인식한다. 새 폴더가 손상된 경우 이전 사본으로 가리지 않는다.
+    if component['id'] == DEMUCS_COMPONENT and not folder.is_symlink() and not folder.exists():
+        folder = root / LEGACY_DEMUCS_COMPONENT
     for entry in entries:
-        target = root / component['id'] / entry['path']
+        target = folder / entry['path']
         try:
             if _has_symlink(root):
                 return LICENSE_STATUS_INVALID
@@ -122,10 +127,15 @@ def prepare_model_licenses(profile, *, catalog=None, root=None, model_root=None,
                 with tempfile.TemporaryDirectory(prefix='.license-', dir=target.parent) as directory, ExitStack() as download_records:
                     # 설치본의 동일 파일을 먼저 확인한다. 내용이 다르거나 경로가
                     # 불명확하면 기존 파일을 변경하지 않고 공급처에서 받는다.
-                    source = model_root / component['path'] / entry['path']
                     current = model_root
+                    source = model_root / component['path'] / entry['path']
+                    if component['id'] == DEMUCS_COMPONENT:
+                        legacy = root / LEGACY_DEMUCS_COMPONENT / entry['path']
+                        if not _has_symlink(legacy) and legacy.is_file():
+                            current = root
+                            source = legacy
                     safe_source = not current.is_symlink()
-                    for part in source.relative_to(model_root).parts:
+                    for part in source.relative_to(current).parts:
                         current = current / part
                         safe_source = safe_source and not current.is_symlink()
                     try:

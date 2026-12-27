@@ -5,6 +5,7 @@ process quiescence or reload already-running services.
 """
 from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME
 from workflow.common.model_retention_contract import MINIMAX_CACHE_COMPONENT
+from workflow.common.model_catalog_ids import LEGACY_DEMUCS_PATH
 import ctypes
 import errno
 import fcntl
@@ -24,7 +25,7 @@ LAYOUTS = {
            'flatten-writer-embedding': ('models/qwen3-embedding-0.6b', 'qwen3-embedding-0.6b'),
            'flatten-translation': ('models/translategemma-4b', 'translategemma-4b'),
            'flatten-audio': ('models/audio', 'audio'),
-           'audio-demucs': ('audio/heartmula/demucs', 'audio/demucs'),
+           'audio-demucs': ('/'.join(LEGACY_DEMUCS_PATH), 'audio/demucs'),
            'demucs-top': ('audio/demucs', 'demucs'),
            'dasheng-core-top': ('audio/dasheng-audiogen/model', 'dasheng-audiogen'),
            'flan-t5-top': ('audio/dasheng-audiogen/text-encoder', 'flan-t5-large'),

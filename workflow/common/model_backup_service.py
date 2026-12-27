@@ -8,6 +8,7 @@ from workflow.common.model_backup_contract import (
     SNAPSHOT_DIRECTORY,
     SNAPSHOT_MANIFEST_TARGET,
 )
+from workflow.common.model_catalog_ids import current_backup_target, snapshot_targets
 import json
 import os
 from datetime import datetime, timezone
@@ -102,13 +103,14 @@ def list_backup_models(config_path=None):
                 if not stat.S_ISDIR(snapshot_mode):
                     raise ValueError('스냅샷 경로가 일반 디렉터리가 아닙니다.')
                 snapshot_entries = list(snapshots.iterdir())
-                snapshot_names = {item.name for item in snapshot_entries}
+                snapshot_names = {current_backup_target(item.name) for item in snapshot_entries}
                 for item in snapshot_entries:
                     if item.is_dir() and not item.is_symlink():
-                        record = models.setdefault(item.name, {'name': item.name, 'local_present': False,
-                                                               'backup_present': (backup / item.name).is_dir(), 'snapshot_present': None})
+                        name = current_backup_target(item.name)
+                        record = models.setdefault(name, {'name': name, 'local_present': False,
+                                                         'backup_present': (backup / name).is_dir(), 'snapshot_present': None})
                         try:
-                            record['snapshot_present'] = latest_model_snapshot(backup, item.name) is not None
+                            record['snapshot_present'] = latest_model_snapshot(backup, name) is not None
                         except (OSError, ValueError):
                             record['snapshot_present'] = None
         except (OSError, ValueError):
@@ -181,6 +183,14 @@ def list_backup_models(config_path=None):
 
 
 def latest_model_snapshot(backup, model):
+    """구·신 이름의 완료본을 생성 시각으로 비교하고 각 매니페스트는 실제 폴더명으로 검사한다."""
+    snapshots = []
+    for stored_name in snapshot_targets(model):
+        snapshots.extend(_snapshot_candidates(backup, stored_name))
+    return max(snapshots)[2] if snapshots else None
+
+
+def _snapshot_candidates(backup, model):
     snapshot_parent = backup / SNAPSHOT_DIRECTORY
     if snapshot_parent.is_symlink():
         raise ValueError('스냅샷 경로에 심볼릭 링크를 사용할 수 없습니다.')
@@ -190,7 +200,7 @@ def latest_model_snapshot(backup, model):
     except FileNotFoundError:
         if not backup.is_dir():
             raise ValueError('백업 경로 연결이 끊어졌습니다.') from None
-        return None
+        return []
     except OSError as error:
         raise ValueError('스냅샷 모델 경로를 확인할 수 없습니다.') from error
     if not stat.S_ISDIR(root_mode):
@@ -216,13 +226,14 @@ def latest_model_snapshot(backup, model):
             snapshots.append((created_at.astimezone(timezone.utc), item.name, item))
         except (OSError, UnicodeError, ValueError, AttributeError, TypeError) as error:
             raise ValueError('완료된 스냅샷을 확인할 수 없습니다: ' + item.name) from error
-    return max(snapshots)[2] if snapshots else None
+    return snapshots
 
 
 def compare_backup_model(model, config_path=None, *, hash_content=False, target=DEFAULT_BACKUP_TARGET, progress=None):
     if not isinstance(model, str) or not model or model in ('.', '..') or '/' in model or '\\' in model or '\x00' in model:
         raise ValueError('모델 이름이 올바르지 않습니다.')
     source, backup, uri = read_backup_roots(config_path)
+    model = current_backup_target(model)
     source_model = target_path(source, model)
     if source_model.is_symlink() or not source_model.is_dir():
         raise ValueError('모델 디렉터리를 찾을 수 없습니다.')
@@ -272,7 +283,7 @@ def compare_backup_model(model, config_path=None, *, hash_content=False, target=
                         record = json.load(stream)
                         if _identity(os.fstat(stream.fileno())) != _identity(before):
                             raise ValueError('스냅샷 매니페스트가 변경됐습니다.')
-                    if (record.get('version') != 1 or record.get('model') != model
+                    if (record.get('version') != 1 or record.get('model') != backup_model.parent.name
                             or record.get('job_id') != snapshot_id or not isinstance(record.get('files'), list)):
                         raise ValueError('스냅샷 매니페스트 형식이 올바르지 않습니다.')
                     entries = {}
@@ -322,7 +333,7 @@ def verify_snapshot_manifest(model, config_path=None, *, progress=None, compare_
             if _identity(os.fstat(stream.fileno())) != _identity(before):
                 raise ValueError('검증 중 매니페스트가 변경됐습니다.')
         if (not isinstance(record, dict) or record.get('version') != 1
-                or record.get('model') != model or record.get('job_id') != snapshot.name
+                or record.get('model') != snapshot.parent.name or record.get('job_id') != snapshot.name
                 or not isinstance(record.get('files'), list) or not record['files']):
             raise ValueError('스냅샷 식별 정보 또는 파일 목록이 올바르지 않습니다.')
         expected = {}

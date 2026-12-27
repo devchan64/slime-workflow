@@ -18,6 +18,22 @@ class ModelLicenseTest(unittest.TestCase):
                 'path': 'nested/LICENSE', 'size': len(self.data),
                 'sha256': hashlib.sha256(self.data).hexdigest()}]}}]}
 
+    def test_demucs_legacy_license_is_reused_without_download(self):
+        self.catalog['components'][0]['id'] = 'demucs'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / 'licenses'
+            old = root / 'heartmula-demucs/nested/LICENSE'
+            old.parent.mkdir(parents=True)
+            old.write_bytes(self.data)
+            self.assertEqual(inspect_model_licenses('example', catalog=self.catalog, root=root), 'ready')
+            prepare_model_licenses('example', catalog=self.catalog, root=root,
+                                   model_root=Path(directory) / 'models', download=self.fail)
+            new = root / 'demucs/nested/LICENSE'
+            self.assertEqual(new.read_bytes(), self.data)
+            new.write_bytes(b'changed')
+            self.assertEqual(inspect_model_licenses('example', catalog=self.catalog, root=root), 'invalid')
+            self.assertEqual(old.read_bytes(), self.data)
+
     def test_catalog_license_profiles_have_a_preparation_worker(self):
         from workflow.common.model_catalog import read_catalog
         from workflow.common.model_prepare_worker import MODEL_PREPARATION_PROFILES
@@ -265,7 +281,7 @@ class ModelLicenseTest(unittest.TestCase):
     def test_demucs_license_declares_versioned_source(self):
         from workflow.common.model_catalog import read_catalog
         from generators.music.demucs.separation import DEMUCS_CHECKPOINT_NAME
-        item = next(item for item in read_catalog()['components'] if item['id'] == 'heartmula-demucs')
+        item = next(item for item in read_catalog()['components'] if item['id'] == 'demucs')
         declaration = item['license_download']
         self.assertEqual(declaration['license'], 'mit')
         self.assertIn('demucs-model', declaration['profiles'])

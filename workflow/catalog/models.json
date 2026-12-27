@@ -533,7 +533,7 @@
       }
     },
     {
-      "id": "heartmula-demucs",
+      "id": "demucs",
       "label": "Demucs 반주 분리 가중치",
       "kind": "model",
       "path": "demucs",

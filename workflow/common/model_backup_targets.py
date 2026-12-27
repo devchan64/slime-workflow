@@ -4,6 +4,8 @@ from pathlib import Path
 from workflow.common.model_catalog_ids import (
     DASHENG_TARGET,
     DEMUCS_TARGET,
+    LEGACY_DEMUCS_PATH,
+    current_backup_target,
     HERMES_CODING_TARGET,
     MODELS_DIRECTORY,
     TRELLIS_DINO_TARGET,
@@ -22,7 +24,7 @@ CATALOG_TARGETS = {
     'catalog-dasheng-tokenizer': ('dasheng-tokenizer',),
     'catalog-minimax-hf-cache': ('cache', 'huggingface')}
 LEGACY_TARGETS = {
-    DEMUCS_TARGET: ('audio', 'heartmula', 'demucs'),
+    DEMUCS_TARGET: LEGACY_DEMUCS_PATH,
     TRELLIS_DINO_TARGET: 'trellis-dinov2',
     TRELLIS_IMAGE_TARGET: 'trellis-image-large',
     HERMES_CODING_TARGET: 'hermes-agent',
@@ -50,6 +52,7 @@ def target_parts(root, name):
     """여러 설치본이 있으면 거부한다. 미설치 시 기본 경로는 이전 배치 이력에 따라 다르다."""
     if isinstance(name, tuple):
         return name
+    name = current_backup_target(name)
     nested = CATALOG_TARGETS.get(name, (name,))
     flat = FLATTENED_TARGETS.get(name)
     if flat is None:
@@ -65,6 +68,8 @@ def target_parts(root, name):
     flat_path = _checked_path(root, flat)
     if nested_path.exists() and flat_path.exists():
         raise ValueError('이전 경로와 새 경로가 모두 존재해 모델 설치본을 결정할 수 없습니다.')
+    if name == DEMUCS_TARGET and not nested_path.exists():
+        return flat
     return flat if flat_path.exists() else nested
 
 

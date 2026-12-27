@@ -1,6 +1,7 @@
 """Local observations of completed offline restores; not provider authentication."""
 from workflow.common.model_integrity_contract import SNAPSHOT_RESTORE_VERIFICATION
 from datetime import datetime, timezone
+from workflow.common.model_catalog_ids import snapshot_targets
 import json
 import os
 from pathlib import Path
@@ -49,7 +50,14 @@ def write_restore_record(result, *, directory=HISTORY_DIR):
 def read_restore_record(model, *, directory=HISTORY_DIR):
     if not isinstance(model, str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._-]*', model):
         return None
-    path = Path(directory) / f'{model}.json'
+    for stored_name in snapshot_targets(model):
+        path = Path(directory) / f'{stored_name}.json'
+        if path.is_symlink() or path.exists():
+            return _read_stored_record(path, stored_name)
+    return None
+
+
+def _read_stored_record(path, model):
     try:
         if path.is_symlink() or path.stat().st_size > 8192:
             return None

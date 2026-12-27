@@ -1,5 +1,7 @@
 """Restore a hash-verified model file from the locally configured backup."""
 from workflow.common.model_integrity_contract import GIT_BLOB_SHA1, SHA256_DIGEST
+from workflow.common.model_catalog_ids import LEGACY_DEMUCS_PATHS, snapshot_targets
+from workflow.common.model_backup_contract import SNAPSHOT_DIRECTORY
 import hashlib
 import json
 import os
@@ -30,8 +32,8 @@ FLATTENED_BACKUP_PREFIXES = {
     ('dasheng-audiogen',): (('audio', 'dasheng-audiogen', 'model'), ('models', 'audio', 'dasheng-audiogen', 'model'), ('music', 'sfx-dasheng-audiogen', 'model')),
     ('flan-t5-large',): (('audio', 'dasheng-audiogen', 'text-encoder'), ('models', 'audio', 'dasheng-audiogen', 'text-encoder'), ('music', 'sfx-dasheng-audiogen', 'text-encoder')),
     ('dasheng-tokenizer',): (('audio', 'dasheng-audiogen', 'audio-tokenizer'), ('models', 'audio', 'dasheng-audiogen', 'audio-tokenizer'), ('music', 'sfx-dasheng-audiogen', 'audio-tokenizer')),
-    ('demucs',): (('audio', 'demucs'), ('audio', 'heartmula', 'demucs'), ('models', 'audio', 'heartmula', 'demucs'), ('music', 'music-heartmula', 'demucs')),
-    ('audio', 'demucs'): (('audio', 'heartmula', 'demucs'), ('models', 'audio', 'heartmula', 'demucs'), ('music', 'music-heartmula', 'demucs')),
+    ('demucs',): (('audio', 'demucs'), *LEGACY_DEMUCS_PATHS),
+    ('audio', 'demucs'): LEGACY_DEMUCS_PATHS,
     ('hermes-coding',): (('models', 'hermes-coding'), ('hermes-agent',)),
     ('qwen3-embedding-0.6b',): (('models', 'qwen3-embedding-0.6b'), ('writer-agent',)),
     ('translategemma-4b',): (('models', 'translategemma-4b'), ('prompt-translation',)),
@@ -103,7 +105,7 @@ def restore_verified_backup(target, expected_sha256, expected_size=None, report=
         for lookup in relatives:
             candidates.append(backup_root / lookup)
             if len(lookup.parts) > 1:
-                snapshots = backup_root / '.model-backup-snapshots' / lookup.parts[0]
+                snapshots = backup_root / SNAPSHOT_DIRECTORY / lookup.parts[0]
                 for snapshot in _completed_snapshots(snapshots):
                     candidates.append(snapshot.joinpath(*lookup.parts[1:]))
         from workflow.common.model_backup_targets import CATALOG_TARGETS, target_parts
@@ -118,9 +120,10 @@ def restore_verified_backup(target, expected_sha256, expected_size=None, report=
                 for lookup in relatives:
                     if lookup.parts[:len(prefix)] != prefix or len(lookup.parts) <= len(prefix):
                         continue
-                    snapshots = backup_root / '.model-backup-snapshots' / name
-                    for snapshot in _completed_snapshots(snapshots):
-                        candidates.append(snapshot.joinpath(*lookup.parts[len(prefix):]))
+                    for stored_name in snapshot_targets(name):
+                        snapshots = backup_root / SNAPSHOT_DIRECTORY / stored_name
+                        for snapshot in _completed_snapshots(snapshots):
+                            candidates.append(snapshot.joinpath(*lookup.parts[len(prefix):]))
     except FileNotFoundError:
         return False
     except (OSError, ValueError, KeyError, TypeError, json.JSONDecodeError):

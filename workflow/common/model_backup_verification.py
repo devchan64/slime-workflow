@@ -16,6 +16,7 @@ from workflow.common.model_backup_contract import (
     SNAPSHOT_DIRECTORY,
     SNAPSHOT_MANIFEST_TARGET,
 )
+from workflow.common.model_catalog_ids import current_backup_target
 import argparse
 from datetime import datetime, timezone
 import fcntl
@@ -56,6 +57,7 @@ def _job_summary(record: dict) -> dict:
 def start_backup_job(model, operation=BACKUP_VERIFY_ACTION, *, target=DEFAULT_BACKUP_TARGET, request_id=None, state_root=STATE_ROOT):
     if not isinstance(model, str) or not model or model in ('.', '..') or '/' in model or '\\' in model or '\x00' in model:
         raise ValueError('모델 이름이 올바르지 않습니다.')
+    model = current_backup_target(model)
     if operation not in BACKUP_ACTIONS:
         raise ValueError('백업 작업 종류가 올바르지 않습니다.')
     if target not in BACKUP_VERIFICATION_TARGETS or (operation == BACKUP_SYNC_ACTION and target != DEFAULT_BACKUP_TARGET):
@@ -74,7 +76,7 @@ def start_backup_job(model, operation=BACKUP_VERIFY_ACTION, *, target=DEFAULT_BA
     job_path = jobs / (job_id + '.json')
 
     def existing_result(record):
-        if (record.get('model'), record.get('operation', BACKUP_VERIFY_ACTION), record.get('target', DEFAULT_BACKUP_TARGET)) != (model, operation, target):
+        if (current_backup_target(record.get('model')), record.get('operation', BACKUP_VERIFY_ACTION), record.get('target', DEFAULT_BACKUP_TARGET)) != (model, operation, target):
             raise ValueError('요청 ID가 다른 백업 작업에 이미 사용됐습니다.')
         return _job_summary(record)
     if job_path.exists():
@@ -246,6 +248,8 @@ def list_verifications(*, state_root=STATE_ROOT, limit=20):
     for path in paths[:limit]:
         try:
             record = read_verification(path.stem, state_root=state_root)
+            if 'model' in record:
+                record['model'] = current_backup_target(record['model'])
             records.append({key: value for key, value in record.items() if key != BACKUP_RESULT_FIELD})
         except (OSError, ValueError, json.JSONDecodeError):
             records.append({'job_id': path.stem, 'status': BACKUP_JOB_UNKNOWN})

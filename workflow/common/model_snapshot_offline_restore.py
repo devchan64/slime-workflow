@@ -1,5 +1,7 @@
 """Restore a completed snapshot without contacting a model provider."""
 from workflow.common.model_integrity_contract import SNAPSHOT_RESTORE_VERIFICATION
+from workflow.common.model_catalog_ids import current_backup_target, snapshot_targets
+from workflow.common.model_backup_contract import SNAPSHOT_DIRECTORY
 import argparse
 import hashlib
 import json
@@ -43,7 +45,14 @@ def list_snapshot_versions(model, *, roots=None):
         raise ValueError('모델 이름이 올바르지 않습니다.')
     _, backup, _ = roots if roots is not None else read_backup_roots()
     backup = Path(backup).resolve(strict=True)
-    parent = backup/'.model-backup-snapshots'
+    versions = []
+    for stored_name in snapshot_targets(model):
+        versions.extend(_stored_versions(backup, stored_name))
+    return sorted(versions, key=lambda row: row['snapshot_id'])
+
+
+def _stored_versions(backup, model):
+    parent = backup / SNAPSHOT_DIRECTORY
     directory = parent/model
     if parent.is_symlink() or directory.is_symlink():
         raise ValueError('스냅샷 경로에 심볼릭 링크를 사용할 수 없습니다.')
@@ -99,6 +108,21 @@ def _open_snapshot_file(snapshot, name):
         os.close(directory)
 
 
+def _find_snapshot(backup: Path, model: str, snapshot_id: str) -> Path | None:
+    """같은 ID가 두 경로에 있으면 임의로 선택하지 않는다."""
+    found = None
+    for stored_name in snapshot_targets(model):
+        parent = backup / SNAPSHOT_DIRECTORY / stored_name
+        candidate = parent / snapshot_id
+        if parent.parent.is_symlink() or parent.is_symlink() or candidate.is_symlink():
+            raise ValueError('스냅샷 경로에 심볼릭 링크를 사용할 수 없습니다.')
+        if candidate.is_dir():
+            if found is not None:
+                raise ValueError('동일한 스냅샷 ID가 이전 경로와 현재 경로에 모두 있습니다.')
+            found = candidate
+    return found
+
+
 def restore_snapshot_offline(model, *, snapshot_id=None, roots=None, progress=None):
     """Restore only into an absent model directory, verifying every snapshot file.
 
@@ -108,6 +132,7 @@ def restore_snapshot_offline(model, *, snapshot_id=None, roots=None, progress=No
         raise ValueError('모델 이름이 올바르지 않습니다.')
     source, backup, _ = roots if roots is not None else read_backup_roots()
     source, backup = Path(source).resolve(strict=True), Path(backup).resolve(strict=True)
+    model = current_backup_target(model)
     destination = target_path(source, model)
     # Older catalog targets fall back to their historic nested directory when
     # neither installation exists. A restore after deletion must instead use
@@ -128,11 +153,7 @@ def restore_snapshot_offline(model, *, snapshot_id=None, roots=None, progress=No
     else:
         if not isinstance(snapshot_id, str) or not re.fullmatch(r'[0-9a-f]{32}', snapshot_id):
             raise ValueError('완료 스냅샷 ID가 올바르지 않습니다.')
-        parent = backup/'.model-backup-snapshots'/model
-        snapshot = parent/snapshot_id
-        if (parent.parent.is_symlink() or parent.is_symlink() or snapshot.is_symlink()
-                or not snapshot.is_dir() or not (snapshot/'.snapshot.json').is_file()):
-            raise ValueError('완료된 모델 스냅샷을 찾을 수 없습니다.')
+        snapshot = _find_snapshot(backup, model, snapshot_id)
     if snapshot is None:
         raise ValueError('완료된 모델 스냅샷을 찾을 수 없습니다.')
     manifest = snapshot/'.snapshot.json'
@@ -149,7 +170,7 @@ def restore_snapshot_offline(model, *, snapshot_id=None, roots=None, progress=No
                 manifest_read_after.st_ino, manifest_read_after.st_size, manifest_read_after.st_mtime_ns, manifest_read_after.st_ctime_ns):
             raise ValueError('읽는 중 스냅샷 매니페스트가 변경됐습니다.')
     if (not isinstance(data, dict) or type(data.get('version')) is not int or data['version'] != 1
-            or data.get('model') != model or data.get('job_id') != snapshot.name
+            or data.get('model') != snapshot.parent.name or data.get('job_id') != snapshot.name
             or not isinstance(data.get('files'), list) or not data['files']):
         raise ValueError('스냅샷 식별 정보 또는 파일 목록이 올바르지 않습니다.')
     entries = _manifest_entries(data['files'])
