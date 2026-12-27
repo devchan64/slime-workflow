@@ -9,6 +9,12 @@ from workflow.domains.world_map import catalog
 
 
 class MapEngineTests(TestCase):
+    def test_world_position_rejects_boolean_coordinates_and_foreign_thumbnails(self):
+        valid = dict(column=0, row=1, thumbnailId='image.ui.world-map.a')
+        for change in (dict(column=False), dict(row=True), dict(thumbnailId='image.ui.world-map.b')):
+            with self.subTest(change=change), self.assertRaisesRegex(ValueError, '표시 항목 형식 오류'):
+                catalog._display_position('a', valid | change)
+
     def world(self, direction='east', row=0, reverse='west', **link):
         nodes = dict(a=dict(column=0, row=0), b=dict(column=4, row=row))
         sources = {

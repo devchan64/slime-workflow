@@ -6,7 +6,49 @@ from workflow.common.map_asset_sources import read_registered_map_data, load_rev
 
 IDENTIFIER = 'id'
 TARGET_WAYPOINT = 'targetWaypointId'
-WORLD_THUMBNAIL_CATALOG_PATH = 'assets/ui/world-map/thumbnails.yaml'
+WORLD_MAP_SOURCE = 'world-map.yaml'
+WORLD_ASSET_ROOT = 'assets/ui/world-map'
+WORLD_THUMBNAIL_CATALOG_PATH = WORLD_ASSET_ROOT + '/thumbnails.yaml'
+THUMBNAIL_DIRECTORY = WORLD_ASSET_ROOT + '/thumbnails'
+THUMBNAIL_ID_PREFIX = 'image.ui.world-map.'
+THUMBNAIL_EXTENSION = '.png'
+THUMBNAIL_SIZE = 256
+THUMBNAIL_FIELDS = {'managementId', 'version', 'path', 'sha256', 'width', 'height'}
+THUMBNAIL_IDENTITY_FIELDS = ('managementId', 'version', 'sha256')
+
+
+def _display_position(map_id: str, node: dict) -> tuple[int, int]:
+    """좌표의 정수 여부와 썸네일 소유 맵을 확인한다. 좌표 중복은 전체 목록에서 검사한다."""
+    if (
+        not isinstance(node, dict)
+        or set(node) != {'column', 'row', 'thumbnailId'}
+        or type(node['column']) is not int
+        or type(node['row']) is not int
+        or node['thumbnailId'] != THUMBNAIL_ID_PREFIX + map_id
+    ):
+        raise ValueError('월드맵 표시 항목 형식 오류: ' + map_id)
+    return node['column'], node['row']
+
+
+def _resolve_thumbnail(map_id: str, thumbnail_id: str, record: dict, root, assets):
+    """표시 원본과 목록이 가리키는 이미지가 등록된 버전·해시와 일치해야 허용한다."""
+    if (
+        not isinstance(record, dict)
+        or set(record) != THUMBNAIL_FIELDS
+        or record['managementId'] != thumbnail_id
+        or type(record['width']) is not int
+        or type(record['height']) is not int
+        or record['width'] != THUMBNAIL_SIZE
+        or record['height'] != THUMBNAIL_SIZE
+    ):
+        raise ValueError('월드맵 썸네일 항목 오류: ' + map_id)
+
+    path, provenance = resolve_registered_asset(record['path'], root, assets, THUMBNAIL_DIRECTORY)
+    if path.suffix != THUMBNAIL_EXTENSION or any(
+        record[field] != provenance[field] for field in THUMBNAIL_IDENTITY_FIELDS
+    ):
+        raise ValueError('월드맵 썸네일 등록 계약 불일치: ' + map_id)
+    return path, provenance
 
 
 def load_world_review_catalog():
@@ -21,10 +63,10 @@ def build_world_asset_catalog():
     current_assets_root,current_asset_records = current_source_catalog
     current_provenance_records = []
     current_city_identifiers,current_map_identifiers = load_review_map_identifiers(current_source_catalog)
-    current_display_document = read_registered_map_data('world-map.yaml',current_provenance_records,current_source_catalog)
+    current_display_document = read_registered_map_data(WORLD_MAP_SOURCE,current_provenance_records,current_source_catalog)
     if set(current_display_document)!={'version','maps'} or type(current_display_document['version']) is not int or current_display_document['version']!=1 or not isinstance(current_display_document['maps'],dict) or set(current_display_document['maps'])!=set(current_map_identifiers):
         raise ValueError('월드맵 표시 원본과 실제 맵 목록이 다릅니다.')
-    current_thumbnail_path,current_thumbnail_provenance = resolve_registered_asset(WORLD_THUMBNAIL_CATALOG_PATH,current_assets_root,current_asset_records,'assets/ui/world-map')
+    current_thumbnail_path,current_thumbnail_provenance = resolve_registered_asset(WORLD_THUMBNAIL_CATALOG_PATH,current_assets_root,current_asset_records,WORLD_ASSET_ROOT)
     current_thumbnail_document = yaml.load(current_thumbnail_path.read_text(),Loader=UniqueAssetYamlLoader)
     if not isinstance(current_thumbnail_document,dict) or set(current_thumbnail_document)!={'schema_version','maps'} or type(current_thumbnail_document['schema_version']) is not int or current_thumbnail_document['schema_version']!=1 or not isinstance(current_thumbnail_document['maps'],dict) or set(current_thumbnail_document['maps'])!=set(current_map_identifiers):
         raise ValueError('썸네일 목록과 실제 맵 목록이 다릅니다.')
@@ -33,17 +75,14 @@ def build_world_asset_catalog():
     current_occupied_positions = set()
     for current_map_identifier in current_map_identifiers:
         current_display_node = current_display_document['maps'][current_map_identifier]
-        if not isinstance(current_display_node,dict) or set(current_display_node)!={'column','row','thumbnailId'} or any(type(current_display_node[current_axis_name]) is not int for current_axis_name in ('column','row')) or current_display_node['thumbnailId']!='image.ui.world-map.'+current_map_identifier:
-            raise ValueError('월드맵 표시 항목 형식 오류: '+current_map_identifier)
-        current_map_position = (current_display_node['column'],current_display_node['row'])
+        current_map_position = _display_position(current_map_identifier, current_display_node)
         if current_map_position in current_occupied_positions: raise ValueError('월드맵 표시 좌표가 중복됩니다.')
         current_occupied_positions.add(current_map_position)
         current_thumbnail_record = current_thumbnail_document['maps'][current_map_identifier]
-        if not isinstance(current_thumbnail_record,dict) or set(current_thumbnail_record)!={'managementId','version','path','sha256','width','height'} or current_thumbnail_record['managementId']!=current_display_node['thumbnailId'] or type(current_thumbnail_record['width']) is not int or type(current_thumbnail_record['height']) is not int or current_thumbnail_record['width']!=256 or current_thumbnail_record['height']!=256:
-            raise ValueError('월드맵 썸네일 항목 오류: '+current_map_identifier)
-        current_image_path,current_image_provenance = resolve_registered_asset(current_thumbnail_record['path'],current_assets_root,current_asset_records,'assets/ui/world-map/thumbnails')
-        if current_image_path.suffix!='.png' or any(current_thumbnail_record[current_field_name]!=current_image_provenance[current_field_name] for current_field_name in ('managementId','version','sha256')):
-            raise ValueError('월드맵 썸네일 등록 계약 불일치: '+current_map_identifier)
+        current_image_path, current_image_provenance = _resolve_thumbnail(
+            current_map_identifier, current_display_node['thumbnailId'], current_thumbnail_record,
+            current_assets_root, current_asset_records,
+        )
         current_provenance_records.append(current_image_provenance)
         current_name_record = read_registered_map_data('map_names/'+current_map_identifier+'.yaml',current_provenance_records,current_source_catalog)
         if set(current_name_record)!={'ko','en'} or any(not isinstance(current_name_value,str) or not current_name_value.strip() for current_name_value in current_name_record.values()):
