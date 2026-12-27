@@ -39,9 +39,92 @@ PREPARATION_COMMAND_NAME = 'prepare'
 HISTORY_COMMAND_NAME = 'history'
 HISTORY_PAGE_FIELD = 'page'
 
-MANAGEMENT_SERVICE_ROUTES = {'character-animation': '/character-animation'}
-MANAGEMENT_COMMAND_ROUTES = {'anchor-history-reset':('POST','/anchor/history/reset'),'anchor-save':('POST','/anchor/save'),'anchor-history':('POST','/anchor/history'),'anchor-load':('POST','/anchor/load'),'history-delete':('POST','/history/{id}/delete'),'pause':('POST','/pause'),'resume':('POST','/resume'),'sprite-source':('POST','/sprite/source'),'sprite-save':('POST','/sprite/save'),'sprite-load':('POST','/sprite/load'),'sprite-history':('POST','/sprite/history'),'sprite-history-reset':('POST','/sprite/history/reset'),'sprite-history-delete':('POST','/sprite/history/delete'),'record-alpha-vnccs':('POST','/alpha/vnccs/record'),'catalog':('GET','/catalog'),'generate':('POST','/jobs'),'queue':('POST','/jobs'),'prepare':('POST','/jobs'),'status':('GET','/jobs/{id}'),'logs':('GET','/jobs/{id}/worker.log'),'history':('GET','/history'),'active':('GET','/active'),'model-status':('GET','/model-status'),'cancel':('POST','/cancel'),'history-reset':('POST','/history/reset')}
-MANAGEMENT_SERVICE_COMMANDS = {'character-animation': ('anchor-save',
+CHARACTER_ANIMATION_SERVICE = 'character-animation'
+HISTORY_RESET_COMMAND = 'history-reset'
+MODEL_STATUS_COMMAND = 'model-status'
+DOWNLOAD_STATUS_COMMAND = 'download-model-status'
+DOWNLOAD_MODEL_COMMAND = 'download-model'
+AUDIO_MUSIC_SERVICE = 'music-heartmula'
+MAP_ASSET_SERVICE = 'map-assets'
+HOST_IMAGE_SERVICE = 'openai-image'
+LIGHTX_RUNTIME_SERVICE = 'lightx2v-runtime'
+MINIMAX_ENCODER_SERVICE = 'minimax-h3-int8-encoder'
+HERMES_MODEL_SERVICE = 'hermes-model'
+ANIMATIONGPT_MODEL_SERVICE = 'animationgpt'
+MODEL_DOWNLOAD_SERVICE = 'model-downloads'
+CATALOG_OVERVIEW_COMMAND = 'catalog-overview'
+DEFAULT_BACKUP_TARGET = 'canonical'
+BACKUP_MODELS_COMMAND = 'backup-models'
+BACKUP_COMPARE_COMMAND = 'backup-compare'
+BACKUP_METADATA_COMMAND = 'backup-metadata'
+BACKUP_SYNC_COMMAND = 'backup-sync'
+BACKUP_RESUME_COMMAND = 'backup-resume'
+BACKUP_VERIFY_COMMAND = 'backup-verify'
+BACKUP_VERIFY_STATUS_COMMAND = 'backup-verify-status'
+BACKUP_VERIFY_HISTORY_COMMAND = 'backup-verify-history'
+RETIRED_CHARACTER_STATUS_COMMAND = 'hermes-character-source-status'
+RETIRED_DATABASE_RESTORE = 'database-restore'
+KIMODO_GENERATOR_SERVICE = 'kimodo'
+ACTIVE_OBSERVATION_COMMAND = 'active-observe'
+DWPOSE_GENERATOR_SERVICE = 'dwpose'
+PALETTE_SAVE_COMMAND = 'palette-save'
+PALETTE_MARKER_COMMAND = 'palette-marker'
+PALETTE_DELETE_COMMAND = 'palette-delete'
+PALETTE_HISTORY_COMMAND = 'palette-history'
+PALETTE_LOAD_COMMAND = 'palette-load'
+PALETTE_RESIZE_COMMAND = 'palette-resize'
+
+GATEWAY_MODEL_TOOL = 'model'
+GATEWAY_HELP_TOOL = 'help'
+MODEL_LIST_ACTION = 'list'
+MODEL_STATUS_ACTION = 'status'
+EMPTY_STATUS_PAYLOAD_SERVICES = (
+    LIGHTX_RUNTIME_SERVICE, MINIMAX_ENCODER_SERVICE, HERMES_MODEL_SERVICE, ANIMATIONGPT_MODEL_SERVICE,
+)
+MODEL_PREPARATION_SERVICES = (
+    *EMPTY_STATUS_PAYLOAD_SERVICES, WRITER_AGENT_SERVICE, PROMPT_TRANSLATION_SERVICE, DWPOSE_GENERATOR_SERVICE,
+)
+BACKUP_COMPARISON_TARGETS = (DEFAULT_BACKUP_TARGET, 'latest_snapshot', 'legacy')
+BACKUP_VERIFICATION_TARGETS = (*BACKUP_COMPARISON_TARGETS, 'snapshot_manifest')
+RETIRED_SERVICE_MESSAGES = {
+    'anny': 'ANNY 속성 렌더러·모델·결과는 폐기되었습니다.',
+    'anny-landmarks': 'ANNY 해부학 기준점 페이지와 기능은 폐기되었습니다.',
+    'animation-separation': '캐릭터 레퍼런스 복장 분리 생성기와 이력은 폐기되었습니다.',
+    'outfit-transfer': '복장 착용 생성기와 이력은 폐기되었습니다.',
+    'pose-transfer': '포즈 변환 생성기·모델·결과는 폐기되었습니다.',
+    'wan22-animate': 'Wan2.2 Animate 모델·생성기·결과는 폐기되었습니다.',
+    'hy-motion': 'HY-Motion 모델·생성기·결과는 폐기되었습니다. Kimodo를 사용하세요.',
+}
+
+MANAGEMENT_SERVICE_ROUTES = {CHARACTER_ANIMATION_SERVICE: '/character-animation'}
+MANAGEMENT_COMMAND_ROUTES = {
+    'anchor-history-reset': ('POST', '/anchor/history/reset'),
+    'anchor-save': ('POST', '/anchor/save'),
+    'anchor-history': ('POST', '/anchor/history'),
+    'anchor-load': ('POST', '/anchor/load'),
+    'history-delete': ('POST', '/history/{id}/delete'),
+    'pause': ('POST', '/pause'),
+    'resume': ('POST', '/resume'),
+    'sprite-source': ('POST', '/sprite/source'),
+    'sprite-save': ('POST', '/sprite/save'),
+    'sprite-load': ('POST', '/sprite/load'),
+    'sprite-history': ('POST', '/sprite/history'),
+    'sprite-history-reset': ('POST', '/sprite/history/reset'),
+    'sprite-history-delete': ('POST', '/sprite/history/delete'),
+    'record-alpha-vnccs': ('POST', '/alpha/vnccs/record'),
+    'catalog': ('GET', '/catalog'),
+    'generate': ('POST', '/jobs'),
+    'queue': ('POST', '/jobs'),
+    PREPARATION_COMMAND_NAME: ('POST', '/jobs'),
+    'status': ('GET', '/jobs/{id}'),
+    'logs': ('GET', '/jobs/{id}/worker.log'),
+    'history': ('GET', '/history'),
+    'active': ('GET', '/active'),
+    MODEL_STATUS_COMMAND: ('GET', '/model-status'),
+    'cancel': ('POST', '/cancel'),
+    HISTORY_RESET_COMMAND: ('POST', '/history/reset'),
+}
+MANAGEMENT_SERVICE_COMMANDS = {CHARACTER_ANIMATION_SERVICE: ('anchor-save',
                          'anchor-history',
                          'anchor-load',
                          'anchor-history-reset',
@@ -53,53 +136,71 @@ MANAGEMENT_SERVICE_COMMANDS = {'character-animation': ('anchor-save',
                          'sprite-history-delete')}
 
 
-MANAGEMENT_SERVICE_ROUTES['model-downloads']='/model-downloads'
-MANAGEMENT_SERVICE_COMMANDS['model-downloads']=('download-status','download-inventory','download-observe','catalog-overview','backup-models','backup-compare','backup-metadata','backup-sync','backup-resume','backup-verify','backup-verify-status','backup-verify-history')
-MANAGEMENT_SERVICE_ROUTES['hermes-model'] = '/hermes-model'
-MANAGEMENT_SERVICE_COMMANDS['hermes-model'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['animationgpt'] = '/animationgpt'
-MANAGEMENT_SERVICE_COMMANDS['animationgpt'] = ('model-status', 'prepare')
-MANAGEMENT_SERVICE_ROUTES['minimax-h3-int8-encoder'] = '/minimax-h3-int8-encoder'
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-int8-encoder'] = ('model-status', 'prepare')
+MANAGEMENT_SERVICE_ROUTES[MODEL_DOWNLOAD_SERVICE]='/model-downloads'
+MANAGEMENT_SERVICE_COMMANDS[MODEL_DOWNLOAD_SERVICE] = (
+    'download-status', 'download-inventory', 'download-observe', CATALOG_OVERVIEW_COMMAND,
+    BACKUP_MODELS_COMMAND, BACKUP_COMPARE_COMMAND, BACKUP_METADATA_COMMAND, BACKUP_SYNC_COMMAND,
+    BACKUP_RESUME_COMMAND, BACKUP_VERIFY_COMMAND, BACKUP_VERIFY_STATUS_COMMAND,
+    BACKUP_VERIFY_HISTORY_COMMAND,
+)
+MANAGEMENT_SERVICE_ROUTES[HERMES_MODEL_SERVICE] = '/hermes-model'
+MANAGEMENT_SERVICE_COMMANDS[HERMES_MODEL_SERVICE] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
+MANAGEMENT_SERVICE_ROUTES[ANIMATIONGPT_MODEL_SERVICE] = '/animationgpt'
+MANAGEMENT_SERVICE_COMMANDS[ANIMATIONGPT_MODEL_SERVICE] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
+MANAGEMENT_SERVICE_ROUTES[MINIMAX_ENCODER_SERVICE] = '/minimax-h3-int8-encoder'
+MANAGEMENT_SERVICE_COMMANDS[MINIMAX_ENCODER_SERVICE] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va-licenses'] = '/minimax-h3-ref2va-licenses'
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-ref2va-licenses'] = ('model-status', 'prepare')
+MANAGEMENT_SERVICE_COMMANDS['minimax-h3-ref2va-licenses'] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-image-licenses'] = '/minimax-h3-image-licenses'
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image-licenses'] = ('model-status', 'prepare')
+MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image-licenses'] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v-licenses'] = '/minimax-h3-i2v-licenses'
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v-licenses'] = ('model-status', 'prepare')
+MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v-licenses'] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
 LICENSE_ONLY_SERVICES = ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses', 'minimax-h3-i2v-licenses')
-VIDEO_GENERATION_COMMANDS = ('history-delete', 'generate', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset')
+VIDEO_GENERATION_COMMANDS = ('history-delete', 'generate', 'status', 'logs', 'history', 'active', MODEL_STATUS_COMMAND, 'cancel', HISTORY_RESET_COMMAND)
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v'] = '/minimax-h3-i2v'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v'] = VIDEO_GENERATION_COMMANDS
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va'] = '/minimax-h3-ref2va'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-ref2va'] = VIDEO_GENERATION_COMMANDS
 MANAGEMENT_COMMAND_ROUTES.update({'building-review-send': ('POST', '/building-review/send'), 'building-review-read': ('POST', '/building-review/read')})
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-image'] = '/minimax-h3-image'
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] = ('building-review-send', 'building-review-read', 'history-delete', 'generate', 'preview', 'status', 'logs', 'history', 'active', 'model-status', 'cancel', 'history-reset', 'prioritize')
+MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] = (
+    'building-review-send', 'building-review-read', 'history-delete', 'generate', 'preview',
+    'status', 'logs', 'history', 'active', MODEL_STATUS_COMMAND, 'cancel', HISTORY_RESET_COMMAND,
+    'prioritize',
+)
 MANAGEMENT_COMMAND_ROUTES['preview'] = ('POST', '/preview')
 MANAGEMENT_COMMAND_ROUTES['download-observe']=('GET','/observe')
 MANAGEMENT_COMMAND_ROUTES['download-status']=('GET','/status')
 MANAGEMENT_COMMAND_ROUTES['download-inventory']=('GET','/inventory')
-MANAGEMENT_COMMAND_ROUTES['catalog-overview']=('GET','/catalog/overview')
-MANAGEMENT_COMMAND_ROUTES['backup-models']=('GET','/backup/models')
-MANAGEMENT_COMMAND_ROUTES['backup-compare']=('POST','/backup/compare')
-MANAGEMENT_COMMAND_ROUTES['backup-metadata']=('POST','/backup/metadata')
-MANAGEMENT_COMMAND_ROUTES['backup-sync']=('POST','/backup/sync')
-MANAGEMENT_COMMAND_ROUTES['backup-resume']=('POST','/backup/resume')
-MANAGEMENT_COMMAND_ROUTES['backup-verify']=('POST','/backup/verify')
-MANAGEMENT_COMMAND_ROUTES['backup-verify-status']=('POST','/backup/verify/status')
-MANAGEMENT_COMMAND_ROUTES['backup-verify-history']=('GET','/backup/verify/history')
+MANAGEMENT_COMMAND_ROUTES[CATALOG_OVERVIEW_COMMAND]=('GET','/catalog/overview')
+MANAGEMENT_COMMAND_ROUTES[BACKUP_MODELS_COMMAND]=('GET','/backup/models')
+MANAGEMENT_COMMAND_ROUTES[BACKUP_COMPARE_COMMAND]=('POST','/backup/compare')
+MANAGEMENT_COMMAND_ROUTES[BACKUP_METADATA_COMMAND]=('POST','/backup/metadata')
+MANAGEMENT_COMMAND_ROUTES[BACKUP_SYNC_COMMAND]=('POST','/backup/sync')
+MANAGEMENT_COMMAND_ROUTES[BACKUP_RESUME_COMMAND]=('POST','/backup/resume')
+MANAGEMENT_COMMAND_ROUTES[BACKUP_VERIFY_COMMAND]=('POST','/backup/verify')
+MANAGEMENT_COMMAND_ROUTES[BACKUP_VERIFY_STATUS_COMMAND]=('POST','/backup/verify/status')
+MANAGEMENT_COMMAND_ROUTES[BACKUP_VERIFY_HISTORY_COMMAND]=('GET','/backup/verify/history')
 
-MANAGEMENT_SERVICE_ROUTES['lightx2v-runtime']='/lightx2v-runtime'
-MANAGEMENT_SERVICE_COMMANDS['lightx2v-runtime']=('model-status','prepare')
-MANAGEMENT_SERVICE_ROUTES['dwpose']='/dwpose'
-MANAGEMENT_SERVICE_COMMANDS['dwpose']=('history-delete','resume','generate','prepare','status','logs','history','active','model-status','cancel','history-reset')
-MANAGEMENT_SERVICE_ROUTES['kimodo']='/kimodo'
-MANAGEMENT_SERVICE_COMMANDS['kimodo']=('history-delete','resume','generate','status','logs','history','active','model-status','cancel','history-reset')
-MANAGEMENT_SERVICE_COMMANDS['kimodo'] += ('prepare','keyframe-source-review','keyframe-save-reviewed','keyframe-save','keyframe-list','keyframe-preview','keyframe-replace','keyframe-retire')
-MANAGEMENT_SERVICE_COMMANDS['kimodo'] += ('migraphx-build', 'migraphx-build-status', 'migraphx-build-observe')
-MANAGEMENT_SERVICE_COMMANDS['kimodo'] += ('active-observe',)
-MANAGEMENT_COMMAND_ROUTES['active-observe']=('GET','/active-observe')
+MANAGEMENT_SERVICE_ROUTES[LIGHTX_RUNTIME_SERVICE]='/lightx2v-runtime'
+MANAGEMENT_SERVICE_COMMANDS[LIGHTX_RUNTIME_SERVICE]=(MODEL_STATUS_COMMAND,PREPARATION_COMMAND_NAME)
+MANAGEMENT_SERVICE_ROUTES[DWPOSE_GENERATOR_SERVICE]='/dwpose'
+MANAGEMENT_SERVICE_COMMANDS[DWPOSE_GENERATOR_SERVICE] = (
+    'history-delete', 'resume', 'generate', PREPARATION_COMMAND_NAME, 'status', 'logs', 'history',
+    'active', MODEL_STATUS_COMMAND, 'cancel', HISTORY_RESET_COMMAND,
+)
+MANAGEMENT_SERVICE_ROUTES[KIMODO_GENERATOR_SERVICE]='/kimodo'
+MANAGEMENT_SERVICE_COMMANDS[KIMODO_GENERATOR_SERVICE] = (
+    'history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active',
+    MODEL_STATUS_COMMAND, 'cancel', HISTORY_RESET_COMMAND,
+)
+MANAGEMENT_SERVICE_COMMANDS[KIMODO_GENERATOR_SERVICE] += (
+    PREPARATION_COMMAND_NAME, 'keyframe-source-review', 'keyframe-save-reviewed', 'keyframe-save',
+    'keyframe-list', 'keyframe-preview', 'keyframe-replace', 'keyframe-retire',
+)
+MANAGEMENT_SERVICE_COMMANDS[KIMODO_GENERATOR_SERVICE] += ('migraphx-build', 'migraphx-build-status', 'migraphx-build-observe')
+MANAGEMENT_SERVICE_COMMANDS[KIMODO_GENERATOR_SERVICE] += (ACTIVE_OBSERVATION_COMMAND,)
+MANAGEMENT_COMMAND_ROUTES[ACTIVE_OBSERVATION_COMMAND]=('GET','/active-observe')
 MANAGEMENT_COMMAND_ROUTES.update({'migraphx-build': ('POST', '/migraphx-build'), 'migraphx-build-status': ('GET', '/migraphx-build-status'), 'migraphx-build-observe': ('GET', '/migraphx-build-observe')})
 MANAGEMENT_COMMAND_ROUTES['keyframe-source-review'] = ('POST','/keyframes/source-review')
 MANAGEMENT_COMMAND_ROUTES['keyframe-save-reviewed'] = ('POST','/keyframes/save-reviewed')
@@ -115,18 +216,21 @@ MANAGEMENT_COMMAND_ROUTES['sheet-gif'] = ('POST', '/sheet/gif')
 SPRITE_PALETTE_HELP = {
     'palette-reset-preview': '팔레트 전체 이력 삭제 대상 및 제외 건수 조회',
     'palette-reset': '조회한 팔레트 이력 전체 영구 삭제 (action=reset, expected_jobs 필요)',
-    'palette-marker': '선택한 팔레트 이력의 별표 설정 또는 해제',
-    'palette-delete': '선택한 팔레트 이력 한 건을 영구 삭제',
-    'palette-resize': '이력 id 또는 투명 png와 목표 프레임 width·height, optimize·cleanup JSON',
-    'palette-save': '원본 source, 축소 전 before, 결과 result의 PNG Base64와 settings를 담은 JSON',
-    'palette-history': '스프라이트 팔레트 생성 이력 조회용 빈 JSON 객체 {}',
-    'palette-load': '이력 id와 image(source, before, result 중 하나)를 담은 JSON',
+    PALETTE_MARKER_COMMAND: '선택한 팔레트 이력의 별표 설정 또는 해제',
+    PALETTE_DELETE_COMMAND: '선택한 팔레트 이력 한 건을 영구 삭제',
+    PALETTE_RESIZE_COMMAND: '이력 id 또는 투명 png와 목표 프레임 width·height, optimize·cleanup JSON',
+    PALETTE_SAVE_COMMAND: '원본 source, 축소 전 before, 결과 result의 PNG Base64와 settings를 담은 JSON',
+    PALETTE_HISTORY_COMMAND: '스프라이트 팔레트 생성 이력 조회용 빈 JSON 객체 {}',
+    PALETTE_LOAD_COMMAND: '이력 id와 image(source, before, result 중 하나)를 담은 JSON',
 }
 SPRITE_PALETTE_COMMANDS = tuple(SPRITE_PALETTE_HELP)
-MANAGEMENT_SERVICE_COMMANDS['character-animation'] += SPRITE_PALETTE_COMMANDS
+MANAGEMENT_SERVICE_COMMANDS[CHARACTER_ANIMATION_SERVICE] += SPRITE_PALETTE_COMMANDS
 for palette_command_name in SPRITE_PALETTE_COMMANDS:
     MANAGEMENT_COMMAND_ROUTES[palette_command_name] = ('POST', '/' + palette_command_name.replace('-', '/'))
-MANAGEMENT_SERVICE_COMMANDS['character-animation'] += ('sheet-auto','sheet-export','sheet-gif','sheet-search','sheet-label','sheet-image','sheet-update','sheet-register')
+MANAGEMENT_SERVICE_COMMANDS[CHARACTER_ANIMATION_SERVICE] += (
+    'sheet-auto', 'sheet-export', 'sheet-gif', 'sheet-search', 'sheet-label', 'sheet-image',
+    'sheet-update', 'sheet-register',
+)
 MANAGEMENT_COMMAND_ROUTES['sheet-register'] = ('POST', '/sheet/register')
 MANAGEMENT_COMMAND_ROUTES['sheet-label'] = ('POST', '/sheet/label')
 MANAGEMENT_COMMAND_ROUTES.update({'sheet-update':('POST','/sheet/update'),'sheet-search':('POST','/sheet/search'),'sheet-image':('POST','/sheet/image')})
@@ -145,13 +249,19 @@ MANAGEMENT_COMMAND_ROUTES.update({name: ('POST', '/' + name) for name in AGENT_H
 MANAGEMENT_SERVICE_ROUTES[HERMES_SERVICE_NAME] = '/hermes-agent'
 MANAGEMENT_SERVICE_COMMANDS[HERMES_SERVICE_NAME] = HERMES_PAYLOAD_COMMAND_NAMES
 # 로컬 파일을 읽고 유료 요청을 보내므로 HTTP 라우트에 노출하지 않는다.
-MANAGEMENT_SERVICE_COMMANDS['openai-image'] = ('generate', 'status')
+MANAGEMENT_SERVICE_COMMANDS[HOST_IMAGE_SERVICE] = ('generate', 'status')
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name: ('POST', '/' + current_command_name) for current_command_name in HERMES_PAYLOAD_COMMAND_NAMES})
-MANAGEMENT_SERVICE_ROUTES['prompt-translation'] = '/prompt-translation'
-MANAGEMENT_SERVICE_COMMANDS['prompt-translation'] = (*TRANSLATION_PAYLOAD_COMMAND_NAMES, 'model-status', 'prepare', 'history', 'status', 'logs', 'cancel', 'resume', 'history-delete', 'history-reset')
+MANAGEMENT_SERVICE_ROUTES[PROMPT_TRANSLATION_SERVICE] = '/prompt-translation'
+MANAGEMENT_SERVICE_COMMANDS[PROMPT_TRANSLATION_SERVICE] = (
+    *TRANSLATION_PAYLOAD_COMMAND_NAMES, MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME, 'history',
+    'status', 'logs', 'cancel', 'resume', 'history-delete', HISTORY_RESET_COMMAND,
+)
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name: ('POST', '/' + current_command_name) for current_command_name in TRANSLATION_PAYLOAD_COMMAND_NAMES})
-MANAGEMENT_SERVICE_ROUTES['writer-agent'] = '/writer-agent'
-MANAGEMENT_SERVICE_COMMANDS['writer-agent'] = ('writer-state', 'writer-token', 'model-status', 'prepare', *WRITER_PAYLOAD_COMMAND_NAMES)
+MANAGEMENT_SERVICE_ROUTES[WRITER_AGENT_SERVICE] = '/writer-agent'
+MANAGEMENT_SERVICE_COMMANDS[WRITER_AGENT_SERVICE] = (
+    'writer-state', 'writer-token', MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME,
+    *WRITER_PAYLOAD_COMMAND_NAMES,
+)
 MANAGEMENT_COMMAND_ROUTES.update({'writer-design-references': ('POST', '/api/design-references'), 'writer-story-membership-proposal': ('POST', '/api/story-membership-proposal'), 'writer-story-apply': ('POST', '/api/story-apply'), 'writer-story-body-proposal': ('POST', '/api/story-body-proposal'), 'writer-story-scene': ('POST', '/api/story-scene'), 'writer-index-status': ('POST', '/api/index-status'), 'writer-state': ('GET', '/api/state'), 'writer-token': ('GET', '/api/token'), 'writer-search-paths': ('POST', '/api/search-paths'), 'writer-material-page': ('POST', '/api/material-page'), 'writer-detail': ('POST', '/api/detail'), 'writer-submit': ('POST', '/api/jobs'), 'writer-submit-bound': ('POST', '/api/jobs-bound'), 'writer-apply': ('POST', '/api/apply'), 'writer-history': ('POST', '/api/history'), 'writer-history-observe': ('POST', '/api/history/observe'), 'writer-delete': ('POST', '/api/history/delete'), 'writer-cancel': ('POST', '/api/cancel')})
 
 
@@ -164,10 +274,19 @@ MANAGEMENT_SERVICE_ROUTES[GAME_ADMIN_SERVICE] = '/' + GAME_ADMIN_SERVICE
 MANAGEMENT_SERVICE_COMMANDS[GAME_ADMIN_SERVICE] = tuple(REVIEW_FIELDS)
 MANAGEMENT_COMMAND_ROUTES.update({name: ('POST', '/' + name) for name in REVIEW_FIELDS})
 
-MANAGEMENT_SERVICE_ROUTES['map-assets']='/map-assets'
-MANAGEMENT_SERVICE_COMMANDS['map-assets']=('resize','map-anchor-save','effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','asset-list','asset-register','asset-preview','asset-save','asset-save-reviewed','asset-crop-preview','asset-crop','asset-retire-preview','asset-retire','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save','building-list','building-save','building-register','building-retire','building-replace-preview','building-replace','database-seed','database-status','database-sync','database-snapshot','database-restore')
+MANAGEMENT_SERVICE_ROUTES[MAP_ASSET_SERVICE]='/map-assets'
+MANAGEMENT_SERVICE_COMMANDS[MAP_ASSET_SERVICE] = (
+    'resize', 'map-anchor-save', 'effect-list', 'effect-load', 'effect-save', 'effect-register',
+    'effect-register-check', 'effect-register-reviewed', 'effect-replace', 'asset-list',
+    'asset-register', 'asset-preview', 'asset-save', 'asset-save-reviewed', 'asset-crop-preview',
+    'asset-crop', 'asset-retire-preview', 'asset-retire', 'palette-editor', 'map-edit-load',
+    'map-edit-preview', 'map-edit-save', 'city-edit-load', 'city-edit-preview', 'city-edit-save',
+    'building-list', 'building-save', 'building-register', 'building-retire',
+    'building-replace-preview', 'building-replace', 'database-seed', 'database-status',
+    'database-sync', 'database-snapshot', RETIRED_DATABASE_RESTORE,
+)
 MANAGEMENT_COMMAND_ROUTES.update({'building-list':('POST','/editor-building-list'),'building-save':('POST','/editor-building-save'),'building-register':('POST','/editor-building-register'),'building-retire':('POST','/editor-building-retire'),'building-replace-preview':('POST','/editor-building-replace-preview'),'building-replace':('POST','/editor-building-replace')})
-MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/'+current_command_name) for current_command_name in ('database-seed','database-status','database-sync','database-snapshot','database-restore')})
+MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/'+current_command_name) for current_command_name in ('database-seed','database-status','database-sync','database-snapshot',RETIRED_DATABASE_RESTORE)})
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name:('POST','/editor-'+current_command_name) for current_command_name in ('effect-list','effect-load','effect-save','effect-register','effect-register-check','effect-register-reviewed','effect-replace','palette-editor','map-edit-load','map-edit-preview','map-edit-save','city-edit-load','city-edit-preview','city-edit-save')})
 MANAGEMENT_COMMAND_ROUTES.update({'asset-list':('POST','/editor-list'),'asset-preview':('POST','/editor-preview'),'asset-save':('POST','/editor-save'),'asset-save-reviewed':('POST','/editor-save-reviewed'),'asset-retire-preview':('POST','/editor-retire-preview'),'asset-retire':('POST','/editor-retire')})
 MANAGEMENT_COMMAND_ROUTES['asset-register']=('POST','/editor-register')
@@ -182,25 +301,28 @@ MANAGEMENT_COMMAND_ROUTES['capture']=('POST','/capture')
 from generators.music.service_constants import AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_SERVICE_ROUTES[current_service_name] = '/' + current_service_name
-    MANAGEMENT_SERVICE_COMMANDS[current_service_name] = ('generate','prepare','status','logs','history','history-observe','active','model-status','cancel','resume','history-delete','history-reset')
+    MANAGEMENT_SERVICE_COMMANDS[current_service_name] = (
+        'generate', PREPARATION_COMMAND_NAME, 'status', 'logs', 'history', 'history-observe', 'active',
+        MODEL_STATUS_COMMAND, 'cancel', 'resume', 'history-delete', HISTORY_RESET_COMMAND,
+    )
 
-for current_service_name in ('music-heartmula', 'sfx-dasheng-audiogen'):
-    MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('download-model', 'download-model-status')
-MANAGEMENT_COMMAND_ROUTES.update({'download-model': ('POST', '/model-download'), 'download-model-status': ('GET', '/model-download')})
+for current_service_name in (AUDIO_MUSIC_SERVICE, 'sfx-dasheng-audiogen'):
+    MANAGEMENT_SERVICE_COMMANDS[current_service_name] += (DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND)
+MANAGEMENT_COMMAND_ROUTES.update({DOWNLOAD_MODEL_COMMAND: ('POST', '/model-download'), DOWNLOAD_STATUS_COMMAND: ('GET', '/model-download')})
 
 MANAGEMENT_COMMAND_ROUTES['resume-reviewed'] = ('POST', '/resume/reviewed')
-MANAGEMENT_SERVICE_COMMANDS['kimodo'] += ('resume-reviewed',)
+MANAGEMENT_SERVICE_COMMANDS[KIMODO_GENERATOR_SERVICE] += ('resume-reviewed',)
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] += ('resume-preview','resume-reviewed')
-for current_video_service in ('minimax-h3-i2v','minimax-h3-ref2va','dwpose'):
+for current_video_service in ('minimax-h3-i2v','minimax-h3-ref2va',DWPOSE_GENERATOR_SERVICE):
     MANAGEMENT_SERVICE_COMMANDS[current_video_service] += ('resume-reviewed',)
 MANAGEMENT_COMMAND_ROUTES['resume-preview'] = ('POST', '/resume/preview')
-for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va','music-heartmula','sfx-dasheng-audiogen','prompt-translation','kimodo','dwpose'):
+for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va',AUDIO_MUSIC_SERVICE,'sfx-dasheng-audiogen',PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE,DWPOSE_GENERATOR_SERVICE):
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('resume-preview',)
 
 MANAGEMENT_COMMAND_ROUTES['history-observe'] = ('POST', '/history/observe')
 MANAGEMENT_COMMAND_ROUTES['history-reset-preview'] = ('GET', '/history/reset-preview')
 for current_service_name, current_command_names in tuple(MANAGEMENT_SERVICE_COMMANDS.items()):
-    if 'history-reset' in current_command_names and current_service_name != 'character-animation':
+    if HISTORY_RESET_COMMAND in current_command_names and current_service_name != CHARACTER_ANIMATION_SERVICE:
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-reset-preview',)
 
 MANAGEMENT_COMMAND_ROUTES['prioritize'] = ('POST', '/history/{id}/prioritize')
@@ -208,14 +330,14 @@ for current_service_name, current_command_names in tuple(MANAGEMENT_SERVICE_COMM
     if 'resume' in current_command_names:
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('prioritize',)
 
-MANAGEMENT_SERVICE_COMMANDS['music-heartmula'] = tuple(
-    command for command in MANAGEMENT_SERVICE_COMMANDS['music-heartmula']
-    if command != 'download-model-status' and not inspect_retired_audio_rejection('music-heartmula', command)
+MANAGEMENT_SERVICE_COMMANDS[AUDIO_MUSIC_SERVICE] = tuple(
+    command for command in MANAGEMENT_SERVICE_COMMANDS[AUDIO_MUSIC_SERVICE]
+    if command != DOWNLOAD_STATUS_COMMAND and not inspect_retired_audio_rejection(AUDIO_MUSIC_SERVICE, command)
 )
 
 from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
 for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
-    if current_service_name != 'writer-agent':
+    if current_service_name != WRITER_AGENT_SERVICE:
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-observe',)
 MINIMAX_VIDEO_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va')
 VIDEO_HISTORY_TAG_FIELD = 'history_tag'
@@ -281,29 +403,15 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
     if service_command_name == HERMES_SERVICE_NAME and operation_command_name in RETIRED_HERMES_CHAT_COMMANDS:
         return '기존 SLIME 대화는 종료되었습니다. ws_slime Desktop 공유 대화를 사용하세요.'
     if service_command_name == HERMES_SERVICE_NAME and isinstance(operation_command_name, str) and (
-        operation_command_name == 'hermes-character-source-status'
+        operation_command_name == RETIRED_CHARACTER_STATUS_COMMAND
         or operation_command_name.startswith(('hermes-flux-', 'hermes-delegate-flux-', 'hermes-video-form-'))
     ):
         return '폐기된 생성기의 Hermes 명령입니다.'
     if service_command_name in RETIRED_GENERATOR_SERVICES:
         return '폐기된 생성기입니다. 이력과 모델 명령도 지원하지 않습니다.'
-    if service_command_name=='map-assets' and operation_command_name=='database-restore':
+    if service_command_name==MAP_ASSET_SERVICE and operation_command_name==RETIRED_DATABASE_RESTORE:
         return '폐기된 파일 스냅샷 복구는 지원하지 않습니다. 에셋 원본과 현재 콘텐츠 DB 상태를 확인하세요.'
-    if service_command_name == 'anny':
-        return 'ANNY 속성 렌더러·모델·결과는 폐기되었습니다.'
-    if service_command_name == 'anny-landmarks':
-        return 'ANNY 해부학 기준점 페이지와 기능은 폐기되었습니다.'
-    if service_command_name == 'animation-separation':
-        return '캐릭터 레퍼런스 복장 분리 생성기와 이력은 폐기되었습니다.'
-    if service_command_name == 'outfit-transfer':
-        return '복장 착용 생성기와 이력은 폐기되었습니다.'
-    if service_command_name == 'pose-transfer':
-        return '포즈 변환 생성기·모델·결과는 폐기되었습니다.'
-    if service_command_name == 'wan22-animate':
-        return 'Wan2.2 Animate 모델·생성기·결과는 폐기되었습니다.'
-    if service_command_name == 'hy-motion':
-        return 'HY-Motion 모델·생성기·결과는 폐기되었습니다. Kimodo를 사용하세요.'
-    return None
+    return RETIRED_SERVICE_MESSAGES.get(service_command_name)
 
 
 def reject_retired_hermes_target(command, payload):
@@ -317,7 +425,7 @@ def reject_retired_hermes_target(command, payload):
 
 def _validate_management_request(service_command_name, operation_command_name, command_payload_value) -> None:
     """공통 정책을 먼저 적용해 폐기된 명령의 구체적인 거절 사유를 보존한다."""
-    if service_command_name == 'openai-image':
+    if service_command_name == HOST_IMAGE_SERVICE:
         raise ValueError('OpenAI 이미지는 호스트 CLI 전용이며 HTTP에서 실행할 수 없습니다.')
     policy_rejection_reason = inspect_management_policy_rejection(service_command_name, operation_command_name)
     if policy_rejection_reason:
@@ -329,6 +437,30 @@ def _validate_management_request(service_command_name, operation_command_name, c
         raise ValueError('명령 입력은 JSON 객체여야 합니다.')
 
 
+def validate_model_backup_payload(operation_command_name, command_payload_value):
+    """비교·검증·재개가 받는 필드를 구분한다. manifest는 검증 대상에만 허용한다."""
+    if operation_command_name in (BACKUP_MODELS_COMMAND, CATALOG_OVERVIEW_COMMAND) and command_payload_value:
+        raise ValueError('모델 목록에는 입력을 전달할 수 없습니다.')
+    if operation_command_name in (BACKUP_COMPARE_COMMAND, BACKUP_METADATA_COMMAND):
+        allowed_backup_fields = ({'model'}, {'model', 'target'}) if operation_command_name == BACKUP_COMPARE_COMMAND else ({'model'},)
+        if (set(command_payload_value) not in allowed_backup_fields
+                or not isinstance(command_payload_value['model'], str)
+                or command_payload_value.get('target', DEFAULT_BACKUP_TARGET) not in BACKUP_COMPARISON_TARGETS):
+            raise ValueError('비교할 모델 이름을 입력하세요.')
+    if operation_command_name in (BACKUP_VERIFY_COMMAND, BACKUP_SYNC_COMMAND):
+        allowed_backup_fields = {'model', 'target', 'request_id'} if operation_command_name == BACKUP_VERIFY_COMMAND else {'model', 'request_id'}
+        if (not set(command_payload_value) <= allowed_backup_fields or 'model' not in command_payload_value
+                or not isinstance(command_payload_value['model'], str)
+                or command_payload_value.get('target', DEFAULT_BACKUP_TARGET) not in BACKUP_VERIFICATION_TARGETS
+                or ('request_id' in command_payload_value and not isinstance(command_payload_value['request_id'], str))):
+            raise ValueError('검증할 모델 이름을 입력하세요.')
+    if operation_command_name in (BACKUP_VERIFY_STATUS_COMMAND, BACKUP_RESUME_COMMAND):
+        if set(command_payload_value) != {'job_id'} or not isinstance(command_payload_value['job_id'], str):
+            raise ValueError('검증 작업 ID를 입력하세요.')
+    if operation_command_name == BACKUP_VERIFY_HISTORY_COMMAND and command_payload_value:
+        raise ValueError('검증 이력에는 입력을 전달할 수 없습니다.')
+
+
 def resolve_management_command(service_command_name, operation_command_name, command_payload_value):
     """GUI와 CLI에 같은 입력 검사를 적용하고 실행할 HTTP 메서드와 경로를 결정한다."""
     _validate_management_request(service_command_name, operation_command_name, command_payload_value)
@@ -336,35 +468,24 @@ def resolve_management_command(service_command_name, operation_command_name, com
         validate_review(operation_command_name, command_payload_value)
     if service_command_name == HERMES_SERVICE_NAME:
         reject_retired_hermes_target(operation_command_name, command_payload_value)
-    if service_command_name in LICENSE_ONLY_SERVICES and ((operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}) or (operation_command_name == 'model-status' and command_payload_value)):
+    invalid_preparation_payload = (
+        operation_command_name == PREPARATION_COMMAND_NAME
+        and command_payload_value != {'action': PREPARATION_COMMAND_NAME}
+    )
+    unexpected_status_payload = operation_command_name == MODEL_STATUS_COMMAND and command_payload_value
+    if service_command_name in LICENSE_ONLY_SERVICES and (invalid_preparation_payload or unexpected_status_payload):
         raise ValueError('라이선스 문서 상태 조회에는 입력이 없으며 준비에는 action=prepare만 허용합니다.')
-    if service_command_name == 'kimodo' and operation_command_name == 'active-observe' and command_payload_value:
+    if service_command_name == KIMODO_GENERATOR_SERVICE and operation_command_name == ACTIVE_OBSERVATION_COMMAND and command_payload_value:
         raise ValueError('Kimodo 기록 관측은 입력을 받지 않습니다.')
     if operation_command_name in ('migraphx-build', 'migraphx-build-status', 'migraphx-build-observe') and command_payload_value:
         raise ValueError('MIGraphX 빌드 명령은 입력 필드를 받지 않습니다.')
-    if operation_command_name in ('history-reset-preview','writer-state','writer-token','download-status','download-inventory','download-observe','download-model','download-model-status') and command_payload_value:
+    if operation_command_name in EMPTY_MANAGEMENT_PAYLOAD_COMMANDS and command_payload_value:
         raise ValueError('초기화 미리보기는 입력 필드를 받지 않습니다.')
-    if service_command_name == 'model-downloads' and operation_command_name in ('backup-models', 'catalog-overview') and command_payload_value:
-        raise ValueError('모델 목록에는 입력을 전달할 수 없습니다.')
-    if service_command_name == 'model-downloads' and operation_command_name in ('backup-compare', 'backup-metadata'):
-        allowed = ({'model'}, {'model', 'target'}) if operation_command_name == 'backup-compare' else ({'model'},)
-        if set(command_payload_value) not in allowed or not isinstance(command_payload_value['model'], str) or command_payload_value.get('target', 'canonical') not in ('canonical', 'latest_snapshot', 'legacy'):
-            raise ValueError('비교할 모델 이름을 입력하세요.')
-    if service_command_name == 'model-downloads' and operation_command_name in ('backup-verify', 'backup-sync'):
-        allowed = {'model', 'target', 'request_id'} if operation_command_name == 'backup-verify' else {'model', 'request_id'}
-        if (not set(command_payload_value) <= allowed or 'model' not in command_payload_value
-                or not isinstance(command_payload_value['model'], str)
-                or command_payload_value.get('target', 'canonical') not in ('canonical', 'latest_snapshot', 'snapshot_manifest', 'legacy')
-                or ('request_id' in command_payload_value and not isinstance(command_payload_value['request_id'], str))):
-            raise ValueError('검증할 모델 이름을 입력하세요.')
-    if service_command_name == 'model-downloads' and operation_command_name in ('backup-verify-status', 'backup-resume'):
-        if set(command_payload_value) != {'job_id'} or not isinstance(command_payload_value['job_id'], str):
-            raise ValueError('검증 작업 ID를 입력하세요.')
-    if service_command_name == 'model-downloads' and operation_command_name == 'backup-verify-history' and command_payload_value:
-        raise ValueError('검증 이력에는 입력을 전달할 수 없습니다.')
-    if service_command_name in ('lightx2v-runtime', 'minimax-h3-int8-encoder', 'writer-agent', 'prompt-translation', 'hermes-model', 'animationgpt', 'dwpose') and operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}:
+    if service_command_name == MODEL_DOWNLOAD_SERVICE:
+        validate_model_backup_payload(operation_command_name, command_payload_value)
+    if service_command_name in MODEL_PREPARATION_SERVICES and invalid_preparation_payload:
         raise ValueError('모델 준비에는 action=prepare만 허용합니다.')
-    if service_command_name in ('lightx2v-runtime', 'minimax-h3-int8-encoder', 'hermes-model', 'animationgpt') and operation_command_name == 'model-status' and command_payload_value:
+    if service_command_name in EMPTY_STATUS_PAYLOAD_SERVICES and unexpected_status_payload:
         raise ValueError('모델 상태 조회에는 입력을 전달할 수 없습니다.')
     request_method_value, request_suffix_value = MANAGEMENT_COMMAND_ROUTES[operation_command_name]
     if JOB_ID_PLACEHOLDER in request_suffix_value:
@@ -552,10 +673,10 @@ class ManagementCommandGateway:
 
 MANAGEMENT_COMMAND_DESCRIPTIONS = {}
 
-MANAGEMENT_COMMAND_DESCRIPTIONS['model-downloads']='공유 모델 다운로드와 Samba 백업 조회·비교·스냅샷 백업·검증 · JSON 입력은 --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-model']='Qwen3.8 27B IQ4_XS 모델 다운로드와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['animationgpt']='AnimationGPT FP16·FLAN-T5 Base·제작자 가중치 준비와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-int8-encoder']='MiniMax 공유 INT8 인코더의 Samba 복원과 SHA-256 검증'
+MANAGEMENT_COMMAND_DESCRIPTIONS[MODEL_DOWNLOAD_SERVICE]='공유 모델 다운로드와 Samba 백업 조회·비교·스냅샷 백업·검증 · JSON 입력은 --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS[HERMES_MODEL_SERVICE]='Qwen3.8 27B IQ4_XS 모델 다운로드와 SHA-256 검증'
+MANAGEMENT_COMMAND_DESCRIPTIONS[ANIMATIONGPT_MODEL_SERVICE]='AnimationGPT FP16·FLAN-T5 Base·제작자 가중치 준비와 SHA-256 검증'
+MANAGEMENT_COMMAND_DESCRIPTIONS[MINIMAX_ENCODER_SERVICE]='MiniMax 공유 INT8 인코더의 Samba 복원과 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image-licenses']='MiniMax H3 Image 공식 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va-licenses']='MiniMax H3 Ref2VA 공식·Turbo 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v-licenses']='MiniMax H3 공유 VAE·Turbo 라이선스 문서 준비와 SHA-256 검증'
@@ -565,48 +686,38 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · �
 MANAGEMENT_COMMAND_DESCRIPTIONS['story-editor']='DEV 대사 초안 조회·저장 및 원장 가져오기·리비전 내보내기 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['agent-hub']='에이전트 협업 보드 및 CLI 대화 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS[HERMES_SERVICE_NAME]='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['openai-image']='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['writer-agent']='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
-MANAGEMENT_COMMAND_DESCRIPTIONS['prompt-translation']='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS[HOST_IMAGE_SERVICE]='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
+MANAGEMENT_COMMAND_DESCRIPTIONS[WRITER_AGENT_SERVICE]='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
+MANAGEMENT_COMMAND_DESCRIPTIONS[PROMPT_TRANSLATION_SERVICE]='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS[GAME_ADMIN_SERVICE] = '로컬 검수 계정 상태·맵·체력·스토리·도주·프리셋과 개발 서비스 준비·재기동'
-MANAGEMENT_COMMAND_DESCRIPTIONS['map-assets']='맵 PNG 축소·투명 여백 크롭(asset-crop-preview / asset-crop)·빌보드 속성·야외·도시 맵 편집 · map-edit-load / map-edit-preview / map-edit-save / city-edit-load / city-edit-preview / city-edit-save / asset-list(category: vegetation·herbaceous·large-trees·rocks-minerals·props) / asset-preview / asset-save / asset-retire-preview / asset-retire / building-list / building-save / building-register / building-retire / building-replace-preview / building-replace / database-seed / database-status / database-sync / database-restore(폐기) --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS[MAP_ASSET_SERVICE]='맵 PNG 축소·투명 여백 크롭(asset-crop-preview / asset-crop)·빌보드 속성·야외·도시 맵 편집 · map-edit-load / map-edit-preview / map-edit-save / city-edit-load / city-edit-preview / city-edit-save / asset-list(category: vegetation·herbaceous·large-trees·rocks-minerals·props) / asset-preview / asset-save / asset-retire-preview / asset-retire / building-list / building-save / building-register / building-retire / building-replace-preview / building-replace / database-seed / database-status / database-sync / database-restore(폐기) --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['map-review']='전체 맵 헤드리스 Chrome PNG 캡처 · --payload-file 설정'
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_service_name] = '음악생성 · 고정 로컬 모델 · ROCm GPU · WAV · 실측 검증 필요'
 
 MANAGEMENT_COMMAND_DESCRIPTIONS['music-minimax']='MiniMax-Music3 · 공용 .venv · ROCm 음악 생성 및 모델 준비'
-MANAGEMENT_COMMAND_DESCRIPTIONS['music-heartmula']='HeartMuLa 3B 음악 · 사용 중단 · 기존 이력 관리'
+MANAGEMENT_COMMAND_DESCRIPTIONS[AUDIO_MUSIC_SERVICE]='HeartMuLa 3B 음악 · 사용 중단 · 기존 이력 관리'
 MANAGEMENT_COMMAND_DESCRIPTIONS['sfx-dasheng-audiogen']='효과음 생성 · Dasheng-AudioGen · ROCm GPU · 길이 자동 예측 · 16kHz mono WAV'
 
 
-MANAGEMENT_COMMAND_DESCRIPTIONS['dwpose']='단일 832×480 PNG DWPose 추출 · ROCm MIGraphX · --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['kimodo']='Kimodo SOMA v1.2 · 비양자화 BF16 텍스트 인코더 · 원본 관절 모션·미리보기 · --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS[DWPOSE_GENERATOR_SERVICE]='단일 832×480 PNG DWPose 추출 · ROCm MIGraphX · --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS[KIMODO_GENERATOR_SERVICE]='Kimodo SOMA v1.2 · 비양자화 BF16 텍스트 인코더 · 원본 관절 모션·미리보기 · --payload-file'
 
 MANAGEMENT_COMMAND_DESCRIPTIONS.update({
-    'character-animation': '스프라이트 시트 및 앵커 편집',
-    'lightx2v-runtime': 'LightX2V 추론 런타임',
+    CHARACTER_ANIMATION_SERVICE: '스프라이트 시트 및 앵커 편집',
+    LIGHTX_RUNTIME_SERVICE: 'LightX2V 추론 런타임',
 })
 MANAGEMENT_COMMAND_DESCRIPTIONS = {
     name: MANAGEMENT_COMMAND_DESCRIPTIONS[name] for name in MANAGEMENT_SERVICE_COMMANDS
 }
 
 
-CHARACTER_ANIMATION_SERVICE = 'character-animation'
 WORKER_LOGS_COMMAND = 'logs'
 AGENT_HUB_SERVICE = 'agent-hub'
 HUB_PEER_EDIT_COMMAND = 'agent-hub-delegate-peer-edit'
 HUB_DEPTH_HEADER = 'X-Agent-Hub-Depth'
 HUB_COMMAND_PREFIX = 'agent-hub-'
-ANIMATIONGPT_MODEL_SERVICE = 'animationgpt'
-HERMES_MODEL_SERVICE = 'hermes-model'
-LIGHTX_RUNTIME_SERVICE = 'lightx2v-runtime'
-MODEL_DOWNLOAD_SERVICE = 'model-downloads'
-MINIMAX_ENCODER_SERVICE = 'minimax-h3-int8-encoder'
-AUDIO_MUSIC_SERVICE = 'music-heartmula'
 AUDIO_EFFECT_SERVICE = 'sfx-dasheng-audiogen'
-MODEL_STATUS_COMMAND = 'model-status'
-DOWNLOAD_MODEL_COMMAND = 'download-model'
-DOWNLOAD_STATUS_COMMAND = 'download-model-status'
 QUEUE_PRIORITY_COMMAND = 'prioritize'
 LICENSE_STATUS_READY = 'ready'
 LICENSE_STATUS_MISSING = 'missing'
@@ -620,21 +731,11 @@ TRANSLATION_MODEL_PROFILE = 'prompt-translation-model'
 WRITER_MODEL_PROFILE = 'writer-model'
 MINIMAX_LICENSE_SERVICE = 'minimax-h3-ref2va-licenses'
 MINIMAX_LICENSE_PROFILE = 'minimax-h3-ref2va'
-CATALOG_OVERVIEW_COMMAND = 'catalog-overview'
-BACKUP_MODELS_COMMAND = 'backup-models'
-BACKUP_COMPARE_COMMAND = 'backup-compare'
-BACKUP_METADATA_COMMAND = 'backup-metadata'
-BACKUP_SYNC_COMMAND = 'backup-sync'
-BACKUP_RESUME_COMMAND = 'backup-resume'
-BACKUP_VERIFY_COMMAND = 'backup-verify'
-BACKUP_VERIFY_STATUS_COMMAND = 'backup-verify-status'
-BACKUP_VERIFY_HISTORY_COMMAND = 'backup-verify-history'
 DOWNLOAD_INVENTORY_COMMAND = 'download-inventory'
 DOWNLOAD_OBSERVE_COMMAND = 'download-observe'
 HUB_DATABASE_PATH = '.local/hermes-workflows/runs.sqlite3'
 LEGACY_HUB_DATABASE_PATH = '.qa/agent-hub/data/hub.sqlite'
 WRITER_PREPARATION_PATH = '.local/model-preparation/writer-agent'
-DEFAULT_BACKUP_TARGET = 'canonical'
 BACKUP_SYNC_ACTION = 'sync'
 MINIMAX_SERVICE_PREFIX = 'minimax-'
 BACKUP_JOB_COMMANDS = (
@@ -1037,24 +1138,24 @@ def _add_review_arguments(review_argument_parser, review_command_name):
 
 
 def add_palette_arguments(parser, command):
-    parser.add_argument('--payload-file', type=Path, required=command == 'palette-save',
+    parser.add_argument('--payload-file', type=Path, required=command == PALETTE_SAVE_COMMAND,
                         help=SPRITE_PALETTE_HELP[command])
-    if command == 'palette-marker':
+    if command == PALETTE_MARKER_COMMAND:
         parser.add_argument('--id', help='생성 이력 ID')
         parser.add_argument('--marked', action=argparse.BooleanOptionalAction, help='별표 설정 또는 해제')
-    if command == 'palette-delete':
+    if command == PALETTE_DELETE_COMMAND:
         parser.add_argument('--id', help='생성 이력 ID')
         parser.add_argument('--confirm', action='store_true', default=None, help='이력 영구 삭제 확인')
-    if command == 'palette-history':
+    if command == PALETTE_HISTORY_COMMAND:
         parser.add_argument('--offset', type=int)
         parser.add_argument('--limit', type=int, help='조회 개수 1~100')
-    if command in ('palette-load', 'palette-resize'):
+    if command in (PALETTE_LOAD_COMMAND, PALETTE_RESIZE_COMMAND):
         parser.add_argument('--id', help='기존 생성 이력 ID')
         parser.add_argument('--output', type=Path, help='PNG를 새 파일로 저장')
         parser.add_argument('--hex-output', type=Path, help='팔레트를 새 HEX 파일로 저장')
-    if command == 'palette-load':
+    if command == PALETTE_LOAD_COMMAND:
         parser.add_argument('--image', choices=('source', 'before', 'result'), help='기본값 result')
-    if command == 'palette-resize':
+    if command == PALETTE_RESIZE_COMMAND:
         parser.add_argument('--input', type=Path, help='보정된 투명 PNG 파일. --id와 택일')
         parser.add_argument('--palette', type=Path, help='새 PNG용 HEX 파일. 생략 시 최대 64색 자동 추출')
         for field, label in [('columns','열'),('rows','행'),('width','프레임 너비 (기본 256)'),('height','프레임 높이 (기본 256)')]:
@@ -1074,7 +1175,7 @@ def build_palette_payload(args):
         payload = parse_management_request_json(args.payload_file.read_text(encoding='utf-8'))
         if not isinstance(payload, dict):
             raise ValueError('JSON 객체가 필요합니다.')
-    elif args.command == 'palette-resize':
+    elif args.command == PALETTE_RESIZE_COMMAND:
         if bool(args.input) == bool(args.id):
             raise ValueError('--input 또는 --id 중 하나를 지정하세요.')
         if args.input:
@@ -1085,7 +1186,7 @@ def build_palette_payload(args):
             payload['sourcePalette'] = [value.removeprefix('#').upper() for value in args.palette.read_text().split()]
         if args.dry_run:
             payload['dryRun'] = True
-    elif args.command == 'palette-load':
+    elif args.command == PALETTE_LOAD_COMMAND:
         if not args.id:
             raise ValueError('--id를 지정하세요.')
         payload.setdefault('image','result')
@@ -1103,8 +1204,8 @@ def build_palette_payload(args):
 def export_palette_response(args, payload, result, server_base_address):
     record = result.get('record',result)
     if args.output:
-        image_response = result if args.command == 'palette-load' else execute_management_command(
-            'character-animation','palette-load',{'id':record['id'],'image':'result'},server_base_address)
+        image_response = result if args.command == PALETTE_LOAD_COMMAND else execute_management_command(
+            CHARACTER_ANIMATION_SERVICE,PALETTE_LOAD_COMMAND,{'id':record['id'],'image':'result'},server_base_address)
         with args.output.open('xb') as output_file:
             output_file.write(base64.b64decode(image_response['png'], validate=True))
     if args.hex_output:
@@ -1123,11 +1224,10 @@ JOB_ID_COMMANDS = (
 ACTIVE_JOB_STATES = ('running', 'queued')
 SUCCESSFUL_JOB_STATES = ('completed', 'paused')
 HOST_IMAGE_SUCCESS_STATES = ('preflight', 'completed')
-PALETTE_EXPORT_COMMANDS = ('palette-load', 'palette-resize')
+PALETTE_EXPORT_COMMANDS = (PALETTE_LOAD_COMMAND, PALETTE_RESIZE_COMMAND)
 KEYFRAME_PREVIEW_COMMAND = 'keyframe-preview'
 CLI_LOOPBACK_HOSTS = ('127.0.0.1', 'localhost')
 CLI_GATEWAY_ENVIRONMENT_KEY = 'SLIME_MANAGEMENT_GATEWAY_URL'
-HOST_IMAGE_SERVICE = 'openai-image'
 BUILDING_GUIDES_COMMAND = 'building-guides'
 BUILDING_REPLACE_COMMAND = 'building-replace'
 BUILDING_IMAGE_COMMANDS = ('building-replace-preview', BUILDING_REPLACE_COMMAND)
@@ -1143,7 +1243,6 @@ SPRITE_DELETE_COMMAND = 'sprite-history-delete'
 SPRITE_DOCUMENT_COMMANDS = (
     'sprite-source', SPRITE_SAVE_COMMAND, 'sprite-load', 'sprite-history', 'sprite-history-reset', SPRITE_DELETE_COMMAND,
 )
-HISTORY_RESET_COMMAND = 'history-reset'
 HISTORY_RESET_ACTION = 'reset'
 MODEL_PAYLOAD_COMMANDS = (
     BACKUP_COMPARE_COMMAND, BACKUP_METADATA_COMMAND, BACKUP_SYNC_COMMAND,
@@ -1152,8 +1251,8 @@ MODEL_PAYLOAD_COMMANDS = (
 GENERATION_PAYLOAD_HELP = {
     'minimax-h3-i2v': 'images PNG base64와 frame_entries를 포함한 JSON 요청',
     'minimax-h3-ref2va': 'action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청',
-    'dwpose': 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON',
-    'kimodo': 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청',
+    DWPOSE_GENERATOR_SERVICE: 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON',
+    KIMODO_GENERATOR_SERVICE: 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청',
 }
 KEYFRAME_INPUT_HELP = '생성 ID·시도 ID·원본 프레임 번호·태그 JSON'
 COMMAND_PAYLOAD_HELP = {
@@ -1177,7 +1276,7 @@ GUI_PAYLOAD_COMMANDS = frozenset(
         'asset-crop', 'asset-retire-preview', 'asset-retire', 'palette-editor', 'map-edit-load',
         'map-edit-preview', 'map-edit-save', 'city-edit-load', 'city-edit-preview', 'city-edit-save',
         'building-list', 'building-save', 'building-register', 'building-retire', 'database-seed',
-        'database-status', 'database-sync', 'database-snapshot', 'database-restore',
+        'database-status', 'database-sync', 'database-snapshot', RETIRED_DATABASE_RESTORE,
     )
 )
 
@@ -1478,11 +1577,11 @@ def _wait_for_gateway_job(service_command_name, generation_job_identifier, serve
 
 def inspect_registered_model_operation(current_service_name, current_command_names, current_action_name):
     """등록된 명령과 실제 게이트웨이 정책이 모두 허용하는 모델 동작만 표시한다."""
-    current_candidates_list = (('download-model-status', 'model-status') if current_action_name == 'status' else ('download-model', 'prepare'))
+    current_candidates_list = ((DOWNLOAD_STATUS_COMMAND, MODEL_STATUS_COMMAND) if current_action_name == MODEL_STATUS_ACTION else (DOWNLOAD_MODEL_COMMAND, PREPARATION_COMMAND_NAME))
     for current_operation_name in current_candidates_list:
         if current_operation_name not in current_command_names:
             continue
-        current_payload_record = {'action': 'prepare'} if current_operation_name == 'prepare' else {}
+        current_payload_record = {'action': PREPARATION_COMMAND_NAME} if current_operation_name == PREPARATION_COMMAND_NAME else {}
         try:
             resolve_management_command(current_service_name, current_operation_name, current_payload_record)
         except ValueError:
@@ -1497,23 +1596,23 @@ def execute_gateway_cli(command_argument_list=None):
     command_argument_parser = management_subparser_group.add_parser('command', help='관리 명령 실행', description='서비스의 명령을 공용 게이트웨이에서 실행합니다.', epilog='예: ./scripts/workflow.sh command kimodo history  |  명령 목록: ./scripts/workflow.sh help kimodo')
     command_argument_parser.add_argument('service', choices=MANAGEMENT_SERVICE_COMMANDS, metavar='서비스', help='서비스 이름 (목록: workflow.sh help)')
     command_argument_parser.add_argument('arguments', nargs=argparse.REMAINDER, metavar='명령과 인자')
-    help_argument_parser = management_subparser_group.add_parser('help', help='지원 명령과 사용법 조회', description='서비스와 명령의 사용법을 조회합니다.', epilog='예: ./scripts/workflow.sh help kimodo generate')
+    help_argument_parser = management_subparser_group.add_parser(GATEWAY_HELP_TOOL, help='지원 명령과 사용법 조회', description='서비스와 명령의 사용법을 조회합니다.', epilog='예: ./scripts/workflow.sh help kimodo generate')
     help_argument_parser.add_argument('service', nargs='?', choices=MANAGEMENT_SERVICE_COMMANDS, metavar='서비스', help='생략하면 전체 서비스 목록 표시')
     help_argument_parser.add_argument('arguments', nargs=argparse.REMAINDER, metavar='명령')
-    model_argument_parser = management_subparser_group.add_parser('model', help='등록된 서비스의 모델 상태와 준비', description='모델 지원 서비스 목록을 조회하거나 게이트웨이로 상태 확인·준비를 요청합니다.', epilog='예: ./scripts/workflow.sh model list  |  ./scripts/workflow.sh model status hermes-model')
-    model_argument_parser.add_argument('action', choices=('list', 'status', 'prepare'), help='list: 지원 목록, status: 상태 조회, prepare: 준비 요청')
+    model_argument_parser = management_subparser_group.add_parser(GATEWAY_MODEL_TOOL, help='등록된 서비스의 모델 상태와 준비', description='모델 지원 서비스 목록을 조회하거나 게이트웨이로 상태 확인·준비를 요청합니다.', epilog='예: ./scripts/workflow.sh model list  |  ./scripts/workflow.sh model status hermes-model')
+    model_argument_parser.add_argument('action', choices=(MODEL_LIST_ACTION, MODEL_STATUS_ACTION, PREPARATION_COMMAND_NAME), help='list: 지원 목록, status: 상태 조회, prepare: 준비 요청')
     model_argument_parser.add_argument('service', nargs='?', help='status·prepare 대상 서비스 (model list로 확인)')
     model_argument_parser.add_argument('--server-url', default=None, help='게이트웨이 주소 (기본: 환경 설정 또는 http://127.0.0.1:8771; list에는 사용 불가)')
     management_argument_values = management_argument_parser.parse_args(command_argument_list)
-    if management_argument_values.tool == 'model':
+    if management_argument_values.tool == GATEWAY_MODEL_TOOL:
         current_model_services = {current_service_name: current_command_names for current_service_name, current_command_names in MANAGEMENT_SERVICE_COMMANDS.items()
-                                  if 'model-status' in current_command_names or 'download-model-status' in current_command_names}
-        if management_argument_values.action == 'list':
+                                  if MODEL_STATUS_COMMAND in current_command_names or DOWNLOAD_STATUS_COMMAND in current_command_names}
+        if management_argument_values.action == MODEL_LIST_ACTION:
             if management_argument_values.service or management_argument_values.server_url:
                 model_argument_parser.error('model list는 서비스나 서버 주소를 받지 않습니다.')
             print(json.dumps({current_service_name: {'status': inspect_registered_model_operation(current_service_name, current_command_names, 'status'),
-                  'prepare': inspect_registered_model_operation(current_service_name, current_command_names, 'prepare'),
-                  'retired': current_service_name == 'music-heartmula'}
+                  PREPARATION_COMMAND_NAME: inspect_registered_model_operation(current_service_name, current_command_names, PREPARATION_COMMAND_NAME),
+                  'retired': current_service_name == AUDIO_MUSIC_SERVICE}
                 for current_service_name, current_command_names in current_model_services.items()}, ensure_ascii=False, indent=2))
             return 0
         current_service_name = management_argument_values.service
@@ -1525,7 +1624,7 @@ def execute_gateway_cli(command_argument_list=None):
             model_argument_parser.error('현재 서비스 정책에서 해당 모델 명령을 지원하지 않습니다. model list로 확인하세요.')
         current_forward_arguments = (['--server-url', management_argument_values.server_url] if management_argument_values.server_url else []) + [current_operation_name]
         return execute_gateway_arguments(current_service_name, current_forward_arguments)
-    if management_argument_values.tool == 'help':
+    if management_argument_values.tool == GATEWAY_HELP_TOOL:
         if not management_argument_values.service:
             management_argument_parser.print_help()
             for service_command_name, service_description_text in MANAGEMENT_COMMAND_DESCRIPTIONS.items():
@@ -1538,15 +1637,18 @@ def execute_gateway_cli(command_argument_list=None):
 
 # 작업별 예외가 서비스 기본값보다 우선한다. 단위는 초다.
 SERVICE_TIMEOUT_SECONDS = {'agent-hub': 1230, GAME_ADMIN_SERVICE: 120, 'story-editor': 60}
-COMMAND_TIMEOUT_SECONDS = {'palette-resize': 90, 'sheet-update': 90}
+COMMAND_TIMEOUT_SECONDS = {PALETTE_RESIZE_COMMAND: 90, 'sheet-update': 90}
 DEFAULT_TIMEOUT_SECONDS = 30
 CAPTURE_COMMAND_NAME = 'capture'
-MAP_ASSET_SERVICE = 'map-assets'
 LONG_MAP_OPERATIONS = frozenset({
     'map-edit-save', 'city-edit-save', 'database-sync', 'palette-editor', 'building-replace-preview', 'building-replace',
 })
 WRITER_TOKEN_COMMAND = 'writer-token'
 WRITER_STATE_COMMAND = 'writer-state'
+EMPTY_MANAGEMENT_PAYLOAD_COMMANDS = (
+    'history-reset-preview', WRITER_STATE_COMMAND, WRITER_TOKEN_COMMAND, 'download-status',
+    DOWNLOAD_INVENTORY_COMMAND, DOWNLOAD_OBSERVE_COMMAND, DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND,
+)
 WRITER_TOKEN_ONLY_OPERATIONS = frozenset({
     'writer-history-observe', 'writer-cancel', 'writer-material-page', 'writer-story-scene',
 })
