@@ -469,14 +469,20 @@ class HermesDocumentManager:
         if document_command_name == STORY_MEMBERSHIP_PROPOSAL_ROUTE:
             return propose_story_membership_edit(workspace_config_values, document_request_values)
         with lock_workspace_state(workspace_config_values):
-            from .relation_review import list_reviews, decide_relation, retry_relation
+            from .relation_review import (
+                RELATION_APPROVED_STATUS, RELATION_REJECTED_STATUS,
+                list_reviews, decide_relation, retry_relation,
+            )
             if document_command_name == RELATION_LIST_ROUTE and not (set(document_request_values) - {'offset'}):
                 return list_reviews(workspace_config_values, document_request_values.get('offset', 0))
             if document_command_name in RELATION_UPDATE_ROUTES and set(document_request_values) == {'id'}:
                 identifier = document_request_values['id']
                 if document_command_name == RELATION_RETRY_ROUTE:
                     return retry_relation(workspace_config_values, identifier)
-                decision = 'approved' if document_command_name == RELATION_APPROVE_ROUTE else 'rejected'
+                decision = (
+                    RELATION_APPROVED_STATUS if document_command_name == RELATION_APPROVE_ROUTE
+                    else RELATION_REJECTED_STATUS
+                )
                 return decide_relation(workspace_config_values, identifier, decision)
             if document_command_name == DESIGN_REFERENCES_ROUTE:
                 return read_design_references(workspace_config_values, document_request_values)

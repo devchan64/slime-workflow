@@ -5,6 +5,15 @@ from difflib import SequenceMatcher
 from hashlib import sha256
 import json
 
+RELATION_PENDING_STATUS = 'pending'
+RELATION_QUEUED_STATUS = 'queued'
+RELATION_FAILED_STATUS = 'failed'
+RELATION_APPROVED_STATUS = 'approved'
+RELATION_REJECTED_STATUS = 'rejected'
+RELATION_RECHECK_STATUS = 'recheck'
+NO_RELATION_STATUS = 'no_relation'
+RETRYABLE_STATUSES = (RELATION_QUEUED_STATUS, RELATION_FAILED_STATUS)
+
 
 def passage_at(path, revision, line, source):
     identity = json.dumps([path, revision, line], ensure_ascii=False).encode()
@@ -79,10 +88,11 @@ def relation_database(config):
         db.execute('BEGIN IMMEDIATE')
         if 'suggestion' not in {col['name'] for col in db.execute('PRAGMA table_info(decision)')}:
             db.execute('ALTER TABLE decision ADD COLUMN suggestion TEXT')
-        legacy = """status IN ('pending','queued','failed') AND
+        migration_params = (RELATION_RECHECK_STATUS, RELATION_PENDING_STATUS, *RETRYABLE_STATUSES)
+        legacy = """status IN (?,?,?) AND
                     replace(replace(replace(lower(model), '-', ''), ' ', ''), '_', '') LIKE '%llama3%'"""
-        db.execute(f"INSERT INTO decision(passage_id,status) SELECT id,'recheck' FROM passage WHERE {legacy}")
-        db.execute(f"UPDATE passage SET status='recheck' WHERE {legacy}")
+        db.execute(f"INSERT INTO decision(passage_id,status) SELECT id,? FROM passage WHERE {legacy}", migration_params)
+        db.execute(f"UPDATE passage SET status=? WHERE {legacy}", migration_params)
     return closing(db)
 
 
@@ -97,12 +107,12 @@ def register_revision(config, changes, passages):
             positions = defaultdict(list)
             for line, source in enumerate(change['after'].splitlines(), 1):
                 positions[source].append(line)
-            rows = db.execute("SELECT * FROM passage WHERE path=? AND revision<>? AND status<>'rejected' AND (status<>'recheck' OR revision=?)",
-                              (path, revision, change['before_hash'])).fetchall()
+            rows = db.execute("SELECT * FROM passage WHERE path=? AND revision<>? AND status<>? AND (status<>? OR revision=?)",
+                              (path, revision, RELATION_REJECTED_STATUS, RELATION_RECHECK_STATUS, change['before_hash'])).fetchall()
             for row in rows:
-                if row['status'] != 'recheck':
-                    db.execute("INSERT INTO decision(passage_id,status,suggestion) VALUES (?,'recheck',?)", (row['id'],row['suggestion']))
-                    db.execute("UPDATE passage SET status='recheck' WHERE id=?", (row['id'],))
+                if row['status'] != RELATION_RECHECK_STATUS:
+                    db.execute("INSERT INTO decision(passage_id,status,suggestion) VALUES (?,?,?)", (row['id'], RELATION_RECHECK_STATUS, row['suggestion']))
+                    db.execute("UPDATE passage SET status=? WHERE id=?", (RELATION_RECHECK_STATUS, row['id']))
                 if row['revision'] != change['before_hash']:
                     continue
                 source = row['source']
@@ -111,20 +121,21 @@ def register_revision(config, changes, passages):
                 for line in lines:
                     current = passage_at(path, revision, line, source)
                     candidates[current['id']] = current
-                    if unique and row['status'] == 'approved':
+                    if unique and row['status'] == RELATION_APPROVED_STATUS:
                         db.execute("""INSERT INTO passage(id,path,revision,line,source,model,status,suggestion)
-                                      VALUES (?,?,?,?,?,?,'approved',?)
-                                      ON CONFLICT(id) DO UPDATE SET status='approved',suggestion=excluded.suggestion,
+                                      VALUES (?,?,?,?,?,?,?,?)
+                                      ON CONFLICT(id) DO UPDATE SET status=excluded.status,suggestion=excluded.suggestion,
                                       model=excluded.model,error=NULL""",
-                                   (current['id'], path, revision, line, source, row['model'], row['suggestion']))
-                        db.execute("INSERT INTO decision(passage_id,status) VALUES (?,'approved')", (current['id'],))
+                                   (current['id'], path, revision, line, source, row['model'], RELATION_APPROVED_STATUS, row['suggestion']))
+                        db.execute("INSERT INTO decision(passage_id,status) VALUES (?,?)", (current['id'], RELATION_APPROVED_STATUS))
         for p in candidates.values():
-            db.execute("""INSERT INTO passage(id,path,revision,line,source,model,status) VALUES (?,?,?,?,?,?,'queued')
-                          ON CONFLICT(id) DO UPDATE SET status='queued',error=NULL WHERE passage.status='recheck'""",
-                       (p['id'], p['path'], p['revision'], p['line'], p['source'], MODEL_UPSTREAM_NAME))
+            db.execute("""INSERT INTO passage(id,path,revision,line,source,model,status) VALUES (?,?,?,?,?,?,?)
+                          ON CONFLICT(id) DO UPDATE SET status=excluded.status,error=NULL WHERE passage.status=?""",
+                       (p['id'], p['path'], p['revision'], p['line'], p['source'], MODEL_UPSTREAM_NAME,
+                        RELATION_QUEUED_STATUS, RELATION_RECHECK_STATUS))
         for change in changes:
-            dependents = db.execute("""SELECT * FROM passage WHERE status IN ('pending','approved')
-                                       AND json_extract(suggestion,'$.rule_path')=?""", (change['path'],)).fetchall()
+            dependents = db.execute("""SELECT * FROM passage WHERE status IN (?,?)
+                                       AND json_extract(suggestion,'$.rule_path')=?""", (RELATION_PENDING_STATUS, RELATION_APPROVED_STATUS, change['path'])).fetchall()
             refresh_rule_status(db, config, dependents)
     return list(candidates)
 
@@ -134,7 +145,7 @@ def refresh_rule_status(db, config, rows):
 
     revisions = {}
     for row in rows:
-        if row['status'] not in ('approved', 'pending'):
+        if row['status'] not in (RELATION_APPROVED_STATUS, RELATION_PENDING_STATUS):
             continue
         proposal = json.loads(row['suggestion'])
         path = proposal['rule_path']
@@ -144,8 +155,8 @@ def refresh_rule_status(db, config, rows):
             except FileNotFoundError:
                 revisions[path] = None
         if revisions[path] != proposal['rule_revision']:
-            db.execute("UPDATE passage SET status='recheck' WHERE id=?", (row['id'],))
-            db.execute("INSERT INTO decision(passage_id,status,suggestion) VALUES (?,'recheck',?)", (row['id'],row['suggestion']))
+            db.execute("UPDATE passage SET status=? WHERE id=?", (RELATION_RECHECK_STATUS, row['id']))
+            db.execute("INSERT INTO decision(passage_id,status,suggestion) VALUES (?,?,?)", (row['id'], RELATION_RECHECK_STATUS, row['suggestion']))
 
 
 
@@ -161,7 +172,7 @@ def list_reviews(config, offset=0):
         for record in records[:20]:
             row = dict(db.execute('SELECT * FROM passage WHERE id=?', (record['id'],)).fetchone())
             row['suggestion'] = json.loads(row['suggestion']) if row['suggestion'] else None
-            if row['status'] == 'recheck':
+            if row['status'] == RELATION_RECHECK_STATUS:
                 from .documents import resolve_workspace_read
                 path = resolve_workspace_read(config, row['path'])
                 row['can_retry'] = path.is_file() and sha256(path.read_bytes()).hexdigest() == row['revision']
@@ -177,11 +188,11 @@ def decide_relation(config, identifier, decision):
     from pathlib import Path
     from .documents import resolve_workspace_read
 
-    if decision not in ('approved', 'rejected'):
+    if decision not in (RELATION_APPROVED_STATUS, RELATION_REJECTED_STATUS):
         raise ValueError('관계 승인 또는 기각을 선택하세요.')
     with relation_database(config) as db, db:
         row = db.execute('SELECT * FROM passage WHERE id=?', (identifier,)).fetchone()
-        if row is None or row['status'] not in ('pending', decision):
+        if row is None or row['status'] not in (RELATION_PENDING_STATUS, decision):
             raise ValueError('현재 검토할 수 없는 관계입니다.')
         proposal = json.loads(row['suggestion'])
         for path, revision in [(row['path'], row['revision']), (proposal['rule_path'], proposal['rule_revision'])]:
@@ -203,16 +214,16 @@ def schedule_relations(config, identifiers):
 def retry_relation(config, identifier):
     with relation_database(config) as db, db:
         row = db.execute('SELECT * FROM passage WHERE id=?', (identifier,)).fetchone()
-        if row and row['status'] == 'recheck':
+        if row and row['status'] == RELATION_RECHECK_STATUS:
             from .documents import resolve_workspace_read
             source = resolve_workspace_read(config, row['path'])
             if not source.is_file() or sha256(source.read_bytes()).hexdigest() != row['revision']:
                 raise ValueError('재추출에는 현재 원고 판본이 필요합니다.')
-        elif not row or row['status'] not in ('failed', 'queued'):
+        elif not row or row['status'] not in RETRYABLE_STATUSES:
             raise ValueError('다시 추출할 수 있는 관계 검토 건을 선택하세요.')
-        db.execute("UPDATE passage SET status='queued',error=NULL WHERE id=?", (identifier,))
+        db.execute("UPDATE passage SET status=?,error=NULL WHERE id=?", (RELATION_QUEUED_STATUS, identifier))
     schedule_relations(config, [identifier])
-    return {'id': identifier, 'status': 'queued'}
+    return {'id': identifier, 'status': RELATION_QUEUED_STATUS}
 
 
 def process_relations(config, identifiers):
@@ -231,7 +242,7 @@ def _process_relations(config, identifiers):
 
     with relation_database(config) as db:
         rows = [row for identifier in identifiers if (row := db.execute(
-            "SELECT * FROM passage WHERE id=? AND status IN ('queued','failed')", (identifier,)).fetchone())]
+            "SELECT * FROM passage WHERE id=? AND status IN (?,?)", (identifier, *RETRYABLE_STATUSES)).fetchone())]
         if not rows:
             return
         try:
@@ -244,12 +255,13 @@ def _process_relations(config, identifiers):
                     suggestion = suggest_passage_relation(row, rules)
                     with db:
                         db.execute("""UPDATE passage SET suggestion=?, status=?,error=NULL
-                                      WHERE id=? AND status IN ('queued','failed')""",
-                                   (json.dumps(suggestion, ensure_ascii=False), 'pending' if suggestion else 'no_relation', row['id']))
+                                      WHERE id=? AND status IN (?,?)""",
+                                   (json.dumps(suggestion, ensure_ascii=False), RELATION_PENDING_STATUS if suggestion else NO_RELATION_STATUS,
+                                    row['id'], *RETRYABLE_STATUSES))
         except Exception as error:
             with db:
-                db.executemany("UPDATE passage SET status='failed',error=? WHERE id=? AND status IN ('queued','failed')",
-                               [(str(error), row['id']) for row in rows])
+                db.executemany("UPDATE passage SET status=?,error=? WHERE id=? AND status IN (?,?)",
+                               [(RELATION_FAILED_STATUS, str(error), row['id'], *RETRYABLE_STATUSES) for row in rows])
 
 
 def attach_approved_relations(config, documents, ranked_chunks):
@@ -261,8 +273,8 @@ def attach_approved_relations(config, documents, ranked_chunks):
     with relation_database(config) as db:
         for chunk in ranked_chunks:
             document = documents[chunk['path']]
-            records = db.execute("SELECT * FROM passage WHERE status='approved' AND path=? AND revision=?",
-                                 (chunk['path'], document['hash']))
+            records = db.execute("SELECT * FROM passage WHERE status=? AND path=? AND revision=?",
+                                 (RELATION_APPROVED_STATUS, chunk['path'], document['hash']))
             first_line = document['text'].count('\n', 0, chunk['start']) + 1
             last_line = document['text'].count('\n', 0, max(chunk['start'], chunk['end'] - 1)) + 1
             for row in records:

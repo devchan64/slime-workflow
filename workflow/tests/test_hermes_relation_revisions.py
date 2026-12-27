@@ -2,7 +2,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
-from unittest.mock import Mock
+from unittest.mock import Mock, patch
 
 from workflow.domains.hermes_agent.documents import relation_review as review
 from workflow.domains.hermes_agent.documents.agent import build_document_change
@@ -32,6 +32,35 @@ class RelationRevisionTests(unittest.TestCase):
             db.execute("UPDATE passage SET suggestion=?,status='pending' WHERE id=?", (json.dumps(proposal),row['id']))
         review.decide_relation(self.config, row['id'], 'approved')
         return row['id']
+
+    def test_failed_extraction_retries_only_unresolved_passages(self):
+        from workflow.domains.hermes_agent.documents import design_references, documents, prepare, runtime
+
+        approved_id = self.approve()
+        queued_id = next(row['id'] for row in self.rows() if row['source'] == 'A')
+        identifiers = [approved_id, queued_id]
+        self.enterContext(patch.object(documents, 'scan_workspace_documents', return_value={}))
+        self.enterContext(patch.object(design_references, 'rule_documents', return_value=['rule']))
+        self.enterContext(patch.object(prepare, 'lock_gpu_runtime'))
+        self.enterContext(patch.object(runtime, 'start_managed_server'))
+        suggest = self.enterContext(patch.object(review, 'suggest_passage_relation'))
+        suggest.side_effect = [ValueError('일시 오류'), None]
+
+        review.process_relations(self.config, identifiers)
+        statuses = {row['id']: row['status'] for row in self.rows()}
+        self.assertEqual(statuses[queued_id], 'failed')
+        self.assertEqual(statuses[approved_id], 'approved')
+
+        with patch.object(review, 'schedule_relations') as schedule:
+            with self.assertRaises(ValueError):
+                review.retry_relation(self.config, approved_id)
+            review.retry_relation(self.config, queued_id)
+            schedule.assert_called_once_with(self.config, [queued_id])
+        review.process_relations(self.config, identifiers)
+        statuses = {row['id']: row['status'] for row in self.rows()}
+        self.assertEqual(statuses[queued_id], 'no_relation')
+        self.assertEqual(statuses[approved_id], 'approved')
+        self.assertEqual(suggest.call_count, 2)
 
     def test_shift_and_ambiguity(self):
         prior = self.approve()
