@@ -1,3 +1,4 @@
+import { nextPaletteZoom } from "../../gui/ui/character_animation/palette/paletteZoom.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import {
@@ -647,4 +648,13 @@ test("완드 보조 키는 현재 선택에만 적용하고 미등록 결합 방
   const next = Uint8Array.of(0, 1, 1);
   assert.deepEqual([...combineWandSelections(previous, next, "unknown")], [0, 1, 0]);
   assert.equal(combineWandSelections(previous, next, "replace"), next);
+});
+
+test("팔레트 화면 맞춤 배율을 기준으로 인접 단계로 이동하고 양 끝에서는 멈춘다", () => {
+  assert.equal(nextPaletteZoom("in", 0.7), 1);
+  assert.equal(nextPaletteZoom("out", 0.7), 0.5);
+  assert.equal(nextPaletteZoom("in", 16), undefined);
+  assert.equal(nextPaletteZoom("out", 0.125), undefined);
+  assert.equal(nextPaletteZoom("0", 2), 0);
+  assert.equal(nextPaletteZoom("4", 2), 4);
 });

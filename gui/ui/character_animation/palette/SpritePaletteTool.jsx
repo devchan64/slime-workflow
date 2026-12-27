@@ -1,3 +1,5 @@
+import { colorRole, maskMode, paletteView, previewMode, previewTone } from "./paletteIds.mjs";
+import { nextPaletteZoom, zoomAction, zoomSteps } from "./paletteZoom.mjs";
 import { paletteOperationRegions } from "./paletteOperationRegions.mjs";
 import { bladeMaskSettings } from "./bladeProtection.mjs";
 import PaletteIntegerField from "./PaletteIntegerField.jsx";
@@ -36,7 +38,18 @@ function syncPreviewScroll(event) {
   if (peer.scrollLeft !== source.scrollLeft) peer.scrollLeft = source.scrollLeft;
 }
 
-const colorRoleLabels = { background: "배경", shadow: "그림자", keep: "유지" };
+const PRESERVE_BLADE = "preserve";
+const ORIGINAL_BLADE_SOURCE = "original";
+const colorRoleLabels = {
+  [colorRole.background]: "배경",
+  [colorRole.shadow]: "그림자",
+  [colorRole.keep]: "유지",
+};
+const maskSliders = [
+  { key: "globalTolerance", label: "전체 허용치", max: 100, unit: "" },
+  { key: "outlineTolerance", label: "외곽 허용치", max: 100, unit: "" },
+  { key: "outlineDepth", label: "탐색 깊이", max: 12, unit: "픽셀" },
+];
 const initialSheetSettings = {
   processWholeSheet: false,
   columnCountValue: 3,
@@ -75,26 +88,26 @@ export default function SpritePaletteTool() {
   }, [sheetProcessSettings.paletteSourceText]);
   const [convertedSheetData, setConvertedSheetData] = useState(null);
   const [paletteColorRoles, setPaletteColorRoles] = useState(defaultColorRoles);
-  const [activeColorRole, setActiveColorRole] = useState("background");
-  const [selectedViewName, setSelectedViewName] = useState("transparent");
-  const [backgroundSelectionMode, setBackgroundSelectionMode] = useState("similar");
+  const [activeColorRole, setActiveColorRole] = useState(colorRole.background);
+  const [selectedViewName, setSelectedViewName] = useState(paletteView.transparent);
+  const [backgroundSelectionMode, setBackgroundSelectionMode] = useState(maskMode.similar);
   const [maskSearchSettings, setMaskSearchSettings] = useState(defaultMaskSettings);
   const { globalTolerance, outlineTolerance, outlineDepth } = maskSearchSettings;
   const effectiveColorRoles = useMemo(
     () =>
-      convertedSheetData && backgroundSelectionMode === "similar"
+      convertedSheetData && backgroundSelectionMode === maskMode.similar
         ? expandBackgroundRoles(convertedSheetData, paletteColorRoles, globalTolerance)
         : paletteColorRoles,
     [convertedSheetData, paletteColorRoles, backgroundSelectionMode, globalTolerance],
   );
   const outlineColorRoles = useMemo(
     () =>
-      convertedSheetData && backgroundSelectionMode === "similar" && outlineTolerance > globalTolerance
+      convertedSheetData && backgroundSelectionMode === maskMode.similar && outlineTolerance > globalTolerance
         ? expandBackgroundRoles(convertedSheetData, paletteColorRoles, outlineTolerance)
         : null,
     [convertedSheetData, paletteColorRoles, backgroundSelectionMode, globalTolerance, outlineTolerance],
   );
-  const [previewBackgroundTone, setPreviewBackgroundTone] = useState("grid");
+  const [previewBackgroundTone, setPreviewBackgroundTone] = useState(previewTone.grid);
   const [keyColorHex, setKeyColorHex] = useState("00FF00");
   const [currentFrameIndex, setCurrentFrameIndex] = useState(0);
   const [selectedHistoryId, setSelectedHistoryId] = useState("");
@@ -170,7 +183,7 @@ export default function SpritePaletteTool() {
       currentColorIndices,
       currentBackgroundMask,
       colorHexValues,
-      "palette",
+      paletteView.palette,
       keyColorHex,
     );
     markSelectionPreview(
@@ -184,7 +197,7 @@ export default function SpritePaletteTool() {
       .getContext("2d")
       .putImageData(new ImageData(previewFrameBytes, frameWidthPixels), 0, 0);
     const outputPixelContext = outputPreviewCanvas.current.getContext("2d");
-    if (selectedViewName === "source") {
+    if (selectedViewName === paletteView.source) {
       outputPixelContext.clearRect(0, 0, frameWidthPixels, frameHeightPixels);
       outputPixelContext.drawImage(
         sheetSourceFile.canvas,
@@ -229,7 +242,7 @@ export default function SpritePaletteTool() {
   function resetSheetResult() {
     if (convertedSheetData?.savedMasks) {
       configureHistoryTools(false);
-      setBackgroundSelectionMode("similar");
+      setBackgroundSelectionMode(maskMode.similar);
       setPaletteColorRoles(defaultColorRoles);
     }
     resetSheetCorrections();
@@ -328,7 +341,7 @@ export default function SpritePaletteTool() {
       rowCountValue: rows,
       processWholeSheet: false,
       restoreStrengthPercent: processing.restoreStrengthPercent ?? 100,
-      protectBlade: processing.protectBlade ?? processing.backgroundMask?.bladeInterior === "preserve",
+      protectBlade: processing.protectBlade ?? processing.backgroundMask?.bladeInterior === PRESERVE_BLADE,
       removeIsolatedPixels: processing.removeIsolatedPixels ?? true,
       paletteSourceText: sourcePalette.join("\n"),
     };
@@ -347,8 +360,8 @@ export default function SpritePaletteTool() {
     setSheetSourceFile({ canvas, name, file: sourceFile, autoPaletteText: options.paletteSourceText });
     setSheetProcessSettings(options);
     setPaletteColorRoles({});
-    setBackgroundSelectionMode("connected");
-    setSelectedViewName("transparent");
+    setBackgroundSelectionMode(maskMode.connected);
+    setSelectedViewName(paletteView.transparent);
     setConvertedSheetData({ ...sheet, ...options, historyId: id, previousProcessing: processing });
   }
   function convertSelectedSheet() {
@@ -401,7 +414,7 @@ export default function SpritePaletteTool() {
       const { automaticPixelMask: backgroundPixelMask, outputColorIndices } =
         resolveFrameOutput(sheetFrameIndex);
       const frameOutputBytes = renderPaletteFrame(
-        exportViewName === "palette" ? frameColorIndices : outputColorIndices,
+        exportViewName === paletteView.palette ? frameColorIndices : outputColorIndices,
         backgroundPixelMask,
         colorHexValues,
         exportViewName,
@@ -447,18 +460,12 @@ export default function SpritePaletteTool() {
     if (openingMask) focusPaletteSection(loadingCardRef);
     else if (convertedSheetData) focusPaletteSection(editCardRef);
   }, [convertedSheetData, openingMask]);
-  const zoomSteps = [0.125, 0.25, 0.5, 1, 2, 4, 8, 16];
   const zoomCenter = useRef(null);
   function changeZoom(value) {
     const canvas = inputPreviewCanvas.current;
     const stage = canvas.parentElement;
     const scale = canvas.clientWidth / frameWidthPixels;
-    const next =
-      value === "in"
-        ? zoomSteps.find((step) => step > scale)
-        : value === "out"
-          ? zoomSteps.findLast((step) => step < scale)
-          : Number(value);
+    const next = nextPaletteZoom(value, scale);
     if (next == null || next === previewZoomFactor) return;
     zoomCenter.current = next
       ? [
@@ -709,12 +716,12 @@ export default function SpritePaletteTool() {
           <div className="ui-action-row ui-field-row">
             <SegmentedControl
               label="처리 단위"
-              value={sheetProcessSettings.processWholeSheet ? "sheet" : "frame"}
+              value={sheetProcessSettings.processWholeSheet ? previewMode.sheet : previewMode.frame}
               options={[
-                { value: "frame", label: "프레임별" },
-                { value: "sheet", label: "시트 전체" },
+                { value: previewMode.frame, label: "프레임별" },
+                { value: previewMode.sheet, label: "시트 전체" },
               ]}
-              onChange={(mode) => updateSheetSettings({ processWholeSheet: mode === "sheet" })}
+              onChange={(mode) => updateSheetSettings({ processWholeSheet: mode === previewMode.sheet })}
             />
             <label>
               CNN-S{" "}
@@ -919,7 +926,7 @@ export default function SpritePaletteTool() {
                       onClick={() => {
                         setPaletteColorRoles(
                           Object.fromEntries(
-                            convertedSheetData.colorHexValues.map((colorHexToken) => [colorHexToken, "keep"]),
+                            convertedSheetData.colorHexValues.map((colorHexToken) => [colorHexToken, colorRole.keep]),
                           ),
                         );
                         setLastPickedColor("");
@@ -986,7 +993,7 @@ export default function SpritePaletteTool() {
                   aria-label="축소"
                   title="최소 12.5%까지 축소"
                   disabled={previewZoomFactor === zoomSteps[0]}
-                  onClick={() => changeZoom("out")}
+                  onClick={() => changeZoom(zoomAction.out)}
                 >
                   −
                 </button>
@@ -1006,7 +1013,7 @@ export default function SpritePaletteTool() {
                   aria-label="확대"
                   title="최대 1,600%까지 확대"
                   disabled={previewZoomFactor === zoomSteps.at(-1)}
-                  onClick={() => changeZoom("in")}
+                  onClick={() => changeZoom(zoomAction.in)}
                 >
                   ＋
                 </button>
@@ -1017,9 +1024,9 @@ export default function SpritePaletteTool() {
                 value={previewBackgroundTone}
                 onChange={setPreviewBackgroundTone}
                 options={[
-                  { value: "grid", label: "체크무늬" },
-                  { value: "dark", label: "어둡게" },
-                  { value: "light", label: "흰색" },
+                  { value: previewTone.grid, label: "체크무늬" },
+                  { value: previewTone.dark, label: "어둡게" },
+                  { value: previewTone.light, label: "흰색" },
                 ]}
               />
               <SegmentedControl
@@ -1027,7 +1034,7 @@ export default function SpritePaletteTool() {
                 value={selectedViewName}
                 onChange={setSelectedViewName}
                 options={Object.entries(paletteViewNames)
-                  .filter(([key]) => key !== "palette")
+                  .filter(([key]) => key !== paletteView.palette)
                   .map(([value, label]) => ({ value, label }))}
               />
               <div className="palette-previews">
@@ -1110,20 +1117,16 @@ export default function SpritePaletteTool() {
                       ))}
                     </select>
                   </label>
-                  {backgroundSelectionMode === "similar" && (
+                  {backgroundSelectionMode === maskMode.similar && (
                     <>
-                      {[
-                        ["globalTolerance", "전체 허용치", 100],
-                        ["outlineTolerance", "외곽 허용치", 100],
-                        ["outlineDepth", "탐색 깊이", 12],
-                      ].map(([settingFieldKey, settingFieldLabel, maximumSettingValue]) => (
+                      {maskSliders.map(({key: settingFieldKey, label, max, unit}) => (
                         <label key={settingFieldKey}>
-                          {settingFieldLabel} {maskSearchSettings[settingFieldKey]}
-                          {settingFieldKey === "outlineDepth" ? "픽셀" : ""}
+                          {label} {maskSearchSettings[settingFieldKey]}
+                          {unit}
                           <input
                             type="range"
                             min="0"
-                            max={maximumSettingValue}
+                            max={max}
                             value={maskSearchSettings[settingFieldKey]}
                             disabled={isSheetBusy}
                             onChange={(sliderChangeEvent) =>
@@ -1144,7 +1147,7 @@ export default function SpritePaletteTool() {
                     </>
                   )}
                 </div>
-                {backgroundSelectionMode === "similar" && (
+                {backgroundSelectionMode === maskMode.similar && (
                   <small>
                     {outlineTolerance <= globalTolerance
                       ? "외곽 탐색 꺼짐 · 외곽 허용치를 전체 허용치보다 높이세요."
@@ -1154,7 +1157,7 @@ export default function SpritePaletteTool() {
                     전체 배경색{" "}
                     {
                       convertedSheetData.colorHexValues.filter(
-                        (colorHexToken) => effectiveColorRoles[colorHexToken] === "background",
+                        (colorHexToken) => effectiveColorRoles[colorHexToken] === colorRole.background,
                       ).length
                     }
                     개 · 눈 보호와 직접 지정한 유지 색상 우선
@@ -1186,10 +1189,10 @@ export default function SpritePaletteTool() {
             </label>
             {hasKeyConflict && <p role="alert">팔레트에 없는 컬러키를 골라 주세요.</p>}
             <div className="palette-actions">
-              {["transparent", "mask", "key", "palette"].map((exportViewName) => (
+              {[paletteView.transparent, paletteView.mask, paletteView.key, paletteView.palette].map((exportViewName) => (
                 <button
                   key={exportViewName}
-                  disabled={isSheetBusy || (exportViewName === "key" && hasKeyConflict)}
+                  disabled={isSheetBusy || (exportViewName === paletteView.key && hasKeyConflict)}
                   onClick={() => exportProcessedSheet(exportViewName)}
                 >
                   {paletteViewNames[exportViewName]} PNG
@@ -1240,11 +1243,11 @@ export default function SpritePaletteTool() {
                 removeIsolatedPixels: convertedSheetData.removeIsolatedPixels,
                 protectBlade: convertedSheetData.protectBlade,
                 backgroundMask: convertedSheetData.protectBlade
-                  ? { ...bladeMaskSettings, bladeInterior: "preserve", bladeSource: "original" }
+                  ? { ...bladeMaskSettings, bladeInterior: PRESERVE_BLADE, bladeSource: ORIGINAL_BLADE_SOURCE }
                   : convertedSheetData.previousProcessing?.backgroundMask,
               },
             },
-            render: (signal) => renderOutputSheet("transparent", signal),
+            render: (signal) => renderOutputSheet(paletteView.transparent, signal),
           }
         }
         runSheetOperation={runSheetOperation}

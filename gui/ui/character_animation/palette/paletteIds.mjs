@@ -31,6 +31,8 @@ export const previewTone = Object.freeze({
   black: 'black',
   white: 'white',
   grid: 'grid',
+  dark: 'dark',
+  light: 'light',
   custom: 'custom',
 });
 
