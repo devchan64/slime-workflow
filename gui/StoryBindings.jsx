@@ -1,3 +1,4 @@
+import { storyAttack, storyBinding, storyFacing } from './storyIds.mjs';
 import React,{useState} from "react";
 
 function RuntimeBindings({field,stage,busy,apply}){
@@ -17,8 +18,8 @@ function RuntimeBindings({field,stage,busy,apply}){
         {Object.entries(value).map(([name,child])=>property(child,[...path,name]))}
       </fieldset>;
     }
-    const choices=key==="direction"?["left","right"]:key==="attackMotion"?["melee","ranged"]:
-      stage&&(group==="positions"||group==="formations"||["anchor","position","encounterPosition","returnPosition"].includes(key))?anchors:null;
+    const choices=key===storyBinding.direction?[storyFacing.left,storyFacing.right]:key===storyBinding.attackMotion?[storyAttack.melee,storyAttack.ranged]:
+      stage&&(group===storyBinding.positions||group===storyBinding.formations||[storyBinding.anchor,storyBinding.position,storyBinding.encounterPosition,storyBinding.returnPosition].includes(key))?anchors:null;
     if(typeof value==="boolean")return <label key={label}><input type="checkbox" checked={value}
       onChange={e=>update(path,e.target.checked)}/>{key}</label>;
     return <label key={label}>{key}

@@ -37,6 +37,7 @@ export const storySyncStatus = Object.freeze({
 });
 
 export const storyStatus = Object.freeze({
+  COMPLETED: 'COMPLETED',
   WAIT_CHOICE: 'WAIT_CHOICE',
   WAIT_INPUT: 'WAIT_INPUT',
   WAIT_BATTLE: 'WAIT_BATTLE',
@@ -66,6 +67,13 @@ export const storyTrigger = Object.freeze({
 });
 
 export const storyOp = Object.freeze({
+  appear: 'appear',
+  battle: 'battle',
+  sound: 'sound',
+  music: 'music',
+  motion: 'motion',
+  interact: 'interact',
+  moveActor: 'moveActor',
   complete: 'complete',
   arrive: 'arrive',
   say: 'say',
@@ -74,4 +82,42 @@ export const storyOp = Object.freeze({
 
 export const storyMapKind = Object.freeze({
   town: 'town',
+});
+
+export const storyBinding = Object.freeze({
+  stages: 'stages',
+  regions: 'regions',
+  positions: 'positions',
+  formations: 'formations',
+  position: 'position',
+  encounterPosition: 'encounterPosition',
+  returnPosition: 'returnPosition',
+  anchor: 'anchor',
+  direction: 'direction',
+  attackMotion: 'attackMotion',
+});
+
+export const storyStageGroup = Object.freeze({
+  anchors: 'anchors',
+  paths: 'paths',
+  actors: 'actors',
+});
+
+export const storyFacing = Object.freeze({
+  left: 'left',
+  right: 'right',
+});
+
+export const storyAttack = Object.freeze({
+  melee: 'melee',
+  ranged: 'ranged',
+});
+
+export const storyMusicAction = Object.freeze({
+  play: 'play',
+  stop: 'stop',
+});
+
+export const storyPlayerMode = Object.freeze({
+  auto: 'auto',
 });

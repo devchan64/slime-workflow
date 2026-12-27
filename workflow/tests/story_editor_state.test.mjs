@@ -198,3 +198,17 @@ test("자식 연출 대기에서는 완료할 대상을 보내고 단일 연출�
   assert.deepEqual(inputChoices({...view, children:[]}), []);
   assert.deepEqual(inputChoices({...view, children:[{id:"a"}]}), [["a 완료", "child", "a"]]);
 });
+
+test("전투 승리 후에만 복귀 지도의 지점을 사용하고 직접 선택한 지도는 유지한다", async () => {
+  const {currentStoryMapView} = await import("../../gui/storyMapViews.mjs");
+  const battle = {mapId:"battle", anchors:{"gate-encounterPosition":[1, 2]}};
+  const home = {mapId:"home", anchors:{"gate-returnPosition":[3, 4]}};
+  const result = {
+    mapViews:[home, battle], header:{}, steps:[{id:"duel", op:"battle", encounter:"gate"}],
+  };
+  const history = value => [{step:"duel", value}];
+  assert.equal(currentStoryMapView(result, history("victory")), home);
+  assert.equal(currentStoryMapView(result, history("defeat")), battle);
+  assert.equal(currentStoryMapView(result, history("unknown")), battle);
+  assert.equal(currentStoryMapView(result, history("victory"), "battle"), battle);
+});
