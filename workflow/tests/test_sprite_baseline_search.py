@@ -6,6 +6,14 @@ from workflow.tests.baseline_fixture import baseline_sheet
 from PIL import Image
 from workflow.domains.character_animation import sprite_sheet_editor as editor
 class BaselineSearchTests(unittest.TestCase):
+    def test_monster_catalog_name_is_shown_as_well_as_searchable(self):
+        path = 'assets/sprites/monsters/registered/spore-snail/release-main/sheet.png'
+        names = ['독갓달팽이 · 포자 방출']
+        self.assertEqual(editor.sheet_result_label(path, names, 'sheet'), names[0])
+        self.assertEqual(editor.sheet_result_label(path, [], 'sheet'), 'sheet')
+        self.assertEqual(editor.sheet_result_label('assets/characters/a/idle.png', ['가람'], 'idle'),
+                         '가람 · idle')
+
     def test_frame_sizes_follow_selected_texture(self):
         animation = {'sheets': [{'image': name} for name in ('a.png', 'b.png')],
                      'frames': [{'texture': name, 'rect': {'width': width, 'height': 64}}

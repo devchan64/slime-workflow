@@ -65,6 +65,8 @@ MONSTER_LOOP_ACTIONS = (IDLE_ACTION, WALK_ACTION, READY_ACTION)
 MONSTER_ATTACK_ACTION = ATTACK_ACTION
 MONSTER_TIMED_ACTIONS = (MONSTER_ATTACK_ACTION, HURT_ACTION)
 MONSTER_SPECIAL_ACTIONS = (HIDE_ACTION, RELEASE_ACTION)
+REGISTERED_MONSTER_PREFIX = 'assets/sprites/monsters/registered/'
+CHARACTER_PREFIX = 'assets/characters/'
 MONSTER_SHEET_ACTIONS = MONSTER_LOOP_ACTIONS + MONSTER_TIMED_ACTIONS + MONSTER_SPECIAL_ACTIONS
 BASELINE_LOCK_LABEL = 'baseline'
 SPRITE_BASELINE_ROOT = Path(__file__).resolve().parents[3] / 'baseline'
@@ -451,6 +453,15 @@ def update_body_reference(metadata, request, frames, previous_frames, exported_f
     return False
 
 
+def sheet_result_label(path: str, names: list[str], fallback: str) -> str:
+    """카탈로그에 이름이 없는 시트는 기존 경로 표시를 유지한다. 사용자 별칭은 별도 필드로 전달한다."""
+    if names and path.startswith(REGISTERED_MONSTER_PREFIX):
+        return ' / '.join(names)
+    if names and path.startswith(CHARACTER_PREFIX):
+        return ' / '.join(names) + ' · ' + Path(path).stem
+    return fallback
+
+
 def sheet_frame_sizes(animation, image_name):
     """시트 전체 크기 대신 좌표맵의 실제 프레임 크기를 순서대로 한 번씩 반환한다."""
     sizes = {}
@@ -715,8 +726,7 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             label = record.get('name') or ' · '.join([*Path(path).parts[2:-1], Path(path).stem])
             terms = ' '.join([path, label, record['managementId'], *ids, *names, aliases.get(path, '')]).casefold()
             if all(token in terms for token in current_search_tokens):
-                if names and path.startswith('assets/characters/'):
-                    label = ' / '.join(names) + ' · ' + Path(path).stem
+                label = sheet_result_label(path, names, label)
                 metadata = metadata_by_image[path]
                 sizes = sheet_frame_sizes(animations_by_path[metadata[0]], Path(path).name) if metadata else []
                 items.append({'path': path, 'label': label, 'sha256': record['sha256'],
