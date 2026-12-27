@@ -4,12 +4,14 @@
 
 ## 실명 인물과 엑스트라
 
-[공용 엑스트라 원본](extras/README.md)은 `baseline/extras/`에서 관리한다. 가람편 실명 인물 93명의 원화와 제작 기록은 아래 등급별 목록에서 관리한다. 전용 원본과 검수 이력은 등급별 인물 폴더에서 관리한다. 오웬과 벤의 야외 원화는 각 인물의 `field/`에 둔다. 이전 에피소드·NPC 경로는 과거 검수본과 에셋 출처를 위한 상대 심볼릭 링크다. 원본을 집계할 때는 링크를 제외한다.
+[NPC 경로 색인](npc/README.md#제작-원본-경로)에서 분류를 찾고 `baseline/npc-<분류>/<ID>/`에 원본을 둔다. `npc/`는 색인과 이전 경로 호환용이다. [조연 원본](npc-supporting/README.md)은 오픈월드와 모든 캐릭터 스토리에서 동일한 인물 ID로 참조한다. 등장 지역이나 작품이 달라져도 원본을 복제하지 않는다.
 
-| 서사 등급 | 전용 원화 | 공통 원화 | 인원 |
+[공용 엑스트라 원본](npc-extras/README.md)은 `baseline/npc-extras/`에서 관리한다. 가람편 실명 인물 93명의 원화와 제작 기록은 아래 등급별 목록에서 관리한다. 전용 원본과 검수 이력은 등급별 인물 폴더에서 관리한다. 태경과 은찬의 야외 원화는 각 인물의 `field/`에 둔다. 이전 에피소드·NPC 경로는 과거 검수본과 에셋 출처를 위한 상대 심볼릭 링크다. 원본을 집계할 때는 링크를 제외한다.
+
+| 가람편 서사 등급 | 전용 원화 | 공통 원화 | 인원 |
 |---|---:|---:|---:|
-| [조연](supporting/README.md) | 8 | 0 | 8 |
-| [실명 단역](named-minor/README.md) | 79 | [6](named-minor/README.md#공통-원화) | 85 |
+| [조연](npc-supporting/README.md) | 11 | 0 | 11 |
+| [실명 단역](npc-minor/README.md) | 76 ([지역 고정 26명](npc-minor/README.md#지역-고정-단역) 포함) | [6](npc-minor/README.md#공통-원화) | 82 |
 
 [유형·용도별 채택본](character-story/extras-main.md)에서 기존 외형을 먼저 찾는다. [재사용 정책과 이름 규칙](character-story/README.md)을 따른다.
 
@@ -40,7 +42,7 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 - [목재 기중기 쿼터뷰](props/quarry-wooden-derrick-quarter-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 사선 외형 기준. `baseline.props.quarry-wooden-derrick-quarter` · `main` · Antigravity 제작, 정투상도 r4 기반 쿼터뷰 r13 채택 · 1024×1024 JPG · SHA-256 `0920cb88a522773456cb490c3d8c095ea882d4a4eb3dcd5afd7f0d63b5a90281`
 - [가람](player/garam/README.md)의 외형과 전투 시작 프레임, 동작은 `player/garam/`에 보관한다.
 - [가람 기준 키 비교 PNG](height-comparison/) · [키 설정과 검수 기준](../docs/character-baseline-body-first.md#가람-기준-키-비교)
-- [NPC 목록](npc/README.md)에서 인물별 `npc/<id>/manifest.yaml`을 확인한다. 폴더명은 매니페스트의 `character_id`와 같으며 이미지 파일명과 해시는 유지한다.
+- [NPC 목록](npc/README.md)에서 인물별 `npc-<분류>/<id>/manifest.yaml`을 확인한다. 폴더명은 매니페스트의 `character_id`와 같으며 이미지 파일명과 해시는 유지한다.
 - [마네킨 베이스라인](mannequin/README.md): 현재 신체·피부·얼굴 기준의 원본과 생성기 참조 목록.
 - [인간형 적 외형 v1](human-enemies/README.md): 병사·경비, 도적 추격자, 경비대장의 필드·전투 영상 입력.
 
@@ -101,8 +103,8 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 ## 캐릭터 스토리 인물
 
-[조연](supporting/README.md) · [실명 단역](named-minor/README.md) · 인물별 채택본과 제작 기록
+[조연](npc-supporting/README.md) · [실명 단역](npc-minor/README.md) · 인물별 채택본과 제작 기록
 
-[가람편 EP01 막배가 떠난 자리](character-story/garam/ep01-footprints/README.md) · 월터 전용 원화
+[가람편 EP01 막배가 떠난 자리](character-story/garam/ep01-footprints/README.md) · 석주 전용 원화
 
-[가람편 EP02 원수의 이름](character-story/garam/ep02-revenge/README.md) · 기존 외형 및 자세 10점과 리오 전용 원화
+[가람편 EP02 원수의 이름](character-story/garam/ep02-revenge/README.md) · 기존 외형 및 자세 10점과 윤재 전용 원화

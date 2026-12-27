@@ -1,0 +1,51 @@
+version: main
+status: user_approved
+subject: 재민
+exclusive_to: 재민
+reference_id: cs-garam-ep03-jaemin-four-directions
+approved_on: '2026-12-27'
+adopted_from: jaemin-four-directions-r1.png
+path: jaemin-four-directions-main.png
+sha256: 4ddde3a44c7955ef206b2dbc7b99adc2baee1c92362b4a4ee74dd6c48697e2c8
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5ce85d5b-2af4-4d17-a78a-c22537a5e8e7.png
+  inputs:
+  - path: baseline/npc-extras/second-recipient-four-directions/second-recipient-four-directions-main.png
+    sha256: 59e15999a282785d27e6cfcc8e73c8a5e01465b3697341cd1ba62fd8bcdd3a29
+  - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-687-main.webp
+    sha256: db56d2cf6738c837a7a5545c54efa2e88ab07405394f78edb505a63954201d60
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-700-main.webp
+    sha256: 1906faf2417456d7275ba161821f5a9dad12b08d5cd709b4e4602b5595af6e83
+  revisions:
+  - version: r1
+    artifact: exec-5ce85d5b-2af4-4d17-a78a-c22537a5e8e7.png
+    sha256: 4ddde3a44c7955ef206b2dbc7b99adc2baee1c92362b4a4ee74dd6c48697e2c8
+    input_hashes:
+    - 59e15999a282785d27e6cfcc8e73c8a5e01465b3697341cd1ba62fd8bcdd3a29
+    - c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    - db56d2cf6738c837a7a5545c54efa2e88ab07405394f78edb505a63954201d60
+    - 1906faf2417456d7275ba161821f5a9dad12b08d5cd709b4e4602b5595af6e83
+front_landmarks_y_px:
+  crown: 16
+  chin: 105
+  sole: 593
+estimated_heads: 6.48
+oblique_review: 55번의 남색 셔츠와 곱슬머리를 살렸다. 황토색 띠 매듭은 본인 왼쪽에 두고 뒷머리는 낮게 묶었다.
+range_heads:
+- 6.08
+- 6.94
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

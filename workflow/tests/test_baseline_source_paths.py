@@ -8,7 +8,22 @@ import yaml
 
 WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_SOURCE_ROOT = WORKFLOW_REPOSITORY_ROOT / 'baseline'
-NAMED_MINOR_ROOT = BASELINE_SOURCE_ROOT / 'named-minor'
+LEGACY_NPC_ROOT = BASELINE_SOURCE_ROOT / 'npc'
+NPC_DOMAINS = {
+    'companions': 'npc-companions',
+    'key-figures': 'npc-key-figures',
+    'regional': 'npc-regional',
+    'roles': 'npc-roles',
+}
+NAMED_MINOR_ROOT = BASELINE_SOURCE_ROOT / 'npc-minor'
+SUPPORTING_ROOT = BASELINE_SOURCE_ROOT / 'npc-supporting'
+EXTRAS_ROOT = BASELINE_SOURCE_ROOT / 'npc-extras'
+EXCLUSIVE_ROOTS = (
+    SUPPORTING_ROOT,
+    NAMED_MINOR_ROOT,
+    BASELINE_SOURCE_ROOT / 'npc-minor-regular',
+    BASELINE_SOURCE_ROOT / 'npc-minor-conditional',
+)
 BATTLE_ONLY_NPC = 'guild-novice'
 RETIRED_WALK_NPCS = {'mire', 'raon'}
 NPC_COMPATIBILITY_PATHS = {
@@ -19,18 +34,30 @@ NPC_COMPATIBILITY_PATHS = {
 
 class BaselineSourcePathTests(unittest.TestCase):
     def test_npc_directories_match_approved_references(self):
-        npc_source_root = BASELINE_SOURCE_ROOT / 'npc'
-        npc_directories = [entry for entry in npc_source_root.iterdir() if entry.is_dir()]
-        self.assertTrue(npc_directories)
-        for character_id, source_directory in NPC_COMPATIBILITY_PATHS.items():
-            legacy_directory = npc_source_root / character_id
-            self.assertTrue(legacy_directory.is_symlink())
-            self.assertEqual(legacy_directory.resolve(strict=True), source_directory)
-        for npc_directory in npc_directories:
+        sources = dict(NPC_COMPATIBILITY_PATHS)
+        for legacy_name, domain in NPC_DOMAINS.items():
+            root = BASELINE_SOURCE_ROOT / domain
+            self.assertFalse(root.is_symlink())
+            self.assertEqual((LEGACY_NPC_ROOT / legacy_name).resolve(strict=True), root)
+            directories = [p for p in root.iterdir() if p.is_dir()]
+            self.assertTrue(directories, domain)
+            for directory in directories:
+                self.assertFalse(directory.is_symlink())
+                self.assertNotIn(directory.name, sources)
+                sources[directory.name] = directory
+
+        # 구 경로를 참조하는 에셋 출처와 검수본도 동일한 원본을 열어야 한다.
+        for legacy in LEGACY_NPC_ROOT.iterdir():
+            if legacy.is_symlink() and legacy.name not in NPC_DOMAINS:
+                self.assertIn(legacy.name, sources)
+                self.assertEqual(legacy.resolve(strict=True), sources[legacy.name])
+        for character_id in NPC_COMPATIBILITY_PATHS:
+            self.assertTrue((LEGACY_NPC_ROOT / character_id).is_symlink())
+
+        for npc_directory in sources.values():
             with self.subTest(npc=npc_directory.name):
                 current_manifest_data = yaml.safe_load((npc_directory / 'manifest.yaml').read_text(encoding='utf-8'))
                 self.assertEqual(current_manifest_data['character_id'], npc_directory.name)
-                source_directory = NPC_COMPATIBILITY_PATHS.get(npc_directory.name, npc_directory)
                 current_image_references = []
                 if npc_directory.name == BATTLE_ONLY_NPC:
                     current_image_references.append(current_manifest_data['combat_side_reference'])
@@ -48,13 +75,14 @@ class BaselineSourcePathTests(unittest.TestCase):
                         current_image_references.append(current_manifest_data[reference_field_name])
                 for current_reference_data in current_image_references:
                     current_image_path = (npc_directory / current_reference_data['path']).resolve()
-                    self.assertTrue(current_image_path.is_relative_to(source_directory))
+                    self.assertTrue(current_image_path.is_relative_to(npc_directory))
                     self.assertEqual(sha256(current_image_path.read_bytes()).hexdigest(), current_reference_data['sha256'])
 
     def test_exclusive_art_stays_in_its_character_directory(self):
         owners = set()
-        for category in ('supporting', 'named-minor'):
-            root = BASELINE_SOURCE_ROOT / category
+        for root in EXCLUSIVE_ROOTS:
+            self.assertFalse(root.is_symlink())
+            category = root.name
             directories = [entry for entry in root.iterdir() if entry.is_dir()]
             self.assertTrue(directories)
             for directory in directories:
@@ -71,6 +99,21 @@ class BaselineSourcePathTests(unittest.TestCase):
                         image = (record.parent / reference['path']).resolve(strict=True)
                         self.assertTrue(image.is_relative_to(directory))
                         self.assertEqual(sha256(image.read_bytes()).hexdigest(), reference['sha256'])
+
+    def test_shared_appearances_resolve_in_flat_npc_storage(self):
+        for legacy, target in (
+            ('extras', EXTRAS_ROOT), ('supporting', SUPPORTING_ROOT), ('named-minor', NAMED_MINOR_ROOT)
+        ):
+            self.assertEqual((BASELINE_SOURCE_ROOT / legacy).resolve(strict=True), target)
+
+        records = list(EXTRAS_ROOT.glob('*/manifest.yaml'))
+        self.assertTrue(records)
+        for record in records:
+            with self.subTest(appearance=record.parent.name):
+                data = yaml.safe_load(record.read_text(encoding='utf-8'))
+                image = (record.parent / data['path']).resolve(strict=True)
+                self.assertTrue(image.is_relative_to(record.parent))
+                self.assertEqual(sha256(image.read_bytes()).hexdigest(), data['sha256'])
 
     def test_default_player_sheet_paths(self):
         player_ledger_path = WORKFLOW_REPOSITORY_ROOT / 'ledger/baselines/player-garam.yaml'

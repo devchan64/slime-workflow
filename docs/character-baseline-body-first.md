@@ -72,7 +72,7 @@
 
 ### 참조 이미지 선택
 
-조연과 실명 단역의 전용 원화는 [등급별 목록](../baseline/README.md#실명-인물과-엑스트라)에 연결된 각 원본의 `manifest.yaml`, [공용 엑스트라](../baseline/extras/README.md)는 `baseline/extras/<외형 ID>/manifest.yaml`에서 채택본을 확인한다. 작업 목적에 따라 생성 입력을 선택한다.
+조연과 실명 단역의 전용 원화는 [등급별 목록](../baseline/README.md#실명-인물과-엑스트라)에 연결된 각 원본의 `manifest.yaml`, [공용 엑스트라](../baseline/npc-extras/README.md)는 `baseline/npc-extras/<외형 ID>/manifest.yaml`에서 채택본을 확인한다. 작업 목적에 따라 생성 입력을 선택한다.
 
 | 작업 | 생성 도구에 직접 넣을 이미지 |
 |---|---|
@@ -103,7 +103,7 @@
 
 새 실행은 `.tmp/test/<experiment-name>/<한국시간>/`에 최종 프롬프트·단어 수·해시·입력·출력을 보관한다. 사용자가 기록 보존을 지시한 실행은 연결 자산·목적·출처·버전·SHA-256과 함께 `baseline/generation-records/`에 보존한다. 같은 해시의 이미지는 기존 정식 자산 또는 보존 파일로 연결하여 중복하지 않는다.
 
-테사의 현재 채택본과 정면 크롭 좌표는 [테사 매니페스트](../baseline/npc/tesa/manifest.yaml)에서 확인한다.
+테사의 현재 채택본과 정면 크롭 좌표는 [테사 매니페스트](../baseline/npc-companions/tesa/manifest.yaml)에서 확인한다.
 
 ## 전투 영상과 게임용 시트
 

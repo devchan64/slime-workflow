@@ -8,22 +8,22 @@
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 폴 | SC0310·0311 | [4방향](../../../named-minor/deokjin/deokjin-four-directions-main.png) · [r2](../../../named-minor/deokjin/deokjin-four-directions-r2.png) · [기록](../../../named-minor/deokjin/manifest.yaml) | 409·422에서 길을 가리키는 사냥꾼을 기준으로 삼았다. 화살통은 본인의 오른쪽 어깨 뒤에 둔다. |
-| 길버트 | SC0336·0338·0339 | [4방향](../../../named-minor/yeongsik/yeongsik-four-directions-main.png) · [r1](../../../named-minor/yeongsik/yeongsik-four-directions-r1.png) · [기록](../../../named-minor/yeongsik/manifest.yaml) | 80번 보정. 짧은 회색 머리와 콧수염, 적갈색 앞치마를 유지한다. |
-| 하비 | SC0258·0260 | [4방향](../../../named-minor/myeongsu/myeongsu-four-directions-main.png) · [r2](../../../named-minor/myeongsu/myeongsu-four-directions-r2.png) · [기록](../../../named-minor/myeongsu/manifest.yaml) | 수문 지상 귀환 확인 담당. 청회색 셔츠와 긴 가죽 앞치마로 길버트와 구별했다. 주머니는 본인 오른쪽, 천은 왼쪽이다. 수염 안쪽 턱 위치는 추정했다. |
-| 제이크 | SC0299·0303 | [4방향](../../../named-minor/gitae/gitae-four-directions-main.png) · [r1](../../../named-minor/gitae/gitae-four-directions-r1.png) · [기록](../../../named-minor/gitae/manifest.yaml) | 현지 호위. 은색 갑옷과 짙은 붉은 망토를 유지했다. 브로치와 검은 본인 왼쪽에 있다. 투구 안 정수리는 추정했다. |
-| 로제 | SC0300·0302·0303 | [4방향](../../../named-minor/soyeon/soyeon-four-directions-main.png) · [r3](../../../named-minor/soyeon/soyeon-four-directions-r3.png) · [기록](../../../named-minor/soyeon/manifest.yaml) | 모임 참석자·정리 분기. 긴 웨이브와 반묶음, 금색 귀걸이와 녹색 겉옷을 유지했다. 이브보다 장식을 줄였다. |
-| 바트 | SC0310·0311 | [4방향](../../../named-minor/bokman/bokman-four-directions-main.png) · [r1](../../../named-minor/bokman/bokman-four-directions-r1.png) · [기록](../../../named-minor/bokman/manifest.yaml) | 빗을 잃은 운송인. 넘긴 회색 머리와 콧수염, 나무 단추 세 개가 달린 붉은 상의를 살렸다. 자루는 장면 소품으로 분리했다. |
-| 렌 | SC0317·0320 | [4방향](../../../named-minor/jinuk/jinuk-four-directions-main.png) · [r2](../../../named-minor/jinuk/jinuk-four-directions-r2.png) · [기록](../../../named-minor/jinuk/manifest.yaml) | 관측팀 대원. 넓은 챙모자와 웃는 표정을 유지했다. 가방끈을 왼쪽 어깨에서 오른쪽 허리로 한 줄만 연결했다. 모자 아래 정수리는 추정했다. |
-| 솔바람 | SC0320·0323 | [4방향](../../../named-minor/dowon/dowon-four-directions-main.png) · [r2](../../../named-minor/dowon/dowon-four-directions-r2.png) · [기록](../../../named-minor/dowon/manifest.yaml) | 후송 담당. 흰 이마띠와 짧게 세운 머리, 배낭 오른쪽의 푸른 장비로 렌과 구별했다. |
-| 이브 | SC0325·0344 | [4방향](../../../named-minor/jeonga/jeonga-four-directions-main.png) · [r2](../../../named-minor/jeonga/jeonga-four-directions-r2.png) · [기록](../../../named-minor/jeonga/manifest.yaml) | 별우물 연락인. 갈색 올림머리, 흰 목장식과 금실 자수를 넣은 녹색 연미복으로 이리스·로제와 구별했다. |
-| 러셀 | SC0270·0273 | [4방향](../../../named-minor/jeonggil/jeonggil-four-directions-main.png) · [r2](../../../named-minor/jeonggil/jeonggil-four-directions-r2.png) · [기록](../../../named-minor/jeonggil/manifest.yaml) | 흰 두건의 운반 담당. 66번을 바탕으로 흰 두건과 검은 콧수염, 짙은 조끼를 살렸다. 양쪽 소매에 돌가루를 묻히고 뒤 버클을 없앴다. |
-| 에바 | SC0300·0303 | [4방향](../../../named-minor/yeojin/yeojin-four-directions-main.png) · [r3](../../../named-minor/yeojin/yeojin-four-directions-r3.png) · [기록](../../../named-minor/yeojin/manifest.yaml) | 모임 참석자·안내 분기. 어깨에 닿는 갈색 머리와 금테 녹색 겉옷을 반영했다. 긴 머리와 치마 차림인 로제와 구분한다. |
-| 디노 | SC0328·0329·0343 | [4방향](../../../supporting/hyeonsu/hyeonsu-four-directions-main.png) · [r3](../../../supporting/hyeonsu/hyeonsu-four-directions-r3.png) · [기록](../../../supporting/hyeonsu/manifest.yaml) | 자기 이름을 들은 구출자. 흐트러진 짙은 앞머리와 피곤한 눈매, 열린 셔츠 깃이 기준이다. 수염은 옅게만 표현했다. |
+| 폴 | SC0310·0311 | [4방향](../../../npc-minor-conditional/deokjin/deokjin-four-directions-main.png) · [r2](../../../npc-minor-conditional/deokjin/deokjin-four-directions-r2.png) · [기록](../../../npc-minor-conditional/deokjin/manifest.yaml) | 409·422에서 길을 가리키는 사냥꾼을 기준으로 삼았다. 화살통은 본인의 오른쪽 어깨 뒤에 둔다. |
+| 길버트 | SC0336·0338·0339 | [4방향](../../../npc-minor/yeongsik/yeongsik-four-directions-main.png) · [r1](../../../npc-minor/yeongsik/yeongsik-four-directions-r1.png) · [기록](../../../npc-minor/yeongsik/manifest.yaml) | 80번 보정. 짧은 회색 머리와 콧수염, 적갈색 앞치마를 유지한다. |
+| 하비 | SC0258·0260 | [4방향](../../../npc-minor/myeongsu/myeongsu-four-directions-main.png) · [r2](../../../npc-minor/myeongsu/myeongsu-four-directions-r2.png) · [기록](../../../npc-minor/myeongsu/manifest.yaml) | 수문 지상 귀환 확인 담당. 청회색 셔츠와 긴 가죽 앞치마로 길버트와 구별했다. 주머니는 본인 오른쪽, 천은 왼쪽이다. 수염 안쪽 턱 위치는 추정했다. |
+| 제이크 | SC0299·0303 | [4방향](../../../npc-minor/gitae/gitae-four-directions-main.png) · [r1](../../../npc-minor/gitae/gitae-four-directions-r1.png) · [기록](../../../npc-minor/gitae/manifest.yaml) | 현지 호위. 은색 갑옷과 짙은 붉은 망토를 유지했다. 브로치와 검은 본인 왼쪽에 있다. 투구 안 정수리는 추정했다. |
+| 로제 | SC0300·0302·0303 | [4방향](../../../npc-minor-conditional/soyeon/soyeon-four-directions-main.png) · [r3](../../../npc-minor-conditional/soyeon/soyeon-four-directions-r3.png) · [기록](../../../npc-minor-conditional/soyeon/manifest.yaml) | 모임 참석자·정리 분기. 긴 웨이브와 반묶음, 금색 귀걸이와 녹색 겉옷을 유지했다. 이브보다 장식을 줄였다. |
+| 바트 | SC0310·0311 | [4방향](../../../npc-minor/bokman/bokman-four-directions-main.png) · [r1](../../../npc-minor/bokman/bokman-four-directions-r1.png) · [기록](../../../npc-minor/bokman/manifest.yaml) | 빗을 잃은 운송인. 넘긴 회색 머리와 콧수염, 나무 단추 세 개가 달린 붉은 상의를 살렸다. 자루는 장면 소품으로 분리했다. |
+| 렌 | SC0317·0320 | [4방향](../../../npc-minor/jinuk/jinuk-four-directions-main.png) · [r2](../../../npc-minor/jinuk/jinuk-four-directions-r2.png) · [기록](../../../npc-minor/jinuk/manifest.yaml) | 관측팀 대원. 넓은 챙모자와 웃는 표정을 유지했다. 가방끈을 왼쪽 어깨에서 오른쪽 허리로 한 줄만 연결했다. 모자 아래 정수리는 추정했다. |
+| 솔바람 | SC0320·0323 | [4방향](../../../npc-minor/dowon/dowon-four-directions-main.png) · [r2](../../../npc-minor/dowon/dowon-four-directions-r2.png) · [기록](../../../npc-minor/dowon/manifest.yaml) | 후송 담당. 흰 이마띠와 짧게 세운 머리, 배낭 오른쪽의 푸른 장비로 렌과 구별했다. |
+| 이브 | SC0325·0344 | [4방향](../../../npc-minor-regular/jeonga/jeonga-four-directions-main.png) · [r2](../../../npc-minor-regular/jeonga/jeonga-four-directions-r2.png) · [기록](../../../npc-minor-regular/jeonga/manifest.yaml) | 별우물 연락인. 갈색 올림머리, 흰 목장식과 금실 자수를 넣은 녹색 연미복으로 이리스·로제와 구별했다. |
+| 러셀 | SC0270·0273 | [4방향](../../../npc-minor/jeonggil/jeonggil-four-directions-main.png) · [r2](../../../npc-minor/jeonggil/jeonggil-four-directions-r2.png) · [기록](../../../npc-minor/jeonggil/manifest.yaml) | 흰 두건의 운반 담당. 66번을 바탕으로 흰 두건과 검은 콧수염, 짙은 조끼를 살렸다. 양쪽 소매에 돌가루를 묻히고 뒤 버클을 없앴다. |
+| 에바 | SC0300·0303 | [4방향](../../../npc-minor/yeojin/yeojin-four-directions-main.png) · [r3](../../../npc-minor/yeojin/yeojin-four-directions-r3.png) · [기록](../../../npc-minor/yeojin/manifest.yaml) | 모임 참석자·안내 분기. 어깨에 닿는 갈색 머리와 금테 녹색 겉옷을 반영했다. 긴 머리와 치마 차림인 로제와 구분한다. |
+| 디노 | SC0328·0329·0343 | [4방향](../../../npc-supporting/hyeonsu/hyeonsu-four-directions-main.png) · [r3](../../../npc-supporting/hyeonsu/hyeonsu-four-directions-r3.png) · [기록](../../../npc-supporting/hyeonsu/manifest.yaml) | 자기 이름을 들은 구출자. 흐트러진 짙은 앞머리와 피곤한 눈매, 열린 셔츠 깃이 기준이다. 수염은 옅게만 표현했다. |
 
 ## 배역 분리
 
-SC0273 시험 운송에 참여한 주민 운송인에게는 [엘리엇 전용 51번](../../../named-minor/seongjin/cart-witness-four-directions-main.png)을 배정하지 않는다. 이전 갈색 조끼·손목 보호대 재사용안은 제외하고 별도 원화 선정 전까지 기존 삽화를 유지한다.
+SC0273 시험 운송에 참여한 주민 운송인에게는 [엘리엇 전용 51번](../../../npc-minor/seongjin/cart-witness-four-directions-main.png)을 배정하지 않는다. 이전 갈색 조끼·손목 보호대 재사용안은 제외하고 별도 원화 선정 전까지 기존 삽화를 유지한다.
 
 ## 기존 제작 기록
 
@@ -35,4 +35,4 @@ SC0273 시험 운송에 참여한 주민 운송인에게는 [엘리엇 전용 51
 
 | 장면 | 삽화 | 배역과 채택본 | 검수본 | 등신 | 배치 시 유의점 |
 |---|---|---|---|---|---|
-| SC0275·0277·0283 | 172 | [이리스 전용 · 재울 지도 보관자](../../../named-minor/haeryeong/extra-staff-waves-gold-trim-four-directions-main.png) | [r2](../../../named-minor/haeryeong/manifest-r2.yaml) | 6.5 | 안경은 장면 소품 |
+| SC0275·0277·0283 | 172 | [이리스 전용 · 재울 지도 보관자](../../../npc-minor-regular/haeryeong/extra-staff-waves-gold-trim-four-directions-main.png) | [r2](../../../npc-minor-regular/haeryeong/manifest-r2.yaml) | 6.5 | 안경은 장면 소품 |

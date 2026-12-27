@@ -65,7 +65,7 @@ people:
   daon:
     name: 다온
     view: front
-    source: npc/daon/character-daon-four-directions-v1.png
+    source: npc-regional/daon/character-daon-four-directions-v1.png
     sha256: 8c55b9b08790daee7a8c65dbd1effb4015233ffcaa544fa8d04387e216d4db05
     crown_y: 21
     chin_y: 101
@@ -73,7 +73,7 @@ people:
   doyun:
     name: 카일
     view: front
-    source: npc/doyun/character-doyun-four-directions-v1.png
+    source: npc-key-figures/doyun/character-doyun-four-directions-v1.png
     sha256: 6bbcf701bfe6cdc0f13209b4246321fd0b4728be414303559b445e3df83dd2ac
     crown_y: 19
     chin_y: 97
@@ -81,7 +81,7 @@ people:
   harin:
     name: 리네
     view: front
-    source: npc/harin/character-harin-four-directions-v1.png
+    source: npc-regional/harin/character-harin-four-directions-v1.png
     sha256: 40f0516c1e46a4285361a42e2981714d381ee71a10aeb66553c1f4ab1fa9d4b0
     crown_y: 29
     chin_y: 114
@@ -89,7 +89,7 @@ people:
   mire:
     name: 미레
     view: front
-    source: npc/mire/character-mire-four-directions-v1.png
+    source: npc-companions/mire/character-mire-four-directions-v1.png
     sha256: 86e8a57d737ab129ba78e2c84c2a28f4b1ce62470247bb86d365be6d8c1554c8
     crown_y: 18
     chin_y: 99
@@ -97,7 +97,7 @@ people:
   raon:
     name: 라온
     view: front
-    source: npc/raon/character-raon-four-directions-v1.png
+    source: npc-companions/raon/character-raon-four-directions-v1.png
     sha256: 03b595b4b8583f0437963982f0a17ea34c417e4b861794c851d861c150a4542c
     crown_y: 15
     chin_y: 94
@@ -105,7 +105,7 @@ people:
   roen:
     name: 로엔
     view: front
-    source: npc/roen/character-roen-four-directions-v1.png
+    source: npc-regional/roen/character-roen-four-directions-v1.png
     sha256: e7d3b5df5732018e42aa31f9d915f35c89d734ccf21506872ca62f3386345ee1
     crown_y: 27
     chin_y: 113
@@ -113,7 +113,7 @@ people:
   mora:
     name: 모라
     view: front
-    source: npc/mora/character-mora-four-directions-v1.png
+    source: npc-regional/mora/character-mora-four-directions-v1.png
     sha256: 19a6e030b5342b1a8bb8d038f355d883dd5a9afe0ac0cc159adee5e0bb937dba
     crown_y: 28
     chin_y: 115
@@ -121,7 +121,7 @@ people:
   yuna:
     name: 유나
     view: front
-    source: npc/yuna/character-yuna-four-directions-v1.png
+    source: npc-key-figures/yuna/character-yuna-four-directions-v1.png
     sha256: 5348288e0fb747ce6738eda4952b7e7d091c1a4c57032d9d4ff16c59a9cdfe03
     crown_y: 22
     chin_y: 104
@@ -129,7 +129,7 @@ people:
   serk:
     name: 세르크
     view: front
-    source: npc/serk/character-serk-four-directions-v1.png
+    source: npc-key-figures/serk/character-serk-four-directions-v1.png
     sha256: e9992e9490ca988339d55229bceb33008433e86d5736860bb46875e27cdb1dcb
     crown_y: 24
     chin_y: 109
@@ -137,7 +137,7 @@ people:
   orsen:
     name: 오르센
     view: front
-    source: npc/orsen/character-orsen-four-directions-v1.png
+    source: npc-key-figures/orsen/character-orsen-four-directions-v1.png
     sha256: e4dacbafc6cb134cd4c0341cdf9f7ca7447e66923335b9a5e433a3ba8ce364ed
     crown_y: 26
     chin_y: 116
@@ -145,7 +145,7 @@ people:
   mugyeom:
     name: 브루노
     view: front
-    source: npc/mugyeom/character-mugyeom-four-directions-v1.png
+    source: npc-regional/mugyeom/character-mugyeom-four-directions-v1.png
     sha256: 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
     crown_y: 18
     chin_y: 102
@@ -153,7 +153,7 @@ people:
   seorin:
     name: 서린
     view: front
-    source: npc/seorin/character-seorin-four-directions-v1.png
+    source: npc-regional/seorin/character-seorin-four-directions-v1.png
     sha256: 4659a2c83737c533f3417a28782a2494f5d73f6ad3b3d11047f62ff3affc07db
     crown_y: 24
     chin_y: 112
@@ -161,7 +161,7 @@ people:
   damho:
     name: 토빈
     view: front
-    source: npc/damho/character-damho-four-directions-v1.png
+    source: npc-regional/damho/character-damho-four-directions-v1.png
     sha256: 32dfcf673c06a3f1c2821ea4d8b459d886f1356b93b7655a2488fee59acf9803
     crown_y: 33
     chin_y: 121
@@ -169,7 +169,7 @@ people:
   eden:
     name: 이든
     view: front
-    source: named-minor/eden/character-eden-four-directions-v1.png
+    source: npc-minor/eden/character-eden-four-directions-v1.png
     sha256: 26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c
     crown_y: 29
     chin_y: 118
@@ -177,7 +177,7 @@ people:
   jiwan:
     name: 줄리안
     view: front
-    source: npc/jiwan/character-jiwan-four-directions-v1.png
+    source: npc-regional/jiwan/character-jiwan-four-directions-v1.png
     sha256: 77305c901b4d5a477f651fb64852cc7251f5011677b53d57be65a7b658acbed0
     crown_y: 22
     chin_y: 102
@@ -185,7 +185,7 @@ people:
   barden:
     name: 바르덴
     view: front
-    source: npc/barden/character-barden-four-directions-v1.png
+    source: npc-regional/barden/character-barden-four-directions-v1.png
     sha256: e90194bedfec98e2035c7a424cecab9532f731918206fda20e7b5992f590ec04
     crown_y: 25
     chin_y: 103
@@ -193,7 +193,7 @@ people:
   edran:
     name: 에드란
     view: front
-    source: npc/edran/character-edran-four-directions-v1.png
+    source: npc-key-figures/edran/character-edran-four-directions-v1.png
     sha256: 3c262b37f135ae32064f505117e8301e6a3059abb18f170b0c9deceaaf436880
     crown_y: 33
     chin_y: 113
@@ -201,7 +201,7 @@ people:
   irek:
     name: 이레크
     view: front
-    source: npc/irek/character-irek-four-directions-v1.png
+    source: npc-regional/irek/character-irek-four-directions-v1.png
     sha256: 4d891895aeecb22a21fe757f28ed235ae245f10666c9e6832550d31531847727
     crown_y: 37
     chin_y: 117
@@ -209,7 +209,7 @@ people:
   sabel:
     name: 사벨
     view: front
-    source: npc/sabel/character-sabel-four-directions-v1.png
+    source: npc-key-figures/sabel/character-sabel-four-directions-v1.png
     sha256: dad5d58157cc32989a8e62475c31e05d1048428c0fcea18f889c150580d3ab01
     crown_y: 27
     chin_y: 128
@@ -218,7 +218,7 @@ people:
     panel_bottom: 725
     name: 키란
     view: front
-    source: npc/eungyeol/character-eungyeol-four-directions-v1.png
+    source: npc-regional/eungyeol/character-eungyeol-four-directions-v1.png
     sha256: cea702b0d30fac995ab1df92586b1fb0cca670a3a5e243a6c26a0efd3091f078
     crown_y: 36
     chin_y: 137
@@ -226,7 +226,7 @@ people:
   haje:
     name: 하제
     view: front
-    source: npc/haje/character-haje-four-directions-v1.png
+    source: npc-regional/haje/character-haje-four-directions-v1.png
     sha256: c000ce594329d0c7499763f707000672f69b978dfcd0780b8883ce6714e55332
     crown_y: 32
     chin_y: 130
@@ -234,7 +234,7 @@ people:
   jiseo:
     name: 베라
     view: front
-    source: npc/jiseo/character-jiseo-four-directions-v1.png
+    source: npc-regional/jiseo/character-jiseo-four-directions-v1.png
     sha256: 0be41f9d7bd16b0e2b798ab4299406cddb7c1a62394162224b3cc023652e2a16
     crown_y: 31
     chin_y: 132
@@ -242,7 +242,7 @@ people:
   suan:
     name: 니카
     view: front
-    source: npc/suan/character-suan-four-directions-v1.png
+    source: npc-regional/suan/character-suan-four-directions-v1.png
     sha256: 1474d48d2f8ddb24ade8f9a448f026bb423bf1f3fd89f8f89c5c00db6684030f
     crown_y: 30
     chin_y: 111
@@ -250,7 +250,7 @@ people:
   dren:
     name: 드렌
     view: front
-    source: npc/dren/character-dren-four-directions-v1.png
+    source: npc-regional/dren/character-dren-four-directions-v1.png
     sha256: 54ee036075401a9cd0e5dbebeec9c7fbb7a51e3bbd2d33e3506c7fd26046c9a2
     crown_y: 23
     chin_y: 107
@@ -258,7 +258,7 @@ people:
   mael:
     name: 마엘
     view: front
-    source: npc/mael/character-mael-four-directions-v1.png
+    source: npc-regional/mael/character-mael-four-directions-v1.png
     sha256: 807214f5d22c5b9ee291ba81b66387ca5f85ceee3f5c1347a8a1dbce280653ee
     crown_y: 24
     chin_y: 116
@@ -266,7 +266,7 @@ people:
   romi:
     name: 로미
     view: front
-    source: npc/romi/character-romi-four-directions-v1.png
+    source: npc-regional/romi/character-romi-four-directions-v1.png
     sha256: 7d52024f2048e6202560d751637da602240e03ce282d2af8a0bc5f62d8def08c
     crown_y: 26
     chin_y: 111
@@ -274,7 +274,7 @@ people:
   tesa:
     name: 테사
     view: front
-    source: npc/tesa/character-tesa-four-directions-v1.png
+    source: npc-companions/tesa/character-tesa-four-directions-v1.png
     sha256: 08eaf4d29762d7bb565b25cb86aac5bfcb1762c328d1568bde4ddcb571c6687a
     crown_y: 26
     chin_y: 114
@@ -282,7 +282,7 @@ people:
   goram:
     name: 볼커
     view: front
-    source: npc/goram/character-goram-four-directions-v1.png
+    source: npc-regional/goram/character-goram-four-directions-v1.png
     sha256: 6a4bcb333a280b917fd54d5b61298c3f56462f63426ccd88a1afb6c5ba2a6db3
     crown_y: 25
     chin_y: 109
@@ -290,7 +290,7 @@ people:
   isol:
     name: 이솔
     view: front
-    source: npc/isol/character-isol-four-directions-v1.png
+    source: npc-regional/isol/character-isol-four-directions-v1.png
     sha256: df10beb5d06879a1c19c508f6de75f34d068c9d55e4c69df77fbc52e63b301d2
     crown_y: 31
     chin_y: 112
@@ -298,7 +298,7 @@ people:
   narin:
     name: 나린
     view: front
-    source: npc/narin/character-narin-four-directions-v1.png
+    source: npc-regional/narin/character-narin-four-directions-v1.png
     sha256: 0b11a8b6d91426c5c61c4d597c36675d6cd8d970940ec70345a9021e0a804972
     crown_y: 26
     chin_y: 113
@@ -306,7 +306,7 @@ people:
   siru:
     name: 시루
     view: front
-    source: npc/siru/character-siru-four-directions-v1.png
+    source: npc-regional/siru/character-siru-four-directions-v1.png
     sha256: ff5b24baa1e2c25578d71fce374985ff624be4dc7c64c64ff500ab4edeadb9f1
     crown_y: 35
     chin_y: 124
@@ -314,7 +314,7 @@ people:
   seon:
     name: 세온
     view: front
-    source: npc/seon/character-seon-four-directions-v1.png
+    source: npc-companions/seon/character-seon-four-directions-v1.png
     sha256: 94785d3cb83733deb1805c8e543fa13f38a677ef8eac8a339432f238e6324bb1
     crown_y: 30
     chin_y: 115
@@ -322,7 +322,7 @@ people:
   yeonsu:
     name: 샛별
     view: front
-    source: npc/yeonsu/character-yeonsu-four-directions-v1.png
+    source: npc-regional/yeonsu/character-yeonsu-four-directions-v1.png
     sha256: ae8cf88287d7d9ef9176c0f944e5e792494990942fed336159e2d1aa8318cb01
     crown_y: 28
     chin_y: 107
@@ -330,7 +330,7 @@ people:
   dami:
     name: 다미
     view: front
-    source: named-minor/dami/character-dami-four-directions-v1.png
+    source: npc-minor/dami/character-dami-four-directions-v1.png
     sha256: 88730d0e40ec7ea2e638f7aee382a0dca50ee099020e5399a5ab1fdaae0c6343
     crown_y: 20
     chin_y: 105
@@ -338,7 +338,7 @@ people:
   injured-traveler:
     name: 부상자
     view: front
-    source: npc/injured-traveler/character-injured-traveler-four-directions-v1.png
+    source: npc-roles/injured-traveler/character-injured-traveler-four-directions-v1.png
     sha256: 87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e
     crown_y: 16
     chin_y: 101
@@ -347,7 +347,7 @@ people:
   prisoner:
     name: 저장고 포로
     view: front
-    source: npc/prisoner/character-prisoner-four-directions-v1.png
+    source: npc-roles/prisoner/character-prisoner-four-directions-v1.png
     sha256: 5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff
     crown_y: 22
     chin_y: 110

@@ -11,7 +11,7 @@ description: SLIME 엑스트라·에피소드 인물·플레이어·동료·NPC�
 
 SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 `v1` 채택본도 수정 저장하거나 재채택할 때 `main`으로 바꾸고 참조를 갱신한다. 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. 등록 이력과 원본 영수증은 보존한다. 동료·몬스터 시트는 `character-animation sheet-register`의 `version: test`로 회차를 발급하고 채택 시 동일한 입력에 `version: main`과 발급받은 `candidateVersion`을 전달한다. 등록부의 불변 버전은 보존한다.
 
-slime-workflow의 `docs/character-baseline-body-first.md`에서 ‘전신과 야외 대기 검수’를 읽는다. 조연·실명 단역은 [등급별 목록](../../../baseline/README.md#실명-인물과-엑스트라)에 연결된 제작 기록, 그 밖의 NPC는 `baseline/npc/<id>/manifest.yaml`, 인간형 적은 `baseline/human-enemies/manifest.json`에서 현재 채택 파일과 해시를 확인한다.
+slime-workflow의 `docs/character-baseline-body-first.md`에서 ‘전신과 야외 대기 검수’를 읽는다. 조연·실명 단역은 [등급별 목록](../../../baseline/README.md#실명-인물과-엑스트라)에 연결된 제작 기록, 그 밖의 NPC는 `baseline/npc-<분류>/<id>/manifest.yaml`, 인간형 적은 `baseline/human-enemies/manifest.json`에서 현재 채택 파일과 해시를 확인한다.
 
 조연·실명 단역·엑스트라 제작 전 [실명 인물과 엑스트라 관리](../slime-extra-management/SKILL.md)에서 서사 등급과 별도로 기존 외형 재사용과 전용·공통 원화 배정을 확인한다. 채택 목록 갱신도 해당 절차를 따른다.
 

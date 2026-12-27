@@ -9,7 +9,7 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 ## 인물 분류
 
-가람편 조연과 실명 단역은 `slime-lore/world/character-story/character-roles-main.md`에서 별도 명단으로 관리한다. 실명 단역은 엑스트라에 합산하지 않는다. [서사 등급과 원화 유형](../slime-extra-management/SKILL.md#서사-등급과-원화-유형)을 구분하고 등급 검토에는 인물의 선택과 후속 결과를 기록한다. 등급만 변경할 때는 대사·화자 키·배우 ID와 원화 배정을 유지한다.
+가람편 조연과 실명 단역은 `slime-lore/world/character-story/character-roles-main.md`에서 별도 명단으로 관리한다. 실명 단역은 엑스트라에 합산하지 않는다. 조연은 오픈월드와 다른 캐릭터 스토리에 다시 등장할 수 있다. 같은 인물 ID와 외형을 유지하고, 배역과 등장 시점은 작품별로 확인한다. [서사 등급과 원화 유형](../slime-extra-management/SKILL.md#서사-등급과-원화-유형)을 구분하고 등급 검토에는 인물의 선택과 후속 결과를 기록한다. 등급만 변경할 때는 대사·화자 키·배우 ID와 원화 배정을 유지한다.
 
 ## 요청 범위
 

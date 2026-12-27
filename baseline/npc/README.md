@@ -1,8 +1,30 @@
-# NPC 신체 비율 검수
+# NPC 제작 원본과 신체 비율 검수
 
 문서 버전: main
 
-NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배정은 별도 목록에서 확인한다. [조연](../supporting/README.md) · [실명 단역](../named-minor/README.md) 공통 원화는 [엑스트라 전용 경로](../extras/README.md)에서 찾는다.
+NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배정은 별도 목록에서 확인한다. [조연](../npc-supporting/README.md) · [실명 단역](../npc-minor/README.md) 공통 원화는 [엑스트라 전용 경로](../npc-extras/README.md)에서 찾는다.
+
+## 제작 원본 경로
+
+인물 ID마다 제작 원본을 한 곳에 둔다. 이 구분은 제작 자료를 찾는 기준이다. 오픈월드와 각 캐릭터 스토리는 같은 인물의 원본을 함께 사용하고 작품별 역할과 등장 조건을 따로 기록한다.
+
+| 구분 | 원본 경로 | 인물 수 |
+|---|---|---:|
+| 동행 인물 | [npc-companions/](../npc-companions/) | 4 |
+| 주요 사건 인물 | [npc-key-figures/](../npc-key-figures/) | 6 |
+| 지역 인물 | [npc-regional/](../npc-regional/) | 22 |
+| 역할명 배역 | [npc-roles/](../npc-roles/) | 3 |
+| 조연 | [npc-supporting/](../npc-supporting/) | 11 |
+| 실명 단역 · 일반 | [npc-minor/](../npc-minor/) | 50 |
+| 지역 고정 단역 · 상시 검토 | [npc-minor-regular/](../npc-minor-regular/) | 13 |
+| 지역 고정 단역 · 조건부 | [npc-minor-conditional/](../npc-minor-conditional/) | 13 |
+| 공용 외형 | [npc-extras/](../npc-extras/) | 인물 수에서 제외 |
+
+공통 원화를 쓰는 실명 단역 6명은 [공통 배정표](../npc-minor/README.md#공통-원화)에서 찾는다. 위 표의 실명 단역 수는 전용 원본 기준이다.
+
+각 폴더에서 `<인물 ID>/manifest.yaml`을 확인한다. 기존 `npc/<인물 ID>/`는 에셋 출처와 과거 검수 기록을 보존하는 상대 링크다. 다미와 이든의 원본은 실명 단역 폴더에 있다. 호환 링크는 인원수에서 제외한다. [지역 고정 단역](../npc-minor/README.md#지역-고정-단역)은 실명 단역의 하위 분류이며 위 지역 인물에 중복 등록하지 않는다.
+
+## 신체 비율 검수
 
 가람 대비 키는 캐릭터 원장에서 관리한다. 화풍 차이로 [비교 시트](../height-comparison/)에서 제외해도 NPC 채택 기록은 유지한다.
 
@@ -10,55 +32,55 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 
 | 인물 | 기준 등신 | 채택본 추정 등신 | 전신·얼굴·전투 및 측정 좌표 |
 |---|---:|---:|---|
-| 초보 길드원 | 6.4 | 약 6.5 | [채택본](guild-novice/README.md) · [기록](guild-novice/manifest.yaml) |
-| 다온 | 6.4 | 6.4 | [채택본](daon/README.md) · [좌표](daon/manifest.yaml) |
-| 카일 | 6.7 | 7.3 | [채택본](doyun/README.md) |
-| 리네 | 6.4 | 6.3 | [채택본](harin/README.md) · [좌표](harin/manifest.yaml) |
-| 미레 | 6.7 | 6.5 | [채택본](mire/README.md) · [좌표](mire/manifest.yaml) |
-| 모라 | 6.5 | 6.3 | [채택본](mora/README.md) · [좌표](mora/manifest.yaml) |
-| 브루노 | 6.4 | 6.3 | [채택본](mugyeom/README.md) · [좌표](mugyeom/manifest.yaml) |
-| 라온 | 6.4 | 6.4 | [채택본](raon/README.md) · [좌표](raon/manifest.yaml) |
-| 로엔 | 6.7 | 6.3 | [채택본](roen/README.md) · [좌표](roen/manifest.yaml) |
-| 서린 | 6.7 | 6.4 | [채택본](seorin/README.md) · [좌표](seorin/manifest.yaml) |
-| 세르크 | 6.7 | 6.6 | [채택본](serk/README.md) · [좌표](serk/manifest.yaml) |
-| 유나 | 6.7 | 6.6 | [채택본](yuna/README.md) · [좌표](yuna/manifest.yaml) |
-| 드렌 | 6.4 | 6.4 | [채택본](dren/README.md) · [좌표](dren/manifest.yaml) |
-| 마엘 | 6.4 | 6.4 | [채택본](mael/README.md) · [좌표](mael/manifest.yaml) |
-| 오르센 | 6.6 | 6.3 | [채택본](orsen/README.md) · [좌표](orsen/manifest.yaml) |
-| 저장고 포로 | 6.6 | 6.5 | [채택본](prisoner/README.md) · [좌표](prisoner/manifest.yaml) |
-| 부상자 | 6.7 | 6.7 | [채택본](injured-traveler/README.md) · [좌표](injured-traveler/manifest.yaml) |
-| 다미 | 6.7 | 6.7 | [채택본](../named-minor/dami/README.md) · [좌표](../named-minor/dami/manifest.yaml) |
-| 토빈 | 6.4 | 6.3 | [채택본](damho/README.md) · [좌표](damho/manifest.yaml) |
-| 줄리안 | 6.4 | 6.7 | [채택본](jiwan/README.md) · [좌표](jiwan/manifest.yaml) |
-| 이든 | 6.7 | 6.3 | [채택본](../named-minor/eden/README.md) · [좌표](../named-minor/eden/manifest.yaml) |
-| 테사 | 6.4 | 6.5 | [채택본](tesa/README.md) · [좌표](tesa/manifest.yaml) |
-| 로미 | 6.4 | 6.6 | [채택본](romi/README.md) · [좌표](romi/manifest.yaml) |
+| 초보 길드원 | 6.4 | 약 6.5 | [채택본](../npc-roles/guild-novice/README.md) · [기록](../npc-roles/guild-novice/manifest.yaml) |
+| 다온 | 6.4 | 6.4 | [채택본](../npc-regional/daon/README.md) · [좌표](../npc-regional/daon/manifest.yaml) |
+| 카일 | 6.7 | 7.3 | [채택본](../npc-key-figures/doyun/README.md) |
+| 리네 | 6.4 | 6.3 | [채택본](../npc-regional/harin/README.md) · [좌표](../npc-regional/harin/manifest.yaml) |
+| 미레 | 6.7 | 6.5 | [채택본](../npc-companions/mire/README.md) · [좌표](../npc-companions/mire/manifest.yaml) |
+| 모라 | 6.5 | 6.3 | [채택본](../npc-regional/mora/README.md) · [좌표](../npc-regional/mora/manifest.yaml) |
+| 브루노 | 6.4 | 6.3 | [채택본](../npc-regional/mugyeom/README.md) · [좌표](../npc-regional/mugyeom/manifest.yaml) |
+| 라온 | 6.4 | 6.4 | [채택본](../npc-companions/raon/README.md) · [좌표](../npc-companions/raon/manifest.yaml) |
+| 로엔 | 6.7 | 6.3 | [채택본](../npc-regional/roen/README.md) · [좌표](../npc-regional/roen/manifest.yaml) |
+| 서린 | 6.7 | 6.4 | [채택본](../npc-regional/seorin/README.md) · [좌표](../npc-regional/seorin/manifest.yaml) |
+| 세르크 | 6.7 | 6.6 | [채택본](../npc-key-figures/serk/README.md) · [좌표](../npc-key-figures/serk/manifest.yaml) |
+| 유나 | 6.7 | 6.6 | [채택본](../npc-key-figures/yuna/README.md) · [좌표](../npc-key-figures/yuna/manifest.yaml) |
+| 드렌 | 6.4 | 6.4 | [채택본](../npc-regional/dren/README.md) · [좌표](../npc-regional/dren/manifest.yaml) |
+| 마엘 | 6.4 | 6.4 | [채택본](../npc-regional/mael/README.md) · [좌표](../npc-regional/mael/manifest.yaml) |
+| 오르센 | 6.6 | 6.3 | [채택본](../npc-key-figures/orsen/README.md) · [좌표](../npc-key-figures/orsen/manifest.yaml) |
+| 저장고 포로 | 6.6 | 6.5 | [채택본](../npc-roles/prisoner/README.md) · [좌표](../npc-roles/prisoner/manifest.yaml) |
+| 부상자 | 6.7 | 6.7 | [채택본](../npc-roles/injured-traveler/README.md) · [좌표](../npc-roles/injured-traveler/manifest.yaml) |
+| 다미 | 6.7 | 6.7 | [채택본](../npc-minor/dami/README.md) · [좌표](../npc-minor/dami/manifest.yaml) |
+| 토빈 | 6.4 | 6.3 | [채택본](../npc-regional/damho/README.md) · [좌표](../npc-regional/damho/manifest.yaml) |
+| 줄리안 | 6.4 | 6.7 | [채택본](../npc-regional/jiwan/README.md) · [좌표](../npc-regional/jiwan/manifest.yaml) |
+| 이든 | 6.7 | 6.3 | [채택본](../npc-minor/eden/README.md) · [좌표](../npc-minor/eden/manifest.yaml) |
+| 테사 | 6.4 | 6.5 | [채택본](../npc-companions/tesa/README.md) · [좌표](../npc-companions/tesa/manifest.yaml) |
+| 로미 | 6.4 | 6.6 | [채택본](../npc-regional/romi/README.md) · [좌표](../npc-regional/romi/manifest.yaml) |
 
 ## 정면 전신과 4방향 채택
 
-- [베라 v1](jiseo/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [베라 v1](../npc-regional/jiseo/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 
-- [키란 v1](eungyeol/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
-- [사벨 v1](sabel/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
-- [하제 v1](haje/README.md)은 정면 전신과 4방향 채택, 정면 7.2등신 추정. 대화 초상화 v1 채택. 발가락 노출 오류 확인.
-- [바르덴 v1](barden/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
-- [시루 v1](siru/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [키란 v1](../npc-regional/eungyeol/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [사벨 v1](../npc-key-figures/sabel/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [하제 v1](../npc-regional/haje/README.md)은 정면 전신과 4방향 채택, 정면 7.2등신 추정. 대화 초상화 v1 채택. 발가락 노출 오류 확인.
+- [바르덴 v1](../npc-regional/barden/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
+- [시루 v1](../npc-regional/siru/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 
 ## 정면 전신만 채택된 인물
 
 
-- [니카 v1](suan/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [에드란 v1](edran/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [샛별 v1](yeonsu/README.md)은 정면 전신과 4방향 채택, 정면 7.3등신 추정.
-- [세온 v1](seon/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [이레크 v1](irek/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
-- [이솔 v1](isol/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
-- [나린 v1](narin/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
-- [볼커 v1](goram/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
+- [니카 v1](../npc-regional/suan/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [에드란 v1](../npc-key-figures/edran/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [샛별 v1](../npc-regional/yeonsu/README.md)은 정면 전신과 4방향 채택, 정면 7.3등신 추정.
+- [세온 v1](../npc-companions/seon/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [이레크 v1](../npc-regional/irek/README.md): 정면 전신 채택, 등신 미측정·비율 재검증 필요.
+- [이솔 v1](../npc-regional/isol/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
+- [나린 v1](../npc-regional/narin/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
+- [볼커 v1](../npc-regional/goram/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
 
 ## 가람편 대화 초상화 v1
 
-[베라](jiseo/character-jiseo-face-front-square-v1.png) · [키란](eungyeol/character-eungyeol-face-front-square-v1.png) · [사벨](sabel/character-sabel-face-front-square-v1.png) · [오르센](orsen/character-orsen-face-front-square-v1.png) · [테사](tesa/character-tesa-face-front-square-v1.png) · [드렌](dren/character-dren-face-front-square-v1.png) · [하제](haje/character-haje-face-front-square-v1.png) · [줄리안](jiwan/character-jiwan-face-front-square-v1.png) · [니카](suan/character-suan-face-front-square-v1.png) · [로미](romi/character-romi-face-front-square-v1.png) · [에드란](edran/character-edran-face-front-square-v1.png) · [샛별](yeonsu/character-yeonsu-face-front-square-v1.png) · [세온](seon/character-seon-face-front-square-v1.png) · [마엘](mael/character-mael-face-front-square-v1.png) · [이레크](irek/character-irek-face-front-square-v1.png) · [토빈](damho/character-damho-face-front-square-v1.png) · [이솔](isol/character-isol-face-front-square-v1.png) · [바르덴](barden/character-barden-face-front-square-v1.png) · [나린](narin/character-narin-face-front-square-v1.png) · [볼커](goram/character-goram-face-front-square-v1.png) · [시루](siru/character-siru-face-front-square-v1.png)
+[베라](../npc-regional/jiseo/character-jiseo-face-front-square-v1.png) · [키란](../npc-regional/eungyeol/character-eungyeol-face-front-square-v1.png) · [사벨](../npc-key-figures/sabel/character-sabel-face-front-square-v1.png) · [오르센](../npc-key-figures/orsen/character-orsen-face-front-square-v1.png) · [테사](../npc-companions/tesa/character-tesa-face-front-square-v1.png) · [드렌](../npc-regional/dren/character-dren-face-front-square-v1.png) · [하제](../npc-regional/haje/character-haje-face-front-square-v1.png) · [줄리안](../npc-regional/jiwan/character-jiwan-face-front-square-v1.png) · [니카](../npc-regional/suan/character-suan-face-front-square-v1.png) · [로미](../npc-regional/romi/character-romi-face-front-square-v1.png) · [에드란](../npc-key-figures/edran/character-edran-face-front-square-v1.png) · [샛별](../npc-regional/yeonsu/character-yeonsu-face-front-square-v1.png) · [세온](../npc-companions/seon/character-seon-face-front-square-v1.png) · [마엘](../npc-regional/mael/character-mael-face-front-square-v1.png) · [이레크](../npc-regional/irek/character-irek-face-front-square-v1.png) · [토빈](../npc-regional/damho/character-damho-face-front-square-v1.png) · [이솔](../npc-regional/isol/character-isol-face-front-square-v1.png) · [바르덴](../npc-regional/barden/character-barden-face-front-square-v1.png) · [나린](../npc-regional/narin/character-narin-face-front-square-v1.png) · [볼커](../npc-regional/goram/character-goram-face-front-square-v1.png) · [시루](../npc-regional/siru/character-siru-face-front-square-v1.png)
 
 ## 2026-12-20 재제작 검수와 v1 채택
 
@@ -92,46 +114,46 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 
 | 인물 | 기준 이미지 | 출처 및 해시 |
 |---|---|---|
-| 볼커 | [공통](goram/goram-front-right-512x768-v1.png) | [기록](goram/goram-front-right-v1.md) |
-| 나린 | [공통](narin/narin-front-right-512x768-v1.png) | [기록](narin/narin-front-right-v1.md) |
-| 다미 | [공통](../named-minor/dami/dami-front-right-512x768-v1.png) | [기록](../named-minor/dami/manifest.yaml) |
-| 다온 | [대기 자세](daon/daon-front-right-512x768-v1.png) | [기록](daon/daon-front-right-v1.md) |
-| 토빈 | [공통](damho/damho-front-right-512x768-v1.png) | [기록](damho/damho-front-right-v1.md) |
-| 카일 | [대기](doyun/character-doyun-field-idle-quarter-512x768-v1.png) [걷기](doyun/character-doyun-field-walk-quarter-512x768-v1.png)  | [기록](doyun/manifest.yaml) |
-| 드렌 | [공통](dren/dren-front-right-512x768-v1.png) | [기록](dren/dren-front-right-v1.md) |
-| 라온 | [공통](raon/character-raon-field-idle-quarter-512x768-v1.png)  | [기록](raon/manifest.yaml) |
-| 로미 | [공통](romi/romi-front-right-512x768-v1.png) | [기록](romi/romi-front-right-v1.md) |
-| 로엔 | [대기 자세](roen/roen-front-right-512x768-v1.png) | [기록](roen/roen-front-right-v1.md) |
-| 마엘 | [공통](mael/mael-front-right-512x768-v1.png) | [기록](mael/mael-front-right-v1.md) |
-| 모라 | [대기 자세](mora/mora-front-right-512x768-v1.png) | [기록](mora/mora-front-right-v1.md) |
-| 브루노 | [공통](mugyeom/mugyeom-front-right-512x768-v1.png) | [기록](mugyeom/mugyeom-front-right-v1.md) |
-| 미레 | [공통](mire/character-mire-field-idle-quarter-512x768-v1.png)  | [기록](mire/manifest.yaml) |
-| 바르덴 | [공통](barden/barden-front-right-512x768-v1.png) | [기록](barden/barden-front-right-v1.md) |
-| 부상자 | [공통](injured-traveler/injured-traveler-front-right-512x768-v1.png) | [기록](injured-traveler/manifest.yaml) |
-| 사벨 | [공통](sabel/sabel-front-right-512x768-v1.png) | [기록](sabel/sabel-front-right-v1.md) |
-| 서린 | [공통](seorin/seorin-front-right-512x768-v1.png) | [기록](seorin/seorin-front-right-v1.md) |
-| 세르크 | [공통](serk/serk-front-right-512x768-v1.png) | [기록](serk/serk-front-right-v1.md) |
-| 세온 | [공통](seon/seon-front-right-512x768-v1.png) | [기록](seon/seon-front-right-v1.md) |
-| 니카 | [공통](suan/suan-front-right-512x768-v1.png) | [기록](suan/suan-front-right-v1.md) |
-| 시루 | [공통](siru/siru-front-right-512x768-v1.png) | [기록](siru/siru-front-right-v1.md) |
-| 에드란 | [공통](edran/edran-front-right-512x768-v1.png) | [기록](edran/edran-front-right-v1.md) |
-| 샛별 | [공통](yeonsu/yeonsu-front-right-512x768-v1.png) | [기록](yeonsu/yeonsu-front-right-v1.md) |
-| 오르센 | [공통](orsen/orsen-front-right-512x768-v1.png) | [기록](orsen/orsen-front-right-v1.md) |
-| 유나 | [대기](yuna/character-yuna-field-idle-quarter-512x768-v1.png) [걷기](yuna/character-yuna-field-walk-quarter-512x768-v1.png)  | [기록](yuna/manifest.yaml) |
-| 키란 | [공통](eungyeol/eungyeol-front-right-512x768-v1.png) | [기록](eungyeol/eungyeol-front-right-v1.md) |
-| 이든 | [공통](../named-minor/eden/eden-front-right-512x768-v1.png) | [기록](../named-minor/eden/eden-front-right-v1.md) |
-| 이레크 | [공통](irek/irek-front-right-512x768-v1.png) | [기록](irek/irek-front-right-v1.md) |
-| 이솔 | [공통](isol/isol-front-right-512x768-v1.png) | [기록](isol/isol-front-right-v1.md) |
-| 저장고 포로 | [공통](prisoner/prisoner-front-right-512x768-v1.png) | [기록](prisoner/manifest.yaml) |
-| 베라 | [공통](jiseo/jiseo-front-right-512x768-v1.png) | [기록](jiseo/jiseo-front-right-v1.md) |
-| 줄리안 | [공통](jiwan/jiwan-front-right-512x768-v1.png) | [기록](jiwan/jiwan-front-right-v1.md) |
-| 테사 | [공통](tesa/tesa-front-right-512x768-v1.png) | [기록](tesa/tesa-front-right-v1.md) |
-| 리네 | [대기 자세](harin/harin-front-right-512x768-v1.png) | [기록](harin/harin-front-right-v1.md) |
-| 하제 | [공통](haje/haje-front-right-512x768-v1.png) | [기록](haje/haje-front-right-v1.md) |
+| 볼커 | [공통](../npc-regional/goram/goram-front-right-512x768-v1.png) | [기록](../npc-regional/goram/goram-front-right-v1.md) |
+| 나린 | [공통](../npc-regional/narin/narin-front-right-512x768-v1.png) | [기록](../npc-regional/narin/narin-front-right-v1.md) |
+| 다미 | [공통](../npc-minor/dami/dami-front-right-512x768-v1.png) | [기록](../npc-minor/dami/manifest.yaml) |
+| 다온 | [대기 자세](../npc-regional/daon/daon-front-right-512x768-v1.png) | [기록](../npc-regional/daon/daon-front-right-v1.md) |
+| 토빈 | [공통](../npc-regional/damho/damho-front-right-512x768-v1.png) | [기록](../npc-regional/damho/damho-front-right-v1.md) |
+| 카일 | [대기](../npc-key-figures/doyun/character-doyun-field-idle-quarter-512x768-v1.png) [걷기](../npc-key-figures/doyun/character-doyun-field-walk-quarter-512x768-v1.png)  | [기록](../npc-key-figures/doyun/manifest.yaml) |
+| 드렌 | [공통](../npc-regional/dren/dren-front-right-512x768-v1.png) | [기록](../npc-regional/dren/dren-front-right-v1.md) |
+| 라온 | [공통](../npc-companions/raon/character-raon-field-idle-quarter-512x768-v1.png)  | [기록](../npc-companions/raon/manifest.yaml) |
+| 로미 | [공통](../npc-regional/romi/romi-front-right-512x768-v1.png) | [기록](../npc-regional/romi/romi-front-right-v1.md) |
+| 로엔 | [대기 자세](../npc-regional/roen/roen-front-right-512x768-v1.png) | [기록](../npc-regional/roen/roen-front-right-v1.md) |
+| 마엘 | [공통](../npc-regional/mael/mael-front-right-512x768-v1.png) | [기록](../npc-regional/mael/mael-front-right-v1.md) |
+| 모라 | [대기 자세](../npc-regional/mora/mora-front-right-512x768-v1.png) | [기록](../npc-regional/mora/mora-front-right-v1.md) |
+| 브루노 | [공통](../npc-regional/mugyeom/mugyeom-front-right-512x768-v1.png) | [기록](../npc-regional/mugyeom/mugyeom-front-right-v1.md) |
+| 미레 | [공통](../npc-companions/mire/character-mire-field-idle-quarter-512x768-v1.png)  | [기록](../npc-companions/mire/manifest.yaml) |
+| 바르덴 | [공통](../npc-regional/barden/barden-front-right-512x768-v1.png) | [기록](../npc-regional/barden/barden-front-right-v1.md) |
+| 부상자 | [공통](../npc-roles/injured-traveler/injured-traveler-front-right-512x768-v1.png) | [기록](../npc-roles/injured-traveler/manifest.yaml) |
+| 사벨 | [공통](../npc-key-figures/sabel/sabel-front-right-512x768-v1.png) | [기록](../npc-key-figures/sabel/sabel-front-right-v1.md) |
+| 서린 | [공통](../npc-regional/seorin/seorin-front-right-512x768-v1.png) | [기록](../npc-regional/seorin/seorin-front-right-v1.md) |
+| 세르크 | [공통](../npc-key-figures/serk/serk-front-right-512x768-v1.png) | [기록](../npc-key-figures/serk/serk-front-right-v1.md) |
+| 세온 | [공통](../npc-companions/seon/seon-front-right-512x768-v1.png) | [기록](../npc-companions/seon/seon-front-right-v1.md) |
+| 니카 | [공통](../npc-regional/suan/suan-front-right-512x768-v1.png) | [기록](../npc-regional/suan/suan-front-right-v1.md) |
+| 시루 | [공통](../npc-regional/siru/siru-front-right-512x768-v1.png) | [기록](../npc-regional/siru/siru-front-right-v1.md) |
+| 에드란 | [공통](../npc-key-figures/edran/edran-front-right-512x768-v1.png) | [기록](../npc-key-figures/edran/edran-front-right-v1.md) |
+| 샛별 | [공통](../npc-regional/yeonsu/yeonsu-front-right-512x768-v1.png) | [기록](../npc-regional/yeonsu/yeonsu-front-right-v1.md) |
+| 오르센 | [공통](../npc-key-figures/orsen/orsen-front-right-512x768-v1.png) | [기록](../npc-key-figures/orsen/orsen-front-right-v1.md) |
+| 유나 | [대기](../npc-key-figures/yuna/character-yuna-field-idle-quarter-512x768-v1.png) [걷기](../npc-key-figures/yuna/character-yuna-field-walk-quarter-512x768-v1.png)  | [기록](../npc-key-figures/yuna/manifest.yaml) |
+| 키란 | [공통](../npc-regional/eungyeol/eungyeol-front-right-512x768-v1.png) | [기록](../npc-regional/eungyeol/eungyeol-front-right-v1.md) |
+| 이든 | [공통](../npc-minor/eden/eden-front-right-512x768-v1.png) | [기록](../npc-minor/eden/eden-front-right-v1.md) |
+| 이레크 | [공통](../npc-regional/irek/irek-front-right-512x768-v1.png) | [기록](../npc-regional/irek/irek-front-right-v1.md) |
+| 이솔 | [공통](../npc-regional/isol/isol-front-right-512x768-v1.png) | [기록](../npc-regional/isol/isol-front-right-v1.md) |
+| 저장고 포로 | [공통](../npc-roles/prisoner/prisoner-front-right-512x768-v1.png) | [기록](../npc-roles/prisoner/manifest.yaml) |
+| 베라 | [공통](../npc-regional/jiseo/jiseo-front-right-512x768-v1.png) | [기록](../npc-regional/jiseo/jiseo-front-right-v1.md) |
+| 줄리안 | [공통](../npc-regional/jiwan/jiwan-front-right-512x768-v1.png) | [기록](../npc-regional/jiwan/jiwan-front-right-v1.md) |
+| 테사 | [공통](../npc-companions/tesa/tesa-front-right-512x768-v1.png) | [기록](../npc-companions/tesa/tesa-front-right-v1.md) |
+| 리네 | [대기 자세](../npc-regional/harin/harin-front-right-512x768-v1.png) | [기록](../npc-regional/harin/harin-front-right-v1.md) |
+| 하제 | [공통](../npc-regional/haje/haje-front-right-512x768-v1.png) | [기록](../npc-regional/haje/haje-front-right-v1.md) |
 
 ## 가람편 실명 전용 원화
 
-[조연](../supporting/README.md) · [실명 단역](../named-minor/README.md)
+[조연](../npc-supporting/README.md) · [실명 단역](../npc-minor/README.md)
 
 두 목록의 전용 원화는 같은 인물에게만 사용한다. 배역명과 참조 ID는 유지한다. [서사 등급과 원화 유형](../character-story/README.md#서사-등급과-원화-유형)을 따로 확인한다.
 
