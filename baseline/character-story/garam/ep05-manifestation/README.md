@@ -1,6 +1,16 @@
-# EP05 공용 엑스트라 채택 기록
+# EP05 인물 베이스라인
 
 문서 버전: main
+
+## 실명 전용 원화
+
+다른 배역에 재사용하지 않는다. 기존 공용 원화는 해당 인물의 기준에서 제외한다.
+
+| 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
+|---|---|---|
+| 덕진 | SC0310·0311 | [4방향](deokjin-four-directions/deokjin-four-directions-main.png) · [r2](deokjin-four-directions/deokjin-four-directions-r2.png) · [기록](deokjin-four-directions/manifest.yaml) | 409·422에서 길을 가리키는 사냥꾼을 기준으로 삼았다. 화살통은 본인의 오른쪽 어깨 뒤에 둔다. |
+
+## 기존 제작 기록
 
 [공용 목록](../../extras-main.md) · [관리 정책](../../README.md)
 

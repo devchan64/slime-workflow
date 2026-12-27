@@ -152,5 +152,9 @@
 | 진호 | [푸른 목수건 운송인](../character-story/garam/ep03-survivors/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/blue-scarf-carrier-four-directions/manifest.yaml) |
 | 준기 | [빈 그릇 주민](../character-story/garam/ep03-survivors/empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/empty-bowl-resident-four-directions/manifest.yaml) |
 | 인호 | [갈색 조끼 첫 수령 담당](../character-story/garam/ep03-survivors/first-recipient-four-directions/first-recipient-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/first-recipient-four-directions/manifest.yaml) |
+| 일남 | [4방향 전신](../character-story/garam/ep03-survivors/ilnam-four-directions/ilnam-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/ilnam-four-directions/manifest.yaml) |
+| 지후 | [4방향 전신](../character-story/garam/ep03-survivors/jihu-four-directions/jihu-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/jihu-four-directions/manifest.yaml) |
+| 덕진 | [4방향 전신](../character-story/garam/ep05-manifestation/deokjin-four-directions/deokjin-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/deokjin-four-directions/manifest.yaml) |
+| 민규 | [4방향 전신](../character-story/garam/ep06-return/mingyu-four-directions/mingyu-four-directions-main.png) · [기록](../character-story/garam/ep06-return/mingyu-four-directions/manifest.yaml) |
 
 제3부의 이전 배치안에서 SC0102·0106의 호위 대역으로 제안한 태경, SC0105 명희의 대역으로 제안한 정임은 재사용 대상에서 제외한다. 해당 배역은 별도로 선정한다.

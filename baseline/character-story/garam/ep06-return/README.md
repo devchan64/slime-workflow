@@ -1,6 +1,16 @@
-# EP06 공용 엑스트라 채택 기록
+# EP06 인물 베이스라인
 
 문서 버전: main
+
+## 실명 전용 원화
+
+다른 배역에 재사용하지 않는다. 기존 공용 원화는 해당 인물의 기준에서 제외한다.
+
+| 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
+|---|---|---|
+| 민규 | SC0363·0364·0370·0374 | [4방향](mingyu-four-directions/mingyu-four-directions-main.png) · [r3](mingyu-four-directions/mingyu-four-directions-r3.png) · [기록](mingyu-four-directions/manifest.yaml) | 116·120의 회색 관자놀이와 황토색 조끼를 유지하고 하체는 갈색 바지와 가죽 신발로 정했다. |
+
+## 기존 제작 기록
 
 [공용 목록](../../extras-main.md) · [관리 정책](../../README.md)
 
