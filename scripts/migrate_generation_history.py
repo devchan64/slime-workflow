@@ -15,9 +15,20 @@ import tempfile
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
-from workflow.common.generation_storage import GENERATION_SERVICE_NAMES, ARCHIVED_HISTORY_NAMES, legacy_generation_paths
+from workflow.common.generation_storage import (
+    ARCHIVED_HISTORY_NAMES, ARCHIVED_QWEN_LAYERED, ARCHIVED_WAN_CONTROL,
+    GENERATION_SERVICE_NAMES, HISTORY_DIRECTORY, HISTORY_INDEX, HISTORY_JOBS,
+    LEGACY_JOBS_DIRECTORY, MIGRATION_DIRECTORY, PENDING_SUFFIX, legacy_generation_paths,
+)
+from workflow.common.gpu_job_contract import (
+    QUEUE_EXECUTION_LOCK_FILENAME, TERMINAL_WORKER_STATES, WORKER_COMMAND_FILENAME,
+    WORKER_REQUEST_FILENAME, WORKER_RESUME_LOCK_FILENAME, WORKER_STATUS_FILENAME,
+)
 from workflow.common.gpu_chat_admission import hold_gpu_queue_lock
 
+# 과거 이력에는 취소 상태가 canceled로 기록된 작업도 남아 있다.
+MIGRATABLE_STATES = (*TERMINAL_WORKER_STATES, 'canceled')
+WAN_DIAGNOSTIC_PREFIX = 'diagnostic-'
 HISTORY_JOB_PATTERN = re.compile(r'\d{4}-\d\d-\d\d_\d\d-\d\d-\d\d-[a-f0-9]{8}')
 HISTORY_SERVICE_NAMES = GENERATION_SERVICE_NAMES + ARCHIVED_HISTORY_NAMES
 
@@ -35,19 +46,26 @@ def validate_physical_path(current_file_path):
         raise ValueError(f'링크 또는 마운트 경로: {current_file_path}')
 
 
+def is_archived_diagnostic(service, path):
+    """이전 생성기의 작업 폴더 옆에 보관한 진단 자료는 원래 위치에 남긴다."""
+    if service == ARCHIVED_QWEN_LAYERED:
+        return path.suffix == '.png' and path.is_file()
+    if service == ARCHIVED_WAN_CONTROL:
+        return path.name.startswith(WAN_DIAGNOSTIC_PREFIX)
+    return False
+
+
 def collect_history_entries(workflow_root_path, current_service_name):
     legacy_job_root, legacy_index_root = legacy_generation_paths(workflow_root_path, current_service_name)
     selected_history_entries = {}
-    for current_root_path, current_entry_type in ((legacy_job_root, 'jobs'), (legacy_index_root, 'index')):
+    for current_root_path, current_entry_type in ((legacy_job_root, HISTORY_JOBS), (legacy_index_root, HISTORY_INDEX)):
         validate_physical_path(current_root_path)
         if not current_root_path.exists():
             continue
         for current_entry_path in sorted(current_root_path.iterdir()):
             validate_physical_path(current_entry_path)
-            if current_entry_type == 'jobs':
-                if current_service_name == 'qwen-image-layered' and current_entry_path.suffix == '.png' and current_entry_path.is_file():
-                    continue
-                if current_service_name == 'wan22-fun-control' and current_entry_path.name.startswith('diagnostic-'):
+            if current_entry_type == HISTORY_JOBS:
+                if is_archived_diagnostic(current_service_name, current_entry_path):
                     continue
                 if current_entry_path.name in ('.service.lock', '.submission.lock') and current_entry_path.is_file():
                     continue
@@ -56,13 +74,13 @@ def collect_history_entries(workflow_root_path, current_service_name):
                             ('kimodo', 'ollama-rocm-smoke'), ('wan22-animate2', '2026-11-19_amd3170-full')}:
                         continue
                     raise ValueError(f'작업 소유권 확인 필요: {current_entry_path}')
-                for current_required_name in ('request.json', 'status.json'):
+                for current_required_name in (WORKER_REQUEST_FILENAME, WORKER_STATUS_FILENAME):
                     current_required_path = current_entry_path/current_required_name
                     validate_physical_path(current_required_path)
                     if not current_required_path.is_file():
                         raise ValueError(f'작업 기록 누락: {current_required_path}')
-                current_job_state = json.loads((current_entry_path/'status.json').read_bytes()).get('status')
-                if current_job_state not in ('completed', 'failed', 'cancelled', 'canceled'):
+                current_job_state = json.loads((current_entry_path/WORKER_STATUS_FILENAME).read_bytes()).get('status')
+                if current_job_state not in MIGRATABLE_STATES:
                     raise ValueError(f'종료되지 않은 작업: {current_entry_path}')
             elif current_entry_path.name in ('service.lock', '.reset-marker'):
                 if not current_entry_path.is_file():
@@ -76,16 +94,16 @@ def collect_history_entries(workflow_root_path, current_service_name):
 
 
 def updated_history_bytes(current_file_path, relative_file_path, legacy_job_root, service_history_root):
-    if relative_file_path.parts[0] == 'index' and current_file_path.suffix == '.json':
+    if relative_file_path.parts[0] == HISTORY_INDEX and current_file_path.suffix == '.json':
         current_path_fields = ('job_path', 'path')
         current_job_name = current_file_path.stem
-    elif current_file_path.name in ('gpu-command.json', 'pose-preprocess.json'):
+    elif current_file_path.name in (WORKER_COMMAND_FILENAME, 'pose-preprocess.json'):
         current_path_fields = ('command', 'frames')
         current_job_name = relative_file_path.parts[1]
     else:
         return None
     current_file_record = json.loads(current_file_path.read_bytes())
-    current_path_suffix = f'/.tmp/test/{legacy_job_root.name}/{current_job_name}'
+    current_path_suffix = f'/{LEGACY_JOBS_DIRECTORY}/{legacy_job_root.name}/{current_job_name}'
     current_record_changed = False
     for current_field_name in current_path_fields:
         current_field_value = current_file_record.get(current_field_name)
@@ -98,7 +116,7 @@ def updated_history_bytes(current_file_path, relative_file_path, legacy_job_root
                 continue
             if Path(previous_root_name).name != legacy_job_root.parents[2].name or '..' in Path(remaining_file_name).parts:
                 raise ValueError(f'작업 경로 확인 필요: {current_file_path}')
-            current_field_items[current_item_index] = str(service_history_root/'jobs'/current_job_name)+remaining_file_name
+            current_field_items[current_item_index] = str(service_history_root/HISTORY_JOBS/current_job_name)+remaining_file_name
             current_record_changed = True
         if current_field_name in current_file_record and not isinstance(current_field_value, list):
             current_file_record[current_field_name] = current_field_items[0]
@@ -131,10 +149,10 @@ def inventory_history_files(selected_history_entries, legacy_job_root, service_h
 
 def migrate_service_history(workflow_root_path, current_service_name, *, apply_history_move=False):
     legacy_job_root, legacy_index_root = legacy_generation_paths(workflow_root_path, current_service_name)
-    generation_history_root = workflow_root_path/'.local/generation-history'
+    generation_history_root = workflow_root_path/HISTORY_DIRECTORY
     service_history_root = generation_history_root/current_service_name
-    migration_state_root = generation_history_root/'_migration'
-    pending_record_path = migration_state_root/(current_service_name+'.pending')
+    migration_state_root = generation_history_root/MIGRATION_DIRECTORY
+    pending_record_path = migration_state_root/(current_service_name+PENDING_SUFFIX)
     completed_record_path = migration_state_root/(current_service_name+'.json')
     for current_check_path in (generation_history_root, service_history_root, migration_state_root,
                                pending_record_path, completed_record_path):
@@ -146,8 +164,8 @@ def migrate_service_history(workflow_root_path, current_service_name, *, apply_h
         return {'service': current_service_name, 'state': 'already-moved' if service_history_root.exists() else 'empty'}
     if service_history_root.exists() or completed_record_path.exists():
         raise ValueError(f'목적지 충돌: {service_history_root}')
-    current_job_names = {val.name for key, val in selected_history_entries.items() if key.startswith('jobs/')}
-    current_index_names = {val.stem for key, val in selected_history_entries.items() if key.startswith('index/') and val.suffix == '.json'}
+    current_job_names = {val.name for key, val in selected_history_entries.items() if key.startswith(HISTORY_JOBS + '/')}
+    current_index_names = {val.stem for key, val in selected_history_entries.items() if key.startswith(HISTORY_INDEX + '/') and val.suffix == '.json'}
     current_move_summary = dict(service=current_service_name, jobs=len(current_job_names), indexes=len(current_index_names),
                                 index_only=sorted(current_index_names-current_job_names), state='preview')
     if not apply_history_move:
@@ -161,7 +179,7 @@ def migrate_service_history(workflow_root_path, current_service_name, *, apply_h
         if any(current_queue_root.glob('*.json')) or any((current_queue_root/'active').glob('*.json')):
             raise ValueError('GPU 대기 또는 실행 작업이 있습니다.')
         for current_lock_path in [legacy_index_root/'service.lock', legacy_job_root/'.service.lock', legacy_job_root/'.submission.lock',
-                                  *legacy_job_root.glob('*/execution.lock'), *legacy_job_root.glob('*/resume.lock')]:
+                                  *legacy_job_root.glob('*/' + QUEUE_EXECUTION_LOCK_FILENAME), *legacy_job_root.glob('*/' + WORKER_RESUME_LOCK_FILENAME)]:
             validate_physical_path(current_lock_path)
             if current_lock_path.is_file():
                 current_lock_file = current_lock_stack.enter_context(current_lock_path.open('rb'))
@@ -178,7 +196,7 @@ def migrate_service_history(workflow_root_path, current_service_name, *, apply_h
         temporary_stage_root = Path(temporary_stage_name)
         staged_service_root = temporary_stage_root/'service'
         # 중단된 프로세스가 남긴 원본은 저널의 staging 경로에서 확인한다.
-        for current_subdir_name in ('jobs', 'index'):
+        for current_subdir_name in (HISTORY_JOBS, HISTORY_INDEX):
             (staged_service_root/current_subdir_name).mkdir(parents=True, mode=0o700)
         for relative_file_path, updated_file_content in current_record_updates.items():
             staged_record_path = temporary_stage_root/'updates'/relative_file_path

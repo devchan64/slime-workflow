@@ -61,3 +61,14 @@ class GenerationStorageTests(unittest.TestCase):
             migration.migrate_service_history(self.current_test_root, 'kimodo', apply_history_move=True)
         self.assertEqual(self.current_index_path.read_bytes(), original_record_bytes)
         self.assertTrue((self.current_job_path/'request.json').exists())
+
+    def test_archived_diagnostics_are_excluded_only_for_the_original_service(self):
+        for service, name in [('qwen-image-layered', 'sample.png'), ('wan22-fun-control', 'diagnostic-run')]:
+            with self.subTest(service=service):
+                root = self.current_test_root / '.tmp/test' / service
+                root.mkdir()
+                diagnostic = root / name
+                diagnostic.touch()
+                self.assertEqual(migration.collect_history_entries(self.current_test_root, service), {})
+                self.assertTrue(diagnostic.exists())
+                self.assertFalse(migration.is_archived_diagnostic('kimodo', diagnostic))
