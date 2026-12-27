@@ -1208,7 +1208,7 @@ def _payload_file_help(service_command_name, operation_command_name):
         return '모델 이름 또는 작업 ID를 담은 JSON 파일'
     if operation_command_name in GENERATION_INPUT_COMMANDS:
         if service_command_name in MINIMAX_VIDEO_SERVICES:
-            return GENERATION_PAYLOAD_HELP[service_command_name] + ' (history_tag 필수, 예: 독갓달팽이·걷기·r1)'
+            return GENERATION_PAYLOAD_HELP[service_command_name] + ' (--tag 또는 history_tag 필수, 예: 독갓달팽이·걷기·r1)'
         return GENERATION_PAYLOAD_HELP.get(service_command_name)
     if operation_command_name in GUI_PAYLOAD_COMMANDS:
         return 'GUI와 동일한 명령 JSON 입력 파일'
@@ -1426,13 +1426,18 @@ def _build_gateway_payload(service_command_name, command_argument_values):
     return command_payload_value
 
 
-def _require_video_history_tag(payload: dict) -> None:
+def _require_video_history_tag(payload: dict, cli_tag: str) -> None:
     """CLI 신규 접수에서만 이력 태그를 검사한다. UI와 기존 작업 복구는 기존 계약을 유지한다."""
     from workflow.common.history_summaries import validate_history_tag
 
     tag = payload.get(VIDEO_HISTORY_TAG_FIELD)
+    if cli_tag:
+        option = validate_history_tag(cli_tag)
+        if tag is not None and validate_history_tag(tag) != option:
+            raise ValueError('--tag와 JSON history_tag가 다릅니다. 한 가지 태그만 지정하세요.')
+        tag = option
     if not isinstance(tag, str) or not tag.strip():
-        raise ValueError('영상 생성 JSON에 history_tag를 입력하세요. 예: 독갓달팽이·걷기·r1')
+        raise ValueError('영상 생성 시 --tag 또는 JSON history_tag를 입력하세요. 예: 독갓달팽이·걷기·r1')
     payload[VIDEO_HISTORY_TAG_FIELD] = validate_history_tag(tag)
 
 
@@ -1451,7 +1456,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
 
     command_payload_value = _build_gateway_payload(service_command_name, command_argument_values)
     if service_command_name in MINIMAX_VIDEO_SERVICES and operation_command_name == GENERATION_COMMAND_NAME:
-        _require_video_history_tag(command_payload_value)
+        _require_video_history_tag(command_payload_value, command_argument_values.tag)
     command_response_value = execute_management_command(
         service_command_name, operation_command_name, command_payload_value, server_base_address
     )
