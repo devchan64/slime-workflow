@@ -1,4 +1,10 @@
 """MiniMax 작업의 GPU 예약 안에서 공용 .venv의 Demucs을 사용한다."""
+from generators.music.audio_layout import (
+    ATTEMPTS_DIRECTORY,
+    MUSIC_OUTPUT,
+    REQUEST_FILENAME,
+)
+from generators.music.service_constants import MINIMAX_MUSIC_SERVICE
 import gc
 import os
 from pathlib import Path
@@ -32,13 +38,13 @@ def run_separator(attempt):
     from generators.music.contracts import validate_music_identifier
     import torch
 
-    jobs, _, _ = resolve_music_paths('music-minimax')
+    jobs, _, _ = resolve_music_paths(MINIMAX_MUSIC_SERVICE)
     validate_music_identifier(attempt.parent.parent.name)
-    if (attempt.resolve() != attempt or attempt.parent.name != 'attempts'
-            or attempt.parents[2] != jobs.resolve() or (attempt/'music.wav').is_symlink()):
+    if (attempt.resolve() != attempt or attempt.parent.name != ATTEMPTS_DIRECTORY
+            or attempt.parents[2] != jobs.resolve() or (attempt/MUSIC_OUTPUT).is_symlink()):
         raise ValueError('MiniMax 분리 작업 경로 오류')
-    request = read_music_record(attempt/'request.json')
-    if request.get('service') != 'music-minimax' or request.get('separate_mr') is not True:
+    request = read_music_record(attempt/REQUEST_FILENAME)
+    if request.get('service') != MINIMAX_MUSIC_SERVICE or request.get('separate_mr') is not True:
         raise ValueError('MR 분리 요청을 확인하세요.')
 
     class StageLog:

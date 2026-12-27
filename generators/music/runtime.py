@@ -1,4 +1,6 @@
 """공식 Python API를 사용하는 두 음악 모델의 ROCm GPU 어댑터."""
+from generators.music.audio_layout import MUSIC_OUTPUT, WAV_FORMAT
+from generators.music.service_constants import ACE_STEP_SERVICE, MINIMAX_MUSIC_SERVICE
 import fcntl
 from contextlib import contextmanager
 from datetime import datetime
@@ -10,7 +12,12 @@ import sys
 from generators.music.contracts import read_music_record, resolve_music_paths, resolve_music_profile
 from workflow.common.generation_records import write_record_atomically
 
-MUSIC_RUNTIME_MODULES = {'music-ace-step':'acestep','music-minimax':'diffusers'}
+# ROCm에서도 PyTorch 장치 이름은 cuda다. 로드와 추론 검사가 같은 대상을 사용한다.
+MUSIC_COMPUTE_DEVICE = 'cuda'
+PIPELINE_FAILED = 'failed'
+PIPELINE_COMPLETED = 'completed'
+MODEL_PREPARATION_STAGE = 'prepare'
+MUSIC_RUNTIME_MODULES = {ACE_STEP_SERVICE:'acestep',MINIMAX_MUSIC_SERVICE:'diffusers'}
 
 
 def configure_music_cache(current_model_root):
@@ -59,7 +66,7 @@ def validate_prepared_music(current_service_name):
 def reject_cpu_inference(current_model_module,current_input_values):
     """오프로드의 GPU 복귀 뒤, 실제 가중치 연산 직전에 검사한다."""
     for current_parameter_value in current_model_module.parameters(recurse=False):
-        if current_parameter_value.device.type != 'cuda':
+        if current_parameter_value.device.type != MUSIC_COMPUTE_DEVICE:
             raise RuntimeError(f'CPU 모델 연산 차단: {type(current_model_module).__name__}')
 
 
@@ -77,9 +84,9 @@ def load_ace_step(current_model_root):
     from acestep.llm_inference import LLMHandler
     current_diffusion_handler = AceStepHandler()
     current_status_message,current_success_value = current_diffusion_handler.initialize_service(
-        project_root=str(current_model_root),config_path='acestep-v15-turbo',device='cuda',
+        project_root=str(current_model_root),config_path='acestep-v15-turbo',device=MUSIC_COMPUTE_DEVICE,
         offload_to_cpu=True,offload_dit_to_cpu=True,compile_model=False,use_mlx_dit=False,vae_checkpoint='official')
-    if not current_success_value or current_diffusion_handler.device != 'cuda':
+    if not current_success_value or current_diffusion_handler.device != MUSIC_COMPUTE_DEVICE:
         raise RuntimeError(f'ACE-Step 초기화 실패: {current_status_message}')
     current_diffusion_handler._decode_on_cpu = reject_ace_cpu_decode
     current_diffusion_handler._tiled_decode_cpu_fallback = reject_ace_cpu_decode
@@ -88,8 +95,8 @@ def load_ace_step(current_model_root):
     current_language_handler = LLMHandler()
     current_status_message,current_success_value = current_language_handler.initialize(
         checkpoint_dir=str(current_model_root/'checkpoints'),lm_model_path='acestep-5Hz-lm-0.6B',
-        backend='pt',device='cuda',offload_to_cpu=True)
-    if not current_success_value or str(current_language_handler.device).split(':')[0] != 'cuda':
+        backend='pt',device=MUSIC_COMPUTE_DEVICE,offload_to_cpu=True)
+    if not current_success_value or str(current_language_handler.device).split(':')[0] != MUSIC_COMPUTE_DEVICE:
         raise RuntimeError(f'ACE-Step LM 초기화 실패: {current_status_message}')
     attach_cuda_guards(current_language_handler.llm)
     return current_diffusion_handler,current_language_handler
@@ -108,21 +115,21 @@ def load_minimax_music(current_model_root):
             current_music_pipeline.load_components(names=name, **load_options)
             component = getattr(current_music_pipeline, name)
             if isinstance(component, torch.nn.Module):
-                component.to('cuda')
+                component.to(MUSIC_COMPUTE_DEVICE)
     else:
         current_component_manager = ComponentsManager()
-        current_component_manager.enable_auto_cpu_offload(device='cuda')
+        current_component_manager.enable_auto_cpu_offload(device=MUSIC_COMPUTE_DEVICE)
         current_music_pipeline = ModularPipeline.from_pretrained(model_path, components_manager=current_component_manager)
         current_music_pipeline.load_components(**load_options)
         if not current_music_pipeline.null_component_names:
-            apply_group_offloading(current_music_pipeline.language_model, onload_device=torch.device('cuda'),
+            apply_group_offloading(current_music_pipeline.language_model, onload_device=torch.device(MUSIC_COMPUTE_DEVICE),
                                    offload_type='leaf_level', use_stream=True)
     if current_music_pipeline.null_component_names:
         raise RuntimeError(f'MiniMax 구성요소 로딩 실패: {current_music_pipeline.null_component_names}')
     return current_music_pipeline
 
 
-MUSIC_MODEL_LOADERS = {'music-ace-step':load_ace_step,'music-minimax':load_minimax_music}
+MUSIC_MODEL_LOADERS = {ACE_STEP_SERVICE:load_ace_step,MINIMAX_MUSIC_SERVICE:load_minimax_music}
 
 
 def prepare_music_model(current_service_name,current_metrics_recorder,current_refresh_assets=False):
@@ -146,13 +153,13 @@ def prepare_music_model(current_service_name,current_metrics_recorder,current_re
         from workflow.common.model_huggingface_download import tracked_snapshot_download as snapshot_download
         current_metrics_recorder.update_generation_stage('download')
         current_download_records = []
-        current_download_specs = [(current_profile_record['model_id'],current_model_root/('checkpoints' if current_service_name=='music-ace-step' else 'model'))]
-        if current_service_name == 'music-ace-step':
+        current_download_specs = [(current_profile_record['model_id'],current_model_root/('checkpoints' if current_service_name==ACE_STEP_SERVICE else 'model'))]
+        if current_service_name == ACE_STEP_SERVICE:
             current_download_specs.append(('ACE-Step/acestep-5Hz-lm-0.6B',current_model_root/'checkpoints/acestep-5Hz-lm-0.6B'))
         for current_repository_name,current_target_path in current_download_specs:
             current_revision_value = HfApi().model_info(current_repository_name).sha
             current_download_options = {'repo_id':current_repository_name,'revision':current_revision_value}
-            if current_service_name == 'music-minimax':
+            if current_service_name == MINIMAX_MUSIC_SERVICE:
                 current_download_options['allow_patterns'] = [
                     'modular_model_index.json', 'condition_encoder/*', 'language_model/*',
                     'rvq_depth_decoder/*', 'scheduler/*', 'tokenizer/*', 'transformer/*',
@@ -162,13 +169,13 @@ def prepare_music_model(current_service_name,current_metrics_recorder,current_re
                 current_download_options['local_dir'] = str(current_target_path)
             current_resolved_path = snapshot_download(**current_download_options)
             current_download_records.append({'model_id':current_repository_name,'revision':current_revision_value,'path':str(current_resolved_path)})
-        current_metrics_recorder.update_generation_stage('prepare')
+        current_metrics_recorder.update_generation_stage(MODEL_PREPARATION_STAGE)
         # 텍스트 인코더 등 종속 모델까지 다운로드·로딩 검증을 마친 뒤만 준비 완료로 기록한다.
         current_loaded_model = MUSIC_MODEL_LOADERS[current_service_name](current_model_root)
         del current_loaded_model
         require_music_cuda().cuda.empty_cache()
         current_file_records = []
-        artifact_root = current_model_root/'model' if current_service_name == 'music-minimax' else current_model_root
+        artifact_root = current_model_root/'model' if current_service_name == MINIMAX_MUSIC_SERVICE else current_model_root
         for current_artifact_path in sorted(artifact_root.rglob('*')):
             if not current_artifact_path.is_file() or current_artifact_path.name.endswith(('.lock','.incomplete')) or '.cache' in current_artifact_path.parts:
                 continue
@@ -189,7 +196,7 @@ def generate_ace_step(current_request_record,current_model_root,current_attempt_
     current_generation_params = GenerationParams(caption=current_request_record['final_prompt'],lyrics='',instrumental=True,
         duration=current_request_record['duration_seconds'],seed=current_request_record['seed'],inference_steps=8,
         thinking=True,use_cot_caption=False,use_cot_lyrics=False,guidance_scale=1.0)
-    current_generation_config = GenerationConfig(batch_size=1,audio_format='wav',use_random_seed=False,seeds=[current_request_record['seed']])
+    current_generation_config = GenerationConfig(batch_size=1,audio_format=WAV_FORMAT,use_random_seed=False,seeds=[current_request_record['seed']])
     current_metrics_recorder.update_generation_stage('inference')
     current_generation_result = generate_music(current_diffusion_handler,current_language_handler,current_generation_params,current_generation_config,save_dir=str(current_attempt_root/'raw'))
     if not current_generation_result.success or len(current_generation_result.audios) != 1:
@@ -241,11 +248,11 @@ def record_minimax_termination(current_encoder_module,current_music_pipeline,cur
     try:
         yield current_trace_record
     except BaseException as current_execution_error:
-        current_trace_record['pipeline_status'] = 'failed'
+        current_trace_record['pipeline_status'] = PIPELINE_FAILED
         current_trace_record['error_type'] = type(current_execution_error).__name__
         raise
     else:
-        current_trace_record['pipeline_status'] = 'completed'
+        current_trace_record['pipeline_status'] = PIPELINE_COMPLETED
     finally:
         current_encoder_module._sample_top_k = current_original_sampler
         persist_minimax_trace()
@@ -258,13 +265,13 @@ def generate_minimax_music(current_request_record,current_model_root,current_att
     from diffusers.modular_pipelines.minimax_music3 import encoders as current_encoder_module
     with record_minimax_termination(current_encoder_module,current_music_pipeline,current_request_record['duration_seconds'],current_attempt_root):
         current_audio_outputs = current_music_pipeline(prompt=current_request_record['final_prompt'],lyrics=current_request_record.get('lyrics','[Instrumental]'),
-            audio_duration=current_request_record['duration_seconds'],generator=torch.Generator('cuda').manual_seed(current_request_record['seed']),output='audios',output_type='pt')
+            audio_duration=current_request_record['duration_seconds'],generator=torch.Generator(MUSIC_COMPUTE_DEVICE).manual_seed(current_request_record['seed']),output='audios',output_type='pt')
     if len(current_audio_outputs) != 1 or current_audio_outputs[0].ndim != 2 or current_audio_outputs[0].shape[0] != 2:
         raise ValueError('MiniMax 출력은 1개 stereo 오디오여야 합니다.')
     return current_audio_outputs[0].T.float().cpu().numpy(),current_music_pipeline.sampling_rate
 
 
-MUSIC_GENERATION_ADAPTERS = {'music-ace-step':generate_ace_step,'music-minimax':generate_minimax_music}
+MUSIC_GENERATION_ADAPTERS = {ACE_STEP_SERVICE:generate_ace_step,MINIMAX_MUSIC_SERVICE:generate_minimax_music}
 
 
 def execute_music_inference(current_service_name,current_request_record,current_attempt_root,current_metrics_recorder):
@@ -289,13 +296,13 @@ def execute_music_inference(current_service_name,current_request_record,current_
     if numpy.max(numpy.abs(current_audio_samples)) < 0.0001:
         current_quality_warnings.append('출력 진폭이 매우 낮습니다. 청취 검수가 필요합니다.')
     current_metrics_recorder.update_generation_stage('saving')
-    current_audio_path = current_attempt_root/'music.wav'
+    current_audio_path = current_attempt_root/MUSIC_OUTPUT
     soundfile.write(current_audio_path,current_audio_samples,current_sample_rate,format='WAV',subtype='PCM_16')
     for current_warning_text in current_quality_warnings:
         print('WARN '+current_warning_text,flush=True)
-    return {'attempt':current_attempt_root.name,'model_id':current_profile_record['model_id'],'format':'wav','channels':2,
+    return {'attempt':current_attempt_root.name,'model_id':current_profile_record['model_id'],'format':WAV_FORMAT,'channels':2,
         'sample_rate':current_sample_rate,'duration_seconds':len(current_audio_samples)/current_sample_rate,
         'output_sha256':calculate_music_checksum(current_audio_path),'prompt_sha256':current_request_record['prompt_sha256'],
-        'runtime_sha256':calculate_music_checksum(Path(__file__)),'model_compute_device':'cuda','torch_peak_allocated_mib':current_torch_module.cuda.max_memory_allocated()/2**20,
+        'runtime_sha256':calculate_music_checksum(Path(__file__)),'model_compute_device':MUSIC_COMPUTE_DEVICE,'torch_peak_allocated_mib':current_torch_module.cuda.max_memory_allocated()/2**20,
         'torch_peak_reserved_mib':current_torch_module.cuda.max_memory_reserved()/2**20,'torch_version':current_torch_module.__version__,
         'quality_warnings':current_quality_warnings,'quality_status':'사용자 청취 검수 대기','seamless_loop_guaranteed':False}

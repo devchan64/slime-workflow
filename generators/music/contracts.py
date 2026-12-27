@@ -1,4 +1,11 @@
 """음악생성의 고정 모델·요청·준비 산출물 계약."""
+from generators.music.service_constants import (
+    ACE_STEP_SERVICE,
+    AUDIO_SERVICE_NAMES, MUSIC_SERVICE_NAMES, RETIRED_AUDIO_SERVICE_NAMES, SOUND_EFFECT_SERVICE,
+    HEARTMULA_MUSIC_SERVICE,
+    MINIMAX_MUSIC_SERVICE,
+)
+from workflow.common.management_commands import GENERATION_COMMAND_NAME, PREPARATION_COMMAND_NAME
 from workflow.common.generation_storage import resolve_generation_paths
 import hashlib
 import json
@@ -10,7 +17,6 @@ from workflow.common.generation_records import validate_history_tag
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 MUSIC_DEFAULTS_FILE = Path(__file__).with_name('defaults.yaml')
-from generators.music.service_constants import MUSIC_SERVICE_NAMES, RETIRED_AUDIO_SERVICE_NAMES, SOUND_EFFECT_SERVICE, AUDIO_SERVICE_NAMES
 SOUND_EFFECT_DEFAULTS = WORKFLOW_ROOT_DIRECTORY/'generators/sound_effects/defaults.yaml'
 MUSIC_IDENTIFIER_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
 MUSIC_PROFILE_FIELDS = {'label','model_id','runtime_directory','max_duration_seconds','sample_rate','steps','license_url','license_notice'}
@@ -47,7 +53,7 @@ def read_music_record(current_record_path):
 def resolve_audio_defaults(current_service_name=None):
     if current_service_name is not None and current_service_name not in AUDIO_SERVICE_NAMES:
         raise ValueError('지원하지 않는 오디오 생성기')
-    if current_service_name == 'music-heartmula':
+    if current_service_name == HEARTMULA_MUSIC_SERVICE:
         return Path(__file__).with_name('heartmula_defaults.yaml')
     return SOUND_EFFECT_DEFAULTS if current_service_name == SOUND_EFFECT_SERVICE else MUSIC_DEFAULTS_FILE
 
@@ -60,7 +66,7 @@ def load_music_defaults(current_service_name=None):
     current_default_record = yaml.load(resolve_audio_defaults(current_service_name).read_text(), Loader=MusicDefaultsLoader)
     if not isinstance(current_default_record,dict) or set(current_default_record) != {'version','prompt','duration_seconds','seed','loop_request','instrumental_suffix','loop_suffix','profiles'} or type(current_default_record['version']) is not int or current_default_record['version'] != 1:
         raise ValueError('음악 기본 설정 스키마 오류')
-    if not isinstance(current_default_record['profiles'],dict) or set(current_default_record['profiles']) != ({SOUND_EFFECT_SERVICE} if current_service_name == SOUND_EFFECT_SERVICE else {current_service_name} if current_service_name in ('music-heartmula',) else {'music-minimax','music-ace-step'}):
+    if not isinstance(current_default_record['profiles'],dict) or set(current_default_record['profiles']) != ({SOUND_EFFECT_SERVICE} if current_service_name == SOUND_EFFECT_SERVICE else {current_service_name} if current_service_name in (HEARTMULA_MUSIC_SERVICE,) else {MINIMAX_MUSIC_SERVICE,ACE_STEP_SERVICE}):
         raise ValueError('음악 모델 설정 목록 오류')
     for current_service_name, current_profile_record in current_default_record['profiles'].items():
         if set(current_profile_record) != MUSIC_PROFILE_FIELDS:
@@ -84,8 +90,8 @@ def load_music_defaults(current_service_name=None):
     elif type(current_default_record['duration_seconds']) is not int or not resolve_audio_minimum(current_service_name) <= current_default_record['duration_seconds'] <= min(current_profile_record['max_duration_seconds'] for current_profile_record in current_default_record['profiles'].values()):
         raise ValueError('기본 길이 설정 오류')
     # 기존 MiniMax 대기 요청의 설정 해시를 보존하되 폐기 모델은 노출하지 않는다.
-    current_default_record['profiles'].pop('music-ace-step',None)
-    if current_service_name == 'music-minimax':
+    current_default_record['profiles'].pop(ACE_STEP_SERVICE,None)
+    if current_service_name == MINIMAX_MUSIC_SERVICE:
         # 저장된 요청의 defaults_sha256을 유지하면서 새 요청에 모델 상한을 적용한다.
         limit = MINIMAX_MAXIMUM_AUDIO_FRAMES // MINIMAX_AUDIO_FRAME_RATE
         current_default_record['duration_seconds'] = limit
@@ -97,7 +103,7 @@ def resolve_music_profile(current_service_name):
     if current_service_name not in AUDIO_SERVICE_NAMES:
         raise ValueError('지원하지 않는 음악 생성기')
     current_profile_record = load_music_defaults(current_service_name)['profiles'][current_service_name]
-    if current_service_name == 'music-minimax':
+    if current_service_name == MINIMAX_MUSIC_SERVICE:
         # 기존 요청의 defaults_sha256 보존: 운영 상한은 기본 입력 파일과 분리한다.
         current_profile_record['runtime_directory'] = '.venv'
     return current_profile_record
@@ -113,8 +119,8 @@ def resolve_music_paths(current_service_name):
 
 def convert_minimax_token_duration(current_token_limit):
     """토큰 상한을 기존 Diffusers 요청 단위로 변환한다. 반올림에 따른 프레임 손실을 방지한다."""
-    current_minimum_tokens = int(resolve_audio_minimum('music-minimax') * MINIMAX_AUDIO_FRAME_RATE)
-    current_maximum_tokens = resolve_music_profile('music-minimax')['max_duration_seconds'] * MINIMAX_AUDIO_FRAME_RATE
+    current_minimum_tokens = int(resolve_audio_minimum(MINIMAX_MUSIC_SERVICE) * MINIMAX_AUDIO_FRAME_RATE)
+    current_maximum_tokens = resolve_music_profile(MINIMAX_MUSIC_SERVICE)['max_duration_seconds'] * MINIMAX_AUDIO_FRAME_RATE
     if type(current_token_limit) is not int or not current_minimum_tokens <= current_token_limit <= current_maximum_tokens:
         raise ValueError(f'max_new_tokens는 {current_minimum_tokens}~{current_maximum_tokens} 정수여야 합니다.')
     current_duration_seconds = current_token_limit / MINIMAX_AUDIO_FRAME_RATE
@@ -126,17 +132,17 @@ def convert_minimax_token_duration(current_token_limit):
 def validate_music_request(current_service_name, current_request_record):
     if not isinstance(current_request_record,dict) or set(current_request_record) - MUSIC_REQUEST_FIELDS:
         raise ValueError('음악 요청의 알 수 없는 필드 또는 객체 형식 오류')
-    current_action_name = current_request_record.get('action','generate')
-    if current_action_name == 'prepare':
+    current_action_name = current_request_record.get('action',GENERATION_COMMAND_NAME)
+    if current_action_name == PREPARATION_COMMAND_NAME:
         if 'offline_backup' in current_request_record:
             if (current_service_name != SOUND_EFFECT_SERVICE or set(current_request_record) != {'action', 'offline_backup'}
                     or current_request_record['offline_backup'] is not True):
                 raise ValueError('백업 오프라인 준비는 Dasheng 준비에서만 명시적으로 선택할 수 있습니다.')
-            return {'action':'prepare', 'offline_backup':True}
+            return {'action':PREPARATION_COMMAND_NAME, 'offline_backup':True}
         if set(current_request_record) != {'action'}:
             raise ValueError('모델 준비에는 다른 입력을 지정할 수 없습니다.')
-        return {'action':'prepare'}
-    if current_action_name != 'generate':
+        return {'action':PREPARATION_COMMAND_NAME}
+    if current_action_name != GENERATION_COMMAND_NAME:
         raise ValueError('지원하지 않는 음악 작업')
     if 'offline_backup' in current_request_record:
         raise ValueError('백업 오프라인 옵션은 모델 준비에서만 사용할 수 있습니다.')
@@ -145,22 +151,22 @@ def validate_music_request(current_service_name, current_request_record):
     current_prompt_text = current_request_record.get('prompt')
     if not isinstance(current_prompt_text,str) or not current_prompt_text.strip() or len(current_prompt_text) > 4000 or '\x00' in current_prompt_text:
         raise ValueError('음악 프롬프트는 비어 있지 않은 4000자 이하 문자열이어야 합니다.')
-    if current_service_name == 'music-heartmula' and 'lyrics' not in current_request_record:
+    if current_service_name == HEARTMULA_MUSIC_SERVICE and 'lyrics' not in current_request_record:
         raise ValueError('HeartMuLa lyrics를 직접 입력하세요. 공식적으로 보장된 무보컬 기본값은 없습니다.')
     current_lyrics_fields = {}
     if 'lyrics' in current_request_record:
         current_lyrics_text = current_request_record['lyrics']
-        if current_service_name not in ('music-minimax','music-heartmula') or not isinstance(current_lyrics_text,str) or (current_service_name != 'music-heartmula' and not current_lyrics_text.strip()) or len(current_lyrics_text) > 20000 or '\x00' in current_lyrics_text:
+        if current_service_name not in (MINIMAX_MUSIC_SERVICE,HEARTMULA_MUSIC_SERVICE) or not isinstance(current_lyrics_text,str) or (current_service_name != HEARTMULA_MUSIC_SERVICE and not current_lyrics_text.strip()) or len(current_lyrics_text) > 20000 or '\x00' in current_lyrics_text:
             raise ValueError('lyrics는 20000자 이하 문자열이어야 합니다. 빈 문자열은 HeartMuLa 비교 실험에서만 허용합니다.')
         current_lyrics_fields['lyrics'] = current_lyrics_text
     if 'separate_mr' in current_request_record:
-        if current_service_name != 'music-minimax' or type(current_request_record['separate_mr']) is not bool:
+        if current_service_name != MINIMAX_MUSIC_SERVICE or type(current_request_record['separate_mr']) is not bool:
             raise ValueError('MiniMax MR 분리 옵션은 bool이어야 합니다.')
         current_lyrics_fields['separate_mr'] = current_request_record['separate_mr']
     current_seed_value = current_request_record.get('seed',current_default_record['seed'])
     current_duration_value = current_request_record.get('duration_seconds',current_default_record['duration_seconds'])
     if 'max_new_tokens' in current_request_record:
-        if current_service_name != 'music-minimax':
+        if current_service_name != MINIMAX_MUSIC_SERVICE:
             raise ValueError('max_new_tokens는 MiniMax 전용 입력입니다.')
         if 'duration_seconds' in current_request_record:
             raise ValueError('max_new_tokens와 duration_seconds는 하나만 지정하세요.')
@@ -172,25 +178,25 @@ def validate_music_request(current_service_name, current_request_record):
         raise ValueError('Dasheng-AudioGen은 요청 길이를 지원하지 않습니다. duration_seconds를 생략하세요.')
     if current_service_name != SOUND_EFFECT_SERVICE and (type(current_duration_value) not in (int,float) or not math.isfinite(current_duration_value) or not resolve_audio_minimum(current_service_name) <= current_duration_value <= current_profile_record['max_duration_seconds']):
         raise ValueError(f"길이는 {resolve_audio_minimum(current_service_name)}~{current_profile_record['max_duration_seconds']}초여야 합니다.")
-    if current_service_name in ('music-heartmula',) and current_loop_value:
+    if current_service_name in (HEARTMULA_MUSIC_SERVICE,) and current_loop_value:
         raise ValueError('HeartMuLa는 반복 요청을 지원하지 않습니다.')
     if type(current_loop_value) is not bool:
         raise ValueError('반복 구조 요청은 bool이어야 합니다.')
     current_minimum_seconds = current_request_record.get('min_duration_seconds',0)
     if type(current_minimum_seconds) not in (int,float) or not math.isfinite(current_minimum_seconds) or current_minimum_seconds < 0:
         raise ValueError('최소 길이는 0 이상의 유한한 초 값이어야 합니다.')
-    if current_minimum_seconds and (current_service_name != 'music-minimax' or current_minimum_seconds > current_duration_value):
+    if current_minimum_seconds and (current_service_name != MINIMAX_MUSIC_SERVICE or current_minimum_seconds > current_duration_value):
         raise ValueError('최소 길이는 MiniMax에서만 지원하며 최대 길이 이하여야 합니다.')
-    return {**current_lyrics_fields,**({'min_duration_seconds':float(current_minimum_seconds)} if current_minimum_seconds else {}),'action':'generate','prompt':current_prompt_text.strip(),'duration_seconds':None if current_service_name == SOUND_EFFECT_SERVICE else float(current_duration_value),'seed':current_seed_value,'loop_request':current_loop_value,'tag':validate_history_tag(current_request_record.get('tag',''))}
+    return {**current_lyrics_fields,**({'min_duration_seconds':float(current_minimum_seconds)} if current_minimum_seconds else {}),'action':GENERATION_COMMAND_NAME,'prompt':current_prompt_text.strip(),'duration_seconds':None if current_service_name == SOUND_EFFECT_SERVICE else float(current_duration_value),'seed':current_seed_value,'loop_request':current_loop_value,'tag':validate_history_tag(current_request_record.get('tag',''))}
 
 
 def build_music_request(current_service_name, current_payload_record):
     current_input_record = validate_music_request(current_service_name,current_payload_record)
     current_default_record = load_music_defaults(current_service_name)
     current_final_prompt = ''
-    if current_input_record['action'] == 'generate':
+    if current_input_record['action'] == GENERATION_COMMAND_NAME:
         current_final_prompt = current_input_record['prompt'] if 'lyrics' in current_input_record else current_input_record['prompt']+' '+current_default_record['instrumental_suffix']
-        if current_service_name in (SOUND_EFFECT_SERVICE, 'music-heartmula'):
+        if current_service_name in (SOUND_EFFECT_SERVICE, HEARTMULA_MUSIC_SERVICE):
             current_final_prompt = current_final_prompt.strip()
         if current_input_record['loop_request']:
             current_final_prompt += ' '+current_default_record['loop_suffix']

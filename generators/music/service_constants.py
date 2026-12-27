@@ -1,4 +1,5 @@
 """음악·효과음 서비스 이름의 의존성 없는 공용 정의."""
+ACE_STEP_SERVICE = 'music-ace-step'
 MINIMAX_MUSIC_SERVICE = 'music-minimax'
 HEARTMULA_MUSIC_SERVICE = 'music-heartmula'
 MUSIC_SERVICE_NAMES = (MINIMAX_MUSIC_SERVICE, HEARTMULA_MUSIC_SERVICE)

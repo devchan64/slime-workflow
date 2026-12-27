@@ -1,4 +1,7 @@
 """음악생성 공용 작업 서비스: GUI·CLI는 같은 이력과 GPU 대기열을 사용한다."""
+from generators.music.audio_layout import (
+    ATTEMPTS_DIRECTORY, REQUEST_FILENAME, RESULT_FILENAME, SOUND_OUTPUT, MUSIC_OUTPUT, WAV_FORMAT, LOG_FILENAME,
+)
 from generators.music.service_constants import (
     HEARTMULA_MUSIC_SERVICE,
     MINIMAX_MUSIC_SERVICE,
@@ -48,13 +51,7 @@ from workflow.common.management_transport import validate_management_http_reques
 
 
 LEGACY_CANCELED_STATE = 'canceled'
-WAV_FORMAT = 'wav'
-SOUND_OUTPUT = 'sound.wav'
-MUSIC_OUTPUT = 'music.wav'
 ACTIVE_JOB_COMMAND = 'active'
-REQUEST_FILENAME = 'request.json'
-RESULT_FILENAME = 'result.json'
-LOG_FILENAME = 'worker.log'
 RESUME_AVAILABLE = 'available'
 RESUME_DOWNLOAD_RUNNING = 'download_running'
 RESUME_OTHER_PREPARATION = 'other_preparation'
@@ -189,7 +186,7 @@ class MusicGenerationManager:
             current_attempt_name = read_music_record(current_attempt_path)['id']
             if not re.fullmatch('[a-f0-9]{32}',current_attempt_name):
                 raise ValueError('음악 실행 시도 ID 오류')
-            current_attempt_root = current_job_root/'attempts'/current_attempt_name
+            current_attempt_root = current_job_root/ATTEMPTS_DIRECTORY/current_attempt_name
             if not current_attempt_root.resolve().is_relative_to(current_job_root.resolve()):
                 raise ValueError('음악 실행 시도 경로 오류')
             current_metrics_path = current_attempt_root/'metrics.json'
@@ -355,7 +352,7 @@ class MusicGenerationManager:
             current_file_match = re.fullmatch(re.escape(self.route_prefix_value)+r'/jobs/('+MUSIC_IDENTIFIER_PATTERN+r')/attempts/([a-f0-9]{32})/'+current_audio_pattern,current_url_path)
             if current_http_handler.command=='GET' and current_file_match:
                 current_job_root = self.resolve_music_job(current_file_match[1])
-                current_audio_path = current_job_root/'attempts'/current_file_match[2]/current_file_match[3]
+                current_audio_path = current_job_root/ATTEMPTS_DIRECTORY/current_file_match[2]/current_file_match[3]
                 if not current_audio_path.resolve().is_relative_to(current_job_root.resolve()):
                     raise ValueError('음악 결과 경로 오류')
                 from workflow.common.audio_file_response import send_audio_file_response

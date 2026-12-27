@@ -11,6 +11,19 @@ import uuid
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0,str(WORKFLOW_ROOT_DIRECTORY))
+from generators.music.audio_layout import (
+    ATTEMPTS_DIRECTORY,
+    REQUEST_FILENAME,
+    RESULT_FILENAME,
+)
+from generators.music.service_constants import MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
+from workflow.common.gpu_job_contract import (
+    WORKER_CANCELLED_STATE,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_STATUS_FILENAME,
+)
+from workflow.common.management_commands import GENERATION_COMMAND_NAME, PREPARATION_COMMAND_NAME
 from generators.music.contracts import AUDIO_SERVICE_NAMES, RETIRED_AUDIO_SERVICE_NAMES, read_music_record, resolve_music_paths, resolve_music_profile, verify_music_request, validate_music_identifier
 from generators.music.runtime import prepare_music_model, execute_music_inference, calculate_music_checksum
 from workflow.common.generation_records import write_record_atomically
@@ -23,15 +36,15 @@ def handle_music_signal(current_signal_number,current_stack_frame):
 
 def collect_music_durations(current_storage_root,current_request_record,current_device_name):
     current_duration_samples = []
-    current_runtime_path = WORKFLOW_ROOT_DIRECTORY/('generators/sound_effects/runtime.py' if current_request_record['service']=='sfx-dasheng-audiogen' else 'generators/music/runtime.py')
+    current_runtime_path = WORKFLOW_ROOT_DIRECTORY/('generators/sound_effects/runtime.py' if current_request_record['service']==SOUND_EFFECT_SERVICE else 'generators/music/runtime.py')
     current_condition_fields = ('action','model_id','duration_seconds','min_duration_seconds','lyrics','separate_mr','defaults_sha256')
-    for current_result_path in current_storage_root.glob('*/attempts/*/result.json'):
-        current_previous_request = read_music_record(current_result_path.parent/'request.json')
+    for current_result_path in current_storage_root.glob(f"*/{ATTEMPTS_DIRECTORY}/*/{RESULT_FILENAME}"):
+        current_previous_request = read_music_record(current_result_path.parent/REQUEST_FILENAME)
         current_previous_metrics = read_music_record(current_result_path.parent/'metrics.json')
         current_previous_result = read_music_record(current_result_path)
         if current_previous_result.get('included_download') or current_previous_result.get('runtime_sha256') != calculate_music_checksum(current_runtime_path):
             continue
-        if current_previous_metrics['status'] == 'completed' and current_previous_metrics.get('gpu_name') == current_device_name and all(current_previous_request.get(current_field_name)==current_request_record.get(current_field_name) for current_field_name in current_condition_fields):
+        if current_previous_metrics['status'] == WORKER_COMPLETED_STATE and current_previous_metrics.get('gpu_name') == current_device_name and all(current_previous_request.get(current_field_name)==current_request_record.get(current_field_name) for current_field_name in current_condition_fields):
             current_duration_samples.append(current_previous_metrics['elapsed_seconds'])
     return current_duration_samples[-20:]
 
@@ -44,7 +57,7 @@ def execute_music_worker(current_service_name,current_job_root):
     current_inference_callback = execute_structured_inference
     from generators.music.runtime import require_music_cuda
     current_cuda_callback = require_music_cuda
-    if current_service_name == 'sfx-dasheng-audiogen':
+    if current_service_name == SOUND_EFFECT_SERVICE:
         from generators.sound_effects.runtime import prepare_effects_model, execute_effects_inference, require_effects_cuda
         current_prepare_callback = prepare_effects_model
         current_inference_callback = execute_effects_inference
@@ -53,18 +66,18 @@ def execute_music_worker(current_service_name,current_job_root):
     if current_job_root.parent.resolve() != current_storage_root.resolve() or current_job_root.is_symlink():
         raise ValueError('음악 작업 경로 오류')
     validate_music_identifier(current_job_root.name)
-    current_attempt_root = current_job_root/'attempts'/uuid.uuid4().hex
+    current_attempt_root = current_job_root/ATTEMPTS_DIRECTORY/uuid.uuid4().hex
     current_attempt_root.mkdir(parents=True)
     write_record_atomically(current_job_root/'current-attempt.json',{'id':current_attempt_root.name})
     current_metrics_recorder = GenerationTelemetryRecorder(current_attempt_root,1,[])
     current_metrics_recorder.current_run_state.update(attempt=current_attempt_root.name,generation_id=current_job_root.name,service=current_service_name)
     current_metrics_recorder.start_generation_telemetry()
-    current_final_status = 'failed'
+    current_final_status = WORKER_FAILED_STATE
     signal.signal(signal.SIGTERM,handle_music_signal)
     signal.signal(signal.SIGINT,handle_music_signal)
     try:
-        current_request_record = verify_music_request(current_service_name,read_music_record(current_job_root/'request.json'))
-        write_record_atomically(current_attempt_root/'request.json',current_request_record)
+        current_request_record = verify_music_request(current_service_name,read_music_record(current_job_root/REQUEST_FILENAME))
+        write_record_atomically(current_attempt_root/REQUEST_FILENAME,current_request_record)
         if current_request_record.get('offline_backup') is True:
             from workflow.common.model_offline_audio_check import check_restored_audio
             current_metrics_recorder.update_generation_stage('backup-verification')
@@ -84,9 +97,9 @@ def execute_music_worker(current_service_name,current_job_root):
         current_metrics_recorder.current_run_state['gpu_name'] = current_device_name
         # 준비 다운로드 시간은 조건이 일정하지 않으므로 추정 표본으로 쓰지 않는다.
         current_model_ready = (resolve_music_paths(current_service_name)[1]/'prepared.json').exists()
-        if current_model_ready and current_request_record['action']=='generate':
+        if current_model_ready and current_request_record['action']==GENERATION_COMMAND_NAME:
             current_metrics_recorder.historical_duration_values = collect_music_durations(current_storage_root,current_request_record,current_device_name)
-        if current_service_name == 'sfx-dasheng-audiogen' and current_request_record['action'] == 'prepare':
+        if current_service_name == SOUND_EFFECT_SERVICE and current_request_record['action'] == PREPARATION_COMMAND_NAME:
             from generators.sound_effects.prepare_record_guard import guarded_refresh
             current_model_root = resolve_music_paths(current_service_name)[1]
             if current_request_record.get('offline_backup') is True:
@@ -98,9 +111,9 @@ def execute_music_worker(current_service_name,current_job_root):
             else:
                 current_prepared_record = guarded_refresh(current_model_root, lambda: current_prepare_callback(current_service_name,current_metrics_recorder,True))
         else:
-            current_prepared_record = current_prepare_callback(current_service_name,current_metrics_recorder,current_request_record['action']=='prepare')
+            current_prepared_record = current_prepare_callback(current_service_name,current_metrics_recorder,current_request_record['action']==PREPARATION_COMMAND_NAME)
         write_record_atomically(current_attempt_root/'model-manifest.json',current_prepared_record)
-        if current_request_record['action']=='prepare':
+        if current_request_record['action']==PREPARATION_COMMAND_NAME:
             current_result_record = {'attempt':current_attempt_root.name,'prepared':True,'model_id':current_request_record['model_id']}
         else:
             if current_request_record.get('min_duration_seconds',0):
@@ -113,15 +126,15 @@ def execute_music_worker(current_service_name,current_job_root):
                 current_result_record['min_duration_seconds'] = current_request_record['min_duration_seconds']
             else:
                 current_result_record = current_inference_callback(current_service_name,current_request_record,current_attempt_root,current_metrics_recorder)
-            if current_service_name == 'music-minimax' and current_request_record.get('separate_mr'):
+            if current_service_name == MINIMAX_MUSIC_SERVICE and current_request_record.get('separate_mr'):
                 from generators.music.minimax_stems import separate_minimax
                 current_result_record.update(separate_minimax(current_attempt_root, current_metrics_recorder))
         current_result_record['included_download'] = not current_model_ready
-        write_record_atomically(current_attempt_root/'result.json',current_result_record)
-        write_record_atomically(current_job_root/'result.json',current_result_record)
-        current_final_status = 'completed'
+        write_record_atomically(current_attempt_root/RESULT_FILENAME,current_result_record)
+        write_record_atomically(current_job_root/RESULT_FILENAME,current_result_record)
+        current_final_status = WORKER_COMPLETED_STATE
     except BaseException as current_worker_error:
-        current_final_status = 'cancelled' if isinstance(current_worker_error,(InterruptedError,KeyboardInterrupt)) else 'failed'
+        current_final_status = WORKER_CANCELLED_STATE if isinstance(current_worker_error,(InterruptedError,KeyboardInterrupt)) else WORKER_FAILED_STATE
         _,current_model_root,current_python_path = resolve_music_paths(current_service_name)
         print(f"model_id={resolve_music_profile(current_service_name)['model_id']} model_root={current_model_root} model_path={current_model_root} binary_path={current_python_path}",flush=True)
         write_record_atomically(current_attempt_root/'error.json',{'error':str(current_worker_error),'traceback':traceback.format_exc()})
@@ -129,7 +142,7 @@ def execute_music_worker(current_service_name,current_job_root):
         raise
     finally:
         current_metrics_recorder.finish_generation_telemetry(current_final_status)
-        write_record_atomically(current_job_root/'status.json',{'status':current_final_status,'attempt':current_attempt_root.name})
+        write_record_atomically(current_job_root/WORKER_STATUS_FILENAME,{'status':current_final_status,'attempt':current_attempt_root.name})
 
 
 if __name__ == '__main__':

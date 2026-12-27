@@ -1,4 +1,8 @@
 """원곡을 보존하고 ROCm Demucs로 MR·보컬을 분리한다."""
+from generators.music.audio_layout import (
+    shared_model_root,
+    MUSIC_OUTPUT,
+)
 from pathlib import Path
 import gc
 
@@ -31,12 +35,12 @@ def prepare_separation_model(current_model_root, current_download_requested):
 
 
 def resolve_demucs_directory(current_model_root):
-    """Use a separate audio model when present; preserve existing installs."""
+    """기존 설치 경로를 유지하고 중복 설치나 심볼릭 링크는 거절한다."""
     current_model_root = Path(current_model_root)
     legacy = current_model_root / 'demucs'
     separate = current_model_root.parent / 'demucs'
-    top = (current_model_root.parent.parent / 'demucs' if current_model_root.parent.name == 'audio'
-           else current_model_root.parents[2] / '.model/demucs' if current_model_root.parent.name == 'audio-model-runtime' else separate)
+    shared = shared_model_root(current_model_root)
+    top = shared / 'demucs' if shared is not None else separate
     candidates = tuple(dict.fromkeys((legacy, separate, top)))
     if any(path.is_symlink() for path in candidates):
         raise ValueError('Demucs 모델 경로에 심볼릭 링크를 사용할 수 없습니다.')
@@ -62,7 +66,7 @@ def separate_audio(current_model_root, current_attempt_root, current_metrics_rec
     current_checkpoint_record = torch.load(current_model_record['path'], map_location='cpu', weights_only=False)
     current_separator_model = load_model(current_checkpoint_record, strict=True).eval().cuda()
     attach_cuda_guards(current_separator_model)
-    current_audio_samples, current_sample_rate = soundfile.read(current_attempt_root/'music.wav', dtype='float32', always_2d=True)
+    current_audio_samples, current_sample_rate = soundfile.read(current_attempt_root/MUSIC_OUTPUT, dtype='float32', always_2d=True)
     current_audio_tensor = torch.from_numpy(current_audio_samples.T.copy()).cuda()
     if current_sample_rate != current_separator_model.samplerate:
         current_audio_tensor = torchaudio.functional.resample(current_audio_tensor, current_sample_rate, current_separator_model.samplerate)
