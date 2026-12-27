@@ -412,7 +412,7 @@ class QueuePriorityContractTests(unittest.TestCase):
     def test_retired_music_priority_rejected_before_queue_lookup(self):
         from workflow.domains.hermes_agent.priority_observer import preview_hermes_queue_priority
         with patch('workflow.domains.hermes_agent.management_observer.read_hermes_management_snapshot') as read_queue_snapshot:
-            with self.assertRaisesRegex(ValueError, 'HeartMuLa.*사용 중단'):
+            with self.assertRaisesRegex(ValueError, '지원하지 않는 관리 명령'):
                 preview_hermes_queue_priority('music-heartmula', '2026-11-18_12-00-00-12345678')
             read_queue_snapshot.assert_not_called()
 

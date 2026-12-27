@@ -12,7 +12,7 @@ class EmbeddedModelSessionUI(unittest.TestCase):
         pages=[('DwposePage.jsx','default'),('MiniMaxH3Page.jsx','default'),
                ('MiniMaxH3Ref2VAPage.jsx','default'),
                ('MiniMaxH3ImagePage.jsx','default'),('SoundEffectPage.jsx','default'),
-               ('SoundEffectPage.jsx','HeartmulaPage'),('TranslationPage.jsx','default'),('WriterPage.jsx','default')]
+               ('TranslationPage.jsx','default'),('WriterPage.jsx','default')]
         script="""global.location={pathname:'/management/assistant/',search:'?session=old',href:'http://localhost/management/assistant/?session=old'};
           global.window=global;global.sessionStorage={getItem:()=>null};
           const React=require('react'),server=require('react-dom/server');
@@ -29,11 +29,5 @@ class EmbeddedModelSessionUI(unittest.TestCase):
                         bundles[filename]=bundle
                     markup=subprocess.check_output(['node','-e',script,str(bundles[filename]),export],cwd=gui,text=True,
                                                    env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
-                    if export == 'HeartmulaPage':
-                        self.assertIn('HeartMuLa는 사용 중단', markup)
-                        self.assertIn('/management/frame/music-minimax/?session=new', markup)
-                        self.assertNotIn('session=old', markup)
-                        self.assertNotIn('/management/frame/model-management/', markup)
-                        continue
                     self.assertRegex(markup,r'/management/frame/model-management/\?model=[^"&]+&amp;session=new')
                     self.assertNotRegex(markup,r'/management/frame/model-management/\?model=[^"&]+&amp;session=old')

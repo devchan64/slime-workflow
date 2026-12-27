@@ -5,7 +5,7 @@ from .proposal_selection_contract import (
     POSE_IMAGE_MODE,
     VIDEO_EDIT_MODE,
 )
-from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
+from generators.music.service_constants import SOUND_EFFECT_SERVICE
 from workflow.common.gpu_job_contract import (
     DWPOSE_GENERATOR_SERVICE,
     MINIMAX_IMAGE_SERVICE,
@@ -262,9 +262,7 @@ def parse_hermes_audio_proposal(current_answer_text):
     current_service_name=current_proposal_value['service']
     current_request_value=current_proposal_value['request']
     current_expected_fields={'action','prompt','seed','loop_request'}
-    if current_service_name==HEARTMULA_MUSIC_SERVICE:
-        current_expected_fields|={'lyrics','duration_seconds'}
-    elif current_service_name!=SOUND_EFFECT_SERVICE:
+    if current_service_name!=SOUND_EFFECT_SERVICE:
         raise ValueError('지원하는 오디오 생성 서비스가 아닙니다.')
     if set(current_request_value)!=current_expected_fields:
         raise ValueError('오디오 서비스에 맞는 제안 입력이 필요합니다.')

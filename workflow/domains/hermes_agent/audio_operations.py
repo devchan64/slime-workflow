@@ -1,6 +1,6 @@
 """기존 음악·효과음 생성기의 GPU 작업을 안전하게 위임한다."""
 from workflow.domains.hermes_agent.media_result_paths import AUDIO_WAVE_FORMAT
-from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
+from generators.music.service_constants import MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
 from workflow.domains.hermes_agent.generator_results import (
     GENERATOR_RESULT_AVAILABLE,
     GENERATOR_RESULT_NOT_READY,
@@ -21,7 +21,7 @@ from workflow.common.management_gateway import execute_management_command
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 from workflow.domains.hermes_agent.failure_observer import observe_hermes_generator_failure
 
-HERMES_AUDIO_SERVICES = (HEARTMULA_MUSIC_SERVICE,SOUND_EFFECT_SERVICE)
+HERMES_AUDIO_SERVICES = (SOUND_EFFECT_SERVICE,)
 
 
 HISTORY_SOURCE_UNAVAILABLE = 'unavailable'
@@ -81,8 +81,7 @@ def observe_hermes_audio_file(current_service_name,current_job_identifier,curren
     from workflow.domains.music.generation import MusicGenerationManager
     try:
         filenames = {
-            HEARTMULA_MUSIC_SERVICE: r'(music\.wav|mr\.wav|vocals\.wav|music\.mp3|mr\.mp3|vocals\.mp3)',
-            'music-minimax': r'((?:music|mr|vocals)\.(?:wav|mp3))',
+            MINIMAX_MUSIC_SERVICE: r'((?:music|mr|vocals)\.(?:wav|mp3))',
             SOUND_EFFECT_SERVICE: r'(sound\.wav)',
         }[current_service_name]
         current_path_match=re.fullmatch('/'+re.escape(current_service_name)+'/jobs/'+re.escape(current_job_identifier)+r'/attempts/([a-f0-9]{32})/'+filenames,current_audio_path)
@@ -143,7 +142,7 @@ def read_hermes_audio_source_job(current_service_name,current_job_identifier):
     current_file_observation=observe_hermes_audio_file(current_service_name,current_job_identifier,current_audio_path) if current_audio_path else AUDIO_FILE_NOT_READY
     tracks = []
     stems = current_job_value.get('audio_stems')
-    if current_service_name in (HEARTMULA_MUSIC_SERVICE,'music-minimax') and current_audio_path and isinstance(stems, dict) and stems:
+    if current_service_name == MINIMAX_MUSIC_SERVICE and current_audio_path and isinstance(stems, dict) and stems:
         base = current_audio_path.rsplit('/', 1)[0]
         result = current_job_value.get('result') or {}
         mp3_outputs = result.get('mp3_outputs') or {}

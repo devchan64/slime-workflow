@@ -28,9 +28,6 @@ import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import {validGenerationJobId} from "./generationJobId.mjs";
 import {ActiveGeneratorJobStatus} from "./ActiveGeneratorJob.jsx";
 
-export function HeartmulaPage({session} = {}) {
-  return <AudioHistoryPage service={managementServiceIds.musicHeartmula} session={session}/>;
-}
 export default function SoundEffectPage({embedded = false, session} = {}) {
   if (!embedded && new URLSearchParams(location.search).has("job")) {
     return <AudioHistoryPage service={managementServiceIds.sfxDashengAudiogen} session={session}/>;

@@ -9,20 +9,12 @@ from workflow.common.model_backup_service import verify_snapshot_manifest
 
 COMPONENTS = {
     'sfx-dasheng-audiogen': ('dasheng-audiogen', 'flan-t5-large', 'dasheng-tokenizer'),
-    'music-heartmula': ('heartmula-oss-3b', 'heartcodec-oss', 'demucs'),
 }
 REQUIRED = {
     'sfx-dasheng-audiogen': {
         'dasheng-audiogen': ('config.json', 'model.safetensors', 'configuration_dasheng_audiogen.py', 'modeling_dasheng_audiogen.py'),
         'flan-t5-large': ('config.json', 'model.safetensors', 'spiece.model', 'tokenizer_config.json'),
         'dasheng-tokenizer': ('config.json', 'model.safetensors', 'configuration_dasheng_tokenizer.py', 'modeling_dasheng_tokenizer.py'),
-    },
-    'music-heartmula': {
-        'heartmula-oss-3b': ('config.json', 'model.safetensors.index.json', 'generation/tokenizer.json', 'generation/gen_config.json',
-                             *(f'model-{index:05d}-of-00004.safetensors' for index in range(1, 5))),
-        'heartcodec-oss': ('config.json', 'model.safetensors.index.json',
-                           *(f'model-{index:05d}-of-00002.safetensors' for index in range(1, 3))),
-        'demucs': ('955717e8-8726e21a.th',),
     },
 }
 

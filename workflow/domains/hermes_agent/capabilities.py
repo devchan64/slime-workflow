@@ -1,5 +1,5 @@
 """Hermes가 제공하는 주요 관리 기능의 범위와 영향 안내."""
-from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
+from generators.music.service_constants import SOUND_EFFECT_SERVICE
 from workflow.common.gpu_job_contract import (
     KIMODO_GENERATOR_SERVICE,
     MINIMAX_REFERENCE_SERVICE,
@@ -90,7 +90,7 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':command_ids.MODEL_PREPARATION_PROPOSAL_COMMAND,'label':'모델 준비 제안 읽기','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'untrusted_model_preparation_proposal','note':'완료 답변에서 모델 준비 대상을 검증해 읽는다. 다운로드와 GPU 실행은 하지 않으며 별도 준비 검토·확인이 필요하다.'},
     {'command':command_ids.WRITER_PROPOSAL_COMMAND,'label':'작가 요청 제안 읽기','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'untrusted_writer_proposal','note':'완료된 답변의 작가 요청을 입력 계약으로 검증하며 생성과 적용은 하지 않는다.'},
     {'command':command_ids.AUDIO_PROPOSAL_COMMAND,'label':'음악·효과음 위임 제안 읽기','required':['id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'untrusted_audio_proposal','note':'완료된 답변의 제안을 서비스별 입력 계약으로 검증한다. 생성은 하지 않는다.'},
-    {'command':command_ids.DELEGATE_AUDIO_COMMAND,'label':'음악·효과음 생성 위임','required':['request_id','service','request'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'audio_receipt','note':'HeartMuLa와 Dasheng의 기존 입력 검증·공용 GPU 대기열을 사용한다.'},
+    {'command':command_ids.DELEGATE_AUDIO_COMMAND,'label':'효과음 생성 위임','required':['request_id','service','request'],'optional':[],'effect':'enqueue','gpu':'queued','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'audio_receipt','note':'Dasheng의 기존 입력 검증·공용 GPU 대기열을 사용한다.'},
     {'command':command_ids.AUDIO_STATUS_COMMAND,'label':'음악·효과음 작업 상태','required':['request_id','service'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'audio_status','note':'검증된 동일 출처 결과 경로만 반환한다.'},
     {'command':command_ids.AUDIO_HISTORY_COMMAND,'label':'음악·효과음 접수 이력','required':['service'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'audio_receipts','note':'선택한 서비스의 Hermes 접수만 표시한다.'},
     {'command':command_ids.AUDIO_CANCEL_COMMAND,'label':'음악·효과음 작업 중지','required':['request_id','service','job_id'],'optional':[],'effect':'cancel_request','gpu':'none','retry':'check_status','interfaces':['gui','mcp'],'result':'audio_cancel','note':'접수 기록과 일치하는 작업만 중지 요청한다.'},
@@ -543,7 +543,7 @@ def list_hermes_capability_catalog():
             current_payload_schema['properties']['service'] = {'type':'string', 'enum':list(HERMES_VIDEO_SERVICES)}
             current_payload_schema['properties']['request'] = {'type':'object','validation':'해당 동작·영상 생성기의 validate_generation_request'}
         if 'service' in current_field_names and (current_command_name.startswith('hermes-audio-') or current_command_name == command_ids.DELEGATE_AUDIO_COMMAND):
-            current_payload_schema['properties']['service'] = {'type':'string','enum':[HEARTMULA_MUSIC_SERVICE,SOUND_EFFECT_SERVICE]}
+            current_payload_schema['properties']['service'] = {'type':'string','enum':[SOUND_EFFECT_SERVICE]}
         # 제안 조회는 작업 ID만 받는다. 서비스 선택은 위임과 재개 요청에만 적용한다.
         if current_command_name in (command_ids.DELEGATE_AUDIO_COMMAND, command_ids.AUDIO_RESUME_PREVIEW_COMMAND, command_ids.AUDIO_RESUME_SUBMIT_COMMAND):
             current_payload_schema['properties']['service'] = {'type':'string','enum':[SOUND_EFFECT_SERVICE]}
@@ -744,7 +744,7 @@ def list_management_service_registration():
         if current_service_name in current_image_history_services and 'history' in current_command_names:
             current_limit_records.append({'command':'history','note':'원 서비스 이력은 대기·실행 중 작업의 로그 끝부분을 읽는다. Hermes 원본 이력 관측은 로그를 포함하지 않는다.'})
         for current_unlinked_command in (GENERATOR_RESUME_COMMAND,'history-delete','history-reset',WRITER_DELETE_COMMAND):
-            if current_unlinked_command in current_command_names and not (current_unlinked_command==GENERATOR_RESUME_COMMAND and current_service_name in (HEARTMULA_MUSIC_SERVICE,SOUND_EFFECT_SERVICE,PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE)):
+            if current_unlinked_command in current_command_names and not (current_unlinked_command==GENERATOR_RESUME_COMMAND and current_service_name in (SOUND_EFFECT_SERVICE,PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE)):
                 current_unlinked_note='Hermes에서는 이 명령을 직접 실행할 수 없습니다. 원 서비스의 정책과 대상을 확인하세요.'
                 if current_unlinked_command==GENERATOR_RESUME_COMMAND and current_service_name in HERMES_VIDEO_SERVICES:
                     current_unlinked_note+=' 저장 입력을 확인하는 별도 재개 검토와 확인 후 접수는 Hermes에서 지원합니다.'
@@ -760,9 +760,7 @@ def list_management_service_registration():
         if current_service_name == MINIMAX_REFERENCE_SERVICE:
             current_limit_records.append({'command':'generate','note':'832×480, 124프레임, 24fps MP4와 편집 지시가 필요하다. 원본 오디오는 참조하지 않는다.'})
         current_hermes_links=[]
-        if current_service_name == HEARTMULA_MUSIC_SERVICE:
-            current_hermes_links=[command_ids.AUDIO_STATUS_COMMAND,command_ids.AUDIO_HISTORY_COMMAND,command_ids.AUDIO_SOURCE_STATUS_COMMAND,command_ids.AUDIO_SOURCE_HISTORY_COMMAND,command_ids.AUDIO_RESUME_RECEIPT_COMMAND]
-        elif current_service_name in HERMES_AUDIO_SERVICES:
+        if current_service_name in HERMES_AUDIO_SERVICES:
             current_hermes_links=[command_ids.AUDIO_PROPOSAL_COMMAND,command_ids.DELEGATE_AUDIO_COMMAND,command_ids.AUDIO_STATUS_COMMAND,command_ids.AUDIO_HISTORY_COMMAND,command_ids.AUDIO_SOURCE_STATUS_COMMAND,command_ids.AUDIO_SOURCE_HISTORY_COMMAND,command_ids.AUDIO_CANCEL_COMMAND]
             current_hermes_links.extend([command_ids.AUDIO_RESUME_PREVIEW_COMMAND,command_ids.AUDIO_RESUME_SUBMIT_COMMAND,command_ids.AUDIO_RESUME_RECEIPT_COMMAND])
         elif current_service_name in HERMES_VIDEO_SERVICES:

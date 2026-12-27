@@ -1317,11 +1317,11 @@ asyncio.run(inspect_recent_tools())
         from workflow.domains.hermes_agent import audio_operations
 
         job_id = '2026-11-18_00-00-00-12345678'
-        audio = f'/music-heartmula/jobs/{job_id}/attempts/{"a" * 32}/music.wav'
+        audio = f'/music-minimax/jobs/{job_id}/attempts/{"a" * 32}/music.wav'
         job = {'id': job_id, 'status': 'completed', 'audio': audio}
         with patch.object(audio_operations, 'call_hermes_audio_service', return_value=job) as service:
-            result = self.query_source_status('audio', 'music-heartmula', job_id)
-            service.assert_called_once_with('music-heartmula', 'status', {'id': job_id})
+            result = self.query_source_status('audio', 'music-minimax', job_id)
+            service.assert_called_once_with('music-minimax', 'status', {'id': job_id})
         self.assertEqual(result['job_id'], job_id)
         self.assertEqual(result['job']['status'], 'completed')
         self.assertTrue(result['job']['audio'].endswith('/music.wav'))

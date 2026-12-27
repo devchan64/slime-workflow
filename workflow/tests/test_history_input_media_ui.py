@@ -22,7 +22,7 @@ class HistoryInputMediaUiTests(unittest.TestCase):
             const extended=server.renderToStaticMarkup(React.createElement(Preview,{service:'prompt-translation',request:{glossary:[{source:'원문',target:'translation',note:'추가 정보'}]}}));
             assert.match(extended,/사용자가 지정한 용어/);assert.match(extended,/추가 정보/);
             const unknownCheck=server.renderToStaticMarkup(React.createElement(Preview,{service:'prompt-translation',request:{check_terms:[{source:'a',target:'b',source_ref:'c',note:'보존'}]}}));assert.match(unknownCheck,/보존/);
-            const music=server.renderToStaticMarkup(React.createElement(Preview,{service:'music-heartmula',request:{prompt:'soft piano',lyrics:'[verse] 안녕',duration_seconds:5,seed:17}}));
-            assert.match(music,/음악 태그/);assert.match(music,/가사·구간 태그/);assert.ok(music.includes('[verse] 안녕'));assert.match(music,/최대 출력 시간 5초/);assert.doesNotMatch(music,/&quot;lyrics&quot;/);
+            const music=server.renderToStaticMarkup(React.createElement(Preview,{service:'music-minimax',request:{prompt:'soft piano',lyrics:'[verse] 안녕',duration_seconds:5,seed:17}}));
+            assert.match(music,/프롬프트/);assert.match(music,/가사·구간 태그/);assert.ok(music.includes('[verse] 안녕'));assert.match(music,/최대 출력 시간 5초/);assert.doesNotMatch(music,/&quot;lyrics&quot;/);
             const sound=server.renderToStaticMarkup(React.createElement(Preview,{service:'sfx-dasheng-audiogen',request:{prompt:'rain',loop_request:true}}));assert.match(sound,/효과음 설명/);assert.match(sound,/반복 구조 · 요청/);assert.doesNotMatch(sound,/&quot;loop_request&quot;/);"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})

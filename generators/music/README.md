@@ -10,12 +10,7 @@ MiniMax-Music3는 공용 `.venv`의 ROCm PyTorch와 공용 Diffusers를 사용�
 
 ## HeartMuLa 이력
 
-신규 생성·준비·재개는 중단했다. 오디오 생성이력에서 HeartMuLa를 선택해 과거 입력·원곡·MR·보컬과 로그를 확인한다. `.local/generation-history/music-heartmula/`의 작업과 색인은 그대로 유지한다. 작업 단위로 상태와 로그를 조회할 수 있다.
-
-```sh
-.venv/bin/python tools/manager.py command music-heartmula status <생성ID>
-.venv/bin/python tools/manager.py command music-heartmula logs <생성ID>
-```
+관리 화면과 CLI에서 폐기했다. 원본 작업과 색인은 `.local/generation-history/music-heartmula/`에 보존한다.
 
 ## 공식 자료
 

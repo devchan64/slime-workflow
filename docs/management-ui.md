@@ -418,7 +418,7 @@ function EditTool({hasDraft}) {
 |---|---|---|
 | 키프레임 저장 응답이 오지 않음 | 저장을 한 번만 요청하고 같은 요청 ID로 접수 상태를 조회한다. | [키프레임 저장](../workflow/tests/kimodo_keyframe_command.test.mjs) |
 | 문서 관계 승인 후 목록 조회 실패 | 변경 성공을 알리고 이전 행을 비운다. 재조회할 때 승인 명령을 다시 보내지 않는다. | [관계 목록](../workflow/tests/document_relation_page.test.mjs) |
-| 내장 화면의 전달 세션과 주소창 세션이 다름 | 전달된 세션으로 이동한다. 사용 중단된 HeartMuLa 이력에서는 MiniMax 음악 생성 링크를 확인한다. | [세션 유지](../workflow/tests/test_embedded_model_session_ui.py) |
+| 내장 화면의 전달 세션과 주소창 세션이 다름 | 전달된 세션으로 이동한다. | [세션 유지](../workflow/tests/test_embedded_model_session_ui.py) |
 | 레이아웃 설정을 읽거나 저장할 수 없음 | 기본 너비로 대화 입력창을 열고 현재 탭에서 패널을 계속 조작할 수 있다. | [대화 화면](../workflow/tests/project_chat_render.test.mjs) |
 | 빌보드 검토 종류 누락 | 축소나 폐기 명령을 보내지 않고 검토 대상을 다시 확인하도록 안내한다. | [빌보드 작업](../workflow/tests/billboard_lifecycle_timeout.test.mjs) |
 

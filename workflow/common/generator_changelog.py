@@ -10,7 +10,6 @@ GENERATOR_CHANGELOG_PATHS = {
     'story-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/tools/story-editor/CHANGELOG.md',
     'asset-editor': WORKFLOW_ROOT_DIRECTORY / 'generators/asset-editor/CHANGELOG.md',
     'sprite-sheet-editor': WORKFLOW_ROOT_DIRECTORY / 'docs/tools/sprite-sheet-editor/CHANGELOG.md',
-    'music-heartmula': WORKFLOW_ROOT_DIRECTORY / 'generators/music-heartmula/CHANGELOG.md',
     'sfx-dasheng-audiogen': WORKFLOW_ROOT_DIRECTORY / 'generators/sfx-dasheng-audiogen/CHANGELOG.md',
     'prompt-translation': WORKFLOW_ROOT_DIRECTORY / 'generators/prompt_translation/CHANGELOG.md',
     'writer-agent': WORKFLOW_ROOT_DIRECTORY / 'generators/writer_agent/CHANGELOG.md',

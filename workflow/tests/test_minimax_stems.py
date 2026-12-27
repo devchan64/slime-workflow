@@ -5,14 +5,16 @@ import unittest
 from unittest.mock import patch
 
 from generators.music.contracts import build_music_request, verify_music_request
-from generators.music.examples import load_music_examples, minimax_map_examples
+from generators.music.examples import minimax_map_examples
 from workflow.domains.music.generation import MusicGenerationManager
 from workflow.domains.hermes_agent import audio_operations
 
 
 class MiniMaxStemsTests(unittest.TestCase):
     def test_map_vocal_requests(self):
-        originals = {row['id']:row['request'] for row in load_music_examples('music-heartmula')}
+        import yaml
+        original = Path(__file__).resolve().parents[2] / 'generators/music/heartmula/examples.yaml'
+        originals = {row['id']: row['request'] for row in yaml.safe_load(original.read_text())['examples']}
         rows = minimax_map_examples()
         self.assertEqual(len({row['id'] for row in rows}),30)
         for row in rows:

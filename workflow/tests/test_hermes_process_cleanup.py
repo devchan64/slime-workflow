@@ -48,7 +48,7 @@ class HermesProcessCleanupTests(unittest.TestCase):
 
     def test_generator_recovery_receipt_rejects_damaged_identity(self):
         from workflow.domains.hermes_agent.generator_reservation_recovery import inspect_generator_recovery_receipt
-        current_receipt={'version':13,'id':'recovery_request_123','service':'music-heartmula','job_id':'job_123','review_sha256':'a'*64,'state':'completed'}
+        current_receipt={'version':13,'id':'recovery_request_123','service':'music-minimax','job_id':'job_123','review_sha256':'a'*64,'state':'completed'}
         self.assertEqual(inspect_generator_recovery_receipt(current_receipt,'recovery_request_123')['state'],'completed')
         for current_bad_record in ({**current_receipt,'service':'writer-agent'},{**current_receipt,'service':'unknown'},
                 {**current_receipt,'job_id':'../other'},{**current_receipt,'review_sha256':'not-a-hash'},
@@ -149,12 +149,12 @@ class HermesProcessCleanupTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_store_value=HermesDelegationStore(Path(current_directory_name))
             current_writer_record={'version':12,'id':'writer_recovery_123','job_id':current_job_identifier,'preview_sha256':'a'*64,'state':'dispatching'}
-            current_generator_record={'version':13,'id':'generator_recovery_123','service':'music-heartmula','job_id':'job_123','review_sha256':'b'*64,'state':'dispatching'}
+            current_generator_record={'version':13,'id':'generator_recovery_123','service':'music-minimax','job_id':'job_123','review_sha256':'b'*64,'state':'dispatching'}
             current_store_value.resolve_delegation_record_path(current_writer_record['id']).write_text(json.dumps(current_writer_record))
             current_store_value.resolve_delegation_record_path(current_generator_record['id']).write_text(json.dumps(current_generator_record))
             with patch.object(writer_reservation,'HermesDelegationStore',return_value=current_store_value),patch.object(generator_reservation_recovery,'HermesDelegationStore',return_value=current_store_value),patch.object(gpu_job_queue,'stop_hermes_worker_process_group') as current_stop_mock:
                 current_writer_result=writer_reservation.recover_writer_reservation_once('writer_recovery_123',current_job_identifier,'a'*64,True)
-                current_generator_result=generator_reservation_recovery.recover_generator_reservation_once('generator_recovery_123','music-heartmula','job_123','b'*64,True)
+                current_generator_result=generator_reservation_recovery.recover_generator_reservation_once('generator_recovery_123','music-minimax','job_123','b'*64,True)
                 self.assertEqual((current_writer_result['state'],current_writer_result['duplicate']),('unknown',True))
                 self.assertEqual((current_generator_result['state'],current_generator_result['duplicate']),('unknown',True))
                 current_stop_mock.assert_not_called()
@@ -197,22 +197,22 @@ class HermesProcessCleanupTests(unittest.TestCase):
             current_queue_root=current_workflow_root/'queue'
             current_active_root=current_queue_root/'active'
             current_active_root.mkdir(parents=True)
-            current_job_root=current_workflow_root/'.tmp/test/music-heartmula/job_123'
+            current_job_root=current_workflow_root/'.tmp/test/music-minimax/job_123'
             current_job_root.mkdir(parents=True)
-            current_record_value={'service':'music-heartmula','path':str(current_job_root),'required_memory_mib':1}
+            current_record_value={'service':'music-minimax','path':str(current_job_root),'required_memory_mib':1}
             current_record_path=current_active_root/'reservation.json'
             current_record_path.write_text(json.dumps(current_record_value))
             with patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root),patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_workflow_root):
-                self.assertEqual(inspect_generator_reservation_identity('music-heartmula','job_123')['service'],'music-heartmula')
+                self.assertEqual(inspect_generator_reservation_identity('music-minimax','job_123')['service'],'music-minimax')
                 current_image_root=current_workflow_root/'.tmp/test/minimax-h3-image/job_123'
                 current_image_root.mkdir(parents=True)
                 current_record_value.update(service='minimax-h3-image',path=str(current_image_root))
                 current_record_path.write_text(json.dumps(current_record_value))
                 self.assertEqual(inspect_generator_reservation_identity('minimax-h3-image','job_123')['service'],'minimax-h3-image')
-                current_record_value.update(service='music-heartmula',path=str(current_workflow_root/'elsewhere/job_123'))
+                current_record_value.update(service='music-minimax',path=str(current_workflow_root/'elsewhere/job_123'))
                 current_record_path.write_text(json.dumps(current_record_value))
                 with self.assertRaisesRegex(ValueError,'원 서비스'):
-                    inspect_generator_reservation_identity('music-heartmula','job_123')
+                    inspect_generator_reservation_identity('music-minimax','job_123')
 
     def test_shared_reservation_identity_requires_matching_original_service(self):
         from unittest.mock import patch
@@ -291,7 +291,7 @@ class HermesProcessCleanupTests(unittest.TestCase):
             current_queue_root=current_root_path/'queue'
             current_active_root=current_queue_root/'active'
             current_active_root.mkdir(parents=True)
-            current_job_root=current_root_path/'.tmp/test/music-heartmula/job_123'
+            current_job_root=current_root_path/'.tmp/test/music-minimax/job_123'
             current_job_root.mkdir(parents=True)
             current_environment_record={**os.environ,'SLIME_HERMES_PROCESS_TOKEN':'a'*32}
             current_worker_process=subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)'],env=current_environment_record,start_new_session=True)
@@ -303,24 +303,24 @@ class HermesProcessCleanupTests(unittest.TestCase):
                     if time.monotonic()>current_deadline_value:self.fail('격리 작업자 환경 준비 실패')
                     time.sleep(.01)
                 current_start_token=(current_worker_path/'stat').read_text().rpartition(') ')[2].split()[19]
-                current_record_value={'service':'music-heartmula','path':str(current_job_root),'required_memory_mib':1,'pid':99999999,'pid_start_token':'1','worker_pgid':current_worker_process.pid,'worker_start_token':current_start_token,'worker_process_token':'a'*32}
+                current_record_value={'service':'music-minimax','path':str(current_job_root),'required_memory_mib':1,'pid':99999999,'pid_start_token':'1','worker_pgid':current_worker_process.pid,'worker_start_token':current_start_token,'worker_process_token':'a'*32}
                 current_record_path=current_active_root/'reservation.json'
                 current_record_path.write_text(json.dumps(current_record_value))
                 with patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root),patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_root_path),patch.object(generator_reservation_recovery,'HermesDelegationStore',return_value=HermesDelegationStore(current_root_path/'receipts')):
-                    current_review_record=inspect_generator_reservation_identity('music-heartmula','job_123')
+                    current_review_record=inspect_generator_reservation_identity('music-minimax','job_123')
                     self.assertTrue(current_review_record['review_ready'])
                     current_digest_value=current_review_record['review_sha256']
                     with self.assertRaises(ValueError):
-                        generator_reservation_recovery.recover_generator_reservation_once('recovery_request_123','music-heartmula','job_123',current_digest_value,False)
+                        generator_reservation_recovery.recover_generator_reservation_once('recovery_request_123','music-minimax','job_123',current_digest_value,False)
                     current_record_value['required_memory_mib']=2
                     current_record_path.write_text(json.dumps(current_record_value))
                     with self.assertRaises(ValueError):
-                        generator_reservation_recovery.recover_generator_reservation_once('recovery_request_123','music-heartmula','job_123',current_digest_value,True)
+                        generator_reservation_recovery.recover_generator_reservation_once('recovery_request_123','music-minimax','job_123',current_digest_value,True)
                     self.assertIsNone(current_worker_process.poll())
-                    current_digest_value=inspect_generator_reservation_identity('music-heartmula','job_123')['review_sha256']
-                    current_result_value=generator_reservation_recovery.recover_generator_reservation_once('recovery_request_123','music-heartmula','job_123',current_digest_value,True)
+                    current_digest_value=inspect_generator_reservation_identity('music-minimax','job_123')['review_sha256']
+                    current_result_value=generator_reservation_recovery.recover_generator_reservation_once('recovery_request_123','music-minimax','job_123',current_digest_value,True)
                     self.assertEqual(current_result_value['state'],'completed')
-                    self.assertTrue(generator_reservation_recovery.recover_generator_reservation_once('recovery_request_123','music-heartmula','job_123',current_digest_value,True)['duplicate'])
+                    self.assertTrue(generator_reservation_recovery.recover_generator_reservation_once('recovery_request_123','music-minimax','job_123',current_digest_value,True)['duplicate'])
                     self.assertEqual(generator_reservation_recovery.read_generator_recovery_receipt('recovery_request_123')['state'],'completed')
                 self.assertFalse(current_record_path.exists())
                 self.assertIsNotNone(current_worker_process.poll())
@@ -340,7 +340,7 @@ class HermesProcessCleanupTests(unittest.TestCase):
             current_queue_root=current_root_path/'queue'
             current_active_root=current_queue_root/'active'
             current_active_root.mkdir(parents=True)
-            current_job_root=current_root_path/'.tmp/test/music-heartmula/job_456'
+            current_job_root=current_root_path/'.tmp/test/music-minimax/job_456'
             current_job_root.mkdir(parents=True)
             current_environment_record={**os.environ,'SLIME_HERMES_PROCESS_TOKEN':'b'*32}
             current_worker_process=subprocess.Popen([sys.executable,'-c','import time;time.sleep(30)'],env=current_environment_record,start_new_session=True)
@@ -351,17 +351,17 @@ class HermesProcessCleanupTests(unittest.TestCase):
                     if time.monotonic()>current_deadline_value:self.fail('격리 작업자 환경 준비 실패')
                     time.sleep(.01)
                 current_start_token=(current_worker_path/'stat').read_text().rpartition(') ')[2].split()[19]
-                current_record_value={'service':'music-heartmula','path':str(current_job_root),'required_memory_mib':1,'pid':99999999,'pid_start_token':'1','worker_pgid':current_worker_process.pid,'worker_start_token':current_start_token,'worker_process_token':'b'*32}
+                current_record_value={'service':'music-minimax','path':str(current_job_root),'required_memory_mib':1,'pid':99999999,'pid_start_token':'1','worker_pgid':current_worker_process.pid,'worker_start_token':current_start_token,'worker_process_token':'b'*32}
                 current_record_path=current_active_root/'reservation.json'
                 current_record_path.write_text(json.dumps(current_record_value))
                 with patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root),patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_root_path),patch.object(generator_reservation_recovery,'HermesDelegationStore',return_value=HermesDelegationStore(current_root_path/'receipts')),patch.object(gpu_job_queue,'stop_hermes_worker_process_group',side_effect=OSError('test failure')) as current_stop_mock:
-                    current_digest_value=inspect_generator_reservation_identity('music-heartmula','job_456')['review_sha256']
+                    current_digest_value=inspect_generator_reservation_identity('music-minimax','job_456')['review_sha256']
                     with self.assertRaises(OSError):
-                        generator_reservation_recovery.recover_generator_reservation_once('recovery_request_456','music-heartmula','job_456',current_digest_value,True)
+                        generator_reservation_recovery.recover_generator_reservation_once('recovery_request_456','music-minimax','job_456',current_digest_value,True)
                     self.assertTrue(current_record_path.exists())
                     self.assertEqual(json.loads(current_record_path.read_text())['recovery_in_progress'],'recovery_request_456')
                     self.assertEqual(generator_reservation_recovery.read_generator_recovery_receipt('recovery_request_456')['state'],'unknown')
-                    current_repeat_record=generator_reservation_recovery.recover_generator_reservation_once('recovery_request_456','music-heartmula','job_456',current_digest_value,True)
+                    current_repeat_record=generator_reservation_recovery.recover_generator_reservation_once('recovery_request_456','music-minimax','job_456',current_digest_value,True)
                     self.assertEqual(current_repeat_record['state'],'unknown')
                     self.assertTrue(current_repeat_record['duplicate'])
                     current_stop_mock.assert_called_once()

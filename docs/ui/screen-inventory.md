@@ -8,7 +8,7 @@
 | 영상·동작 | MiniMax H3 FL2VA·Ref2VA, Kimodo, DWPose | 영상·모션 도구 | 조건 입력과 결과 재생 |
 | 캐릭터 스토리 | `story-editor` | 장면 검수 | 대본과 단계별 진행 |
 | --- | --- | --- | --- |
-| 오디오·텍스트 | `music-heartmula`, `sfx-dasheng-audiogen`, `prompt-translation`, `writer-agent` | 각 생성 폼 | 입력·이력·결과, 음악·효과음 재생 중 접기와 오류 |
+| 오디오·텍스트 | `music-minimax`, `sfx-dasheng-audiogen`, `prompt-translation`, `writer-agent` | 각 생성 폼 | 입력·이력·결과, 음악·효과음 재생 중 접기와 오류 |
 | 모델 관리 | `model-management` | 생성기의 모델 준비 링크로 이동 | 목록·카탈로그·백업 비교의 조회 상태와 선택 복구 |
 | 편집·에셋 | `sprite-sheet-editor`, `effect-editor`, `building-editor`, `asset-editor` | 대화의 빌보드 검색 등은 별도 선택 흐름 | 원본 선택, 편집·검수, 저장·내보내기의 안전한 검증 범위 |
 | 지도 | `world-map`; 도시·필드 지도와 전투필드 검수 | 대화에서 지도 검수로 이동 | 선택·확대·연결, 로딩 오류, 초안과 그래픽 표시 |

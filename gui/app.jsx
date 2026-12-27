@@ -27,7 +27,7 @@ const minimaxProfilePages = Object.fromEntries(Object.keys(minimaxProfiles).map(
 ]));
 const MiniMaxH3BuildingPage = props => <MiniMaxH3ImagePage {...props} building/>;
 import WriterPage from "./WriterPage.jsx";
-import SoundEffectPage, {HeartmulaPage} from "./SoundEffectPage.jsx";
+import SoundEffectPage from "./SoundEffectPage.jsx";
 import DwposePage from "./DwposePage.jsx";
 import ModelPage from "./ModelPage.jsx";
 import TranslationPage from "./TranslationPage.jsx";
@@ -68,8 +68,6 @@ const managementPageByPath = {
   "/management/frame/writer-agent": WriterPage,
   "/management/frame/audio-history": AudioHistoryPage,
   "/management/frame/music-minimax": MiniMaxMusicPage,
-  "/management/frame/music-heartmula": HeartmulaPage,
-  "/management/assistant/heartmula": HeartmulaPage,
   "/management/frame/sfx-dasheng-audiogen": SoundEffectPage,
   "/management/assistant/sound-effect": SoundEffectPage,
   "/management/assistant/dwpose": DwposePage,

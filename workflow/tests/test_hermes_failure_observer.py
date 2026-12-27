@@ -41,7 +41,7 @@ class HermesFailureObserverTests(unittest.TestCase):
         from workflow.domains.hermes_agent import video_operations
         current_job_identifier='2026-11-20_20-00-00-12345678'
         current_cases=(
-            (audio_operations,'call_hermes_audio_service','music-heartmula',lambda:audio_operations.read_hermes_audio_status('request_123','music-heartmula')),
+            (audio_operations,'call_hermes_audio_service','sfx-dasheng-audiogen',lambda:audio_operations.read_hermes_audio_status('request_123','sfx-dasheng-audiogen')),
             (video_operations,'call_hermes_video_service','dwpose',lambda:video_operations.read_hermes_video_status('request_123','dwpose')),
         )
         for current_module_value,current_call_name,current_service_name,current_reader_value in current_cases:
@@ -57,7 +57,7 @@ class HermesFailureObserverTests(unittest.TestCase):
         current_receipt_value={'state':'accepted','job_id':'2026-11-20_20-00-00-12345678'}
         current_guard_error='시스템 RAM 보호: /private/secret'
         for current_module_value,current_service_name,current_response_value,current_reader_value in (
-            (audio_operations,'call_hermes_audio_service',{'id':'2026-11-20_20-00-00-12345678','status':'failed','error':current_guard_error},lambda:audio_operations.read_hermes_audio_status('request_123','music-heartmula')),
+            (audio_operations,'call_hermes_audio_service',{'id':'2026-11-20_20-00-00-12345678','status':'failed','error':current_guard_error},lambda:audio_operations.read_hermes_audio_status('request_123','sfx-dasheng-audiogen')),
             (translation_operations,'call_hermes_translation_service',{'id':'2026-11-20_20-00-00-12345678','status':{'status':'failed','error':current_guard_error}},lambda:translation_operations.read_hermes_translation_status('request_123')),
             (writer_operations,'call_hermes_writer_service',{'id':'20261115-114927-8d274ccd','status':{'stage':'failed','error':current_guard_error}},lambda:writer_operations.read_hermes_writer_status('request_123')),
         ):
@@ -70,7 +70,7 @@ class HermesFailureObserverTests(unittest.TestCase):
     def test_audio_translation_writer_report_gpu_memory_failure(self):
         current_error_value='CUDA out of memory. /private/secret'
         for current_module_value,current_service_name,current_response_value,current_reader_value in (
-            (audio_operations,'call_hermes_audio_service',{'id':'2026-11-20_20-00-00-12345678','status':'failed','error':current_error_value},lambda:audio_operations.read_hermes_audio_status('request_123','music-heartmula')),
+            (audio_operations,'call_hermes_audio_service',{'id':'2026-11-20_20-00-00-12345678','status':'failed','error':current_error_value},lambda:audio_operations.read_hermes_audio_status('request_123','sfx-dasheng-audiogen')),
             (translation_operations,'call_hermes_translation_service',{'id':'2026-11-20_20-00-00-12345678','status':{'status':'failed','error':current_error_value}},lambda:translation_operations.read_hermes_translation_status('request_123')),
             (writer_operations,'call_hermes_writer_service',{'id':'20261115-114927-8d274ccd','status':{'stage':'failed','error':current_error_value}},lambda:writer_operations.read_hermes_writer_status('request_123')),
         ):
@@ -93,7 +93,7 @@ class HermesGuardSourceIntegrationTests(unittest.TestCase):
             current_attempt_root.mkdir(parents=True)
             (current_job_root/'current-attempt.json').write_text(json.dumps({'id':'a'*32}))
             (current_attempt_root/'error.json').write_text(json.dumps({'error':'worker error'}))
-            current_manager_value=MusicGenerationManager('music-heartmula')
+            current_manager_value=MusicGenerationManager('sfx-dasheng-audiogen')
             current_receipt_value={'state':'accepted','job_id':'2026-11-20_20-00-00-12345678'}
             for current_queue_error,current_expected_error in (('시스템 RAM 보호: /private/secret','시스템 RAM 보호: /private/secret'),('other queue error','worker error')):
                 (current_job_root/'status.json').write_text(json.dumps({'status':'failed','error':current_queue_error}))
@@ -102,7 +102,7 @@ class HermesGuardSourceIntegrationTests(unittest.TestCase):
                 if current_queue_error.startswith('시스템 RAM 보호:'):
                     with patch.object(audio_operations,'HermesDelegationStore') as current_store_mock, patch.object(audio_operations,'call_hermes_audio_service',return_value=current_source_value):
                         current_store_mock.return_value.read_service_delegation.return_value=current_receipt_value
-                        current_result_value=audio_operations.read_hermes_audio_status('request_123','music-heartmula')
+                        current_result_value=audio_operations.read_hermes_audio_status('request_123','sfx-dasheng-audiogen')
                         self.assertEqual(current_result_value['job']['failure_code'],'host_memory_guard')
                         self.assertNotIn('private',str(current_result_value))
 

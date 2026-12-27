@@ -109,17 +109,17 @@ class HermesGatewayRestartTests(unittest.TestCase):
         from generators.music.contracts import build_music_request
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
-            current_manager_value=MusicGenerationManager('music-heartmula')
+            current_manager_value=MusicGenerationManager('sfx-dasheng-audiogen')
             current_manager_value.job_storage_root=current_root_path/'jobs'
             current_manager_value.history_storage_root=current_root_path/'history'
             current_manager_value.history_storage_root.mkdir()
             current_job_identifier='2026-11-18_00-00-00-12345678'
             current_job_path=current_manager_value.job_storage_root/current_job_identifier
             current_job_path.mkdir(parents=True)
-            write_record_atomically(current_job_path/'request.json',build_music_request('music-heartmula',{'prompt':'piano','lyrics':'','seed':1}))
+            write_record_atomically(current_job_path/'request.json',build_music_request('sfx-dasheng-audiogen',{'prompt':'piano','seed':1}))
             write_record_atomically(current_job_path/'status.json',{'status':'failed'})
-            write_record_atomically(current_job_path/'gpu-command.json',{'service':'music-heartmula','command':current_manager_value.build_music_worker_command(current_job_path)})
-            current_gateway_value=ManagementCommandGateway({'music-heartmula':current_manager_value.handle_music_request})
+            write_record_atomically(current_job_path/'gpu-command.json',{'service':'sfx-dasheng-audiogen','command':current_manager_value.build_music_worker_command(current_job_path)})
+            current_gateway_value=ManagementCommandGateway({'sfx-dasheng-audiogen':current_manager_value.handle_music_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
             current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
@@ -127,14 +127,14 @@ class HermesGatewayRestartTests(unittest.TestCase):
             current_gateway_origin='http://127.0.0.1:'+str(current_server_value.server_port)
             try:
                 with patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
-                    current_preview_value=execute_management_command('music-heartmula','resume-preview',{'id':current_job_identifier},current_gateway_origin)
+                    current_preview_value=execute_management_command('sfx-dasheng-audiogen','resume-preview',{'id':current_job_identifier},current_gateway_origin)
                     self.assertEqual((current_preview_value['id'],current_preview_value['status']),(current_job_identifier,'failed'))
                     write_record_atomically(current_job_path/'status.json',{'status':'cancelled'})
                     with self.assertRaises((ValueError,HTTPError)):
-                        execute_management_command('music-heartmula','resume',{'id':current_job_identifier,'expected_resume_fingerprint':current_preview_value['expected_resume_fingerprint']},current_gateway_origin)
+                        execute_management_command('sfx-dasheng-audiogen','resume',{'id':current_job_identifier,'expected_resume_fingerprint':current_preview_value['expected_resume_fingerprint']},current_gateway_origin)
                     current_launch_mock.assert_not_called()
-                    current_new_preview=execute_management_command('music-heartmula','resume-preview',{'id':current_job_identifier},current_gateway_origin)
-                    current_result_value=execute_management_command('music-heartmula','resume',{'id':current_job_identifier,'expected_resume_fingerprint':current_new_preview['expected_resume_fingerprint']},current_gateway_origin)
+                    current_new_preview=execute_management_command('sfx-dasheng-audiogen','resume-preview',{'id':current_job_identifier},current_gateway_origin)
+                    current_result_value=execute_management_command('sfx-dasheng-audiogen','resume',{'id':current_job_identifier,'expected_resume_fingerprint':current_new_preview['expected_resume_fingerprint']},current_gateway_origin)
                     self.assertEqual(current_result_value,{'id':current_job_identifier,'status':'queued'})
                     current_launch_mock.assert_called_once()
             finally:
@@ -151,18 +151,18 @@ class HermesGatewayRestartTests(unittest.TestCase):
         from workflow.tests.test_hermes_mcp import hermes_module_value
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
-            current_music_manager=MusicGenerationManager('music-heartmula')
+            current_music_manager=MusicGenerationManager('sfx-dasheng-audiogen')
             current_music_manager.job_storage_root=current_root_path/'music-jobs'
             current_music_manager.history_storage_root=current_root_path/'history'
             current_music_manager.history_storage_root.mkdir()
             current_job_identifier='2026-11-18_00-00-00-12345678'
             current_job_path=current_music_manager.job_storage_root/current_job_identifier
             current_job_path.mkdir(parents=True)
-            write_record_atomically(current_job_path/'request.json',build_music_request('music-heartmula',{'prompt':'piano','lyrics':'','seed':1}))
+            write_record_atomically(current_job_path/'request.json',build_music_request('sfx-dasheng-audiogen',{'prompt':'piano','seed':1}))
             write_record_atomically(current_job_path/'status.json',{'status':'failed'})
-            write_record_atomically(current_job_path/'gpu-command.json',{'service':'music-heartmula','command':current_music_manager.build_music_worker_command(current_job_path)})
+            write_record_atomically(current_job_path/'gpu-command.json',{'service':'sfx-dasheng-audiogen','command':current_music_manager.build_music_worker_command(current_job_path)})
             current_hermes_manager=HermesServiceManager(current_root_path/'hermes-jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'music-heartmula':current_music_manager.handle_music_request,'hermes-agent':current_hermes_manager.handle_hermes_request})
+            current_gateway_value=ManagementCommandGateway({'sfx-dasheng-audiogen':current_music_manager.handle_music_request,'hermes-agent':current_hermes_manager.handle_hermes_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
             current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
@@ -170,11 +170,11 @@ class HermesGatewayRestartTests(unittest.TestCase):
             current_gateway_origin='http://127.0.0.1:'+str(current_server_value.server_port)
             try:
                 with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin}),patch.object(audio_resume_operations,'AUDIO_RESUME_RECEIPT_ROOT',current_root_path/'receipts'),patch('workflow.common.gpu_job_queue.launch_gpu_process') as current_launch_mock:
-                    current_preview_value=hermes_module_value.preview_hermes_audio_resume('music-heartmula',current_job_identifier)
+                    current_preview_value=hermes_module_value.preview_hermes_audio_resume('sfx-dasheng-audiogen',current_job_identifier)
                     current_fingerprint_value=current_preview_value['expected_resume_fingerprint']
-                    current_first_value=hermes_module_value.submit_hermes_audio_resume('audio_resume_123','music-heartmula',current_job_identifier,current_fingerprint_value)
+                    current_first_value=hermes_module_value.submit_hermes_audio_resume('audio_resume_123','sfx-dasheng-audiogen',current_job_identifier,current_fingerprint_value)
                     self.assertEqual(current_first_value['state'],'accepted')
-                    current_repeat_value=hermes_module_value.submit_hermes_audio_resume('audio_resume_123','music-heartmula',current_job_identifier,current_fingerprint_value)
+                    current_repeat_value=hermes_module_value.submit_hermes_audio_resume('audio_resume_123','sfx-dasheng-audiogen',current_job_identifier,current_fingerprint_value)
                     self.assertTrue(current_repeat_value['duplicate'])
                     self.assertEqual(hermes_module_value.read_hermes_audio_resume_receipt('audio_resume_123')['job_id'],current_job_identifier)
                     current_launch_mock.assert_called_once()
@@ -525,7 +525,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
         from workflow.domains.music.generation import MusicGenerationManager
         with tempfile.TemporaryDirectory() as current_temp_name:
             current_root_path=Path(current_temp_name)
-            current_music_value=MusicGenerationManager('music-heartmula')
+            current_music_value=MusicGenerationManager('sfx-dasheng-audiogen')
             current_music_value.history_storage_root=current_root_path/'history'
             current_music_value.job_storage_root=current_root_path/'audio'
             current_music_value.history_storage_root.mkdir()
@@ -535,7 +535,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
             (current_job_directory/'request.json').write_text(json.dumps({'prompt':'secret'}))
             (current_job_directory/'status.json').write_text(json.dumps({'status':'completed','log':'secret'}))
             current_hermes_value=HermesServiceManager(current_root_path/'jobs',current_root_path/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_value.handle_hermes_request,'music-heartmula':current_music_value.handle_music_request})
+            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_hermes_value.handle_hermes_request,'sfx-dasheng-audiogen':current_music_value.handle_music_request})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
             current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
@@ -543,17 +543,17 @@ class HermesGatewayRestartTests(unittest.TestCase):
             current_gateway_origin='http://127.0.0.1:'+str(current_server_value.server_port)
             try:
                 with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin}),patch.object(current_music_value,'read_music_status') as current_status_mock:
-                    current_result_value=execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'music-heartmula','limit':1},current_gateway_origin)
-                    current_search_value=execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'music-heartmula','query':'12345678'},current_gateway_origin)
+                    current_result_value=execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'sfx-dasheng-audiogen','limit':1},current_gateway_origin)
+                    current_search_value=execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'sfx-dasheng-audiogen','query':'12345678'},current_gateway_origin)
                     self.assertEqual(current_search_value['records'][0]['id'],current_job_identifier)
-                    self.assertEqual(execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'music-heartmula','query':'not-found'},current_gateway_origin)['total'],0)
-                    with self.assertRaises(ValueError):execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'music-heartmula','query':'not-found','snapshot':current_search_value['snapshot']},current_gateway_origin)
+                    self.assertEqual(execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'sfx-dasheng-audiogen','query':'not-found'},current_gateway_origin)['total'],0)
+                    with self.assertRaises(ValueError):execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'sfx-dasheng-audiogen','query':'not-found','snapshot':current_search_value['snapshot']},current_gateway_origin)
                     self.assertEqual(current_result_value['records'],[{'id':current_job_identifier,'recorded_status':'completed','status_source':'job'}])
                     self.assertNotIn('secret',str(current_result_value))
                     current_status_mock.assert_not_called()
                     (current_job_directory/'.history-deleted').touch()
                     with self.assertRaises(ValueError):
-                        execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'music-heartmula','offset':1,'snapshot':current_result_value['snapshot']},current_gateway_origin)
+                        execute_management_command('hermes-agent','hermes-audio-source-history',{'service':'sfx-dasheng-audiogen','offset':1,'snapshot':current_result_value['snapshot']},current_gateway_origin)
             finally:
                 current_server_value.shutdown()
                 current_thread_value.join(timeout=5)
@@ -851,7 +851,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
             return send_management_json_response(current_request_handler,503,{'error':'service unavailable'})
         with tempfile.TemporaryDirectory() as current_temp_root:
             current_manager_value=HermesServiceManager(Path(current_temp_root)/'jobs',Path(current_temp_root)/'sessions')
-            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request,'music-heartmula':reject_audio_status})
+            current_gateway_value=ManagementCommandGateway({'hermes-agent':current_manager_value.handle_hermes_request,'sfx-dasheng-audiogen':reject_audio_status})
             current_server_value=ThreadingHTTPServer(('127.0.0.1',0),create_gateway_request_handler(current_gateway_value.handle))
             current_server_value.emit_gateway_trace=lambda *current_values:None
             current_thread_value=threading.Thread(target=current_server_value.serve_forever,daemon=True)
@@ -859,7 +859,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
             try:
                 current_gateway_address=f'http://127.0.0.1:{current_server_value.server_port}'
                 with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_address}), patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='running'), patch('workflow.common.audio_model_download.inspect_audio_download_files',return_value=False), patch('workflow.common.model_prepare_process.start_registered_preparation') as current_start_mock:
-                    current_result_value=execute_management_command('hermes-agent','hermes-model-readiness',{'service':'music-heartmula'},current_gateway_address)
+                    current_result_value=execute_management_command('hermes-agent','hermes-model-readiness',{'service':'sfx-dasheng-audiogen'},current_gateway_address)
                 self.assertEqual(current_result_value['status'],'unavailable')
                 self.assertEqual(current_result_value['download'],{'ready':False,'preparation_status':'running'})
                 current_start_mock.assert_not_called()

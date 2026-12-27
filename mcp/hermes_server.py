@@ -487,7 +487,7 @@ def read_hermes_audio_proposal(job_identifier_value: str) -> dict:
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def delegate_hermes_audio(request_identifier_value: str, audio_service_name: str, request_record_value: dict) -> dict:
-    """사용자가 요청한 HeartMuLa 음악 또는 Dasheng 효과음을 기존 GPU 대기열에 접수한다."""
+    """사용자가 요청한 Dasheng 효과음을 기존 GPU 대기열에 접수한다."""
     return run_hermes_mcp_command(command_ids.DELEGATE_AUDIO_COMMAND,{'request_id':request_identifier_value,'service':audio_service_name,'request':request_record_value})
 
 

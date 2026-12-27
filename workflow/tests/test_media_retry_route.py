@@ -10,7 +10,7 @@ from workflow.common.management_runtime import ManagementServiceRuntime
 class MediaRetryRouteTests(unittest.TestCase):
     def test_retry_query_routes_to_same_service_with_range(self):
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_ROUTES
-        for service,filename in [('kimodo','preview.mp4'),('music-heartmula','result.wav'),('sfx-dasheng-audiogen','result.wav')]:
+        for service,filename in [('kimodo','preview.mp4'),('music-minimax','result.wav'),('sfx-dasheng-audiogen','result.wav')]:
             with self.subTest(service=service):
                 route=MANAGEMENT_SERVICE_ROUTES[service]+'/jobs/test/'+filename+'?retry=1'
                 self.assertTrue(is_management_runtime_request(route))

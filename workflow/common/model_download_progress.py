@@ -30,7 +30,6 @@ MODEL_DOWNLOAD_PREFIXES = {
     'dwpose': ('yzd-v/DWPose',),
     'kimodo': ('nvidia/Kimodo', 'McGill-NLP/LLM2Vec', 'ollama/llama3'),
     'music-minimax': ('music-minimax/demucs',),
-    'music-heartmula': ('HeartMuLa/', 'heartmula/'),
     'sfx-dasheng-audiogen': ('mispeech/Dasheng-AudioGen', 'mispeech/dashengtokenizer', 'google/flan-t5-large'),
     'writer-agent': ('writer-agent/',),
     'hermes-model': ('hermes-agent/',),
@@ -42,7 +41,7 @@ MODEL_LICENSE_PROFILES = {
     'writer-agent': 'writer-model', 'kimodo': 'kimodo', 'dwpose': 'dwpose-pose',
     'prompt-translation': 'prompt-translation-model',
     'music-minimax': 'demucs-model',
-    'music-heartmula': 'heartmula-model', 'sfx-dasheng-audiogen': 'dasheng-model',
+    'sfx-dasheng-audiogen': 'dasheng-model',
     'minimax-h3-ref2va-licenses': 'minimax-h3-ref2va', 'minimax-h3-image-licenses': 'minimax-h3-image-licenses',
     'minimax-h3-i2v-licenses': 'minimax-h3-i2v-licenses',
 }

@@ -1,5 +1,5 @@
 """버전 관리되는 음악 예제 목록을 엄격하게 검증한다."""
-from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, MINIMAX_MUSIC_SERVICE
+from generators.music.service_constants import MINIMAX_MUSIC_SERVICE
 from pathlib import Path
 import yaml
 from generators.music.contracts import MusicDefaultsLoader, validate_music_request
@@ -10,10 +10,9 @@ MUSIC_EXAMPLE_REQUEST_FIELDS = {'prompt','lyrics','duration_seconds','seed','loo
 
 
 def load_music_examples(current_service_name=MINIMAX_MUSIC_SERVICE):
-    if current_service_name not in (MINIMAX_MUSIC_SERVICE, HEARTMULA_MUSIC_SERVICE):
+    if current_service_name != MINIMAX_MUSIC_SERVICE:
         raise ValueError("지원하지 않는 음악 예제 서비스")
-    current_catalog_path = MUSIC_EXAMPLE_CATALOG if current_service_name == MINIMAX_MUSIC_SERVICE else MUSIC_EXAMPLE_CATALOG.parent/"heartmula"/"examples.yaml"
-    return _load_catalog(current_catalog_path, current_service_name, MUSIC_EXAMPLE_REQUEST_FIELDS)
+    return _load_catalog(MUSIC_EXAMPLE_CATALOG, current_service_name, MUSIC_EXAMPLE_REQUEST_FIELDS)
 
 
 def _load_catalog(current_catalog_path, current_service_name, fields):

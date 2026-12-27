@@ -52,9 +52,9 @@ class HistorySummariesTests(unittest.TestCase):
             (job/'request.json').write_text(json.dumps({'prompt':'private','duration_seconds':12.5,'seed':7}))
             (job/'status.json').write_text('{"status":"completed"}');(job/'result.json').write_text(json.dumps({'attempt':attempt}))
             audio=job/'attempts'/attempt/'music.wav';audio.parent.mkdir(parents=True);audio.write_bytes(b'RIFF')
-            payload=json.dumps({'service':'music-heartmula','ids':[identifier]}).encode();statuses=[]
+            payload=json.dumps({'service':'music-minimax','ids':[identifier]}).encode();statuses=[]
             handler=SimpleNamespace(path='/management/history-summaries',server=SimpleNamespace(server_port=8770),headers={'Host':'127.0.0.1:8770','Origin':'http://127.0.0.1:8770','Content-Type':'application/json','Content-Length':str(len(payload))},rfile=io.BytesIO(payload),wfile=io.BytesIO(),send_response=statuses.append,send_header=lambda *args:None,end_headers=lambda:None)
-            routes={'/music-heartmula':(root,lambda id:root/id)}
+            routes={'/music-minimax':(root,lambda id:root/id)}
             handle_history_summaries_request(handler,routes)
             summary=json.loads(handler.wfile.getvalue())['summaries'][identifier]
             self.assertEqual(summary,{'seed':7,'duration_seconds':12.5,'audio_available':True})

@@ -7,7 +7,7 @@ from .queue_observation_states import (
     WORKER_LEADER_VERIFIED,
     WORKER_LEADER_UNVERIFIED,
 )
-from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
+from generators.music.service_constants import SOUND_EFFECT_SERVICE
 from workflow.domains.map_assets.database_contract import CONTENT_DATABASE_STATUS_COMMAND
 from workflow.common.gpu_job_contract import (
     GPU_EXECUTOR_UNVERIFIED,
@@ -465,7 +465,7 @@ def read_hermes_model_readiness(current_service_name):
     current_download_value = None
     try:
         current_gateway_address = validate_gateway_address(os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY, DEFAULT_GATEWAY_ADDRESS))
-        if current_service_name in (HEARTMULA_MUSIC_SERVICE,SOUND_EFFECT_SERVICE):
+        if current_service_name == SOUND_EFFECT_SERVICE:
             try:
                 current_download_record = execute_management_command(current_service_name, DOWNLOAD_STATUS_COMMAND, {}, current_gateway_address)
                 if not isinstance(current_download_record,dict) or type(current_download_record.get('ready')) is not bool:

@@ -81,7 +81,7 @@ from workflow.common.management_commands import (
     PREPARATION_COMMAND_NAME,
 )
 from generators.music.service_constants import (
-    HEARTMULA_MUSIC_SERVICE, MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE,
+    MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE,
     AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection,
 )
 from workflow.common.gpu_job_contract import (
@@ -118,7 +118,6 @@ SERVICE_JOB_ID_PATTERNS = {'anny': r'[a-f0-9]{8}'}
 HISTORY_PAGE_FIELD = 'page'
 
 DOWNLOAD_MODEL_COMMAND = 'download-model'
-AUDIO_MUSIC_SERVICE = HEARTMULA_MUSIC_SERVICE
 HOST_IMAGE_SERVICE = 'openai-image'
 LIGHTX_RUNTIME_SERVICE = 'lightx2v-runtime'
 MINIMAX_ENCODER_SERVICE = 'minimax-h3-int8-encoder'
@@ -344,8 +343,7 @@ for current_service_name in AUDIO_SERVICE_NAMES:
         MODEL_STATUS_COMMAND, JOB_CANCEL_COMMAND, GENERATOR_RESUME_COMMAND, HISTORY_DELETE_COMMAND, HISTORY_RESET_COMMAND,
     )
 
-for current_service_name in (AUDIO_MUSIC_SERVICE, SOUND_EFFECT_SERVICE):
-    MANAGEMENT_SERVICE_COMMANDS[current_service_name] += (DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND)
+MANAGEMENT_SERVICE_COMMANDS[SOUND_EFFECT_SERVICE] += (DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND)
 MANAGEMENT_COMMAND_ROUTES.update({DOWNLOAD_MODEL_COMMAND: ('POST', '/model-download'), DOWNLOAD_STATUS_COMMAND: ('GET', '/model-download')})
 
 MANAGEMENT_COMMAND_ROUTES['resume-reviewed'] = ('POST', '/resume/reviewed')
@@ -354,7 +352,7 @@ MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] += (RESUME_PREVIEW_COMMAND,'resu
 for current_video_service in ('minimax-h3-i2v','minimax-h3-ref2va',DWPOSE_GENERATOR_SERVICE):
     MANAGEMENT_SERVICE_COMMANDS[current_video_service] += ('resume-reviewed',)
 MANAGEMENT_COMMAND_ROUTES[RESUME_PREVIEW_COMMAND] = ('POST', '/resume/preview')
-for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va',AUDIO_MUSIC_SERVICE,SOUND_EFFECT_SERVICE,PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE,DWPOSE_GENERATOR_SERVICE):
+for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va',SOUND_EFFECT_SERVICE,PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE,DWPOSE_GENERATOR_SERVICE):
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] += (RESUME_PREVIEW_COMMAND,)
 
 MANAGEMENT_COMMAND_ROUTES[HISTORY_OBSERVE_COMMAND] = ('POST', '/history/observe')
@@ -367,11 +365,6 @@ MANAGEMENT_COMMAND_ROUTES['prioritize'] = ('POST', '/history/{id}/prioritize')
 for current_service_name, current_command_names in tuple(MANAGEMENT_SERVICE_COMMANDS.items()):
     if GENERATOR_RESUME_COMMAND in current_command_names:
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('prioritize',)
-
-MANAGEMENT_SERVICE_COMMANDS[AUDIO_MUSIC_SERVICE] = tuple(
-    command for command in MANAGEMENT_SERVICE_COMMANDS[AUDIO_MUSIC_SERVICE]
-    if command != DOWNLOAD_STATUS_COMMAND and not inspect_retired_audio_rejection(AUDIO_MUSIC_SERVICE, command)
-)
 
 from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
 for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
@@ -734,7 +727,6 @@ for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_service_name] = '음악생성 · 고정 로컬 모델 · ROCm GPU · WAV · 실측 검증 필요'
 
 MANAGEMENT_COMMAND_DESCRIPTIONS[MINIMAX_MUSIC_SERVICE]='MiniMax-Music3 · 공용 .venv · ROCm 음악 생성 및 모델 준비'
-MANAGEMENT_COMMAND_DESCRIPTIONS[AUDIO_MUSIC_SERVICE]='HeartMuLa 3B 음악 · 사용 중단 · 기존 이력 관리'
 MANAGEMENT_COMMAND_DESCRIPTIONS[SOUND_EFFECT_SERVICE]='효과음 생성 · Dasheng-AudioGen · ROCm GPU · 길이 자동 예측 · 16kHz mono WAV'
 
 
@@ -823,7 +815,7 @@ def _dispatch_gateway_request(
         command_response_data = _execute_minimax_encoder_command(service_command_name, operation_command_name)
     elif service_command_name == WRITER_AGENT_SERVICE and operation_command_name in MODEL_MANAGEMENT_COMMANDS:
         command_response_data = _execute_writer_model_command(operation_command_name)
-    elif service_command_name in (AUDIO_MUSIC_SERVICE, AUDIO_EFFECT_SERVICE) and operation_command_name in (DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND):
+    elif service_command_name == AUDIO_EFFECT_SERVICE and operation_command_name in (DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND):
         command_response_data = _execute_audio_model_command(service_command_name, operation_command_name)
     elif operation_command_name == QUEUE_PRIORITY_COMMAND:
         command_response_data = _execute_queue_priority_command(service_command_name, command_payload_value)
@@ -1325,9 +1317,6 @@ def _add_audio_arguments(operation_argument_parser, service_command_name, comman
     current_prompt_group.add_argument('--prompt-file',type=Path)
     if service_command_name == AUDIO_EFFECT_SERVICE:
         operation_argument_parser.set_defaults(duration_seconds=None)
-    elif service_command_name == AUDIO_MUSIC_SERVICE:
-        operation_argument_parser.add_argument('--lyrics',help='가사·구간 태그; 반주 입력 방식은 검증 전')
-        operation_argument_parser.add_argument('--duration-seconds',type=float,default=current_music_defaults['duration_seconds'],help='최대 출력 시간(초), max_audio_length_ms로 환산 예정')
     else:
         current_lyrics_group = operation_argument_parser.add_mutually_exclusive_group()
         current_lyrics_group.add_argument('--lyrics',help='별도 가사 입력; 지정 시 반주 문구 자동 추가 해제')
@@ -1631,7 +1620,7 @@ def execute_gateway_cli(command_argument_list=None):
                 model_argument_parser.error('model list는 서비스나 서버 주소를 받지 않습니다.')
             print(json.dumps({current_service_name: {'status': inspect_registered_model_operation(current_service_name, current_command_names, 'status'),
                   PREPARATION_COMMAND_NAME: inspect_registered_model_operation(current_service_name, current_command_names, PREPARATION_COMMAND_NAME),
-                  'retired': current_service_name == AUDIO_MUSIC_SERVICE}
+                  'retired': False}
                 for current_service_name, current_command_names in current_model_services.items()}, ensure_ascii=False, indent=2))
             return 0
         current_service_name = management_argument_values.service

@@ -11,7 +11,6 @@ const historyRoutes = new Map([
   ['minimax-h3-i2v-generator', [MINI_MAX_VIDEO_HISTORY, service.minimaxH3I2v]],
   ['minimax-h3-ref2va-generator', [MINI_MAX_VIDEO_HISTORY, service.minimaxH3Ref2va]],
   [service.sfxDashengAudiogen, [AUDIO_HISTORY, service.sfxDashengAudiogen]],
-  [service.musicHeartmula, [AUDIO_HISTORY, service.musicHeartmula]],
   [service.musicMinimax, [AUDIO_HISTORY, service.musicMinimax]],
   ['kimodo-generator', [KIMODO_HISTORY]],
   ['dwpose-generator', [DWPOSE_HISTORY]],

@@ -78,7 +78,7 @@ def select_workflow_skills(prompt, context=None, workspace=DEFAULT_WORKSPACE):
     registry = dict(load_skill_registry(workspace))
     selected = {name for name, terms in registry.items() if not name.startswith('report-')
                 and any(_matches(text, term) for term in terms)}
-    if show and re.search(r'이미지|그림|사진|영상|비디오|모션|음악|효과음|결과|생성물|image|video|audio|i2v|fl2va|ref2va|kimodo|키모도|dwpose|heartmula|dasheng', previous):
+    if show and re.search(r'이미지|그림|사진|영상|비디오|모션|음악|효과음|결과|생성물|image|video|audio|i2v|fl2va|ref2va|kimodo|키모도|dwpose|dasheng', previous):
         selected.add('generation-result-lookup')
 
     # 보고서에는 모델과 매체가 모두 필요하다. 영상의 첫 참조 이미지는 별도 이미지 결과가 아니다.

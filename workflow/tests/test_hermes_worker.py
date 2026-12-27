@@ -1030,7 +1030,7 @@ class HermesWorkerTests(unittest.TestCase):
         import threading
         from workflow.domains.hermes_agent import management_bridge,audio_operations
         current_job_identifier='2026-11-18_00-00-00-12345678'
-        for current_payload_value,current_expected_key in (({'service':'music-heartmula','job_id':current_job_identifier},'job'),({'service':'music-heartmula','job_id':current_job_identifier,'extra':1},'error')):
+        for current_payload_value,current_expected_key in (({'service':'music-minimax','job_id':current_job_identifier},'job'),({'service':'music-minimax','job_id':current_job_identifier,'extra':1},'error')):
             with self.subTest(payload=current_payload_value):
                 current_client_socket,current_server_socket=socket.socketpair()
                 with current_client_socket,patch.object(audio_operations,'read_hermes_audio_source_job',return_value={'status':'queued'}) as current_reader_mock:
@@ -1461,8 +1461,8 @@ class HermesWorkerTests(unittest.TestCase):
         job_id = '2026-11-18_00-00-00-12345678'
         with patch.object(audio_operations, 'call_hermes_audio_service',
                           return_value={'id': job_id, 'status': 'queued'}) as service:
-            self.check_isolated_source('audio-source-status', 'music-heartmula', job_id)
-            service.assert_called_once_with('music-heartmula', 'status', {'id': job_id})
+            self.check_isolated_source('audio-source-status', 'music-minimax', job_id)
+            service.assert_called_once_with('music-minimax', 'status', {'id': job_id})
 
     def test_video_source_status_from_real_isolated_client(self):
         self.check_isolated_media('video', 'minimax-h3-i2v')
@@ -1731,7 +1731,7 @@ class HermesWorkerTests(unittest.TestCase):
     def test_service_search_finds_korean_capability_labels(self):
         from workflow.domains.hermes_agent.capabilities import search_management_service_registration
         current_audio_page=search_management_service_registration({'query':'음악','limit':10})
-        self.assertTrue({'music-heartmula','sfx-dasheng-audiogen'} <= {current_record['service'] for current_record in current_audio_page['services']})
+        self.assertTrue({'music-minimax','sfx-dasheng-audiogen'} <= {current_record['service'] for current_record in current_audio_page['services']})
         current_effect_page=search_management_service_registration({'query':'이펙트 신규 등록','limit':10})
         self.assertIn('map-assets',{current_record['service'] for current_record in current_effect_page['services']})
         current_limit_page=search_management_service_registration({'query':'건물 신규 등록','limit':10})

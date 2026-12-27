@@ -76,7 +76,7 @@ if not is_management_runtime_request('/management/command'):
             self.assertEqual(execute_gateway_cli(['model', 'list']), 0)
         current_model_list = json.loads(model_list_stream.getvalue())
         self.assertEqual(current_model_list['hermes-model']['prepare'], 'prepare')
-        self.assertIsNone(current_model_list['music-heartmula']['prepare'])
+        self.assertNotIn('music-heartmula',current_model_list)
         self.assertEqual(current_model_list['dwpose']['prepare'], 'prepare')
         from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
         self.assertFalse(current_model_list.keys() & RETIRED_GENERATOR_SERVICES)

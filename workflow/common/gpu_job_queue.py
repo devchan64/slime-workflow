@@ -76,7 +76,7 @@ GPU_MEMORY_REQUIREMENTS[UNIRIG_EXPERIMENT_SERVICE] = 32768  # 초기 실측 전 
 GPU_EXCLUSIVE_SERVICES = frozenset({'management-setup'})
 GPU_MEMORY_REQUIREMENTS[PROMPT_TRANSLATION_SERVICE] = 32768  # 번역 후 작가 AI 의미 검토 모델을 순차 사용한다.
 # 음악 모델의 초기 예약값. 실제 관측 피크는 공용 메모리 이력이 갱신한다.
-GPU_MEMORY_REQUIREMENTS.update({MINIMAX_MUSIC_SERVICE:7000,'music-heartmula':20000,'sfx-dasheng-audiogen':20000})
+GPU_MEMORY_REQUIREMENTS.update({MINIMAX_MUSIC_SERVICE:7000,'sfx-dasheng-audiogen':20000})
 GPU_POLL_INTERVAL = 2
 KIMODO_MAX_CONCURRENT_JOBS = 2
 HERMES_RESIDENT_HOST_FLOOR_MIB = 12 * 1024  # Qwen 3.8 실측 약 9.6 GiB와 로딩 여유를 포함한 초기 추정.

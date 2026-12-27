@@ -191,7 +191,6 @@ TASK_TRANSLATION_GUIDANCE = (
 
 TASK_AUDIO_GUIDANCE = (
     '\n\n[음악·효과음 위임 제안] 사용자가 음악이나 효과음을 요청하면 생성기를 직접 실행하지 마세요.'
-    ' HeartMuLa는 사용 중단되었습니다.'
     ' 음악은 MiniMax Music 3 관리 페이지(/management/frame/music-minimax/)로 안내하고 음악 위임 제안을 만들지 마세요.'
     ' 효과음은 sfx-dasheng-audiogen 서비스와 request 필드 action, prompt, seed, loop_request만 사용하며 길이는 모델이 결정합니다.'
     ' 모르는 입력에 기본값을 썼다면 가정이라고 설명하세요.'
@@ -355,7 +354,7 @@ def build_task_guide_catalog(worker_request_record: dict, hub_session_id: str | 
         'sprite': (r'스프라이트|sprite', TASK_SPRITE_GUIDANCE),
         'effect': (r'이펙트|effect', TASK_EFFECT_GUIDANCE),
         'translation': (r'번역|translat', TASK_TRANSLATION_GUIDANCE),
-        'audio': (r'음악|효과음|audio|heartmula|하트뮬라|dasheng|오디오젠', TASK_AUDIO_GUIDANCE),
+        'audio': (r'음악|효과음|audio|dasheng|오디오젠', TASK_AUDIO_GUIDANCE),
         'video': (r'영상|비디오|video|i2v|fl2va|ref2va|dwpose|포즈 추출', _build_video_guidance(worker_request_record)),
         'writer': (r'작가|문서|세계관|색인|writer|document|worldbuilding|재개|준비', TASK_WRITER_GUIDANCE),
         'city': (r'도시|city', TASK_CITY_GUIDANCE),

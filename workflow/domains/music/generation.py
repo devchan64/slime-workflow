@@ -9,7 +9,6 @@ from generators.music.audio_layout import (
     ATTEMPTS_DIRECTORY, REQUEST_FILENAME, RESULT_FILENAME, SOUND_OUTPUT, MUSIC_OUTPUT, WAV_FORMAT, LOG_FILENAME,
 )
 from generators.music.service_constants import (
-    HEARTMULA_MUSIC_SERVICE,
     MINIMAX_MUSIC_SERVICE,
     SOUND_EFFECT_SERVICE,
 )
@@ -61,7 +60,7 @@ from workflow.common.management_transport import validate_management_http_reques
 LEGACY_CANCELED_STATE = 'canceled'
 ACTIVE_JOB_COMMAND = 'active'
 
-DOWNLOAD_SERVICES = (HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE)
+DOWNLOAD_SERVICES = (SOUND_EFFECT_SERVICE,)
 HOST_RAM_LIMIT_PREFIX = '시스템 RAM 보호:'
 HOST_RAM_FAILURE_PREFIXES = (HOST_RAM_LIMIT_PREFIX, '시스템 RAM 감시 실패:')
 MUSIC_COMMAND_FIELDS = {
@@ -234,7 +233,7 @@ class MusicGenerationManager:
             current_status_record['result'] = current_result_record
             if current_result_record.get('format')==WAV_FORMAT:
                 current_status_record['audio'] = f"{self.route_prefix_value}/jobs/{current_job_root.name}/attempts/{current_result_record['attempt']}/{self.audio_output_filename}"
-                if self.current_service_name in (HEARTMULA_MUSIC_SERVICE,MINIMAX_MUSIC_SERVICE) and current_result_record.get('separation'):
+                if self.current_service_name == MINIMAX_MUSIC_SERVICE and current_result_record.get('separation'):
                     current_status_record['audio_stems'] = {current_stem_name:current_status_record['audio'].rsplit('/',1)[0]+'/'+current_stem_name+'.wav' for current_stem_name in ('mr','vocals')}
         if current_include_logs:
             current_log_path = current_job_root/LOG_FILENAME
@@ -301,10 +300,6 @@ class MusicGenerationManager:
             from generators.music.runtime import validate_prepared_music
             if self.current_service_name == SOUND_EFFECT_SERVICE:
                 from generators.sound_effects.runtime import validate_effects_model as validate_prepared_music
-            if self.current_service_name == HEARTMULA_MUSIC_SERVICE:
-                return {'ready':False,'can_prepare':False,'generation_ready':False,
-                        'message':inspect_retired_audio_rejection(self.current_service_name,GENERATION_COMMAND_NAME),
-                        'model_id':self.current_profile_record['model_id']}
             current_download_available = self.runtime_python_path.is_file()
             try:
                 validate_prepared_music(self.current_service_name)
@@ -380,7 +375,7 @@ class MusicGenerationManager:
         try:
             validate_management_http_request(current_http_handler)
             current_url_path = urlsplit(current_http_handler.path).path
-            current_audio_pattern = '((?:music|mr|vocals)\\.(?:wav|mp3))' if self.current_service_name in (HEARTMULA_MUSIC_SERVICE,MINIMAX_MUSIC_SERVICE) else '('+re.escape(self.audio_output_filename)+')'
+            current_audio_pattern = '((?:music|mr|vocals)\\.(?:wav|mp3))' if self.current_service_name == MINIMAX_MUSIC_SERVICE else '('+re.escape(self.audio_output_filename)+')'
             current_file_match = re.fullmatch(re.escape(self.route_prefix_value)+r'/jobs/('+MUSIC_IDENTIFIER_PATTERN+r')/attempts/([a-f0-9]{32})/'+current_audio_pattern,current_url_path)
             if current_http_handler.command=='GET' and current_file_match:
                 current_job_root = self.resolve_music_job(current_file_match[1])

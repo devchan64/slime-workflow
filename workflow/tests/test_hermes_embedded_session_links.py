@@ -44,16 +44,10 @@ class EmbeddedSessionLinksTests(unittest.TestCase):
                             '--format=cjs','--external:react','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""global.location={search:'?session=old'};global.sessionStorage={getItem:()=>null};
               const React=require('react'),server=require('react-dom/server'),pages=require(process.argv[1]);
-              for(const Page of [pages.default,pages.HeartmulaPage]){
+              for(const Page of [pages.default]){
                 const embedded=server.renderToStaticMarkup(React.createElement(Page,{embedded:true,session:'new'}));
                 const standalone=server.renderToStaticMarkup(React.createElement(Page,{session:'new'}));
                 if(embedded.includes('/management/assistant/?session='))throw Error('내장 패널은 대화 페이지를 다시 열지 않아야 합니다');
-                if(Page === pages.HeartmulaPage){
-                  for(const history of [embedded, standalone]){
-                    if(!history.includes('/management/frame/music-minimax/?session=new') || history.includes('session=old'))throw Error(history);
-                  }
-                  continue;
-                }
                 if(!standalone.includes('/management/assistant/?session=new') || standalone.includes('/management/assistant/?session=old'))throw Error(standalone);
               }"""
             result=subprocess.run(['node','-e',script,str(bundle)],cwd=gui,capture_output=True,text=True,

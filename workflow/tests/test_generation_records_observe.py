@@ -15,7 +15,7 @@ class GenerationRecordsObserveTests(unittest.TestCase):
         from workflow.domains.translation.service import TranslationServiceManager
         with tempfile.TemporaryDirectory() as current_temporary_directory:
             current_root_path=Path(current_temporary_directory)
-            current_music_manager=MusicGenerationManager('music-heartmula')
+            current_music_manager=MusicGenerationManager('music-minimax')
             current_music_manager.job_storage_root=current_root_path/'music'
             current_music_manager.history_storage_root=current_root_path/'music-history'
             current_translation_manager=TranslationServiceManager()
@@ -361,7 +361,7 @@ class GenerationRecordsObserveTests(unittest.TestCase):
             (current_job_path/'request.json').write_text(json.dumps({'prompt':'fixture prompt'}))
             (current_job_path/'status.json').write_text(json.dumps({'status':'running'}))
             (current_job_path/'worker.log').write_text('fixture log content')
-            current_music_manager=MusicGenerationManager('music-heartmula')
+            current_music_manager=MusicGenerationManager('music-minimax')
             current_music_manager.history_storage_root=current_history_root
             current_music_manager.job_storage_root=current_jobs_root
             current_music_history=current_music_manager.list_music_history()
@@ -377,7 +377,7 @@ class GenerationRecordsObserveTests(unittest.TestCase):
     def test_music_active_reports_queued_record_without_worker_process(self):
         from unittest.mock import patch
         from workflow.domains.music.generation import MusicGenerationManager
-        current_manager_value=MusicGenerationManager('music-heartmula')
+        current_manager_value=MusicGenerationManager('music-minimax')
         current_job_identifier='2026-11-18_12-00-00-aaaaaaaa'
         with patch.object(current_manager_value,'list_music_history',return_value=[{'id':current_job_identifier,'status':{'status':'queued'}}]):
             current_active_record=current_manager_value.execute_music_command('active',{})
@@ -389,7 +389,7 @@ class GenerationRecordsObserveTests(unittest.TestCase):
         from workflow.common.management_gateway import resolve_management_command
         with tempfile.TemporaryDirectory() as current_temp_name:
             current_root_path=Path(current_temp_name)
-            current_manager_value=MusicGenerationManager('music-heartmula')
+            current_manager_value=MusicGenerationManager('music-minimax')
             current_manager_value.history_storage_root=current_root_path/'history'
             current_manager_value.job_storage_root=current_root_path/'jobs'
             current_manager_value.history_storage_root.mkdir()
@@ -404,7 +404,7 @@ class GenerationRecordsObserveTests(unittest.TestCase):
                 self.assertNotIn('secret',str(current_result_value))
                 current_history_mock.assert_not_called()
                 current_status_mock.assert_not_called()
-            self.assertEqual(resolve_management_command('music-heartmula','history-observe',{}),('POST','/music-heartmula/history/observe'))
+            self.assertEqual(resolve_management_command('music-minimax','history-observe',{}),('POST','/music-minimax/history/observe'))
             with self.assertRaises(ValueError):
                 current_manager_value.execute_music_command('history-observe',{'path':'/tmp'})
 
@@ -420,7 +420,7 @@ class AudioMarkerFilterTests(unittest.TestCase):
             (job / "request.json").write_text("{}")
             (job / "status.json").write_text('{"status":"completed"}')
             (job / "history-marker.json").write_text('{"marked":true}')
-            for service in ("music-minimax", "music-heartmula", "sfx-dasheng-audiogen"):
+            for service in ("music-minimax", "sfx-dasheng-audiogen"):
                 with self.subTest(service=service):
                     manager = MusicGenerationManager(service)
                     manager.job_storage_root = jobs

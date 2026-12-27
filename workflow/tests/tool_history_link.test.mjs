@@ -13,7 +13,7 @@ test('생성기별 이력 바로가기는 생성 입력의 종류와 세션을 �
     const url=new URL(toolHistoryLink(`${service}-generator`),'http://localhost');
     assert.equal(url.searchParams.get('service'),service);
   }
-  for(const service of ['sfx-dasheng-audiogen','music-heartmula']){
+  for(const service of ['sfx-dasheng-audiogen','music-minimax']){
     const url=new URL(toolHistoryLink(service),'http://localhost');
     assert.equal(url.pathname,'/management/frame/audio-history/');
     assert.equal(url.searchParams.get('service'),service);

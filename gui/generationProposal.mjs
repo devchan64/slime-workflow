@@ -136,9 +136,7 @@ export function audioProposalInputs(defaults, proposal, service) {
   )
     throw new Error('제안한 생성기와 현재 도구가 다릅니다.');
   const fields =
-    service === managementServiceIds.musicHeartmula
-      ? ['prompt', 'lyrics', 'duration_seconds', 'seed', 'loop_request']
-      : service === managementServiceIds.sfxDashengAudiogen
+    service === managementServiceIds.sfxDashengAudiogen
         ? ['prompt', 'seed', 'loop_request']
         : [];
   if (!fields.length || fields.some((field) => !(field in proposal.request)))

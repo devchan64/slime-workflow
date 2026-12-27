@@ -38,7 +38,6 @@
 | Agent Hub 협업 메시지 | `agent-hub` | `/management/frame/agent-hub/` |
 | DWPose 이미지 추출 | `dwpose-generator` | `/management/frame/dwpose-generator/` |
 | Dasheng-AudioGen 효과음 생성기 | `sfx-dasheng-audiogen` | `/management/frame/sfx-dasheng-audiogen/` |
-| HeartMuLa 3B 음악 생성기 | `music-heartmula` | `/management/frame/music-heartmula/` |
 | Kimodo 모션 생성기 | `kimodo-generator` | `/management/frame/kimodo-generator/` |
 | MiniMax H3 FL2VA 영상 생성기 | `minimax-h3-i2v-generator` | `/management/frame/minimax-h3-i2v-generator/` |
 | MiniMax H3 Ref2VA 영상 편집기 | `minimax-h3-ref2va-generator` | `/management/frame/minimax-h3-ref2va-generator/` |

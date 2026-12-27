@@ -538,7 +538,7 @@ class HermesServiceTests(unittest.TestCase):
 
     def test_service_registration_search_uses_shared_catalog(self):
         current_search_result=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{'query':'음악','offset':0,'limit':10})
-        self.assertTrue({'music-heartmula','sfx-dasheng-audiogen'} <= {current_record['service'] for current_record in current_search_result['services']})
+        self.assertTrue({'music-minimax','sfx-dasheng-audiogen'} <= {current_record['service'] for current_record in current_search_result['services']})
         self.assertIsNone(current_search_result['next_offset'])
         with self.assertRaises(ValueError):
             self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{'limit':11})
@@ -1033,7 +1033,7 @@ class HermesServiceTests(unittest.TestCase):
         self.assertTrue({'hermes-translation-resume-preview','hermes-translation-resume-submit','hermes-translation-resume-receipt'}<={item['command'] for item in current_catalog_value['records']})
 
     def test_audio_resume_commands_enforce_exact_fields(self):
-        current_payload_value={'request_id':'request_123','service':'music-heartmula','job_id':'2026-11-18_00-00-00-12345678','expected_resume_fingerprint':'a'*64}
+        current_payload_value={'request_id':'request_123','service':'sfx-dasheng-audiogen','job_id':'2026-11-18_00-00-00-12345678','expected_resume_fingerprint':'a'*64}
         with patch('workflow.domains.hermes_agent.audio_resume_operations.submit_hermes_audio_resume_once',return_value={'state':'accepted'}) as current_submit_mock:
             self.assertEqual(self.hermes_service_manager.execute_hermes_command('hermes-audio-resume-submit',current_payload_value)['state'],'accepted')
             current_submit_mock.assert_called_once()
@@ -1118,7 +1118,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_source_history_log_scope_is_discoverable(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen','minimax-h3-image'):
+        for current_service_name in ('music-minimax','sfx-dasheng-audiogen','minimax-h3-image'):
             with self.subTest(service=current_service_name):
                 current_history_limit=next(current_item for current_item in current_service_records[current_service_name]['conditional_limitations'] if current_item['command']=='history')
                 self.assertIn('로그',current_history_limit['note'])
@@ -1127,7 +1127,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_audio_and_image_active_reports_recorded_status_limit(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen','minimax-h3-image'):
+        for current_service_name in ('music-minimax','sfx-dasheng-audiogen','minimax-h3-image'):
             with self.subTest(service=current_service_name):
                 current_active_note=next(current_item['note'] for current_item in current_service_records[current_service_name]['conditional_limitations'] if current_item['command']=='active')
                 self.assertIn('대기',current_active_note)
@@ -1156,7 +1156,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_source_log_read_bounds_are_discoverable(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen','prompt-translation'):
+        for current_service_name in ('music-minimax','sfx-dasheng-audiogen','prompt-translation'):
             current_log_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='logs')
             self.assertIn('16,000바이트',current_log_note)
         for current_service_name in ('minimax-h3-image','dwpose','kimodo'):
@@ -1202,13 +1202,13 @@ class HermesServiceTests(unittest.TestCase):
             current_gateway_mock.assert_not_called()
         with patch('generators.music.service_constants.inspect_retired_audio_rejection', return_value='정리 조회 정책 제한'), patch('workflow.common.management_client.execute_remote_management_command') as current_gateway_mock:
             with self.assertRaisesRegex(ValueError, '정리 조회 정책 제한'):
-                read_hermes_cleanup_preview('music-heartmula')
+                read_hermes_cleanup_preview('music-minimax')
             current_gateway_mock.assert_not_called()
 
     def test_cleanup_preview_discloses_kimodo_exception(self):
         current_service_catalog=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_records={current_record['service']:current_record for current_record in current_service_catalog['services']}
-        for current_service_name in ('music-heartmula','prompt-translation','minimax-h3-image','minimax-h3-i2v','kimodo'):
+        for current_service_name in ('music-minimax','prompt-translation','minimax-h3-image','minimax-h3-i2v','kimodo'):
             with self.subTest(service=current_service_name):
                 current_preview_note=next(current_record['note'] for current_record in current_service_records[current_service_name]['conditional_limitations'] if current_record['command']=='history-reset-preview')
                 self.assertIn('삭제 없이',current_preview_note)
@@ -1238,7 +1238,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_generator_reservation_recovery_is_discoverable_for_supported_services(self):
         current_service_records=self.hermes_service_manager.execute_hermes_command('hermes-service-registration',{})
         current_service_mapping={current_record['service']:current_record for current_record in current_service_records['services']}
-        for current_service_name in ('kimodo','prompt-translation','music-heartmula','dwpose'):
+        for current_service_name in ('kimodo','prompt-translation','music-minimax','dwpose'):
             self.assertTrue({'hermes-generator-reservation-inspect','hermes-generator-reservation-recover','hermes-generator-reservation-receipt'} <= set(current_service_mapping[current_service_name]['hermes_links']))
 
     def test_generator_reservation_inspection_uses_validated_gateway(self):
@@ -1773,7 +1773,7 @@ class HermesServiceTests(unittest.TestCase):
     def test_source_history_schema_requires_snapshot_for_later_page(self):
         from jsonschema import Draft202012Validator
         current_catalog_value=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
-        for current_command_name,current_service_name in (('hermes-audio-source-history','music-heartmula'),('hermes-generator-source-history','minimax-h3-image')):
+        for current_command_name,current_service_name in (('hermes-audio-source-history','music-minimax'),('hermes-generator-source-history','minimax-h3-image')):
             current_schema_value=next(current_record['payload_schema'] for current_record in current_catalog_value['records'] if current_record['command']==current_command_name)
             current_validator_value=Draft202012Validator(current_schema_value)
             self.assertTrue(current_validator_value.is_valid({'service':current_service_name,'offset':0}))
@@ -1805,7 +1805,7 @@ class HermesServiceTests(unittest.TestCase):
         current_capability_catalog=self.hermes_service_manager.execute_hermes_command('hermes-capabilities',{})
         current_capability_names={record['command'] for record in current_capability_catalog['records']}
         current_service_records={record['service']:record for record in current_service_catalog['services']}
-        for current_service_name,current_expected_command in (('music-heartmula','hermes-audio-history'),('sfx-dasheng-audiogen','hermes-delegate-audio'),('dwpose','hermes-delegate-video'),('minimax-h3-image','hermes-image-proposal'),('kimodo','hermes-delegate-kimodo'),('writer-agent','hermes-delegate-writer'),('prompt-translation','hermes-delegate-translation'),('map-assets','hermes-city-save'),('map-assets','hermes-effect-register'),('character-animation','hermes-sprite-save'),('character-animation','hermes-sprite-catalog'),('kimodo','hermes-kimodo-keyframes'),('model-downloads','hermes-model-inventory')):
+        for current_service_name,current_expected_command in (('sfx-dasheng-audiogen','hermes-audio-history'),('sfx-dasheng-audiogen','hermes-delegate-audio'),('dwpose','hermes-delegate-video'),('minimax-h3-image','hermes-image-proposal'),('kimodo','hermes-delegate-kimodo'),('writer-agent','hermes-delegate-writer'),('prompt-translation','hermes-delegate-translation'),('map-assets','hermes-city-save'),('map-assets','hermes-effect-register'),('character-animation','hermes-sprite-save'),('character-animation','hermes-sprite-catalog'),('kimodo','hermes-kimodo-keyframes'),('model-downloads','hermes-model-inventory')):
             self.assertIn(current_expected_command,current_service_records[current_service_name]['hermes_links'])
         for current_service_name,current_expected_commands in {
             'minimax-h3-image':{'hermes-image-source-status', 'hermes-image-proposal'},

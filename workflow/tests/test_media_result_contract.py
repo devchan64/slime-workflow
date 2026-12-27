@@ -9,15 +9,15 @@ class MediaResultContractTests(unittest.TestCase):
         from pathlib import Path
         from workflow.domains.hermes_agent import audio_operations
         job='2026-11-18_00-00-00-12345678'
-        base='/music-heartmula/jobs/'+job+'/attempts/'+'a'*32
+        base='/music-minimax/jobs/'+job+'/attempts/'+'a'*32
         record={'id':job,'status':'completed','audio':base+'/music.wav',
                 'audio_stems':{'mr':base+'/mr.wav','vocals':base+'/vocals.wav'}}
         with patch.object(audio_operations,'call_hermes_audio_service',return_value=record), patch.object(audio_operations,'observe_hermes_audio_file',return_value='present'):
-            result=audio_operations.read_hermes_audio_source_job('music-heartmula',job)
+            result=audio_operations.read_hermes_audio_source_job('music-minimax',job)
         self.assertEqual([track['label'] for track in result['tracks']],['원곡','MR','분리 보컬'])
         gui=Path(__file__).resolve().parents[2]/'gui'
         script="""import {validMediaResultDetails} from './mediaResultValidation.mjs';
-          if(!validMediaResultDetails(JSON.parse(process.argv[1]),'audio','music-heartmula'))process.exit(1);"""
+          if(!validMediaResultDetails(JSON.parse(process.argv[1]),'audio','music-minimax'))process.exit(1);"""
         subprocess.run(['node','--input-type=module','-e',script,json.dumps(result,ensure_ascii=False)],cwd=gui,check=True,capture_output=True,text=True)
 
     def test_pending_result_is_announced_and_missing_file_is_not_duplicated(self):

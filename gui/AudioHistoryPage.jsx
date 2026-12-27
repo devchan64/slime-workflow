@@ -12,7 +12,6 @@ import { validGenerationJobId } from './generationJobId.mjs';
 const services = {
   [managementServiceIds.musicMinimax]: { label: 'MiniMax Music 3', path: 'minimax-music-input' },
   [managementServiceIds.sfxDashengAudiogen]: { label: '효과음', path: 'sfx-input' },
-  [managementServiceIds.musicHeartmula]: { label: 'HeartMuLa 3B · 사용 중단', path: 'heartmula-input' },
 };
 export { AUDIO_HISTORY };
 export function audioHistoryUrl(service, session, id) {
@@ -64,7 +63,6 @@ export default function AudioHistoryPage({ service: legacyService, session: prov
     const d = historyRef.current?.querySelector('details.generator-history');
     if (d) d.open = true;
   }, [service]);
-  const archived = service === managementServiceIds.musicHeartmula;
   const serviceSelector = (
     <HistoryServiceSelect
       service={profile ? service : ''}
@@ -91,28 +89,26 @@ export default function AudioHistoryPage({ service: legacyService, session: prov
         <a
           href={
             '/management/frame/' +
-            (archived ? managementServiceIds.musicMinimax : service) +
+            service +
             '/' +
             (session ? '?' + new URLSearchParams({ session }) : '')
           }
         >
-          {archived ? 'MiniMax 음악 생성' : '생성기 입력폼'}
+          생성기 입력폼
         </a>
         <span aria-current="page">생성기 생성이력</span>
       </nav>
       <InvalidHistoryJobNotice />
       {serviceSelector}
       <p>
-        {archived
-          ? 'HeartMuLa는 사용 중단되었습니다. 기존 작업의 입력과 결과는 계속 확인할 수 있습니다.'
-          : '선택한 생성기의 이력만 표시합니다.'}
+        선택한 생성기의 이력만 표시합니다.
       </p>
       <div ref={historyRef}>
         <GeneratorHistory
           allowMarkerFilter
           resultFirst={service === managementServiceIds.musicMinimax}
           card
-          allowPriority={!archived}
+          allowPriority
           showInputs
           toggleResult
           key={service + ':' + revision}
@@ -121,7 +117,7 @@ export default function AudioHistoryPage({ service: legacyService, session: prov
           resultId={job}
           openResult={setJob}
           onCloseResult={() => setJob('')}
-          restore={archived ? undefined : restore}
+          restore={restore}
           onSelectedDeleted={(id, message) => {
             if (job === id) setJob('');
             setNotice(message);

@@ -2,7 +2,6 @@ import { managementCommandIds, managementServiceIds } from './managementIds.mjs'
 
 const audioSourceServices = new Set([
   managementServiceIds.musicMinimax,
-  managementServiceIds.musicHeartmula,
   managementServiceIds.sfxDashengAudiogen,
 ]);
 

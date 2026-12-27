@@ -26,7 +26,7 @@ from workflow.common.management_commands import (
     MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME,
 )
 from generators.music.service_constants import (
-    HEARTMULA_MUSIC_SERVICE, MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE,
+    MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE,
     MUSIC_SERVICE_NAMES,
 )
 from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME
@@ -548,11 +548,6 @@ def build_management_application(current_handler_class, current_root_path, curre
         except ValueError as error:
             raise HTTPException(422, str(error)) from error
 
-    @current_root_application.get('/management/assistant/heartmula-examples')
-    def heartmula_examples():
-        from generators.music.examples import load_music_examples
-        return load_music_examples(HEARTMULA_MUSIC_SERVICE)
-
     @current_root_application.get('/management/assistant/minimax-music-examples')
     def minimax_music_examples():
         from generators.music.examples import minimax_map_examples
@@ -597,9 +592,6 @@ def build_management_application(current_handler_class, current_root_path, curre
                 raise HTTPException(422, '저장된 오디오 생성 입력을 확인하세요.') from error
             return {'id': job, 'request': {key: inputs[key] for key in fields if key in inputs and inputs[key] is not None}}
 
-        if service == HEARTMULA_MUSIC_SERVICE:
-            return  # 기존 입력 조회만 유지한다.
-
         @current_root_application.post(prefix)
         def sound_effect_preview(payload: dict):
             from generators.music.contracts import build_music_request
@@ -614,7 +606,6 @@ def build_management_application(current_handler_class, current_root_path, curre
 
     register_audio_input_routes('/management/assistant/sfx-input', SOUND_EFFECT_SERVICE)
     register_audio_input_routes('/management/assistant/minimax-music-input', MINIMAX_MUSIC_SERVICE)
-    register_audio_input_routes('/management/assistant/heartmula-input', HEARTMULA_MUSIC_SERVICE)
 
     @current_root_application.get('/management/assistant/story-episode/{episode}')
     def review_story_episode(episode: str):
@@ -912,9 +903,6 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/frame/sfx-dasheng-audiogen/')
     @current_root_application.get('/management/frame/music-minimax')
     @current_root_application.get('/management/frame/music-minimax/')
-    @current_root_application.get('/management/frame/music-heartmula')
-    @current_root_application.get('/management/frame/music-heartmula/')
-    @current_root_application.get('/management/assistant/heartmula/')
     @current_root_application.get('/management/assistant/sound-effect/')
     @current_root_application.get('/management/frame/minimax-h3-mannequin-generator')
     @current_root_application.get('/management/frame/minimax-h3-mannequin-generator/')

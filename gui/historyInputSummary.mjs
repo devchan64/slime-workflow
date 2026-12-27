@@ -4,7 +4,6 @@ import { managementServiceIds } from './managementIds.mjs';
 
 const musicHistoryServices = new Set([
   managementServiceIds.musicMinimax,
-  managementServiceIds.musicHeartmula,
 ]);
 export function hasMusicHistory(service) {
   return musicHistoryServices.has(service);

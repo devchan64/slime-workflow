@@ -536,7 +536,7 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 ### HeartMuLa 사용 중단
 
-새 음악은 [MiniMax Music 3](/management/frame/music-minimax/)에서 생성합니다. HeartMuLa는 생성·재개·모델 준비를 지원하지 않습니다. 기존 입력 페이지는 [오디오 생성이력](/management/frame/audio-history/?service=music-heartmula)으로 연결됩니다. 기존 작업의 로그와 원곡·MR·보컬 결과는 계속 조회할 수 있습니다. MiniMax 맵 예제는 별도 카탈로그에 있으며 MR 분리에는 공용 `.venv`와 `.model/demucs`를 사용합니다.
+새 음악은 [MiniMax Music 3](/management/frame/music-minimax/)에서 생성합니다. HeartMuLa 관리 기능은 폐기했으며 원본 제작 이력만 로컬에 보존합니다.
 
 ### 1×3 도복목 빌보드 가이드
 
@@ -1018,12 +1018,11 @@ CLI 복원이 완료되면 백업 대상별 최근 복원 관측을 Git에서 �
 
 ```bash
 python3 -m workflow.common.model_offline_audio_check sfx-dasheng-audiogen
-python3 -m workflow.common.model_offline_audio_check music-heartmula
 ```
 
 각 명령은 서비스에 필요한 독립 모델을 순서대로 읽고 최신 스냅샷의 매니페스트·백업 파일·현재 로컬 파일을 SHA-256으로 대조한다. 주요 필수 파일의 누락·빈 파일, 미완료 확장자 파일, 스냅샷 변경 또는 대조 오류가 있으면 전체 성공을 반환하지 않는다. 진행 상황은 표준 오류에 현재 파일 단위로 출력하고 결과 JSON은 표준 출력에 출력한다. 대용량 로컬 파일과 Samba 사본을 여러 번 읽으므로 다른 작업과 디스크·네트워크 부하를 고려한다.
 
-이 검사는 백업 당시 관측값과의 일치이며 공급처 진본이나 실제 모델 실행의 증명이 아니다. HeartMuLa와 Dasheng의 서비스 준비 기록은 `.local/audio-model-runtime`에 있으므로 `.model`의 스냅샷만 복원한 새 환경에는 자동으로 복원되지 않는다. 특히 Dasheng의 준비 기록이 없을 때 기존 준비 경로는 공급처 다운로드 함수를 호출하며 완전한 오프라인 재준비를 보장하지 않는다. Hugging Face가 파일 목록을 확인하지 못하고 기존 로컬 디렉터리를 반환했다면 다운로드 화면에 `호출 완료 · 확인 필요`가 표시된다. 이 경고는 파일 완전성을 자동 검증하거나 서비스 준비를 차단하지 않는다.
+이 검사는 백업 당시 관측값과의 일치이며 공급처 진본이나 실제 모델 실행의 증명이 아니다. Dasheng의 서비스 준비 기록은 `.local/audio-model-runtime`에 있으므로 `.model`의 스냅샷만 복원한 새 환경에는 자동으로 복원되지 않는다. 특히 Dasheng의 준비 기록이 없을 때 기존 준비 경로는 공급처 다운로드 함수를 호출하며 완전한 오프라인 재준비를 보장하지 않는다. Hugging Face가 파일 목록을 확인하지 못하고 기존 로컬 디렉터리를 반환했다면 다운로드 화면에 `호출 완료 · 확인 필요`가 표시된다. 이 경고는 파일 완전성을 자동 검증하거나 서비스 준비를 차단하지 않는다.
 
 Dasheng의 대기열 `prepare` 작업은 기존 `prepared.json`을 임시 보존하고 준비가 일반 오류나 취소로 실패해 기록이 없어진 경우에만 되돌린다. 다른 기록이 이미 생겼으면 덮어쓰지 않는다. 복원 자체가 실패하면 작업 오류 추적에 보존 사본 경로가 남는다. 강제 종료나 시스템 장애에서는 자동 복구를 보장하지 않으며 `.prepared-backup-*` 임시 사본이 남을 수 있다. 이 보호는 공용 작업 실행기에 적용되며 준비 함수를 직접 호출하는 경로에는 적용되지 않는다. 복구된 기록이 현재 파일과 일치하는지는 별도로 검증한다. 관리 CLI에 설정한 셸 환경 변수가 이미 실행 중인 게이트웨이와 그 작업자에게 자동으로 전달된다고 가정하지 않는다. 격리된 새 환경의 오프라인 재준비 경로는 아직 검증되지 않았다.
 

@@ -50,7 +50,7 @@ class HermesDelegationTests(unittest.TestCase):
                 with self.assertRaises(PermissionError):current_store_value.read_service_delegation(current_identifier,'writer-agent')
                 with self.assertRaises(PermissionError):current_store_value.execute_service_delegation_once(current_identifier,'writer-agent',{},current_submit_mock,lambda current_request_value:None)
                 with self.assertRaises(PermissionError):audio_resume_operations.read_hermes_audio_resume_receipt(current_identifier)
-                with self.assertRaises(PermissionError):audio_resume_operations.submit_hermes_audio_resume_once(current_identifier,'music-heartmula',current_job_identifier,'a'*64)
+                with self.assertRaises(PermissionError):audio_resume_operations.submit_hermes_audio_resume_once(current_identifier,'sfx-dasheng-audiogen',current_job_identifier,'a'*64)
                 with self.assertRaises(PermissionError):field_map_operations.save_hermes_field_map_once(current_identifier,current_draft,current_token)
                 current_submit_mock.assert_not_called()
                 current_audio_mock.assert_not_called()
@@ -67,7 +67,7 @@ class HermesDelegationTests(unittest.TestCase):
                 if current_path_value==current_root_path:raise PermissionError('unreadable')
                 return current_iterdir_method(current_path_value,*current_arguments,**current_keywords)
             with patch.object(Path,'iterdir',autospec=True,side_effect=reject_receipt_listing),patch.object(audio_resume_operations,'AUDIO_RESUME_RECEIPT_ROOT',current_root_path),patch.object(priority_operations,'PRIORITY_RECEIPT_ROOT',current_root_path),patch.object(audio_resume_operations,'call_hermes_audio_service') as current_audio_mock,patch('workflow.common.gpu_job_queue.prioritize_waiting_generation') as current_priority_mock:
-                with self.assertRaises(PermissionError):audio_resume_operations.submit_hermes_audio_resume_once('resume_error_123','music-heartmula',current_job_identifier,'a'*64)
+                with self.assertRaises(PermissionError):audio_resume_operations.submit_hermes_audio_resume_once('resume_error_123','sfx-dasheng-audiogen',current_job_identifier,'a'*64)
                 with self.assertRaises(PermissionError):priority_operations.submit_hermes_priority_once('priority_error_123','kimodo',current_job_identifier,'b'*64)
                 current_audio_mock.assert_not_called()
                 current_priority_mock.assert_not_called()
@@ -209,7 +209,7 @@ class HermesDelegationTests(unittest.TestCase):
         current_answer_value='효과음 제안입니다.\nHERMES_AUDIO_PROPOSAL\n'+json.dumps(current_proposal_value)+'\nEND_HERMES_AUDIO_PROPOSAL\n\n확인 후 접수하세요.'
         self.assertEqual(parse_hermes_audio_proposal(current_answer_value),current_proposal_value)
         current_music_value={'service':'music-heartmula','request':{'action':'generate','prompt':'piano','lyrics':'[Verse]\nHello','duration_seconds':30,'seed':7,'loop_request':False}}
-        with self.assertRaisesRegex(ValueError,'사용 중단'):
+        with self.assertRaisesRegex(ValueError,'지원하는 오디오'):
             parse_hermes_audio_proposal('HERMES_AUDIO_PROPOSAL\n'+json.dumps(current_music_value)+'\nEND_HERMES_AUDIO_PROPOSAL')
         for current_bad_value in ({**current_proposal_value,'service':'music-magenta'},{**current_proposal_value,'request':{**current_proposal_value['request'],'duration_seconds':10}},{**current_proposal_value,'request':{**current_proposal_value['request'],'action':'prepare'}},{**current_music_value,'request':{**current_music_value['request'],'loop_request':True}}):
             with self.assertRaises(ValueError):

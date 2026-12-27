@@ -18,10 +18,10 @@ from workflow.common.generation_records import write_record_atomically
 class MusicGenerationTests(unittest.TestCase):
     def test_audio_service_cleanup_keeps_other_service_with_same_id(self):
         from itertools import product
-        for service,action in product(('music-heartmula','sfx-dasheng-audiogen'),('selected','all')):
+        for service,action in product(('music-minimax','sfx-dasheng-audiogen'),('selected','all')):
             with self.subTest(service=service,action=action), tempfile.TemporaryDirectory() as directory:
                 root=Path(directory); job_id='2026-11-27_00-00-00-1234abcd'
-                music=MusicGenerationManager('music-heartmula'); effect=MusicGenerationManager('sfx-dasheng-audiogen')
+                music=MusicGenerationManager('music-minimax'); effect=MusicGenerationManager('sfx-dasheng-audiogen')
                 for manager in (music,effect):
                     manager.job_storage_root=root/manager.current_service_name/'jobs'
                     manager.history_storage_root=root/manager.current_service_name/'history'
@@ -30,7 +30,7 @@ class MusicGenerationTests(unittest.TestCase):
                     (job/manager.audio_output_filename).write_bytes(b'audio')
                     manager.history_storage_root.mkdir(parents=True)
                     (manager.history_storage_root/(job_id+'.json')).write_text(json.dumps({'id':job_id}))
-                target,other=(music,effect) if service=='music-heartmula' else (effect,music)
+                target,other=(music,effect) if service=='music-minimax' else (effect,music)
                 if action=='selected': target.delete_music_history(job_id)
                 else:
                     preview=target.execute_music_command('history-reset-preview',{})
@@ -39,63 +39,19 @@ class MusicGenerationTests(unittest.TestCase):
                 self.assertFalse((target.history_storage_root/(job_id+'.json')).exists())
                 self.assertTrue((other.job_storage_root/job_id/other.audio_output_filename).is_file())
                 self.assertTrue((other.history_storage_root/(job_id+'.json')).is_file())
-    def test_heartmula_default_limit_and_examples(self):
-        from generators.music.examples import load_music_examples
-        current_request_record = validate_music_request('music-heartmula', {'prompt':'piano','lyrics':'[Verse]\nHome again'})
-        self.assertEqual(current_request_record['duration_seconds'], 300)
-        with self.assertRaises(ValueError):
-            validate_music_request('music-heartmula', {'prompt':'piano','lyrics':'Home','duration_seconds':301})
-        current_example_records = load_music_examples('music-heartmula')
-        self.assertEqual(len(current_example_records), 31)
-        self.assertEqual(len({current_example_record['request']['prompt'] for current_example_record in current_example_records}), 31)
-        for current_example_record in current_example_records:
-            self.assertEqual(current_example_record['request']['duration_seconds'], 300)
-            current_song_lines = current_example_record['request']['lyrics'].splitlines()
-            current_section_positions = [current_song_lines.index('[Chorus]'),current_song_lines.index('[Outro]')]
-            self.assertEqual(current_song_lines[0], '[Verse]')
-            self.assertGreater(current_section_positions[0], 1)
-            self.assertGreater(current_section_positions[1], current_section_positions[0] + 1)
-            self.assertGreaterEqual(len(current_song_lines) - current_section_positions[1] - 1, 2)
-
-
-    def test_example_endpoint_preserves_all_records(self):
-        from http.server import SimpleHTTPRequestHandler
-        from fastapi.testclient import TestClient
-        from workflow.common.management_asgi import build_management_application
-        from generators.music.examples import load_music_examples
-        with tempfile.TemporaryDirectory() as directory:
-            root=Path(directory);app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
-            with TestClient(app) as client:response=client.get('/management/assistant/heartmula-examples')
-        self.assertEqual(response.status_code,200)
-        records=response.json()
-        self.assertEqual(records,load_music_examples('music-heartmula'))
-        self.assertEqual(len({item['id'] for item in records}),len(records))
-        self.assertTrue(all(item['request']['prompt'] and isinstance(item['request']['lyrics'],str) for item in records))
-
-    def test_heartmula_empty_lyrics_experiment(self):
-        current_request_record = validate_music_request('music-heartmula', {'prompt':'piano,happy','lyrics':''})
-        self.assertEqual(current_request_record['lyrics'], '')
-
-    def test_heartmula_explicit_lyrics_required(self):
-        with self.assertRaisesRegex(ValueError, '직접 입력'):
-            validate_music_request('music-heartmula', {'prompt':'piano'})
-        current_request_record = validate_music_request('music-heartmula', {'prompt':'piano','lyrics':'[Intro]\n[Outro]'})
-        self.assertEqual(current_request_record['lyrics'], '[Intro]\n[Outro]')
-        self.assertNotIn('instrumental', load_music_defaults('music-heartmula')['prompt'])
-
     def test_saved_music_inputs_restore_without_execution(self):
         from http.server import SimpleHTTPRequestHandler
         from fastapi.testclient import TestClient
         from workflow.common.management_asgi import build_management_application
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);job=root/'job';job.mkdir();path=job/'request.json'
-            request=build_music_request('music-heartmula',{'prompt':'piano,soft','lyrics':'[verse] Morning light','duration_seconds':15,'seed':77,'loop_request':False,'tag':'복원 검증'})
+            request=build_music_request('music-minimax',{'prompt':'piano,soft','lyrics':'[verse] Morning light','duration_seconds':15,'seed':77,'loop_request':False,'tag':'복원 검증'})
             write_record_atomically(path,request)
             app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
             with patch('workflow.domains.music.generation.MusicGenerationManager') as manager, TestClient(app) as client:
                 manager.return_value.resolve_music_job.return_value=job
                 original=path.read_bytes()
-                response=client.get('/management/assistant/heartmula-input/isolated-music')
+                response=client.get('/management/assistant/minimax-music-input/isolated-music')
                 self.assertEqual(response.status_code,200,response.text)
                 restored=response.json()['request']
                 self.assertEqual((restored['prompt'],restored['lyrics'],restored['duration_seconds'],restored['seed'],restored['tag']),('piano,soft','[verse] Morning light',15,77,'복원 검증'))
@@ -103,7 +59,7 @@ class MusicGenerationTests(unittest.TestCase):
                 for invalid in ({'duration_seconds':-1},{'seed':True},{'loop_request':'yes'},{'prompt':''},{'action':'prepare'}):
                     with self.subTest(invalid=invalid):
                         write_record_atomically(path,{**request,**invalid})
-                        self.assertEqual(client.get('/management/assistant/heartmula-input/isolated-music').status_code,422)
+                        self.assertEqual(client.get('/management/assistant/minimax-music-input/isolated-music').status_code,422)
                 manager.return_value.start_music_generation.assert_not_called()
 
     def test_minimax_token_limits_preserve_runtime_frames(self):
@@ -193,20 +149,11 @@ class MusicGenerationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'해시'):
                 verify_music_request(current_service_name,current_request_record)
 
-    def test_heartmula_history_only(self):
-        from generators.music.worker import execute_music_worker
-        from workflow.common.management_gateway import resolve_management_command
-        manager=MusicGenerationManager('music-heartmula')
-        for command in ('prepare','download-model','generate','resume','resume-preview','prioritize'):
-            with self.subTest(command=command), self.assertRaisesRegex(ValueError,'사용 중단'):
-                resolve_management_command('music-heartmula',command,{})
-        for command in ('generate','prepare','resume','resume-preview'):
-            with self.assertRaisesRegex(ValueError,'사용 중단'):
-                manager.execute_music_command(command,{})
+    def test_heartmula_removed_from_management(self):
+        from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS
+        self.assertNotIn('music-heartmula', MANAGEMENT_SERVICE_COMMANDS)
         with self.assertRaises(ValueError):
-            execute_music_worker('music-heartmula',self.current_test_root)
-        self.assertFalse(manager.execute_music_command('model-status',{})['can_prepare'])
-        self.assertEqual(resolve_management_command('music-heartmula','history',{}),('GET','/music-heartmula/history'))
+            MusicGenerationManager('music-heartmula')
         self.current_launcher_mock.assert_not_called()
 
     def test_damaged_music_job_blocks_preparation_before_gpu_queue(self):

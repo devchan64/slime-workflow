@@ -75,9 +75,7 @@ export default function HistoryInputPreview({ request, service, jobId }) {
     ['user_prompt', '사용자 프롬프트'],
     [
       'prompt',
-      service === managementServiceIds.musicHeartmula
-        ? '음악 태그'
-        : service === managementServiceIds.sfxDashengAudiogen
+      service === managementServiceIds.sfxDashengAudiogen
           ? '효과음 설명'
           : '프롬프트',
     ],

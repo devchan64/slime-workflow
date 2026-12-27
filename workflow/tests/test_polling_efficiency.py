@@ -12,11 +12,11 @@ class PollingEfficiencyTests(unittest.TestCase):
         from workflow.common.management_asgi import build_management_application
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory);app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
-            records={'records':[{'model':'HeartMuLa/model','status':'running','bytes':2,'total_bytes':10},
+            records={'records':[{'model':'mispeech/Dasheng-AudioGen/model','status':'running','bytes':2,'total_bytes':10},
                                 {'model':'yzd-v/DWPose/model','status':'completed','bytes':10,'total_bytes':10}]}
             with patch('workflow.common.management_client.execute_remote_management_command',return_value=records),TestClient(app) as client:
                 self.assertFalse(client.get('/management/assistant/model-downloads/dwpose').json()['active'])
-                self.assertTrue(client.get('/management/assistant/model-downloads/music-heartmula').json()['active'])
+                self.assertTrue(client.get('/management/assistant/model-downloads/sfx-dasheng-audiogen').json()['active'])
                 records['records'][1]['status']='running'
                 self.assertTrue(client.get('/management/assistant/model-downloads/dwpose').json()['active'])
                 records['records'][1]['status']='failed'

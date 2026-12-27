@@ -17,7 +17,6 @@ export const managementServiceIds = Object.freeze({
   minimaxH3Image: "minimax-h3-image",
   minimaxH3Ref2va: "minimax-h3-ref2va",
   modelDownloads: "model-downloads",
-  musicHeartmula: "music-heartmula",
   musicMinimax: "music-minimax",
   promptTranslation: "prompt-translation",
   sfxDashengAudiogen: "sfx-dasheng-audiogen",

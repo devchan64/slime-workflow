@@ -231,7 +231,7 @@ class HermesMcpTests(unittest.TestCase):
     def test_cancel_error_never_retries_and_guides_status_check(self):
         current_cases=(
             ('cancel_hermes_video',('request_123','dwpose','job-1')),
-            ('cancel_hermes_audio',('request_123','music-heartmula','job-1')),
+            ('cancel_hermes_audio',('request_123','sfx-dasheng-audiogen','job-1')),
             ('cancel_hermes_translation',('request_123','job-1')),
             ('cancel_hermes_writer',('request_123','job-1')),
             ('cancel_hermes_kimodo_delegation',('request_123','job-1')),
@@ -315,13 +315,13 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_audio_source_status_mcp_forwards_service_and_job(self):
         current_job_identifier='2026-11-18_00-00-00-12345678'
-        current_response_value={'service':'music-heartmula','job_id':current_job_identifier,'job':{'status':'queued','audio':None,'result_status':'not_ready'}}
+        current_response_value={'service':'music-minimax','job_id':current_job_identifier,'job':{'status':'queued','audio':None,'result_status':'not_ready'}}
         with patch.object(hermes_module_value,'run_hermes_mcp_command',return_value=current_response_value) as current_gateway_mock:
-            self.assertEqual(hermes_module_value.read_hermes_audio_source_status('music-heartmula',current_job_identifier)['job']['status'],'queued')
-            current_gateway_mock.assert_called_once_with('hermes-audio-source-status',{'service':'music-heartmula','job_id':current_job_identifier})
+            self.assertEqual(hermes_module_value.read_hermes_audio_source_status('music-minimax',current_job_identifier)['job']['status'],'queued')
+            current_gateway_mock.assert_called_once_with('hermes-audio-source-status',{'service':'music-minimax','job_id':current_job_identifier})
             for current_changed_value in ({**current_response_value,'job_id':'other'}, {**current_response_value,'job':{'status':'queued','audio':None,'result_status':'available'}}, {**current_response_value,'job':{'status':'completed','audio':'/private/secret','result_status':'available'}}):
                 current_gateway_mock.return_value=current_changed_value
-                with self.assertRaises(ValueError):hermes_module_value.read_hermes_audio_source_status('music-heartmula',current_job_identifier)
+                with self.assertRaises(ValueError):hermes_module_value.read_hermes_audio_source_status('music-minimax',current_job_identifier)
 
     def test_writer_search_paths_mcp_forwards_only_request_id(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={'paths':['world/town.md'],'truncated':False}) as current_gateway_mock:
@@ -392,7 +392,7 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_source_history_rejects_invalid_page_before_gateway(self):
         current_invalid_arguments=[{'offset_value':1},{'limit_value':31},{'query_text':'bad query'},{'snapshot_value':'bad'},{'query_text':None}]
-        for current_reader_value,current_service_name in ((hermes_module_value.list_hermes_generator_source_history,'minimax-h3-ref2va'),(hermes_module_value.list_hermes_audio_source_history,'music-heartmula')):
+        for current_reader_value,current_service_name in ((hermes_module_value.list_hermes_generator_source_history,'minimax-h3-ref2va'),(hermes_module_value.list_hermes_audio_source_history,'music-minimax')):
             for current_argument_values in current_invalid_arguments:
                 with self.subTest(service=current_service_name,arguments=current_argument_values),patch.object(hermes_module_value,'run_hermes_mcp_command') as current_gateway_mock:
                     with self.assertRaises(ValueError):current_reader_value(current_service_name,**current_argument_values)
@@ -405,8 +405,8 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_audio_source_history_uses_shared_gateway(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={'records':[]}) as current_gateway_mock:
-            hermes_module_value.list_hermes_audio_source_history('music-heartmula',10,10,'a'*64)
-        current_gateway_mock.assert_called_once_with('hermes-audio-source-history',{'service':'music-heartmula','offset':10,'limit':10,'snapshot':'a'*64})
+            hermes_module_value.list_hermes_audio_source_history('music-minimax',10,10,'a'*64)
+        current_gateway_mock.assert_called_once_with('hermes-audio-source-history',{'service':'music-minimax','offset':10,'limit':10,'snapshot':'a'*64})
 
     def test_kimodo_build_status_uses_shared_gateway(self):
         with patch.object(hermes_module_value,'call_hermes_management_gateway',return_value={'status':'checking'}) as current_gateway_mock:
@@ -485,8 +485,8 @@ class HermesMcpTests(unittest.TestCase):
         current_job_identifier='2026-11-18_00-00-00-12345678'
         current_fingerprint_value='a'*64
         current_cases_value=(
-            (hermes_module_value.preview_hermes_audio_resume,('music-heartmula',current_job_identifier),'hermes-audio-resume-preview',{'service':'music-heartmula','job_id':current_job_identifier}),
-            (hermes_module_value.submit_hermes_audio_resume,('request_123','music-heartmula',current_job_identifier,current_fingerprint_value),'hermes-audio-resume-submit',{'request_id':'request_123','service':'music-heartmula','job_id':current_job_identifier,'expected_resume_fingerprint':current_fingerprint_value}),
+            (hermes_module_value.preview_hermes_audio_resume,('sfx-dasheng-audiogen',current_job_identifier),'hermes-audio-resume-preview',{'service':'sfx-dasheng-audiogen','job_id':current_job_identifier}),
+            (hermes_module_value.submit_hermes_audio_resume,('request_123','sfx-dasheng-audiogen',current_job_identifier,current_fingerprint_value),'hermes-audio-resume-submit',{'request_id':'request_123','service':'sfx-dasheng-audiogen','job_id':current_job_identifier,'expected_resume_fingerprint':current_fingerprint_value}),
             (hermes_module_value.read_hermes_audio_resume_receipt,('request_123',),'hermes-audio-resume-receipt',{'request_id':'request_123'}),
             (hermes_module_value.preview_hermes_translation_resume,(current_job_identifier,),'hermes-translation-resume-preview',{'job_id':current_job_identifier}),
             (hermes_module_value.submit_hermes_translation_resume,('request_123',current_job_identifier,current_fingerprint_value),'hermes-translation-resume-submit',{'request_id':'request_123','job_id':current_job_identifier,'expected_resume_fingerprint':current_fingerprint_value}),

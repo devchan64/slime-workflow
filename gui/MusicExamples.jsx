@@ -33,7 +33,7 @@ export default function MusicExamples({apply,minimax=false}) {
     async function load(){
       setError("");setLoading(true);
       try{
-        const rows=await untilAborted((async()=>{const response=await fetch(minimax?"/management/assistant/minimax-music-examples":"/management/assistant/heartmula-examples",{signal:controller.signal});
+        const rows=await untilAborted((async()=>{const response=await fetch("/management/assistant/minimax-music-examples",{signal:controller.signal});
         if(!response.ok)throw new Error("음악 예제를 불러올 수 없습니다.");return response.json();})(),controller.signal);
         if(!validMusicExamples(rows,minimax))throw new Error("음악 예제 목록 형식을 확인할 수 없습니다.");
         if(!controller.signal.aborted){setExamples(rows);select(rows[0]?.id || "");}
