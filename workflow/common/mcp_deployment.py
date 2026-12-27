@@ -13,15 +13,38 @@ import sys
 import tempfile
 import tomllib
 
-NAME = 'slime-hermes'
 ROOT = Path(__file__).resolve().parents[2]
+if __name__ == '__main__':
+    sys.path.insert(0, str(ROOT))
+
+from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME
+from workflow.domains.hermes_agent.command_ids import RELATION_LIST_COMMAND
+
+NAME = 'slime-hermes'
+STDIO_TRANSPORT = 'stdio'
+REGISTER_ACTION = 'register'
+DOCTOR_ACTION = 'doctor'
+REPLACE_OPTION = '--replace'
+PROBE_TOOLS = (
+    ('list_management_gateway_commands', {'service': HERMES_SERVICE_NAME}, 'commands', '게이트웨이 명령 목록', RELATION_LIST_COMMAND),
+    ('list_hermes_document_relations', {}, 'items', '게이트웨이 문서 관계 조회', None),
+)
+TOOL_LIST_STAGE = 'MCP 도구 목록'
+REGISTRATION_LOCK = 'slime-hermes-register.lock'
+CODEX_HOME_ENV = 'CODEX_HOME'
+CODEX_CONFIG = 'config.toml'
+DEFAULT_CODEX_HOME = '.codex'
+CODEX_CLI_ENV = 'CODEX_CLI_PATH'
+CODEX_EXECUTABLE = 'codex'
+CLI_CANDIDATES = ('/usr/lib/chatgpt/resources/codex', '/opt/ChatGPT/resources/codex')
+MCP_LIST_ARGS = ('mcp', 'list', '--json')
+MCP_ADD_ARGS = ('mcp', 'add')
 PYTHON = ROOT / '.local/hermes-mcp/bin/python'
 SERVER = ROOT / 'mcp/hermes_server.py'
 
 
 def codex_cli():
-    candidates = [os.environ.get('CODEX_CLI_PATH'), shutil.which('codex'),
-                  '/usr/lib/chatgpt/resources/codex', '/opt/ChatGPT/resources/codex']
+    candidates = (os.environ.get(CODEX_CLI_ENV), shutil.which(CODEX_EXECUTABLE), *CLI_CANDIDATES)
     for candidate in candidates:
         if candidate and Path(candidate).is_file() and os.access(candidate, os.X_OK):
             return candidate
@@ -29,13 +52,13 @@ def codex_cli():
 
 
 def registration(cli):
-    result = subprocess.run([cli, 'mcp', 'list', '--json'], capture_output=True, text=True, check=True)
+    result = subprocess.run([cli, *MCP_LIST_ARGS], capture_output=True, text=True, check=True)
     return next((row for row in json.loads(result.stdout) if row['name'] == NAME), None)
 
 
 def same_paths(record):
     transport = record['transport']
-    return (transport['type'] == 'stdio' and transport['command'] == str(PYTHON)
+    return (transport['type'] == STDIO_TRANSPORT and transport['command'] == str(PYTHON)
             and transport['args'] == [str(SERVER)])
 
 
@@ -88,9 +111,9 @@ def replace_paths(config, existing):
 
 
 def register(cli, replace):
-    config = (Path(os.environ.get('CODEX_HOME', Path.home()/'.codex'))/'config.toml').resolve()
+    config = (Path(os.environ.get(CODEX_HOME_ENV, Path.home() / DEFAULT_CODEX_HOME)) / CODEX_CONFIG).resolve()
     config.parent.mkdir(parents=True, exist_ok=True)
-    with (config.parent/'slime-hermes-register.lock').open('a') as lock:
+    with (config.parent / REGISTRATION_LOCK).open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         existing = registration(cli)
         if existing and same_paths(existing):
@@ -100,17 +123,28 @@ def register(cli, replace):
             old = existing['transport']
             print('현재 실행 파일:', old.get('command', old['type']), '\n현재 서버:', (old.get('args') or [])[:1])
             print('새 실행 파일:', PYTHON, '\n새 서버:', SERVER)
-            if not replace or old['type'] != 'stdio':
-                raise ValueError('기존 STDIO 등록 경로 전환에는 --replace가 필요합니다.' if old['type']=='stdio' else '기존 등록은 STDIO 전송이 아닙니다.')
+            if old['type'] != STDIO_TRANSPORT:
+                raise ValueError('기존 등록은 STDIO 전송이 아닙니다.')
+            if not replace:
+                raise ValueError('기존 STDIO 등록 경로 전환에는 --replace가 필요합니다.')
             replace_paths(config, existing)
         else:
-            subprocess.run([cli,'mcp','add',NAME,'--',str(PYTHON),str(SERVER)],check=True)
+            subprocess.run([cli, *MCP_ADD_ARGS, NAME, '--', str(PYTHON), str(SERVER)],check=True)
         if not same_paths(registration(cli)):
             raise ValueError('등록 결과 경로가 일치하지 않습니다.')
         print('slime-hermes 등록 완료')
 
 
+def _tool_enabled(name: str, names: set[str], record: dict) -> bool:
+    """명시적으로 비활성화한 도구는 허용 목록에 있어도 호출하지 않는다."""
+    if name not in names or name in (record.get('disabled_tools') or []):
+        return False
+    allowed = record.get('enabled_tools')
+    return allowed is None or name in allowed
+
+
 async def probe(record):
+    """등록된 서버의 도구를 순서대로 조회하고 실패한 단계와 첫 오류를 함께 전달한다."""
     from mcp import ClientSession, StdioServerParameters
     from mcp.client.stdio import stdio_client
     t = record['transport']
@@ -122,22 +156,22 @@ async def probe(record):
         async with stdio_client(params) as streams, ClientSession(*streams) as session:
             async with asyncio.timeout(record.get('startup_timeout_sec') or 30):
                 await session.initialize()
-            stage = 'MCP 도구 목록'
+            stage = TOOL_LIST_STAGE
             async with asyncio.timeout(record.get('tool_timeout_sec') or 60):
                 names = {tool.name for tool in (await session.list_tools()).tools}
-                for name, args, field in [('list_management_gateway_commands', {'service':'hermes-agent'}, 'commands'),
-                                          ('list_hermes_document_relations', {}, 'items')]:
-                    if name not in names or name in (record.get('disabled_tools') or []) or (record.get('enabled_tools') is not None and name not in record['enabled_tools']):
-                        raise ValueError('사용 가능한 도구 목록에서 누락: '+name)
-                    stage = '게이트웨이 명령 목록' if field=='commands' else '게이트웨이 문서 관계 조회'
-                    response = await session.call_tool(name,args)
+                for name, args, field, description, required_command in PROBE_TOOLS:
+                    if not _tool_enabled(name, names, record):
+                        raise ValueError('사용 가능한 도구 목록에서 누락: ' + name)
+                    stage = description
+                    response = await session.call_tool(name, dict(args))
                     if response.is_error:
                         raise ValueError(response.content[0].text)
                     data = json.loads(response.content[0].text)
-                    if not isinstance(data.get(field),list) or (field=='commands' and 'hermes-relation-list' not in data[field]):
+                    items = data.get(field)
+                    if not isinstance(items, list) or (required_command is not None and required_command not in items):
                         raise ValueError('응답 계약 오류')
-                    print(stage, len(data[field]), flush=True)
-                    stage = 'MCP 도구 목록'
+                    print(stage, len(items), flush=True)
+                    stage = TOOL_LIST_STAGE
     except Exception as error:
         while isinstance(error, BaseExceptionGroup):
             error = error.exceptions[0]
@@ -147,14 +181,14 @@ async def probe(record):
 def run(arguments):
     parser = argparse.ArgumentParser(prog='workflow mcp', description='현재 체크아웃의 Codex MCP 등록과 연결을 관리합니다.')
     commands = parser.add_subparsers(dest='action',required=True)
-    commands.add_parser('register', help='현재 체크아웃의 MCP 등록', description='현재 체크아웃의 MCP 서버를 Codex에 등록합니다.').add_argument('--replace',action='store_true',help='기존 등록을 현재 체크아웃의 경로로 교체')
-    commands.add_parser('doctor', help='등록과 실제 STDIO·게이트웨이 연결 확인', description='등록 경로와 활성 상태, 실제 STDIO 및 게이트웨이 연결을 검사합니다.')
+    commands.add_parser(REGISTER_ACTION, help='현재 체크아웃의 MCP 등록', description='현재 체크아웃의 MCP 서버를 Codex에 등록합니다.').add_argument(REPLACE_OPTION,action='store_true',help='기존 등록을 현재 체크아웃의 경로로 교체')
+    commands.add_parser(DOCTOR_ACTION, help='등록과 실제 STDIO·게이트웨이 연결 확인', description='등록 경로와 활성 상태, 실제 STDIO 및 게이트웨이 연결을 검사합니다.')
     opts = parser.parse_args(arguments)
     try:
         if not PYTHON.is_file() or not os.access(PYTHON,os.X_OK) or not SERVER.is_file():
             raise ValueError('MCP 실행 경로 오류: setup --scope hermes-mcp 및 서버 경로를 확인하세요.')
         cli = codex_cli()
-        if opts.action=='register':
+        if opts.action == REGISTER_ACTION:
             register(cli,opts.replace)
         else:
             record = registration(cli)

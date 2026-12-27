@@ -26,6 +26,14 @@ class DeploymentTest(unittest.TestCase):
         self.assertEqual(result.returncode == 0, success, result.stdout + result.stderr)
         return result.stdout + result.stderr
 
+    def test_disabled_tool_overrides_allowlist_and_empty_allowlist_denies_all(self):
+        name = 'list_hermes_document_relations'
+        self.assertTrue(deployment._tool_enabled(name, {name}, {}))
+        self.assertFalse(deployment._tool_enabled(name, set(), {}))
+        self.assertFalse(deployment._tool_enabled(name, {name}, {'enabled_tools': []}))
+        filters = {'enabled_tools': [name], 'disabled_tools': [name]}
+        self.assertFalse(deployment._tool_enabled(name, {name}, filters))
+
     def test_register_and_replace(self):
         self.launch('register')
         original = self.config.read_bytes()
