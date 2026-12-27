@@ -28,6 +28,37 @@ class DashengAudioCleanupTests(test_music_management_audit.MusicManagementAuditT
 
 
 class DashengAudioEffectsTests(unittest.TestCase):
+    def test_layout_refactor_preserves_only_reviewed_preparation_and_checks_weights(self):
+        from generators.sound_effects import runtime
+        from generators.sound_effects.preparation_versions import compatible_effects_preparation
+
+        previous = 'a879cae7f5d242aa79e2592a37202ae37e8fc402cbea177c1909db0f6f24a437'
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory) / '.local/audio-model-runtime/dasheng-audiogen'
+            root.mkdir(parents=True)
+            python = root / 'python'
+            python.touch()
+            weights = Path(directory) / '.model/dasheng-audiogen/model.bin'
+            weights.parent.mkdir(parents=True)
+            weights.write_bytes(b'weights')
+            record = {
+                'runtime_sha256': previous, 'model_id': 'dasheng',
+                'files': [{'path': 'model/model.bin', 'sha256': hashlib.sha256(b'weights').hexdigest()}],
+            }
+            manifest = root / 'prepared.json'
+            manifest.write_text(json.dumps(record))
+            with patch.object(runtime, 'resolve_music_paths', return_value=(None, root, python)), \
+                 patch.object(runtime, 'resolve_music_profile', return_value={'model_id': 'dasheng'}):
+                self.assertEqual(runtime.validate_effects_model('sfx-dasheng-audiogen'), record)
+                weights.write_bytes(b'changed weights')
+                with self.assertRaisesRegex(ValueError, '해시 오류'):
+                    runtime.validate_effects_model('sfx-dasheng-audiogen')
+                manifest.write_text(json.dumps(dict(record, runtime_sha256='0' * 64)))
+                with self.assertRaisesRegex(ValueError, '버전 불일치'):
+                    runtime.validate_effects_model('sfx-dasheng-audiogen')
+        self.assertFalse(compatible_effects_preparation(previous, 'f' * 64))
+        self.assertTrue(compatible_effects_preparation('f' * 64, 'f' * 64))
+
     def test_offline_backup_prepare_is_explicit_and_persists_through_gateway(self):
         request = build_music_request('sfx-dasheng-audiogen', {'action': 'prepare', 'offline_backup': True})
         self.assertTrue(verify_music_request('sfx-dasheng-audiogen', request)['offline_backup'])

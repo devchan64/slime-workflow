@@ -5,6 +5,9 @@ import fcntl
 import os
 from pathlib import Path
 
+from generators.music.audio_layout import AUDIO_RUNTIME_DIRECTORY, SOUND_OUTPUT, shared_model_root
+from generators.music.preparation_versions import PREPARED_FILENAME
+from generators.sound_effects.preparation_versions import compatible_effects_preparation
 from generators.music.contracts import read_music_record, resolve_music_paths, resolve_music_profile
 from generators.music.runtime import attach_cuda_guards, calculate_music_checksum, configure_music_cache
 from workflow.common.generation_records import write_record_atomically
@@ -15,6 +18,9 @@ DASHENG_MODEL_REVISIONS = (
     ('mispeech/dashengtokenizer','46a0902499644aaf63bc7ba18698eea04ef160f9','audio-tokenizer'),
 )
 DASHENG_GUIDANCE_SCALE = 5.0
+SHARED_MODULE_CACHE = '.cache/dasheng-modules'
+LOCAL_MODULE_CACHE = 'modules-cache'
+PREPARATION_LOCK = 'prepare.lock'
 
 
 def resolve_effects_component(model_root, name):
@@ -23,14 +29,14 @@ def resolve_effects_component(model_root, name):
     if name not in names:
         raise ValueError('지원하지 않는 Dasheng 구성 요소')
     legacy = model_root/name
-    if model_root.parent.name in ('audio', 'audio-model-runtime'):
-        model_base = model_root.parent.parent if model_root.parent.name == 'audio' else model_root.parents[2]/'.model'
+    model_base = shared_model_root(model_root)
+    if model_base is not None:
         separate = model_base/names[name]
         if separate.is_symlink() or (legacy.exists() and separate.exists()):
             raise ValueError('Dasheng 모델 경로 충돌 또는 심볼릭 링크')
         if separate.is_dir():
             return separate
-        if model_root.parent.name == 'audio-model-runtime' and not legacy.exists():
+        if model_root.parent.name == AUDIO_RUNTIME_DIRECTORY and not legacy.exists():
             return separate
     return legacy
 
@@ -61,17 +67,23 @@ def require_effects_cuda():
 
 def configure_effects_cache(current_model_root):
     configure_music_cache(current_model_root)
-    os.environ['HF_MODULES_CACHE'] = str(current_model_root.parents[2]/'.cache/dasheng-modules' if current_model_root.parent.name == 'audio-model-runtime' else current_model_root/'modules-cache')
+    if current_model_root.parent.name == AUDIO_RUNTIME_DIRECTORY:
+        cache = current_model_root.parents[2] / SHARED_MODULE_CACHE
+    else:
+        cache = current_model_root / LOCAL_MODULE_CACHE
+    os.environ['HF_MODULES_CACHE'] = str(cache)
 
 
 def validate_effects_model(current_service_name):
     _,current_model_root,current_python_path = resolve_music_paths(current_service_name)
     if not current_python_path.is_file():
         raise FileNotFoundError('효과음 실행 환경 설치 필요: '+str(current_python_path))
-    if not (current_model_root/'prepared.json').is_file():
+    if not (current_model_root/PREPARED_FILENAME).is_file():
         raise FileNotFoundError('Dasheng 모델 준비 전입니다. 모델 다운로드·준비를 실행하세요.')
-    current_manifest_record = read_music_record(current_model_root/'prepared.json')
-    if current_manifest_record['model_id'] != resolve_music_profile(current_service_name)['model_id'] or current_manifest_record['runtime_sha256'] != calculate_music_checksum(Path(__file__)):
+    current_manifest_record = read_music_record(current_model_root/PREPARED_FILENAME)
+    if current_manifest_record['model_id'] != resolve_music_profile(current_service_name)['model_id'] or not compatible_effects_preparation(
+        current_manifest_record['runtime_sha256'], calculate_music_checksum(Path(__file__))
+    ):
         raise ValueError('효과음 모델 준비 버전 불일치: 모델 준비를 다시 실행하세요.')
     if not current_manifest_record['files']:
         raise ValueError('효과음 준비 파일 목록이 비어 있습니다.')
@@ -128,11 +140,11 @@ def prepare_effects_model(current_service_name,current_metrics_recorder,current_
     current_model_root.mkdir(parents=True,exist_ok=True)
     configure_effects_cache(current_model_root)
     print(f"{datetime.now().isoformat()}/dasheng/prepare model_id={current_profile_record['model_id']} model_root={current_model_root} model_path={current_model_root/'model'} binary_path={current_python_path}",flush=True)
-    with (current_model_root/'prepare.lock').open('a') as current_lock_handle:
+    with (current_model_root/PREPARATION_LOCK).open('a') as current_lock_handle:
         fcntl.flock(current_lock_handle,fcntl.LOCK_EX)
         if current_refresh_assets:
-            (current_model_root/'prepared.json').unlink(missing_ok=True)
-        if (current_model_root/'prepared.json').exists():
+            (current_model_root/PREPARED_FILENAME).unlink(missing_ok=True)
+        if (current_model_root/PREPARED_FILENAME).exists():
             return validate_effects_model(current_service_name)
         current_torch_module = require_effects_cuda()
         from workflow.common.model_huggingface_download import tracked_snapshot_download as snapshot_download
@@ -153,7 +165,7 @@ def prepare_effects_model(current_service_name,current_metrics_recorder,current_
         current_torch_module.cuda.empty_cache()
         current_manifest_record = {'model_id':current_profile_record['model_id'],'runtime_sha256':calculate_music_checksum(Path(__file__)),
             'revisions':DASHENG_MODEL_REVISIONS,'model_path':str(current_model_root/'model'),'binary_path':str(current_python_path),'files':current_file_records}
-        write_record_atomically(current_model_root/'prepared.json',current_manifest_record)
+        write_record_atomically(current_model_root/PREPARED_FILENAME,current_manifest_record)
         print(f'{datetime.now().isoformat()}/dasheng/prepared model_path={current_model_root / "model"}',flush=True)
         return current_manifest_record
 
@@ -197,7 +209,7 @@ def execute_effects_inference(current_service_name,current_request_record,curren
     if numpy.max(numpy.abs(current_audio_samples)) > 1:
         current_quality_warnings.append('PCM16 저장 시 진폭 초과 샘플이 클리핑됩니다.')
     current_metrics_recorder.update_generation_stage('saving')
-    current_audio_path = current_attempt_root/'sound.wav'
+    current_audio_path = current_attempt_root/SOUND_OUTPUT
     soundfile.write(current_audio_path,current_audio_samples,current_sample_rate,format='WAV',subtype='PCM_16')
     for current_warning_text in current_quality_warnings:
         print(f'{datetime.now().isoformat()}/dasheng/quality WARN {current_warning_text}',flush=True)
