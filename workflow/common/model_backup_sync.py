@@ -1,4 +1,5 @@
 """Create independently verifiable model backup snapshots without replacing files."""
+from workflow.common.model_backup_contract import BACKUP_FILE_VERIFIED, SNAPSHOT_DIRECTORY
 from datetime import datetime, timezone
 from contextlib import ExitStack
 import hashlib
@@ -94,12 +95,12 @@ def sync_snapshot(model, job_id, *, roots=None, progress=None, model_info=None, 
                 raise ValueError('기존 스냅샷 매니페스트가 변경됐습니다.')
             if (checked['complete'] and final_inventory['complete'] and final_inventory['files'] == inventory['files']
                     and manifest_matches
-                    and all(item['status'] == 'verified' for item in checked['files'])):
+                    and all(item['status'] == BACKUP_FILE_VERIFIED for item in checked['files'])):
                 return {'model': model, 'snapshot_id': latest.name, 'file_count': len(inventory['files']), 'bytes': 0,
                         'logical_bytes': sum(item['size'] for item in inventory['files'].values()), 'reused': True,
                         'path': str(latest), 'verification': 'sha256_comparison'}
 
-    snapshots = backup_root / '.model-backup-snapshots'
+    snapshots = backup_root / SNAPSHOT_DIRECTORY
     if snapshots.is_symlink():
         raise ValueError('백업 스냅샷 경로가 심볼릭 링크입니다.')
     snapshots.mkdir(exist_ok=True)

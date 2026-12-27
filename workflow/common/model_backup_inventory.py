@@ -3,6 +3,7 @@
 The inventory describes observations, not a trusted model manifest. Hashes
 are calculated only when requested and are never labelled as upstream hashes.
 """
+from workflow.common.model_backup_contract import BACKUP_FILE_VERIFIED
 import hashlib
 import os
 from pathlib import Path
@@ -91,7 +92,7 @@ def compare_inventories(source, backup):
         elif right is None:
             status = 'missing' if backup['complete'] else 'unknown'
         elif basis == 'sha256':
-            status = 'verified' if left['size'] == right['size'] and left['sha256'] == right['sha256'] else 'different'
+            status = BACKUP_FILE_VERIFIED if left['size'] == right['size'] and left['sha256'] == right['sha256'] else 'different'
         else:
             status = 'matches_metadata' if left['size'] == right['size'] and left['mtime_ns'] == right['mtime_ns'] else 'different'
         changes.append({'path': name, 'status': status, 'source': left, 'backup': right})

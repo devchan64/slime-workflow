@@ -2,6 +2,12 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from workflow.common.model_backup_contract import (
+    BACKUP_COMPARISON_TARGETS,
+    BACKUP_SYNC_ACTION,
+    BACKUP_VERIFICATION_TARGETS,
+    DEFAULT_BACKUP_TARGET,
+)
 from workflow.domains.map_assets.database_contract import CONTENT_DATABASE_SYNC_COMMAND, DATABASE_COMMANDS, RETIRED_DATABASE_RESTORE
 from workflow.domains.character_animation.palette_commands import (
     PALETTE_MARKER_COMMAND,
@@ -113,7 +119,6 @@ LIGHTX_RUNTIME_SERVICE = 'lightx2v-runtime'
 MINIMAX_ENCODER_SERVICE = 'minimax-h3-int8-encoder'
 ANIMATIONGPT_MODEL_SERVICE = 'animationgpt'
 CATALOG_OVERVIEW_COMMAND = 'catalog-overview'
-DEFAULT_BACKUP_TARGET = 'canonical'
 BACKUP_MODELS_COMMAND = 'backup-models'
 BACKUP_COMPARE_COMMAND = 'backup-compare'
 BACKUP_METADATA_COMMAND = 'backup-metadata'
@@ -134,8 +139,6 @@ EMPTY_STATUS_PAYLOAD_SERVICES = (
 MODEL_PREPARATION_SERVICES = (
     *EMPTY_STATUS_PAYLOAD_SERVICES, WRITER_AGENT_SERVICE, PROMPT_TRANSLATION_SERVICE, DWPOSE_GENERATOR_SERVICE,
 )
-BACKUP_COMPARISON_TARGETS = (DEFAULT_BACKUP_TARGET, 'latest_snapshot', 'legacy')
-BACKUP_VERIFICATION_TARGETS = (*BACKUP_COMPARISON_TARGETS, 'snapshot_manifest')
 RETIRED_SERVICE_MESSAGES = {
     'anny': 'ANNY 속성 렌더러·모델·결과는 폐기되었습니다.',
     'anny-landmarks': 'ANNY 해부학 기준점 페이지와 기능은 폐기되었습니다.',
@@ -760,7 +763,6 @@ MINIMAX_LICENSE_PROFILE = 'minimax-h3-ref2va'
 HUB_DATABASE_PATH = '.local/hermes-workflows/runs.sqlite3'
 LEGACY_HUB_DATABASE_PATH = '.qa/agent-hub/data/hub.sqlite'
 WRITER_PREPARATION_PATH = '.local/model-preparation/writer-agent'
-BACKUP_SYNC_ACTION = 'sync'
 MINIMAX_SERVICE_PREFIX = 'minimax-'
 BACKUP_JOB_COMMANDS = (
     BACKUP_SYNC_COMMAND, BACKUP_RESUME_COMMAND, BACKUP_VERIFY_COMMAND,

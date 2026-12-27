@@ -1,4 +1,12 @@
 """Local configuration and read-only model backup observations."""
+from workflow.common.model_backup_contract import (
+    BACKUP_COMPARISON_TARGETS,
+    DEFAULT_BACKUP_TARGET,
+    LATEST_SNAPSHOT_TARGET,
+    LEGACY_BACKUP_TARGET,
+    SNAPSHOT_DIRECTORY,
+    SNAPSHOT_MANIFEST_TARGET,
+)
 import json
 import os
 from datetime import datetime, timezone
@@ -86,7 +94,7 @@ def list_backup_models(config_path=None):
             for item in backup.iterdir():
                 if not item.name.startswith('.') and item.is_dir() and not item.is_symlink():
                     models.setdefault(item.name, {'name': item.name, 'local_present': False, 'backup_present': True, 'snapshot_present': None})
-            snapshots = backup / '.model-backup-snapshots'
+            snapshots = backup / SNAPSHOT_DIRECTORY
             try:
                 snapshot_mode = snapshots.lstat().st_mode
             except FileNotFoundError:
@@ -174,7 +182,7 @@ def list_backup_models(config_path=None):
 
 
 def latest_model_snapshot(backup, model):
-    snapshot_parent = backup / '.model-backup-snapshots'
+    snapshot_parent = backup / SNAPSHOT_DIRECTORY
     if snapshot_parent.is_symlink():
         raise ValueError('스냅샷 경로에 심볼릭 링크를 사용할 수 없습니다.')
     snapshot_root = snapshot_parent / model
@@ -212,22 +220,22 @@ def latest_model_snapshot(backup, model):
     return max(snapshots)[2] if snapshots else None
 
 
-def compare_backup_model(model, config_path=None, *, hash_content=False, target='canonical', progress=None):
+def compare_backup_model(model, config_path=None, *, hash_content=False, target=DEFAULT_BACKUP_TARGET, progress=None):
     if not isinstance(model, str) or not model or model in ('.', '..') or '/' in model or '\\' in model or '\x00' in model:
         raise ValueError('모델 이름이 올바르지 않습니다.')
     source, backup, uri = read_backup_roots(config_path)
     source_model = target_path(source, model)
     if source_model.is_symlink() or not source_model.is_dir():
         raise ValueError('모델 디렉터리를 찾을 수 없습니다.')
-    if target not in ('canonical', 'latest_snapshot', 'legacy'):
+    if target not in BACKUP_COMPARISON_TARGETS:
         raise ValueError('백업 비교 대상이 올바르지 않습니다.')
     backup_model = target_path(backup, model, layout_root=source)
-    if target == 'legacy':
+    if target == LEGACY_BACKUP_TARGET:
         if model not in LEGACY_TARGETS:
             raise ValueError('이 모델에는 이전 공유 경로가 등록되지 않았습니다.')
         backup_model = target_path(backup, LEGACY_TARGETS[model])
     snapshot_id = None
-    if target == 'latest_snapshot':
+    if target == LATEST_SNAPSHOT_TARGET:
         backup_model = latest_model_snapshot(backup, model)
         if backup_model is None:
             raise ValueError('완료된 모델 스냅샷을 찾을 수 없습니다.')
@@ -248,7 +256,7 @@ def compare_backup_model(model, config_path=None, *, hash_content=False, target=
     if backup_stat is not None and stat.S_ISDIR(backup_stat.st_mode):
         backup_progress = (lambda path, done, total: progress('백업 해시 확인', path, done, total)) if progress else None
         backup_inventory = inventory_model_tree(backup_model, containment_root=backup, hash_content=hash_content, progress=backup_progress)
-        if target == 'latest_snapshot':
+        if target == LATEST_SNAPSHOT_TARGET:
             backup_inventory['files'].pop('.snapshot.json', None)
             if not hash_content:
                 # A Samba server may not preserve nanosecond timestamps. Compare
@@ -333,7 +341,7 @@ def verify_snapshot_manifest(model, config_path=None, *, progress=None, compare_
         backup_inventory['files'].pop('.snapshot.json', None)
         if _identity(manifest.lstat()) != _identity(before):
             raise ValueError('검증 중 매니페스트가 변경됐습니다.')
-        result = {'model': model, 'samba_uri': uri, 'target': 'snapshot_manifest', 'snapshot_id': snapshot.name,
+        result = {'model': model, 'samba_uri': uri, 'target': SNAPSHOT_MANIFEST_TARGET, 'snapshot_id': snapshot.name,
                   'note': '백업 당시 관측한 해시와 현재 스냅샷을 비교합니다. 공급처 원본 인증은 별도입니다.',
                   **compare_inventories(source_inventory, backup_inventory)}
         if compare_source:
