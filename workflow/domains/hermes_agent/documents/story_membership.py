@@ -3,6 +3,7 @@ import re
 
 import yaml
 
+from .story_contract import EVENT_LEVEL, ordered_scene_ids
 from .documents import UniqueDocumentLoader, calculate_content_hash, resolve_document_path
 from .story_ontology import story_roots, STORY_REGISTER_PATH, ordered_story_records, read_story_scene_evidence
 
@@ -32,17 +33,17 @@ def plan_scene_membership_sources(design_document_root, membership_edit_request)
     moved_scene_record = register_entity_lookup[moved_scene_identifier]
     origin_event_identifier = moved_scene_record['parent_id']
     target_event_record = register_entity_lookup.get(target_event_identifier, {})
-    if target_event_record.get('level') != 'event' or origin_event_identifier == target_event_identifier:
+    if target_event_record.get('level') != EVENT_LEVEL or origin_event_identifier == target_event_identifier:
         raise ValueError('서로 다른 현행 사건을 지정하세요.')
     target_scene_entries = [row for row in register_entity_entries if row['parent_id'] == target_event_identifier]
     following_scene_entry = next((row for row in target_scene_entries
                                   if row['classification_id'] > moved_scene_identifier), None)
-    original_scene_sequence = [row['classification_id'] for row in register_entity_entries if row['level'] == 'scene']
+    original_scene_sequence = ordered_scene_ids(register_entity_entries)
     register_entity_entries.remove(moved_scene_record)
     target_insert_index = (register_entity_entries.index(following_scene_entry) if following_scene_entry else
                            register_entity_entries.index((target_scene_entries or [target_event_record])[-1]) + 1)
     register_entity_entries.insert(target_insert_index, moved_scene_record)
-    if [row['classification_id'] for row in register_entity_entries if row['level'] == 'scene'] != original_scene_sequence:
+    if ordered_scene_ids(register_entity_entries) != original_scene_sequence:
         raise ValueError('이 이동에는 장면 번호 판본의 재편성이 필요합니다.')
     origin_source_text = resolve_document_path(manuscript, moved_scene_record['source']).read_bytes().decode()
     if (calculate_content_hash(origin_source_text.encode()) != current_scene_evidence['source_hash']

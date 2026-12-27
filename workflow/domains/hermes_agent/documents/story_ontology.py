@@ -4,6 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 
+from .story_contract import ACTIVE_REGISTER_STATUS, REGISTER_LEVELS, SCENE_LEVEL, ordered_scene_ids
 from .documents import STORY_REGISTER_PATH, UniqueDocumentLoader, resolve_document_path
 import yaml
 
@@ -26,10 +27,10 @@ def index_manuscript_sections(manuscript_source_text):
 
 def ordered_story_records(register, root):
     if (not isinstance(register, dict) or set(register) != {'schema_version', 'status', 'records'}
-            or register['schema_version'] != 6 or register['status'] != 'active'
+            or register['schema_version'] != 6 or register['status'] != ACTIVE_REGISTER_STATUS
             or not isinstance(register['records'], list)):
         raise ValueError('현행 캐릭터 스토리 등록부 형식 오류')
-    levels = ('story', 'part', 'chapter', 'event', 'scene')
+    levels = REGISTER_LEVELS
     formats = ('CS-GARAM', 'CS-GARAM-PT[0-9]{2}', 'CS-GARAM-CH[0-9]{3}', 'CS-GARAM-EV[0-9]{3}', 'CS-GARAM-SC[0-9]{4}')
     fields = {'classification_id', 'level', 'parent_id', 'order', 'title', 'source'}
     children = defaultdict(list)
@@ -53,7 +54,7 @@ def ordered_story_records(register, root):
         if (not path.is_file() or path.suffix != '.md' or path.relative_to(root).as_posix() != source
                 or any(part in {'history', 'reviews', 'episode-reviews'} for part in path.relative_to(root).parts)):
             raise ValueError(f'등록부 원본 경로 오류 {source}')
-        if row['level'] == 'scene' and source != f'scenes/{identifier}.md':
+        if row['level'] == SCENE_LEVEL and source != f'scenes/{identifier}.md':
             raise ValueError(f'독립 원고 경로 오류 {identifier}')
 
     def walk(parent, depth):
@@ -64,13 +65,13 @@ def ordered_story_records(register, root):
             if row['level'] != levels[depth] or row['order'] != order:
                 raise ValueError(f'등록부 계층 또는 순서 오류 {parent}')
             yield row
-            if row['level'] != 'scene':
+            if row['level'] != SCENE_LEVEL:
                 yield from walk(row['classification_id'], depth + 1)
 
     records = list(walk(None, 0))
     if len(records) != len(identifiers):
         raise ValueError('상위 분류에 연결되지 않은 항목')
-    scenes = [row['classification_id'] for row in records if row['level'] == 'scene']
+    scenes = ordered_scene_ids(records)
     if scenes != [f'CS-GARAM-SC{number:04}' for number in range(1, len(scenes) + 1)]:
         raise ValueError('등록부 장면 순서 또는 저장 번호 오류')
     return records
@@ -91,7 +92,7 @@ def read_story_scene_graph(design_document_root):
     story_register_record = yaml.load(story_register_bytes, Loader=UniqueDocumentLoader)
     story_scene_records = {}
     for row in ordered_story_records(story_register_record, story_directory):
-        if row['level'] != 'scene':
+        if row['level'] != SCENE_LEVEL:
             continue
         identifier = row['classification_id']
         path = resolve_document_path(story_directory, row['source'])

@@ -1,4 +1,11 @@
 """장면 등록부의 RDF 투영과 장면 단위 SHACL 검증."""
+from .story_contract import (
+    CHAPTER_LEVEL,
+    EVENT_LEVEL,
+    PART_LEVEL,
+    SCENE_LEVEL,
+    STORY_LEVEL,
+)
 from pathlib import Path
 from urllib.parse import quote
 
@@ -7,8 +14,8 @@ from rdflib import Graph, Literal, Namespace, RDF, URIRef
 from rdflib.namespace import SH
 
 STORY_GRAPH_VOCABULARY = Namespace('urn:slime:story:')
-STORY_REGISTER_TYPES = {'scene': 'Scene', 'event': 'Event', 'chapter': 'Chapter',
-                        'part': 'Part', 'story': 'Story'}
+STORY_REGISTER_TYPES = {SCENE_LEVEL: 'Scene', EVENT_LEVEL: 'Event', CHAPTER_LEVEL: 'Chapter',
+                        PART_LEVEL: 'Part', STORY_LEVEL: 'Story'}
 STORY_SHAPES_PATH = Path(__file__).with_name('story_shapes.ttl')
 
 

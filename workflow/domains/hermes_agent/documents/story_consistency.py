@@ -1,4 +1,5 @@
 """현행 등록부의 계층과 독립 장면 원고를 대조한다."""
+from .story_contract import EVENT_LEVEL, SCENE_LEVEL
 import re
 
 import yaml
@@ -45,12 +46,12 @@ def inspect_scene_membership_consistency(design_document_root):
     checked_guides = set()
     for row in yaml.load(raw, Loader=UniqueDocumentLoader)['records']:
         identifier = row['classification_id']
-        if row['level'] == 'event' and row['source'] not in checked_guides:
+        if row['level'] == EVENT_LEVEL and row['source'] not in checked_guides:
             checked_guides.add(row['source'])
             guide = resolve_document_path(manuscript, row['source']).read_text()
             for link in SCENE_LIST_LINK.findall(guide):
                 check(row['source'], '등록부에서 조회', link)
-        if row['level'] == 'scene':
+        if row['level'] == SCENE_LEVEL:
             path = resolve_document_path(manuscript, row['source'])
             text = path.read_text()
             for link in SCENE_PARENT_LINK.findall(text):
