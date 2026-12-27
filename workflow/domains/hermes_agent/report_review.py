@@ -11,6 +11,8 @@ from uuid import uuid4
 from . import command_ids as commands
 
 DATABASE = Path(__file__).resolve().parents[4] / '.qa' / 'reports' / 'reviews.sqlite3'
+COMPARISON_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/report-comparisons'
+COMPARISON_FILES = {'before': 'before.webp', 'after': 'after.webp'}
 PAGE = '/management/frame/hermes-agent/?page=reports&report='
 IDENTIFIER = re.compile(r'[a-zA-Z0-9_-]{1,80}')
 PENDING, APPROVED, REJECTED = 'pending', 'approved', 'rejected'
@@ -66,6 +68,10 @@ def transition(report, command, payload, now):
             item = items.get(answer['id'])
             if not item or item['status'] != PENDING or answer['decision'] not in (APPROVED, REJECTED):
                 raise ValueError('미응답 항목만 승인 또는 반려할 수 있습니다. 새로고침하세요.')
+            if answer['decision'] == APPROVED:
+                attachment = comparison_fields(report['report_id'], item['id'])
+                if 'comparison' in attachment and not attachment['comparison']:
+                    raise ValueError('비교 이미지 두 장을 모두 확인한 뒤 승인하세요.')
             item.update(status=answer['decision'], answered_at=now)
         return
 
@@ -80,6 +86,34 @@ def transition(report, command, payload, now):
         raise ValueError('처리 중인 항목과 착수 ID를 확인하세요.')
     validate_text(payload['result'], 2000)
     item.update(status=DONE, result=payload['result'], finished_at=now)
+
+
+def comparison_fields(report_id, item_id):
+    """첨부 폴더가 없으면 일반 문항이다. 누락·링크·접근 오류는 비교 불가로 표시한다."""
+    validate_id(report_id)
+    validate_id(item_id)
+    directory = COMPARISON_ROOT / report_id / item_id
+    try:
+        directory.lstat()
+    except FileNotFoundError:
+        return {}
+    except OSError:
+        return {'comparison': None}
+    try:
+        files = {side: directory / name for side, name in COMPARISON_FILES.items()}
+        if all(path.resolve(strict=True) == path and path.is_file() and path.stat().st_size
+               for path in files.values()):
+            return {'comparison': {side: str(path) for side, path in files.items()}}
+    except (OSError, RuntimeError):
+        return {'comparison': None}
+    return {'comparison': None}
+
+
+def attach_comparisons(report):
+    """경로는 응답에만 추가한다. DB 본문과 답변은 바꾸지 않는다."""
+    for item in report['items']:
+        item.update(comparison_fields(report['report_id'], item['id']))
+    return report
 
 
 def report_summary(report):
@@ -127,4 +161,4 @@ def execute_review(command, payload, database=DATABASE):
             if command != commands.REPORT_GET_COMMAND:
                 transition(report, command, payload, now)
                 db.execute('UPDATE reports SET body=? WHERE id=?', (json.dumps(report, ensure_ascii=False), key))
-    return report
+    return attach_comparisons(report)

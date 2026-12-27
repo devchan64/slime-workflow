@@ -4,6 +4,7 @@ import {HERMES_AGENT_SERVICE} from "../hermesQueryCommands.mjs";
 import {requestErrorMessage} from "../requestError.mjs";
 import {lookupId, lookupQuery} from "../managementLookupPages.mjs";
 
+import {hermesMediaUrl} from "../managementPaths.mjs";
 import ActionButton from "../ActionButton.jsx";
 import ButtonLink from "../ButtonLink.jsx";
 import ConversationLink from "../ConversationLink.jsx";
@@ -14,6 +15,43 @@ import {answerOptions, countProgress, decision, describeProgress, selectedAnswer
 
 const commands = {list:"hermes-report-list", get:"hermes-report-get", answer:"hermes-report-answer"};
 const reportKey = "report";
+
+const comparisonSides = {before:"변경 전", after:"후보"};
+
+export function ReportItem({item, value, reviewing, onChange}) {
+  const [loaded, setLoaded] = useState(new Set());
+  const [failed, setFailed] = useState(false);
+  const hasComparison = item.comparison !== undefined;
+  const unavailable = hasComparison && (!item.comparison || failed);
+  const waiting = hasComparison && loaded.size < Object.keys(comparisonSides).length;
+  const options = answerOptions.map(option => ({
+    ...option, disabled:reviewing || (option.value === decision.approved && (waiting || unavailable)),
+  }));
+
+  return <li>
+    {item.comparison && <div className="report-comparison">
+      {Object.entries(comparisonSides).map(([side, label]) => {
+        const src = hermesMediaUrl(item.comparison[side]);
+        const title = item.id + " · " + label;
+        return <figure key={side}>
+          <figcaption>{title} · 새 탭에서 열기</figcaption>
+          <a href={src} target="_blank" rel="noopener noreferrer" aria-label={title+" 새 탭에서 열기"}>
+            <img src={src} alt={title} onError={() => setFailed(true)}
+              onLoad={() => setLoaded(previous => new Set(previous).add(side))}/>
+          </a>
+        </figure>;
+      })}
+    </div>}
+    {unavailable ? <p role="alert">비교 이미지를 확인할 수 없습니다. 파일을 확인하고 새로고침하세요.</p>
+      : waiting && <p role="status">두 이미지를 불러오면 승인할 수 있습니다.</p>}
+    {item.status === decision.pending ?
+      <SegmentedControl label={item.question+" ("+item.id+")"} value={value} options={options} onChange={onChange}/> :
+      <><div>{item.question} <span className="report-meta">({item.id})</span></div>
+        <strong>{statusLabels.get(item.status) ?? "상태 확인 필요"}</strong></>}
+    {item.result && <p className="report-result">{item.result}</p>}
+  </li>;
+}
+
 const tags = new Set("article section h1 h2 h3 h4 p br hr ul ol li dl dt dd strong em b i pre code blockquote table caption thead tbody tr th td details summary span div".split(" "));
 
 // 비활성 템플릿에서 허용한 본문 요소와 텍스트만 다시 만든다. 원문 속성은 전달하지 않는다.
@@ -170,15 +208,8 @@ export default function ReportReview() {
       <GeneratorSectionCard defaultOpen title="검수 항목" summary={describeProgress(countProgress(data.items))}>
         {hasPending && <p>선택한 항목만 확정됩니다. 미응답은 나중에 답변할 수 있습니다.</p>}
         <ol className="report-rows">
-          {data.items.map(item => <li key={item.id}>
-            {item.status === decision.pending ?
-              <SegmentedControl label={item.question+" ("+item.id+")"} value={choices.get(item.id) ?? decision.pending}
-                options={reviewing ? answerOptions.map(option => ({...option, disabled:true})) : answerOptions}
-                onChange={value => choose(item.id, value)}/> :
-              <><div>{item.question} <span className="report-meta">({item.id})</span></div>
-                <strong>{statusLabels.get(item.status) ?? "상태 확인 필요"}</strong></>}
-            {item.result && <p className="report-result">{item.result}</p>}
-          </li>)}
+          {data.items.map(item => <ReportItem key={item.id} item={item} reviewing={reviewing}
+            value={choices.get(item.id) ?? decision.pending} onChange={value => choose(item.id, value)}/>)}
         </ol>
         {hasPending && !reviewing && <ActionButton buttonRef={triggerRef} variant="primary"
           reasons={[!answers.length && "승인 또는 반려를 선택하면 답변을 검토할 수 있습니다."]}

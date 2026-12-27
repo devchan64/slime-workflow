@@ -39,3 +39,9 @@ export function hermesConversationUrl(session) {
   if (!session) return hermesConversationPath;
   return hermesConversationPath + '?' + new URLSearchParams({ session });
 }
+
+const hermesMediaPath = "/management/assistant/hermes-media?path=";
+
+export function hermesMediaUrl(path) {
+  return hermesMediaPath + encodeURIComponent(path);
+}

@@ -1,3 +1,4 @@
+import {hermesMediaUrl} from "./managementPaths.mjs";
 import React,{useState} from "react";
 import CopyTextButton from "./CopyTextButton.jsx";
 import UiIcon from "./UiIcon.jsx";
@@ -5,7 +6,7 @@ import UiIcon from "./UiIcon.jsx";
 export default function ChatMedia({path}) {
   const [failed,setFailed]=useState("");
   const name=path.split("/").pop();
-  const href="/management/assistant/hermes-media?path="+encodeURIComponent(path);
+  const href=hermesMediaUrl(path);
   const preview={src:href,onError:()=>setFailed(path)};
   return <span className="chat-media" role="group" aria-label={name}>
     {failed===path ? <span role="status">미리보기를 불러올 수 없습니다.</span>

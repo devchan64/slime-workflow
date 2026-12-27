@@ -21,6 +21,33 @@ class ReportReviewTests(unittest.TestCase):
     def call(self, action, **payload):
         return review.execute_review('hermes-report-' + action, payload, self.database)
 
+    def test_comparisons_are_local_and_never_saved_in_answers(self):
+        root = self.database.parent / 'comparisons'
+        directory = root / 'demo-r1' / 'a'
+        directory.mkdir(parents=True)
+        before = directory / 'before.webp'
+        after = directory / 'after.webp'
+        before.write_bytes(b'before')
+        with patch.object(review, 'COMPARISON_ROOT', root):
+            def first_item():
+                return self.call('get', report_id='demo-r1')['items'][0]
+
+            self.assertIsNone(first_item()['comparison'])
+            with self.assertRaisesRegex(ValueError, '비교 이미지'):
+                self.call('answer', report_id='demo-r1', answers=[
+                    dict(id='b', decision='approved'), dict(id='a', decision='approved')])
+            self.assertEqual(self.call('get', report_id='demo-r1')['items'][1]['status'], 'pending')
+            after.symlink_to(before)
+            self.assertIsNone(first_item()['comparison'])
+            after.unlink()
+            after.touch()
+            self.assertIsNone(first_item()['comparison'])
+            after.write_bytes(b'after')
+            result = self.call('answer', report_id='demo-r1', answers=[dict(id='a', decision='approved')])
+            self.assertEqual(result['items'][0]['comparison'], dict(before=str(before), after=str(after)))
+            self.assertNotIn('comparison', result['items'][1])
+        self.assertNotIn('comparison', self.call('get', report_id='demo-r1')['items'][0])
+
     def test_shared_cli_and_gui(self):
         command = 'hermes-report-get'
         payload = dict(report_id='demo-r1')
