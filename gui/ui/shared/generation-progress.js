@@ -6,6 +6,8 @@ function resetGenerationProgress() {
   document.querySelector('#log-file').hidden = true;
 }
 function renderGenerationProgress(currentJobRecord) {
+  const runningStatus = 'running';
+  const isRunning = currentJobRecord.status === runningStatus;
   const currentProgressRecord = currentJobRecord.progress;
   const currentStageLabels = {
     starting: '시작 준비',
@@ -25,13 +27,13 @@ function renderGenerationProgress(currentJobRecord) {
     'cuda-check': 'GPU 확인',
   };
   const currentProgressElement = document.querySelector('#generation-progress');
-  document.querySelector('#cancel-generation').disabled = currentJobRecord.status !== 'running';
+  document.querySelector('#cancel-generation').disabled = !isRunning;
   document.querySelector('#progress-label').textContent =
     (currentStageLabels[currentProgressRecord.stage] || currentProgressRecord.stage) +
     (currentProgressRecord.total
       ? ` · ${currentProgressRecord.step}/${currentProgressRecord.total} 스텝 · ${currentProgressRecord.percent}%`
       : '');
-  if (currentJobRecord.status !== 'running')
+  if (!isRunning)
     currentProgressElement.value = currentProgressRecord.percent ?? 0;
   else if (currentProgressRecord.percent === null) currentProgressElement.removeAttribute('value');
   else currentProgressElement.value = currentProgressRecord.percent;

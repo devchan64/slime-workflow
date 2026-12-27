@@ -13,6 +13,7 @@ import { GalleryLayout, GalleryListItem } from './GalleryCard.jsx';
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { managementCommand } from './managementCommand.js';
 
+const messageModes = Object.freeze({ request: 'request', reply: 'reply' });
 const DEFAULT_CLI_WORKING_DIR = 'slime-workflow';
 const BOARD_MESSAGE_LIMIT = 100;
 
@@ -386,11 +387,11 @@ export default function AgentHubPanel() {
             <label>
               유형{' '}
               <select
-                value={reply ? 'reply' : 'request'}
-                onChange={(e) => setReply(e.target.value === 'reply')}
+                value={reply ? messageModes.reply : messageModes.request}
+                onChange={(e) => setReply(e.target.value === messageModes.reply)}
               >
-                <option value="request">요청</option>
-                <option value="reply">답변</option>
+                <option value={messageModes.request}>요청</option>
+                <option value={messageModes.reply}>답변</option>
               </select>
             </label>
             <label>

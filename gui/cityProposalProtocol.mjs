@@ -5,6 +5,7 @@ import {
   matchesProposalMarker,
 } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
+const CITY_DATA_ROOT = 'data';
 export const matchesCityProposal = matchesProposalMarker('CITY');
 export async function cityProposalRequestId(session, job) {
   if (
@@ -41,7 +42,7 @@ export function applyCityChanges(source, proposal) {
     throw new Error('도시 맵 원본 또는 리비전이 변경되었습니다.');
   const draft = JSON.parse(JSON.stringify(source));
   for (const change of proposal.changes) {
-    if (!Array.isArray(change.path) || change.path.length < 2 || change.path[0] !== 'data')
+    if (!Array.isArray(change.path) || change.path.length < 2 || change.path[0] !== CITY_DATA_ROOT)
       throw new Error('도시 변경 경로를 확인할 수 없습니다.');
     let parent = draft.document;
     for (const key of change.path.slice(0, -1)) {

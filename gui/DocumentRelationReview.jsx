@@ -5,11 +5,12 @@ import WriterWorkspaceHelp from './WriterWorkspaceHelp.jsx';
 import { loadDocumentRelationPage } from './documentRelationPage.mjs';
 import { requestErrorMessage } from './requestError.mjs';
 
+const PENDING_APPROVAL = 'pending';
 const labels = {
   queued: '추출 대기',
   failed: '추출 실패',
   no_relation: '관계 없음',
-  pending: '승인 대기',
+  [PENDING_APPROVAL]: '승인 대기',
   approved: '승인',
   rejected: '기각',
   recheck: '재검토 필요',
@@ -82,7 +83,7 @@ export default function DocumentRelationReview() {
                 </p>
               ))}
               {row.error && <p>{row.error}</p>}
-              {row.status === 'pending' && (
+              {row.status === PENDING_APPROVAL && (
                 <>
                   <button
                     disabled={busy}

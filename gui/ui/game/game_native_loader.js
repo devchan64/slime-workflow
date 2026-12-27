@@ -1,4 +1,6 @@
 async function mountNativeGameReview(currentReviewRoot, currentPageLocation) {
+  const manifestKind = 'slime-ui-review';
+  const allFields = 'all';
   const currentRequestController = new AbortController();
   let currentMountedController = null;
   let currentReviewDisposed = false;
@@ -38,7 +40,7 @@ async function mountNativeGameReview(currentReviewRoot, currentPageLocation) {
     const currentManifestRecord = await currentManifestResponse.json();
     if (
       currentManifestRecord.schemaVersion !== 2 ||
-      currentManifestRecord.kind !== 'slime-ui-review' ||
+      currentManifestRecord.kind !== manifestKind ||
       !Array.isArray(currentManifestRecord.pages) ||
       !Array.isArray(currentManifestRecord.files)
     )
@@ -67,7 +69,7 @@ async function mountNativeGameReview(currentReviewRoot, currentPageLocation) {
     currentReviewRoot.replaceChildren(currentReviewHost);
     currentMountedController = currentComponentModule.mountReviewPage(currentReviewHost, {
       locale: currentPageLocation.searchParams.get('locale') ?? 'ko',
-      field: currentPageLocation.searchParams.get('field') ?? 'all',
+      field: currentPageLocation.searchParams.get('field') ?? allFields,
       overview: currentPageLocation.searchParams.has('overview'),
     });
     if (typeof currentMountedController?.dispose !== 'function')
@@ -105,7 +107,7 @@ async function mountNativeGameReview(currentReviewRoot, currentPageLocation) {
       ];
     };
     const currentInitialSelection = currentMountedController.readState().field;
-    if (currentPageLocation.searchParams.get('field') === 'all' && currentInitialSelection !== 'all') {
+    if (currentPageLocation.searchParams.get('field') === allFields && currentInitialSelection !== allFields) {
       const currentBrowserLocation = new URL(window.location.href);
       currentBrowserLocation.searchParams.set('field', currentInitialSelection);
       window.history.replaceState(null, '', currentBrowserLocation);
