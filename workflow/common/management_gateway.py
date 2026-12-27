@@ -5,7 +5,12 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import argparse
 from datetime import datetime
 import os
-from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME
+from workflow.common.gpu_job_contract import (
+    HERMES_SERVICE_NAME,
+    MINIMAX_IMAGE_SERVICE,
+    PROMPT_TRANSLATION_SERVICE,
+    WRITER_AGENT_SERVICE,
+)
 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_loopback_request_host
 import base64
 import time
@@ -586,7 +591,6 @@ MANAGEMENT_COMMAND_DESCRIPTIONS = {
 }
 
 
-WRITER_AGENT_SERVICE = 'writer-agent'
 CHARACTER_ANIMATION_SERVICE = 'character-animation'
 WORKER_LOGS_COMMAND = 'logs'
 AGENT_HUB_SERVICE = 'agent-hub'
@@ -596,7 +600,6 @@ HUB_COMMAND_PREFIX = 'agent-hub-'
 ANIMATIONGPT_MODEL_SERVICE = 'animationgpt'
 HERMES_MODEL_SERVICE = 'hermes-model'
 LIGHTX_RUNTIME_SERVICE = 'lightx2v-runtime'
-PROMPT_TRANSLATION_SERVICE = 'prompt-translation'
 MODEL_DOWNLOAD_SERVICE = 'model-downloads'
 MINIMAX_ENCODER_SERVICE = 'minimax-h3-int8-encoder'
 AUDIO_MUSIC_SERVICE = 'music-heartmula'
@@ -1125,7 +1128,6 @@ KEYFRAME_PREVIEW_COMMAND = 'keyframe-preview'
 CLI_LOOPBACK_HOSTS = ('127.0.0.1', 'localhost')
 CLI_GATEWAY_ENVIRONMENT_KEY = 'SLIME_MANAGEMENT_GATEWAY_URL'
 HOST_IMAGE_SERVICE = 'openai-image'
-MINIMAX_IMAGE_SERVICE = 'minimax-h3-image'
 BUILDING_GUIDES_COMMAND = 'building-guides'
 BUILDING_REPLACE_COMMAND = 'building-replace'
 BUILDING_IMAGE_COMMANDS = ('building-replace-preview', BUILDING_REPLACE_COMMAND)

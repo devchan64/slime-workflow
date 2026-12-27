@@ -6,16 +6,33 @@ import os
 from pathlib import Path
 import subprocess
 import time
+from workflow.common.gpu_job_contract import (
+    GPU_BYTE_UNIT,
+    GPU_EMPTY_PROCESS_MESSAGE,
+    GPU_MEMORY_GTT,
+    GPU_MEMORY_VRAM,
+    HERMES_SERVICE_NAME,
+    MINIMAX_IMAGE_SERVICE,
+    MINIMAX_VIDEO_SERVICE,
+    PROMPT_TRANSLATION_SERVICE,
+    UNIRIG_EXPERIMENT_SERVICE,
+    WORKER_COMPLETED_STATE,
+    WRITER_AGENT_SERVICE,
+)
 from workflow.common.generation_records import write_record_atomically
+
+
+COMBINED_MEMORY_DOMAIN = 'combined'
+HERMES_COMMAND_PREFIX = 'hermes:'
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 
-FL2VA_JOB_DIRECTORY = resolve_generation_paths(WORKFLOW_ROOT_DIRECTORY, 'minimax-h3-i2v')[0]
+FL2VA_JOB_DIRECTORY = resolve_generation_paths(WORKFLOW_ROOT_DIRECTORY, MINIMAX_VIDEO_SERVICE)[0]
 MEMORY_HISTORY_DIRECTORY = Path(__file__).resolve().parents[2]/'.tmp/gpu-memory-history'
 
 
-def read_worker_memory(worker_pid, current_memory_domain='combined'):
-    if current_memory_domain not in ('combined', 'gtt', 'vram'):
+def read_worker_memory(worker_pid, current_memory_domain=COMBINED_MEMORY_DOMAIN):
+    if current_memory_domain not in (COMBINED_MEMORY_DOMAIN, GPU_MEMORY_GTT, GPU_MEMORY_VRAM):
         raise ValueError('알 수 없는 GPU 메모리 영역입니다.')
     parent_process_map = {}
     for process_path in Path('/proc').glob('[0-9]*/stat'):
@@ -35,14 +52,14 @@ def read_worker_memory(worker_pid, current_memory_domain='combined'):
     for current_device_record in json.loads(query_result.stdout):
         for current_process_record in current_device_record.get('process_list', []):
             current_process_values = current_process_record['process_info']
-            if current_process_values == 'No running processes detected':
+            if current_process_values == GPU_EMPTY_PROCESS_MESSAGE:
                 continue
             if current_process_values['pid'] in worker_process_ids:
                 try:
                     current_memory_records = current_process_values['memory_usage']
-                    current_domain_names = ('vram','gtt') if current_memory_domain == 'combined' else (current_memory_domain,)
+                    current_domain_names = (GPU_MEMORY_VRAM,GPU_MEMORY_GTT) if current_memory_domain == COMBINED_MEMORY_DOMAIN else (current_memory_domain,)
                     current_gpu_memory = [current_memory_records[f'{current_domain_name}_mem'] for current_domain_name in current_domain_names]
-                    if any(current_memory_record['unit'] != 'B' or not isinstance(current_memory_record['value'], int) or current_memory_record['value'] < 0 for current_memory_record in current_gpu_memory):
+                    if any(current_memory_record['unit'] != GPU_BYTE_UNIT or not isinstance(current_memory_record['value'], int) or current_memory_record['value'] < 0 for current_memory_record in current_gpu_memory):
                         raise ValueError('AMD 프로세스 GPU 메모리 값 오류')
                     total_memory_mib += (sum(current_memory_record['value'] for current_memory_record in current_gpu_memory) + 1048575) // 1048576
                 except (KeyError, TypeError) as current_measurement_error:
@@ -60,7 +77,7 @@ def prune_deleted_fl2va_observations():
     """삭제된 작업의 원시 측정과 요약을 기록기와 같은 잠금으로 정리한다."""
     if not MEMORY_HISTORY_DIRECTORY.is_dir():
         return 0
-    service = 'minimax-h3-i2v'
+    service = MINIMAX_VIDEO_SERVICE
     with (MEMORY_HISTORY_DIRECTORY / 'update.lock').open('a') as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         summary_path = MEMORY_HISTORY_DIRECTORY / 'summary.json'
@@ -96,14 +113,14 @@ def load_recent_observations(service, command_identity_name=None):
         except FileNotFoundError:
             continue
         if record['service']==service and resolve_observation_identity(record)==command_identity_name:
-            if service == 'minimax-h3-i2v' and not fl2va_job_exists(record):
+            if service == MINIMAX_VIDEO_SERVICE and not fl2va_job_exists(record):
                 continue
             records.append((record_path, record))
     return sorted(records, key=lambda item:item[1]['observed_at_ns'], reverse=True)
 
 
 def summarize_memory_observations(service, records):
-    usable = [r for r in records if r['status']=='completed' and r['samples']>0 and r['peak_memory_mib']>0 and not r.get('measurement_error')]
+    usable = [r for r in records if r['status']==WORKER_COMPLETED_STATE and r['samples']>0 and r['peak_memory_mib']>0 and not r.get('measurement_error')]
     return {'service':service, 'updated_at_ns':time.time_ns(), 'retained_runs':len(records),
             'usable_runs':len(usable), 'peak_memory_mib':max((r['peak_memory_mib'] for r in usable), default=0),
             'average_peak_memory_mib':round(sum(r['peak_memory_mib'] for r in usable)/len(usable),1) if usable else None,
@@ -131,7 +148,7 @@ def save_memory_observation(service, job_path, peak_memory_mib, samples, status,
 def estimate_required_memory(service, configured_floor_mib, command_identity_name=None):
     if isinstance(command_identity_name, str) and command_identity_name.startswith('kimodo/worker.py:rocm-unquantized-resident-v1'):
         configured_floor_mib = max(configured_floor_mib, 32768)
-    if service == 'hermes-agent' and command_identity_name and command_identity_name.startswith('hermes:'):
+    if service == HERMES_SERVICE_NAME and command_identity_name and command_identity_name.startswith(HERMES_COMMAND_PREFIX):
         from workflow.common.hermes_model_routing import MODEL_FLOORS_MIB
         configured_floor_mib = MODEL_FLOORS_MIB[command_identity_name.split(':')[1]]
     observations = [record for _,record in load_recent_observations(service, command_identity_name)[:20]]
@@ -141,7 +158,7 @@ def estimate_required_memory(service, configured_floor_mib, command_identity_nam
     # 완료된 실측값이 없을 때만 초기 기준을 사용한다.
     required_memory_mib = measured_peak_mib if measured_peak_mib else configured_floor_mib
     # 작가와 번역은 여러 모델을 순차 사용하므로 기존의 작은 모델 실측으로 예약을 줄이지 않는다.
-    if service in {'writer-agent','prompt-translation','hermes-agent','trellis-experiment','pixal-experiment','minimax-h3-image','unirig-experiment'}:
+    if service in {WRITER_AGENT_SERVICE,PROMPT_TRANSLATION_SERVICE,HERMES_SERVICE_NAME,'trellis-experiment','pixal-experiment',MINIMAX_IMAGE_SERVICE,UNIRIG_EXPERIMENT_SERVICE}:
         required_memory_mib = max(configured_floor_mib, measured_peak_mib)
     return {'required_memory_mib':required_memory_mib, 'samples':summary['usable_runs'],
             'retained_runs':summary['retained_runs'], 'observed_peak_mib':measured_peak_mib, 'configured_floor_mib':configured_floor_mib,

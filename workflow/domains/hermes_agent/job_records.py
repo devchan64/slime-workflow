@@ -1,10 +1,11 @@
-"""Hermes 실행기와 작업자가 공유하는 작업 기록의 파일명과 상태값."""
-
-HERMES_SERVICE_NAME = 'hermes-agent'
-WORKER_COMMAND_FILENAME = 'gpu-command.json'
-WORKER_STATUS_FILENAME = 'status.json'
-WORKER_QUEUED_STATE = 'queued'
-WORKER_RUNNING_STATE = 'running'
-WORKER_CANCELLED_STATE = 'cancelled'
-WORKER_COMPLETED_STATE = 'completed'
-WORKER_FAILED_STATE = 'failed'
+"""Hermes 실행기의 기존 가져오기 경로를 유지한다."""
+from workflow.common.gpu_job_contract import (
+    HERMES_SERVICE_NAME,
+    WORKER_CANCELLED_STATE,
+    WORKER_COMMAND_FILENAME,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_QUEUED_STATE,
+    WORKER_RUNNING_STATE,
+    WORKER_STATUS_FILENAME,
+)

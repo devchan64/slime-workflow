@@ -5,6 +5,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
+from generators.music.service_constants import SOUND_EFFECT_SERVICE
 from workflow.common import gpu_job_queue
 from workflow.common.management_gateway import resolve_management_command
 
@@ -408,32 +409,39 @@ class QueuePriorityContractTests(unittest.TestCase):
                 with self.assertRaises(ValueError):gpu_job_queue.prioritize_waiting_generation('job-2','kimodo')
                 self.assertEqual((current_queue_directory/'priority-order').read_text(),current_before)
 
+    def test_retired_music_priority_rejected_before_queue_lookup(self):
+        from workflow.domains.hermes_agent.priority_observer import preview_hermes_queue_priority
+        with patch('workflow.domains.hermes_agent.management_observer.read_hermes_management_snapshot') as read_queue_snapshot:
+            with self.assertRaisesRegex(ValueError, 'HeartMuLa.*사용 중단'):
+                preview_hermes_queue_priority('music-heartmula', '2026-11-18_12-00-00-12345678')
+            read_queue_snapshot.assert_not_called()
+
     def test_dedicated_priority_requires_registered_job_root(self):
         from workflow.domains.hermes_agent.priority_observer import preview_hermes_queue_priority
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path=Path(current_directory_name)
             current_queue_root=current_root_path/'.tmp/gpu-queue'
             current_queue_root.mkdir(parents=True)
-            current_job_root=current_root_path/'.tmp/test/music-heartmula/2026-11-18_12-00-00-12345678'
+            current_job_root=current_root_path / '.tmp/test' / SOUND_EFFECT_SERVICE / '2026-11-18_12-00-00-12345678'
             current_job_root.mkdir(parents=True)
             (current_job_root/'status.json').write_text(json.dumps({'status':'queued'}))
-            (current_job_root/'gpu-command.json').write_text(json.dumps({'service':'music-heartmula'}))
+            (current_job_root/'gpu-command.json').write_text(json.dumps({'service':SOUND_EFFECT_SERVICE}))
             current_ticket_path=current_queue_root/'ticket.json'
             current_ticket_path.write_text(json.dumps({'pid':os.getpid(),'path':str(current_job_root)}))
             with patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',current_root_path),patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',current_queue_root):
                 current_jobs=gpu_job_queue.list_waiting_gpu_jobs(include_source_identity=True)['jobs']
-                self.assertEqual(current_jobs[0]['source_service'],'music-heartmula')
+                self.assertEqual(current_jobs[0]['source_service'], 'sfx-dasheng-audiogen')
                 current_snapshot={'queue':{'status':'available','jobs':current_jobs}}
                 with patch('workflow.domains.hermes_agent.management_observer.read_hermes_management_snapshot',return_value=current_snapshot):
-                    self.assertEqual(preview_hermes_queue_priority('music-heartmula',current_job_root.name)['job_id'],current_job_root.name)
+                    self.assertEqual(preview_hermes_queue_priority(SOUND_EFFECT_SERVICE,current_job_root.name)['job_id'],current_job_root.name)
                     current_jobs[0].pop('source_service')
-                    with self.assertRaises(ValueError):preview_hermes_queue_priority('music-heartmula',current_job_root.name)
+                    with self.assertRaises(ValueError):preview_hermes_queue_priority(SOUND_EFFECT_SERVICE,current_job_root.name)
                 current_wrong_root=current_root_path/'.tmp/test/other/job-2'
                 current_wrong_root.mkdir(parents=True)
                 (current_wrong_root/'status.json').write_text(json.dumps({'status':'queued'}))
-                (current_wrong_root/'gpu-command.json').write_text(json.dumps({'service':'music-heartmula'}))
+                (current_wrong_root/'gpu-command.json').write_text(json.dumps({'service':SOUND_EFFECT_SERVICE}))
                 (current_queue_root/'wrong.json').write_text(json.dumps({'pid':os.getpid(),'path':str(current_wrong_root)}))
-                with self.assertRaises(ValueError):gpu_job_queue.prioritize_waiting_generation('job-2','music-heartmula')
+                with self.assertRaises(ValueError):gpu_job_queue.prioritize_waiting_generation('job-2',SOUND_EFFECT_SERVICE)
                 self.assertFalse((current_queue_root/'priority-order').exists())
 
     def test_gateway_priority_binds_requested_service(self):

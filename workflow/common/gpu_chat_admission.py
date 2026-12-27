@@ -9,6 +9,12 @@ import re
 import stat
 import time
 
+from workflow.common.gpu_job_contract import (
+    GPU_EXECUTOR_VERIFIED,
+    WORKER_COMMAND_FILENAME,
+    WORKER_QUEUED_STATE,
+)
+from workflow.common.hermes_model_routing import COMPLEX_MODEL
 from workflow.common.generation_records import write_record_atomically
 
 _SESSION_ID_PATTERN = re.compile(r'[a-f0-9]{32}\Z')
@@ -177,12 +183,12 @@ def has_recent_resident_progress(admission_record_value, workflow_root_directory
             return False
         resident_request_path = resident_job_directory / 'request.json'
         resident_request_record = json.loads(read_bounded_gpu_observation_bytes(resident_request_path, 4096)[0])
-        if (not isinstance(resident_request_record, dict) or resident_request_record.get('model_profile') != 'qwen3.8-27b'
+        if (not isinstance(resident_request_record, dict) or resident_request_record.get('model_profile') != COMPLEX_MODEL
                 or resident_request_record.get('context') != {'session_id':admission_record_value['session_id']}
                 or type(resident_request_record.get('queue_order_ns')) is not int
                 or resident_request_record['queue_order_ns'] != admission_record_value['order_ns']):
             return False
-        for progress_file_name in ('request.json', 'launch.json', 'gpu-command.json', 'execution.lock'):
+        for progress_file_name in ('request.json', 'launch.json', WORKER_COMMAND_FILENAME, 'execution.lock'):
             progress_file_path = resident_job_directory / progress_file_name
             try:
                 progress_file_metadata = progress_file_path.lstat()
@@ -244,7 +250,7 @@ def list_live_chat_admissions(queue_root_directory, workflow_root_directory):
                         or not gpu_ticket_execution_lock_held({'path':str(resident_job_directory)})):
                     continue
             else:
-                if inspect_gpu_ticket_executor_identity(current_admission_record) != 'verified':
+                if inspect_gpu_ticket_executor_identity(current_admission_record) != GPU_EXECUTOR_VERIFIED:
                     raise ValueError('대화 접수 실행기 신원 오류')
             session_record_path = Path(workflow_root_directory) / '.local/hermes-agent/sessions' / (current_admission_record['session_id'] + '.json')
             current_session_record = json.loads(read_bounded_gpu_observation_bytes(session_record_path, 16 * 1024 * 1024)[0])
@@ -253,7 +259,7 @@ def list_live_chat_admissions(queue_root_directory, workflow_root_directory):
                     or not isinstance(session_queue_rows, list) or any(not isinstance(matching_request_record, dict) for matching_request_record in session_queue_rows)):
                 raise ValueError('대화 대기열 형식 오류')
             matching_request_record = next((matching_request_record for matching_request_record in session_queue_rows if matching_request_record.get('request_id') == current_admission_record['request_id']), None)
-            if matching_request_record is None or matching_request_record.get('state') not in ('queued','dispatching'):
+            if matching_request_record is None or matching_request_record.get('state') not in (WORKER_QUEUED_STATE,'dispatching'):
                 continue
             if (matching_request_record.get('require_resident') is not True or type(matching_request_record.get('queue_order_ns')) is not int
                     or matching_request_record['queue_order_ns'] != current_admission_record['order_ns']):

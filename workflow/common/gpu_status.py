@@ -5,6 +5,12 @@ import subprocess
 import threading
 import time
 from pathlib import Path
+from workflow.common.gpu_job_contract import (
+    GPU_BYTE_UNIT,
+    GPU_EMPTY_PROCESS_MESSAGE,
+    GPU_MEMORY_GTT,
+    GPU_MEMORY_VRAM,
+)
 
 _status_lock = threading.Lock()
 _status_cache = (0, {})
@@ -48,27 +54,27 @@ def read_gpu_status():
             for current_gpu_record in json.loads(result.stdout):
                 for current_process_record in current_gpu_record.get('process_list', []):
                     current_process_values = current_process_record['process_info']
-                    if current_process_values == 'No running processes detected':
+                    if current_process_values == GPU_EMPTY_PROCESS_MESSAGE:
                         continue
                     pid = current_process_values['pid']
                     current_memory_records = current_process_values['memory_usage']
                     current_gpu_memory = [current_memory_records['vram_mem'], current_memory_records['gtt_mem']]
-                    current_memory_value = (sum(current_memory_record['value'] for current_memory_record in current_gpu_memory) + 1048575) // 1048576 if all(current_memory_record['unit'] == 'B' for current_memory_record in current_gpu_memory) else None
-                    current_process_memory = {f'{current_domain_name}_memory_mib': (current_memory_records[f'{current_domain_name}_mem']['value'] + 1048575) // 1048576 if current_memory_records[f'{current_domain_name}_mem']['unit'] == 'B' else None for current_domain_name in ('gtt','vram')}
+                    current_memory_value = (sum(current_memory_record['value'] for current_memory_record in current_gpu_memory) + 1048575) // 1048576 if all(current_memory_record['unit'] == GPU_BYTE_UNIT for current_memory_record in current_gpu_memory) else None
+                    current_process_memory = {f'{current_domain_name}_memory_mib': (current_memory_records[f'{current_domain_name}_mem']['value'] + 1048575) // 1048576 if current_memory_records[f'{current_domain_name}_mem']['unit'] == GPU_BYTE_UNIT else None for current_domain_name in (GPU_MEMORY_GTT, GPU_MEMORY_VRAM)}
                     occupancy = current_process_values.get('cu_occupancy')
                     processes.append({'pid':pid,'cu_occupancy_percent':occupancy if type(occupancy) in (int,float) and 0 <= occupancy <= 100 else None,'memory_mib':current_memory_value,**current_process_memory,**identify_gpu_command(pid)})
             current_gpu_process_ids = {current_process_record['pid'] for current_process_record in processes}
             for current_process_record in processes:
                 current_process_record['gpu_parent_pid'] = next((current_parent_pid for current_parent_pid in current_process_record.get('ancestor_pids', []) if current_parent_pid in current_gpu_process_ids), None)
             memory_result = subprocess.run(['amd-smi','metric','-m','-u','--json'],capture_output=True,text=True,timeout=10,check=True)
-            current_memory_totals = {f'{current_domain_name}_{current_measure_name}_mib':0 for current_domain_name in ('gtt','vram') for current_measure_name in ('total','used','free')}
+            current_memory_totals = {f'{current_domain_name}_{current_measure_name}_mib':0 for current_domain_name in (GPU_MEMORY_GTT, GPU_MEMORY_VRAM) for current_measure_name in ('total','used','free')}
             current_gpu_records=json.loads(memory_result.stdout)['gpu_data']
             if not isinstance(current_gpu_records,list) or not current_gpu_records:raise ValueError('GPU 장치 정보가 없습니다.')
             current_queue_memory=current_gpu_records[0]['mem_usage']
-            current_queue_device={f'{current_domain_name}_{current_measure_name}_mib':int(current_queue_memory[f'{current_measure_name}_{current_domain_name}']['value']) for current_domain_name in ('gtt','vram') for current_measure_name in ('total','free')}
+            current_queue_device={f'{current_domain_name}_{current_measure_name}_mib':int(current_queue_memory[f'{current_measure_name}_{current_domain_name}']['value']) for current_domain_name in (GPU_MEMORY_GTT, GPU_MEMORY_VRAM) for current_measure_name in ('total','free')}
             for current_gpu_record in current_gpu_records:
                 current_memory_values = current_gpu_record['mem_usage']
-                for current_domain_name in ('gtt','vram'):
+                for current_domain_name in (GPU_MEMORY_GTT, GPU_MEMORY_VRAM):
                     for current_measure_name in ('total','used','free'):
                         current_memory_totals[f'{current_domain_name}_{current_measure_name}_mib'] += int(current_memory_values[f'{current_measure_name}_{current_domain_name}']['value'])
             if current_memory_totals['gtt_total_mib'] <= 0:

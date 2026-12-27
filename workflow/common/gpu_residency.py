@@ -11,6 +11,16 @@ import subprocess
 import sys
 import time
 
+from workflow.common.gpu_job_contract import (
+    RESIDENT_RELEASE_QUEUE,
+    RESIDENT_IDLE_STATE,
+    RESIDENT_RUNNING_STATE,
+    RESIDENT_STOP_STATE,
+    WORKER_COMMAND_FILENAME,
+    WORKER_COMPLETED_STATE,
+    WORKER_RUNNING_STATE,
+    WORKER_STATUS_FILENAME,
+)
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_chat_admission import hold_gpu_queue_lock
 
@@ -88,7 +98,7 @@ class AdoptedWorker:
 
 
 def claimable(record, key, ticket, ordered, task):
-    return bool(key and record.get('resident_key') == key and record.get('resident_state') == 'idle'
+    return bool(key and record.get('resident_key') == key and record.get('resident_state') == RESIDENT_IDLE_STATE
                 and record.get('idle_until', 0) > time.monotonic() and ordered and ordered[0] == ticket
                 and all(record.get(k) and record[k] == task.get(k) for k in ('boot_id','pid_namespace'))
                 and record.get('worker_start_token') and record.get('worker_process_token'))
@@ -106,8 +116,8 @@ def offer(path, process, key, tickets, pressure, root, domain):
                 return False
             order = tickets()
             reason = None
-            if record.get('resident_state') == 'stop':
-                reason = record.get('release_reason','stop')
+            if record.get('resident_state') == RESIDENT_STOP_STATE:
+                reason = record.get('release_reason',RESIDENT_STOP_STATE)
             elif time.monotonic() >= deadline:
                 reason = 'timeout'
             elif (Path(record['path'])/'cancel.request').exists():
@@ -118,16 +128,16 @@ def offer(path, process, key, tickets, pressure, root, domain):
                 next_job = Path(read(order[0])['path'])
                 if (next_job.parent != Path(record['path']).parent or
                         (next_job/'cancel.request').exists() or (next_job/'pause.request').exists()):
-                    reason = 'queue'
-                elif profile_key(root, next_job, read(next_job/'gpu-command.json'), domain) != key:
+                    reason = RESIDENT_RELEASE_QUEUE
+                elif profile_key(root, next_job, read(next_job/WORKER_COMMAND_FILENAME), domain) != key:
                     reason = 'profile'
             if reason:
-                record.update(resident_state='stop', release_reason=reason)
+                record.update(resident_state=RESIDENT_STOP_STATE, release_reason=reason)
                 write_record_atomically(path, record)
                 print('GPU 상주 반환', reason, flush=True)
                 break
-            if record.get('resident_state') != 'idle':
-                record.update(resident_state='idle', idle_until=deadline)
+            if record.get('resident_state') != RESIDENT_IDLE_STATE:
+                record.update(resident_state=RESIDENT_IDLE_STATE, idle_until=deadline)
                 write_record_atomically(path, record)
                 print('GPU 상주 대기', key, process.pid, flush=True)
         time.sleep(.25)
@@ -146,7 +156,7 @@ def run_resident_jobs(run_once, jobs):
         if current.get('resident_key') != key or current['path'] != str(job) or job.parent != jobs:
             raise ValueError('GPU 상주 작업 신원 오류')
         run_once()
-        if read(job/'status.json')['status'] != 'completed':
+        if read(job/WORKER_STATUS_FILENAME)['status'] != WORKER_COMPLETED_STATE:
             return
         sys.stdout.flush()
         sys.stderr.flush()
@@ -159,14 +169,14 @@ def run_resident_jobs(run_once, jobs):
             if (record.get('resident_key') != key or record.get('worker_pgid') != os.getpid()
                     or record.get('worker_process_token') != os.environ.get('SLIME_HERMES_PROCESS_TOKEN')):
                 return
-            if record.get('resident_state') == 'stop':
+            if record.get('resident_state') == RESIDENT_STOP_STATE:
                 return
-            if record.get('lease') != current['lease'] and record.get('resident_state') == 'running':
+            if record.get('lease') != current['lease'] and record.get('resident_state') == RESIDENT_RUNNING_STATE:
                 break
             time.sleep(.15)
         job = Path(record['path'])
         if (job.parent != jobs or job.resolve() != job or job == Path(current['path'])
-                or read(job/'status.json')['status'] != 'running' or (job/'cancel.request').exists()):
+                or read(job/WORKER_STATUS_FILENAME)['status'] != WORKER_RUNNING_STATE or (job/'cancel.request').exists()):
             raise ValueError('GPU 상주 작업 재사용 조건 불일치')
         sys.argv[-1] = str(job)
         fd = os.open(job/'worker.log', os.O_WRONLY | os.O_APPEND | os.O_NOFOLLOW | os.O_CREAT, 0o600)
