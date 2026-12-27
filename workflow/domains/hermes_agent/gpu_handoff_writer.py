@@ -1,11 +1,7 @@
 """작가 GPU 양도의 작업공간 고정, 접수 및 종료 관측 계약."""
+from workflow.domains.hermes_agent.writer_stages import TERMINAL_WRITER_STAGES, writer_stage_job_status
 from workflow.common.gpu_job_contract import (
     TERMINAL_WORKER_STATES,
-    WORKER_CANCELLED_STATE,
-    WORKER_COMPLETED_STATE,
-    WORKER_FAILED_STATE,
-    WORKER_QUEUED_STATE,
-    WORKER_RUNNING_STATE,
     WRITER_AGENT_SERVICE,
 )
 from workflow.domains.hermes_agent.delegation_states import (
@@ -30,27 +26,6 @@ from workflow.domains.hermes_agent.delegation_store import read_bounded_delegati
 from workflow.domains.hermes_agent.gpu_handoff_kimodo import _gpu_idle_fresh, _derived_id
 from workflow.domains.hermes_agent.gpu_handoff_receipt import ReceiptHandoffAdapter
 from workflow.domains.hermes_agent.writer_reservation import hold_writer_reservation_queue_lock
-
-
-TERMINAL_WRITER_STAGES = {
-    WORKER_COMPLETED_STATE: ('review', 'completed', 'applied'),
-    WORKER_FAILED_STATE: ('failed',),
-    WORKER_CANCELLED_STATE: ('interrupted',),
-}
-ACTIVE_WRITER_STAGES = {
-    WORKER_QUEUED_STATE: ('queued',),
-    WORKER_RUNNING_STATE: ('preparing', 'indexing', 'searching', 'reasoning'),
-}
-WRITER_STAGES_BY_STATUS = {**ACTIVE_WRITER_STAGES, **TERMINAL_WRITER_STAGES}
-UNKNOWN_WRITER_STATUS = 'unknown'
-
-
-def writer_stage_job_status(current_writer_stage):
-    """검토 대기부터 GPU 처리는 완료다. 알 수 없는 단계는 해제 근거가 되지 않는다."""
-    for current_job_status, writer_stage_names in WRITER_STAGES_BY_STATUS.items():
-        if current_writer_stage in writer_stage_names:
-            return current_job_status
-    return UNKNOWN_WRITER_STATUS
 
 
 def _read_bounded_yaml(path):

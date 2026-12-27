@@ -5,8 +5,52 @@ import hashlib
 import json
 import re
 
+from workflow.common.gpu_job_contract import (
+    MINIMAX_IMAGE_SERVICE, WRITER_AGENT_SERVICE, WORKER_CANCELLED_STATE, WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE, WORKER_QUEUED_STATE, WORKER_RUNNING_STATE,
+)
+from .delegation_states import (
+    DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_NOT_FOUND,
+    DELEGATION_RECEIPT_REJECTED, DELEGATION_RECEIPT_UNKNOWN,
+)
+from .gpu_handoff_contract import (
+    HANDOFF_STATE_APPROVED, HANDOFF_STATE_WAITING_RELEASE, HANDOFF_STATE_SUBMITTING,
+    HANDOFF_STATE_CANCEL_WAITING_RELEASE, HANDOFF_STATE_CANCEL_RELOAD_QUEUED,
+    HANDOFF_STATE_CANCEL_RELOADING, HANDOFF_STATE_CANCELLED, HANDOFF_STATE_WITHDRAWN,
+    HANDOFF_STATE_REJECTED_RELOAD_QUEUED, HANDOFF_STATE_REJECTED_RELOADING,
+    HANDOFF_STATE_REJECTED, HANDOFF_STATE_RUNNING,
+)
+from .writer_stages import writer_stage_job_status
 from .delegation_store import HermesDelegationStore
 from .session_store import HermesSessionStore
+
+
+UNKNOWN_PROPOSAL_STATUS = 'unknown'
+UNKNOWN_HANDOFF_STATUS = 'unknown'
+LEGACY_CANCELLED_STATUS = 'canceled'
+IMAGE_HANDOFF_STATUS = {
+    HANDOFF_STATE_APPROVED: WORKER_QUEUED_STATE,
+    HANDOFF_STATE_WAITING_RELEASE: WORKER_QUEUED_STATE,
+    HANDOFF_STATE_SUBMITTING: WORKER_QUEUED_STATE,
+    HANDOFF_STATE_CANCEL_WAITING_RELEASE: WORKER_RUNNING_STATE,
+    HANDOFF_STATE_CANCEL_RELOAD_QUEUED: WORKER_RUNNING_STATE,
+    HANDOFF_STATE_CANCEL_RELOADING: WORKER_RUNNING_STATE,
+    HANDOFF_STATE_CANCELLED: WORKER_CANCELLED_STATE,
+    HANDOFF_STATE_WITHDRAWN: WORKER_CANCELLED_STATE,
+    HANDOFF_STATE_REJECTED_RELOAD_QUEUED: WORKER_RUNNING_STATE,
+    HANDOFF_STATE_REJECTED_RELOADING: WORKER_RUNNING_STATE,
+    HANDOFF_STATE_REJECTED: WORKER_FAILED_STATE,
+}
+# 이미지 실행 여부는 원 작업에서 확인한다. 작가는 양도 기록만으로도 실행 중으로 표시한다.
+WRITER_HANDOFF_STATUS = {**IMAGE_HANDOFF_STATUS, HANDOFF_STATE_RUNNING: WORKER_RUNNING_STATE}
+
+
+def proposal_queue_status(handoff_status_table, current_handoff_state, current_receipt_state):
+    """작업 조회 전에는 양도 상태를 우선하고 접수 거절만 실패로 확정한다."""
+    fallback_queue_status = (
+        WORKER_FAILED_STATE if current_receipt_state == DELEGATION_RECEIPT_REJECTED else UNKNOWN_PROPOSAL_STATUS
+    )
+    return handoff_status_table.get(current_handoff_state, fallback_queue_status)
 
 
 def _matches_created_dates(created, filters):
@@ -59,10 +103,10 @@ def append_session_image_proposals(result, payload, job_reader, session_root=Non
             unreadable += 1
             continue
         job_state = record['status'].get('status')
-        if job_state not in ('completed', 'queued', 'running', 'failed', 'cancelled', 'canceled'):
+        if job_state not in (WORKER_COMPLETED_STATE, WORKER_QUEUED_STATE, WORKER_RUNNING_STATE, WORKER_FAILED_STATE, WORKER_CANCELLED_STATE, LEGACY_CANCELLED_STATUS):
             unreadable += 1
             continue
-        if job_state != 'completed':
+        if job_state != WORKER_COMPLETED_STATE:
             continue
         answer = record.get('final_response')
         if record.get('final_response_truncated') or not isinstance(answer, str):
@@ -74,7 +118,7 @@ def append_session_image_proposals(result, payload, job_reader, session_root=Non
             from .image_selection import select_image_proposal
             proposal = select_image_proposal(parse_hermes_image_proposal(answer), record.get('request') or {})
             service = proposal.get('service')
-            if service != 'minimax-h3-image':
+            if service != MINIMAX_IMAGE_SERVICE:
                 continue
             from .proposal_receipt import proposal_request_id
             request_id = proposal_request_id(session_id, proposal_job, service)
@@ -84,16 +128,16 @@ def append_session_image_proposals(result, payload, job_reader, session_root=Non
         try:
             receipt = receipts.read_service_delegation(request_id, service)
         except (OSError, ValueError, KeyError, TypeError):
-            receipt = {'state':'unknown'}
+            receipt = {'state': DELEGATION_RECEIPT_UNKNOWN}
         handoff_state = None
         observed_at = None
-        if receipt.get('state') in ('not_found', 'rejected'):
+        if receipt.get('state') in (DELEGATION_RECEIPT_NOT_FOUND, DELEGATION_RECEIPT_REJECTED):
             try:
                 handoff = GpuHandoffStore().read(request_id)
                 if handoff is None:
-                    if receipt.get('state') == 'not_found':
+                    if receipt.get('state') == DELEGATION_RECEIPT_NOT_FOUND:
                         continue
-                    handoff_state = 'rejected'
+                    handoff_state = HANDOFF_STATE_REJECTED
                     observed_at = datetime.now(timezone.utc).isoformat()
                 else:
                     if handoff['session_id'] != session_id or handoff['service'] != service:
@@ -101,21 +145,18 @@ def append_session_image_proposals(result, payload, job_reader, session_root=Non
                     handoff_state = handoff['state']
                     observed_at = datetime.now(timezone.utc).isoformat()
             except (OSError, ValueError, KeyError, TypeError):
-                handoff_state = 'unknown'
-        job_id = receipt.get('job_id') if receipt.get('state') == 'accepted' else None
+                handoff_state = UNKNOWN_HANDOFF_STATUS
+        job_id = receipt.get('job_id') if receipt.get('state') == DELEGATION_RECEIPT_ACCEPTED else None
         if job_id and (service, job_id) in known:
             continue
-        state = {'approved':'queued', 'waiting_release':'queued', 'submitting':'queued',
-                 'cancel_waiting_release':'running', 'cancel_reload_queued':'running',
-                 'cancel_reloading':'running', 'cancelled':'cancelled', 'withdrawn':'cancelled',
-                 'rejected_reload_queued':'running', 'rejected_reloading':'running', 'rejected':'failed'}.get(handoff_state, 'failed' if receipt.get('state') == 'rejected' else 'unknown')
+        state = proposal_queue_status(IMAGE_HANDOFF_STATUS, handoff_state, receipt.get('state'))
         if job_id:
             try:
                 state = read_hermes_image_source_job(service, job_id)['status']
                 observed_at = datetime.now(timezone.utc).isoformat()
             except (OSError, ValueError, KeyError, TypeError):
                 pass
-        if state == 'canceled': state = 'cancelled'
+        if state == LEGACY_CANCELLED_STATUS: state = WORKER_CANCELLED_STATE
         if payload['category'] not in ('', 'image') or payload['state'] not in ('', state):
             continue
         if (filters.get('generator') and filters['generator'].lower() not in service.lower()) or filters.get('run_id'):
@@ -158,58 +199,58 @@ def append_session_writer_proposals(result,payload,job_reader,session_root=None)
         from .writer_direct_bridge import writer_direct_request_id
         direct_id = writer_direct_request_id(job)
         try:
-            direct = receipts.read_service_delegation(direct_id, 'writer-agent')
+            direct = receipts.read_service_delegation(direct_id, WRITER_AGENT_SERVICE)
         except (OSError, ValueError, KeyError, TypeError):
             unreadable += 1
             continue
-        if direct['state'] != 'not_found':
-            writer_job = direct.get('job_id') if direct['state'] == 'accepted' else None
-            state = 'unknown'
+        if direct['state'] != DELEGATION_RECEIPT_NOT_FOUND:
+            writer_job = direct.get('job_id') if direct['state'] == DELEGATION_RECEIPT_ACCEPTED else None
+            state = UNKNOWN_PROPOSAL_STATUS
             if writer_job:
                 try:
                     stage = read_writer_job_review(writer_job, current_include_diagnostics=False)['stage']
-                    state = {'queued':'queued','preparing':'running','indexing':'running','searching':'running','reasoning':'running','review':'completed','completed':'completed','applied':'completed','failed':'failed','interrupted':'cancelled'}.get(stage,'unknown')
+                    state = writer_stage_job_status(stage)
                 except (OSError, ValueError, KeyError, TypeError):
                     pass
             if payload['category'] or payload['state'] not in ('', state) or filters.get('run_id'):continue
-            if filters.get('generator') and filters['generator'].lower() not in 'writer-agent':continue
+            if filters.get('generator') and filters['generator'].lower() not in WRITER_AGENT_SERVICE:continue
             if filters.get('job_id') and not any(filters['job_id'].lower() in (value or '').lower() for value in (writer_job, direct_id, job)):continue
             created = message.get('created_at') or ''
             if not _matches_created_dates(created, filters):continue
-            rows.append({'source_kind':'writer_proposal','generator':'writer-agent','category':'writer','state':state,'source_job_id':writer_job,
+            rows.append({'source_kind':'writer_proposal','generator':WRITER_AGENT_SERVICE,'category':'writer','state':state,'source_job_id':writer_job,
                          'request_id':direct_id,'proposal_job_id':job,'handoff_state':None,'receipt_state':direct['state'],
                          'created_at':created,'observed_at':datetime.now(timezone.utc).isoformat(),
                          'message_offset':len(messages)-index-1,'message_snapshot':snapshot})
             continue
         try:
             record=job_reader(job)
-            if record['status'].get('status')!='completed' or record.get('final_response_truncated'):continue
+            if record['status'].get('status')!=WORKER_COMPLETED_STATE or record.get('final_response_truncated'):continue
             answer=record.get('final_response')
             if not isinstance(answer,str) or 'HERMES_WRITER_PROPOSAL' not in answer:continue
             parse_hermes_writer_proposal(answer)
             request_id='writer_'+hashlib.sha256(json.dumps([session_id,job],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
-            receipt=receipts.read_service_delegation(_derived_id('handoff_',request_id),'writer-agent')
+            receipt=receipts.read_service_delegation(_derived_id('handoff_',request_id),WRITER_AGENT_SERVICE)
             handoff_store=GpuHandoffStore();handoff=handoff_store.read(request_id)
             if handoff is None:
                 withdrawal=handoff_store.read_withdrawal(request_id,session_id)
-                if withdrawal is not None:handoff={'session_id':session_id,'service':'writer-agent','state':'withdrawn'}
-            if handoff and (handoff['session_id']!=session_id or handoff['service']!='writer-agent'):raise ValueError('작가 양도 기록 불일치')
+                if withdrawal is not None:handoff={'session_id':session_id,'service':WRITER_AGENT_SERVICE,'state':HANDOFF_STATE_WITHDRAWN}
+            if handoff and (handoff['session_id']!=session_id or handoff['service']!=WRITER_AGENT_SERVICE):raise ValueError('작가 양도 기록 불일치')
         except (OSError,ValueError,KeyError,TypeError):unreadable+=1;continue
-        if receipt['state']=='not_found' and handoff is None:continue
+        if receipt['state']==DELEGATION_RECEIPT_NOT_FOUND and handoff is None:continue
         handoff_state=handoff['state'] if handoff else None
-        job_id=receipt.get('job_id') if receipt['state']=='accepted' else None
-        state={'approved':'queued','waiting_release':'queued','submitting':'queued','running':'running','cancel_waiting_release':'running','cancel_reload_queued':'running','cancel_reloading':'running','cancelled':'cancelled','withdrawn':'cancelled','rejected_reload_queued':'running','rejected_reloading':'running','rejected':'failed'}.get(handoff_state,'failed' if receipt['state']=='rejected' else 'unknown')
+        job_id=receipt.get('job_id') if receipt['state']==DELEGATION_RECEIPT_ACCEPTED else None
+        state = proposal_queue_status(WRITER_HANDOFF_STATUS, handoff_state, receipt['state'])
         if job_id:
             try:
                 stage=read_writer_job_review(job_id,current_include_diagnostics=False)['stage']
-                state={'queued':'queued','preparing':'running','indexing':'running','searching':'running','reasoning':'running','review':'completed','completed':'completed','applied':'completed','failed':'failed','interrupted':'cancelled'}.get(stage,'unknown')
+                state = writer_stage_job_status(stage)
             except (OSError,ValueError,KeyError,TypeError):pass
         if payload['category'] or payload['state'] not in ('',state) or filters.get('run_id'):continue
-        if filters.get('generator') and filters['generator'].lower() not in 'writer-agent':continue
+        if filters.get('generator') and filters['generator'].lower() not in WRITER_AGENT_SERVICE:continue
         if filters.get('job_id') and not any(filters['job_id'].lower() in (value or '').lower() for value in (job_id,request_id,job)):continue
         created=message.get('created_at') or ''
         if not _matches_created_dates(created,filters):continue
-        rows.append({'source_kind':'writer_proposal','generator':'writer-agent','category':'writer','state':state,'source_job_id':job_id,
+        rows.append({'source_kind':'writer_proposal','generator':WRITER_AGENT_SERVICE,'category':'writer','state':state,'source_job_id':job_id,
                      'request_id':request_id,'proposal_job_id':job,'handoff_state':handoff_state,'receipt_state':receipt['state'],
                      'created_at':created,'observed_at':datetime.now(timezone.utc).isoformat(),
                      'message_offset':len(messages)-index-1,'message_snapshot':snapshot})

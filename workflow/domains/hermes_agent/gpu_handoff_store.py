@@ -1,4 +1,5 @@
 """사용자 승인된 GPU 양도의 영속 상태. 실제 작업 접수·종료는 수행하지 않는다."""
+from workflow.domains.hermes_agent.writer_stages import WRITER_EDIT_MODE
 from workflow.common.gpu_job_contract import (
     TERMINAL_WORKER_STATES,
     WRITER_AGENT_SERVICE,
@@ -23,7 +24,6 @@ from workflow.domains.hermes_agent.gpu_handoff_contract import (
     HANDOFF_STATE_WAITING_RELEASE,
     HANDOFF_STATE_WITHDRAWN,
     HANDOFF_TARGET_REQUEST,
-    WRITER_EDIT_MODE,
 )
 import hashlib
 import json
