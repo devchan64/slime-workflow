@@ -5,9 +5,10 @@ from pathlib import Path
 import tarfile
 
 ROOT = Path(__file__).resolve().parents[3] / ".local/trellis-experiment"
+FLEXICUBES_ARCHIVE = "flexicubes-815e075.tar.gz"
 SOURCES = (
     ("trellis-193e0502.tar.gz", "d1b2883287085757c1d40fc886e7c10d4c3b4218b851aafd277dd48bf079f52e"),
-    ("flexicubes-815e075.tar.gz", "96ac575e8d035c139f2aed8ad876fa5bc38fa81b7ea2c5de46440dd044e4e00e"),
+    (FLEXICUBES_ARCHIVE, "96ac575e8d035c139f2aed8ad876fa5bc38fa81b7ea2c5de46440dd044e4e00e"),
     ("dinov2-7764ea0f.tar.gz", "c27dcdaf50e9fb5bbdf2bb529da357716372e19c6afab17d5350f3f0094aed4b"),
     ("strix-2794cbbd.tar.gz", "d7cd1f2af2071aedd0a02b6592ab3d121a776e814cd8009fad7e5d1c128e3d14"),
 )
@@ -33,7 +34,7 @@ def main():
                 if relative.is_absolute() or ".." in relative.parts:
                     raise ValueError(f"잘못된 아카이브 경로: {entry.name}")
                 targets = [ROOT / relative]
-                if name == "flexicubes-815e075.tar.gz":
+                if name == FLEXICUBES_ARCHIVE:
                     targets.append(ROOT / "TRELLIS-193e0502b5cb3eb5997ec457d5340e95d09b158e/trellis/representations/mesh/flexicubes" / Path(*relative.parts[1:]))
                 original = archive.extractfile(entry)
                 if original is None:

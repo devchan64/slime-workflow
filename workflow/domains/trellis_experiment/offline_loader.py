@@ -2,6 +2,7 @@
 import json
 from pathlib import Path
 
+MODEL_VERIFIED = 'verified'
 DINO_SHA256 = "36e4deffbaef061a2576705b0c36f93621e2ae20bf6274694821b0b492551b51"
 WORKFLOW_ROOT = Path(__file__).resolve().parents[3]
 DINO_FILENAME = 'dinov2_vitl14_reg4_pretrain.pth'
@@ -26,7 +27,7 @@ def resolve_trellis_model(model_root=None):
             return fallback()
         record = json.loads(marker.read_text(encoding='utf-8'))
         if (record.get('schema_version') == 1 and record.get('model_id') == TRELLIS_ID
-                and record.get('revision') == TRELLIS_REVISION and record.get('state') == 'verified'
+                and record.get('revision') == TRELLIS_REVISION and record.get('state') == MODEL_VERIFIED
                 and (candidate / 'pipeline.json').is_file() and not (candidate / 'pipeline.json').is_symlink()):
             return candidate
     except (OSError, ValueError, TypeError, AttributeError):

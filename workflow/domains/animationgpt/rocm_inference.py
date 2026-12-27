@@ -7,6 +7,9 @@ from pathlib import Path
 from workflow.domains.animationgpt.inference import parse_motion_tokens
 
 
+T5_ATTENTION_CLASS = 'T5Attention'
+
+
 def require_rocm(torch):
     if not getattr(torch.version, 'hip', None):
         raise RuntimeError('AnimationGPT에는 ROCm PyTorch가 필요합니다. CPU 또는 NVIDIA 추론으로 대체하지 않습니다.')
@@ -59,7 +62,11 @@ def generate_rocm(prompt, seed, source_root, model_root):
         if not torch.isfinite(value).all():
             raise ValueError('T5 어텐션 출력에 NaN 또는 무한대가 있습니다.')
         counts['attention_outputs'] += 1
-    hooks = [module.register_forward_hook(inspect_attention) for module in lm.modules() if module.__class__.__name__ == 'T5Attention']
+    hooks = [
+        module.register_forward_hook(inspect_attention)
+        for module in lm.modules()
+        if module.__class__.__name__ == T5_ATTENTION_CLASS
+    ]
     try:
         encoded = lm.tokenizer([prompt.strip() + '\n'], padding='max_length', max_length=lm.max_length,
                                truncation=True, return_attention_mask=True, add_special_tokens=True, return_tensors='pt')

@@ -11,11 +11,15 @@ from inspect_repair_mesh import stats
 from clean_mesh import silhouettes
 
 
+REFERENCE_VERTEX_COUNT = 117308
+REFERENCE_SHA256 = 'eafa531eb633087d649b424fe9fea8a8d7c5d4cd6eb4c0284d5a9395d5b2f0f4'
+
+
 def main(source, output):
     if output.exists():
         raise FileExistsError(output)
     mesh = trimesh.load(source, force='mesh', process=False)
-    if len(mesh.vertices) != 117308 or hashlib.sha256(source.read_bytes()).hexdigest() != 'eafa531eb633087d649b424fe9fea8a8d7c5d4cd6eb4c0284d5a9395d5b2f0f4':
+    if len(mesh.vertices) != REFERENCE_VERTEX_COUNT or hashlib.sha256(source.read_bytes()).hexdigest() != REFERENCE_SHA256:
         raise ValueError('Cut coordinates are calibrated only for the recorded colored-v1 mesh')
     pitch = float(max(mesh.extents) / 192)
     vox = mesh.voxelized(pitch=pitch).fill()

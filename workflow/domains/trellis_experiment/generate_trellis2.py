@@ -34,7 +34,7 @@ def worker(job):
         if digest(Path(path)) != expected:
             raise ValueError('TRELLIS.2 입력 또는 가중치가 변경되었습니다')
     # Existing queued requests remain bound to the executable they recorded.
-    recorded_binaries = [Path(path) for path in request['sha256'] if Path(path).name == 'trellis-cli']
+    recorded_binaries = [Path(path) for path in request['sha256'] if Path(path).name == BINARY.name]
     if len(recorded_binaries) != 1:
         raise ValueError('TRELLIS.2 실행기 지문이 없습니다')
     job_binary = recorded_binaries[0]

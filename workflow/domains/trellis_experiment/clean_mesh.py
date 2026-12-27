@@ -10,6 +10,10 @@ from scipy.spatial import cKDTree
 import trimesh
 
 
+QUALITY_PASSED = 'passed'
+QUALITY_FAILED = 'failed'
+
+
 def digest(path):
     return hashlib.sha256(path.read_bytes()).hexdigest()
 
@@ -71,7 +75,7 @@ def clean(source, output, max_component_area=0.001, max_component_faces=0.001,
                            and np.isfinite(reloaded.vertices).all()
                            and np.allclose(reloaded.vertices, candidate.vertices, rtol=1e-6, atol=1e-7)
                            and np.array_equal(reloaded.faces, candidate.faces))
-    report = {'status': 'passed' if all(checks.values()) else 'failed', 'checks': checks,
+    report = {'status': QUALITY_PASSED if all(checks.values()) else QUALITY_FAILED, 'checks': checks,
               'source': str(source.resolve()), 'source_sha256': digest(source), 'candidate_sha256': digest(target),
               'source_components': len(parts), 'removed_components': len(removed), 'retained_components': len(kept),
               'source_faces': len(mesh.faces), 'candidate_faces': len(candidate.faces),
@@ -102,7 +106,7 @@ def main():
         parser.error('thresholds must be finite numbers between 0 and 1')
     report = clean(source, output, **options)
     print(json.dumps({k: report[k] for k in ('status', 'checks', 'source_components', 'removed_components', 'area_loss', 'silhouette_loss_by_view', 'extent_change')}, ensure_ascii=False))
-    return 0 if report['status'] == 'passed' else 2
+    return 0 if report['status'] == QUALITY_PASSED else 2
 
 
 if __name__ == '__main__':
