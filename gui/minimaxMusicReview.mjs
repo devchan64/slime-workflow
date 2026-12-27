@@ -1,5 +1,7 @@
-export const MUSIC_GENERATION_ACTION = 'generate';
-export const MUSIC_PREPARATION_ACTION = 'prepare';
+import {managementCommandIds} from './managementIds.mjs';
+
+export const MUSIC_GENERATION_ACTION = managementCommandIds.generate;
+export const MUSIC_PREPARATION_ACTION = managementCommandIds.prepare;
 
 // 이전 작업에는 최소 시간이 없을 수 있다. 명시된 시간이 손상됐을 때는 기본값으로 덮지 않는다.
 export function readSavedMusicInput(savedMusicRecord, expectedMusicJobId) {

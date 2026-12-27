@@ -65,6 +65,7 @@ export const managementCommandIds = Object.freeze({
   effectLoad: "effect-load",
   effectSave: "effect-save",
   generate: "generate",
+  prepare: "prepare",
   hermesAudioProposal: "hermes-audio-proposal",
   hermesAudioSourceStatus: "hermes-audio-source-status",
   hermesBillboardCatalog: "hermes-billboard-catalog",

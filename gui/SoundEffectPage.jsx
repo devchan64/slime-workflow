@@ -78,7 +78,7 @@ function AudioGeneratorPage({embedded=false,session:embeddedSession=""}){
     return ()=>cancelAnimationFrame(frame);
   },[form,inputError]);
   function closeReview(){
-    const preparing=review?.payload.action==="prepare";
+    const preparing=review?.payload.action===managementCommandIds.prepare;
     const restore=reviewRef.current?.contains(document.activeElement);
     const epoch=reviewEpoch.current;
     confirmation.current.cancel();setReview(null);
@@ -158,7 +158,7 @@ function AudioGeneratorPage({embedded=false,session:embeddedSession=""}){
     reviewOrigin.current=document.activeElement;
     setBusy(true);setNotice("");
     try{
-      const payload={...form,seed:Number(form.seed),action:"generate"};
+      const payload={...form,seed:Number(form.seed),action:managementCommandIds.generate};
       const {response,result}=await untilAborted((async()=>{const response=await fetch(formPath,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(payload),signal:controller.signal});return {response,result:await response.json()};})(),controller.signal);
       if(!response.ok)throw new Error(typeof result?.detail==="string" ? result.detail : "입력을 확인하세요.");
       if(typeof result?.final_prompt!=="string" || !result.final_prompt.trim())throw new Error("검토할 최종 프롬프트를 확인할 수 없습니다. 다시 시도하세요.");
@@ -177,19 +177,19 @@ function AudioGeneratorPage({embedded=false,session:embeddedSession=""}){
     reviewOrigin.current=document.activeElement;
     setNotice("");setBusy(true);
     try{
-      if(reviewRequest.current===controller)setReview({payload:{action:"prepare"},confirmation:confirmation.current.open()});
+      if(reviewRequest.current===controller)setReview({payload:{action:managementCommandIds.prepare},confirmation:confirmation.current.open()});
     }catch(error){if(reviewRequest.current===controller)setNotice(timedOut ? "준비 검토 시간이 초과됐습니다. 다시 시도하세요." : requestErrorMessage(error),true);}
     finally{clearTimeout(timeout);if(reviewRequest.current===controller){reviewRequest.current=null;setBusy(false);}}
   }
   async function submit(){
-    if(!review || submitting.current || (review.payload.action==="generate" && !generationReady(model)))return;
+    if(!review || submitting.current || (review.payload.action===managementCommandIds.generate && !generationReady(model)))return;
     if(!confirmation.current.claim(review.confirmation))return;
     submitting.current=true;setBusy(true);
     try{
       if(handoff.review){await handoff.approve(review.payload);setNotice("확인한 GPU 양도 요청을 접수했습니다.");return;}
       const result=await managementCommand(service,review.payload.action,review.payload);
       if(!result.id)throw new Error("작업 ID를 확인할 수 없습니다.");
-      setJob(result.id);setNotice(review.payload.action==="prepare"?"모델 준비를 대기열에 등록했습니다.":"공용 GPU 대기열에 등록했습니다.");
+      setJob(result.id);setNotice(review.payload.action===managementCommandIds.prepare?"모델 준비를 대기열에 등록했습니다.":"공용 GPU 대기열에 등록했습니다.");
     }catch(error){setNotice(requestErrorMessage(error)+" · 생성 이력에서 접수 여부를 확인하세요.",true);}
     finally{handoff.clearReview();submitting.current=false;setBusy(false);setReview(null);}
   }
@@ -223,14 +223,14 @@ function AudioGeneratorPage({embedded=false,session:embeddedSession=""}){
     </fieldset></form>}
     {(busy || review || handoff.id || !form) && <p id={inputLockId} role="status">{!form ? "기본 입력을 확인하세요." : busy ? "요청을 처리하고 있습니다." : review ? "입력을 수정하려면 생성 요청 검토에서 입력 수정을 선택하세요." : "진행 중인 GPU 양도 요청을 확인하세요."}</p>}
     </GeneratorSectionCard>
-    {review && <section ref={reviewRef} tabIndex={-1} aria-label="생성 요청 확인"><h2>{review.payload.action==="prepare"?"모델 다운로드·준비":"생성 요청 확인"}</h2>
-      {review.payload.action==="generate" && <>
+    {review && <section ref={reviewRef} tabIndex={-1} aria-label="생성 요청 확인"><h2>{review.payload.action===managementCommandIds.prepare?"모델 다운로드·준비":"생성 요청 확인"}</h2>
+      {review.payload.action===managementCommandIds.generate && <>
         <p>시드 {review.payload.seed} · {`반복 구조 ${review.payload.loop_request ? "요청" : "없음"}`}{review.payload.tag?.trim() && ` · 이력 태그 ${review.payload.tag.trim()}`}</p>
         <h3>최종 모델 입력</h3><p>{review.prompt} · <PromptWordCount text={review.prompt} label="최종 프롬프트"/></p>
       </>}
       <GpuQueueSummary/>
       {handoff.review && <p>동의하면 진행 중인 헤르메스 대화가 끝난 뒤 Qwen 3.8을 해제하고 효과음을 생성합니다. 작업이 끝나면 Qwen 3.8을 다시 GPU에 적재합니다.</p>}
-      <GenerationReviewActions busy={busy} onCancel={closeReview} onConfirm={submit} confirmLabel={handoff.review ? "해제·생성·재적재에 동의" : undefined} disabledReason={review.payload.action==="generate" && !generationReady(model) ? "모델 준비 상태를 확인하고 필요한 준비를 완료하세요." : ""}/></section>}
+      <GenerationReviewActions busy={busy} onCancel={closeReview} onConfirm={submit} confirmLabel={handoff.review ? "해제·생성·재적재에 동의" : undefined} disabledReason={review.payload.action===managementCommandIds.generate && !generationReady(model) ? "모델 준비 상태를 확인하고 필요한 준비를 완료하세요." : ""}/></section>}
     {(embedded) && <><fieldset ref={historyRegion} className="audio-history-controls" disabled={busy || Boolean(review) || !form} aria-describedby={busy || review || !form ? historyLockId : undefined}>
       <legend className="generator-visually-hidden">생성 이력</legend>
       <GeneratorHistory card allowPriority toggleResult onSelectedDeleted={(id,message)=>{if(job===id) cleaned(message); else setNotice(message);}} key={historyRevision} service={service} readJobWithSignal={readJob} resultId={job} openResult={setJob} onCloseResult={()=>setJob("")} restore={(input,record)=>{

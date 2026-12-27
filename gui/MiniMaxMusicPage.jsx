@@ -2,7 +2,7 @@ import {MUSIC_GENERATION_ACTION, MUSIC_PREPARATION_ACTION, buildMusicReviewPaylo
 import React,{useEffect,useRef,useState} from "react";
 import SegmentedControl from "./SegmentedControl.jsx";
 import PromptWordCount from "./PromptWordCount.jsx";
-import {captionFields,formatCaption,parseCaption,sectionTags,insertSection,tagError} from "./minimaxMusicCaption.mjs";
+import {captionMode,captionFields,formatCaption,parseCaption,sectionTags,insertSection,tagError} from "./minimaxMusicCaption.mjs";
 import ActionButton from "./ActionButton.jsx";
 import ActiveGeneratorProgress from "./ActiveGeneratorProgress.jsx";
 import AudioHistoryPage,{audioHistoryUrl} from "./AudioHistoryPage.jsx";
@@ -36,10 +36,10 @@ function MusicForm({session,restore}){
   const [error,setError]=useState(""),[notice,setNotice]=useState(""),[job,setJob]=useState("");
   const [restoring,setRestoring]=useState(restore!==null);
   const panel=useRef(null),origin=useRef(null),prompt=useRef(null),pending=useRef(false);
-  const [mode,setMode]=useState("structured");
+  const [mode,setMode]=useState(captionMode.structured);
   const [parts,setParts]=useState({global:"",vocal:"",arrangement:""});
   const lyricsRef=useRef(null);
-  const structured=mode==="structured";
+  const structured=mode===captionMode.structured;
   const caption=structured ? formatCaption(parts) : form.prompt;
   const ready=generationReady(model);
   const locked=busy || restoring || !!review;
@@ -60,7 +60,7 @@ function MusicForm({session,restore}){
         if (!active) return;
         const restoredCaptionParts = parseCaption(savedMusicInput.prompt);
         if (restoredCaptionParts) setParts(restoredCaptionParts);
-        setMode(restoredCaptionParts ? "structured" : "free");
+        setMode(restoredCaptionParts ? captionMode.structured : captionMode.free);
         setForm({...defaults, ...savedMusicInput, prompt: restoredCaptionParts ? "" : savedMusicInput.prompt});
         setNotice("저장 입력을 불러왔습니다. 설정을 확인한 뒤 생성 요청을 검토하세요.");
         const url=new URL(location.href);
@@ -148,22 +148,22 @@ function MusicForm({session,restore}){
         <MusicExamples minimax apply={request=>{
           const restored=parseCaption(request.prompt);
           if(restored)setParts(restored);
-          setMode(restored?"structured":"free");
+          setMode(restored?captionMode.structured:captionMode.free);
           setForm(current=>({...current,...request,prompt:restored?current.prompt:request.prompt}));
           setError("");setNotice("");
         }}/>
       </fieldset>
       <form onSubmit={preview}><fieldset disabled={locked}>
         <SegmentedControl label="음악 설명 방식" value={mode} options={[
-          {value:"structured",label:"구조화 입력"},{value:"free",label:"자유 입력"}
+          {value:captionMode.structured,label:"구조화 입력"},{value:captionMode.free,label:"자유 입력"}
         ]} onChange={value=>{setMode(value);setNotice("");setError("");}}/>
         <p>선택한 방식의 설명만 전송합니다. 전환해도 두 초안은 이 화면에 남습니다.</p>
         {structured ? <>
           <p>세 항목을 모두 작성하세요. 연주곡이라면 보컬과 주선율에 무보컬임을 명시하세요.</p>
-          {captionFields.map(({key,heading,label,hint},index)=><React.Fragment key={key}>
+          {captionFields.map(({key,heading,label,hint,rows=3},index)=><React.Fragment key={key}>
             <label>{label} · {heading}
               <small>{hint}</small>
-              <textarea ref={index===0?prompt:undefined} rows={key==="arrangement"?6:3} required
+              <textarea ref={index===0?prompt:undefined} rows={rows} required
                 value={parts[key]} {...validation(key)} onChange={event=>{
                   setParts({...parts,[key]:event.target.value});setError("");setNotice("");
                 }}/>
