@@ -38,7 +38,7 @@ def confirm_existing_gateway(server_port_number, workflow_root_directory, launch
         gateway_health_record = json.load(gateway_health_response)
     existing_gateway_pid = gateway_health_record.get('pid')
     if gateway_health_record.get('role') != GATEWAY_ROLE or type(existing_gateway_pid) is not int or existing_gateway_pid <= 1:
-        raise ValueError('포트 점유자가 관리 게이트웨이인지 확인할 수 없습니다. 자동 종료하지 않습니다.')
+        raise ValueError('포트 점유자가 워크플로 게이트웨이인지 확인할 수 없습니다. 자동 종료하지 않습니다.')
     existing_process_path = Path(f'/proc/{existing_gateway_pid}')
     try:
         existing_command_bytes = (existing_process_path / 'cmdline').read_bytes()

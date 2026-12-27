@@ -1,4 +1,4 @@
-"""로컬 관리도구의 스토리 화면과 비공개 자료에만 적용하는 요청 정책."""
+"""로컬 워크플로의 스토리 화면과 비공개 자료에만 적용하는 요청 정책."""
 from starlette.datastructures import Headers, MutableHeaders
 from starlette.responses import JSONResponse
 
@@ -45,6 +45,6 @@ class StoryAccess:
             await send(message)
 
         if not self.allowed(scope):
-            response = JSONResponse({'error': '로컬 관리도구에서 요청하세요.'}, status_code=403)
+            response = JSONResponse({'error': '로컬 워크플로에서 요청하세요.'}, status_code=403)
             return await response(scope, receive, protected_send)
         await self.app(scope, receive, protected_send)

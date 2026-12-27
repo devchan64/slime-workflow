@@ -22,7 +22,7 @@ from workflow.domains.agent_hub.peer import current_depth, ensure_depth_allowed
 hub_mcp = MCPServer(
     "agent-hub",
     instructions=(
-        "협업 보드와 읽기 전용 상대 CLI 대화는 워크플로우 게이트웨이를 사용합니다. "
+        "협업 보드와 읽기 전용 상대 CLI 대화는 워크플로 게이트웨이를 사용합니다. "
         "파일 수정 위임(delegate_peer_edit)은 기본 비활성화되어 있으며, "
         "Codex가 명시적으로 등록한 요청의 최종 보드 답변은 게이트웨이 전달기가 세션에 접수할 수 있습니다."
     ),

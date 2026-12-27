@@ -24,7 +24,7 @@ export default function GeneratorPageIdentity({
   const link = showReturn ? <a href={destination}>{returnLabel}</a> : null;
   return (
     <>
-      {withNavigation && link ? <nav aria-label="워크플로우 탐색">{link}</nav> : link}
+      {withNavigation && link ? <nav aria-label="워크플로 탐색">{link}</nav> : link}
       <div className="generator-page-identity">
         <h1 className={embedded ? 'embedded-page-title' : undefined}>{title}</h1>
         {description && <p>{description}</p>}

@@ -1,4 +1,4 @@
-"""워크플로우 실행과 단계 접수 권한을 SQLite 트랜잭션으로 저장한다."""
+"""워크플로 실행과 단계 접수 권한을 SQLite 트랜잭션으로 저장한다."""
 from generators.music.service_constants import SOUND_EFFECT_SERVICE
 from workflow.common.gpu_job_contract import (
     KIMODO_GENERATOR_SERVICE,

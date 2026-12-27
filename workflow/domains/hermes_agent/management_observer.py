@@ -411,7 +411,7 @@ def read_hermes_model_download_status():
             if current_field_value is not None and (type(current_field_value) is not int or current_field_value<0):raise ValueError('모델 다운로드 크기 오류')
             current_safe_record[current_field_name]=current_field_value
         current_safe_records.append(current_safe_record)
-    return {'records':current_safe_records,'unavailable_count':current_unavailable_count,'truncated':len(current_records_value)>100,'note':'관리도구에 기록된 진행 작업과 모델별 최근 종료 기록입니다. 확인 불가 건수에 손상되거나 읽을 수 없는 기록이 포함됩니다. PID 재사용과 외부 다운로드는 확인되지 않으며 완료는 파일 전체 해시나 실행 준비를 보증하지 않습니다.'}
+    return {'records':current_safe_records,'unavailable_count':current_unavailable_count,'truncated':len(current_records_value)>100,'note':'워크플로에 기록된 진행 작업과 모델별 최근 종료 기록입니다. 확인 불가 건수에 손상되거나 읽을 수 없는 기록이 포함됩니다. PID 재사용과 외부 다운로드는 확인되지 않으며 완료는 파일 전체 해시나 실행 준비를 보증하지 않습니다.'}
 
 
 def read_hermes_model_inventory():

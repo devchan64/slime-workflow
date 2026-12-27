@@ -1,4 +1,4 @@
-"""통합 워크플로우 MCP: Hermes 및 Agent Hub 도구의 공용 진입점."""
+"""통합 워크플로 MCP: Hermes 및 Agent Hub 도구의 공용 진입점."""
 from __future__ import annotations
 
 from mcp.server import MCPServer
@@ -11,7 +11,7 @@ def build_unified_server() -> MCPServer:
     server = MCPServer(
         'slime-workflow',
         instructions=(
-            'Hermes 관리 도구와 Agent Hub 협업 도구를 함께 제공합니다. '
+            'Hermes 워크플로 도구와 Agent Hub 협업 도구를 함께 제공합니다. '
             'Hermes 위임은 각 도구의 영향 범위와 게이트웨이 정책을 따르며, '
             'Agent Hub 메시지는 열린 앱 채팅에 자동 배달되지 않습니다. '
             '피어 파일 수정 위임은 게이트웨이에서 기본 비활성화되어 있습니다.'

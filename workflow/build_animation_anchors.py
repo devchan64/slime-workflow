@@ -58,7 +58,7 @@ def publish_anchor_page(review_output_path, rendered_page_text):
 
 def build_animation_anchors(parsed_argument_values):
     review_run_directory=parsed_argument_values.root.resolve()
-    if not review_run_directory.is_relative_to(WORKFLOW_REPO_ROOT/'.tmp'): raise ValueError('워크플로우 .tmp 실행 폴더를 지정하세요.')
+    if not review_run_directory.is_relative_to(WORKFLOW_REPO_ROOT/'.tmp'): raise ValueError('워크플로 .tmp 실행 폴더를 지정하세요.')
     validate_animation_identifier(parsed_argument_values.animation_id)
     requested_version_label = parsed_argument_values.animation_version
     if requested_version_label not in (AUTO_REVISION, *ADOPTED_VERSIONS) and not CANDIDATE_VERSION_PATTERN.fullmatch(requested_version_label):

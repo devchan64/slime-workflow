@@ -60,7 +60,7 @@ def execute_review_capture(current_setting_values):
             with urlopen(current_capture_address+CAPTURE_SETTINGS,timeout=5) as current_probe_response:
                 if json.load(current_probe_response).get('token')!=current_capture_token:raise ValueError('캡처 경로 응답 불일치')
         except OSError as current_connection_error:
-            raise ValueError('8770 관리도구를 실행한 뒤 캡처하세요.') from current_connection_error
+            raise ValueError('8770 워크플로를 실행한 뒤 캡처하세요.') from current_connection_error
         current_browser_arguments=[current_browser_path,'--headless=new','--disable-dev-shm-usage','--no-first-run','--no-default-browser-check',f'--user-data-dir={current_output_directory}/browser-profile',current_capture_address+CAPTURE_PAGE+'?map='+current_setting_values['map']]
         write_capture_trace('render','헤드리스 Chrome 렌더링 시작')
         with (current_output_directory/'browser.log').open('w') as current_browser_log:

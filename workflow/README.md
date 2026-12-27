@@ -1,12 +1,12 @@
-# 워크플로우 소스 구조
+# 워크플로 소스 구조
 
-워크플로우는 상위 도메인이며 실행 진입점과 기존 화면 URL은 호환성을 위해 유지한다. 구현은 하위 도메인별로 관리한다.
+워크플로는 상위 도메인이며 실행 진입점과 기존 화면 URL은 호환성을 위해 유지한다. 구현은 하위 도메인별로 관리한다.
 
-저장소 루트의 `gui/`, `gateway/`, `cli/`, `mcp/`, `generators/`, `baseline/`이 워크플로우의 여섯 하위 도메인이다. 공용 코드와 통합 테스트는 `workflow/`, 운영·설계 문서는 `docs/`에서 관리한다.
+저장소 루트의 `gui/`, `gateway/`, `cli/`, `mcp/`, `generators/`, `baseline/`이 워크플로의 여섯 하위 도메인이다. 공용 코드와 통합 테스트는 `workflow/`, 운영·설계 문서는 `docs/`에서 관리한다.
 
 생성기별 페이지와 체인지로그를 함께 관리하는 목표 구조 및 기존 코드의 단계적 이관 기준은 [생성기 구성 가이드](../docs/generator-structure.md)를 따른다. 아래 트리는 현재 공용 도메인 구조이며 모든 생성기가 이미 목표 구조로 이관되었다는 뜻은 아니다.
 
-## 관리 GUI 코드 읽기와 정리 순서 (main)
+## 워크플로 GUI 코드 읽기와 정리 순서 (main)
 
 1. `gui/index.html`이 불러오는 `app.js`의 원본은 `gui/app.jsx`다. `selectManagementScreen`에서 전용 경로, 조회 페이지, 기본 대화 화면 순으로 확인한다.
 2. 화면에서 호출하는 `gui/managementCommand.js`의 `managementCommand`를 따라간다. 시트 조회는 대기열을 거치므로 선택이 여전히 유효한지 전송 직전에 확인한다.
@@ -19,7 +19,7 @@
 - 도메인 공통 기능은 `common/`, 공통 화면 자원은 `ui/shared/`에 둔다. 다른 생성기의 작업 모듈에서 공용 함수를 가져오지 않는다.
 - UI 파일은 `resolve_review_ui_asset()`으로 조회한다. 파일명은 레지스트리에 명시하며 사용자 입력 경로를 파일 시스템 경로로 직접 사용하지 않는다.
 - 빌드 스크립트와 서버의 위치는 실행 계약이므로 유지한다. 서비스 실행 경로와 모델 실행 코드는 구분하며, 모델 실행기는 기존 `generators/` 도메인에 둔다.
-- 작가 에이전트는 기존 `generators/writer_agent/` 도메인에 있다. 이번 워크플로우 소스 이동에 포함하지 않는다.
+- 작가 에이전트는 기존 `generators/writer_agent/` 도메인에 있다. 이번 워크플로 소스 이동에 포함하지 않는다.
 
 ## 호환성과 운영
 
@@ -31,7 +31,7 @@ HTTP URL, 페이지 해시, CLI 명령, `.tmp` 생성 ID·기록 경로와 `asse
 
 ## 도시맵 원장과 검수 사본
 
-맵 배치·통행 원본은 `slime-assets/assets/maps/`이며 등록부 해시를 확인해 직접 읽는다. 워크플로우의 `/management/map-assets/maps/<id>`는 요청 시 원본 YAML을 해석하며 맵 JSON 사본을 보관하지 않는다. 타일 이미지도 `/management/map-assets/files/assets/tiles/...`에서 등록된 원본을 직접 제공한다. 백엔드는 같은 맵 원본을 읽어 버전이 있는 게임 API로 제공한다.
+맵 배치·통행 원본은 `slime-assets/assets/maps/`이며 등록부 해시를 확인해 직접 읽는다. 워크플로의 `/management/map-assets/maps/<id>`는 요청 시 원본 YAML을 해석하며 맵 JSON 사본을 보관하지 않는다. 타일 이미지도 `/management/map-assets/files/assets/tiles/...`에서 등록된 원본을 직접 제공한다. 백엔드는 같은 맵 원본을 읽어 버전이 있는 게임 API로 제공한다.
 
 검수 빌드는 게임의 60px 블록을 화면 표현 기준인 80px로만 정규화한다. 원장 배치·층수·블록 계층은 변경하지 않는다.
 
@@ -59,11 +59,11 @@ HTTP URL, 페이지 해시, CLI 명령, `.tmp` 생성 ID·기록 경로와 `asse
 
 `field-map-renderer.js`는 공용 면 목록을 이용해 범위·클릭 판정만 수행한다. `field-map-view.js`는 Phaser Scene에 에셋과 표시 설정을 연결한다. 실제 지면·암벽·계단·결계탑·오러는 공용 라이브러리가 그리며 별도 Canvas 필드 그리기는 사용하지 않는다. 원본 속성 기준은 160×80이다. `resolveMapRenderOptions`는 야외·마을·전투 모두 타일 160×80·배율 1을 제공한다. 맵 종류별 축소 렌더링은 사용하지 않는다. 단계당 10px 고도와 16px 외곽 두께는 유지한다. 저장된 표시 높이·앵커·논리 점유 칸 수는 변경하지 않으며 속성 미리보기와 이미지 점유 검수도 같은 렌더 배율을 사용한다. `결계탑 · 결계 오러`와 `메시 경계`로 높이 25px의 외곽 패널·삼각형 분할을 검사한다. 접촉 셀 내부의 오러와 바닥 음영은 생성하지 않는다. 캐릭터 재생·전투 표시는 별도 소비자 구현이다. 마을 건물은 같은 게임 렌더링 함수를 사용한다.
 
-맵·타일은 요청 시 등록 원본을 읽으므로 배치·고도·이미지 변경에 프론트엔드 빌드가 필요하지 않다. 결계탑·오러 스프라이트는 등록부 해시를 검증한 검수 사본과 출처를 게시한다. 라이브러리 또는 검수 어댑터 코드 변경은 워크플로우 정적 UI 게시 대상이다. 검증은 프론트엔드 `node scripts/run-regression.mjs --with-checks tests/field-renderer.test.mjs tests/elevation.test.mjs tests/field-surface.test.mjs`와 워크플로우 `workflow.tests.test_map_asset_sources`, `workflow.tests.test_map_render_profiles`를 사용한다.
+맵·타일은 요청 시 등록 원본을 읽으므로 배치·고도·이미지 변경에 프론트엔드 빌드가 필요하지 않다. 결계탑·오러 스프라이트는 등록부 해시를 검증한 검수 사본과 출처를 게시한다. 라이브러리 또는 검수 어댑터 코드 변경은 워크플로 정적 UI 게시 대상이다. 검증은 프론트엔드 `node scripts/run-regression.mjs --with-checks tests/field-renderer.test.mjs tests/elevation.test.mjs tests/field-surface.test.mjs`와 워크플로 `workflow.tests.test_map_asset_sources`, `workflow.tests.test_map_render_profiles`를 사용한다.
 
 ### 맵 검수 공용 기능 경계
 
-맵 검수는 8770 워크플로우에서 실행한다. 과수원 진입점은 `/management/frame/map-review/?tool=map-review-old-orchard&category=field-map-review&map=old-orchard`다. 별도 8788 임시 서버와 독립 검수 게시본은 폐기했으며, 새 검증도 이 공용 경로를 사용한다.
+맵 검수는 8770 워크플로에서 실행한다. 과수원 진입점은 `/management/frame/map-review/?tool=map-review-old-orchard&category=field-map-review&map=old-orchard`다. 별도 8788 임시 서버와 독립 검수 게시본은 폐기했으며, 새 검증도 이 공용 경로를 사용한다.
 
 마을과 필드는 같은 검수 화면과 조작 경로를 사용한다. 맵별 페이지는 맵 식별자와 데이터를 선택하며, 반복 기능을 복제하지 않는다.
 
@@ -118,9 +118,9 @@ vendor에는 채택한 최신 렌더러 배포본 하나만 보관합니다. 버
 
 ### 렌더러 배포본 준비
 
-새 체크아웃에서는 `scripts/workflow.sh setup`가 인접 `slime-frontend`의 렌더러를 빌드하고 설치합니다. 프론트엔드 의존성 설치와 Node.js가 필요하며 다른 저장소 경로는 `FRONTEND_REPOSITORY_PATH`로 지정합니다. 수동 설치는 프론트엔드에서 `npm run build:field-renderer` 실행 후 `.venv/bin/python workflow/install_field_renderer.py --source /절대경로/slime-frontend/.tmp/field-renderer/<버전>`으로 수행합니다. 채택할 새 버전은 생성된 `manifest.yaml`을 `gui/ui/map/vendor/field-renderer/manifest.yaml`에 먼저 반영합니다. 설치기는 고정 manifest와 전체 파일 해시를 검증한 뒤 로컬 배포본을 복사합니다. 관리 서버는 이 배포본을 사용하며 프론트엔드 소스를 런타임에 import하지 않습니다.
+새 체크아웃에서는 `scripts/workflow.sh setup`가 인접 `slime-frontend`의 렌더러를 빌드하고 설치합니다. 프론트엔드 의존성 설치와 Node.js가 필요하며 다른 저장소 경로는 `FRONTEND_REPOSITORY_PATH`로 지정합니다. 수동 설치는 프론트엔드에서 `npm run build:field-renderer` 실행 후 `.venv/bin/python workflow/install_field_renderer.py --source /절대경로/slime-frontend/.tmp/field-renderer/<버전>`으로 수행합니다. 채택할 새 버전은 생성된 `manifest.yaml`을 `gui/ui/map/vendor/field-renderer/manifest.yaml`에 먼저 반영합니다. 설치기는 고정 manifest와 전체 파일 해시를 검증한 뒤 로컬 배포본을 복사합니다. 워크플로 서버는 이 배포본을 사용하며 프론트엔드 소스를 런타임에 import하지 않습니다.
 
-## 변경 범위에 맞춘 워크플로우 회귀 검사
+## 변경 범위에 맞춘 워크플로 회귀 검사
 
 저장소 루트에서 실행한다. `--all`은 비동기 작업을 접수한다. 선별 검사에는 `--module`을 반복하거나 `--group`을 사용한다.
 
@@ -161,7 +161,7 @@ ASSET_LEDGER_SOURCE_ROOT=../slime-assets ASSET_LEDGER_EXPORT_FILE="$fixture_dire
 
 ### 맵 통합 검수와 선택 리소스
 
-리소스 계획·이미지 중복 제거·제한 병렬 로딩·취소는 프론트엔드 `@slime/field-renderer`의 `map-resource-plan.ts`와 `map-resource-loader.mjs`가 소유한다. 워크플로우는 등록 카탈로그의 URL·해시를 연결하고 선택 맵의 타일·오브젝트 로드 수를 표시한다. 지형 전체 카탈로그를 조회하더라도 전체 이미지를 다운로드하지 않는다. 캐릭터 표현 비교는 선택 가능한 세 종류 바닥만 준비한다. 전투필드는 선택한 전장 하나의 리소스만 준비한다. 전체 비교는 제공하지 않으며 전장 변경 시 이전 장면을 해제한다.
+리소스 계획·이미지 중복 제거·제한 병렬 로딩·취소는 프론트엔드 `@slime/field-renderer`의 `map-resource-plan.ts`와 `map-resource-loader.mjs`가 소유한다. 워크플로는 등록 카탈로그의 URL·해시를 연결하고 선택 맵의 타일·오브젝트 로드 수를 표시한다. 지형 전체 카탈로그를 조회하더라도 전체 이미지를 다운로드하지 않는다. 캐릭터 표현 비교는 선택 가능한 세 종류 바닥만 준비한다. 전투필드는 선택한 전장 하나의 리소스만 준비한다. 전체 비교는 제공하지 않으며 전장 변경 시 이전 장면을 해제한다.
 
 ### 전체 맵 PNG 내보내기
 
@@ -213,7 +213,7 @@ ASSET_LEDGER_SOURCE_ROOT=../slime-assets ASSET_LEDGER_EXPORT_FILE="$fixture_dire
 
 ### 야외필드 장식 접지 검수
 
-개별 야외필드 검수 데이터를 생성할 때 `domains/map_assets/placement.py`로 장식의 공용 점유 크기를 검사한다. 중심 앵커의 짝수 폭은 양쪽 반 칸에 걸쳐 접촉하는 셀을 포함한다. 맵 경계 침범, 접지 영역의 고도 불일치, 다른 장식과의 점유 셀 중첩은 오브젝트 ID·좌표를 포함한 오류로 중단한다. 화면에서 나뭇가지처럼 위쪽 실루엣이 겹치는 것은 이 접지 검사와 구분한다. 전체 선택 목록 구성은 검사를 보류하여 한 맵의 오류가 워크플로우 전체 기동을 막지 않으며, 해당 맵을 선택하면 검사를 수행한다. 기존 맵도 선택 시 검사되므로 과거 중첩 배치는 오류로 드러날 수 있다. 도시 건물·경비센터·캐릭터 충돌과 픽셀 단위 실루엣 검사는 이 검사 범위에 포함하지 않는다.
+개별 야외필드 검수 데이터를 생성할 때 `domains/map_assets/placement.py`로 장식의 공용 점유 크기를 검사한다. 중심 앵커의 짝수 폭은 양쪽 반 칸에 걸쳐 접촉하는 셀을 포함한다. 맵 경계 침범, 접지 영역의 고도 불일치, 다른 장식과의 점유 셀 중첩은 오브젝트 ID·좌표를 포함한 오류로 중단한다. 화면에서 나뭇가지처럼 위쪽 실루엣이 겹치는 것은 이 접지 검사와 구분한다. 전체 선택 목록 구성은 검사를 보류하여 한 맵의 오류가 워크플로 전체 기동을 막지 않으며, 해당 맵을 선택하면 검사를 수행한다. 기존 맵도 선택 시 검사되므로 과거 중첩 배치는 오류로 드러날 수 있다. 도시 건물·경비센터·캐릭터 충돌과 픽셀 단위 실루엣 검사는 이 검사 범위에 포함하지 않는다.
 
 접지 크기의 기준은 공용 속성의 `groundFootprintColumns`·`groundFootprintRows`와 맵의 바닥 타일이다. 야외필드 1×1은 공용 160×80 타일 한 칸이며, 빌보드 표시 높이·이미지 앵커·수관·뿌리 실루엣이 이 점유 크기를 자동으로 확장하지 않는다. 지정된 점유 셀의 경계·겹침·고도 차이는 계속 오류로 처리한다.
 
@@ -231,7 +231,7 @@ ASSET_LEDGER_SOURCE_ROOT=../slime-assets ASSET_LEDGER_EXPORT_FILE="$fixture_dire
 
 로그의 `watch`에서 변경 파일과 재사용 여부, `prepare`에서 준비 방식과 소요 시간, `ready`에서 서버 준비 시간을 확인한다. 공식 실행기는 `.tmp/management-launcher-logs/`에 로그를 보존한다. 이 최적화는 전체 GUI 재시작을 화면별 재시작이나 무중단 전환으로 바꾸지는 않는다. 워치 구현 자체를 수정한 경우 실행기를 한 번 다시 시작해야 새 감시 로직이 적용된다.
 
-### 관리 화면 시작 시 맵 준비
+### 워크플로 화면 시작 시 맵 준비
 
 시작 메뉴는 DB의 맵 인덱스·이름을 한 번 조회하여 구성합니다. 렌더 크기 계산에는 맵 본문을 읽지 않습니다. 맵 본문·배치 검증은 `/management/map-assets/maps/<id>` 요청 시 수행합니다. 전체 맵 검수는 메뉴 생성 성공과 별개이며, 시작 시간 단축을 위해 검수 결과를 오래 캐시하지 않습니다.
 
@@ -249,6 +249,6 @@ Dasheng-AudioGen·작가 AI는 모델 관리의 **모델 다운로드**에서 �
 
 Kimodo의 게이트웨이 준비 명령은 `workflow.common.model_prepare_worker`의 등록된 준비 함수를 별도 세션에서 실행한다. 준비 잠금과 상태는 `.local/model-preparation/<종류>/`, 실행 로그는 그 안의 `worker.log`에 둔다. 게이트웨이 종료·재시작은 준비 프로세스를 중단하지 않으며 재시작한 게이트웨이는 잠금과 상태를 다시 조회한다. 작가 AI 준비도 같은 별도 프로세스 잠금으로 관리하고 작업 폴더 상태를 작업자 자신이 확정한다. 검증 지점 기능 도입 전에 중단된 조각은 검증 근거가 없으므로 처음 한 번 전체 대조가 필요하다.
 
-전투필드 검수는 기본적으로 공개 샘플을 표시한다. 공식 맵을 선택하려면 관리 GUI 환경에 `SLIME_GAME_CONTENT_ORIGIN`과 `SLIME_GAME_CONTENT_SECRET_FILE`을 지정하거나 콘텐츠 연결 설정의 `gameServiceOrigin`과 `gameSecretFile`을 함께 지정해 게임 서버의 내부 콘텐츠 API에 연결한다. 기존 에셋 서비스 주소·인증 파일은 이 요청에 재사용하지 않는다. 서버의 `/internal/v1/content/battlefields`를 지원하는 버전과 공식 전장 입력을 지원하는 UI 검수 번들이 모두 필요하다. 공식 목록은 게임 콘텐츠 API 프로세스의 실행 중 카탈로그이며 에셋 DB나 다른 게임 프로세스가 같은 버전을 사용한다는 증거는 아니다. 연결이 없거나 구버전이면 오류를 표시하고 샘플을 공식 전장으로 표시하지 않는다.
+전투필드 검수는 기본적으로 공개 샘플을 표시한다. 공식 맵을 선택하려면 워크플로 GUI 환경에 `SLIME_GAME_CONTENT_ORIGIN`과 `SLIME_GAME_CONTENT_SECRET_FILE`을 지정하거나 콘텐츠 연결 설정의 `gameServiceOrigin`과 `gameSecretFile`을 함께 지정해 게임 서버의 내부 콘텐츠 API에 연결한다. 기존 에셋 서비스 주소·인증 파일은 이 요청에 재사용하지 않는다. 서버의 `/internal/v1/content/battlefields`를 지원하는 버전과 공식 전장 입력을 지원하는 UI 검수 번들이 모두 필요하다. 공식 목록은 게임 콘텐츠 API 프로세스의 실행 중 카탈로그이며 에셋 DB나 다른 게임 프로세스가 같은 버전을 사용한다는 증거는 아니다. 연결이 없거나 구버전이면 오류를 표시하고 샘플을 공식 전장으로 표시하지 않는다.
 
 열린 UI 검수 화면의 번들이 재생성으로 교체되면 이전 `ui-<manifest 해시>`의 에셋은 기존 검수 캐시에서 조회한다. 주소의 manifest 해시와 등록된 파일별 SHA-256을 확인한 경우만 제공하며, 캐시가 없거나 변조되면 제공하지 않는다. 캐시를 새로 복제하지 않고 보존 기간을 늘리지 않는다.

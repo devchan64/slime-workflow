@@ -85,7 +85,7 @@
 
 ## 원본 선택
 
-검색 카드의 **연필**을 눌러 라벨을 한 줄로 1~120자 입력하세요. **저장** 또는 Enter로 적용하고 **취소** 또는 Esc로 돌아갑니다. **기본값 복원**으로 원래 제목을 다시 표시합니다. 변경한 이름과 기존 이름, 경로로 검색할 수 있습니다. 같은 관리 서버를 사용하는 사람에게 적용되며 원본 파일과 게임 동작 ID는 유지됩니다.
+검색 카드의 **연필**을 눌러 라벨을 한 줄로 1~120자 입력하세요. **저장** 또는 Enter로 적용하고 **취소** 또는 Esc로 돌아갑니다. **기본값 복원**으로 원래 제목을 다시 표시합니다. 변경한 이름과 기존 이름, 경로로 검색할 수 있습니다. 같은 워크플로 서버를 사용하는 사람에게 적용되며 원본 파일과 게임 동작 ID는 유지됩니다.
 
 등록된 앵커를 저장하거나 시트를 교체해도 등록된 채택본 버전을 유지합니다. 같은 이름의 대기 시트가 여러 개일 때는 검수한 원본 경로에만 적용합니다. 다른 편집자가 먼저 저장했다면 화면을 새로고침한 뒤 변경 사항을 다시 확인하세요. 이전 검수 화면의 좌표와 임시 편집값은 새 원본에 자동으로 적용되지 않습니다.
 
@@ -99,9 +99,9 @@
 
 ## 몬스터 전투 시트 구성
 
-전투 미리보기의 렌더러는 프론트엔드의 `packages/battle-renderer`에서 빌드한 배포본을 사용합니다. 기존 관리도구 `setup --scope renderer` 준비 절차는 채택된 필드·전투 렌더러를 각각 빌드하고 설치합니다. 새 버전을 채택하려면 프론트엔드에서 `npm run build:battle-renderer`를 실행하고, 생성된 manifest를 `gui/ui/battle/vendor/battle-renderer/manifest.yaml`에 반영한 다음 워크플로우에서 `python3 workflow/install_battle_renderer.py --source <프론트엔드 배포본 경로>`를 실행합니다. 배포본은 Git에서 제외하며 설치 시 버전·SHA-256을 확인합니다. 공용 Phaser는 기존 필드 렌더러 배포본에서 사용하므로 해당 배포본도 설치해야 합니다. 관리도구 빌드 전 두 파일의 고정 해시가 일치하는지 검사합니다.
+전투 미리보기의 렌더러는 프론트엔드의 `packages/battle-renderer`에서 빌드한 배포본을 사용합니다. 기존 워크플로 `setup --scope renderer` 준비 절차는 채택된 필드·전투 렌더러를 각각 빌드하고 설치합니다. 새 버전을 채택하려면 프론트엔드에서 `npm run build:battle-renderer`를 실행하고, 생성된 manifest를 `gui/ui/battle/vendor/battle-renderer/manifest.yaml`에 반영한 다음 워크플로에서 `python3 workflow/install_battle_renderer.py --source <프론트엔드 배포본 경로>`를 실행합니다. 배포본은 Git에서 제외하며 설치 시 버전·SHA-256을 확인합니다. 공용 Phaser는 기존 필드 렌더러 배포본에서 사용하므로 해당 배포본도 설치해야 합니다. 워크플로 빌드 전 두 파일의 고정 해시가 일치하는지 검사합니다.
 
-전투 미리보기는 [필드와 전투의 공통 키 설정](../../character-baseline-body-first.md#가람-기준-키-비교)을 빌드 시점에 읽습니다. 캐릭터 원장의 `height_percent`를 변경하면 프론트엔드에서 `npm run prepare:sprite-assets`로 `actor-ledger.lock.yaml`을 갱신하고 위 절차로 전투 렌더러를 다시 빌드·설치합니다. 워크플로우 루트에서 `node gui/check-battle-renderer.mjs`로 설치한 배포본을 확인합니다.
+전투 미리보기는 [필드와 전투의 공통 키 설정](../../character-baseline-body-first.md#가람-기준-키-비교)을 빌드 시점에 읽습니다. 캐릭터 원장의 `height_percent`를 변경하면 프론트엔드에서 `npm run prepare:sprite-assets`로 `actor-ledger.lock.yaml`을 갱신하고 위 절차로 전투 렌더러를 다시 빌드·설치합니다. 워크플로 루트에서 `node gui/check-battle-renderer.mjs`로 설치한 배포본을 확인합니다.
 
 - **공격 모션**에서 공격자에게 등록된 동작을 선택하고 **공격 재생**을 누릅니다. 가람은 롱소드 베기와 복싱을 선택할 수 있습니다. 한 시트에 클립이 여러 개면 **공격 클립**에서 세부 동작을 고릅니다. 공격자를 바꾸면 기본 공격으로 돌아갑니다. 미리보기 선택은 게임 등록을 변경하지 않습니다.
 - **전투자 기준 자세**는 공격자와 피격자 모두 등록된 전투 준비 시트를 사용합니다. 미레는 전투 준비 시트가 없어 대기 자세를 사용합니다. **준비 검수 프레임**을 움직이면 재생이 일시정지되고 해당 프레임을 확인할 수 있습니다. 등록과 게임 재생 연결은 별도이며, 앵커와 피격 전환은 실제 화면에서 확인하세요.
@@ -234,7 +234,7 @@ PNG와 좌표맵 각각의 원본 경로, 배포 경로와 해시가 맞아야 �
 ## 스프라이트 원장
 
 1. 제작 시트는 [베이스라인 원장 모듈](../../../workflow/common/baseline_ledger.py)의 `save_baseline`에 베이스라인 루트, PNG 상대 경로, 설정, 좌표를 전달해 등록합니다. 기존 시트를 편집할 때는 불러온 `metadataSha256`을 함께 전달합니다.
-2. 워크플로우는 `.local/baseline/sheets.sqlite`의 `baseline_sheets` 테이블을 사용합니다. 저장하면 내용 해시가 달라진 대상의 `ledger/baselines/<종류>-<대상>.yaml`만 교체합니다. 예를 들어 `player/garam/sprite-sheets/`의 동작들은 `player-garam.yaml`을 공유합니다.
+2. 워크플로는 `.local/baseline/sheets.sqlite`의 `baseline_sheets` 테이블을 사용합니다. 저장하면 내용 해시가 달라진 대상의 `ledger/baselines/<종류>-<대상>.yaml`만 교체합니다. 예를 들어 `player/garam/sprite-sheets/`의 동작들은 `player-garam.yaml`을 공유합니다.
 3. Git에는 변경된 PNG와 대상별 원장을 함께 반영합니다. 로컬 SQLite 파일은 제외합니다. 다른 작업 환경에서는 원장을 처음 읽을 때 테이블을 복원합니다. 해시가 일치하지 않으면 원장과 PNG가 같은 변경에서 왔는지 확인합니다.
 4. 편집 충돌이 발생하면 최신 시트를 다시 불러온 뒤 변경을 적용합니다. 원장 해시를 직접 수정하지 마세요.
 

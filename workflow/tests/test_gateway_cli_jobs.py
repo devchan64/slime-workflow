@@ -51,7 +51,7 @@ class GatewayCliJobTests(unittest.TestCase):
         ])
 
     def test_invalid_server_is_rejected_before_dispatch(self):
-        with self.assertRaisesRegex(ValueError, '관리도구 주소'):
+        with self.assertRaisesRegex(ValueError, '워크플로 주소'):
             gateway.execute_gateway_arguments('dwpose', [
                 '--server-url', 'http://localhost:8771/unexpected', *self.generation_cli_arguments,
             ])

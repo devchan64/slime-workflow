@@ -41,9 +41,9 @@
 ### 변경 순서
 
 1. 에셋 저장소 README의 ‘키 변경과 선등록’에 따라 `python -m asset_service.actor_height`로 프로필을 수정한다. 원장 발행 후 매니페스트와 캐릭터별 SHA-256을 확인한다. 배치 원장에는 시트·원화·측정값을 관리하고 키 비율과 키 파일 버전은 적지 않는다.
-2. 워크플로우에서 `python3 baseline/height-comparison/render.py`로 갱신한다. 원화 없이 환산표만 필요하면 `--field-only`를 붙인다. 에셋 루트는 인접한 slime-assets 또는 `SLIME_ASSETS_ROOT`다.
+2. 워크플로에서 `python3 baseline/height-comparison/render.py`로 갱신한다. 원화 없이 환산표만 필요하면 `--field-only`를 붙인다. 에셋 루트는 인접한 slime-assets 또는 `SLIME_ASSETS_ROOT`다.
 3. 프론트엔드에서 `npm run prepare:sprite-assets`와 `npm run check:sprite-assets`를 실행한다. `actor-ledger.lock.yaml`의 인물별 해시 변경을 확인한다. 생성된 모듈은 직접 편집하지 않는다. 필드와 전투판, 전투 액션, 관전 화면에서 같은 인물별 비율을 사용한다. 미등록 인물은 기본 높이, 미등록 몬스터는 기존 체급을 유지한다.
-4. 관리도구 전투 미리보기에도 변경된 비율을 적용하려면 프론트엔드에서 전투 렌더러를 다시 빌드하고 [설치 절차](../../docs/tools/sprite-sheet-editor/README.md)에 따라 갱신한다.
+4. 워크플로 전투 미리보기에도 변경된 비율을 적용하려면 프론트엔드에서 전투 렌더러를 다시 빌드하고 [설치 절차](../../docs/tools/sprite-sheet-editor/README.md)에 따라 갱신한다.
 
 ### 동료 식별과 전투 시트 선택
 

@@ -39,7 +39,7 @@ PROJECT_SESSION_SOURCES = ('local', PROJECT_GUI_SOURCE, 'desktop', 'tui', 'cli')
 
 
 def require_owner(handler):
-    """Linux 루프백에서 관리 게이트웨이와 8770 프록시 양쪽의 접속자를 확인한다."""
+    """Linux 루프백에서 워크플로 게이트웨이와 8770 프록시 양쪽의 접속자를 확인한다."""
     if handler.client_address[0] != GATEWAY_SERVER_HOST:
         raise ValueError('로컬 사용자 연결이 필요합니다.')
     peers = [(handler.client_address[1], handler.server.server_port)]

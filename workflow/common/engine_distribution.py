@@ -1,4 +1,4 @@
-"""관리 도구의 읽기 전용 엔진 진단과 공통 배포 도구 연결."""
+"""워크플로의 읽기 전용 엔진 진단과 공통 배포 도구 연결."""
 
 from importlib.machinery import PathFinder
 from importlib.metadata import distributions
@@ -18,7 +18,7 @@ __all__ = (
 
 
 def management_engine_wheel(repository: Path) -> Path:
-    """관리 도구는 저장소 루트의 설치 목록을 사용한다."""
+    """워크플로는 저장소 루트의 설치 목록을 사용한다."""
     return pinned_engine_wheel(repository)
 
 

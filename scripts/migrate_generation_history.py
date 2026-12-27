@@ -1,4 +1,4 @@
-"""관리 서버와 워커를 정지한 상태에서 실행하는 서비스별 이력 이관. 기본은 조회."""
+"""워크플로 서버와 워커를 정지한 상태에서 실행하는 서비스별 이력 이관. 기본은 조회."""
 import argparse
 from contextlib import ExitStack
 import ctypes

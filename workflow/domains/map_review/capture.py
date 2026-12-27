@@ -1,4 +1,4 @@
-"""관리 화면을 열지 않고 공용 WebGL 렌더러로 전체 맵을 캡처한다."""
+"""워크플로 화면을 열지 않고 공용 WebGL 렌더러로 전체 맵을 캡처한다."""
 import base64
 import io
 import re

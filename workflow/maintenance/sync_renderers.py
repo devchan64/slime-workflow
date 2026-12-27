@@ -1,4 +1,4 @@
-"""등록 완료 후 잠금 좌표맵과 두 관리도구 렌더러를 함께 동기화한다."""
+"""등록 완료 후 잠금 좌표맵과 두 워크플로 렌더러를 함께 동기화한다."""
 import argparse
 import hashlib
 import json

@@ -81,7 +81,7 @@ def read_actor_source(current_metadata_path, *, include_actor_height=False):
 
 @lru_cache(maxsize=2)
 def projected_versions(root, generation):
-    # 관리 도구와 DB 검증기는 동일한 복원기를 사용한다.
+    # 워크플로와 DB 검증기는 동일한 복원기를 사용한다.
     from runpy import run_path
     projection = Path(__file__).resolve().parents[3] / 'slime-assets/asset_service/animation_projection.py'
     return run_path(str(projection))['project_ledger'](root / 'ledger')

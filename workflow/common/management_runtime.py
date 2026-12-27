@@ -244,7 +244,7 @@ class ManagementServiceRuntime:
         """고정 작업공간의 감독기를 제공한다. 호출만으로 서버를 시작하지 않는다."""
         from workflow.domains.hermes_agent.independent_supervisor import IndependentRuntimeSupervisor
         if not _valid_gateway_port(gateway_port):
-            raise ValueError('관리 게이트웨이 포트 오류')
+            raise ValueError('워크플로 게이트웨이 포트 오류')
         with self._independent_bridge_lock:
             if self.runtime_closed_flag:
                 raise RuntimeError('종료된 게이트웨이는 Hermes를 감독할 수 없습니다.')

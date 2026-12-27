@@ -1,4 +1,4 @@
-// 관리 화면의 읽기·검토 요청 경로다. 게이트웨이 명령명은 managementIds에서 관리한다.
+// 워크플로 화면의 읽기·검토 요청 경로다. 게이트웨이 명령명은 managementIds에서 관리한다.
 export const managementRequestPaths = Object.freeze({
   battlefieldSourceRoot: "/management/map-assets/battlefields/",
   battleImpactImage: "/management/map-assets/files/assets/sprites/effects/battle/impact-burst-v1.png",

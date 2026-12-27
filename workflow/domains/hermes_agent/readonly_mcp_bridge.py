@@ -1,4 +1,4 @@
-"""격리된 Hermes의 조회 요청만 기존 관리 게이트웨이로 전달한다."""
+"""격리된 Hermes의 조회 요청만 기존 워크플로 게이트웨이로 전달한다."""
 import json
 import io
 import errno
@@ -94,7 +94,7 @@ def gateway_readonly_dispatch(gateway_address):
             raise ValueError('허용되지 않은 조회 요청')
         result = execute_management_command('hermes-agent', command, payload, address)
         if not isinstance(result, dict):
-            raise ValueError('관리 게이트웨이 조회 응답 오류')
+            raise ValueError('워크플로 게이트웨이 조회 응답 오류')
         return result
     return dispatch
 
@@ -108,7 +108,7 @@ def gateway_inprocess_readonly_dispatch(service_handlers, gateway_port):
     """
     if (not isinstance(service_handlers, dict) or not callable(service_handlers.get('hermes-agent'))
             or type(gateway_port) is not int or not 1 <= gateway_port <= 65535):
-        raise ValueError('관리 게이트웨이 서비스 바인딩 오류')
+        raise ValueError('워크플로 게이트웨이 서비스 바인딩 오류')
     handler = service_handlers['hermes-agent']
     origin = f'http://127.0.0.1:{gateway_port}'
 
@@ -120,7 +120,7 @@ def gateway_inprocess_readonly_dispatch(service_handlers, gateway_port):
             self.status = None
         def send_response(self, status):
             if self.status is not None:
-                raise ValueError('관리 게이트웨이 중복 응답')
+                raise ValueError('워크플로 게이트웨이 중복 응답')
             self.status = status
         def send_header(self, name, value):
             pass
@@ -137,10 +137,10 @@ def gateway_inprocess_readonly_dispatch(service_handlers, gateway_port):
                                    service_handler_values={'hermes-agent': handler})
         raw = response.wfile.getvalue()
         if response.status != 200 or len(raw) > MAX_RESPONSE:
-            raise ValueError('관리 게이트웨이 조회 응답 오류')
+            raise ValueError('워크플로 게이트웨이 조회 응답 오류')
         result = json.loads(raw)
         if not isinstance(result, dict):
-            raise ValueError('관리 게이트웨이 조회 응답 오류')
+            raise ValueError('워크플로 게이트웨이 조회 응답 오류')
         return result
     return dispatch
 

@@ -1,4 +1,4 @@
-"""워크플로우 결과의 실행별 상태 분리 계약."""
+"""워크플로 결과의 실행별 상태 분리 계약."""
 import os
 from pathlib import Path
 import subprocess

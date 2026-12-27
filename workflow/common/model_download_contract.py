@@ -1,4 +1,4 @@
-"""전송 기록과 관리 화면에서 공유하는 다운로드 상태와 기존 기록의 단계 값."""
+"""전송 기록과 워크플로 화면에서 공유하는 다운로드 상태와 기존 기록의 단계 값."""
 
 DOWNLOAD_RUNNING_STATE = 'running'
 DOWNLOAD_COMPLETED_STATE = 'completed'

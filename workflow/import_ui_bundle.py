@@ -69,7 +69,7 @@ def load_ui_bundle(source_bundle_directory):
         if not re.fullmatch('[a-z][a-z0-9-]+', current_page_record['id']) or current_page_record['id'] in registered_page_identifiers:
             raise ValueError('검수 페이지 ID 중복 또는 형식 오류')
         parsed_page_location = urlsplit(current_page_record['path'])
-        # 직접 마운트하는 화면은 관리도구의 논리 경로와 검증된 JS 모듈로 연결한다.
+        # 직접 마운트하는 화면은 워크플로의 논리 경로와 검증된 JS 모듈로 연결한다.
         native_modules = bundle_manifest_data.get('componentModules')
         native_page = isinstance(native_modules, dict) and current_page_record['id'] in native_modules
         validate_bundle_path(parsed_page_location.path)

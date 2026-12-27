@@ -12,7 +12,7 @@ from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_documen
 
 
 def resolve_battlefield_validation_connection():
-    """관리 화면과 같은 명시적 게임 콘텐츠 연결을 사용한다."""
+    """워크플로 화면과 같은 명시적 게임 콘텐츠 연결을 사용한다."""
     current_game_origin = os.environ.get('SLIME_GAME_CONTENT_ORIGIN')
     current_game_secret = os.environ.get('SLIME_GAME_CONTENT_SECRET_FILE')
     if not current_game_origin and not current_game_secret:

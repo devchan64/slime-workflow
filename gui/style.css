@@ -778,7 +778,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
   :is(.gallery-card-preview,.generator-history-select) .history-card-content {flex-basis:min(10rem,100%)}
 }
 
-/* 관리 도구의 입력과 작업 상세를 패널 안에서 일관되게 표시합니다. */
+/* 워크플로의 입력과 작업 상세를 패널 안에서 일관되게 표시합니다. */
 .generator-drawer select { font: inherit; padding: .55rem .7rem; }
 .operations-jobs { min-width: 0; }
 .operations-focus:focus,.ui-focus-target:focus {outline:2px solid var(--accent);outline-offset:2px}

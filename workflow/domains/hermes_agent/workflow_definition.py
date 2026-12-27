@@ -1,4 +1,4 @@
-"""워크플로우 단계의 필수 입력과 출력 연결을 접수 전에 검증한다."""
+"""워크플로 단계의 필수 입력과 출력 연결을 접수 전에 검증한다."""
 from workflow.domains.hermes_agent.workflow_catalog import (
     WORKFLOW_INPUT_GLOSSARY,
     WORKFLOW_INPUT_INTEGER,

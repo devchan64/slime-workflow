@@ -1,4 +1,4 @@
-"""추가 TCP 포트 없이 관리 화면과 기존 HTTP 계약을 같은 서버에서 제공한다."""
+"""추가 TCP 포트 없이 워크플로 화면과 기존 HTTP 계약을 같은 서버에서 제공한다."""
 from generators.minimax_h3.video_contract import EDIT_VIDEO_FILENAME
 from generators.kimodo.generation_contract import PROPORTION_IMAGES_FIELD, REFERENCE_ANALYSIS_ACTION
 from workflow.common.model_download_contract import DOWNLOAD_RUNNING_STATE
@@ -271,7 +271,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             selected = next((row for row in records if row['id'] == identifier), None)
             target = resolve_management_page_path(selected) if selected else None
             if identifier and not target:
-                return await PlainTextResponse('등록된 관리 도구를 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
+                return await PlainTextResponse('등록된 워크플로 도구를 찾을 수 없습니다.', status_code=404)(current_request_scope, current_receive_call, current_send_call)
             destination = urlsplit(target or '/management/frame/hermes-agent/')
             parameters = parse_qs(destination.query, keep_blank_values=True)
             for key, values in current_query_values.items():

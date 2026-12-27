@@ -73,13 +73,13 @@ def print_hermes_codex_cli_guidance():
 
 def run_management_launcher(command_argument_values=None):
     launcher_argument_parser = argparse.ArgumentParser(
-        prog='./scripts/workflow.sh', description='SLIME 관리도구 통합 명령 (저장소 루트 기준)',
+        prog='./scripts/workflow.sh', description='SLIME 워크플로 통합 명령 (저장소 루트 기준)',
         formatter_class=argparse.RawDescriptionHelpFormatter,
         epilog="""명령 찾기 (저장소 루트에서 실행)
 
   시작·상태
-    start       게이트웨이와 관리 화면 시작
-    gui         관리 화면 실행 (--watch: 변경 감시)
+    start       게이트웨이와 워크플로 화면 시작
+    gui         워크플로 화면 실행 (--watch: 변경 감시)
     gateway     게이트웨이 단독 실행 (--watch: 변경 감시)
     snapshot    콘텐츠 스냅샷 작업 실행
     doctor      설치 및 서비스 상태 조회

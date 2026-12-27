@@ -122,7 +122,7 @@ ZIP의 `reference-proportions.json`에 입력별 포즈·신뢰도·채택 관�
 
 참조 추출은 VideoX-Fun의 고정 YOLOX-L·DWPose 가중치와 Kimodo ROCm 환경의 MIGraphX GPU 실행 공급자를 사용한다. 가중치 준비는 `python -m generators.dwpose.prepare_pose`를 따른다.
 
-관리도구 **모델 관리 → Kimodo → MIGraphX 빌드 시작**은 이 두 포즈 모델의 고정 입력 그래프를 공용 GPU 대기열에서 별도로 컴파일한다. CLI는 `.venv/bin/python tools/manager.py command kimodo migraphx-build`로 접수하고 `command kimodo migraphx-build-status`로 상태를 조회한다. 가중치 다운로드와 별도이며 준비된 VideoX-Fun 포즈 가중치와 Kimodo ROCm 환경이 필요하다. 최초 빌드는 수 분 이상 걸릴 수 있다. 빌드 후 GPU 출력과 재로드 출력을 비교하고 파일 해시를 확인한 결과만 참조 추출과 출력 포즈에서 재사용한다. 모델 해시·GPU 아키텍처·ROCm 및 관련 라이브러리가 바뀌면 기존 캐시를 사용하지 않으므로 다시 빌드한다. 빌드 기록은 `.tmp/test/kimodo-migraphx-build/`, 캐시는 Git 제외 `.local/model-builds/kimodo-dwpose/`에 저장한다. 빌드하지 않은 기존 실행은 종전처럼 실행 시 컴파일한다.
+워크플로 **모델 관리 → Kimodo → MIGraphX 빌드 시작**은 이 두 포즈 모델의 고정 입력 그래프를 공용 GPU 대기열에서 별도로 컴파일한다. CLI는 `.venv/bin/python tools/manager.py command kimodo migraphx-build`로 접수하고 `command kimodo migraphx-build-status`로 상태를 조회한다. 가중치 다운로드와 별도이며 준비된 VideoX-Fun 포즈 가중치와 Kimodo ROCm 환경이 필요하다. 최초 빌드는 수 분 이상 걸릴 수 있다. 빌드 후 GPU 출력과 재로드 출력을 비교하고 파일 해시를 확인한 결과만 참조 추출과 출력 포즈에서 재사용한다. 모델 해시·GPU 아키텍처·ROCm 및 관련 라이브러리가 바뀌면 기존 캐시를 사용하지 않으므로 다시 빌드한다. 빌드 기록은 `.tmp/test/kimodo-migraphx-build/`, 캐시는 Git 제외 `.local/model-builds/kimodo-dwpose/`에 저장한다. 빌드하지 않은 기존 실행은 종전처럼 실행 시 컴파일한다.
 
 빌드 상태는 현재 모델과 GPU·실행 라이브러리 식별자에 맞는 두 캐시 파일의 해시를 별도 프로세스에서 확인한다. 결과는 30초 동안 재사용하며, 재검사 중이거나 환경을 확인하지 못하면 버튼을 잠근다. 현재 환경에 맞는 캐시가 없거나 손상된 경우에만 버튼이 활성화되고 접수 직전에도 다시 확인한다.
 
@@ -136,7 +136,7 @@ ZIP의 `reference-proportions.json`에 입력별 포즈·신뢰도·채택 관�
 
 정사영·완만한 2D 팔다리 회전·양쪽 길이 유사성과 가림 점수 가중치를 적용하고, 방향별 관절 하나를 최적화에서 빼 재투영 오차를 측정한다. 이 검증과 별도로 모든 유효 관측을 다시 맞춰 최종 비율을 계산한다. `validation.views`에는 제외 관측을 맞춤에 사용하지 않은 재투영 결과가, 최상위 `views`에는 전체 관측을 사용한 결과가 남는다. 최상위의 `holdout_error_px`와 `validation_projected_xy`는 별도 검증 단계에서 계산한 값이다. 같은 방향의 나머지 관측은 검증 중에도 카메라 맞춤에 사용하므로 독립된 전체 이미지 검증은 아니다. 공통 3D 길이 비율을 직접 포즈와 DWPose에 적용하며 코–어깨 축은 기존 2D 보정을 유지한다. 생성 결과 `reference-proportions.json`의 `baseline_2d_ratios`, `ratios`, `multiview_experiment`에 기존 비율·시험 비율·방향별 각도·학습 및 미사용 관절 오차를 함께 기록한다. 실제 가림과 관절 깊이를 확정하는 모델이 아니므로 각 참조와 생성 포즈를 비교하기 전 기본값으로 채택하지 않는다.
 
-수동 수정은 생성 결과의 `reference-proportions.json`과 동일한 참조 이미지를 불러와 관리 화면에서 수정 X·Y를 입력한다. 좌표는 EXIF 방향을 반영한 뒤 긴 변을 1536px 이하로 줄인 이미지 기준이다. 첫 번째 참조의 원본 어깨·팔꿈치 검출점을 미리 표시한다. 이미지 SHA-256과 기존 검출 좌표가 다르면 적용하지 않는다. 생성 요청 `proportion_joint_edits`는 이미지·인물·관절 번호, 이미지 해시, 원본과 수정 좌표를 포함한다. 원본 좌표·수정 좌표·검출 점수는 새 결과에 보존하며 수정 관절은 재검출 좌표와 대조 후 비율 계산에 적용한다. 이미지 해시가 없는 이전 결과는 수동 수정의 출처로 쓸 수 없으며 참조를 다시 추출해야 한다.
+수동 수정은 생성 결과의 `reference-proportions.json`과 동일한 참조 이미지를 불러와 워크플로 화면에서 수정 X·Y를 입력한다. 좌표는 EXIF 방향을 반영한 뒤 긴 변을 1536px 이하로 줄인 이미지 기준이다. 첫 번째 참조의 원본 어깨·팔꿈치 검출점을 미리 표시한다. 이미지 SHA-256과 기존 검출 좌표가 다르면 적용하지 않는다. 생성 요청 `proportion_joint_edits`는 이미지·인물·관절 번호, 이미지 해시, 원본과 수정 좌표를 포함한다. 원본 좌표·수정 좌표·검출 점수는 새 결과에 보존하며 수정 관절은 재검출 좌표와 대조 후 비율 계산에 적용한다. 이미지 해시가 없는 이전 결과는 수동 수정의 출처로 쓸 수 없으며 참조를 다시 추출해야 한다.
 
 DWPose 관절 점수는 확률이 아니다. 원시 점수는 observation_sources에 보존하고 추정·렌더링용 점수만 [0,1]로 제한한다. 비유한 좌표·점수는 오류로 중단한다. 인물 후보 점수 기준은 0.3이며 관절별 0.6 기준을 적용한다.
 

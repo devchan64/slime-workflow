@@ -1,4 +1,4 @@
-"""저장소 스냅샷의 등록부에서 Hermes 워크플로우 스킬을 선택한다."""
+"""저장소 스냅샷의 등록부에서 Hermes 워크플로 스킬을 선택한다."""
 from workflow.domains.hermes_agent.session_contract import USER_MESSAGE_ROLE
 import json
 from pathlib import Path

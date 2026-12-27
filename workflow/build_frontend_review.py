@@ -27,7 +27,7 @@ except ImportError:
 WORKFLOW_REPO_ROOT = Path(__file__).resolve().parents[1]
 REVIEW_DIRECTION_NAMES = ('down_left', 'down_right', 'up_left', 'up_right')
 REVIEW_IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
-# 검증된 block-map-index의 분류를 사용해 관리도구 시작 시 편집 DB를 다시 조회하지 않는다.
+# 검증된 block-map-index의 분류를 사용해 워크플로 시작 시 편집 DB를 다시 조회하지 않는다.
 MAP_REVIEW_MENU = {'town': ('town-map-review', '도시맵 검수'), 'field': ('field-map-review', '필드맵 검수')}
 REVIEW_HEARTBEAT_SECONDS = 5
 SIX_FPS_CENTISECOND_DURATIONS_MS = frozenset({160, 170})

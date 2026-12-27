@@ -47,7 +47,7 @@ def read_map_asset_response(request_path_value):
         current_game_service_origin = os.environ.get(CONTENT_ORIGIN_ENV)
         current_game_service_secret = os.environ.get(CONTENT_SECRET_ENV)
         if not current_game_service_origin and not current_game_service_secret:
-            # 기존 관리 GUI의 다른 설정을 갱신하지 않고 전투필드 조회에 필요한 연결만 다시 읽는다.
+            # 기존 워크플로 GUI의 다른 설정을 갱신하지 않고 전투필드 조회에 필요한 연결만 다시 읽는다.
             from workflow.common.content_launch_config import DEFAULT_CONTENT_CONFIG_PATH, read_content_launch_environment
             current_connection_path = os.environ.get(CONTENT_CONFIG_ENV) or DEFAULT_CONTENT_CONFIG_PATH
             if os.path.isfile(current_connection_path):

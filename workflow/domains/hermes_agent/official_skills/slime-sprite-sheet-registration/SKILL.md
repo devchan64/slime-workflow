@@ -71,7 +71,7 @@ SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r
 1. 원장 ID, 선택된 대기·걷기 바인딩, 키 비율과 게임 출력 높이를 확인한다. 동작 간 차이를 보정할 때는 캐릭터 키를 유지한다. 진단 요청이면 저장하지 않는다.
 2. [편집기 보정 안내](../../../../../docs/tools/sprite-sheet-editor/README.md#대기와-걷기-크기-맞추기)에 따라 같은 인물의 대기 등록본이 하나인지 확인한다. 양쪽 전체 셀의 알파값 90 초과 영역에서 평균 그림 높이와 밑창 오프셋을 비교한다. 무기·장식이 경계를 결정하면 자동값을 그대로 채택하지 않는다.
 3. 보정 요청이면 걷기 신체 기준과 앵커 Y를 함께 조정한다. 기준 프레임의 머리끝 Y와 앵커 Y는 소수점을 보존한다. 크롭, 가로 앵커, 프레임 순서와 시간은 전후 대조한다. 평균이 같아도 지지발이 미끄러지거나 정지 순간 몸통이 튀는지 확인한다.
-4. [저장 및 발행 확인](../../../../../docs/management-clients.md#걷기-시트-보정과-저장-확인)을 마친 뒤 워크플로우에서 `node --test workflow/tests/spriteMotionFit.test.mjs workflow/tests/test_sprite_sheet_preview.cjs`를 실행한다. 프런트엔드에서는 `node scripts/run-regression.mjs tests/story-actor-size.test.mjs tests/walking-assets.test.mjs`로 확인한다.
+4. [저장 및 발행 확인](../../../../../docs/management-clients.md#걷기-시트-보정과-저장-확인)을 마친 뒤 워크플로에서 `node --test workflow/tests/spriteMotionFit.test.mjs workflow/tests/test_sprite_sheet_preview.cjs`를 실행한다. 프런트엔드에서는 `node scripts/run-regression.mjs tests/story-actor-size.test.mjs tests/walking-assets.test.mjs`로 확인한다.
 5. 브라우저 검수는 승인 범위에서만 진행한다. 야외 필드와 전투판의 대기 → 걷기 → 대기를 각각 확인한다. 이동 로그만 확인한 경우와 실제 이동 프레임을 본 경우를 구분한다. 보정 전후의 원본 기준 높이·앵커와 게임 평균 그림 높이·밑창 위치를 함께 보고한다.
 
 ### 적의 원본 방향

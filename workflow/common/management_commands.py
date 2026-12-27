@@ -1,4 +1,4 @@
-"""관리 화면과 게이트웨이가 공유하는 명령과 모델 준비 상태."""
+"""워크플로 화면과 게이트웨이가 공유하는 명령과 모델 준비 상태."""
 
 MODEL_DOWNLOAD_SERVICE = 'model-downloads'
 HISTORY_RESET_ACTION = 'reset'

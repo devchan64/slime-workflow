@@ -829,7 +829,7 @@ PROJECT_PYTHON_EXECUTABLE = 'bin/python'
 
 
 def _qualify_workflow_paths(task_guidance_text: str) -> str:
-    """다중 저장소에서 관리 도구 경로만 workflow 저장소 아래로 옮긴다. 사용자 원문에는 적용하지 않는다."""
+    """다중 저장소에서 워크플로 경로만 workflow 저장소 아래로 옮긴다. 사용자 원문에는 적용하지 않는다."""
     for workflow_directory_name in WORKFLOW_GUIDE_DIRECTORIES:
         task_guidance_text = task_guidance_text.replace(
             f'{SANDBOX_WORKSPACE_PATH}/{workflow_directory_name}/',
@@ -878,7 +878,7 @@ def _prepare_worker_query(
 def _resolve_project_environment(workflow_root_path: Path) -> Path:
     project_environment_path = workflow_root_path / SANDBOX_ENVIRONMENT_DIRECTORY
     if project_environment_path.is_symlink() or not (project_environment_path / PROJECT_PYTHON_EXECUTABLE).is_file():
-        raise ValueError('관리도구의 읽기 전용 Python 환경을 찾을 수 없습니다.')
+        raise ValueError('워크플로의 읽기 전용 Python 환경을 찾을 수 없습니다.')
     return project_environment_path
 
 

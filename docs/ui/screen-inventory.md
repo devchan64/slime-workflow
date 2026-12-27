@@ -1,4 +1,4 @@
-# 관리 GUI 화면 목록
+# 워크플로 GUI 화면 목록
 
 [기본 등록 도구](../catalog/generator-catalog.md)와 게시 화면을 구분한다. 검수 당시의 주소와 수량은 [화면 검수 기록](management-screen-review.md)을 참고한다.
 

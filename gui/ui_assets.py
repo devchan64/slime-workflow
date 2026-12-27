@@ -1,4 +1,4 @@
-"""관리도구 UI 파일의 도메인별 경로. 외부 URL은 변경하지 않는다."""
+"""워크플로 UI 파일의 도메인별 경로. 외부 URL은 변경하지 않는다."""
 from pathlib import Path
 
 REVIEW_UI_DIRECTORY = Path(__file__).resolve().parent
@@ -28,7 +28,7 @@ REVIEW_STATIC_ASSETS = {
 
 def resolve_review_ui_asset(asset_file_name: str) -> Path:
     if asset_file_name not in REVIEW_UI_FILES:
-        raise ValueError("등록되지 않은 관리도구 UI 파일")
+        raise ValueError("등록되지 않은 워크플로 UI 파일")
     return REVIEW_UI_DIRECTORY / REVIEW_UI_FILES[asset_file_name]
 
 

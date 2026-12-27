@@ -86,7 +86,7 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
     finally{clearTimeout(timeout);if(searchRequest.current===controller)searchRequest.current=null;if(!controller.signal.aborted || timedOut)setBusy(false);}
   }
   const jobs=matches ?? recent ?? [];
-  return <main className="writer-page-shell"><article className="writer-page generator-page-common">{!embedded && <nav aria-label="워크플로우 탐색"><a href={hermesConversationUrl(session)}>헤르메스 대화로 돌아가기</a></nav>}
+  return <main className="writer-page-shell"><article className="writer-page generator-page-common">{!embedded && <nav aria-label="워크플로 탐색"><a href={hermesConversationUrl(session)}>헤르메스 대화로 돌아가기</a></nav>}
     <h1 className={embedded ? "embedded-page-title" : undefined}>헤르메스 문서 작업</h1><GeneratorChangelog generator={managementServiceIds.writerAgent} card/>
     <DocumentRelationReview/>
     <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항" className="media-generator-usage-card">

@@ -15,7 +15,7 @@ export async function imageProposalRequestId(session, job, service) {
     throw new Error('대화 또는 제안의 식별자를 확인할 수 없습니다.');
   if (!globalThis.crypto?.subtle)
     throw new Error(
-      '안전한 접수 확인을 사용할 수 없습니다. localhost 또는 HTTPS 주소로 관리 화면을 열어 주세요.',
+      '안전한 접수 확인을 사용할 수 없습니다. localhost 또는 HTTPS 주소로 워크플로 화면을 열어 주세요.',
     );
   const bytes = new TextEncoder().encode(JSON.stringify([session, job, service]));
   const digest = await crypto.subtle.digest('SHA-256', bytes);

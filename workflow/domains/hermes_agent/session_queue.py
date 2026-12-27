@@ -1,4 +1,4 @@
-"""세션에 저장된 직접 접수의 기록 상태를 워크플로우 목록에 보탠다."""
+"""세션에 저장된 직접 접수의 기록 상태를 워크플로 목록에 보탠다."""
 from datetime import datetime, timedelta, timezone
 from collections import Counter
 import hashlib

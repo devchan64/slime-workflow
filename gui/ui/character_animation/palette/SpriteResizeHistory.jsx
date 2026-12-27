@@ -417,7 +417,7 @@ export default function SpriteResizeHistory({
           </div>
         </fieldset>
         <small>
-          생성할 때마다 원본 PNG, 보정된 축소 전 투명 PNG, 축소 결과와 두 팔레트가 로컬 관리 서버에
+          생성할 때마다 원본 PNG, 보정된 축소 전 투명 PNG, 축소 결과와 두 팔레트가 로컬 워크플로 서버에
           저장됩니다.
         </small>
         {operationRegion === paletteOperationRegions.resize && operationFeedback}

@@ -1427,7 +1427,7 @@ def _validate_cli_server_address(server_base_address):
         or server_address_parts.username or server_address_parts.password
         or server_address_parts.path or server_address_parts.query or server_address_parts.fragment
     ):
-        raise ValueError('관리도구 주소는 http://127.0.0.1:포트 또는 http://localhost:포트 형식이어야 합니다.')
+        raise ValueError('워크플로 주소는 http://127.0.0.1:포트 또는 http://localhost:포트 형식이어야 합니다.')
     return normalized_server_address
 
 
@@ -1738,7 +1738,7 @@ def call_management_api(server_base_address, request_route_path, request_body_va
         print(f'{datetime.now().astimezone().isoformat()}/management-client/connection-failed '
               + json.dumps(current_connection_record, ensure_ascii=False), file=sys.stderr, flush=True)
         raise ValueError(
-            f'관리 게이트웨이 연결 실패: {server_base_address} · {service_command_name}/{operation_command_name} · '
+            f'워크플로 게이트웨이 연결 실패: {server_base_address} · {service_command_name}/{operation_command_name} · '
             f'{type(current_failure_reason).__name__}: {current_failure_reason}. '
             'GUI 서버와 별도로 게이트웨이 실행·포트를 확인하세요. '
             '실행: scripts/workflow.sh gateway --watch · 로그: .tmp/gateway-server-logs/. '

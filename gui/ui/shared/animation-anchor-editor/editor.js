@@ -104,7 +104,7 @@ const REVIEW_CANVAS_WIDTH=650,REVIEW_CANVAS_HEIGHT=isMonsterActor?750:400,REVIEW
 reviewCanvasElement.width=REVIEW_CANVAS_WIDTH;reviewCanvasElement.height=REVIEW_CANVAS_HEIGHT;
 const PREVIEW_TILE_DEFAULT_WIDTH=240,PREVIEW_TILE_DEFAULT_HEIGHT=120,PREVIEW_TILE_MINIMUM_WIDTH=32,PREVIEW_TILE_MAXIMUM_WIDTH=600,PREVIEW_TILE_MINIMUM_HEIGHT=16,PREVIEW_TILE_MAXIMUM_HEIGHT=300,PREVIEW_TILE_ASPECT_RATIO=2,PREVIEW_GROUND_BOTTOM_MARGIN=10;
 const gameRenderMetrics=reviewSourceMetadata.gameRenderMetrics;
-if(!gameRenderMetrics)throw new Error('게임 크기 기준이 없습니다. 관리도구 검수본을 다시 빌드하세요.');
+if(!gameRenderMetrics)throw new Error('게임 크기 기준이 없습니다. 워크플로 검수본을 다시 빌드하세요.');
 let GAME_OUTPUT_TILE_WIDTH=gameRenderMetrics.tileWidth,GAME_OUTPUT_TILE_HEIGHT=gameRenderMetrics.tileHeight;
 const GAME_OUTPUT_CHARACTER_HEIGHT=gameRenderMetrics.characterHeight;
 const GAME_SIZE_PRESETS={small:{label:'소형',scale:0.5,tiles:1,recommendedGuideHeight:GAME_OUTPUT_CHARACTER_HEIGHT*0.5},medium:{label:'중형',scale:1,tiles:1,recommendedGuideHeight:GAME_OUTPUT_CHARACTER_HEIGHT},large:{label:'대형',scale:1.5,tiles:2,recommendedGuideHeight:GAME_OUTPUT_CHARACTER_HEIGHT*1.5},huge:{label:'초대형',scale:2,tiles:2,recommendedGuideHeight:GAME_OUTPUT_CHARACTER_HEIGHT*2}};

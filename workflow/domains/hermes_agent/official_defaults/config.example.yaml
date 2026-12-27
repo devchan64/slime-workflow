@@ -5,7 +5,7 @@ skills:
   external_dirs:
     - /절대경로/slime-workflow/workflow/domains/hermes_agent/official_skills
 
-# Desktop·CLI는 기존 SLIME 관리 게이트웨이에서 공용 GPU를 예약한다.
+# Desktop·CLI는 기존 SLIME 워크플로 게이트웨이에서 공용 GPU를 예약한다.
 # ~/.hermes/.env에 SLIME_QWEN_API_KEY를 무작위 32바이트의 소문자 16진수로 저장한다.
 model:
   default: qwen3.8-27b-local

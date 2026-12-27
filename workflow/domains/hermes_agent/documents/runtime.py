@@ -44,7 +44,7 @@ def start_managed_server(current_run_root,current_runtime_kind=GENERATION_RUNTIM
     prepare.inspect_gpu_environment(2048 if embedding_runtime_flag else 32768)
     prepared_manifest_path=prepare.RUNTIME_INSTALL_ROOT / prepare.PREPARED_MANIFEST_FILENAME
     if not prepared_manifest_path.exists():
-        raise RuntimeError('모델 환경이 준비되지 않았습니다. 관리도구에서 환경 준비를 실행하세요.')
+        raise RuntimeError('모델 환경이 준비되지 않았습니다. 워크플로에서 환경 준비를 실행하세요.')
     current_manifest_data=parse_unique_json(prepared_manifest_path.read_text())
     if not prepare.matches_model_manifest(current_manifest_data):
         raise RuntimeError('ROCm 실행 환경을 다시 준비하세요.')

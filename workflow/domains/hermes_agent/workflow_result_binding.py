@@ -92,7 +92,7 @@ def read_workflow_effect_audio(source_storage_root, source_job_identifier, obser
         maximum_audio_bytes = 4 * 1024 * 1024
         audio_content_bytes = audio_file_handle.read(maximum_audio_bytes + 1)
     if len(audio_content_bytes) > maximum_audio_bytes:
-        raise ValueError("워크플로우 효과음 보존 한도는 파일당 4 MiB입니다.")
+        raise ValueError("워크플로 효과음 보존 한도는 파일당 4 MiB입니다.")
     validate_workflow_effect_audio(audio_content_bytes, source_result_record, source_attempt_identifier)
     if (read_bounded_delegation_record(status_record_path) != source_status_record
             or read_bounded_delegation_record(result_record_path) != source_result_record):

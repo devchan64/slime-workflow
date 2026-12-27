@@ -1,4 +1,4 @@
-"""관리도구 공용 계약과 활성 페이지를 기존 회귀 실행기로 검사한다."""
+"""워크플로 공용 계약과 활성 페이지를 기존 회귀 실행기로 검사한다."""
 from pathlib import Path
 import argparse
 import sys

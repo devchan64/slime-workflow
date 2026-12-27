@@ -1,4 +1,4 @@
-"""대화 세션별 워크플로우의 관리 게이트웨이 명령."""
+"""대화 세션별 워크플로를 제어하는 게이트웨이 명령."""
 import base64
 import re
 
@@ -51,9 +51,9 @@ def _validate_workflow_fields(current_command_name: str, current_payload_record:
     elif current_command_name == command_ids.WORKFLOW_REGISTER_COMMAND:
         required_field_names.add("steps")
     elif current_command_name not in (command_ids.WORKFLOW_VIEW_COMMAND, command_ids.WORKFLOW_CANCEL_COMMAND):
-        raise ValueError("지원하지 않는 워크플로우 명령입니다.")
+        raise ValueError("지원하지 않는 워크플로 명령입니다.")
     if current_payload_record.keys() != required_field_names:
-        raise ValueError("워크플로우 명령 필드를 확인하세요.")
+        raise ValueError("워크플로 명령 필드를 확인하세요.")
     for current_field_name in required_field_names.intersection({"session_id", "run_id"}):
         current_identifier_value = current_payload_record[current_field_name]
         if not isinstance(current_identifier_value, str) or not re.fullmatch("[a-f0-9]{32}", current_identifier_value):
@@ -65,7 +65,7 @@ def execute_workflow_command(workflow_root_directory, current_command_name, curr
         from .workflow_review import review_conversation_workflow_definition
         if set(current_payload_record) != {"session_id", "definition_text"} or not all(
                 isinstance(value, str) for value in current_payload_record.values()):
-            raise ValueError("세션 ID와 워크플로우 정의를 문자열로 입력하세요.")
+            raise ValueError("세션 ID와 워크플로 정의를 문자열로 입력하세요.")
         return review_conversation_workflow_definition(current_payload_record["session_id"],
                                                       current_payload_record["definition_text"])
     if current_command_name in FORM_COMMAND_OPERATIONS:

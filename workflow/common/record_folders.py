@@ -25,7 +25,7 @@ def handle_record_folder_request(current_http_handler, folder_service_routes):
         from workflow.common.management_environment import validate_loopback_request_host
         expected_origin_value = validate_loopback_request_host(current_http_handler)
         if current_http_handler.headers.get('Origin') != expected_origin_value:
-            raise ValueError('같은 관리도구 화면에서만 폴더를 열 수 있습니다.')
+            raise ValueError('같은 워크플로 화면에서만 폴더를 열 수 있습니다.')
         if current_http_handler.headers.get('Content-Type','').split(';')[0] != 'application/json':
             raise ValueError('JSON 요청이 필요합니다.')
         request_content_length = int(current_http_handler.headers.get('Content-Length','0'))

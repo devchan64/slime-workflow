@@ -1,4 +1,4 @@
-/* 관리도구 전역 스타일. SLIME 게임 팔레트를 사용한다. */
+/* 워크플로 전역 스타일. SLIME 게임 팔레트를 사용한다. */
 :root{color-scheme:dark;--page:#081f23;--panel:#112d31;--line:#2a494d;--muted:#a9c0c4;--accent:#55d6be;--danger:#ffb4b4;--text-primary:#d7e5e4;--text-secondary:var(--muted);--surface-base:var(--page);--surface-panel:var(--panel);--surface-control:#18393d;--border-subtle:var(--line);--accent-primary:var(--accent);--input-background:#0c2428;--input-border:#39505d;--button-border:#344957;--button-hover:#24494c;--accent-hover:#9becdc;--log-background:#081f23;--log-text:#d7e5e4;--control-height:44px;--space-small:8px;--space-medium:16px;--space-large:24px}
 
 

@@ -1946,7 +1946,7 @@ if (typeof document !== 'undefined')
         cache: 'no-store',
       });
       if (!catalogResponseValue.ok)
-        throw Error('등록 스프라이트 목록을 불러오지 못했습니다. 관리도구 게시 상태를 확인하세요.');
+        throw Error('등록 스프라이트 목록을 불러오지 못했습니다. 워크플로 게시 상태를 확인하세요.');
       const sourceCatalogRecord = await catalogResponseValue.json();
       currentAssetChoices = sourceCatalogRecord.assets.map((currentAssetRecord) => [
         currentAssetRecord.label,

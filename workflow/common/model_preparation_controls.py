@@ -81,7 +81,7 @@ def execute_model_preparation_command(current_service_name, current_command_name
         return result
     if current_service_name == MINIMAX_IMAGE_SERVICE:
         return {**result, 'can_prepare': False,
-                'prepare_blocked_reason': '이 모델은 관리 화면에서 다운로드할 수 없습니다. 설치된 파일 상태를 확인하세요.'}
+                'prepare_blocked_reason': '이 모델은 워크플로 화면에서 다운로드할 수 없습니다. 설치된 파일 상태를 확인하세요.'}
     if not allowed:
         result = {**result, 'generation_ready': False, 'can_prepare': False, 'prepare_blocked_reason': PREPARATION_BLOCKED}
     if current_service_name == SOUND_EFFECT_SERVICE:

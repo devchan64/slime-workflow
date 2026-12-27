@@ -101,9 +101,9 @@ class ContextSandboxTest(unittest.TestCase):
                     self.assertIn('follow-up task', result['query'])
                     self.assertIn('Keep context.', server.followup)
                     if selected_runtime_mode() == LEGACY_RUNTIME_MODE:
-                        self.assertNotIn('SLIME 관리 화면과 CLI', server.followup)
+                        self.assertNotIn('SLIME 워크플로 화면과 CLI', server.followup)
                     else:
-                        self.assertIn('SLIME 관리 화면과 CLI', server.followup)
+                        self.assertIn('SLIME 워크플로 화면과 CLI', server.followup)
                     events = [json.loads(line) for line in completed.stdout.splitlines() if line.startswith('{')]
                     self.assertEqual(events[-1]['type'], 'result')
                     self.assertIn('Keep context.', events[-1]['text'])

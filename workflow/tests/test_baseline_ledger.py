@@ -1,4 +1,4 @@
-"""워크플로우 전용 베이스라인의 복원과 변경 감지를 검증한다."""
+"""워크플로 전용 베이스라인의 복원과 변경 감지를 검증한다."""
 from hashlib import sha256
 from pathlib import Path
 from tempfile import TemporaryDirectory

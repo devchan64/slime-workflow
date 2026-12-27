@@ -1,4 +1,4 @@
-"""통합 관리 게이트웨이 CLI."""
+"""통합 워크플로 게이트웨이 CLI."""
 import sys
 from pathlib import Path
 

@@ -1,4 +1,4 @@
-"""관리 화면과 게임 콘텐츠 API의 고정된 스토리 검수 경로만 연결한다."""
+"""워크플로 화면과 게임 콘텐츠 API의 고정된 스토리 검수 경로만 연결한다."""
 import base64
 import hashlib
 import json
@@ -94,7 +94,7 @@ def request_story_preview(*, payload=None, asset=None):
 
 
 def resolve_story_music(current_music_id):
-    """관리도구는 등록된 반주만 제공하며 요청자가 파일 경로를 정하지 않는다."""
+    """워크플로는 등록된 반주만 제공하며 요청자가 파일 경로를 정하지 않는다."""
     from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY, UniqueAssetYamlLoader
 
     if not re.fullmatch(r'[a-z0-9-]{1,100}', current_music_id):

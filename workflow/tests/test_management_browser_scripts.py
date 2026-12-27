@@ -1,4 +1,4 @@
-"""독립 실행 가능한 관리도구 브라우저 계약을 공용 회귀 실행기에 연결한다."""
+"""독립 실행 가능한 워크플로 브라우저 계약을 공용 회귀 실행기에 연결한다."""
 from pathlib import Path
 import subprocess
 import unittest

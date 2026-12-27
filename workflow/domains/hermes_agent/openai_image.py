@@ -132,7 +132,7 @@ def generate_image(job_directory, key_path, payload, *, opener=None, workspace=N
         if not source.is_absolute():
             relative = source
             source = root / relative
-            # 여러 저장소를 열었을 때도 워크플로우 상대 경로를 허용한다.
+            # 여러 저장소를 열었을 때도 워크플로 상대 경로를 허용한다.
             workflow_source = root / 'slime-workflow' / relative
             if not os.path.lexists(source) and os.path.lexists(workflow_source):
                 source = workflow_source

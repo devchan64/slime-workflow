@@ -1,4 +1,4 @@
-"""워크플로우 실행 결과·제작 자산의 로컬 읽기 전용 공통 검수 서버."""
+"""워크플로 실행 결과·제작 자산의 로컬 읽기 전용 공통 검수 서버."""
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
@@ -116,12 +116,12 @@ def resolve_review_request(review_root_directory, requested_url_path, review_ent
 def parse_review_arguments(command_argument_values=None):
     argument_value_parser=argparse.ArgumentParser(description=__doc__)
     source_argument_group=argument_value_parser.add_mutually_exclusive_group()
-    source_argument_group.add_argument('--frontend-repo',type=Path,help='프론트엔드 저장소 (기본: 워크플로우 옆 slime-frontend)' )
-    source_argument_group.add_argument('--root',type=Path,help='기존 검수 또는 관리도구 폴더')
-    source_argument_group.add_argument('--walking',type=Path,help='관리도구에 묶을 걷기 검수 폴더')
-    argument_value_parser.add_argument('--standing',type=Path,help='관리도구에 묶을 스탠딩 검수 폴더 (--walking과 함께 사용)')
+    source_argument_group.add_argument('--frontend-repo',type=Path,help='프론트엔드 저장소 (기본: 워크플로 옆 slime-frontend)' )
+    source_argument_group.add_argument('--root',type=Path,help='기존 검수 또는 워크플로 폴더')
+    source_argument_group.add_argument('--walking',type=Path,help='워크플로에 묶을 걷기 검수 폴더')
+    argument_value_parser.add_argument('--standing',type=Path,help='워크플로에 묶을 스탠딩 검수 폴더 (--walking과 함께 사용)')
     argument_value_parser.add_argument('--entry',default=DEFAULT_PREVIEW_ENTRY,help='--root 폴더 기준 HTML 진입 페이지')
-    argument_value_parser.add_argument('--port',type=int,default=REVIEW_SERVER_PORT,help='관리도구 고정 포트 (8770만 허용)')
+    argument_value_parser.add_argument('--port',type=int,default=REVIEW_SERVER_PORT,help='워크플로 고정 포트 (8770만 허용)')
     argument_value_parser.add_argument('--ui-bundle',type=Path,help='프론트엔드에서 전달한 UI 검수 빌드 폴더')
     argument_value_parser.add_argument('--gateway-url',default=os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS),type=validate_gateway_address,help='독립 명령 게이트웨이 주소 (기본: 127.0.0.1:8771)')
     argument_value_parser.add_argument('--watch',action='store_true',help='소스 변경 시 GUI만 재시작 (독립 게이트웨이·GPU 작업 유지)')
@@ -130,13 +130,13 @@ def parse_review_arguments(command_argument_values=None):
     if not any((parsed_argument_values.root, parsed_argument_values.walking, parsed_argument_values.frontend_repo, parsed_argument_values.standing)):
         parsed_argument_values.frontend_repo=DEFAULT_FRONTEND_REPOSITORY
     if parsed_argument_values.ui_bundle and not parsed_argument_values.frontend_repo:
-        argument_value_parser.error('--ui-bundle은 프론트엔드 관리도구 생성 모드에서 사용하세요.')
+        argument_value_parser.error('--ui-bundle은 프론트엔드 워크플로 생성 모드에서 사용하세요.')
     if bool(parsed_argument_values.walking) != bool(parsed_argument_values.standing):
         argument_value_parser.error('--walking과 --standing을 함께 지정하세요.')
     if (parsed_argument_values.walking or parsed_argument_values.frontend_repo) and parsed_argument_values.entry != DEFAULT_PREVIEW_ENTRY:
-        argument_value_parser.error('관리도구 생성 모드에서는 --entry를 변경할 수 없습니다.')
+        argument_value_parser.error('워크플로 생성 모드에서는 --entry를 변경할 수 없습니다.')
     if parsed_argument_values.port != REVIEW_SERVER_PORT:
-        argument_value_parser.error('검수 GUI는 8770 관리도구로 통일합니다. 별도 포트는 지원하지 않습니다.')
+        argument_value_parser.error('검수 GUI는 워크플로의 8770 포트에서 실행합니다. 별도 포트는 지원하지 않습니다.')
     if parsed_argument_values.port == urlsplit(parsed_argument_values.gateway_url).port:
         argument_value_parser.error('GUI 포트와 게이트웨이 포트는 달라야 합니다.')
     return parsed_argument_values
@@ -443,12 +443,12 @@ def run_review_server(parsed_argument_values, listener=None):
     workflow_repo_root = Path(__file__).resolve().parents[1]
     allowed_review_roots = [(workflow_repo_root/current_root_name).resolve() for current_root_name in ('.tmp','.result','baseline')]
     if not any(review_root_directory.is_relative_to(allowed_root_path) and review_root_directory != allowed_root_path for allowed_root_path in allowed_review_roots):
-        raise ValueError('워크플로우 .tmp, .result 또는 baseline 아래 개별 검수 폴더를 지정하세요.')
+        raise ValueError('워크플로 .tmp, .result 또는 baseline 아래 개별 검수 폴더를 지정하세요.')
     if Path(parsed_argument_values.entry).is_absolute() or Path(parsed_argument_values.entry).suffix.lower() != '.html':
         raise ValueError('진입 페이지는 검수 폴더 기준 상대 HTML 경로여야 합니다.')
     resolve_review_request(review_root_directory,'/'+parsed_argument_values.entry)
     if not 1024 <= parsed_argument_values.port <= 65535: raise ValueError('포트는 1024~65535여야 합니다.')
-    # 관리도구 빌드는 review_root_directory 자체를 교체할 수 있으므로 서버 로그는 별도 안정 경로에 둔다.
+    # 워크플로 빌드는 review_root_directory 자체를 교체할 수 있으므로 서버 로그는 별도 안정 경로에 둔다.
     server_log_directory = workflow_repo_root/'.tmp'/'review-server-logs'/(datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S-%f')+f'-{os.getpid()}')
     server_log_directory.mkdir(parents=True,exist_ok=False)
     server_log_path = server_log_directory/'review-server.log'

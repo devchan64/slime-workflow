@@ -14,7 +14,7 @@ REVIEW_DIRECTION_NAMES = {'down_left','down_right','up_left','up_right'}
 def build_walk_review(review_run_directory):
     review_run_directory = review_run_directory.resolve()
     if not review_run_directory.is_relative_to(WORKFLOW_REPO_ROOT/'.tmp'):
-        raise ValueError('워크플로우 .tmp 실행 폴더를 지정하세요.')
+        raise ValueError('워크플로 .tmp 실행 폴더를 지정하세요.')
     review_log_path = review_run_directory/'build-review.log'
     def emit_review_trace(trace_stage_name, trace_message_text):
         trace_output_text=f'{datetime.now().isoformat()}/walk-review/{trace_stage_name} {trace_message_text}'

@@ -95,7 +95,7 @@ python3 tools/manager.py command minimax-h3-image generate --payload-file "$REQU
 
 ### 교체 준비와 반영
 
-일반 교체는 [건물 상세의 이미지 교체 또는 CLI·MCP](management-clients.md#building-replace)를 사용한다. 교체 명령이 원본 백업과 등록부·잠금 변경을 처리한다. 아래 파일 처리 설명은 구현 점검이나 복구 시 참고한다. 관리 화면은 저장 성공 후 자동으로 목록을 갱신한다.
+일반 교체는 [건물 상세의 이미지 교체 또는 CLI·MCP](management-clients.md#building-replace)를 사용한다. 교체 명령이 원본 백업과 등록부·잠금 변경을 처리한다. 아래 파일 처리 설명은 구현 점검이나 복구 시 참고한다. 워크플로 화면은 저장 성공 후 자동으로 목록을 갱신한다.
 
 1. `map-assets building-list`에서 대상 ID, 사용처, 공용 속성, DB 세대와 `imageSha256`을 기록한다. 실제 PNG와 등록 행의 경로·버전·크기·SHA-256을 대조한다. 원본 PNG 바이트와 등록 행 전체를 별도 작업 폴더에 백업하고 복사본의 해시를 확인한다.
 2. 브라우저 검수가 승인된 경우 [건물 에셋 관리](http://127.0.0.1:8770/management/frame/building-editor/)에서 교체 전에 대상을 열어 실제로 원본을 로드한다. 선택한 배치, 격자 상태, 원본 주소와 캔버스 화면을 기록한다.

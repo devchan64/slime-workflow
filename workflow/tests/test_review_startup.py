@@ -1,4 +1,4 @@
-"""관리도구 통합 실행의 입력 조합과 생성 실패 전파를 확인한다."""
+"""워크플로 통합 실행의 입력 조합과 생성 실패 전파를 확인한다."""
 import contextlib
 import io
 import runpy

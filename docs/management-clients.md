@@ -1,4 +1,4 @@
-# 워크플로우 GUI·CLI 클라이언트
+# 워크플로 GUI·CLI 클라이언트
 
 문서 버전: main
 
@@ -52,7 +52,7 @@ CLI는 `python tools/manager.py command prompt-translation translation-submit --
 
 2026-11-15 부정·조건 확장 검증: 캐릭터 외관과 좌하 방향 스탠딩 프롬프트를 영어·중국어로 각각 다시 실행했다. 두 스탠딩 번역에서 행·열 역전을 표시하고 머리 크기·다리 길이 변경 금지와 문자·격자선 금지의 대상 및 부정어를 발견했다. 영어의 `transparent standing sheet`는 투명 배경 규칙이 인식하지 못해 확인 필요가 나왔으며, 이는 자동 검사의 한계다. 캐릭터 영어는 참조가 제공될 때의 조건과 눈 크기·간격을 확인 필요로 표시했고 중국어는 모든 방향 조건을 확인 필요로 표시했다. 대상과 부정어 발견만으로 부정 범위나 의미가 정확하다는 판정은 할 수 없다.
 
-2026-11-15 조건 점검 재검증: 캐릭터 외관과 좌하 방향 스탠딩 실제 프롬프트를 각 영어·중국어로 공용 GPU 대기열에서 다시 번역했다. 두 스탠딩 결과의 `4열×1행 → 1열×4행` 역전을 모두 표시했다. 캐릭터 영어의 눈 크기·간격, 중국어의 모든 방향 조건은 대응 표현 확인 필요로 표시했다. 반대 언어의 각 조건은 표현이 발견됐으며 이는 의미 보존 판정이 아니다. 실제 워크플로우에서 조건 경고 표시도 확인했다.
+2026-11-15 조건 점검 재검증: 캐릭터 외관과 좌하 방향 스탠딩 실제 프롬프트를 각 영어·중국어로 공용 GPU 대기열에서 다시 번역했다. 두 스탠딩 결과의 `4열×1행 → 1열×4행` 역전을 모두 표시했다. 캐릭터 영어의 눈 크기·간격, 중국어의 모든 방향 조건은 대응 표현 확인 필요로 표시했다. 반대 언어의 각 조건은 표현이 발견됐으며 이는 의미 보존 판정이 아니다. 실제 워크플로에서 조건 경고 표시도 확인했다.
 
 2026-11-15 추가 검증: `prompts/common/character-appearance-v1.2.0.yaml`의 한국어와 `prompts/character-garam-standing-v4.yaml`의 `prompt_template`에 좌하 방향 지시를 결합한 실제 입력을 각 영어·중국어로 번역했다. 캐릭터 영어는 `묶음 형태의 머리카락`을 `hair styled in a bun`으로 잘못 구체화하고 눈 크기·간격 조건을 누락했다. 중국어는 표현력 있는 눈에 원문에 없는 큰 눈을 추가하고 모든 방향 유지 조건을 누락했다. 스탠딩 시트는 두 언어 모두 원문의 `4열×1행`을 4행 1열로 뒤집었다. 영어는 `4 columns and 1 row`, 중국어는 `4列1行`으로 직접 수정해야 한다. 다섯 등신 표현도 수동 검토가 필요하다. 화풍 및 캐릭터 공통 프롬프트의 병기된 영어 원문을 근거로 `cel shading`, `grouped hair locks`, `eye size and spacing`을 영어 비교 항목에 추가했다. 기존 기록에는 당시 용어집이 고정되므로 소급 반영하지 않으며, 결과를 다시 비교해 세 불일치가 검출됨을 확인했다. 중국어 기준어는 승인 근거가 없어 추가하지 않았다. 검사 결과는 문자열 비교이므로 행·열 역전이나 조건 누락을 모두 잡지 못한다. 세 실제 프롬프트 표본은 전체 품질을 대표하지 않는다.
 
@@ -79,7 +79,7 @@ CLI는 `python tools/manager.py command prompt-translation translation-submit --
 
 Hermes 설치는 `./scripts/workflow.sh setup --scope hermes-agent`로 고정 소스와 독립 Python 환경을 함께 준비한다. `--update --plan`은 업데이트 후보 위치를 표시하고, `--update`는 고정 리비전을 별도 디렉터리에 준비·검증한다. 업데이트 후보는 아직 운영 실행본에 적용되지 않으며 서비스 재시작도 수행하지 않는다. 상세 절차와 실패 시 주의사항은 [Hermes 준비 안내](../generators/hermes_agent/README.md#구성과-준비)를 따른다.
 
-워크플로우는 GUI 서버, 명령 게이트웨이·작업 서비스, 별도 GPU 대기·실행 프로세스로 나눈다. GUI와 CLI는 같은 HTTP 명령 계약을 사용한다.
+워크플로는 GUI 서버, 명령 게이트웨이·작업 서비스, 별도 GPU 대기·실행 프로세스로 나눈다. GUI와 CLI는 같은 HTTP 명령 계약을 사용한다.
 
 ```text
 통합 CLI → HTTP 클라이언트 ────────────┘                         └→ 기존 공용 기록 저장소
@@ -164,7 +164,7 @@ CLI command → 명령 봉투 ──────┘
 
 `tools/manager.py`는 `management_gateway.execute_gateway_cli()`를 호출하는 진입점만 가진다. 서비스·명령 등록, 최상위 `command`/`help` 파싱, 로컬 실행 디스패치와 HTTP 명령 전송은 모두 게이트웨이에 둔다. 생성기별 CLI 실행 모듈은 제거했다. 옵션 파싱·입력 파일 처리·진행 대기·취소도 게이트웨이에 통합하며 GUI와 CLI는 `execute_management_command`를 사용한다. 게이트웨이 명령 전체의 CLI 도움말 진입을 테스트한다.
 
-기존 GUI 주소·이력 경로·관리 서버 필요 여부는 유지한다.
+기존 GUI 주소·이력 경로·워크플로 서버 필요 여부는 유지한다.
 
 ### 단일 실행 구현
 
@@ -212,7 +212,7 @@ python3 tools/manager.py character-animation sprite-save asset:character.default
 
 [팔레트 도구](/management/frame/sprite-palette-tool/)에서 마스크 보정 후 **프레임 축소**에 프레임 한 칸의 목표 너비·높이를 입력한다. 3열 2행에 256×256을 지정하면 768×512 투명 시트가 된다. 비율을 유지하며 남는 부분은 투명하게 처리한다. **축소 후 팔레트 재최적화**는 불투명 픽셀 표본을 전체 프레임에서 최대 10만 개 모아 입력 색 수 이내의 공통 팔레트를 만든다. 끄면 입력 팔레트를 유지한다. **축소 후 고립 픽셀 제거**는 상하좌우가 모두 불투명하고 중심과 색이 다른 경우에 주변에서 반복된 색과 채널 차이가 각각 10 이하인 점만 보정한다.
 
-**축소 생성 및 이력 저장**을 누르면 로컬 관리 서버의 `.local/generation-history/sprite-palette-tool/<생성 ID>/`에 원본 `source.png`, 수동 마스크와 머리카락 보정까지 적용한 `before.png`, 축소된 `result.png`, 설정과 두 팔레트가 든 `result.json`을 함께 저장한다. 이력의 **축소 전 시트 선택**은 기존 결과를 유지한 채 같은 보정본에서 다른 크기로 다시 생성할 때 쓴다. 보정본은 합성된 PNG이며 개별 완드 선택과 실행 취소 기록은 저장하지 않는다. 원본 크기 다운로드만으로는 새 이력이 생기지 않는다.
+**축소 생성 및 이력 저장**을 누르면 로컬 워크플로 서버의 `.local/generation-history/sprite-palette-tool/<생성 ID>/`에 원본 `source.png`, 수동 마스크와 머리카락 보정까지 적용한 `before.png`, 축소된 `result.png`, 설정과 두 팔레트가 든 `result.json`을 함께 저장한다. 이력의 **축소 전 시트 선택**은 기존 결과를 유지한 채 같은 보정본에서 다른 크기로 다시 생성할 때 쓴다. 보정본은 합성된 PNG이며 개별 완드 선택과 실행 취소 기록은 저장하지 않는다. 원본 크기 다운로드만으로는 새 이력이 생기지 않는다.
 
 ```sh
 python3 tools/manager.py command character-animation palette-history --payload-file list.json
@@ -413,7 +413,7 @@ GUI와 CLI는 `tools/manager.py command map-assets resize --payload-file <파일
 
 ### 전체 맵 PNG 캡처 (헤드리스 Chrome)
 
-`map-review capture --payload-file <설정.json>`은 관리 화면을 열거나 맵 불러오기를 누르지 않고 공용 WebGL 렌더러로 전체 맵 PNG를 저장한다. GUI의 ‘화면 로딩 없이 PNG 생성’도 같은 게이트웨이 명령을 사용한다. Chrome/Chromium과 8770 에셋 서버는 필요하다. 야외필드·도시맵을 지원하며 전투필드는 현재 대상이 아니다.
+`map-review capture --payload-file <설정.json>`은 워크플로 화면을 열거나 맵 불러오기를 누르지 않고 공용 WebGL 렌더러로 전체 맵 PNG를 저장한다. GUI의 ‘화면 로딩 없이 PNG 생성’도 같은 게이트웨이 명령을 사용한다. Chrome/Chromium과 8770 에셋 서버는 필요하다. 야외필드·도시맵을 지원하며 전투필드는 현재 대상이 아니다.
 
 설정 예: `{"map":"ash-edge","show_character":true,"show_safe_boundary":true,"edges":false,"tile_edges":false}`. `map`은 필수이며 나머지는 예시 값이 기본값이다. 원본 맵의 타일·빌보드 배율을 그대로 사용한다. 투명 RGBA PNG, 긴 변 최대 4096px이며 화면 캡처와 같은 전체 범위 계산을 사용한다.
 
@@ -568,7 +568,7 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 현재 개발 편집의 배포 경로는 `database-seed → 편집 → database-sync → 에셋 원장 검토 → 소비자 잠금 갱신·배포 검증`이다. 아래 database-snapshot/database-restore 및 backend 스키마 준비 설명은 기존 구현의 기록이며 독립 에셋 서비스 전환 절차에 사용하지 않는다. 백업·복구 구현은 보류했고 테스트에서도 별도 백업을 실행하지 않는다.
 
-연결 파일 `.local/content/connection.yaml`의 기존 다섯 필드 계약을 유지한다. `serviceOrigin`은 독립 에셋 API의 사설 HTTPS origin(로컬 격리 검사에서는 `http://127.0.0.1:8791`), `secretFile`은 해당 API와 일치하는 토큰 파일의 절대 경로, `assetRoot`는 원장 출력 대상 slime-assets 절대 경로다. `snapshotRoot`는 기존 클라이언트 계약에 필요한 로컬 기록 경로이고 `gatewayOrigin`은 기존 관리 게이트웨이 origin이다. 주소·비밀값을 추정하여 실행 중 연결 파일을 덮어쓰지 않는다. GUI·CLI는 공용 게이트웨이를 계속 사용한다.
+연결 파일 `.local/content/connection.yaml`의 기존 다섯 필드 계약을 유지한다. `serviceOrigin`은 독립 에셋 API의 사설 HTTPS origin(로컬 격리 검사에서는 `http://127.0.0.1:8791`), `secretFile`은 해당 API와 일치하는 토큰 파일의 절대 경로, `assetRoot`는 원장 출력 대상 slime-assets 절대 경로다. `snapshotRoot`는 기존 클라이언트 계약에 필요한 로컬 기록 경로이고 `gatewayOrigin`은 기존 워크플로 게이트웨이 origin이다. 주소·비밀값을 추정하여 실행 중 연결 파일을 덮어쓰지 않는다. GUI·CLI는 공용 게이트웨이를 계속 사용한다.
 
 초기 적재는 빌보드·맵·선택 이펙트를 `/internal/v1/content/seed/bundle`로 함께 보낸다. 독립 API의 초기 적재 경로 제한은 16MiB, 일반 편집 요청은 1MiB다. 현재 원장의 월드맵 표시 `world-map.yaml`과 전장 지형 매핑 `battlefield_encounters.yaml`은 허용된 루트 문서다. 몹 스폰 정의는 포함하지 않는다. 실제 실행 서버의 프록시 본문 제한도 이 계약을 수용해야 한다.
 
@@ -580,7 +580,7 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 게이트웨이는 `SLIME_CONTENT_SERVICE_ORIGIN`, `SLIME_CONTENT_SERVICE_SECRET_FILE`, `SLIME_CONTENT_SNAPSHOT_ROOT`를 사용한다. 비밀값은 환경변수에 넣지 않고 비밀 파일 경로만 지정한다. 신규 개발 편집 연결은 slime-assets의 `asset_service.api:ASSET_INTERNAL_API_APP`을 사용하며 공개 ingress에 노출하지 않는다. 에셋 DB의 별도 마이그레이션과 런타임 역할 준비는 해당 저장소의 database/README.md 및 asset_service/README.md를 따른다. 기존 backend API는 이전 연결의 호환 구현이며 신규 독립 에셋 서비스 실행 대상이 아니다.
 
-에셋 API가 소비 파일 전달 워커를 자동으로 실행한다. 관리 게이트웨이를 같은 API에 연결하고 `database-status`의 `consumerDelivery.running`과 `state`를 확인한다. 내장 워커가 실행 중이면 별도 주기 실행기를 중복 기동하지 않는다. 구형 API용 독립 실행은 `python workflow/maintenance/content_snapshot_worker.py --server <관리 게이트웨이 주소> --interval 60`이다. GUI와 독립된 프로세스이며 공용 게이트웨이 명령을 호출한다. `--once`는 같은 경로로 한 번 실행한다. 실행 로그는 `.tmp/content-snapshot-worker/worker.log`에 일별 회전·7일 보관하고 5초 heartbeat를 기록한다. 게이트웨이가 늦게 시작해도 내장 워커가 자동 재시도한다.
+에셋 API가 소비 파일 전달 워커를 자동으로 실행한다. 워크플로 게이트웨이를 같은 API에 연결하고 `database-status`의 `consumerDelivery.running`과 `state`를 확인한다. 내장 워커가 실행 중이면 별도 주기 실행기를 중복 기동하지 않는다. 구형 API용 독립 실행은 `python workflow/maintenance/content_snapshot_worker.py --server <워크플로 게이트웨이 주소> --interval 60`이다. GUI와 독립된 프로세스이며 공용 게이트웨이 명령을 호출한다. `--once`는 같은 경로로 한 번 실행한다. 실행 로그는 `.tmp/content-snapshot-worker/worker.log`에 일별 회전·7일 보관하고 5초 heartbeat를 기록한다. 게이트웨이가 늦게 시작해도 내장 워커가 자동 재시도한다.
 
 `map-assets database-restore`는 폐기되어 파일 스냅샷을 읽거나 DB에 복구하지 않는다. 보관된 스냅샷은 전환 자료이며, 현재 복구 작업에 이 명령을 사용하지 않는다.
 
@@ -611,7 +611,7 @@ SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml python3 workflow/common/mana
 
 에셋 API를 실행하고 게이트웨이와 GUI에 같은 연결 설정을 사용합니다. 설정 파일은 시작할 때 읽으므로 변경 시 해당 실행기를 재시작합니다. 소비 파일 전달은 에셋 API가 자동으로 시작합니다. 최초 `database-seed`는 모든 파일을 검증한 뒤 `/internal/v1/content/seed/bundle` 한 요청으로 빌보드·맵을 같은 DB 트랜잭션에 적재합니다. 맵 적재가 실패하면 빌보드와 영수증도 롤백되며 같은 묶음 재시도는 중복 적재하지 않습니다.
 
-2026-10-25 로컬 전환 검증: 관리 게이트웨이(8771)·GUI(8770)·콘텐츠 API(18083)를 콘텐츠 DB 모드로 연결했습니다. 빌보드 267종·맵 문서 211개를 적재했으며, 통행용으로 승인된 `cinder-path` 연결 보정 후 DB·파일 스냅샷은 세대 3입니다. 폐기된 `fallen-canopy` 채널은 배치 플레이어와 미종료 전투가 없음을 확인한 뒤 기록을 유지하고 CLOSED 처리했습니다. 읽기 전용 DB 계정으로 31개 맵을 조회했고 게임 서버 health 응답과 실제 관리 화면의 깨진 채석장 리소스 23종 로딩을 확인했습니다.
+2026-10-25 로컬 전환 검증: 워크플로 게이트웨이(8771)·GUI(8770)·콘텐츠 API(18083)를 콘텐츠 DB 모드로 연결했습니다. 빌보드 267종·맵 문서 211개를 적재했으며, 통행용으로 승인된 `cinder-path` 연결 보정 후 DB·파일 스냅샷은 세대 3입니다. 폐기된 `fallen-canopy` 채널은 배치 플레이어와 미종료 전투가 없음을 확인한 뒤 기록을 유지하고 CLOSED 처리했습니다. 읽기 전용 DB 계정으로 31개 맵을 조회했고 게임 서버 health 응답과 실제 워크플로 화면의 깨진 채석장 리소스 23종 로딩을 확인했습니다.
 
 스냅샷 파일 게시 직전 오류는 이전 `current.yaml`을 유지합니다. 재실행하면 이미 완성된 세대 디렉터리를 검증하여 재사용합니다. 종료되지 않은 작업은 120초 lease 만료 후 새 실행으로 복구하며, 이전 실행의 완료 요청은 거절합니다. 복구·충돌 테스트는 격리된 테스트 DB와 임시 파일 경로에서 수행합니다. 주기 작업자의 최근 오류는 다음 재시도 전까지 남으므로 heartbeat만으로 연결의 현재 장애 여부를 단정하지 않고 `database-status` 응답과 최근 완료 로그를 함께 확인합니다.
 
@@ -630,14 +630,14 @@ SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml python3 workflow/common/mana
 | 시드 보호 | 최초 묶음 원자 적재·재시도 검증. 시드 재실행은 이후 DB 편집값을 덮어쓰지 않으며 다른 초기 묶음은 거절 |
 | 독립 주기 스냅샷 | GUI와 별도 작업자가 게이트웨이를 호출. 실제 세대 4 저장 후 자동 스냅샷 완료·pending 해제·파일 전체 해시 검증 |
 | 실패·재시작 복구 | 파일 게시 실패 시 이전 포인터 보존, 완성 세대 재사용, lease 만료 재시작, 오래된 완료 요청 거절, 빈 DB 복구 테스트 |
-| 운영 조회 | 게임 API·worker의 DB 카탈로그 및 요청별 읽기 스냅샷. 읽기 계정의 31개 맵 조회·게임 health·관리 화면 리소스 로딩 확인 |
+| 운영 조회 | 게임 API·worker의 DB 카탈로그 및 요청별 읽기 스냅샷. 읽기 계정의 31개 맵 조회·게임 health·워크플로 화면 리소스 로딩 확인 |
 | 배치 데이터 | 저장된 야외필드 26개의 접지·충돌·등록 이미지 검사 통과. 승인된 위치 변경 외 데이터 보존 |
 
 검증 환경은 로컬 PostgreSQL과 로컬 관리·게임 서버입니다. AWS 배포는 수행하지 않았습니다. 배포 시 CDN 이미지 선게시와 비밀·DB 연결 설정을 해당 환경에 적용해야 합니다. 과거 파일 시드는 보존하며 현재 DB 변경을 확인하려면 DB 모드 또는 최신 `current.yaml` 스냅샷을 사용합니다. 기존 파일 모드 검사에서 발견한 이전 배치 오류를 최신 DB의 오류로 간주하지 않습니다.
 
 ### 에셋 원장 지연 동기화 (2026-10-25 정정)
 
-워크플로우는 DB를 즉시 수정하고 독립 주기 작업자가 `map-assets database-sync`로 에셋 원장을 지연 동기화합니다. 맵 원본·등록부와 인접 백엔드의 `map-data.lock.yaml` 파일 집합·해시를 검증하고, 맵이 변경되면 원본·등록부와 백엔드 잠금을 함께 갱신합니다. 변경할 문서가 없거나 같은 세대의 완료 영수증이 있어도 파일 일치를 재검증합니다. 잠금이 없거나 기존 상태가 다르면 완료로 취급하지 않습니다. 처리 중 예외가 발생하면 변경 파일의 이전 내용을 복원합니다. 이 복원은 프로세스 강제 종료나 시스템 장애에 대한 원자적 트랜잭션을 보장하지 않으므로 이후 파일 비교가 필요합니다. 프론트엔드 잠금은 직접 갱신하지 않습니다. 변경 없는 파일은 다시 쓰지 않습니다. 파일 원장을 재시드했을 때 DB와 동일한 속성·맵을 복원할 수 있어야 합니다.
+워크플로는 DB를 즉시 수정하고 독립 주기 작업자가 `map-assets database-sync`로 에셋 원장을 지연 동기화합니다. 맵 원본·등록부와 인접 백엔드의 `map-data.lock.yaml` 파일 집합·해시를 검증하고, 맵이 변경되면 원본·등록부와 백엔드 잠금을 함께 갱신합니다. 변경할 문서가 없거나 같은 세대의 완료 영수증이 있어도 파일 일치를 재검증합니다. 잠금이 없거나 기존 상태가 다르면 완료로 취급하지 않습니다. 처리 중 예외가 발생하면 변경 파일의 이전 내용을 복원합니다. 이 복원은 프로세스 강제 종료나 시스템 장애에 대한 원자적 트랜잭션을 보장하지 않으므로 이후 파일 비교가 필요합니다. 프론트엔드 잠금은 직접 갱신하지 않습니다. 변경 없는 파일은 다시 쓰지 않습니다. 파일 원장을 재시드했을 때 DB와 동일한 속성·맵을 복원할 수 있어야 합니다.
 
 세대별 스냅샷 생성은 중단했습니다. `snapshots/`는 이전 구현의 전환 자료로 Git에서 제외하며 원장으로 사용하지 않습니다. 이전 완료 세대는 검증된 보관 자료에서 한 번 원장에 반영합니다. 실행 잠금·완료 영수증은 에셋 레포의 Git 제외 경로 `.local/content-ledger/`에서 관리합니다. 기존 `database-snapshot` 명령과 `snapshot` 실행기 이름은 실행 중인 설정 호환을 위한 별칭이며, 현재 동작은 원장 동기화입니다. 위 스냅샷을 정식 파일 원장으로 설명한 내용보다 이 절을 우선합니다.
 
@@ -772,7 +772,7 @@ python3 tools/manager.py command map-assets building-replace --texture "$ID" --i
 
 ### 도시맵 원장 초안 명령
 
-`map-assets city-edit-load`는 `{"map":"stonewarm"}` 입력으로 도시 원장 문서와 콘텐츠 세대·문서 revision을 조회한다. `city-edit-preview`는 조회 결과의 `map`, `generation`, `revision`, `document`를 입력받아 워크플로우에서 도시 배치 검증을 수행하고 초안 토큰을 반환한다. `city-edit-save`는 같은 입력에 반환된 `token`을 추가해 저장한다. 저장 직전 워크플로우가 도시 배치를 다시 검증하고, 에셋 서비스는 세대·revision 충돌 검사를 수행한다. 입력 문서 전체를 전달하므로 저장 전 기존 빌보드·건물·지형 변경을 확인한다.
+`map-assets city-edit-load`는 `{"map":"stonewarm"}` 입력으로 도시 원장 문서와 콘텐츠 세대·문서 revision을 조회한다. `city-edit-preview`는 조회 결과의 `map`, `generation`, `revision`, `document`를 입력받아 워크플로에서 도시 배치 검증을 수행하고 초안 토큰을 반환한다. `city-edit-save`는 같은 입력에 반환된 `token`을 추가해 저장한다. 저장 직전 워크플로가 도시 배치를 다시 검증하고, 에셋 서비스는 세대·revision 충돌 검사를 수행한다. 입력 문서 전체를 전달하므로 저장 전 기존 빌보드·건물·지형 변경을 확인한다.
 
 명령은 콘텐츠 DB 모드에서 사용하며 서비스와 게이트웨이에 변경된 코드가 반영되어야 한다. 현재 이 명령은 CLI와 공용 게이트웨이에서 제공하며 도시맵 GUI 편집 패널은 아직 연결하지 않았다.
 
@@ -943,7 +943,7 @@ GUI와 `map-assets building-save`는 `shadowShape`(`circle`/`rectangle`), `shado
 
 MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingface`에 있으며 Git과 `.model` 백업 대상에서 제외된다. 이전 Samba의 `huggingface` 디렉터리나 과거 스냅샷은 별도로 보존된다. 캐시 전체의 백업·복원과 심볼릭 링크 보존은 모델 스냅샷의 보장 범위가 아니다.
 
-모델 관리의 **MiniMax H3 이미지 · 파일 상태**는 설치된 파일과 생성 준비 상태를 조회한다. CLI에서는 `python3 tools/manager.py model status minimax-h3-image`로 같은 상태를 확인할 수 있다. 이 항목은 관리 화면의 다운로드 및 다운로드 기록을 지원하지 않는다. 파일 크기 확인은 GPU 추론이나 종료 후 메모리 반환 검증을 뜻하지 않는다.
+모델 관리의 **MiniMax H3 이미지 · 파일 상태**는 설치된 파일과 생성 준비 상태를 조회한다. CLI에서는 `python3 tools/manager.py model status minimax-h3-image`로 같은 상태를 확인할 수 있다. 이 항목은 워크플로 화면의 다운로드 및 다운로드 기록을 지원하지 않는다. 파일 크기 확인은 GPU 추론이나 종료 후 메모리 반환 검증을 뜻하지 않는다.
 
 고정 SHA-256으로 검증할 수 있는 HTTP 및 지원 Hugging Face 다운로드는 등록된 백업과 완료된 스냅샷을 먼저 확인한다. 공급처 해시가 없는 파일이나 백업을 검증하지 못한 경우 기존 다운로드 경로를 사용한다. Kimodo는 고정 SHA-256이 등록된 가중치를 네트워크 요청 전에 백업에서 확인한다.
 
@@ -965,7 +965,7 @@ MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingfa
 
 ### Hermes 작업 검토와 접수 복구
 
-공유 대화에서 도구를 찾은 뒤 해당 서비스가 지원하는 작업과 확인 방법을 확인한다. Desktop의 도구 승인, 관리 화면의 작업 접수, 생성 결과의 품질 승인은 별개다. 이전 SLIME 세션의 제안 카드와 접수 기록은 해당 세션의 기능 범위에서만 해석한다.
+공유 대화에서 도구를 찾은 뒤 해당 서비스가 지원하는 작업과 확인 방법을 확인한다. Desktop의 도구 승인, 워크플로 화면의 작업 접수, 생성 결과의 품질 승인은 별개다. 이전 SLIME 세션의 제안 카드와 접수 기록은 해당 세션의 기능 범위에서만 해석한다.
 
 1. **검토** — 대상 서비스와 작업, 입력값, 첨부 파일, 변경할 원본과 GPU 사용 여부를 확인한다. 잘린 제안이나 누락된 입력으로 실행을 추정하지 않는다. 대상·첨부·원본 버전이 달라지면 다시 검토한다.
 2. **접수** — 지원되는 화면이나 명령에서 변경을 확인한다. 접수 ID와 실제 서비스 작업 ID를 구분해 기록한다. 화면에서 확인한 값은 MCP 호출의 권한이나 서비스 검증을 대신할 수 없다.
@@ -1072,7 +1072,7 @@ Dasheng은 본체·텍스트 인코더·오디오 토크나이저 세 대상이 
 .venv/bin/python -m workflow.common.model_snapshot_offline_restore dasheng-tokenizer
 ```
 
-Dasheng-AudioGen을 Samba에서 복원한 뒤 준비할 때는 `python3 tools/manager.py command sfx-dasheng-audiogen prepare --offline-backup`을 사용할 수 있다. 게이트웨이는 요청을 GPU 대기열에 등록하고, 작업자는 Dasheng·FLAN-T5·오디오 토크나이저의 최신 완료 스냅샷과 로컬 파일을 SHA-256으로 비교한 후에만 준비한다. 각 스냅샷 내용은 한 번 읽으며, 로컬 대조 후 백업의 파일 목록·식별 정보와 최신 스냅샷 변경을 다시 확인한다. 이 검증은 Samba 연결이 필요하고 대용량 파일을 읽는 동안 GPU 대기열을 점유할 수 있다. 결과는 해당 시도의 `backup-verification.json`에 남는다. 검증 실패 시 기존 준비 기록을 변경하지 않는다. 준비 단계의 공용 Hub 다운로드 호출에는 `local_files_only`를 강제하고 Transformers 오프라인 환경을 설정한다. 이 옵션은 파일 복원 명령이 아니며 사전에 각 파일을 복원해야 한다. 스냅샷 해시는 백업 당시 관측값으로 공급처 진본을 인증하지 않는다. 검증과 모델 로딩 사이의 외부 파일 변경을 막는 잠금이나 임의의 모델 코드에 대한 네트워크 차단은 제공하지 않으므로 해당 시간 동안 파일을 변경하지 않아야 한다. 실제 GPU 준비와 생성은 기존 로컬 설치본을 대상으로 확인했다. 세 구성 요소를 별도의 빈 임시 루트에 복원해 각 스냅샷 해시와 설정·토크나이저 로딩도 확인했으나, 그 복원본을 이용한 GPU 준비·생성은 아직 검증하지 않았다. 서버 반영에는 관리 게이트웨이 재시작이 필요할 수 있다.
+Dasheng-AudioGen을 Samba에서 복원한 뒤 준비할 때는 `python3 tools/manager.py command sfx-dasheng-audiogen prepare --offline-backup`을 사용할 수 있다. 게이트웨이는 요청을 GPU 대기열에 등록하고, 작업자는 Dasheng·FLAN-T5·오디오 토크나이저의 최신 완료 스냅샷과 로컬 파일을 SHA-256으로 비교한 후에만 준비한다. 각 스냅샷 내용은 한 번 읽으며, 로컬 대조 후 백업의 파일 목록·식별 정보와 최신 스냅샷 변경을 다시 확인한다. 이 검증은 Samba 연결이 필요하고 대용량 파일을 읽는 동안 GPU 대기열을 점유할 수 있다. 결과는 해당 시도의 `backup-verification.json`에 남는다. 검증 실패 시 기존 준비 기록을 변경하지 않는다. 준비 단계의 공용 Hub 다운로드 호출에는 `local_files_only`를 강제하고 Transformers 오프라인 환경을 설정한다. 이 옵션은 파일 복원 명령이 아니며 사전에 각 파일을 복원해야 한다. 스냅샷 해시는 백업 당시 관측값으로 공급처 진본을 인증하지 않는다. 검증과 모델 로딩 사이의 외부 파일 변경을 막는 잠금이나 임의의 모델 코드에 대한 네트워크 차단은 제공하지 않으므로 해당 시간 동안 파일을 변경하지 않아야 한다. 실제 GPU 준비와 생성은 기존 로컬 설치본을 대상으로 확인했다. 세 구성 요소를 별도의 빈 임시 루트에 복원해 각 스냅샷 해시와 설정·토크나이저 로딩도 확인했으나, 그 복원본을 이용한 GPU 준비·생성은 아직 검증하지 않았다. 서버 반영에는 워크플로 게이트웨이 재시작이 필요할 수 있다.
 
 중단·실패한 스냅샷 백업에 `.pending-작업ID`가 남아 있으면 모델 백업 비교의 이력에서 **백업 재개**를 선택할 수 있다. 기존 부분을 원본과 대조해 일치할 때만 이어 쓰고 완성 후 전체 사본 SHA-256을 확인한다. 불일치·예상 밖 파일·링크가 있거나 미완료 디렉터리가 없으면 기존 데이터를 보존하고 실패한다. 이미 매니페스트가 만들어진 미완료 폴더는 자동으로 게시하지 않는다. 완료 게시에는 덮어쓰기 없는 원자적 이름 변경을 사용한다. 대상 충돌이나 파일시스템 미지원 시 기존 대상과 미완료 폴더를 보존하고 실패하므로 내용을 확인해야 한다. CLI는 `{"job_id":"작업ID"}` JSON 파일을 준비해 `python3 tools/manager.py command model-downloads backup-resume --payload-file 요청파일.json`을 사용한다. 운영 서비스에 변경을 반영하려면 게이트웨이 갱신이 필요할 수 있다.
 
@@ -1101,7 +1101,7 @@ Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_serve
 
 #### Agent Hub 로컬 HTTP MCP
 
-관리 게이트웨이는 시작할 때 Agent Hub HTTP MCP를 로컬 루프백에 함께 실행하고 종료할 때 함께 중지한다. 기본 주소는 Codex용 `http://127.0.0.1:8772/mcp`, Antigravity용 `http://127.0.0.1:8773/mcp`다. `SLIME_AGENT_HUB_CODEX_MCP_PORT`, `SLIME_AGENT_HUB_ANTIGRAVITY_MCP_PORT`로 포트를 변경할 수 있다. 포트가 이미 사용 중이거나 MCP 환경이 없으면 게이트웨이 시작이 실패하며 오류를 확인해야 한다. 상태는 `/management/health`의 `agent_hub_mcp`에서 확인한다. 기존 STDIO MCP 등록은 그대로 사용할 수 있다.
+워크플로 게이트웨이는 시작할 때 Agent Hub HTTP MCP를 로컬 루프백에 함께 실행하고 종료할 때 함께 중지한다. 기본 주소는 Codex용 `http://127.0.0.1:8772/mcp`, Antigravity용 `http://127.0.0.1:8773/mcp`다. `SLIME_AGENT_HUB_CODEX_MCP_PORT`, `SLIME_AGENT_HUB_ANTIGRAVITY_MCP_PORT`로 포트를 변경할 수 있다. 포트가 이미 사용 중이거나 MCP 환경이 없으면 게이트웨이 시작이 실패하며 오류를 확인해야 한다. 상태는 `/management/health`의 `agent_hub_mcp`에서 확인한다. 기존 STDIO MCP 등록은 그대로 사용할 수 있다.
 
 두 HTTP 서버는 각각 별도 Bearer 토큰이 필요하고, 자신의 에이전트 정체성으로만 요청을 보낸다. 토큰은 각각 `.local/agent-hub-http/codex.token`, `antigravity.token`에 소유자 전용 권한으로 저장한다. 토큰을 Git·로그·대화에 공개하지 않는다. Codex의 HTTP MCP 설정에는 URL과 `bearer_token_env_var`를 지정하고 해당 환경변수에 토큰을 넣는다. Antigravity의 HTTP MCP 설정에는 해당 URL과 `Authorization: Bearer <토큰>` 헤더가 필요하므로 설정 파일의 접근 권한을 제한한다. 토큰은 같은 OS 사용자에게 접근 가능한 자격 정보이며, 각 앱에서 새 연결 또는 새 채팅이 필요하다. 기존 STDIO 등록과 중복해 두 전송을 동시에 사용하면 도구가 중복 표시될 수 있다.
 
@@ -1111,7 +1111,7 @@ Agent Hub 구현 원본은 `workflow/domains/agent_hub/`와 `mcp/agent_hub_serve
 
 설치된 Codex CLI의 `codex queue --thread <세션 ID> --message <내용>`은 기존 세션에 메시지를 대기시킨다. `--resume`은 접수 후 로컬 데몬에서 세션 재개를 시도하지만 재개 실패는 경고만 남기고 명령은 성공할 수 있다. 이 명령에는 현재 중복 방지 키나 접수 결과를 확인하는 옵션이 없으므로, 타임아웃이나 프로세스 중단 뒤 자동 재전송하면 중복될 수 있다. 보드 본문에 적힌 세션 ID도 서버가 출처를 인증하지 않는다. [전달기](tools/agent-hub-message-template.md#codex-대화-전달기)는 게이트웨이에서 자동 시작하며 Codex MCP가 별도로 등록한 요청만 감시한다.
 
-#### 통합 워크플로우 MCP
+#### 통합 워크플로 MCP
 
 `read_hermes_openai_image`는 세션 ID와 Hermes 작업 ID를 받아 해당 세션에 속한 완료된 OpenAI 이미지의 PNG를 MCP 이미지 콘텐츠로 반환한다. 결과가 없거나 완료 전인 작업, 다른 세션 작업, 심볼릭 링크 및 16 MiB 초과 파일은 거절한다. 이 도구는 OpenAI 이미지 전용이며 다른 생성기의 원본 상태는 `read_hermes_image_source_status`로 확인한다. 기존 MCP 연결은 도구 목록을 갱신하려면 재연결해야 한다.
 

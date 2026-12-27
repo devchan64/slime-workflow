@@ -1,4 +1,4 @@
-"""로컬 관리도구의 작가 에이전트 요청·작업·변경 미리보기 API."""
+"""로컬 워크플로의 작가 에이전트 요청·작업·변경 미리보기 API."""
 from .document_fields import DOCUMENT_ROOT_FIELD
 from .job_contract import (
     APPLICATION_APPLIED_STATUS,

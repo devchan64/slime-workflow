@@ -43,7 +43,7 @@ export function useEpisode(initial){
           return;
         }
         setData({...value,episode,revision:retry?Date.now():0});
-      }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof TypeError?episode+" · 관리 서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.":e.message);})
+      }).catch(e=>{if(!controller.signal.aborted)setError(e instanceof TypeError?episode+" · 워크플로 서버에 연결할 수 없습니다. 연결을 확인하고 다시 시도하세요.":e.message);})
       .finally(()=>{if(!controller.signal.aborted)setLoading(false);});
     return ()=>controller.abort();
   },[episode,retry]);

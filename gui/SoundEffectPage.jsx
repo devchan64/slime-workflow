@@ -190,7 +190,7 @@ function AudioGeneratorPage({embedded=false,session:embeddedSession=""}){
     }catch(error){setNotice(requestErrorMessage(error)+" · 생성 이력에서 접수 여부를 확인하세요.",true);}
     finally{handoff.clearReview();submitting.current=false;setBusy(false);setReview(null);}
   }
-  return <article className={"audio-generator-page generator-page-common"+(embedded ? "" : " audio-standalone")}>{!embedded && <nav aria-label="워크플로우 탐색"><a href={"/management/assistant/"+(session?"?"+new URLSearchParams({session}):"")}>헤르메스 대화</a></nav>}
+  return <article className={"audio-generator-page generator-page-common"+(embedded ? "" : " audio-standalone")}>{!embedded && <nav aria-label="워크플로 탐색"><a href={"/management/assistant/"+(session?"?"+new URLSearchParams({session}):"")}>헤르메스 대화</a></nav>}
     <h1 className={embedded ? "embedded-page-title" : undefined}>{"Dasheng 효과음 생성"}</h1>
     <GeneratorChangelog generator={service} card/>
     <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항"><p>원하는 효과음을 설명하고 반복 구조가 필요하면 선택하세요. 길이는 자동 예측하며 결과는 16kHz WAV입니다. <a href="https://huggingface.co/mispeech/Dasheng-AudioGen">모델과 라이선스</a></p><p>모델 준비를 확인하고 생성 요청을 검토한 뒤 접수하세요. 작업 상태와 결과는 생성 이력에서 확인할 수 있습니다.</p></GeneratorSectionCard>

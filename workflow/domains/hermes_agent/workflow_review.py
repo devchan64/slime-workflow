@@ -1,4 +1,4 @@
-"""대화에서 작성한 워크플로우 정의를 검토하고 실행 입력을 고정한다."""
+"""대화에서 작성한 워크플로 정의를 검토하고 실행 입력을 고정한다."""
 import re
 import uuid
 
@@ -73,5 +73,5 @@ def extract_conversation_workflow_proposal(current_answer_text):
                 return fenced_json_blocks[0]
     proposal_block_values = re.findall(r"(?ms)^HERMES_WORKFLOW_PROPOSAL[ \t]*\n(.*?)\nEND_HERMES_WORKFLOW_PROPOSAL[ \t]*$", current_answer_text)
     if len(proposal_block_values) != 1:
-        raise ValueError("선택한 답변에서 워크플로우 제안 한 개를 확인하세요.")
+        raise ValueError("선택한 답변에서 워크플로 제안 한 개를 확인하세요.")
     return proposal_block_values[0]

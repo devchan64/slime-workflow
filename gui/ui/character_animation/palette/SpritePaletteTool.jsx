@@ -514,7 +514,7 @@ export default function SpritePaletteTool() {
   return (
     <article className="generator-page-common sprite-editor-page sprite-palette-tool">
       <header className="generator-page-header">
-        <nav className="palette-actions" aria-label="워크플로우 탐색">
+        <nav className="palette-actions" aria-label="워크플로 탐색">
           <ConversationLink />
           <a href="/management/frame/sprite-sheet-editor/">시트 편집기</a>
         </nav>

@@ -16,7 +16,7 @@ def selected_skill_content(workspace, prompt, context=None):
 
 class WorkflowSkillTests(unittest.TestCase):
     def test_tool_page_requests_select_development_guidance(self):
-        for prompt in ('도구 페이지 생성', '관리도구페이지 추가', '관리 화면 만들기', 'create a tool page'):
+        for prompt in ('워크플로 페이지 추가', '워크플로 화면 만들기', '도구 페이지 생성', '관리도구페이지 추가', '관리 화면 만들기', 'create a tool page'):
             with self.subTest(prompt=prompt):
                 self.assertIn('generator-development', select_workflow_skills(prompt))
         self.assertNotIn('generator-development', select_workflow_skills('미레 한 컷 생성'))

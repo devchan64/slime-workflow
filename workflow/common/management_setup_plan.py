@@ -107,7 +107,7 @@ def describe_management_setup(selected_setup_scope, *, update=False, register_ba
             'missing_requirements': current_missing_requirements, 'existing_blockers': current_existing_blockers,
             'limitations': ('업데이트 후보만 준비하며 운영 실행본에 적용하거나 서버를 재시작하지 않습니다. ' if update else
                             'SLIME 대화는 공식 사용자 경로의 Hermes를 기본으로 사용합니다. 공식 설치기가 사용자 셸 설정을 변경할 수 있습니다. ' if selected_setup_scope == HERMES_OFFICIAL_SCOPE else '') +
-                           '경로는 저장소 기준이며 일부 로그·캐시·잠금 파일이 추가됩니다. 여유 공간은 워크플로우 저장소 기준이며 다른 저장 위치·캐시의 공간이나 설치 성공을 보장하지 않습니다.'}
+                           '경로는 저장소 기준이며 일부 로그·캐시·잠금 파일이 추가됩니다. 여유 공간은 워크플로 저장소 기준이며 다른 저장 위치·캐시의 공간이나 설치 성공을 보장하지 않습니다.'}
     if selected_setup_scope in ENGINE_SETUP_SCOPES:
         try:
             wheel = management_engine_wheel(WORKFLOW_ROOT_DIRECTORY)

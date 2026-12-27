@@ -45,7 +45,7 @@ def select_walking_anchor_page(walking_review_directory):
 def build_frame_manager(parsed_argument_values):
     selected_source_directories={WALKING_SOURCE:parsed_argument_values.walking.resolve(),STANDING_SOURCE:parsed_argument_values.standing.resolve()}
     for source_kind_name,source_directory_path in selected_source_directories.items():
-        if not source_directory_path.is_relative_to(WORKFLOW_REPO_ROOT/'.tmp') or not source_directory_path.is_dir():raise ValueError(f'{source_kind_name}: 워크플로우 .tmp 실행 폴더가 필요합니다.')
+        if not source_directory_path.is_relative_to(WORKFLOW_REPO_ROOT/'.tmp') or not source_directory_path.is_dir():raise ValueError(f'{source_kind_name}: 워크플로 .tmp 실행 폴더가 필요합니다.')
     walking_anchor_page = select_walking_anchor_page(selected_source_directories[WALKING_SOURCE])
     for page_identifier_text,page_label_text,source_kind_name,page_filename_text,anchor_editor_enabled in MANAGER_PAGE_SPECS:
         if page_identifier_text==WALK_ANCHORS_PAGE and walking_anchor_page.is_file():

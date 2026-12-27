@@ -134,7 +134,7 @@ def load_current_texture_records(validate_complete_inventory=True):
     }
     missing_catalog_road_tile_paths=sorted(registered_road_tile_paths-catalog_road_tile_paths)
     if missing_catalog_road_tile_paths:
-        raise ValueError('관리도구 타일 목록에 누락된 등록 도로 타일: '+', '.join(missing_catalog_road_tile_paths))
+        raise ValueError('워크플로 타일 목록에 누락된 등록 도로 타일: '+', '.join(missing_catalog_road_tile_paths))
     return exported_texture_records
 
 

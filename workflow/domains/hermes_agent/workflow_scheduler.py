@@ -16,7 +16,7 @@ def run_workflow_scheduler(workflow_run_store, scheduler_stop_event, polling_int
         except sqlite3.OperationalError as database_read_error:
             if getattr(database_read_error, "sqlite_errorcode", 0) & 255 not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
                 raise
-            scheduler_event_logger.warning("워크플로우 DB 잠금으로 다음 조회 주기에 다시 확인합니다.")
+            scheduler_event_logger.warning("워크플로 DB 잠금으로 다음 조회 주기에 다시 확인합니다.")
             scheduler_stop_event.wait(polling_interval_seconds)
             continue
         for workflow_run_identifier in active_run_identifiers:
@@ -27,9 +27,9 @@ def run_workflow_scheduler(workflow_run_store, scheduler_stop_event, polling_int
             except sqlite3.OperationalError as database_write_error:
                 if getattr(database_write_error, "sqlite_errorcode", 0) & 255 not in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
                     raise
-                scheduler_event_logger.warning("워크플로우 DB 잠금으로 단계 처리를 연기합니다 (%s)", workflow_run_identifier)
+                scheduler_event_logger.warning("워크플로 DB 잠금으로 단계 처리를 연기합니다 (%s)", workflow_run_identifier)
             except (ValueError, OSError, RuntimeError) as current_dispatch_error:
-                scheduler_event_logger.warning("워크플로우 상태 확인 필요 (%s, %s)",
+                scheduler_event_logger.warning("워크플로 상태 확인 필요 (%s, %s)",
                                                workflow_run_identifier, type(current_dispatch_error).__name__)
         scheduler_stop_event.wait(polling_interval_seconds)
 

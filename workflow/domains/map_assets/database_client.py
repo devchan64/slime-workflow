@@ -1,4 +1,4 @@
-"""관리 게이트웨이에서만 사용하는 백엔드 콘텐츠 HTTP 클라이언트."""
+"""워크플로 게이트웨이에서만 사용하는 백엔드 콘텐츠 HTTP 클라이언트."""
 import json
 import os
 from pathlib import Path
@@ -63,7 +63,7 @@ def execute_content_api_request(current_http_method,current_relative_route,curre
         if len(current_error_bytes)>4096:current_error_body+=' [오류 응답 일부만 표시]'
         raise ContentAPIError(current_http_error.code, current_error_body) from current_http_error
     except URLError as current_transport_error:
-        raise RuntimeError(f'콘텐츠 API 연결 실패: {current_service_origin} · {current_transport_error.reason}. 콘텐츠 API를 먼저 실행하고 연결 설정(serviceOrigin)을 확인한 뒤 관리도구를 다시 시작하세요.') from current_transport_error
+        raise RuntimeError(f'콘텐츠 API 연결 실패: {current_service_origin} · {current_transport_error.reason}. 콘텐츠 API를 먼저 실행하고 연결 설정(serviceOrigin)을 확인한 뒤 워크플로를 다시 시작하세요.') from current_transport_error
 
 
 def read_content_map_receipt_by_hash(current_request_identifier,current_request_hash):

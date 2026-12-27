@@ -1,4 +1,4 @@
-"""관리 서버의 시트별 표시 라벨."""
+"""워크플로 서버의 시트별 표시 라벨."""
 from .sheet_commands import SHEET_SEARCH_COMMAND
 from contextlib import closing
 from pathlib import Path

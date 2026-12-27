@@ -36,7 +36,7 @@ def observe_hermes_failure_reason(current_status_value, current_error_value):
     if memory_code == HOST_MEMORY_GUARD_CODE:
         return {'failure_code': HOST_MEMORY_GUARD_CODE, 'failure_reason': '시스템 메모리 보호로 작업이 중단됐습니다. 메모리 여유를 확인한 후 다시 요청하세요.'}
     if memory_code == HOST_MEMORY_MONITOR_FAILED_CODE:
-        return {'failure_code': HOST_MEMORY_MONITOR_FAILED_CODE, 'failure_reason': '시스템 메모리를 감시할 수 없어 작업이 중단됐습니다. 관리도구의 상세 기록을 확인하세요.'}
+        return {'failure_code': HOST_MEMORY_MONITOR_FAILED_CODE, 'failure_reason': '시스템 메모리를 감시할 수 없어 작업이 중단됐습니다. 워크플로의 상세 기록을 확인하세요.'}
     current_error_text=current_error_value.casefold()
     if current_error_text.startswith(GPU_MEMORY_PREFIXES):
         return {'failure_code':GPU_OUT_OF_MEMORY_CODE,'failure_reason':'GPU 메모리 부족으로 작업이 실패했습니다. 다른 GPU 작업과 메모리 상태를 확인한 뒤 재개를 검토하세요.'}

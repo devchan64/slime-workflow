@@ -39,7 +39,7 @@ from workflow.common import story_review_log
 from workflow.domains.hermes_agent import command_ids
 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
 
-hermes_mcp_server = MCPServer('slime-hermes', instructions='Hermes는 관리도구 기능의 조회와 서비스별 위임을 지원합니다. 코드 작업은 설정된 실제 작업 공간을 수정합니다. diff와 로그를 검토하세요. 별도 관리 서비스 위임은 실제 생성기·데이터에 영향을 줄 수 있으므로 각 도구의 검토와 입력 계약을 확인하세요. 요청 식별자를 유지하고 결과가 불확실하면 원 서비스와 접수 기록을 확인하세요.')
+hermes_mcp_server = MCPServer('slime-hermes', instructions='Hermes는 워크플로 기능의 조회와 서비스별 위임을 지원합니다. 코드 작업은 설정된 실제 작업 공간을 수정합니다. diff와 로그를 검토하세요. 별도 관리 서비스 위임은 실제 생성기·데이터에 영향을 줄 수 있으므로 각 도구의 검토와 입력 계약을 확인하세요. 요청 식별자를 유지하고 결과가 불확실하면 원 서비스와 접수 기록을 확인하세요.')
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
@@ -57,14 +57,14 @@ def append_hermes_story_review(episode: str, source_hash: str, note: str) -> dic
 
 class RejectHermesGatewayRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self, current_request_value, current_response_file, current_status_code, current_status_message, current_header_values, current_redirect_url):
-        raise ValueError('관리 게이트웨이의 리다이렉트는 허용하지 않습니다.')
+        raise ValueError('워크플로 게이트웨이의 리다이렉트는 허용하지 않습니다.')
 
 
 def call_hermes_management_gateway(hermes_command_name, hermes_payload_record):
     """임의 원격지 연결이나 셸 실행 없이 관리 명령 봉투만 전송한다."""
     result = send_gateway_command(HERMES_SERVICE_NAME, hermes_command_name, hermes_payload_record)
     if not isinstance(result, dict):
-        raise ValueError('관리 게이트웨이 응답이 객체가 아닙니다.')
+        raise ValueError('워크플로 게이트웨이 응답이 객체가 아닙니다.')
     return result
 
 
@@ -108,15 +108,15 @@ def send_gateway_command(service, command, payload, writer_token=None):
         with hermes_http_error:
             hermes_error_bytes = hermes_http_error.read(ERROR_RESPONSE_BYTES + 1)
         if len(hermes_error_bytes) > ERROR_RESPONSE_BYTES:
-            hermes_error_message = '관리 게이트웨이 오류 응답이 너무 큽니다. 원 서비스에서 확인하세요.'
+            hermes_error_message = '워크플로 게이트웨이 오류 응답이 너무 큽니다. 원 서비스에서 확인하세요.'
         else:
             try:
-                hermes_error_message = json.loads(hermes_error_bytes).get('error', '관리 게이트웨이 요청 실패')
+                hermes_error_message = json.loads(hermes_error_bytes).get('error', '워크플로 게이트웨이 요청 실패')
             except (ValueError, AttributeError):
-                hermes_error_message = '관리 게이트웨이 요청 실패'
+                hermes_error_message = '워크플로 게이트웨이 요청 실패'
         raise ValueError(f'{hermes_http_error.code}: {hermes_error_message}') from hermes_http_error
     if len(hermes_response_bytes) > response_limit:
-        raise ValueError('관리 게이트웨이 응답이 너무 큽니다.')
+        raise ValueError('워크플로 게이트웨이 응답이 너무 큽니다.')
     if command == WORKER_LOGS_COMMAND and 'application/json' not in hermes_http_response.headers.get('Content-Type', ''):
         return hermes_response_bytes.decode()
     return json.loads(hermes_response_bytes)
@@ -171,7 +171,7 @@ def list_hermes_legacy_anchor_history(animation_identifier_value: str, animation
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def submit_hermes_coding_task(request_identifier_value: str, coding_prompt_text: str, verification_module_names: list[str] | None = None) -> dict:
-    """운영 조회·제안 또는 코드 작업을 접수한다. 코드 변경은 설정된 실제 작업 공간에 적용되고 선택한 공용 회귀 모듈은 최종 수정 후 독립 실행한다. 응답 유실 시 같은 식별자를 사용한다. 로컬 모델 추론의 배타 예약은 관리도구 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다."""
+    """운영 조회·제안 또는 코드 작업을 접수한다. 코드 변경은 설정된 실제 작업 공간에 적용되고 선택한 공용 회귀 모듈은 최종 수정 후 독립 실행한다. 응답 유실 시 같은 식별자를 사용한다. 로컬 모델 추론의 배타 예약은 워크플로 대기열에만 적용되며 외부 GPU 작업과 성능 경합이 가능하다."""
     hermes_request_record = {'request_id':request_identifier_value, 'prompt':coding_prompt_text}
     if verification_module_names:
         hermes_request_record['verification_modules'] = verification_module_names
@@ -1184,7 +1184,7 @@ def read_hermes_content_database_status() -> dict:
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def read_hermes_model_download_status() -> dict:
-    '''관리도구에 기록된 모델 다운로드 상태를 조회한다. 기록 정리와 다운로드 실행은 하지 않는다.'''
+    '''워크플로에 기록된 모델 다운로드 상태를 조회한다. 기록 정리와 다운로드 실행은 하지 않는다.'''
     return run_hermes_mcp_command(command_ids.MODEL_DOWNLOAD_STATUS_COMMAND,{})
 
 
@@ -1280,7 +1280,7 @@ def read_hermes_gpu_queue_status() -> dict:
             if current_http_error.code==404:raise ValueError('게이트웨이가 새 GPU 대기열 조회를 지원하지 않습니다. 게이트웨이를 갱신하세요.') from current_http_error
             raise
         if len(hermes_response_bytes) > 2_000_000:
-            raise ValueError('관리 게이트웨이 응답이 너무 큽니다.')
+            raise ValueError('워크플로 게이트웨이 응답이 너무 큽니다.')
         hermes_queue_record = json.loads(hermes_response_bytes)
         if not isinstance(hermes_queue_record,dict) or not isinstance(hermes_queue_record.get('jobs'),list):
             raise ValueError('GPU 대기열 응답 형식이 올바르지 않습니다.')
@@ -1369,7 +1369,7 @@ def retry_hermes_document_relations(id: str) -> dict:
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
 def list_management_gateway_commands(service: str | None = None) -> dict:
-    """통합 MCP가 사용하는 관리 게이트웨이의 서비스 또는 선택한 서비스의 활성 명령을 조회한다. 헤르메스와 문서 명령은 hermes-agent에 속한다."""
+    """통합 MCP가 사용하는 워크플로 게이트웨이의 서비스 또는 선택한 서비스의 활성 명령을 조회한다. 헤르메스와 문서 명령은 hermes-agent에 속한다."""
     from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_management_policy_rejection
     if service is None:
         return {'services': sorted(name for name, commands in MANAGEMENT_SERVICE_COMMANDS.items()
@@ -1447,7 +1447,7 @@ def execute_management_gateway_command(service: str, command: str, payload: dict
             token = send_gateway_command(service, 'writer-token', {})['csrf_token']
         return {'result': send_gateway_command(service, command, payload, token)}
     except (KeyError, OSError, TypeError, ValueError) as error:
-        raise ToolError('관리 게이트웨이 명령 실패: ' + str(error)) from error
+        raise ToolError('워크플로 게이트웨이 명령 실패: ' + str(error)) from error
 
 
 if __name__ == '__main__':
