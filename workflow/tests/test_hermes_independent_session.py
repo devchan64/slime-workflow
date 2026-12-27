@@ -227,7 +227,7 @@ class IndependentSessionTests(unittest.TestCase):
             store.create_session_record(session_id)
             store.begin_independent_session_binding(session_id, 'create-123')
             store.attach_independent_session(session_id, 'create-123', '20261216_123456_abcdef')
-            with sqlite3.connect(':memory:') as db:
+            with closing(sqlite3.connect(':memory:')) as db, db:
                 admission = IndependentAdmission(db)
                 calls = []
                 class Transport:

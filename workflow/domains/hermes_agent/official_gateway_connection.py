@@ -13,6 +13,8 @@ import sys
 from workflow.domains.hermes_agent.official_install import OFFICIAL_REVISION
 from workflow.domains.hermes_agent.runtime_integrity import verify_hermes_source_checkout
 
+GATEWAY_DISCOVERY_READY = 'ready'
+
 
 def _require_committed_environment(prefix, committed):
     if committed is None or Path(prefix).resolve() != Path(committed).resolve():
@@ -79,7 +81,7 @@ async def connect_existing_official_gateway():
     from hermes_cli.gateway_client import connect_gateway
     discovery = discover_gateway_endpoint(home)
     endpoint = discovery.endpoint
-    if (discovery.state != 'ready' or endpoint is None or endpoint.runtime_protocol != 1
+    if (discovery.state != GATEWAY_DISCOVERY_READY or endpoint is None or endpoint.runtime_protocol != 1
             or endpoint.code_sha != OFFICIAL_REVISION):
         raise ValueError('검증된 실행 중인 공식 Hermes 게이트웨이를 찾을 수 없습니다.')
     # endpoint를 지정하면 공식 클라이언트가 없던 게이트웨이를 자동으로 시작하지 않는다.

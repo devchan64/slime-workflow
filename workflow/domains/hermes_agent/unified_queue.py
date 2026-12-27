@@ -1,4 +1,8 @@
 """대화 접수와 공용 GPU 티켓을 같은 접수 순서로 관측한다."""
+from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME
+from workflow.domains.hermes_agent.session_contract import (
+    USER_MESSAGE_ROLE,
+)
 from contextlib import nullcontext
 from datetime import datetime, timezone
 import hashlib
@@ -64,21 +68,31 @@ def observe_unified_queue(store, session_id):
     chat_job_session_links = {}
     for chat_session_identifier, session_queue_record in session_queue_snapshots:
         session_message_records = session_queue_record.get('messages', [])
-        if not isinstance(session_message_records, list) or any(not isinstance(session_message_record, dict) for session_message_record in session_message_records):
+        if (
+            not isinstance(session_message_records, list)
+            or any((not isinstance(session_message_record, dict) for session_message_record in session_message_records))
+        ):
             raise ValueError('대화 메시지 형식 오류')
         for session_message_record in session_message_records:
             linked_job_identifier = session_message_record.get('job_id')
             linked_request_identifier = session_message_record.get('request_id')
-            if session_message_record.get('role') != 'user' or linked_job_identifier is None or linked_request_identifier is None:
+            if session_message_record.get('role') != USER_MESSAGE_ROLE or linked_job_identifier is None or linked_request_identifier is None:
                 continue
-            if not isinstance(linked_job_identifier, str) or not isinstance(linked_request_identifier, str) or not HERMES_SESSION_REQUEST_PATTERN.fullmatch(linked_request_identifier):
+            if (
+                not isinstance(linked_job_identifier, str)
+                or not isinstance(linked_request_identifier, str)
+                or not HERMES_SESSION_REQUEST_PATTERN.fullmatch(linked_request_identifier)
+            ):
                 raise ValueError('대화 작업 연결 형식 오류')
             linked_chat_identity = (chat_session_identifier, linked_request_identifier)
             if linked_job_identifier in chat_job_session_links and chat_job_session_links[linked_job_identifier] != linked_chat_identity:
                 raise ValueError('대화 작업이 여러 요청에 연결되어 있습니다.')
             chat_job_session_links[linked_job_identifier] = linked_chat_identity
         session_queue_rows = session_queue_record.get('chat_queue', [])
-        if not isinstance(session_queue_rows, list) or any(not isinstance(chat_request_record, dict) for chat_request_record in session_queue_rows):
+        if (
+            not isinstance(session_queue_rows, list)
+            or any((not isinstance(chat_request_record, dict) for chat_request_record in session_queue_rows))
+        ):
             raise ValueError('대화 대기열 형식 오류')
         for chat_request_record in session_queue_rows:
             if chat_request_record.get('state') not in ('queued', 'dispatching'):
@@ -89,7 +103,10 @@ def observe_unified_queue(store, session_id):
             chat_request_order = _chat_order(chat_request_record)
             chat_resident_identifier = 'start_' + hashlib.sha256((chat_session_identifier + ':' + chat_request_identifier).encode()).hexdigest()
             queue_intent_record = queue_intents_by_resident.get(chat_resident_identifier)
-            if queue_intent_record is not None and (queue_intent_record['session_id'], queue_intent_record['request_id'], queue_intent_record['order_ns']) != (chat_session_identifier, chat_request_identifier, chat_request_order):
+            if (
+                queue_intent_record is not None
+                and (queue_intent_record['session_id'], queue_intent_record['request_id'], queue_intent_record['order_ns']) != (chat_session_identifier, chat_request_identifier, chat_request_order)
+            ):
                 raise ValueError('공용 대화 대기열 순서가 일치하지 않습니다.')
             chat_rows.append({'kind':'chat', 'id':chat_request_identifier, 'own_session':chat_session_identifier == session_id,
                               'state':chat_request_record['state'], 'order_ns':str(chat_request_order), 'priority':0,
@@ -102,8 +119,8 @@ def observe_unified_queue(store, session_id):
     chat_rows_by_request = {(chat_queue_row['_session_id'], chat_queue_row['id']):chat_queue_row for chat_queue_row in chat_rows}
     results = []
     for row in gpu_rows:
-        chat = by_resident.get(row['id']) if row['service'] == 'hermes-agent' else None
-        linked_chat_identity = chat_job_session_links.get(row['id']) if row['service'] == 'hermes-agent' and row.get('session_job') is True else None
+        chat = by_resident.get(row['id']) if row['service'] == HERMES_SERVICE_NAME else None
+        linked_chat_identity = chat_job_session_links.get(row['id']) if row['service'] == HERMES_SERVICE_NAME and row.get('session_job') is True else None
         if chat is None and linked_chat_identity is not None:
             chat = chat_rows_by_request.get(linked_chat_identity)
             if chat is None:

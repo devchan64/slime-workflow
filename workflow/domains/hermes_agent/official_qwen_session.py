@@ -3,6 +3,17 @@
 호출자는 공식 클라이언트 연결·프로필·주체를 인증하고 객체의 수명을 관리한다.
 기존 대화 문맥 이전과 서버 재시작 후의 자격 증명 복구는 지원하지 않는다.
 """
+from workflow.domains.hermes_agent.gpu_handoff_contract import RESIDENT_MODEL_READY
+from workflow.domains.hermes_agent.session_contract import (
+    BINDING_DISPATCH_SENDING,
+    OFFICIAL_EXECUTION_OWNER,
+    OFFICIAL_RECEIPT_TERMINAL,
+    OFFICIAL_TURN_COMPLETED,
+    OFFICIAL_TURN_RECEIVED,
+    OFFICIAL_TURN_SENDING,
+    SESSION_BINDING_ATTACHED,
+    USER_MESSAGE_ROLE,
+)
 import hashlib
 
 from workflow.domains.hermes_agent.official_context_snapshot import prepare_context_snapshot
@@ -29,12 +40,12 @@ class OfficialQwenSessionCoordinator:
         initial = prepare_context_snapshot(store.read_session_record(session_id), read_job)
         if initial['messages']:
             raise ValueError('기존 대화 문맥의 공식 이관이 아직 지원되지 않습니다.')
-        if inspect_resident(resident_id, session_id, **({'root': root} if root is not None else {})).get('state') != 'ready':
+        if inspect_resident(resident_id, session_id, **({'root': root} if root is not None else {})).get('state') != RESIDENT_MODEL_READY:
             raise ValueError('이 세션의 Qwen GPU 예약 준비가 확인되지 않았습니다.')
         binding = store.begin_official_session_binding(session_id, request_id, profile_id, principal_id, read_job=read_job)
         if binding['duplicate']:
-            state = ('reconnect_required' if binding['state'] == 'attached' else
-                     'unconfirmed' if binding['dispatch_state'] == 'sending' else 'prepared')
+            state = ('reconnect_required' if binding['state'] == SESSION_BINDING_ATTACHED else
+                     'unconfirmed' if binding['dispatch_state'] == BINDING_DISPATCH_SENDING else 'prepared')
             return {'state': state, 'duplicate': True,
                     'listener_owned': (session_id, request_id) in self._listeners}
         listener = OfficialQwenListener(session_id, resident_id, root=root)
@@ -70,7 +81,7 @@ class OfficialQwenSessionCoordinator:
             return {'state': 'unconfirmed', 'duplicate': False}
         self._gateways[(session_id, request_id)] = gateway
         self._residents[(session_id, request_id)] = resident_id
-        return {'state': 'attached', 'duplicate': False, 'stored_session_id': expected}
+        return {'state': SESSION_BINDING_ATTACHED, 'duplicate': False, 'stored_session_id': expected}
 
     async def submit(self, store, session_id, binding_request_id, request_id, text, *, gateway, root=None):
         """현재 소유한 연결에서 한 차례만 접수한다. 완료·결과 전달은 별도다."""
@@ -81,12 +92,12 @@ class OfficialQwenSessionCoordinator:
             raise ValueError('현재 공식 Hermes 세션 연결을 확인할 수 없습니다.')
         await gateway.verify_current()
         resident_id = self._residents[key]
-        if inspect_resident(resident_id, session_id, **({'root': root} if root is not None else {})).get('state') != 'ready':
+        if inspect_resident(resident_id, session_id, **({'root': root} if root is not None else {})).get('state') != RESIDENT_MODEL_READY:
             raise ValueError('이 세션의 Qwen GPU 예약 준비가 확인되지 않았습니다.')
         session = store.read_session_record(session_id)
         binding = session.get('official_hermes_binding')
         store._validate_official_binding(session_id, binding)
-        if binding['state'] != 'attached' or binding['request_id'] != binding_request_id:
+        if binding['state'] != SESSION_BINDING_ATTACHED or binding['request_id'] != binding_request_id:
             raise ValueError('공식 Hermes 세션 연결이 다릅니다.')
         params = submit_params(session_id, request_id, binding['stored_session_id'], text)
         claim = store.begin_official_turn(session_id, request_id, text, profile_id=gateway.profile_id,
@@ -116,14 +127,14 @@ class OfficialQwenSessionCoordinator:
         session = store.read_session_record(session_id)
         binding = session.get('official_hermes_binding')
         store._validate_official_binding(session_id, binding)
-        if (binding['state'] != 'attached' or binding['request_id'] != binding_request_id
+        if (binding['state'] != SESSION_BINDING_ATTACHED or binding['request_id'] != binding_request_id
                 or binding['profile_id'] != gateway.profile_id or binding['principal_id'] != gateway.principal_id):
             raise ValueError('공식 Hermes 세션 소유자를 확인할 수 없습니다.')
         rows = [row for row in session['messages'] if isinstance(row, dict) and row.get('request_id') == request_id]
-        if len(rows) != 1 or rows[0].get('execution_owner') != 'official':
+        if len(rows) != 1 or rows[0].get('execution_owner') != OFFICIAL_EXECUTION_OWNER:
             raise ValueError('공식 대화 접수를 확인할 수 없습니다.')
         turn = rows[0].get('official_turn')
-        if not isinstance(turn, dict) or turn.get('state') != 'received' or not isinstance(turn.get('admission_id'), str):
+        if not isinstance(turn, dict) or turn.get('state') != OFFICIAL_TURN_RECEIVED or not isinstance(turn.get('admission_id'), str):
             return {'state':'unconfirmed', 'restart_safe':False}
         try:
             response = await gateway.rpc('prompt.receipt', session_id=binding['stored_session_id'],
@@ -134,7 +145,7 @@ class OfficialQwenSessionCoordinator:
             if (receipt.admission_id != turn['admission_id'] or receipt.sequence != turn.get('sequence')
                     or receipt.authority_epoch != gateway.authority_epoch):
                 raise ValueError('공식 접수 식별자가 다릅니다.')
-            if receipt.status != 'terminal' or receipt.outcome != 'completed':
+            if receipt.status != OFFICIAL_RECEIPT_TERMINAL or receipt.outcome != OFFICIAL_TURN_COMPLETED:
                 return {'state':receipt.status, 'outcome':receipt.outcome, 'restart_safe':False}
             result = response.get('result')
             if (not isinstance(result, dict) or result.get('failed') or result.get('error')
@@ -158,26 +169,26 @@ class OfficialQwenSessionCoordinator:
             raise ValueError('현재 공식 Hermes 세션 연결을 확인할 수 없습니다.')
         await gateway.verify_current()
         resident_id = self._residents[key]
-        if inspect_resident(resident_id, session_id, **({'root': root} if root is not None else {})).get('state') != 'ready':
+        if inspect_resident(resident_id, session_id, **({'root': root} if root is not None else {})).get('state') != RESIDENT_MODEL_READY:
             raise ValueError('이 세션의 Qwen GPU 예약 준비가 확인되지 않았습니다.')
         session = store.read_session_record(session_id)
         binding = session.get('official_hermes_binding')
         store._validate_official_binding(session_id, binding)
-        if (binding['state'] != 'attached' or binding['request_id'] != binding_request_id
+        if (binding['state'] != SESSION_BINDING_ATTACHED or binding['request_id'] != binding_request_id
                 or binding['profile_id'] != gateway.profile_id or binding['principal_id'] != gateway.principal_id):
             raise ValueError('공식 Hermes 세션 소유자를 확인할 수 없습니다.')
         rows = [row for row in session['messages'] if isinstance(row, dict) and row.get('request_id') == request_id]
-        if len(rows) != 1 or rows[0].get('execution_owner') != 'official':
+        if len(rows) != 1 or rows[0].get('execution_owner') != OFFICIAL_EXECUTION_OWNER:
             raise ValueError('공식 대화 접수를 확인할 수 없습니다.')
         row = rows[0]
         text = row.get('text')
-        if (row.get('role') != 'user' or not isinstance(text, str) or row.get('execution_prompt') != text
+        if (row.get('role') != USER_MESSAGE_ROLE or not isinstance(text, str) or row.get('execution_prompt') != text
                 or row.get('official_prompt_sha256') != hashlib.sha256(text.encode('utf-8')).hexdigest()):
             raise ValueError('저장된 공식 대화 본문이 변경되었습니다.')
         params = submit_params(session_id, request_id, binding['stored_session_id'], row.get('text'))
         turn = row.get('official_turn')
         if (not isinstance(turn, dict) or set(turn) != {'state', 'submission_id'}
-                or turn['state'] != 'sending' or turn['submission_id'] != params['submission_id']):
+                or turn['state'] != OFFICIAL_TURN_SENDING or turn['submission_id'] != params['submission_id']):
             raise ValueError('복구할 미확인 전송 기록이 없습니다.')
         try:
             response = await gateway.rpc('prompt.submit', **params)

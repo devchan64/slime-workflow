@@ -3,6 +3,7 @@
 운영 경로에 연결되지 않았다. 호출자는 공식 Hermes 세션 소유권과 GPU 대기열
 예약을 확인하고 토큰을 해당 세션에만 전달하며 종료·재시작을 관리해야 한다.
 """
+from workflow.domains.hermes_agent.session_contract import OFFICIAL_LOCAL_MODEL, OFFICIAL_LOCAL_PROVIDER
 import re
 import secrets
 import socketserver
@@ -82,7 +83,7 @@ class OfficialQwenListener:
         with self._close_lock:
             if self._stopped:
                 raise ValueError('종료 중인 Qwen 리스너입니다.')
-            return {'provider': 'custom', 'model': 'hermes-local',
+            return {'provider': OFFICIAL_LOCAL_PROVIDER, 'model': OFFICIAL_LOCAL_MODEL,
                     'base_url': f'http://127.0.0.1:{self._server.server_address[1]}/v1',
                     'api_key': self._server.token}
 

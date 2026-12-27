@@ -1,4 +1,11 @@
 """공식 Hermes의 로컬 Qwen 요청을 인증하고 기존 GPU 예약으로 중계한다."""
+from workflow.common.hermes_model_routing import COMPLEX_MODEL
+from workflow.domains.hermes_agent.gpu_handoff_contract import (
+    RESIDENT_MODEL_QUEUED,
+    RESIDENT_MODEL_READY,
+    RESIDENT_MODEL_RUNNING,
+)
+from workflow.domains.hermes_agent.session_contract import OFFICIAL_LOCAL_MODEL, QWEN_LOCAL_MODEL_ALIAS
 from http.client import HTTPException, HTTPResponse
 from http.server import BaseHTTPRequestHandler
 import hmac
@@ -7,6 +14,7 @@ import re
 
 from workflow.domains.hermes_agent.official_qwen_connection import connect_verified_qwen
 
+RESIDENT_REQUEST_ACCEPTED = 'accepted'
 MAX_BODY = 8 * 1024 * 1024
 
 
@@ -69,12 +77,12 @@ def serve_qwen_request(self, token, connect):
         request = json.loads(body, object_pairs_hook=_unique_object, parse_constant=_invalid_constant)
     except (UnicodeError, ValueError):
         return _refuse(self, 400)
-    if (not isinstance(request, dict) or request.get('model') not in ('hermes-local', 'qwen3.8-27b-local')
+    if (not isinstance(request, dict) or request.get('model') not in (OFFICIAL_LOCAL_MODEL, QWEN_LOCAL_MODEL_ALIAS)
             or not isinstance(request.get('messages'), list)):
         return _refuse(self, 400)
     # 공식 프로필의 새 이름만 기존 GPU 서버의 내부 별칭으로 변환한다.
-    if request['model'] == 'qwen3.8-27b-local':
-        request['model'] = 'hermes-local'
+    if request['model'] == QWEN_LOCAL_MODEL_ALIAS:
+        request['model'] = OFFICIAL_LOCAL_MODEL
         body = json.dumps(request, separators=(',', ':')).encode('ascii')
         length = len(body)
     started = False
@@ -128,9 +136,9 @@ def _desktop_connection(client):
     from .resident_queue import DESKTOP_OWNER, ensure_session_resident, inspect_resident
     from .service import validate_hermes_runtime_ready
 
-    validate_hermes_runtime_ready('qwen3.8-27b')
+    validate_hermes_runtime_ready(COMPLEX_MODEL)
     receipt = ensure_session_resident(DESKTOP_OWNER, uuid.uuid4().hex, dflash_enabled=False)
-    if receipt.get('state') != 'accepted':
+    if receipt.get('state') != RESIDENT_REQUEST_ACCEPTED:
         raise ValueError('공식 프로필의 GPU 예약을 확인할 수 없습니다.')
     resident_id = receipt['id']
     # 모델 대기 중 공식 클라이언트가 연결을 끊고 재시도하면 기존 예약만 공유한다.
@@ -141,9 +149,9 @@ def _desktop_connection(client):
         state = inspect_resident(resident_id, DESKTOP_OWNER)['state']
         if disconnect.poll(0):
             raise ConnectionAbortedError('공식 모델 요청 연결 종료')
-        if state == 'ready':
+        if state == RESIDENT_MODEL_READY:
             return connect_verified_qwen(DESKTOP_OWNER, resident_id)
-        if state not in ('queued', 'running'):
+        if state not in (RESIDENT_MODEL_QUEUED, RESIDENT_MODEL_RUNNING):
             raise ValueError('공식 프로필의 GPU 예약이 종료되었습니다.')
         if disconnect.poll(2000):
             raise ConnectionAbortedError('공식 모델 요청 연결 종료')

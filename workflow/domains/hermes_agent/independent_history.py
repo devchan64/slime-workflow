@@ -1,4 +1,8 @@
 """독립 Hermes의 검증된 답변을 기존 SLIME 세션에 반영한다."""
+from workflow.domains.hermes_agent.session_contract import (
+    INDEPENDENT_SUCCESS_VERIFIED,
+    SESSION_BINDING_ATTACHED,
+)
 import json
 
 
@@ -12,7 +16,7 @@ def record_verified_answer(store, admission, journal, session_id, request_id):
     if admission.db is not journal.db:
         raise ValueError('Hermes 이벤트와 접수 저장소가 다릅니다.')
     result = admission.reconcile_recorded_success(session_id, request_id)
-    if result['result'] != 'success_verified':
+    if result['result'] != INDEPENDENT_SUCCESS_VERIFIED:
         return {'state': 'unconfirmed', 'reason': 'success_event_missing', 'execution_finished': False}
     row = admission.db.execute('''SELECT runtime_session_id, server_epoch, result_epoch, result_seq, fingerprint
         FROM independent_admission WHERE session_id=? AND request_id=?''', (session_id, request_id)).fetchone()
@@ -30,7 +34,7 @@ def record_verified_answer(store, admission, journal, session_id, request_id):
     session = store.read_session_record(session_id)
     binding = session.get('independent_hermes_binding')
     store._validate_independent_binding(binding)
-    if binding['state'] != 'attached':
+    if binding['state'] != SESSION_BINDING_ATTACHED:
         raise ValueError('독립 Hermes 대화 연결을 확인할 수 없습니다.')
     return store.record_independent_answer(session_id, request_id, binding['stored_session_id'], row[0],
                                            row[2], row[3], row[4], text)

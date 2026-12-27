@@ -3,6 +3,9 @@
 이 모듈은 요청 데이터만 만들고 검증한다. 전송, 세션 소유권, 이력 이관,
 GPU 예약 또는 실제 게이트웨이 연결을 수행하지 않는다.
 """
+from workflow.domains.hermes_agent.session_contract import (
+    OFFICIAL_LOCAL_PROVIDER, OFFICIAL_LOCAL_MODEL, OFFICIAL_RECEIPT_TERMINAL,
+)
 from dataclasses import dataclass
 import hashlib
 import json
@@ -32,7 +35,7 @@ def create_qwen_params(session_id, request_id, credentials):
     """인증된 공식 연결에만 전달할 세션별 프록시 설정을 검증한다. 키를 기록하지 않는다."""
     if not isinstance(credentials, dict) or set(credentials) != {'provider', 'model', 'base_url', 'api_key'}:
         raise ValueError('Qwen 프록시 설정 형식 오류')
-    if credentials['provider'] != 'custom' or credentials['model'] != 'hermes-local':
+    if credentials['provider'] != OFFICIAL_LOCAL_PROVIDER or credentials['model'] != OFFICIAL_LOCAL_MODEL:
         raise ValueError('Qwen 프록시 공급자 또는 모델 오류')
     key, url = credentials['api_key'], credentials['base_url']
     if not isinstance(key, str) or not re.fullmatch(r'[a-f0-9]{64}', key) or not isinstance(url, str):
@@ -95,7 +98,7 @@ def parse_receipt(data, *, expected_profile, expected_session):
     admission, status, outcome = data.get('admission_id'), data.get('status'), data.get('outcome')
     sequence, epoch, generation = data.get('sequence'), data.get('authority_epoch'), data.get('execution_generation')
     if (not isinstance(admission, str) or not admission or len(admission) > 256
-            or status not in ('queued', 'started', 'unknown', 'terminal')
+            or status not in ('queued', 'started', 'unknown', OFFICIAL_RECEIPT_TERMINAL)
             or outcome is not None and not isinstance(outcome, str)
             or type(sequence) is not int or sequence < 1
             or type(epoch) is not int or epoch < 0

@@ -3,6 +3,14 @@
 실제 전송과 프로세스 수명은 호출자가 제공한다. 이 모듈은 운영 경로에
 자동 연결되지 않으며, 세션 생성 응답을 대화 완료나 영속화로 취급하지 않는다.
 """
+from workflow.domains.hermes_agent.session_contract import (
+    INDEPENDENT_RESPONSE_INTERRUPTED,
+    INDEPENDENT_RESPONSE_STREAMING,
+    INDEPENDENT_SUCCESS_VERIFIED,
+    SESSION_ANSWER_RECORDED,
+    SESSION_BINDING_ATTACHED,
+    SESSION_BINDING_PENDING,
+)
 import hashlib
 import json
 import re
@@ -19,30 +27,30 @@ def create_independent_session(store, session_id, request_id, rpc_call):
     if binding['duplicate']:
         return {'state': binding['state'], 'duplicate': True,
                 **({'stored_session_id': binding['stored_session_id'], 'resume_required': True}
-                   if binding['state'] == 'attached' else {})}
+                   if binding['state'] == SESSION_BINDING_ATTACHED else {})}
 
     # Hermes의 키 공간은 서버 전체에 공유되므로 SLIME 세션과 접수를 함께 묶는다.
     key = 'slime-' + hashlib.sha256((session_id + ':' + request_id).encode()).hexdigest()
     try:
         response = rpc_call('session.create', {'idempotency_key': key, 'source': 'tool'})
     except Exception:
-        return {'state': 'pending', 'duplicate': False, 'reason': 'response_unconfirmed'}
+        return {'state': SESSION_BINDING_PENDING, 'duplicate': False, 'reason': 'response_unconfirmed'}
     if (not isinstance(response, dict) or not isinstance(response.get('stored_session_id'), str)
             or not isinstance(response.get('session_id'), str)
             or not re.fullmatch(r'[0-9a-f]{8}', response['session_id'])):
-        return {'state': 'pending', 'duplicate': False, 'reason': 'response_unconfirmed'}
+        return {'state': SESSION_BINDING_PENDING, 'duplicate': False, 'reason': 'response_unconfirmed'}
     try:
-        store._validate_independent_binding({'version': 1, 'request_id': request_id, 'state': 'attached',
+        store._validate_independent_binding({'version': 1, 'request_id': request_id, 'state': SESSION_BINDING_ATTACHED,
                                              'stored_session_id': response['stored_session_id']})
     except ValueError:
-        return {'state': 'pending', 'duplicate': False, 'reason': 'response_unconfirmed'}
+        return {'state': SESSION_BINDING_PENDING, 'duplicate': False, 'reason': 'response_unconfirmed'}
     attached = store.attach_independent_session(session_id, request_id, response['stored_session_id'])
     transport = getattr(rpc_call, '__self__', None)
     register = getattr(transport, 'register_runtime_session', None)
     if callable(register) and not register(session_id, attached['stored_session_id'], response['session_id']):
-        return {'state': 'attached', 'duplicate': attached['duplicate'],
+        return {'state': SESSION_BINDING_ATTACHED, 'duplicate': attached['duplicate'],
                 'stored_session_id': attached['stored_session_id'], 'resume_required': True}
-    return {'state': 'attached', 'duplicate': attached['duplicate'],
+    return {'state': SESSION_BINDING_ATTACHED, 'duplicate': attached['duplicate'],
             'stored_session_id': attached['stored_session_id'], 'runtime_session_id': response['session_id']}
 
 
@@ -59,7 +67,7 @@ def submit_independent_prompt(store, admission, session_id, request_id, runtime_
     session = store.read_session_record(session_id)
     binding = session.get('independent_hermes_binding')
     store._validate_independent_binding(binding)
-    if binding['state'] != 'attached':
+    if binding['state'] != SESSION_BINDING_ATTACHED:
         raise ValueError('독립 Hermes 세션 연결이 확인되지 않았습니다.')
     transport = getattr(rpc_call, '__self__', None)
     owns = getattr(transport, 'owns_runtime_session', None)
@@ -85,27 +93,27 @@ def submit_independent_prompt(store, admission, session_id, request_id, runtime_
     except Exception:
         admission.mark_unknown(session_id, request_id)
         return {'state': 'unknown', 'duplicate': False}
-    if (not isinstance(result, dict) or result.get('status') != 'streaming'
+    if (not isinstance(result, dict) or result.get('status') != INDEPENDENT_RESPONSE_STREAMING
             or type(result.get('user_row_id')) is not int or result['user_row_id'] < 1):
         admission.mark_unknown(session_id, request_id)
         return {'state': 'unknown', 'duplicate': False}
     admission.record_submit_receipt(session_id, request_id, runtime_session_id, result['user_row_id'], epoch)
     reconciliation = admission.reconcile_recorded_success(session_id, request_id)
     answer_recorded = False
-    history_state = 'pending'
-    if reconciliation['result'] == 'success_verified':
+    history_state = SESSION_BINDING_PENDING
+    if reconciliation['result'] == INDEPENDENT_SUCCESS_VERIFIED:
         # 완료 이벤트가 제출 응답보다 먼저 도착해 수신기가 접수를 찾지 못했을 수 있다.
         from workflow.domains.hermes_agent.independent_events import IndependentEventJournal
         from workflow.domains.hermes_agent.independent_history import record_verified_answer
         try:
             history = record_verified_answer(store, admission, IndependentEventJournal(admission.db), session_id, request_id)
-            answer_recorded = history['state'] == 'recorded'
-            history_state = 'recorded' if answer_recorded else 'unconfirmed'
+            answer_recorded = history['state'] == SESSION_ANSWER_RECORDED
+            history_state = SESSION_ANSWER_RECORDED if answer_recorded else 'unconfirmed'
         except (OSError, ValueError, sqlite3.Error):
             # 제출은 이미 확인됐으므로 재전송하지 않고 기록 복구가 필요하다고 보고한다.
             history_state = 'unconfirmed'
     return {'state': 'accepted', 'server_status': result['status'], 'duplicate': False,
-            'result_verified': reconciliation['result'] == 'success_verified',
+            'result_verified': reconciliation['result'] == INDEPENDENT_SUCCESS_VERIFIED,
             'answer_recorded': answer_recorded, 'history_state': history_state}
 
 
@@ -117,7 +125,7 @@ def interrupt_independent_prompt(store, admission, session_id, request_id, runti
     transport = getattr(rpc_call, '__self__', None)
     owns = getattr(transport, 'owns_runtime_session', None)
     epoch_reader = getattr(transport, 'current_epoch', None)
-    if (binding['state'] != 'attached' or not callable(owns)
+    if (binding['state'] != SESSION_BINDING_ATTACHED or not callable(owns)
             or not owns(session_id, binding['stored_session_id'], runtime_session_id)
             or not callable(epoch_reader)):
         raise ValueError('현재 연결에서 중단 대상 세션의 소유권을 확인할 수 없습니다.')
@@ -127,7 +135,7 @@ def interrupt_independent_prompt(store, admission, session_id, request_id, runti
         return intent
     try:
         response = rpc_call('session.interrupt', {'session_id': runtime_session_id})
-        confirmed = isinstance(response, dict) and response.get('status') == 'interrupted'
+        confirmed = isinstance(response, dict) and response.get('status') == INDEPENDENT_RESPONSE_INTERRUPTED
     except Exception:
         confirmed = False
     return admission.finish_interrupt(session_id, request_id, confirmed)
@@ -149,7 +157,7 @@ def reconnect_live_independent_session(store, admission, journal, receiver, rpc,
     session = store.read_session_record(session_id)
     binding = session.get('independent_hermes_binding')
     store._validate_independent_binding(binding)
-    if binding['state'] != 'attached':
+    if binding['state'] != SESSION_BINDING_ATTACHED:
         raise ValueError('저장된 Hermes 세션 연결이 없습니다.')
     row = admission.db.execute('''SELECT state, runtime_session_id, user_row_id, server_epoch
         FROM independent_admission WHERE session_id=? AND request_id=?''', (session_id, request_id)).fetchone()
@@ -190,7 +198,7 @@ def reconnect_live_independent_session(store, admission, journal, receiver, rpc,
         if rpc.current_epoch() != epoch or not rpc.finish_session_recovery(session_id, stored, runtime):
             raise ValueError('Hermes 재연결이 완료되기 전에 소유권을 잃었습니다.')
         return {'state': 'reconnected', 'runtime_session_id': runtime, 'last_seq': replay['last_seq'],
-                'answer_recorded': history['state'] == 'recorded',
+                'answer_recorded': history['state'] == SESSION_ANSWER_RECORDED,
                 'history_delivered': False, 'restart_safe': False}
     except Exception:
         rpc.close()

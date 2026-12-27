@@ -1,4 +1,12 @@
 """Persist pending chat requests separately from completed conversation turns."""
+from workflow.domains.hermes_agent.session_contract import (
+    CHAT_REQUEST_CANCELLED,
+    CHAT_REQUEST_DISPATCHING,
+    CHAT_REQUEST_QUEUED,
+    INDEPENDENT_EXECUTION_OWNER,
+    PENDING_CHAT_REQUEST_STATES,
+    USER_MESSAGE_ROLE,
+)
 from datetime import datetime, timezone
 import re
 import time
@@ -32,7 +40,7 @@ def enqueue(store: HermesSessionStore, session_id, request_id, prompt, model_pro
             raise ValueError('철회된 대화 요청입니다.')
         if any(not isinstance(item, dict) for item in session['messages']):
             raise ValueError('기존 대화 메시지를 확인할 수 없습니다.')
-        if any(item.get('role') == 'user' and item.get('execution_owner') == 'independent'
+        if any(item.get('role') == USER_MESSAGE_ROLE and item.get('execution_owner') == INDEPENDENT_EXECUTION_OWNER
                for item in session['messages']):
             raise ValueError('독립 Hermes 대화의 종료와 전환을 먼저 확인해야 합니다.')
         queue = session.setdefault('chat_queue', [])
@@ -41,7 +49,7 @@ def enqueue(store: HermesSessionStore, session_id, request_id, prompt, model_pro
         prior = next((row for row in queue if row.get('request_id') == request_id), None)
         if prior is not None:
             legacy_implicit_model = (require_resident and model_profile == COMPLEX_MODEL and prior.get('model_profile') is None
-                                     and prior.get('state') in ('queued', 'dispatching')
+                                     and prior.get('state') in PENDING_CHAT_REQUEST_STATES
                                      and not any(session_message_record.get('request_id') == request_id for session_message_record in session['messages']))
             if prior.get('original_prompt') != prompt or (prior.get('model_profile') != model_profile and not legacy_implicit_model):
                 raise ValueError('같은 접수 ID를 다른 요청에 사용할 수 없습니다.')
@@ -51,11 +59,11 @@ def enqueue(store: HermesSessionStore, session_id, request_id, prompt, model_pro
             return {'request': duplicate_request_record, 'duplicate': True}
         if any(row.get('request_id') == request_id for row in session['messages']):
             raise ValueError('이미 처리된 접수 ID입니다.')
-        if sum(row.get('state') == 'queued' for row in queue) >= _MAX_QUEUED:
+        if sum(row.get('state') == CHAT_REQUEST_QUEUED for row in queue) >= _MAX_QUEUED:
             raise ValueError('대기열 한도에 도달했습니다.')
         now = datetime.now(timezone.utc).isoformat()
         row = {'request_id':request_id, 'original_prompt':prompt, 'prompt':prompt,
-               'revision':1, 'state':'queued', 'created_at':now, 'dflash_enabled':session.get('dflash_enabled') is True}
+               'revision':1, 'state':CHAT_REQUEST_QUEUED, 'created_at':now, 'dflash_enabled':session.get('dflash_enabled') is True}
         if model_profile is not None:
             row['model_profile'] = model_profile
         if require_resident:
@@ -73,9 +81,16 @@ def prepare_legacy_chat_request(session_store_instance, chat_session_identifier)
     with session_store_instance.hold_session_storage_lock():
         session_queue_record = session_store_instance.read_session_record_locked(chat_session_identifier)
         session_queue_rows = session_queue_record.get('chat_queue', [])
-        if not isinstance(session_queue_rows, list) or any(not isinstance(chat_request_record, dict) for chat_request_record in session_queue_rows):
+        if (
+            not isinstance(session_queue_rows, list)
+            or any((not isinstance(chat_request_record, dict) for chat_request_record in session_queue_rows))
+        ):
             raise ValueError('대기열 기록 형식 오류')
-        pending_request_record = next((chat_request_record for chat_request_record in session_queue_rows if chat_request_record.get('state') in ('queued', 'dispatching')), None)
+        pending_request_record = next(
+            (chat_request_record for chat_request_record in session_queue_rows
+             if chat_request_record.get('state') in PENDING_CHAT_REQUEST_STATES),
+            None,
+        )
         if pending_request_record is None:
             return None
         if 'dflash_enabled' not in pending_request_record:
@@ -112,7 +127,7 @@ def merge_cancelled_chat_requests(session_record):
         'job_id': None,
         'queue_cancelled': True,
     } for queue_record in session_record.get('chat_queue', [])
-        if queue_record.get('state') == 'cancelled' and queue_record['request_id'] not in existing_request_ids),
+        if queue_record.get('state') == CHAT_REQUEST_CANCELLED and queue_record['request_id'] not in existing_request_ids),
         key=lambda message_record: message_record['created_at'], reverse=True)
     if not cancelled_request_records:
         return saved_message_records
@@ -129,7 +144,13 @@ def merge_cancelled_chat_requests(session_record):
 
 
 def update(store: HermesSessionStore, session_id, request_id, revision, *, cancel):
-    if not isinstance(request_id, str) or not _REQUEST_ID.fullmatch(request_id) or type(revision) is not int or revision < 1 or cancel is not True:
+    if (
+        not isinstance(request_id, str)
+        or not _REQUEST_ID.fullmatch(request_id)
+        or type(revision) is not int
+        or revision < 1
+        or cancel is not True
+    ):
         raise ValueError('대기 요청 또는 버전 형식 오류')
     with store.hold_session_storage_lock():
         session = store.read_session_record_locked(session_id)
@@ -137,11 +158,11 @@ def update(store: HermesSessionStore, session_id, request_id, revision, *, cance
         if not isinstance(queue, list) or any(not isinstance(item, dict) for item in queue):
             raise ValueError('대기열 기록 형식 오류')
         row = next((item for item in queue if item.get('request_id') == request_id), None)
-        if row is None or row.get('state') != 'queued' or row.get('revision') != revision:
+        if row is None or row.get('state') != CHAT_REQUEST_QUEUED or row.get('revision') != revision:
             raise ValueError('대기 요청이 변경됐거나 실행을 시작했습니다. 다시 조회하세요.')
         if row.get('edit_token'):
             raise ValueError('수정 중인 대기 요청입니다.')
-        row['state'] = 'cancelled'
+        row['state'] = CHAT_REQUEST_CANCELLED
         row['revision'] += 1
         session['updated_at'] = datetime.now(timezone.utc).isoformat()
         write_record_atomically(store.resolve_session_record_path(session_id), session)
@@ -152,7 +173,11 @@ def transition(store, session_id, request_id, old_state, new_state, job_id=None)
     with store.hold_session_storage_lock():
         session = store.read_session_record_locked(session_id)
         row = next((item for item in session.get('chat_queue', []) if item.get('request_id') == request_id), None)
-        if row is None or row.get('state') != old_state or (new_state == 'dispatching' and row.get('edit_token')):
+        if (
+            row is None
+            or row.get('state') != old_state
+            or (new_state == CHAT_REQUEST_DISPATCHING and row.get('edit_token'))
+        ):
             raise ValueError('대기 요청 상태가 변경됐거나 수정 중입니다.')
         row['state'] = new_state
         row['revision'] += 1
