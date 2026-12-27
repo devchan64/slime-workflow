@@ -1,4 +1,6 @@
 """에셋 저장소의 맵 YAML을 요청마다 검증해 검수 화면 데이터로 해석한다."""
+from workflow.domains.map_assets.editor_contract import FACILITY_KIND, RESIDENCE_KIND
+from workflow.domains.map_assets.source_contract import MAP_SOURCES_MATCHED, SPRITE_PROPERTIES_FILENAME
 from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import RegistrationEdit
 from workflow.common.sprite_display_properties import BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH
@@ -19,6 +21,10 @@ from slime_engine.terrain import ELEVATIONS, FIELD_BLOCKED_TILES, HEIGHT_MOVEMEN
 from slime_engine.city import TERRAIN_CODES as MAP_CITY_TERRAIN_CODES, TERRAIN_ROWS, city_grid
 from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, rectangle_cells
 from slime_engine.layout import CENTER, CONNECTIONS, DIRECTION, EAST, NORTH, SOUTH, TARGET, WEST, edge_position
+
+TILE_CATALOG_PATH = 'gui/ui/map/config/tile-catalog.yaml'
+WALL_TILE_CATEGORY = 'wall'
+CITY_FACILITY_TYPES = {'guild', 'bookshop', 'inn', 'workshop', 'market'}
 
 CURRENT_REVIEW_DATABASE_BUNDLE = ContextVar('review_database_bundle',default=None)
 CURRENT_REVIEW_ASSET_SOURCE = ContextVar('review_asset_source',default=False)
@@ -90,7 +96,7 @@ def read_registered_map_data(relative_source_path, source_provenance_records, cu
     current_source_data = current_source_document['data']
     if relative_source_path.startswith(('city_layouts/', 'field_tiles/')) and ('objects' in current_source_data or 'buildings' in current_source_data):
         from workflow.common.sprite_display_properties import apply_sprite_display_properties, validate_sprite_display_properties
-        current_property_catalog = read_registered_map_data('sprite-display-properties.yaml', source_provenance_records, (asset_root_directory, registered_asset_records))
+        current_property_catalog = read_registered_map_data(SPRITE_PROPERTIES_FILENAME, source_provenance_records, (asset_root_directory, registered_asset_records))
         apply_sprite_display_properties(current_source_data, validate_sprite_display_properties(current_property_catalog))
     return current_source_data
 
@@ -116,20 +122,26 @@ def build_registered_map_menu():
         for current_map_name in current_map_names]
 
 
+def _map_sources_match(asset_root: Path, consumer_lock: Path) -> bool:
+    """검수 도중 원본이 바뀔 수 있으므로 호출할 때마다 잠금과 등록부를 다시 대조한다."""
+    from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
+
+    return inspect_hermes_map_sources(asset_root, consumer_lock).get('status') == MAP_SOURCES_MATCHED
+
+
 @contextmanager
 def open_registered_map_source_snapshot():
     """에셋 등록부와 맵 잠금이 같은 조회 동안 바뀌지 않았는지 확인한다."""
-    from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
     current_assets_root,_=load_registered_tiles()
     current_registry_path=RegistrationEdit.open(current_assets_root)
     current_backend_lock=resolve_map_consumer_lock(current_assets_root)
-    if inspect_hermes_map_sources(current_assets_root,current_backend_lock).get('status')!='matched':
+    if not _map_sources_match(current_assets_root, current_backend_lock):
         raise ValueError('맵 원본·등록부·백엔드 잠금의 일치를 확인할 수 없습니다.')
     current_metadata_bytes=(current_registry_path.read_bytes(),current_backend_lock.read_bytes())
     current_context_token=CURRENT_REVIEW_ASSET_SOURCE.set(True)
     try:
         yield
-        if (inspect_hermes_map_sources(current_assets_root,current_backend_lock).get('status')!='matched'
+        if (not _map_sources_match(current_assets_root, current_backend_lock)
                 or (current_registry_path.read_bytes(),current_backend_lock.read_bytes())!=current_metadata_bytes):
             raise ValueError('맵 원본·등록부·백엔드 잠금이 조회 중 변경되었습니다.')
     finally:
@@ -144,13 +156,12 @@ def load_review_map_menu():
 
 def validate_review_bundle_map_sources(current_database_bundle):
     """DB 검수 문서를 등록 원본과 비교해 다른 맵을 같은 화면에 표시하지 않는다."""
-    from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
     current_asset_root,current_asset_records=load_registered_tiles()
     current_backend_lock=resolve_map_consumer_lock(current_asset_root)
     current_document_records=current_database_bundle.get('documents') if isinstance(current_database_bundle,dict) else None
     if not isinstance(current_document_records,dict) or not current_document_records:
         raise ValueError('맵 검수 DB 문서가 없습니다.')
-    if inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!='matched':
+    if not _map_sources_match(current_asset_root, current_backend_lock):
         raise ValueError('맵 원본·등록부·백엔드 잠금의 일치를 확인할 수 없습니다.')
     from workflow.common.map_ledger import read_map_ledger, canonical_map_bytes
     current_published_ledger = read_map_ledger(current_asset_root)
@@ -164,13 +175,13 @@ def validate_review_bundle_map_sources(current_database_bundle):
         current_database_json=json.dumps(current_database_document,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':'))
         if current_source_json!=current_database_json:
             raise ValueError('DB 맵 검수 문서가 에셋 원본과 다릅니다: '+current_relative_name)
-        if current_published_ledger is not None and current_relative_name != 'sprite-display-properties.yaml':
+        if current_published_ledger is not None and current_relative_name != SPRITE_PROPERTIES_FILENAME:
             current_published_document = current_published_ledger[0].get(current_relative_name)
             if canonical_map_bytes(current_published_document) != current_database_json.encode():
                 raise ValueError('편집 문서가 발행된 맵 원장과 다릅니다: ' + current_relative_name)
     if current_published_ledger is not None and (current_asset_root/'ledger/manifest.yaml').read_bytes() != current_published_ledger[2]:
         raise ValueError('검수 중 맵 원장이 변경되었습니다.')
-    if inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!='matched':
+    if not _map_sources_match(current_asset_root, current_backend_lock):
         raise ValueError('맵 원본·등록부·백엔드 잠금이 검수 중 변경되었습니다.')
 
 
@@ -226,6 +237,21 @@ def field_review_blocked_cells(surface: dict, *, blocked_terrain_names=MAP_BLOCK
     return field_blocked_cells(
         surface, surface[TERRAIN_ROWS], surface[TERRAIN_CODES], blocked_tiles=blocked_terrain_names,
     )
+
+
+def _annotate_building_kind(building: dict) -> None:
+    """용도가 없는 기존 건물은 시설로 해석한다. 알 수 없는 시설도 오류 직전 분류값을 유지한다."""
+    kind = building.get('kind', FACILITY_KIND)
+    if kind == RESIDENCE_KIND:
+        if building.get('facilityId') is not None:
+            raise ValueError('일반 주택에는 시설 ID를 지정할 수 없습니다.')
+        building['facilityKind'] = RESIDENCE_KIND
+        return
+    if kind != FACILITY_KIND:
+        raise ValueError('등록되지 않은 건물 용도')
+    building['facilityKind'] = building['facilityId'].rsplit('-', 1)[-1]
+    if building['facilityKind'] not in CITY_FACILITY_TYPES:
+        raise ValueError('등록되지 않은 건물 종류')
 
 
 def build_registered_map_review(map_identifier_value):
@@ -300,13 +326,7 @@ def build_registered_map_review(map_identifier_value):
         current_map_record[TERRAIN_CODES] = MAP_CITY_TERRAIN_CODES
         blocked_cells, _ = city_grid(current_map_record)
         for current_building_record in current_map_record['buildings']:
-            if current_building_record.get('kind', 'facility') == 'residence':
-                if current_building_record.get('facilityId') is not None: raise ValueError('일반 주택에는 시설 ID를 지정할 수 없습니다.')
-                current_building_record['facilityKind'] = 'residence'
-            else:
-                if current_building_record.get('kind', 'facility') != 'facility': raise ValueError('등록되지 않은 건물 용도')
-                current_building_record['facilityKind'] = current_building_record['facilityId'].rsplit('-',1)[-1]
-                if current_building_record['facilityKind'] not in {'guild','bookshop','inn','workshop','market'}: raise ValueError('등록되지 않은 건물 종류')
+            _annotate_building_kind(current_building_record)
             cells = rectangle_cells(current_building_record[BUILDING_ORIGIN],
                                     current_building_record[BUILDING_WIDTH], current_building_record[BUILDING_HEIGHT])
             blocked_cells.update(cells)
@@ -325,16 +345,16 @@ def build_registered_map_review(map_identifier_value):
     }
     current_used_textures = {current_object_record['textureKey'] for current_object_record in current_map_record.get('objects', []) if 'textureKey' in current_object_record}
     current_used_textures.update(current_building_record['sprite']['textureKey'] for current_building_record in current_map_record.get('buildings', []) if current_building_record.get('sprite'))
-    current_shared_catalog = read_map_source_data('sprite-display-properties.yaml')
+    current_shared_catalog = read_map_source_data(SPRITE_PROPERTIES_FILENAME)
     current_map_record['spriteProperties'] = {current_texture_key: current_shared_catalog[current_texture_key] for current_texture_key in current_used_textures if current_texture_key in current_shared_catalog}
     return current_map_record
 
 
 
 def map_wall_tile_records():
-    current_catalog_path = Path(__file__).resolve().parents[2]/'gui/ui/map/config/tile-catalog.yaml'
-    current_tile_catalog = yaml.load(current_catalog_path.read_text(), Loader=UniqueMapSourceLoader)
-    return {current_tile_record['id']:current_tile_record for current_tile_record in current_tile_catalog['tiles'] if current_tile_record['category']=='wall'}
+    catalog_path = Path(__file__).resolve().parents[2] / TILE_CATALOG_PATH
+    catalog = yaml.load(catalog_path.read_text(), Loader=UniqueMapSourceLoader)
+    return {tile['id']: tile for tile in catalog['tiles'] if tile['category'] == WALL_TILE_CATEGORY}
 
 
 def validate_map_cliff_texture(current_texture_key):
