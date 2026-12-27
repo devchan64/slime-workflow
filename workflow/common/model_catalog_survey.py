@@ -1,4 +1,8 @@
 """Read-only survey of model storage; never follows links or hashes weights."""
+if __package__:
+    from workflow.common.model_survey_contract import LINK_MISSING, LINK_OUTSIDE, LINK_PRESENT, LINK_UNKNOWN
+else:
+    from model_survey_contract import LINK_MISSING, LINK_OUTSIDE, LINK_PRESENT, LINK_UNKNOWN
 from collections import defaultdict
 from datetime import datetime, timezone
 import os
@@ -37,11 +41,11 @@ def survey_model_root(root, service_paths=None, nested_roots=()):
                     target = os.readlink(path)
                     try:
                         resolved = path.resolve(strict=True)
-                        status = 'present' if resolved.is_relative_to(root) else 'outside'
+                        status = LINK_PRESENT if resolved.is_relative_to(root) else LINK_OUTSIDE
                     except FileNotFoundError:
-                        status = 'missing'
+                        status = LINK_MISSING
                     except (OSError, RuntimeError):
-                        status = 'unknown'
+                        status = LINK_UNKNOWN
                     links.append({'path': relative, 'target': target, 'status': status})
                     result['links'] += 1
                 elif stat.S_ISREG(info.st_mode):

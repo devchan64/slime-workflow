@@ -1,4 +1,8 @@
 """Explicitly compare selected incomplete files to complete local model prefixes."""
+if __package__:
+    from workflow.common.model_survey_contract import CONTENT_DIFFERENT, CONTENT_MATCHES, CONTENT_UNAVAILABLE
+else:
+    from model_survey_contract import CONTENT_DIFFERENT, CONTENT_MATCHES, CONTENT_UNAVAILABLE
 from datetime import datetime, timezone
 import json
 import os
@@ -35,7 +39,7 @@ def compare_prefix(partial, final, expected_size):
             raise ValueError('비교 중 파일이 변경됐습니다.')
     if [_identity(path.lstat()) for path in (partial, final)] != [_identity(info) for info in before]:
         raise ValueError('비교 중 파일이 교체됐습니다.')
-    return {'status': 'matches' if matched else 'different', 'prefix_bytes': before[0].st_size,
+    return {'status': CONTENT_MATCHES if matched else CONTENT_DIFFERENT, 'prefix_bytes': before[0].st_size,
             'final_bytes': before[1].st_size, 'partial_identity': list(_identity(before[0])),
             'final_identity': list(_identity(before[1]))}
 
@@ -45,7 +49,7 @@ def survey_partial_prefixes(model_root):
     records = []
     for model, relative, expected_size, etag, cache in CANDIDATES:
         result = {'model': model, 'final_path': f'{model}/{relative}', 'partial_path': None,
-                  'status': 'unavailable', 'prefix_bytes': None, 'final_bytes': None}
+                  'status': CONTENT_UNAVAILABLE, 'prefix_bytes': None, 'final_bytes': None}
         try:
             base = root/model
             final, directory = base/relative, base/cache

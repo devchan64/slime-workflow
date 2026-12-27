@@ -2,6 +2,11 @@
 
 This is an explicit read-only investigation, not a deletion or deduplication tool.
 """
+from workflow.common.model_survey_contract import (
+    CONTENT_DIFFERENT,
+    CONTENT_MATCHES,
+    CONTENT_UNAVAILABLE,
+)
 from collections import defaultdict
 from datetime import datetime, timezone
 import hashlib
@@ -61,7 +66,7 @@ def survey_duplicates(source, backup, *, minimum_bytes=1024 * 1024):
         observations = []
         for root, relative in sorted(paths):
             path = source / root / relative
-            observation = {'path': f'{root}/{relative}', 'state': 'unavailable'}
+            observation = {'path': f'{root}/{relative}', 'state': CONTENT_UNAVAILABLE}
             try:
                 resolved = path.resolve(strict=True)
                 resolved.relative_to(source)
@@ -76,7 +81,7 @@ def survey_duplicates(source, backup, *, minimum_bytes=1024 * 1024):
                         raise ValueError('파일 변경 감지')
                 if _identity(resolved.stat()) != _identity(before) or path.resolve(strict=True) != resolved:
                     raise ValueError('파일 변경 감지')
-                observation.update(state='matches' if actual == digest and before.st_size == size else 'different',
+                observation.update(state=CONTENT_MATCHES if actual == digest and before.st_size == size else CONTENT_DIFFERENT,
                                    via_link=resolved != path, device=before.st_dev, inode=before.st_ino,
                                    allocated_bytes=before.st_blocks * 512)
             except (OSError, ValueError) as error:

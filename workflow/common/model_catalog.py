@@ -1,4 +1,9 @@
 """Versioned model declarations joined with explicitly separate observations."""
+from workflow.common.model_survey_contract import (
+    CONTENT_MATCHES, CONTENT_STATES, CONTENT_UNAVAILABLE,
+    IDENTITY_CHANGED, IDENTITY_MATCHES, IDENTITY_UNAVAILABLE,
+    LINK_PRESENT, LINK_STATES, LINK_UNKNOWN,
+)
 from workflow.common.model_catalog_ids import MODELS_DIRECTORY
 from workflow.common.model_retention_contract import (
     MINIMAX_CACHE_COMPONENT,
@@ -149,6 +154,16 @@ def read_retained_copy_record(directory, component_id):
         return None
 
 
+def _observed_link_status(status: object, target: str, resolved: str) -> str:
+    """관측 기록만 읽으며 절대 경로나 루트 밖을 가리키는 링크의 존재를 보증하지 않는다."""
+    if status not in LINK_STATES:
+        return LINK_UNKNOWN
+    outside = target.startswith('/') or resolved == '..' or resolved.startswith('../')
+    if outside and status == LINK_PRESENT:
+        return LINK_UNKNOWN
+    return status
+
+
 def read_survey_report(path=None, root=DEFAULT_MODEL_ROOT):
     """Read an optional previous inventory; never infer current disk usage."""
     try:
@@ -190,11 +205,7 @@ def read_survey_report(path=None, root=DEFAULT_MODEL_ROOT):
                 resolved = target
             else:
                 resolved = posixpath.normpath(posixpath.join(posixpath.dirname(link_path), target))
-            status = link.get('status')
-            if status not in ('present', 'missing', 'outside', 'unknown'):
-                status = 'unknown'
-            if (target.startswith('/') or resolved == '..' or resolved.startswith('../')) and status == 'present':
-                status = 'unknown'
+            status = _observed_link_status(link.get('status'), target, resolved)
             links.append({'path': link_path, 'target': target, 'resolved': resolved, 'status': status})
         surveyed_roots = report.get('surveyed_roots', [])
         if not isinstance(surveyed_roots, list):
@@ -231,12 +242,12 @@ def read_duplicate_survey(path=DUPLICATE_SURVEY, root=DEFAULT_MODEL_ROOT):
                         or item['path'].startswith('/') or '\\' in item['path'] or '\x00' in item['path']
                         or any(part in ('', '.', '..') for part in item['path'].split('/'))
                         or item['path'] in seen_paths
-                        or item.get('state') not in ('matches', 'different', 'unavailable')
+                        or item.get('state') not in CONTENT_STATES
                         or (item.get('via_link') is not None and type(item['via_link']) is not bool)):
                     return None
                 seen_paths.add(item['path'])
                 paths.append({'path': item['path'], 'state': item['state'], 'via_link': item.get('via_link')})
-                if item['state'] != 'matches' or type(item.get('device')) is not int or type(item.get('inode')) is not int:
+                if item['state'] != CONTENT_MATCHES or type(item.get('device')) is not int or type(item.get('inode')) is not int:
                     can_estimate = False
                 else:
                     inodes.add((item['device'], item['inode']))
@@ -339,12 +350,18 @@ def read_partial_prefix_survey(path=None, *, model_root=DEFAULT_MODEL_ROOT):
         for item in record['records']:
             if not isinstance(item, dict): return None
             name, status = item.get('model'), item.get('status')
-            if name not in allowed or name in seen or item.get('final_path') != allowed[name][0] or status not in ('matches','different','unavailable'):
+            if (
+                name not in allowed
+                or name in seen
+                or item.get('final_path') != allowed[name][0]
+                or status not in CONTENT_STATES
+            ):
                 return None
             seen.add(name)
-            if status == 'unavailable':
-                if any(item.get(key) is not None for key in ('partial_path','prefix_bytes','final_bytes')): return None
-                results.append({**item, 'current_identity': 'unavailable'})
+            if status == CONTENT_UNAVAILABLE:
+                if any(item.get(key) is not None for key in ('partial_path', 'prefix_bytes', 'final_bytes')):
+                    return None
+                results.append({**item, 'current_identity': IDENTITY_UNAVAILABLE})
                 continue
             part = item.get('partial_path')
             if (not isinstance(part, str) or not part.startswith(name + '/.cache/huggingface/download/')
@@ -354,7 +371,7 @@ def read_partial_prefix_survey(path=None, *, model_root=DEFAULT_MODEL_ROOT):
                     or type(item.get('final_bytes')) is not int or item['final_bytes'] != allowed[name][1]):
                 return None
             identities = (item.get('partial_identity'), item.get('final_identity'))
-            current = 'unavailable'
+            current = IDENTITY_UNAVAILABLE
             if any(value is not None for value in identities):
                 if any(not isinstance(value, list) or len(value) != 5 or any(type(n) is not int or n < 0 for n in value)
                        for value in identities): return None
@@ -370,9 +387,9 @@ def read_partial_prefix_survey(path=None, *, model_root=DEFAULT_MODEL_ROOT):
                     stats = [candidate.lstat() for candidate in paths]
                     if any(not stat.S_ISREG(info.st_mode) for info in stats): raise ValueError('일반 파일 아님')
                     actual = [[info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns,info.st_ctime_ns] for info in stats]
-                    current = 'matches' if actual == list(identities) else 'changed'
+                    current = IDENTITY_MATCHES if actual == list(identities) else IDENTITY_CHANGED
                 except (OSError, ValueError):
-                    current = 'unavailable'
+                    current = IDENTITY_UNAVAILABLE
             results.append({**{key: item.get(key) for key in ('model','final_path','partial_path','status','prefix_bytes','final_bytes')},
                             'current_identity': current})
         return {'version':1, 'observed_at':record['observed_at'], 'records':results}
