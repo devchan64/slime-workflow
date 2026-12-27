@@ -17,6 +17,12 @@ PAGE = '/management/frame/hermes-agent/?page=reports&report='
 IDENTIFIER = re.compile(r'[a-zA-Z0-9_-]{1,80}')
 PENDING, APPROVED, REJECTED = 'pending', 'approved', 'rejected'
 PROCESSING, DONE = 'processing', 'done'
+MAX_ROWS = 100
+TITLE_BYTES = 300
+HTML_BYTES = 200_000
+QUESTION_BYTES = 1200
+RESULT_BYTES = 2000
+DECISIONS = (APPROVED, REJECTED)
 FIELDS = {
     commands.REPORT_LIST_COMMAND: set(),
     commands.REPORT_GET_COMMAND: {'report_id'},
@@ -24,6 +30,37 @@ FIELDS = {
     commands.REPORT_ANSWER_COMMAND: {'report_id', 'answers'},
     commands.REPORT_CLAIM_COMMAND: {'report_id', 'item_id'},
     commands.REPORT_FINISH_COMMAND: {'report_id', 'item_id', 'claim_id', 'result'},
+}
+
+
+def _text_schema(byte_limit: int) -> dict:
+    """한글 등 다중 바이트 입력의 제한은 글자 수와 구분해 안내한다."""
+    return {'type': 'string', 'pattern': r'\S', 'note': f'UTF-8 기준 최대 {byte_limit}바이트'}
+
+
+ID_SCHEMA = {'type': 'string', 'pattern': f'^{IDENTIFIER.pattern}$'}
+
+
+def _rows_schema(properties: dict) -> dict:
+    return {
+        'type': 'array', 'minItems': 1, 'maxItems': MAX_ROWS,
+        'note': '한 요청에서 항목 ID는 중복될 수 없습니다.',
+        'items': {
+            'type': 'object', 'required': list(properties),
+            'properties': properties, 'additionalProperties': False,
+        },
+    }
+
+
+REPORT_FIELD_SCHEMAS = {
+    'report_id': ID_SCHEMA,
+    'title': _text_schema(TITLE_BYTES),
+    'html': _text_schema(HTML_BYTES),
+    'items': _rows_schema({'id': ID_SCHEMA, 'question': _text_schema(QUESTION_BYTES)}),
+    'answers': _rows_schema({'id': ID_SCHEMA, 'decision': {'type': 'string', 'enum': list(DECISIONS)}}),
+    'item_id': ID_SCHEMA,
+    'claim_id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$', 'note': '처리 시작 시 발급된 착수 ID'},
+    'result': _text_schema(RESULT_BYTES),
 }
 
 
@@ -38,8 +75,8 @@ def validate_id(value):
 
 
 def validate_rows(rows, fields):
-    if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
-        raise ValueError('항목은 1~100개여야 합니다.')
+    if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ROWS:
+        raise ValueError(f'항목은 1~{MAX_ROWS}개여야 합니다.')
     seen = set()
     for row in rows:
         if not isinstance(row, dict) or set(row) != fields:
@@ -51,11 +88,11 @@ def validate_rows(rows, fields):
 
 
 def create_report(payload, now):
-    validate_text(payload['title'], 300)
-    validate_text(payload['html'], 200_000)
+    validate_text(payload['title'], TITLE_BYTES)
+    validate_text(payload['html'], HTML_BYTES)
     validate_rows(payload['items'], {'id', 'question'})
     for item in payload['items']:
-        validate_text(item['question'], 1200)
+        validate_text(item['question'], QUESTION_BYTES)
     return {**payload, 'created_at': now, 'path': PAGE + payload['report_id'],
             'items': [{**item, 'status': PENDING} for item in payload['items']]}
 
@@ -66,7 +103,7 @@ def transition(report, command, payload, now):
         validate_rows(payload['answers'], {'id', 'decision'})
         for answer in payload['answers']:
             item = items.get(answer['id'])
-            if not item or item['status'] != PENDING or answer['decision'] not in (APPROVED, REJECTED):
+            if not item or item['status'] != PENDING or answer['decision'] not in DECISIONS:
                 raise ValueError('미응답 항목만 승인 또는 반려할 수 있습니다. 새로고침하세요.')
             if answer['decision'] == APPROVED:
                 attachment = comparison_fields(report['report_id'], item['id'])
@@ -84,7 +121,7 @@ def transition(report, command, payload, now):
         return
     if not item or item['status'] != PROCESSING or item['claim_id'] != payload['claim_id']:
         raise ValueError('처리 중인 항목과 착수 ID를 확인하세요.')
-    validate_text(payload['result'], 2000)
+    validate_text(payload['result'], RESULT_BYTES)
     item.update(status=DONE, result=payload['result'], finished_at=now)
 
 

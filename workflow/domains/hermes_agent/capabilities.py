@@ -416,6 +416,9 @@ def list_hermes_capability_catalog():
                 'revision': {'type':'integer'}, 'generation': {'type':'integer'},
                 'confirm': {'type':'string','pattern':'^[a-f0-9]{64}$'},
             }
+        elif current_command_name in command_ids.REPORT_COMMANDS:
+            from .report_review import REPORT_FIELD_SCHEMAS
+            fields = {name: REPORT_FIELD_SCHEMAS[name] for name in current_field_names}
         else:
             fields = {name:HERMES_FIELD_SCHEMAS[name] for name in current_field_names}
         current_payload_schema = {'type':'object', 'required':current_capability_record['required'], 'properties':fields, 'additionalProperties':False}

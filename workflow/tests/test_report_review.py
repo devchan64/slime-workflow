@@ -21,6 +21,32 @@ class ReportReviewTests(unittest.TestCase):
     def call(self, action, **payload):
         return review.execute_review('hermes-report-' + action, payload, self.database)
 
+    def test_report_catalog_matches_review_commands(self):
+        from workflow.domains.hermes_agent.capabilities import list_hermes_capability_catalog
+        from workflow.domains.hermes_agent.command_ids import REPORT_COMMANDS
+
+        records = list_hermes_capability_catalog()['records']
+        reports = {row['command']: row for row in records if row['command'] in REPORT_COMMANDS}
+        self.assertEqual(set(reports), set(review.FIELDS))
+        for command, expected in review.FIELDS.items():
+            with self.subTest(command=command):
+                schema = reports[command]['payload_schema']
+                self.assertEqual(set(schema['required']), expected)
+                self.assertEqual(set(schema['properties']), expected)
+                self.assertFalse(schema['additionalProperties'])
+
+        create = reports['hermes-report-create']['payload_schema']['properties']
+        self.assertRegex('demo-r1', create['report_id']['pattern'])
+        self.assertNotRegex('invalid/id', create['report_id']['pattern'])
+        self.assertEqual(create['items']['items']['required'], ['id', 'question'])
+        answer = reports['hermes-report-answer']
+        self.assertEqual(answer['interfaces'], ['gui'])
+        answers = answer['payload_schema']['properties']['answers']
+        self.assertEqual((answers['minItems'], answers['maxItems']), (1, 100))
+        self.assertEqual(answers['items']['properties']['decision']['enum'], ['approved', 'rejected'])
+        finish = reports['hermes-report-finish']['payload_schema']['properties']
+        self.assertRegex('a' * 32, finish['claim_id']['pattern'])
+
     def test_comparisons_are_local_and_never_saved_in_answers(self):
         root = self.database.parent / 'comparisons'
         directory = root / 'demo-r1' / 'a'
