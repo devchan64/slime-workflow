@@ -10,6 +10,10 @@ import sqlite3
 import stat
 import threading
 
+from workflow.domains.hermes_agent.independent_admission_contract import (
+    RETIREMENT_STATE_REFUSED,
+)
+
 from workflow.domains.hermes_agent.independent_bridge_exit import (
     read_bridge_exit_evidence, record_bridge_exit, registered_bridge_identity, verify_bridge_socket_removal,
 )
@@ -62,7 +66,6 @@ CANCELLATION_DRAIN_CONFLICT = 'retirement_started_or_drain_mismatch'
 CANCELLATION_VERIFICATION_FAILED = 'cancel_verification_failed'
 MAX_RETIREMENT_TIMEOUT_SECONDS = 30
 RETIREMENT_STATE_COMMITTED = 'committed'
-RETIREMENT_STATE_REFUSED = 'refused'
 RETIREMENT_STATE_UNCONFIRMED = 'unconfirmed'
 RETIREMENT_STATE_WAITING = 'waiting'
 RETIREMENT_STATE_RETIRED = 'retired'

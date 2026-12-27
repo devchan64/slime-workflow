@@ -1,0 +1,23 @@
+"""독립 Hermes의 접수·중단 상태와 완료 증빙에 쓰이는 이벤트 값."""
+
+ADMISSION_OPEN_MODE = 'open'
+ADMISSION_DRAIN_MODE = 'draining'
+
+ADMISSION_ACTIVE_STATE = 'active'
+ADMISSION_UNKNOWN_STATE = 'unknown'
+ADMISSION_TERMINAL_STATE = 'terminal'
+RETIREMENT_STATE_REFUSED = 'refused'
+
+INTERRUPT_SENDING_STATE = 'sending'
+INTERRUPT_REQUESTED_STATE = 'requested'
+INTERRUPT_UNCONFIRMED_STATE = 'unconfirmed'
+
+ADMISSION_COMPLETED_OUTCOME = 'completed'
+ADMISSION_FAILED_OUTCOME = 'failed'
+ADMISSION_CANCELLED_OUTCOME = 'cancelled'
+
+MESSAGE_COMPLETE_EVENT = 'message.complete'
+MESSAGE_COMPLETE_STATUS = 'complete'
+RPC_EVENT_METHOD = 'event'
+GATEWAY_READY_EVENT = 'gateway.ready'
+ADMISSION_RESULT_NOT_FOUND = 'not_found'

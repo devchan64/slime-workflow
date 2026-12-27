@@ -9,6 +9,14 @@ import sqlite3
 import threading
 from contextlib import closing
 
+from workflow.domains.hermes_agent.independent_admission_contract import (
+    ADMISSION_TERMINAL_STATE,
+    GATEWAY_READY_EVENT,
+    MESSAGE_COMPLETE_EVENT,
+    MESSAGE_COMPLETE_STATUS,
+    RPC_EVENT_METHOD,
+)
+
 
 class EventContinuityError(ValueError):
     """재생 누락 또는 서버 세대 불일치로 자동 진행할 수 없다."""
@@ -129,7 +137,7 @@ class IndependentEventJournal:
             if seq != last_seq + 1:
                 raise EventContinuityError('전달할 이벤트 순번이 누락되었습니다.')
             event = json.loads(payload)
-            callback({'jsonrpc': '2.0', 'method': 'event', 'params': event})
+            callback({'jsonrpc': '2.0', 'method': RPC_EVENT_METHOD, 'params': event})
             with self.db:
                 self.db.execute('BEGIN IMMEDIATE')
                 current = self.db.execute('SELECT epoch, last_seq FROM hermes_event_consumer WHERE consumer=? AND session_id=?',
@@ -220,7 +228,7 @@ class IndependentEventReceiver:
 
     def __call__(self, frame):
         if (not isinstance(frame, dict) or frame.get('jsonrpc') != '2.0'
-                or frame.get('method') != 'event' or not isinstance(frame.get('params'), dict)):
+                or frame.get('method') != RPC_EVENT_METHOD or not isinstance(frame.get('params'), dict)):
             raise ValueError('Hermes 이벤트 프레임 형식 오류')
         session_id = frame['params'].get('session_id')
         with self._buffer_lock:
@@ -240,7 +248,7 @@ class IndependentEventReceiver:
 
     def _process_frame(self, frame):
         event = frame['params']
-        if event.get('type') == 'gateway.ready':
+        if event.get('type') == GATEWAY_READY_EVENT:
             payload = event.get('payload')
             epoch = payload.get('replay_epoch') if isinstance(payload, dict) else None
             if not isinstance(epoch, str) or not re.fullmatch(r'[0-9a-f]{32}', epoch):
@@ -256,14 +264,18 @@ class IndependentEventReceiver:
                 journal.append(event['session_id'], self._epoch, [event])
                 payload = event.get('payload')
                 receipt = payload.get('persisted_turn') if isinstance(payload, dict) else None
-                if (event.get('type') == 'message.complete' and isinstance(payload, dict)
-                        and payload.get('status') == 'complete' and isinstance(receipt, dict)
+                if (event.get('type') == MESSAGE_COMPLETE_EVENT and isinstance(payload, dict)
+                        and payload.get('status') == MESSAGE_COMPLETE_STATUS and isinstance(receipt, dict)
                         and receipt.get('complete') is True and type(receipt.get('user_row_id')) is int):
                     table = connection.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='independent_admission'").fetchone()
                     if table:
                         from workflow.domains.hermes_agent.independent_admission import IndependentAdmission
                         admission = IndependentAdmission(connection)
-                        matches = connection.execute("SELECT session_id, request_id FROM independent_admission WHERE runtime_session_id=? AND server_epoch=? AND user_row_id=? AND state != 'terminal' LIMIT 2", (event['session_id'], self._epoch, receipt['user_row_id'])).fetchall()
+                        matches = connection.execute(
+                            "SELECT session_id, request_id FROM independent_admission WHERE runtime_session_id=? AND "
+                            "server_epoch=? AND user_row_id=? AND state != ? LIMIT 2",
+                            (event['session_id'], self._epoch, receipt['user_row_id'], ADMISSION_TERMINAL_STATE),
+                        ).fetchall()
                         if len(matches) > 1:
                             raise EventContinuityError('이벤트와 연결된 접수가 유일하지 않습니다.')
                         if matches:

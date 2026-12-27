@@ -14,6 +14,11 @@ import threading
 import uuid
 from urllib.parse import urlencode
 
+from workflow.domains.hermes_agent.independent_admission_contract import (
+    GATEWAY_READY_EVENT,
+    RPC_EVENT_METHOD,
+)
+
 
 class IndependentRPCError(RuntimeError):
     """응답이 없거나 잘못됐을 때 요청의 결과는 확인되지 않았다."""
@@ -112,9 +117,9 @@ class IndependentRPC:
                 data = json.loads(frame)
                 if not isinstance(data, dict) or data.get('jsonrpc') != '2.0':
                     raise ValueError('RPC 응답 형식 오류')
-                if data.get('method') == 'event' and 'id' not in data:
+                if data.get('method') == RPC_EVENT_METHOD and 'id' not in data:
                     params = data.get('params')
-                    if isinstance(params, dict) and params.get('type') == 'gateway.ready':
+                    if isinstance(params, dict) and params.get('type') == GATEWAY_READY_EVENT:
                         payload = params.get('payload')
                         epoch = payload.get('replay_epoch') if isinstance(payload, dict) else None
                         if not isinstance(epoch, str) or not re.fullmatch(r'[0-9a-f]{32}', epoch):
@@ -135,7 +140,10 @@ class IndependentRPC:
             self._fail()
 
     def call(self, method, params):
-        if method not in ('gateway.ping', 'session.create', 'slime.session.attach', 'prompt.submit', 'session.events.since', 'session.interrupt') or not isinstance(params, dict):
+        if (
+            method not in ('gateway.ping', 'session.create', 'slime.session.attach', 'prompt.submit', 'session.events.since', 'session.interrupt')
+            or not isinstance(params, dict)
+        ):
             raise ValueError('RPC 요청 형식 오류')
         request_id = uuid.uuid4().hex
         request = json.dumps({'jsonrpc': '2.0', 'id': request_id, 'method': method, 'params': params}, ensure_ascii=False)

@@ -5,11 +5,14 @@ from pathlib import Path
 import sqlite3
 from typing import NamedTuple
 
+from workflow.domains.hermes_agent.independent_admission_contract import (
+    ADMISSION_DRAIN_MODE,
+    ADMISSION_TERMINAL_STATE,
+)
+
 from workflow.domains.hermes_agent.readonly_mcp_bridge import READONLY_BRIDGE_SOCKET_NAME
 
 REGISTRY_OWNER_STATE = 'owned'
-ADMISSION_DRAIN_MODE = 'draining'
-ADMISSION_TERMINAL_STATE = 'terminal'
 BRIDGE_IDENTITY_FIELDS = {'device', 'inode', 'socket_device', 'socket_inode'}
 BEGIN_EXIT_TRANSACTION = 'BEGIN IMMEDIATE'
 
