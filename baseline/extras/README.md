@@ -13,3 +13,5 @@
 EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. 예를 들어 [운송인](carrier-four-directions/manifest.yaml)은 `baseline/extras/carrier-four-directions/`에 있다. 드렌 전용 [황토색 허리띠 남성](../character-story/garam/ep03-survivors/ochre-sash-man-four-directions/manifest.yaml)은 기존 장면 폴더에 남겨 둔다.
 
 제작 기록의 `source.inputs`에서 이전 베이스라인을 가리키는 경로는 이 폴더를 기준으로 이관했다. 외부 삽화는 생성 당시 경로와 해시를 유지한다. 이관 시점에 작업 트리에서 퇴역한 EP03 삽화 83개는 `slime-assets`의 `bf5c21e2^` 시점에서 원본 해시를 확인했다. 현재 삽화와 제작 당시 입력은 다를 수 있다.
+
+동규(31번)·선재·정호·석원·선아·해령·도경·해주·태오는 [가람편 전용 목록](../npc/README.md#가람편-실명-전용-원화)에서 관리한다. 원본과 검수 이력은 기존 외형 ID를 유지해 각 에피소드 폴더로 옮겼다.

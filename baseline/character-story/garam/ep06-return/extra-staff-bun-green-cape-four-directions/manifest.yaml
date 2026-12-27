@@ -1,6 +1,7 @@
 version: main
 status: adopted
-subject: 반환 연락인
+subject: 해주 · 반환 연락인
+exclusive_to: 해주
 path: extra-staff-bun-green-cape-four-directions-main.png
 sha256: 484313bde9c99e9beef657c29aed2c0d295b2835f786a28a1c43d6f53bb36557
 dimensions_px:

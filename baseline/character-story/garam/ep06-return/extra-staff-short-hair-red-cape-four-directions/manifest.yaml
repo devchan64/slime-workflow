@@ -1,6 +1,7 @@
 version: main
 status: adopted
-subject: 통행 연락인
+subject: 도경 · 통행 연락인
+exclusive_to: 도경
 path: extra-staff-short-hair-red-cape-four-directions-main.png
 sha256: 002c936bfabc59668040e331e6487b155dd620ae25dd40e8d4a0ec4281e82ce0
 dimensions_px:
@@ -11,7 +12,7 @@ source:
   artifact: exec-96e79eb7-1c9c-4c94-b397-54e93ce68172.png
   inputs:
   - index: 1
-    path: slime-workflow/baseline/extras/extra-staff-short-hair-red-cape-four-directions/extra-staff-short-hair-red-cape-four-directions-r1.png
+    path: slime-workflow/baseline/character-story/garam/ep06-return/extra-staff-short-hair-red-cape-four-directions/extra-staff-short-hair-red-cape-four-directions-r1.png
     sha256: 3f3bdbdf2847416e90ea5ccc86b3ba09dc4c1cb0b1c4259188b8fae176f443fc
     role: 외형과 복색
   - index: 2

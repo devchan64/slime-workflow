@@ -1,0 +1,41 @@
+version: main
+status: user_approved
+subject: 다솔
+exclusive_to: 다솔
+reference_id: cs-garam-ep04-dasol-four-directions
+approved_on: '2026-12-27'
+adopted_from: dasol-four-directions-r1.png
+path: dasol-four-directions-main.png
+sha256: dc0ed46a2533d65a95fc6c3579384d42e4a50bd2550df7029f3c44cca2c3acb0
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-da2d7a0b-14de-49d9-94a2-8275e0bd5ad4.png
+  inputs:
+  - path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-575-main.webp
+    sha256: 23259035a8843d1d2441df19a35c223aed612a4bff8a0537708c48fc2230e591
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-591-main.webp
+    sha256: 4cbb4e07c54af1eb2b3434f0e4ebff6356e9a269b69e28f39f6aad88df571de3
+  revisions:
+  - version: r1
+    artifact: exec-da2d7a0b-14de-49d9-94a2-8275e0bd5ad4.png
+    sha256: dc0ed46a2533d65a95fc6c3579384d42e4a50bd2550df7029f3c44cca2c3acb0
+    input_hashes:
+    - c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    - 23259035a8843d1d2441df19a35c223aed612a4bff8a0537708c48fc2230e591
+    - 4cbb4e07c54af1eb2b3434f0e4ebff6356e9a269b69e28f39f6aad88df571de3
+front_landmarks_y_px:
+  crown: 18
+  chin: 108
+  sole: 601
+estimated_heads: 6.48
+oblique_review: 왼쪽 어깨로 넘긴 머리와 리본, 목도리의 위치를 확인했다.

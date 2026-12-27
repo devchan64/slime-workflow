@@ -1,6 +1,7 @@
 version: main
 status: adopted
-subject: 첫 호위 초보
+subject: 태오 · 첫 호위 초보
+exclusive_to: 태오
 path: extra-traveler-teal-scarf-ochre-vest-four-directions-main.png
 sha256: 4716affde176614d77a4257cb102fe9289cad03f4a4a7e06c74afcbb26960aaa
 dimensions_px:

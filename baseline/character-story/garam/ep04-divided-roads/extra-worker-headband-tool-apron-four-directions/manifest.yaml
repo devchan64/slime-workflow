@@ -1,6 +1,7 @@
 version: main
 status: adopted
-subject: 온새김 수선 담당
+subject: 석원 · 온새김 수선 담당
+exclusive_to: 석원
 path: extra-worker-headband-tool-apron-four-directions-main.png
 sha256: d12bdb90ff3505548b0762f686fe011301e9decd26fd0f17bb6092cd2ec4b605
 dimensions_px:
@@ -11,7 +12,7 @@ source:
   artifact: exec-f6033069-b808-412a-82fa-a9a606e55d86.png
   inputs:
   - index: 1
-    path: slime-workflow/baseline/extras/extra-worker-headband-tool-apron-four-directions/extra-worker-headband-tool-apron-four-directions-r1.png
+    path: slime-workflow/baseline/character-story/garam/ep04-divided-roads/extra-worker-headband-tool-apron-four-directions/extra-worker-headband-tool-apron-four-directions-r1.png
     sha256: 1fab4f0c5406a3e4bf201f0ea99566fdd6f487d2562a5338dd9945df92af2284
     role: 외형과 복색
   - index: 2
