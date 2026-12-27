@@ -1,4 +1,7 @@
 """활성 자료와 소비자 잠금을 읽기 전용으로 대조한다."""
+from workflow.common.asset_contract import (
+    ASSET_REPOSITORY_NAME, RETIRED_LIFECYCLE_STATUS, SPRITE_LOCK_FILENAME, FRONTEND_REPOSITORY_NAME,
+)
 from hashlib import sha256
 import json
 import os
@@ -14,10 +17,13 @@ from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog
 from workflow.common.asset_registrations import RegistrationLoader, registration_bytes
 from workflow.domains.character_animation.sprite_sheet_editor import validate_animation_lock_pair
 
+LEGACY_VERSION = 'v1'
+ADOPTED_VERSIONS = ('main', LEGACY_VERSION)
+FRONTEND_PREFIX = FRONTEND_REPOSITORY_NAME + '/'
 CONSUMER_LOCK_PATHS = (
-    'slime-frontend/map-assets.lock.yaml',
-    'slime-frontend/ui-assets.lock.yaml',
-    'slime-frontend/sprite-assets.lock.yaml',
+    FRONTEND_PREFIX + 'map-assets.lock.yaml',
+    FRONTEND_PREFIX + 'ui-assets.lock.yaml',
+    FRONTEND_PREFIX + SPRITE_LOCK_FILENAME,
     'slime-server/map-data.lock.yaml',
 )
 # 공급 버전(1.3.9), API 및 스키마 필드는 검사하지 않는다.
@@ -35,7 +41,7 @@ def check_asset_path(asset_relative_path):
         raise ValueError('자료 경로 이탈 또는 비정규 경로')
     if (re.search(r'(?:^|[./_-])r[0-9]+(?=$|[./_-])', asset_relative_path, re.I)
             or NONFINAL_SUFFIX.search(asset_relative_path)
-            or any(version != 'v1' for version in ASSET_VERSION_TOKEN.findall(asset_relative_path))):
+            or any(version != LEGACY_VERSION for version in ASSET_VERSION_TOKEN.findall(asset_relative_path))):
         raise ValueError('확정 경로에 main·v1 이외 버전 포함')
 
 
@@ -53,7 +59,7 @@ def check_replaced_billboard(asset_root, entry):
     previous = history[-1]
     path = previous.get('path')
     if (not isinstance(path, str) or not path.startswith(('assets/buildings/', 'assets/billboards/'))
-            or not path.endswith('.png') or previous.get('version') not in ('main', 'v1')
+            or not path.endswith('.png') or previous.get('version') not in ADOPTED_VERSIONS
             or previous.get('managementId') != entry['managementId']):
         raise ValueError('이전 빌보드 등록 정보 불일치')
     original = asset_root / path
@@ -65,7 +71,7 @@ def check_replaced_billboard(asset_root, entry):
 def check_active_registrations(asset_repository_root, registration_entries, audit_errors):
     active_registration_index = {}
     for registration_entry in registration_entries:
-        if registration_entry.get('source', {}).get('lifecycle_status') == 'retired':
+        if registration_entry.get('source', {}).get('lifecycle_status') == RETIRED_LIFECYCLE_STATUS:
             continue
         registered_source_path = registration_entry['path']
         try:
@@ -73,7 +79,7 @@ def check_active_registrations(asset_repository_root, registration_entries, audi
             if registered_source_path in active_registration_index:
                 raise ValueError('활성 경로 중복')
             active_registration_index[registered_source_path] = registration_entry
-            if registration_entry.get('version') not in ('main', 'v1'):
+            if registration_entry.get('version') not in ADOPTED_VERSIONS:
                 audit_errors.append(f"{registered_source_path}: 등록 버전 {registration_entry.get('version')!r}")
             registered_file_path = asset_repository_root / registered_source_path
             if registered_file_path.resolve() != registered_file_path:
@@ -84,7 +90,7 @@ def check_active_registrations(asset_repository_root, registration_entries, audi
             check_replaced_billboard(asset_repository_root, registration_entry)
             if registered_source_path.endswith('.animation.json'):
                 animation_version_label = json.loads(registered_asset_bytes).get('version')
-                if animation_version_label != registration_entry['version'] or animation_version_label not in ('main', 'v1'):
+                if animation_version_label != registration_entry['version'] or animation_version_label not in ADOPTED_VERSIONS:
                     raise ValueError(f'좌표맵 내부 버전 {animation_version_label!r}')
         except (OSError, ValueError, KeyError) as validation_error:
             audit_errors.append(f'{registered_source_path}: {validation_error}')
@@ -101,7 +107,7 @@ def matches_billboard_replacement(logical_asset_path, previous_lock, registratio
     management_id = registration_entry.get('managementId')
     history = source.get('previousRegistrations')
     if (not previous_lock.get('source_path') or not key or logical_asset_path != f'assets/structures/{key}.png'
-            or not management_id or registration_entry.get('version') not in ('main', 'v1')
+            or not management_id or registration_entry.get('version') not in ADOPTED_VERSIONS
             or not isinstance(previous_digest, str) or not re.fullmatch('[0-9a-f]{64}', previous_digest)
             or previous_lock.get('version', registration_entry['version']) != registration_entry['version'] or not isinstance(history, list)):
         return False
@@ -148,7 +154,7 @@ def check_billboard_catalog(catalog, sprite_lock, scenery, registrations, audit_
 
 def check_consumer_lock(lock_relative_path, current_lock_data, baseline_lock_data,
                         active_registration_index, audit_errors):
-    if (not isinstance(current_lock_data, dict) or current_lock_data.get('repository') != 'slime-assets'
+    if (not isinstance(current_lock_data, dict) or current_lock_data.get('repository') != ASSET_REPOSITORY_NAME
             or not isinstance(current_lock_data.get('files'), list) or not current_lock_data['files']):
         audit_errors.append(f'{lock_relative_path}: 저장소 또는 파일 목록 오류')
         return
@@ -168,14 +174,14 @@ def check_consumer_lock(lock_relative_path, current_lock_data, baseline_lock_dat
             if logical_asset_path in seen_logical_paths:
                 raise ValueError('논리 경로 중복')
             seen_logical_paths.add(logical_asset_path)
-            if lock_relative_path.startswith('slime-frontend/') and 'source_path' not in lock_file_entry:
+            if lock_relative_path.startswith(FRONTEND_PREFIX) and 'source_path' not in lock_file_entry:
                 raise ValueError('원본 경로 누락')
             registered_source_path = lock_file_entry.get('source_path', logical_asset_path)
             check_asset_path(registered_source_path)
             previous_lock = baseline_path_index.get(logical_asset_path, {})
             previous_source_path = previous_lock.get('source_path', previous_lock.get('path'))
             if (previous_source_path != registered_source_path
-                    and not (lock_relative_path.endswith('sprite-assets.lock.yaml') and previous_source_path
+                    and not (lock_relative_path.endswith(SPRITE_LOCK_FILENAME) and previous_source_path
                              and matches_billboard_replacement(logical_asset_path, previous_lock,
                                                               active_registration_index.get(registered_source_path, {})))):
                 audit_errors.append(f'{lock_relative_path}: {logical_asset_path} → {registered_source_path} 경로 변경')
@@ -190,7 +196,7 @@ def check_consumer_lock(lock_relative_path, current_lock_data, baseline_lock_dat
             audit_errors.append(f'{lock_relative_path}: {logical_asset_path}: {validation_error}')
     for missing_asset_path in sorted(baseline_path_index.keys() - seen_logical_paths):
         audit_errors.append(f'{lock_relative_path}: 논리 경로 누락 {missing_asset_path}')
-    if lock_relative_path.endswith('sprite-assets.lock.yaml'):
+    if lock_relative_path.endswith(SPRITE_LOCK_FILENAME):
         for metadata_source_path in active_registration_index:
             if metadata_source_path.endswith('.animation.json'):
                 try:
@@ -200,7 +206,7 @@ def check_consumer_lock(lock_relative_path, current_lock_data, baseline_lock_dat
 
 
 def audit_workspace_versions(workspace_root_path, report_audit_step):
-    asset_repository_root = workspace_root_path / 'slime-assets'
+    asset_repository_root = workspace_root_path / ASSET_REPOSITORY_NAME
     ledger_manifest_path = asset_repository_root / 'ledger/manifest.yaml'
     initial_manifest_bytes = ledger_manifest_path.read_bytes()
     registration_entries = yaml.load(registration_bytes(asset_repository_root), Loader=RegistrationLoader)['assets']
@@ -212,7 +218,7 @@ def audit_workspace_versions(workspace_root_path, report_audit_step):
         if not consumer_lock_path.is_file() or consumer_lock_path.resolve() != consumer_lock_path:
             audit_errors.append(f'{lock_relative_path}: 소비자 잠금 누락 또는 경로 이탈')
             continue
-        baseline_variable_name = ('SLIME_FRONTEND_BASE' if consumer_lock_path.parent.name == 'slime-frontend'
+        baseline_variable_name = ('SLIME_FRONTEND_BASE' if consumer_lock_path.parent.name == FRONTEND_REPOSITORY_NAME
                                   else 'SLIME_PRIVATE_BASE')
         baseline_commit_hash = subprocess.check_output(
             ['git', 'rev-parse', '--verify', '--end-of-options',
@@ -224,7 +230,7 @@ def audit_workspace_versions(workspace_root_path, report_audit_step):
         check_consumer_lock(lock_relative_path, current_lock_data,
                             yaml.load(baseline_lock_bytes, Loader=RegistrationLoader),
                             active_registration_index, audit_errors)
-        if lock_relative_path.endswith('sprite-assets.lock.yaml'):
+        if lock_relative_path.endswith(SPRITE_LOCK_FILENAME):
             scenery_path = consumer_lock_path.parent / 'src/game/terrain/scenery.asset-list.yaml'
             if not scenery_path.is_file() or scenery_path.resolve() != scenery_path:
                 audit_errors.append(f'{scenery_path}: 장식 목록 누락 또는 경로 이탈')

@@ -1,4 +1,7 @@
 """게임의 잠금 버전을 에셋 저장소에서 직접 검증한다."""
+from workflow.common.asset_contract import (
+    ASSET_REPOSITORY_NAME, RETIRED_LIFECYCLE_STATUS, SPRITE_LOCK_FILENAME,
+)
 import re
 from workflow.common.actor_ledger import read_asset_bytes
 import json
@@ -7,14 +10,22 @@ from workflow.common.map_tile_assets import UniqueAssetYamlLoader, load_register
 import yaml
 
 
+CHARACTER_ROOT = ('assets', 'characters')
+ANIMATION_DIRECTORY = 'animations'
 SPRITE_SETTING_PATHS = {
     'assets/maps/sprite-display-properties.yaml',
 }
 
 
 def load_locked_sprite_sources(frontend_repository_path):
-    lock_document_record = yaml.load((frontend_repository_path/'sprite-assets.lock.yaml').read_text(), Loader=UniqueAssetYamlLoader)
-    if not isinstance(lock_document_record, dict) or set(lock_document_record) != {'schema_version', 'repository', 'files'} or lock_document_record['schema_version'] != 1 or lock_document_record['repository'] != 'slime-assets' or not isinstance(lock_document_record['files'], list):
+    lock_document_record = yaml.load((frontend_repository_path/SPRITE_LOCK_FILENAME).read_text(), Loader=UniqueAssetYamlLoader)
+    if (
+        not isinstance(lock_document_record, dict)
+        or set(lock_document_record) != {'schema_version', 'repository', 'files'}
+        or lock_document_record['schema_version'] != 1
+        or lock_document_record['repository'] != ASSET_REPOSITORY_NAME
+        or not isinstance(lock_document_record['files'], list)
+    ):
         raise ValueError('스프라이트 잠금 문서 형식 오류')
     asset_repository_path, registered_asset_records = load_registered_tiles()
     locked_source_records = {}
@@ -44,15 +55,19 @@ def load_review_sprite_sources(frontend_repository_path):
     existing_source_paths = {current_source_path for current_source_path, _ in review_source_records.values()}
     locked_animation_identifiers = {json.loads(read_asset_bytes(current_source_path))['animationId'] for current_source_path, _ in locked_source_records.values() if current_source_path.name.endswith('.animation.json')}
     for current_relative_path in sorted(registered_asset_records):
-        if registered_asset_records[current_relative_path].get('source', {}).get('lifecycle_status') == 'retired':
+        if registered_asset_records[current_relative_path].get('source', {}).get('lifecycle_status') == RETIRED_LIFECYCLE_STATUS:
             continue
         current_path_parts = Path(current_relative_path).parts
-        if len(current_path_parts) < 5 or current_path_parts[:2] != ('assets', 'characters') or current_path_parts[3] != 'animations':
+        if len(current_path_parts) < 5 or current_path_parts[:2] != CHARACTER_ROOT or current_path_parts[3] != ANIMATION_DIRECTORY:
             continue
         current_source_path = (asset_repository_path/current_relative_path).resolve()
         if current_source_path in existing_source_paths:
             continue
-        if locked_animation_identifiers and current_source_path.name.endswith('.animation.json') and json.loads(read_asset_bytes(current_source_path))['animationId'] in locked_animation_identifiers:
+        if (
+            locked_animation_identifiers
+            and current_source_path.name.endswith('.animation.json')
+            and json.loads(read_asset_bytes(current_source_path))['animationId'] in locked_animation_identifiers
+        ):
             continue
         if current_relative_path in review_source_records:
             raise ValueError(f'검수 스프라이트 논리 경로 충돌: {current_relative_path}')

@@ -1,5 +1,5 @@
 """에셋 저장소에서 등록된 맵 타일 원본과 출처를 검증한다."""
-from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME, RETIRED_LIFECYCLE_STATUS
 from workflow.common.asset_registrations import RegistrationEdit
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -130,7 +130,7 @@ def resolve_registered_asset(asset_relative_path, asset_repository_path, registe
 
 def resolve_registered_tile(asset_relative_path, asset_repository_path, registered_tile_records):
     current_asset_record = registered_tile_records.get(asset_relative_path)
-    if current_asset_record is not None and current_asset_record.get('source', {}).get('lifecycle_status') == 'retired':
+    if current_asset_record is not None and current_asset_record.get('source', {}).get('lifecycle_status') == RETIRED_LIFECYCLE_STATUS:
         raise ValueError(f'폐기된 맵 타일: {asset_relative_path}')
     return resolve_registered_asset(asset_relative_path, asset_repository_path, registered_tile_records, 'assets/tiles')
 
