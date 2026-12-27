@@ -1,4 +1,4 @@
 interface:
-  display_name: "SLIME 엑스트라 관리"
-  short_description: "엑스트라 재등장과 원화 사용 이력을 확인하고 배치와 전용 전환을 검토합니다"
-  default_prompt: "$slime-extra-management로 가람편 엑스트라의 재등장을 확인하고 공통 원화 사용과 전용 제작 후보를 구분해 줘."
+  display_name: "SLIME 실명 인물과 엑스트라 관리"
+  short_description: "조연·실명 단역·엑스트라를 구분하고 원화 유형과 배정을 관리합니다"
+  default_prompt: "$slime-extra-management로 가람편 조연과 실명 단역을 나눠 등급별 전용·공통 원화 배정을 검수해 줘."

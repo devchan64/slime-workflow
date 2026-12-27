@@ -1,8 +1,15 @@
 # 워크플로우 재사용 자산
 
-## 엑스트라
+문서 버전: main
 
-[공용 엑스트라 원본](extras/README.md)은 `baseline/extras/`에서 관리한다. [고유 조연](npc/README.md)은 `baseline/npc/`에 둔다. 장면에서 조연 시트를 재사용해도 엑스트라 폴더에 복사하지 않는다.
+## 실명 인물과 엑스트라
+
+[공용 엑스트라 원본](extras/README.md)은 `baseline/extras/`에서 관리한다. 가람편 실명 인물 93명의 원화와 제작 기록은 아래 등급별 목록에서 관리한다. 서사 등급이 바뀌어도 원본과 시트를 이동하거나 복사하지 않는다.
+
+| 서사 등급 | 전용 원화 | 공통 원화 | 인원 |
+|---|---:|---:|---:|
+| [조연](supporting/README.md) | 8 | 0 | 8 |
+| [실명 단역](named-minor/README.md) | 79 | [6](named-minor/README.md#공통-원화) | 85 |
 
 [유형·용도별 채택본](character-story/extras-main.md)에서 기존 외형을 먼저 찾는다. [재사용 정책과 이름 규칙](character-story/README.md)을 따른다.
 
@@ -94,7 +101,7 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 ## 캐릭터 스토리 인물
 
-[가람편 실명 전용 원화](npc/README.md#가람편-실명-전용-원화) · 인물별 채택본과 제작 기록
+[조연](supporting/README.md) · [실명 단역](named-minor/README.md) · 인물별 채택본과 제작 기록
 
 [가람편 EP01 막배가 떠난 자리](character-story/garam/ep01-footprints/README.md) · 석주 전용 원화
 

@@ -22,9 +22,9 @@ description: SLIME 스토리 삽화 검수 결과를 HTML 리포트로 제작하
 4. 발행 연결은 slime-server/ledger/story/garam-main.json의 오프닝 steps, 각 장면의 illustrations.screens와 삽입 지문 narration에서 pictures와 assets를 거쳐 실제 경로로 확인한다. hold는 직전 그림 유지다. 오프닝 별칭·차용·분기 반복은 소유 실물 한 점으로 세고 노출 위치는 모두 남긴다. 검수 경로의 first·unused와 발행 연결이 다르면 양쪽 차이를 표시한다. 실제 플레이 노출 여부는 따로 다룬다.
 5. 기준 원화는 slime-workflow/baseline의 height-comparison/roster.yaml, 인물별 등록 기록, character-story/extras-main.md에서 해당 시점의 얼굴과 복장·방향에 맞는 전신을 찾는다. 제작 지시 속 이름과 실제 등장 인물을 구분한다. 원화가 없거나 배역이 불명확하면 근거와 보류 사유를 적는다.
 
-## 실명 엑스트라 검수표
+## 실명 인물 검수표
 
-[엑스트라 관리](../slime-extra-management/SKILL.md)의 인물별 판정과 집계 기준을 적용한다. 상세 보기에서 등장 장면과 근거 컷, 공통 사용 사유와 실제 배정 파일을 구분해 표시한다.
+[엑스트라 관리](../slime-extra-management/SKILL.md)의 인물별 판정과 집계 기준을 적용한다. 조연과 실명 단역을 별도 카테고리로 표시한다. 서사 등급과 원화 유형은 독립된 열과 필터로 제공한다. 실명 단역은 공통 원화 사용자까지 포함하고 엑스트라 집계에서 제외한다. 상세 보기에서 등장 장면과 근거 컷, 공통 사용 사유와 실제 배정 파일을 구분해 표시한다.
 
 ## 연속성 권고 검증
 

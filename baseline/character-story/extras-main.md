@@ -6,7 +6,7 @@
 
 [관리 정책과 명명 규칙](README.md) · [에피소드 03 제작 이력](garam/ep03-survivors/README.md) · [EP04](garam/ep04-divided-roads/README.md) · [EP05](garam/ep05-manifestation/README.md) · [EP06](garam/ep06-return/README.md) · [EP07](garam/ep07-epilogue/README.md)
 
-[공용 원본](../extras/README.md)은 조연과 분리해 보관한다. 전용 표시는 배치 후보에서 제외한다. 관리명을 누르면 4방향 원화가 열린다. 용도나 이전 제작명은 페이지 내 검색으로 찾는다.
+[공용 원본](../extras/README.md)은 인물별 전용 원화와 분리해 보관한다. 전용 표시는 배치 후보에서 제외한다. 관리명을 누르면 4방향 원화가 열린다. 용도나 이전 제작명은 페이지 내 검색으로 찾는다.
 
 [주민](#주민) · [여행자](#여행자) · [운송인](#운송인) · [일꾼](#일꾼) · [담당자](#담당자) · [경비](#경비) · [무장조](#무장조)
 

@@ -6,7 +6,7 @@
 
 [유형·용도별 목록](../character-story/extras-main.md) · [명명과 재사용 정책](../character-story/README.md) · [EP03 제작 이력](../character-story/garam/ep03-survivors/README.md)
 
-조연은 [NPC 폴더](../npc/README.md)에서, 여러 장면에 배정할 공용 외형은 이 폴더에서 관리한다. 외형마다 하위 폴더 하나에 채택본과 검수본, 각 제작 기록을 함께 둔다. 채택 파일은 해당 폴더의 `manifest.yaml`에서 확인한다.
+인물별 전용 원화는 [등급별 목록](../README.md#실명-인물과-엑스트라)에서 확인한다. 이 폴더는 실명 단역과 엑스트라 등에 배정할 공용 외형을 관리한다. 외형마다 하위 폴더 하나에 채택본과 검수본, 각 제작 기록을 함께 둔다. 채택 파일은 해당 폴더의 `manifest.yaml`에서 확인한다.
 
 혜진·혜원·석진·경수·주혁·진호·준기·인호·상철의 원화는 [제3부 전용 경로](../character-story/garam/ep03-survivors/README.md)로 옮겼다.
 

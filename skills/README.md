@@ -1,5 +1,7 @@
 # SLIME 개인 스킬 관리
 
+문서 버전: main
+
 신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 채택본을 수정 저장하거나 재채택할 때도 `main`으로 전환하고 참조를 갱신한다. 기존 리비전과 불변 등록 이력은 보존하며 새 번호는 `v1-rN`과 `rN`의 최대 번호에서 이어간다. [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
 
 Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽는다. **기존 스킬을 수정하거나 Git으로 갱신한 뒤에는 다시 등록할 필요가 없다.** 실행 중인 세션에 변경이 보이지 않으면 새 세션에서 스킬 목록을 확인한다.
@@ -17,7 +19,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 - [필드 전투 실험](shared/slime-game-login-review/references/field-simulation.md)에서 맵·전장·조우·스폰 인원과 파티를 선택해 서버 자동 전투 결과를 비교한다.
 
 - [slime-story-dialogue](shared/slime-story-dialogue/SKILL.md)는 에피소드와 대본 검수, 대사·지문의 문학적 보강, 삽화의 감정 전달과 유사 구도 반복 검토, 선택한 수정안 반영, 장면별 설정·연출 문서 대조를 담당한다.
-- [slime-extra-management](shared/slime-extra-management/SKILL.md)는 엑스트라의 재등장 조사, 공통·전용 원화 판정, 재사용과 장면 배치, 동작 수요 및 채택 목록을 관리한다.
+- [slime-extra-management](shared/slime-extra-management/SKILL.md)는 조연·실명 단역·엑스트라의 서사 등급 구분, 재등장 조사, 공통·전용 원화 판정, 재사용과 장면 배치, 동작 수요 및 채택 목록을 관리한다.
 - [slime-illustration-report](shared/slime-illustration-report/SKILL.md)는 삽화 검수 기록과 기준 원화를 연결해 컷별 판정과 교체 전후를 비교하는 HTML 리포트를 만든다.
 - [slime-ledger-edit](shared/slime-ledger-edit/SKILL.md)는 콘텐츠·에셋 DB 선택, 중지 시 원장 편집, 재시작 전후 리비전 추적과 발행 검증을 담당한다. 건물·캐릭터·맵·시트·작가 스킬은 대상별 편집 조건을 담당한다.
 - 이미지 생성의 도구별 실행 절차는 각 스킬에 둔다. [화풍과 장면별 검수](../docs/story-image-review.md)와 [삽화 재사용 및 번호 관리](../docs/story-illustration-rules.md)는 공통 문서에서만 갱신한다. Hermes의 공식 배포본과 작업용 진입점은 호출 환경이 달라 이름을 유지한다.
