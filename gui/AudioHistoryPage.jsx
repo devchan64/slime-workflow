@@ -1,3 +1,5 @@
+import { generationQuery } from './generationProposalIds.mjs';
+import { AUDIO_HISTORY } from './generationHistoryRoutes.mjs';
 import { managementServiceIds } from './managementIds.mjs';
 import HistoryServiceSelect from './HistoryServiceSelect.jsx';
 import InvalidHistoryJobNotice from './InvalidHistoryJobNotice.jsx';
@@ -12,19 +14,19 @@ const services = {
   [managementServiceIds.sfxDashengAudiogen]: { label: '효과음', path: 'sfx-input' },
   [managementServiceIds.musicHeartmula]: { label: 'HeartMuLa 3B · 사용 중단', path: 'heartmula-input' },
 };
-export const AUDIO_HISTORY = '/management/frame/audio-history/';
+export { AUDIO_HISTORY };
 export function audioHistoryUrl(service, session, id) {
   const q = new URLSearchParams({ service });
-  if (session) q.set('session', session);
-  if (validGenerationJobId(id)) q.set('job', id);
+  if (session) q.set(generationQuery.session, session);
+  if (validGenerationJobId(id)) q.set(generationQuery.job, id);
   return AUDIO_HISTORY + '?' + q;
 }
 export default function AudioHistoryPage({ service: legacyService, session: providedSession } = {}) {
   const q = new URLSearchParams(location.search),
-    service = legacyService || q.get('service') || managementServiceIds.sfxDashengAudiogen,
+    service = legacyService || q.get(generationQuery.service) || managementServiceIds.sfxDashengAudiogen,
     profile = Object.hasOwn(services, service) ? services[service] : null,
-    session = providedSession ?? q.get('session') ?? '';
-  const [job, setJob] = useState(validGenerationJobId(q.get('job')) ? q.get('job') : ''),
+    session = providedSession ?? q.get(generationQuery.session) ?? '';
+  const [job, setJob] = useState(validGenerationJobId(q.get(generationQuery.job)) ? q.get(generationQuery.job) : ''),
     [revision, setRevision] = useState(0),
     [notice, setNotice] = useState('');
   const historyRef = useRef(null),
@@ -54,7 +56,7 @@ export default function AudioHistoryPage({ service: legacyService, session: prov
   function restore(_input, record) {
     if (!validGenerationJobId(record.id)) throw Error('작업 ID를 확인하세요.');
     const p = new URLSearchParams({ restore: record.id });
-    if (session) p.set('session', session);
+    if (session) p.set(generationQuery.session, session);
     location.assign('/management/frame/' + service + '/?' + p);
   }
   useEffect(() => {

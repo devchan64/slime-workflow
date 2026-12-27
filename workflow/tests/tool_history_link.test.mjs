@@ -1,3 +1,4 @@
+import { readPoseOptions } from "../../gui/dwposeInputOptions.mjs";
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {toolHistoryLink} from '../../gui/toolHistoryLink.mjs';
@@ -28,3 +29,18 @@ test('생성기별 이력 바로가기는 생성 입력의 종류와 세션을 �
 });
 
 test('사용 종료한 레이어 분리 도구는 이력 링크를 제공하지 않는다',()=>{for(const service of ['see-through','qwen-image-layered']) assert.equal(toolHistoryLink(service+'-generator','session-a'),'')});
+
+test('포즈 입력의 false와 누락되거나 잘못된 헤더를 구분한다', () => {
+  const headers = new Headers({'X-Pose-Hands': 'false', 'X-Pose-Face': 'true'});
+  assert.deepEqual(readPoseOptions(headers), {pose_include_hands: false, pose_include_face: true});
+  headers.set('X-Pose-Hands', '1');
+  assert.throws(() => readPoseOptions(headers), /포즈 옵션/);
+  headers.delete('X-Pose-Hands');
+  assert.throws(() => readPoseOptions(headers), /포즈 옵션/);
+});
+
+test('음악과 번역 이력은 세션 특수문자를 인코딩하고 미등록 도구는 제외한다', () => {
+  assert.equal(toolHistoryLink('music-minimax', 'a&b'), '/management/frame/audio-history/?service=music-minimax&session=a%26b');
+  assert.equal(toolHistoryLink('prompt-translation', 'a&b'), '/management/frame/prompt-translation/?view=history&session=a%26b');
+  assert.equal(toolHistoryLink('constructor'), '');
+});

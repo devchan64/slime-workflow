@@ -1,3 +1,6 @@
+import { generationQuery } from './generationProposalIds.mjs';
+import { MINI_MAX_VIDEO_HISTORY } from './generationHistoryRoutes.mjs';
+import { managementServiceIds } from './managementIds.mjs';
 import HistoryServiceSelect from './HistoryServiceSelect.jsx';
 import InvalidHistoryJobNotice from './InvalidHistoryJobNotice.jsx';
 import React, { useEffect, useRef, useState } from 'react';
@@ -5,20 +8,20 @@ import MiniMaxVideoHistory from './MiniMaxVideoHistory.jsx';
 import { untilAborted } from './managementCommand.js';
 import { validVideoJobId } from './videoJobId.mjs';
 
-const services = { 'minimax-h3-i2v': '영상 생성', 'minimax-h3-ref2va': '영상 편집' };
-export const MINI_MAX_VIDEO_HISTORY = '/management/frame/minimax-h3-video-history/';
+const services = { [managementServiceIds.minimaxH3I2v]: '영상 생성', [managementServiceIds.minimaxH3Ref2va]: '영상 편집' };
+export { MINI_MAX_VIDEO_HISTORY };
 export function miniMaxVideoHistoryUrl(service, id, session = '') {
   const q = new URLSearchParams({ service });
-  if (session) q.set('session', session);
-  if (validVideoJobId(id)) q.set('job', id);
+  if (session) q.set(generationQuery.session, session);
+  if (validVideoJobId(id)) q.set(generationQuery.job, id);
   return MINI_MAX_VIDEO_HISTORY + '?' + q;
 }
 export default function MiniMaxVideoHistoryPage({ service: legacyService } = {}) {
   const q = new URLSearchParams(location.search),
-    service = legacyService || q.get('service') || 'minimax-h3-i2v',
-    session = q.get('session') || '',
+    service = legacyService || q.get(generationQuery.service) || managementServiceIds.minimaxH3I2v,
+    session = q.get(generationQuery.session) || '',
     valid = Object.hasOwn(services, service);
-  const [job, setJob] = useState(validVideoJobId(q.get('job')) ? q.get('job') : ''),
+  const [job, setJob] = useState(validVideoJobId(q.get(generationQuery.job)) ? q.get(generationQuery.job) : ''),
     [revision, setRevision] = useState(0),
     [notice, setNotice] = useState('');
   const historyRef = useRef(null),
@@ -45,7 +48,7 @@ export default function MiniMaxVideoHistoryPage({ service: legacyService } = {})
   function restore(_request, record) {
     if (!validVideoJobId(record.id)) throw Error('작업 ID를 확인하세요.');
     const params = new URLSearchParams({ restore: record.id });
-    if (session) params.set('session', session);
+    if (session) params.set(generationQuery.session, session);
     location.assign('/management/frame/' + service + '-generator/?' + params);
   }
   const serviceSelector = (

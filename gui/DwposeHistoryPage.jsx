@@ -1,29 +1,29 @@
+import { generationQuery } from './generationProposalIds.mjs';
+import { DWPOSE_HISTORY } from './generationHistoryRoutes.mjs';
+import { readPoseOptions, DWPOSE_INPUT_ROOT } from './dwposeInputOptions.mjs';
 import StandaloneGeneratorHistory from './StandaloneGeneratorHistory.jsx';
 import React, { useEffect } from 'react';
 import GeneratorJobResult from './GeneratorJobResult.jsx';
 import { untilAborted } from './managementCommand.js';
 import { validGenerationJobId } from './generationJobId.mjs';
 
-export const DWPOSE_HISTORY = '/management/frame/dwpose-history/';
+export { DWPOSE_HISTORY };
 export function dwposeHistoryUrl(session, id) {
   const q = new URLSearchParams();
-  if (session) q.set('session', session);
-  if (validGenerationJobId(id)) q.set('job', id);
+  if (session) q.set(generationQuery.session, session);
+  if (validGenerationJobId(id)) q.set(generationQuery.job, id);
   return DWPOSE_HISTORY + (q.size ? '?' + q : '');
 }
 export default function DwposeHistoryPage() {
   const q = new URLSearchParams(location.search),
-    session = q.get('session') || '';
+    session = q.get(generationQuery.session) || '';
   async function readJob(id, { signal } = {}) {
     const response = await untilAborted(
-      fetch('/management/assistant/dwpose-input/' + encodeURIComponent(id), { cache: 'no-store', signal }),
+      fetch(DWPOSE_INPUT_ROOT + encodeURIComponent(id), { cache: 'no-store', signal }),
       signal,
     );
     if (!response.ok) throw Error('저장된 DWPose 입력을 불러올 수 없습니다.');
-    const hands = response.headers.get('X-Pose-Hands'),
-      face = response.headers.get('X-Pose-Face');
-    if (!['true', 'false'].includes(hands) || !['true', 'false'].includes(face))
-      throw Error('저장된 포즈 옵션을 확인할 수 없습니다.');
+    const poseOptions = readPoseOptions(response.headers);
     const blob = await untilAborted(response.blob(), signal);
     const image = await untilAborted(createImageBitmap(blob), signal);
     const valid = image.width === 832 && image.height === 480;
@@ -40,13 +40,13 @@ export default function DwposeHistoryPage() {
     );
     return {
       id,
-      request: { pose_include_hands: hands === 'true', pose_include_face: face === 'true', images: [data] },
+      request: { ...poseOptions, images: [data] },
     };
   }
   function restore(_request, record) {
     if (!validGenerationJobId(record.id)) throw Error('작업 ID를 확인하세요.');
     const params = new URLSearchParams({ restore: record.id });
-    if (session) params.set('session', session);
+    if (session) params.set(generationQuery.session, session);
     location.assign('/management/frame/dwpose-generator/?' + params);
   }
   useEffect(() => {

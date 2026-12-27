@@ -56,6 +56,9 @@ export const generationView = Object.freeze({
 });
 
 export const generationQuery = Object.freeze({
+  session: 'session',
+  service: 'service',
+  form: 'form',
   view: 'view',
   job: 'job',
   restore: 'restore',

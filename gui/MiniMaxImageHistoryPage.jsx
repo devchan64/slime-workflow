@@ -1,3 +1,5 @@
+import { generationQuery } from './generationProposalIds.mjs';
+import { MINI_MAX_IMAGE_HISTORY, imageHistoryForm } from './generationHistoryRoutes.mjs';
 import { minimaxProfiles } from './minimaxProfiles.mjs';
 import InvalidHistoryJobNotice from './InvalidHistoryJobNotice.jsx';
 import React, { useEffect, useRef, useState } from 'react';
@@ -9,14 +11,14 @@ import GeneratorJobControls from './GeneratorJobControls.jsx';
 import { validGenerationJobId } from './generationJobId.mjs';
 import { untilAborted } from './managementCommand.js';
 
-export const MINI_MAX_IMAGE_HISTORY = '/management/frame/minimax-h3-image-history/';
+export { MINI_MAX_IMAGE_HISTORY };
 export function minimaxImageHistoryUrl(building, id, session = '', mannequin = false, profile = '') {
   const q = new URLSearchParams();
-  if (building) q.set('form', 'building');
-  else if (mannequin) q.set('form', 'mannequin');
-  if (Object.hasOwn(minimaxProfiles, profile)) q.set('form', profile);
-  if (session) q.set('session', session);
-  if (id) q.set('job', id);
+  if (building) q.set(generationQuery.form, imageHistoryForm.building);
+  else if (mannequin) q.set(generationQuery.form, imageHistoryForm.mannequin);
+  if (Object.hasOwn(minimaxProfiles, profile)) q.set(generationQuery.form, profile);
+  if (session) q.set(generationQuery.session, session);
+  if (id) q.set(generationQuery.job, id);
   return MINI_MAX_IMAGE_HISTORY + (q.size ? '?' + q : '') + (id ? '#job-result' : '');
 }
 export function MiniMaxImageHistory({
@@ -82,7 +84,7 @@ export function MiniMaxImageHistory({
               service="minimax-h3-image"
               id={id}
               historyOrder
-              tilePreview={profile === 'seamless'}
+              tilePreview={profile === imageHistoryForm.seamless}
             >
               {(record, refresh, { stale }) =>
                 record && (
@@ -109,10 +111,10 @@ export default function MiniMaxImageHistoryPage({
   profile: legacyProfile = '',
 } = {}) {
   const q = new URLSearchParams(location.search),
-    building = legacyBuilding || q.get('form') === 'building',
-    mannequin = legacyMannequin || q.get('form') === 'mannequin',
-    session = q.get('session') || '';
-  const profile = legacyProfile || q.get('form');
+    building = legacyBuilding || q.get(generationQuery.form) === imageHistoryForm.building,
+    mannequin = legacyMannequin || q.get(generationQuery.form) === imageHistoryForm.mannequin,
+    session = q.get(generationQuery.session) || '';
+  const profile = legacyProfile || q.get(generationQuery.form);
   const title = Object.hasOwn(minimaxProfiles, profile)
     ? 'MiniMax H3 ' + minimaxProfiles[profile].label + ' 생성이력'
     : building
@@ -127,7 +129,7 @@ export default function MiniMaxImageHistoryPage({
       : mannequin
         ? '/management/frame/minimax-h3-mannequin-generator/'
         : '/management/frame/minimax-h3-image-generator/';
-  const [job, setJob] = useState(validGenerationJobId(q.get('job')) ? q.get('job') : ''),
+  const [job, setJob] = useState(validGenerationJobId(q.get(generationQuery.job)) ? q.get(generationQuery.job) : ''),
     [revision, setRevision] = useState(0);
   const historyRef = useRef(null),
     resultRef = useRef(null);
@@ -138,10 +140,10 @@ export default function MiniMaxImageHistoryPage({
   useEffect(() => {
     const url = new URL(location.href);
     if (job) {
-      url.searchParams.set('job', job);
+      url.searchParams.set(generationQuery.job, job);
       url.hash = 'job-result';
-    } else if (validGenerationJobId(url.searchParams.get('job'))) {
-      url.searchParams.delete('job');
+    } else if (validGenerationJobId(url.searchParams.get(generationQuery.job))) {
+      url.searchParams.delete(generationQuery.job);
       if (url.hash === '#job-result') url.hash = '';
       if (url.pathname !== MINI_MAX_IMAGE_HISTORY) url.searchParams.set('view', 'history');
     } else return;
@@ -164,7 +166,7 @@ export default function MiniMaxImageHistoryPage({
   function restore(request, record) {
     if (!validGenerationJobId(record.id)) throw Error('작업 ID를 확인할 수 없습니다.');
     const params = new URLSearchParams({ restore: record.id });
-    if (session) params.set('session', session);
+    if (session) params.set(generationQuery.session, session);
     location.assign(form + '?' + params);
   }
   return (

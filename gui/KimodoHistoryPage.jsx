@@ -1,3 +1,5 @@
+import { generationQuery } from './generationProposalIds.mjs';
+import { KIMODO_HISTORY } from './generationHistoryRoutes.mjs';
 import { hermesConversationUrl } from './managementPaths.mjs';
 import StandaloneGeneratorHistory from './StandaloneGeneratorHistory.jsx';
 import React, { useEffect } from 'react';
@@ -7,16 +9,16 @@ import { untilAborted } from './managementCommand.js';
 import { validGenerationJobId } from './generationJobId.mjs';
 import { kimodoHistoryRequest } from './kimodoHistoryRequest.mjs';
 
-export const KIMODO_HISTORY = '/management/frame/kimodo-history/';
+export { KIMODO_HISTORY };
 export function kimodoHistoryUrl(session, id) {
   const q = new URLSearchParams();
-  if (session) q.set('session', session);
-  if (validGenerationJobId(id)) q.set('job', id);
+  if (session) q.set(generationQuery.session, session);
+  if (validGenerationJobId(id)) q.set(generationQuery.job, id);
   return KIMODO_HISTORY + (q.size ? '?' + q : '');
 }
 export default function KimodoHistoryPage() {
   const q = new URLSearchParams(location.search),
-    session = q.get('session') || '';
+    session = q.get(generationQuery.session) || '';
   const conversation =
     hermesConversationUrl(session);
   function choose(label, value) {
@@ -39,7 +41,7 @@ export default function KimodoHistoryPage() {
   function restore(_request, record) {
     if (!validGenerationJobId(record.id)) throw Error('작업 ID를 확인하세요.');
     const params = new URLSearchParams({ restore: record.id });
-    if (session) params.set('session', session);
+    if (session) params.set(generationQuery.session, session);
     location.assign('/management/frame/kimodo-generator/?' + params);
   }
   useEffect(() => {
