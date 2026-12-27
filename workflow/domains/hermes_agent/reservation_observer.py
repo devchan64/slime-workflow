@@ -1,4 +1,17 @@
 """다른 생성기의 GPU 예약을 식별해 비파괴적으로 관측한다."""
+from .queue_observation_states import (
+    EXECUTOR_NOT_OBSERVED,
+    EXECUTOR_OBSERVED,
+    WORKER_GROUP_ABSENT,
+    WORKER_LEADER_UNVERIFIED,
+    WORKER_LEADER_VERIFIED,
+)
+from workflow.common.gpu_job_contract import (
+    GPU_EXECUTOR_UNVERIFIED,
+    GPU_EXECUTOR_VERIFIED,
+    GPU_IMAGE_SERVICE,
+    WRITER_AGENT_SERVICE,
+)
 import hashlib
 import json
 import os
@@ -13,7 +26,7 @@ def find_generator_reservation_record(current_active_root,current_service_name,c
     from workflow.common import gpu_job_queue as current_queue_module
     from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
     current_supported_services=set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)
-    current_supported_services.discard('writer-agent')
+    current_supported_services.discard(WRITER_AGENT_SERVICE)
     if not isinstance(current_service_name,str) or current_service_name not in current_supported_services:
         raise ValueError('지원하는 생성기 서비스를 선택하세요.')
     if not isinstance(current_job_identifier,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',current_job_identifier):
@@ -23,13 +36,17 @@ def find_generator_reservation_record(current_active_root,current_service_name,c
         if current_record_path.is_symlink() or not current_record_path.is_file():raise ValueError('GPU 예약 기록을 확인할 수 없습니다.')
         try:current_record_value=read_bounded_delegation_record(current_record_path)
         except (OSError,ValueError,TypeError) as current_read_error:raise ValueError('GPU 예약 기록을 확인할 수 없습니다.') from current_read_error
-        if not isinstance(current_record_value,dict) or not isinstance(current_record_value.get('path'),str) or not isinstance(current_record_value.get('service'),str):
+        if (
+            not isinstance(current_record_value, dict)
+            or not isinstance(current_record_value.get('path'), str)
+            or not isinstance(current_record_value.get('service'), str)
+        ):
             raise ValueError('GPU 예약 식별 정보를 확인할 수 없습니다.')
         if Path(current_record_value['path']).name==current_job_identifier:current_matching_records.append((current_record_path,current_record_value))
     if len(current_matching_records)!=1:raise ValueError('작업 ID가 유일한 GPU 예약을 확인할 수 없습니다.')
     current_record_path,current_record_value=current_matching_records[0]
     current_queue_service=current_record_value['service']
-    if current_queue_service == 'image':
+    if current_queue_service == GPU_IMAGE_SERVICE:
         current_source_service=current_queue_module.identify_gpu_queue_source(current_record_value['path'],current_queue_service)
     else:current_source_service=current_queue_module.identify_dedicated_gpu_reservation_source(current_record_value['path'],current_queue_service)
     if current_source_service!=current_service_name:raise ValueError('예약의 원 서비스가 일치하지 않거나 확인되지 않습니다.')
@@ -72,23 +89,39 @@ def inspect_generator_reservation_record(current_record_path,current_record_valu
     from workflow.common import gpu_job_queue as current_queue_module
     current_executor_pid=current_record_value.get('pid')
     current_executor_token=current_record_value.get('pid_start_token')
-    current_executor_state='unverified'
-    if type(current_executor_pid) is int and 1<current_executor_pid<=2147483647 and isinstance(current_executor_token,str) and current_executor_token.isascii() and current_executor_token.isdigit():
+    current_executor_state=GPU_EXECUTOR_UNVERIFIED
+    if (
+        type(current_executor_pid) is int
+        and 1 < current_executor_pid <= 2147483647
+        and isinstance(current_executor_token, str)
+        and current_executor_token.isascii()
+        and current_executor_token.isdigit()
+    ):
         try:
             os.kill(current_executor_pid,0)
         except ProcessLookupError:
-            current_executor_state='not_observed'
+            current_executor_state=EXECUTOR_NOT_OBSERVED
         except OSError:
             pass
         else:
             try:
-                if current_queue_module.inspect_gpu_ticket_executor_identity(current_record_value)=='verified':current_executor_state='observed'
+                if current_queue_module.inspect_gpu_ticket_executor_identity(current_record_value) == GPU_EXECUTOR_VERIFIED:
+                    current_executor_state = EXECUTOR_OBSERVED
             except ValueError:
                 pass
     current_worker_descriptor=current_queue_module.open_verified_hermes_process_group(current_record_value)
-    current_worker_state='verified_running' if current_worker_descriptor is not None else ('group_absent' if is_generator_process_group_absent(current_record_value) else 'unverified')
-    current_review_ready=(current_executor_state=='not_observed' and current_worker_state in ('verified_running','group_absent') and current_record_value.get('recovery_in_progress') is None)
     try:
+        if current_worker_descriptor is not None:
+            current_worker_state = WORKER_LEADER_VERIFIED
+        elif is_generator_process_group_absent(current_record_value):
+            current_worker_state = WORKER_GROUP_ABSENT
+        else:
+            current_worker_state = WORKER_LEADER_UNVERIFIED
+        current_review_ready = (
+            current_executor_state == EXECUTOR_NOT_OBSERVED
+            and current_worker_state in (WORKER_LEADER_VERIFIED, WORKER_GROUP_ABSENT)
+            and current_record_value.get('recovery_in_progress') is None
+        )
         current_review_digest=None
         if current_review_ready:
             current_review_bytes=json.dumps({'filename':current_record_path.name,'service':current_service_name,'job_id':current_job_identifier,'record':current_record_value},sort_keys=True,separators=(',',':'),allow_nan=False).encode()

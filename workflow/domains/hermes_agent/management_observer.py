@@ -1,4 +1,9 @@
 """Hermes가 사용할 관리 상태의 제한된 읽기 전용 관측값."""
+from .queue_observation_states import (
+    OBSERVATION_STATUS_AVAILABLE,
+    WORKER_LEADER_VERIFIED,
+    WORKER_LEADER_UNVERIFIED,
+)
 from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
 from workflow.common.gpu_job_contract import (
     GPU_EXECUTOR_UNVERIFIED,
@@ -40,14 +45,11 @@ from datetime import datetime, timezone
 GPU_STATUS_IDLE = 'idle'
 GPU_STATUS_BUSY = 'busy'
 OBSERVATION_STATE_UNKNOWN = 'unknown'
-OBSERVATION_STATUS_AVAILABLE = 'available'
 OBSERVATION_STATUS_UNAVAILABLE = 'unavailable'
 CONTENT_ORIGIN_FAILURE = 'service_origin'
 KIMODO_BUILD_OBSERVE_COMMAND = 'migraphx-build-observe'
 CONTENT_DATABASE_STATUS_COMMAND = 'database-status'
 ASSETS_ROOT_VARIABLE = 'SLIME_ASSETS_ROOT'
-WORKER_LEADER_VERIFIED = 'verified_running'
-WORKER_LEADER_UNVERIFIED = 'unverified'
 BUILD_CACHE_UNVERIFIED = 'unverified'
 CONTENT_ORIGIN_ERROR_MESSAGE = 'SLIME_CONTENT_SERVICE_ORIGIN에 콘텐츠 API origin을 지정하세요.'
 MODEL_PREPARATION_IDLE = 'idle'
