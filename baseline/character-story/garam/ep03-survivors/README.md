@@ -33,7 +33,7 @@
 
 ## 기존 제작 기록
 
-[가람편 실명 전용 원화](../../../npc/README.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
+[가람편 실명 전용 원화](../../../npc-main.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
 
 [작업자 채택본](../../../npc-extras/woodworker-four-directions/woodworker-four-directions-main.png)은 [r2](review-r2.md)와 동일하다. 발밑의 옅은 그림자는 시트 제작 시 확인한다.
 

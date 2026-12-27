@@ -9,12 +9,13 @@ import yaml
 WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
 BASELINE_SOURCE_ROOT = WORKFLOW_REPOSITORY_ROOT / 'baseline'
 LEGACY_NPC_ROOT = BASELINE_SOURCE_ROOT / 'npc'
-NPC_DOMAINS = {
-    'companions': 'npc-companions',
-    'key-figures': 'npc-key-figures',
-    'regional': 'npc-regional',
-    'roles': 'npc-roles',
-}
+NPC_INDEX = BASELINE_SOURCE_ROOT / 'npc-main.md'
+NPC_DOMAIN_ROOTS = (
+    BASELINE_SOURCE_ROOT / 'npc-companions',
+    BASELINE_SOURCE_ROOT / 'npc-key-figures',
+    BASELINE_SOURCE_ROOT / 'npc-regional',
+    BASELINE_SOURCE_ROOT / 'npc-roles',
+)
 NAMED_MINOR_ROOT = BASELINE_SOURCE_ROOT / 'npc-minor'
 SUPPORTING_ROOT = BASELINE_SOURCE_ROOT / 'npc-supporting'
 EXTRAS_ROOT = BASELINE_SOURCE_ROOT / 'npc-extras'
@@ -26,7 +27,7 @@ EXCLUSIVE_ROOTS = (
 )
 BATTLE_ONLY_NPC = 'guild-novice'
 RETIRED_WALK_NPCS = {'mire', 'raon'}
-NPC_COMPATIBILITY_PATHS = {
+MINOR_MOTION_SOURCES = {
     'dami': NAMED_MINOR_ROOT / 'dami',
     'eden': NAMED_MINOR_ROOT / 'eden',
 }
@@ -34,13 +35,11 @@ NPC_COMPATIBILITY_PATHS = {
 
 class BaselineSourcePathTests(unittest.TestCase):
     def test_npc_directories_match_approved_references(self):
-        sources = dict(NPC_COMPATIBILITY_PATHS)
-        for legacy_name, domain in NPC_DOMAINS.items():
-            root = BASELINE_SOURCE_ROOT / domain
+        sources = dict(MINOR_MOTION_SOURCES)
+        for root in NPC_DOMAIN_ROOTS:
             self.assertFalse(root.is_symlink())
-            self.assertEqual((LEGACY_NPC_ROOT / legacy_name).resolve(strict=True), root)
             directories = [p for p in root.iterdir() if p.is_dir()]
-            self.assertTrue(directories, domain)
+            self.assertTrue(directories, root)
             for directory in directories:
                 self.assertFalse(directory.is_symlink())
                 # 개명 후에도 기존 에셋 출처는 등록 ID를 사용한다.
@@ -48,16 +47,14 @@ class BaselineSourcePathTests(unittest.TestCase):
                 character_id = manifest['character_id']
                 self.assertNotIn(character_id, sources)
                 sources[character_id] = directory
-                if character_id != directory.name:
-                    self.assertEqual((LEGACY_NPC_ROOT / character_id).resolve(strict=True), directory)
 
-        # 구 경로를 참조하는 에셋 출처와 검수본도 동일한 원본을 열어야 한다.
-        for legacy in LEGACY_NPC_ROOT.iterdir():
-            if legacy.is_symlink() and legacy.name not in NPC_DOMAINS:
-                self.assertIn(legacy.name, sources)
-                self.assertEqual(legacy.resolve(strict=True), sources[legacy.name])
-        for character_id in NPC_COMPATIBILITY_PATHS:
-            self.assertTrue((LEGACY_NPC_ROOT / character_id).is_symlink())
+        self.assertFalse(LEGACY_NPC_ROOT.exists() or LEGACY_NPC_ROOT.is_symlink())
+        index = NPC_INDEX.read_text(encoding='utf-8')
+        for directory in sources.values():
+            self.assertFalse(directory.is_symlink())
+            record = (directory / 'README.md').relative_to(BASELINE_SOURCE_ROOT)
+            self.assertIn(f']({record.as_posix()})', index)
+            self.assertTrue((BASELINE_SOURCE_ROOT / record).is_file())
 
         for character_id, npc_directory in sources.items():
             with self.subTest(npc=npc_directory.name):

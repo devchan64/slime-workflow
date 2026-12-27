@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[가람편 실명 전용 원화](../npc/README.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
+[가람편 실명 전용 원화](../npc-main.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
 
 [관리 정책과 명명 규칙](README.md) · [에피소드 03 제작 이력](garam/ep03-survivors/README.md) · [EP04](garam/ep04-divided-roads/README.md) · [EP05](garam/ep05-manifestation/README.md) · [EP06](garam/ep06-return/README.md) · [EP07](garam/ep07-epilogue/README.md)
 
