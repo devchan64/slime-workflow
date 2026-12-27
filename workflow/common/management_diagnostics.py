@@ -9,6 +9,9 @@ import sys
 from urllib.request import ProxyHandler, build_opener
 from zipfile import BadZipFile
 
+from workflow.common.management_health import (
+    reported_queue_support, GATEWAY_ROLE, GUI_ROLE, GATEWAY_HEALTH_PATH, GUI_HEALTH_PATH, HEALTH_OK,
+)
 from workflow.common.engine_distribution import ENGINE_MODULE, check_management_engine
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, resolve_management_environment, resolve_management_ui_environment
 
@@ -265,19 +268,15 @@ def inspect_management_port_identity(current_port_number, current_health_path):
             if current_http_response.status != 200:
                 return {'identity': 'unknown'}
             current_health_record = json.loads(current_http_response.read(4097))
-        if not isinstance(current_health_record, dict) or current_health_record.get('status') != 'ok':
+        if not isinstance(current_health_record, dict) or current_health_record.get('status') != HEALTH_OK:
             return {'identity': 'unknown'}
         current_reported_role = current_health_record.get('role')
         current_reported_pid = current_health_record.get('pid')
-        if current_reported_role not in ('management-gui', 'management-gateway') or type(current_reported_pid) is not int or current_reported_pid <= 1:
+        if current_reported_role not in (GUI_ROLE, GATEWAY_ROLE) or type(current_reported_pid) is not int or current_reported_pid <= 1:
             return {'identity': 'unknown'}
         current_identity_record = {'identity': 'self_reported', 'reported_role': current_reported_role, 'reported_pid': current_reported_pid}
-        if current_reported_role == 'management-gateway':
-            current_feature_values = current_health_record.get('features')
-            if isinstance(current_feature_values,list) and len(current_feature_values)<=64 and all(isinstance(current_feature_value,str) and len(current_feature_value)<=100 for current_feature_value in current_feature_values):
-                current_identity_record['hermes_gpu_queue'] = 'supported' if 'hermes-gpu-queue-v1' in current_feature_values else 'not_reported'
-            else:
-                current_identity_record['hermes_gpu_queue'] = 'unknown'
+        if current_reported_role == GATEWAY_ROLE:
+            current_identity_record['hermes_gpu_queue'] = reported_queue_support(current_health_record.get('features'))
         return current_identity_record
     except (OSError, ValueError, TypeError, UnicodeError):
         return {'identity': 'unknown'}
@@ -338,7 +337,7 @@ def inspect_management_environment(include_model_inventory=False, include_depend
             current_port_status = 'listening' if current_connection_result == 0 else 'not_listening' if current_connection_result == 111 else 'unknown'
             current_checks_record[current_port_name] = {'status': current_port_status, 'port': current_port_value}
             if current_port_status == 'listening':
-                current_health_path = '/management/gui-health' if current_port_name == 'gui_port' else '/management/health'
+                current_health_path = GUI_HEALTH_PATH if current_port_name == 'gui_port' else GATEWAY_HEALTH_PATH
                 current_checks_record[current_port_name].update(inspect_management_port_identity(current_port_value, current_health_path))
         except (ValueError, OSError):
             current_checks_record[current_port_name] = {'status': 'unknown'}

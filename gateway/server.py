@@ -12,6 +12,9 @@ from urllib.parse import urlsplit
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
+from workflow.common.management_health import (
+    GATEWAY_ROLE, GATEWAY_HEALTH_PATH, HEALTH_OK, STACK_TOKEN_ENV, HERMES_QUEUE_FEATURE,
+)
 from workflow.common.management_transport import send_management_json_response, validate_management_http_request
 
 from workflow.common.management_environment import GATEWAY_SERVER_HOST, GATEWAY_SERVER_PORT
@@ -35,13 +38,13 @@ def create_gateway_request_handler(dispatch_runtime_request):
             if self.command == 'POST' and segments[0].startswith(('wan21-', 'wan22-')) and (segments[1:2] == ['resume'] or segments[-1] in ('jobs', 'prepare', 'generate', 'queue', 'resume', 'resume-reviewed', 'prioritize')):
                 send_management_json_response(self, 410, {'error': 'Wan 영상 생성과 모델 준비 기능은 폐기되었습니다.'})
                 return
-            if self.command == 'GET' and request_route_path == '/management/health':
-                current_health_record = {'status': 'ok', 'role': 'management-gateway', 'pid': os.getpid(), 'features': ['hermes-gpu-queue-v1'], 'minimax_preferred': getattr(self.server, 'minimax_preferred', False)}
+            if self.command == 'GET' and request_route_path == GATEWAY_HEALTH_PATH:
+                current_health_record = {'status': HEALTH_OK, 'role': GATEWAY_ROLE, 'pid': os.getpid(), 'features': [HERMES_QUEUE_FEATURE], 'minimax_preferred': getattr(self.server, 'minimax_preferred', False)}
                 current_mcp_runtime = getattr(self.server, 'agent_hub_mcp', None)
                 if current_mcp_runtime is not None:
                     current_health_record['agent_hub_mcp'] = ('ready' if len(current_mcp_runtime.children) == 2 and all(child.poll() is None for child in current_mcp_runtime.children) else 'unavailable')
-                if os.environ.get('SLIME_MANAGEMENT_STACK_TOKEN'):
-                    current_health_record['launch_token'] = os.environ['SLIME_MANAGEMENT_STACK_TOKEN']
+                if os.environ.get(STACK_TOKEN_ENV):
+                    current_health_record['launch_token'] = os.environ[STACK_TOKEN_ENV]
                 send_management_json_response(self, 200, current_health_record)
                 return
             if self.command == 'GET' and request_route_path == '/management/hermes-gpu-queue':

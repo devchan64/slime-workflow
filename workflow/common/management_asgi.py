@@ -1,6 +1,9 @@
 """추가 TCP 포트 없이 관리 화면과 기존 HTTP 계약을 같은 서버에서 제공한다."""
 from generators.minimax_h3.video_contract import EDIT_VIDEO_FILENAME
 from generators.kimodo.generation_contract import PROPORTION_IMAGES_FIELD, REFERENCE_ANALYSIS_ACTION
+from workflow.common.management_health import (
+    GUI_ROLE, GUI_HEALTH_PATH, HEALTH_OK, STACK_TOKEN_ENV,
+)
 from workflow.common.building_contract import BUILDING_TEXTURE_PATTERN
 from workflow.common.generation_storage import managed_generation_path
 import asyncio
@@ -134,10 +137,10 @@ def build_management_application(current_handler_class, current_root_path, curre
 
     async def dispatch_management_request(current_request_scope, current_receive_call, current_send_call):
         current_request_path = current_request_scope['path']
-        if current_request_scope['type'] == 'http' and current_request_scope.get('method') == 'GET' and current_request_path == '/management/gui-health':
-            current_health_record = {'status': 'ok', 'role': 'management-gui', 'pid': os.getpid()}
-            if os.environ.get('SLIME_MANAGEMENT_STACK_TOKEN'):
-                current_health_record['launch_token'] = os.environ['SLIME_MANAGEMENT_STACK_TOKEN']
+        if current_request_scope['type'] == 'http' and current_request_scope.get('method') == 'GET' and current_request_path == GUI_HEALTH_PATH:
+            current_health_record = {'status': HEALTH_OK, 'role': GUI_ROLE, 'pid': os.getpid()}
+            if os.environ.get(STACK_TOKEN_ENV):
+                current_health_record['launch_token'] = os.environ[STACK_TOKEN_ENV]
             return await JSONResponse(current_health_record, headers={'Cache-Control': 'no-store'})(current_request_scope, current_receive_call, current_send_call)
         if current_request_scope['type'] == 'websocket':
             return await current_send_call({'type': 'websocket.close', 'code': 1008})

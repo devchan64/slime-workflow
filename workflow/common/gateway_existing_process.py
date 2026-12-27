@@ -1,4 +1,5 @@
 """스크립트 시작 시 기존 게이트웨이를 확인하고 사용자 동의 후 종료한다."""
+from workflow.common.management_health import GATEWAY_ROLE, GATEWAY_HEALTH_PATH
 import json
 import os
 from pathlib import Path
@@ -33,10 +34,10 @@ def confirm_existing_gateway(server_port_number, workflow_root_directory, launch
             pass
     except ConnectionRefusedError:
         return True
-    with urlopen(f'http://127.0.0.1:{server_port_number}/management/health', timeout=3) as gateway_health_response:
+    with urlopen(f'http://127.0.0.1:{server_port_number}{GATEWAY_HEALTH_PATH}', timeout=3) as gateway_health_response:
         gateway_health_record = json.load(gateway_health_response)
     existing_gateway_pid = gateway_health_record.get('pid')
-    if gateway_health_record.get('role') != 'management-gateway' or type(existing_gateway_pid) is not int or existing_gateway_pid <= 1:
+    if gateway_health_record.get('role') != GATEWAY_ROLE or type(existing_gateway_pid) is not int or existing_gateway_pid <= 1:
         raise ValueError('포트 점유자가 관리 게이트웨이인지 확인할 수 없습니다. 자동 종료하지 않습니다.')
     existing_process_path = Path(f'/proc/{existing_gateway_pid}')
     try:

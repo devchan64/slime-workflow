@@ -13,6 +13,9 @@ sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from workflow.common.management_health import (
+    reported_queue_support, GATEWAY_ROLE, GATEWAY_HEALTH_PATH, HEALTH_OK,
+)
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME
 from workflow.common import story_review_log
 from workflow.domains.hermes_agent import command_ids
@@ -1164,18 +1167,19 @@ def read_hermes_gateway_features() -> dict:
     """게이트웨이의 자체 보고 기능을 확인한다. GPU·대기열을 조회하지 않는다."""
     try:
         current_gateway_address=validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS))
-        current_http_request=urllib.request.Request(current_gateway_address+'/management/health',headers={'Origin':current_gateway_address},method='GET')
+        current_http_request=urllib.request.Request(current_gateway_address+GATEWAY_HEALTH_PATH,headers={'Origin':current_gateway_address},method='GET')
         current_http_opener=urllib.request.build_opener(urllib.request.ProxyHandler({}),RejectHermesGatewayRedirect())
         with current_http_opener.open(current_http_request,timeout=5) as current_http_response:
             current_response_bytes=current_http_response.read(4097)
         if len(current_response_bytes)>4096:raise ValueError('게이트웨이 건강 상태 응답 크기 초과')
         current_health_record=json.loads(current_response_bytes)
-        if not isinstance(current_health_record,dict) or current_health_record.get('status')!='ok' or current_health_record.get('role')!='management-gateway':raise ValueError('게이트웨이 건강 상태 확인 불가')
-        current_feature_values=current_health_record.get('features')
-        if isinstance(current_feature_values,list) and len(current_feature_values)<=64 and all(isinstance(current_feature_value,str) and len(current_feature_value)<=100 for current_feature_value in current_feature_values):
-            current_queue_support='supported' if 'hermes-gpu-queue-v1' in current_feature_values else 'not_reported'
-        else:
-            current_queue_support='unknown'
+        if (
+            not isinstance(current_health_record, dict)
+            or current_health_record.get('status') != HEALTH_OK
+            or current_health_record.get('role') != GATEWAY_ROLE
+        ):
+            raise ValueError('게이트웨이 건강 상태 확인 불가')
+        current_queue_support = reported_queue_support(current_health_record.get('features'))
         return {'gateway':'self_reported','hermes_gpu_queue':current_queue_support,'note':'게이트웨이 자체 보고이며 서버 소유권이나 MCP 연결 갱신을 보장하지 않습니다.'}
     except (OSError,ValueError,TypeError) as current_gateway_error:
         raise ToolError('게이트웨이 기능 확인 실패: '+str(current_gateway_error)) from current_gateway_error

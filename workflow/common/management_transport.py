@@ -3,6 +3,7 @@ import http.client
 import json
 from urllib.parse import urlsplit
 
+from workflow.common.management_health import GATEWAY_HEALTH_PATH
 from workflow.common.map_palette_actions import PALETTE_PUBLICATION_ACTIONS
 from workflow.common.management_environment import (
     GATEWAY_SERVER_HOST, validate_gateway_address, validate_loopback_request_host,
@@ -24,7 +25,7 @@ UNKNOWN_LOCAL_PEER = 'unknown'
 FORWARDED_HEADER_PREFIX = 'x-forwarded-'
 GATEWAY_CONTROL_ROUTE_PATHS = (
     MANAGEMENT_COMMAND_PATH, '/management/gpu-queue', '/management/gpu-status',
-    '/management/record-folder/open', '/management/record-folder/inspect', '/management/history-summaries', '/management/history-tag', '/management/history-marker', '/management/health',
+    '/management/record-folder/open', '/management/record-folder/inspect', '/management/history-summaries', '/management/history-tag', '/management/history-marker', GATEWAY_HEALTH_PATH,
 )
 PROXY_REMOVED_HEADER_NAMES = frozenset((
     'host', 'origin', LOCAL_PEER_HEADER.lower(), 'connection', 'transfer-encoding', 'content-length',
