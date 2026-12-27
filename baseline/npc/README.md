@@ -24,6 +24,20 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 
 각 폴더에서 `<경로명>/manifest.yaml`을 확인한다. 개명한 인물의 경로명은 현재 이름을 따른다. 등록 ID는 매니페스트의 `character_id`를 사용하고 폴더명으로 추정하지 않는다. 기존 `npc/<인물 ID>/`는 에셋 출처와 과거 검수 기록을 보존하는 상대 링크다. 다미와 이든의 원본은 실명 단역 폴더에 있다. 호환 링크는 인원수에서 제외한다. [지역 고정 단역](../npc-minor/README.md#지역-고정-단역)은 실명 단역의 하위 분류이며 위 지역 인물에 중복 등록하지 않는다.
 
+## 이전 경로별 분류
+
+이 폴더의 일반 파일은 이 색인 하나다. 상대 링크 41개 중 `companions/`, `key-figures/`, `regional/`, `roles/`는 분류 전체로 연결된다. 나머지 37개는 아래 인물과 배역에 직접 연결된다. 두 방식으로 같은 원본에 접근할 수 있으므로 중복 집계하지 않는다.
+
+이름을 누르면 현행 제작 기록이 열린다. 등록 ID와 현재 폴더명이 다른 10명만 괄호에 `등록 ID → 폴더명`을 표시했다.
+
+| 분류 | 개별 링크 수 | 현재 이름과 경로 |
+|---|---:|---|
+| 동행 인물 | 4 | [미레](../npc-companions/mire/README.md) · [라온](../npc-companions/raon/README.md) · [세온](../npc-companions/seon/README.md) · [테사](../npc-companions/tesa/README.md) |
+| 주요 사건 인물 | 6 | [카일](../npc-key-figures/kyle/README.md) (`doyun` → `kyle`) · [에드란](../npc-key-figures/edran/README.md) · [오르센](../npc-key-figures/orsen/README.md) · [사벨](../npc-key-figures/sabel/README.md) · [세르크](../npc-key-figures/serk/README.md) · [유나](../npc-key-figures/yuna/README.md) |
+| 지역 인물 | 22 | [바르덴](../npc-regional/barden/README.md) · [토빈](../npc-regional/tobin/README.md) (`damho` → `tobin`) · [다온](../npc-regional/daon/README.md) · [드렌](../npc-regional/dren/README.md) · [키란](../npc-regional/kieran/README.md) (`eungyeol` → `kieran`) · [볼커](../npc-regional/volker/README.md) (`goram` → `volker`) · [하제](../npc-regional/haje/README.md) · [리네](../npc-regional/rine/README.md) (`harin` → `rine`) · [이레크](../npc-regional/irek/README.md) · [이솔](../npc-regional/isol/README.md) · [베라](../npc-regional/vera/README.md) (`jiseo` → `vera`) · [줄리안](../npc-regional/julian/README.md) (`jiwan` → `julian`) · [마엘](../npc-regional/mael/README.md) · [모라](../npc-regional/mora/README.md) · [브루노](../npc-regional/bruno/README.md) (`mugyeom` → `bruno`) · [나린](../npc-regional/narin/README.md) · [로엔](../npc-regional/roen/README.md) · [로미](../npc-regional/romi/README.md) · [서린](../npc-regional/seorin/README.md) · [시루](../npc-regional/siru/README.md) · [니카](../npc-regional/nika/README.md) (`suan` → `nika`) · [샛별](../npc-regional/saetbyeol/README.md) (`yeonsu` → `saetbyeol`) |
+| 역할명 배역 | 3 | [초보 길드원](../npc-roles/guild-novice/README.md) · [부상자](../npc-roles/injured-traveler/README.md) · [저장고 포로](../npc-roles/prisoner/README.md) |
+| 실명 단역 | 2 | [다미](../npc-minor/dami/README.md) · [이든](../npc-minor/eden/README.md) |
+
 ## 신체 비율 검수
 
 가람 대비 키는 캐릭터 원장에서 관리한다. 화풍 차이로 [비교 시트](../height-comparison/)에서 제외해도 NPC 채택 기록은 유지한다.
