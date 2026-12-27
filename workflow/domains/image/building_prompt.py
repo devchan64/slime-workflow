@@ -1,4 +1,7 @@
 """건물 Qwen 페이지의 추적 기본 문구와 입력 준비 상태."""
+from workflow.domains.image.building_geometry import (
+    ENTRANCE_DIRECTIONS, ROOF_LABELS, SOUTH_ENTRANCE, entrance_wall_span,
+)
 from workflow.domains.image.building_structure_guides import BUILDING_STRUCTURE_CATALOG, BUILDING_STRUCTURE_ROOT
 import yaml
 
@@ -26,9 +29,16 @@ def read_building_structure_catalog():
             raise ValueError('건물 구조 필드 오류')
         if any(type(current_structure_record[key]) is not int for key in ('width','depth','floors','roofRise','doorWidth','doorHeight')):
             raise ValueError('건물 구조 수치 자료형 오류')
-        if not (2 <= current_structure_record['width'] <= current_structure_record['depth'] <= 5) or current_structure_record['floors'] not in (1,2) or current_structure_record['roof'] not in ('gable','hip','shed') or current_structure_record['entrance'] not in ('south','east') or current_structure_record['doorHeight'] != 64 or current_structure_record['roofRise'] <= 0:
+        if (
+            not 2 <= current_structure_record['width'] <= current_structure_record['depth'] <= 5
+            or current_structure_record['floors'] not in (1, 2)
+            or current_structure_record['roof'] not in tuple(ROOF_LABELS)
+            or current_structure_record['entrance'] not in ENTRANCE_DIRECTIONS
+            or current_structure_record['doorHeight'] != 64
+            or current_structure_record['roofRise'] <= 0
+        ):
             raise ValueError('건물 구조 규격 오류')
-        current_entry_span = current_structure_record['width' if current_structure_record['entrance']=='south' else 'depth']
+        current_entry_span = entrance_wall_span(current_structure_record)
         if current_structure_record['doorWidth'] != (1 if current_entry_span<=3 else 2):
             raise ValueError('문 폭 규격 오류')
     return {record['id']:record for record in current_catalog_records}
@@ -40,8 +50,8 @@ BUILDING_LAYOUT_PRESET_NAMES = tuple(BUILDING_STRUCTURE_RECORDS)
 
 def describe_building_structure_label(current_preset_name):
     current_structure_record = BUILDING_STRUCTURE_RECORDS[current_preset_name]
-    current_roof_label = {'gable':'박공','hip':'우진각','shed':'외쪽'}[current_structure_record['roof']]
-    current_entrance_label = '왼쪽(남쪽)' if current_structure_record['entrance']=='south' else '오른쪽(동쪽)'
+    current_roof_label = ROOF_LABELS[current_structure_record['roof']]
+    current_entrance_label = '왼쪽(남쪽)' if current_structure_record['entrance'] == SOUTH_ENTRANCE else '오른쪽(동쪽)'
     return f"{current_structure_record['width']}x{current_structure_record['depth']} · {current_roof_label} · {current_structure_record['floors']}층 · {current_structure_record['floors']*80}px · {current_entrance_label} 입구"
 
 

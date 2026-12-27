@@ -1,5 +1,8 @@
 """고정 직교투영 건물 구조 가이드의 재현 가능한 제작."""
 from pathlib import Path
+from workflow.domains.image.building_geometry import (
+    GABLE_ROOF, HIP_ROOF, SOUTH_ENTRANCE, entrance_wall_span,
+)
 import hashlib
 import json
 from datetime import datetime
@@ -23,20 +26,24 @@ def render_building_structure(current_structure_record, current_review_enabled=F
     # 동일한 평행이동으로 모든 규격의 바닥 원점을 유지한다.
     append_structure_face([(0,current_depth_count,0),(current_width_count,current_depth_count,0),(current_width_count,current_depth_count,current_wall_height),(0,current_depth_count,current_wall_height)],'#d9d2c3')
     append_structure_face([(current_width_count,current_depth_count,0),(current_width_count,0,0),(current_width_count,0,current_wall_height),(current_width_count,current_depth_count,current_wall_height)],'#bab5aa')
-    current_door_span = current_width_count if current_structure_record['entrance']=='south' else current_depth_count
+    current_door_span = entrance_wall_span(current_structure_record)
     current_door_width = current_structure_record['doorWidth']
     current_door_start = (current_door_span-current_door_width)/2
     current_door_points = [(current_door_start,0),(current_door_start+current_door_width,0),(current_door_start+current_door_width,64),(current_door_start,64)]
-    append_structure_face([(current_horizontal_value,current_depth_count,current_vertical_value) if current_structure_record['entrance']=='south' else (current_width_count,current_horizontal_value,current_vertical_value) for current_horizontal_value,current_vertical_value in current_door_points],'#a66232')
+    if current_structure_record['entrance'] == SOUTH_ENTRANCE:
+        door_face = [(x, current_depth_count, height) for x, height in current_door_points]
+    else:
+        door_face = [(current_width_count, y, height) for y, height in current_door_points]
+    append_structure_face(door_face, '#a66232')
     current_left_value,current_right_value=-0.1,current_width_count+0.1
     current_back_value,current_front_value=-0.1,current_depth_count+0.1
     current_top_height=current_wall_height+current_roof_height
-    if current_roof_type=='gable':
+    if current_roof_type == GABLE_ROOF:
         current_middle_value=current_width_count/2
         append_structure_face([(0,current_depth_count,current_wall_height),(current_width_count,current_depth_count,current_wall_height),(current_middle_value,current_depth_count,current_top_height)],'#d9d2c3')
         append_structure_face([(current_left_value,current_back_value,current_wall_height),(current_left_value,current_front_value,current_wall_height),(current_middle_value,current_front_value,current_top_height),(current_middle_value,current_back_value,current_top_height)],'#dfcba3')
         append_structure_face([(current_middle_value,current_back_value,current_top_height),(current_middle_value,current_front_value,current_top_height),(current_right_value,current_front_value,current_wall_height),(current_right_value,current_back_value,current_wall_height)],'#c5ac80')
-    elif current_roof_type=='hip':
+    elif current_roof_type == HIP_ROOF:
         current_middle_value=current_width_count/2
         current_ridge_back=current_width_count/2
         current_ridge_front=current_depth_count-current_width_count/2
