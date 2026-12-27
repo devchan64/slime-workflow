@@ -39,9 +39,19 @@ class ResidentAutomaticReleaseTests(unittest.TestCase):
                  patch.object(resident_auto_release, 'release_resident_for_waiting_generation', return_value={'state':'requested'}) as release_mock:
                 self.assertIsNone(resident_auto_release.release_resident_with_chat_guard(service_manager_mock))
                 release_mock.assert_not_called()
-                write_record_atomically(chat_job_directory / 'status.json', {'status':'completed'})
-                self.assertEqual(resident_auto_release.release_resident_with_chat_guard(service_manager_mock), {'state':'requested'})
-                release_mock.assert_called_once()
+                for pending_status in ('running', 'paused', 'unknown', None):
+                    with self.subTest(pending_status=pending_status):
+                        write_record_atomically(chat_job_directory / 'status.json', {'status': pending_status})
+                        self.assertIsNone(resident_auto_release.release_resident_with_chat_guard(service_manager_mock))
+                        release_mock.assert_not_called()
+
+                for terminal_status in ('completed', 'failed', 'cancelled'):
+                    with self.subTest(terminal_status=terminal_status):
+                        release_mock.reset_mock()
+                        write_record_atomically(chat_job_directory / 'status.json', {'status': terminal_status})
+                        release_result = resident_auto_release.release_resident_with_chat_guard(service_manager_mock)
+                        self.assertEqual(release_result, {'state': 'requested'})
+                        release_mock.assert_called_once()
 
     def test_two_residents_are_released_one_at_a_time(self):
         from workflow.domains.hermes_agent.resident_queue import enqueue_resident_once, request_resident_release
