@@ -1,4 +1,5 @@
 """Bounded writer edit submission from the current Hermes user request."""
+from .documents.job_contract import APPLICATION_APPLIED_STATUS
 from .command_ids import (
     RELATION_APPROVE_COMMAND,
     RELATION_REJECT_COMMAND,
@@ -60,9 +61,9 @@ def submit_requested_edit(user_prompt, job_id, dispatch):
         if not isinstance(identifier, str) or not re.fullmatch(r'[0-9]{8}-[0-9]{6}-[0-9a-f]{8}', identifier):
             raise ValueError('장면 제안 ID 오류')
         receipt = dispatch(STORY_APPLY_COMMAND, action_payload_record)
-        if receipt.get('status') != 'applied':
+        if receipt.get('status') != APPLICATION_APPLIED_STATUS:
             raise ValueError('장면 적용 완료를 확인할 수 없습니다.')
-        return {'id': identifier, 'status': 'applied'}
+        return {'id': identifier, 'status': APPLICATION_APPLIED_STATUS}
     # Authorization is a structured user-authored first line, never a phrase
     # inferred from an arbitrary quoted sentence or model-generated tool input.
     match = re.fullmatch(r'(?:헤르메스 문서 수정|작가 AI 직접 접수): ([A-Za-z0-9_-]+(?:/[A-Za-z0-9_.-]+)+\.md)\n수정 지시: ([^\n]+)', user_prompt.strip())
