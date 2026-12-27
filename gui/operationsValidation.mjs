@@ -53,3 +53,16 @@ export function validOperationsPage(operationsPageResponse, requestedQueryText, 
   return !statuses || (typeof statuses === 'object' && !Array.isArray(statuses) &&
     Object.values(statuses).every(statusLabelText => typeof statusLabelText === 'string'));
 }
+
+const CAPTURE_SERVICE = 'review-capture';
+const UNKNOWN_CELL = '미확인';
+
+// 대기열 응답에 별도 상태 코드가 없어 기존 열 순서와 미확인 표기를 여기서 해석한다.
+export function queueRowActions(row) {
+  const [, service, , source, requestId] = row;
+  return {
+    source,
+    canPrioritize: source !== UNKNOWN_CELL,
+    canInspectCapture: service === CAPTURE_SERVICE && source === CAPTURE_SERVICE && requestId !== UNKNOWN_CELL,
+  };
+}

@@ -1,5 +1,8 @@
+import {
+  operationFocus, operationEndpoint, operationReceiptPath, completedPriority, completedRecovery,
+} from './operationsActions.mjs';
 import {priorityReceiptNotice} from './verifyPriorityTarget.mjs';
-import {validOperationsPage, validGpuTables, GPU_QUEUE_TITLE} from './operationsValidation.mjs';
+import {queueRowActions, validOperationsPage, validGpuTables, GPU_QUEUE_TITLE} from './operationsValidation.mjs';
 export {validGpuTables};
 import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
@@ -70,16 +73,16 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
   const [priority,setPriority]=useState(null);
   const [receiptId,setReceiptId]=useState(""),[receiptNotice,setReceiptNotice]=useState("");
   const priorityFocus=useRef(null),prioritySection=useRef(null),priorityError=useRef(null),receiptResult=useRef(null),priorityOrigin=useRef(null),recoveryOrigin=useRef(null),cancelFocus=useRef(null),gpuReload=useRef(null);
-  useEffect(()=>{if(busy || !priorityFocus.current)return;const target=priorityFocus.current;priorityFocus.current=null;restoreLostFocus(document,(target==="receipt" ? receiptResult : target==="review" && !priority ? priorityError : prioritySection).current);},[busy,priority,receiptNotice,gpuError]);
+  useEffect(()=>{if(busy || !priorityFocus.current)return;const target=priorityFocus.current;priorityFocus.current=null;restoreLostFocus(document,(target===operationFocus.receipt ? receiptResult : target===operationFocus.review && !priority ? priorityError : prioritySection).current);},[busy,priority,receiptNotice,gpuError]);
   function cancelOperation(event,origin,clear){if(document.activeElement===event.currentTarget)cancelFocus.current=origin.current || gpuReload.current;clear(null);}
   async function readReceipt(event){
     if(priorityPending.current)return;priorityPending.current=true;
-    priorityFocus.current=document.activeElement===event?.currentTarget ? "receipt" : null;
+    priorityFocus.current=document.activeElement===event?.currentTarget ? operationFocus.receipt : null;
     const controller=new AbortController();priorityRequest.current=controller;let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setReceiptNotice("");
     try{
-      const response=await untilAborted(fetch("/management/assistant/operations-"+(receiptId.trim().startsWith("recovery_")?"recovery":"priority")+"-receipt/"+encodeURIComponent(receiptId.trim()),{cache:"no-store",signal:controller.signal}),controller.signal);
+      const response=await untilAborted(fetch(operationReceiptPath(receiptId),{cache:"no-store",signal:controller.signal}),controller.signal);
       if(!response.ok)throw new Error("접수 기록을 조회할 수 없습니다.");
       const data=await untilAborted(response.json(),controller.signal);
       if(typeof data?.notice!=="string" || !data.notice.trim())throw new Error("접수 기록 응답을 확인할 수 없습니다.");
@@ -90,7 +93,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
   async function reviewPriority(service,id,event){
     if(priorityPending.current)return;priorityPending.current=true;
     priorityOrigin.current=event?.currentTarget || null;
-    priorityFocus.current=document.activeElement===event?.currentTarget ? "review" : null;
+    priorityFocus.current=document.activeElement===event?.currentTarget ? operationFocus.review : null;
     const controller=new AbortController();priorityRequest.current=controller;let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setPriority(null);setGpuError("");
@@ -108,14 +111,13 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
   async function prioritize(event){
     const request=priority?.request;
     if(!request || busy || priorityPending.current)return;
-    priorityFocus.current=document.activeElement===event?.currentTarget ? "submit" : null;
+    priorityFocus.current=document.activeElement===event?.currentTarget ? operationFocus.submit : null;
     priorityPending.current=true;const controller=new AbortController();priorityRequest.current=controller;let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setPriority({...priority,request:null});
     try{
       const receipt=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesPrioritySubmit,request,{signal:controller.signal}),controller.signal);
-      if(receipt.state!=="completed" || receipt.request_id!==request.request_id || receipt.job_id!==request.id ||
-         receipt.service!==request.service || receipt.ticket_revision!==request.ticket_revision)throw new Error();
+      if (!completedPriority(receipt, request)) throw new Error();
       const notice = await priorityReceiptNotice(request, () => managementCommand(
         managementServiceIds.hermesAgent, managementCommandIds.hermesPriorityPreview,
         {service:request.service,id:request.id}, {signal:controller.signal}
@@ -133,12 +135,12 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
   useEffect(()=>{if(busy || !cancelFocus.current)return;const origin=cancelFocus.current;cancelFocus.current=null;restoreLostFocus(document,origin.isConnected && !origin.disabled ? origin : gpuReload.current);},[busy,priority,recovery]);
   const [capture,setCapture]=useState("");
   const auxFocus=useRef(null),inspectionResult=useRef(null),captureResult=useRef(null),recoveryResult=useRef(null);
-  useEffect(()=>{if(busy || !auxFocus.current)return;const target=auxFocus.current;auxFocus.current=null;restoreLostFocus(document,(target==="capture" ? captureResult : target==="recovery" && recovery ? recoveryResult : inspectionResult).current);},[busy,inspection,capture,recovery]);
+  useEffect(()=>{if(busy || !auxFocus.current)return;const target=auxFocus.current;auxFocus.current=null;restoreLostFocus(document,(target===operationFocus.capture ? captureResult : target===operationFocus.recovery && recovery ? recoveryResult : inspectionResult).current);},[busy,inspection,capture,recovery]);
   function rememberAuxFocus(event,target){auxFocus.current=event?.currentTarget===document.activeElement ? target : null;}
   async function reviewRecovery(target,event){
     if(priorityPending.current)return;priorityPending.current=true;
     recoveryOrigin.current=event?.currentTarget || null;
-    rememberAuxFocus(event,"recovery");
+    rememberAuxFocus(event,operationFocus.recovery);
     const controller=new AbortController();priorityRequest.current=controller;let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setRecovery(null);setOutsideChecked(false);setInspection("");setReceiptNotice("");
@@ -156,28 +158,27 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
   async function recover(event){
     const request=recovery?.request;
     if(busy || !outsideChecked || !request || priorityPending.current)return;
-    rememberAuxFocus(event,"inspection");
+    rememberAuxFocus(event,operationFocus.inspection);
     priorityPending.current=true;const controller=new AbortController();priorityRequest.current=controller;let timedOut=false;
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setRecovery(null);setOutsideChecked(false);
     try{
       const receipt=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGeneratorReservationRecover,{...request,outside_processes_checked:true},{signal:controller.signal}),controller.signal);
-      if(receipt.state!=="completed" || receipt.request_id!==request.request_id || receipt.service!==request.service ||
-         receipt.job_id!==request.job_id)throw new Error();
+      if (!completedRecovery(receipt, request)) throw new Error();
       setInspection("정리 완료 · "+request.service+" · "+request.job_id);
     }catch{if(!controller.signal.aborted || timedOut)setInspection("정리 결과를 확인할 수 없습니다. 재실행하지 말고 접수 ID로 조회하세요.");}
     finally{clearTimeout(timer);if(priorityRequest.current===controller){priorityRequest.current=null;priorityPending.current=false;if(!controller.signal.aborted || timedOut){setBusy(false);setReceiptId(request.request_id);}}}
   }
   async function inspectReservation(target,event){
     if(priorityPending.current)return;
-    rememberAuxFocus(event,"inspection");
+    rememberAuxFocus(event,operationFocus.inspection);
     setRecovery(null);setOutsideChecked(false);
-    await inspectStatus("operations-reservation-inspect",target,setInspection,"예약 신원");
+    await inspectStatus(operationEndpoint.inspection,target,setInspection,"예약 신원");
   }
   async function inspectCapture(row,event){
     if(priorityPending.current)return;
-    rememberAuxFocus(event,"capture");
-    await inspectStatus("operations-capture-status",{row},setCapture,"캡처 접수 상태");
+    rememberAuxFocus(event,operationFocus.capture);
+    await inspectStatus(operationEndpoint.capture,{row},setCapture,"캡처 접수 상태");
   }
   async function inspectStatus(endpoint,payload,setNotice,label){
     if(priorityPending.current)return;priorityPending.current=true;
@@ -185,7 +186,7 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     const timer=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     setBusy(true);setNotice("");
     try{
-      const response=await untilAborted(fetch("/management/assistant/"+endpoint,{method:"POST",signal:controller.signal,
+      const response=await untilAborted(fetch(endpoint,{method:"POST",signal:controller.signal,
         headers:{"Content-Type":"application/json"},body:JSON.stringify(payload)}),controller.signal);
       if(!response.ok)throw new Error(label+" 조회에 실패했습니다.");
       const data=await untilAborted(response.json(),controller.signal);
@@ -201,12 +202,12 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
     })};
     if(table.title!==GPU_QUEUE_TITLE)return table;
     return {...table,columns:[...table.columns,"우선순위"],rows:table.rows.map(row=>{
-      const source=row[3];
+      const {source, canPrioritize, canInspectCapture} = queueRowActions(row);
       const cells=[...row];
-      if(row[1]==="review-capture" && source==="review-capture" && row[4]!=="미확인"){
+      if (canInspectCapture){
         cells[4]=<button disabled={gpuStale} onClick={event=>inspectCapture(row,event)}>{row[4]} · 상태 조회</button>;
       }
-      return [...cells,source==="미확인" ? "원 서비스 미확인" :
+      return [...cells,!canPrioritize ? "원 서비스 미확인" :
         <button disabled={gpuStale} onClick={event=>reviewPriority(source,row[2],event)}>우선 실행 검토</button>];
     })};
   }
