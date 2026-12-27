@@ -22,6 +22,7 @@ from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, reso
 from workflow.common.management_process import ManagementLaunchLogger, run_logged_management_command
 from workflow.common.management_setup import prepare_management_environments
 
+SKILL_REGISTRATION_SCRIPT = 'workflow/common/skill_registration.py'
 LAUNCHER_MODE_SCRIPT_PATHS = {
     GUI_MODE: 'gui/serve.py',
     GATEWAY_MODE: 'gateway/server.py',
@@ -110,24 +111,28 @@ scripts 디렉터리에서는 ./workflow.sh 로 실행할 수 있습니다.""")
         return 0
     launcher_argument_values = launcher_argument_parser.parse_args(command_argument_values)
     if launcher_argument_values.mode == SKILLS_MODE:
+        from workflow.common.skill_registration import (
+            CHECK_ACTION, REGISTRATION_ACTIONS, SKILL_OPTION, SUPPORTED_AGENT_NAMES, TARGET_OPTION,
+        )
+
         skill_argument_parser = argparse.ArgumentParser(
             prog='./scripts/workflow.sh skills',
             description='Hermes·Antigravity·Codex 개인 스킬의 외부 폴더 등록과 연결을 검사합니다.')
         skill_argument_parser.add_argument(
-            'action', nargs='?', default='check', choices=('check', 'setup'),
+            'action', nargs='?', default=CHECK_ACTION, choices=REGISTRATION_ACTIONS,
             help='check 연결 검사(기본), setup 누락된 외부 경로 및 링크 등록')
-        skill_argument_parser.add_argument('--target', choices=('codex', 'hermes', 'antigravity'),
+        skill_argument_parser.add_argument(TARGET_OPTION, choices=SUPPORTED_AGENT_NAMES,
                                           help='에이전트 하나만 선택')
-        skill_argument_parser.add_argument('--skill', help='등록된 스킬 이름 하나만 선택')
+        skill_argument_parser.add_argument(SKILL_OPTION, help='등록된 스킬 이름 하나만 선택')
         skill_command_options = skill_argument_parser.parse_args(launcher_argument_values.arguments)
-        skill_setup_script = WORKFLOW_ROOT_DIRECTORY / 'workflow/common/skill_registration.py'
+        skill_setup_script = WORKFLOW_ROOT_DIRECTORY / SKILL_REGISTRATION_SCRIPT
         if not skill_setup_script.is_file():
             skill_argument_parser.error(f'스킬 등록 도구를 확인하세요. 파일 없음 {skill_setup_script}')
         skill_setup_command = [sys.executable, '-I', '-B', str(skill_setup_script), skill_command_options.action]
         if skill_command_options.target is not None:
-            skill_setup_command.extend(['--target', skill_command_options.target])
+            skill_setup_command.extend([TARGET_OPTION, skill_command_options.target])
         if skill_command_options.skill is not None:
-            skill_setup_command.extend(['--skill', skill_command_options.skill])
+            skill_setup_command.extend([SKILL_OPTION, skill_command_options.skill])
         return subprocess.run(skill_setup_command, check=False).returncode
     if launcher_argument_values.mode == MCP_MODE:
         from workflow.common.mcp_deployment import run

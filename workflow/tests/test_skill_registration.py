@@ -25,6 +25,17 @@ class SkillRegistrationTests(unittest.TestCase):
         self.skill_source_directory = test_skill_directory / "shared/hermes-instruct"
         self.skill_link_path = self.test_home_directory / ".codex/skills/hermes-instruct"
 
+    def test_hermes_rejects_codex_antigravity_group_before_any_setup(self):
+        targets = setup.SKILL_ROOT_DIRECTORY / "targets.json"
+        config = json.loads(targets.read_text())
+        config["hermes"].append("codex-antigravity")
+        targets.write_text(json.dumps(config))
+
+        with self.assertRaisesRegex(ValueError, "codex-antigravity"):
+            setup.manage_skill_registration("setup")
+        self.assertFalse(self.skill_link_path.is_symlink())
+        self.assertFalse((self.test_home_directory / ".hermes/config.yaml").exists())
+
     def test_register_and_repeat(self):
         hermes_config_path = self.test_home_directory / ".hermes/config.yaml"
         hermes_config_path.parent.mkdir()
