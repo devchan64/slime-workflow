@@ -53,7 +53,7 @@ class CatalogTest(unittest.TestCase):
 
     def test_audio_models_have_one_declaration_at_current_path(self):
         catalog = read_catalog()
-        retired = {'heartmula', 'heartcodec-oss'}
+        retired = {'heartmula', 'heartcodec-oss', 'heartmula-reference-encoder'}
         self.assertTrue(retired.isdisjoint(entry['id'] for entry in catalog['components']))
         identifier = path = 'dasheng-audiogen'
         repository = 'mispeech/Dasheng-AudioGen'

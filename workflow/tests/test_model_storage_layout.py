@@ -175,12 +175,14 @@ class ModelStorageLayoutTest(unittest.TestCase):
     def test_retired_music_models_have_no_storage_or_backup_targets(self):
         from workflow.common.model_backup_targets import CATALOG_TARGETS, LEGACY_TARGETS
         from workflow.common.model_storage_layout import resolve_audio_model_directory
+        from workflow.common.model_backup_restore import FLATTENED_BACKUP_PREFIXES
         from workflow.common.model_storage_move import LAYOUTS
 
-        for name in ('catalog-heartmula', 'catalog-heartcodec-oss'):
+        self.assertNotIn(('heartcodec-reference-encoder',), FLATTENED_BACKUP_PREFIXES)
+        for name in ('catalog-heartmula', 'catalog-heartcodec-oss', 'catalog-heartcodec-reference-encoder'):
             self.assertNotIn(name, CATALOG_TARGETS)
             self.assertNotIn(name, LEGACY_TARGETS)
-        for name in ('heartmula', 'heartmula-core-top', 'heartcodec-top'):
+        for name in ('heartmula', 'heartmula-core-top', 'heartcodec-top', 'heartcodec-reference-top'):
             self.assertNotIn(name, LAYOUTS)
         with self.assertRaises(ValueError):
             resolve_audio_model_directory(Path('.'), 'music-heartmula')

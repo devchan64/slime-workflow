@@ -27,7 +27,6 @@ FLATTENED_BACKUP_PREFIXES = {
     ('yolox-l',): (('wan22-fun-pose',),),
     ('dwpose-ll-ucoco-384',): (('wan22-fun-pose',),),
     ('qwen3.8-27b-iq4-xs',): (('hermes-coding',), ('models', 'hermes-coding'), ('hermes-agent',)),
-    ('heartcodec-reference-encoder',): (('audio', 'heartmula', 'codec-reference-encoder'), ('models', 'audio', 'heartmula', 'codec-reference-encoder'), ('music', 'music-heartmula', 'codec-reference-encoder')),
     ('dasheng-audiogen',): (('audio', 'dasheng-audiogen', 'model'), ('models', 'audio', 'dasheng-audiogen', 'model'), ('music', 'sfx-dasheng-audiogen', 'model')),
     ('flan-t5-large',): (('audio', 'dasheng-audiogen', 'text-encoder'), ('models', 'audio', 'dasheng-audiogen', 'text-encoder'), ('music', 'sfx-dasheng-audiogen', 'text-encoder')),
     ('dasheng-tokenizer',): (('audio', 'dasheng-audiogen', 'audio-tokenizer'), ('models', 'audio', 'dasheng-audiogen', 'audio-tokenizer'), ('music', 'sfx-dasheng-audiogen', 'audio-tokenizer')),

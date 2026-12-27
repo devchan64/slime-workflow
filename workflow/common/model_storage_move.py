@@ -26,7 +26,6 @@ LAYOUTS = {
            'flatten-audio': ('models/audio', 'audio'),
            'audio-demucs': ('audio/heartmula/demucs', 'audio/demucs'),
            'demucs-top': ('audio/demucs', 'demucs'),
-           'heartcodec-reference-top': ('audio/heartmula/codec-reference-encoder', 'heartcodec-reference-encoder'),
            'dasheng-core-top': ('audio/dasheng-audiogen/model', 'dasheng-audiogen'),
            'flan-t5-top': ('audio/dasheng-audiogen/text-encoder', 'flan-t5-large'),
            'dasheng-tokenizer-top': ('audio/dasheng-audiogen/audio-tokenizer', 'dasheng-tokenizer'),
@@ -172,7 +171,7 @@ def move_flattened_with_queue_guard(project_root, journal, *, name, validate, al
     Validation runs under the locks and must check the affected consumers.
     """
     if name not in {'flatten-hermes-coding', 'flatten-writer-embedding', 'flatten-translation',
-                    'flatten-visual', 'flatten-audio', 'audio-demucs', 'demucs-top', 'heartcodec-reference-top', 'qwen-model-name',
+                    'flatten-visual', 'flatten-audio', 'audio-demucs', 'demucs-top', 'qwen-model-name',
                     'dasheng-core-top', 'flan-t5-top', 'dasheng-tokenizer-top'} or not callable(validate):
         raise ValueError('이관 대상과 소비자 검증이 필요합니다.')
     project_root = Path(project_root)

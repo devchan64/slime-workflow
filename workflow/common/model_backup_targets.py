@@ -20,7 +20,6 @@ CATALOG_TARGETS = {
     DASHENG_TARGET: (MODELS_DIRECTORY, 'audio', 'dasheng-audiogen'),
     'catalog-flan-t5-large': ('flan-t5-large',),
     'catalog-dasheng-tokenizer': ('dasheng-tokenizer',),
-    'catalog-heartcodec-reference-encoder': ('heartcodec-reference-encoder',),
     'catalog-minimax-hf-cache': ('cache', 'huggingface')}
 LEGACY_TARGETS = {
     DEMUCS_TARGET: ('audio', 'heartmula', 'demucs'),
