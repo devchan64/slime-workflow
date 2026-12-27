@@ -1,9 +1,21 @@
 import React from 'react';
 
-const modes=[['move','이동'],['attack','일반 공격'],['physical','물리 스킬'],['magic','마법 공격'],['support','회복·지원'],['area','광역 공격']];
+const MOVE = 'move';
+const SUPPORT = 'support';
+const AREA = 'area';
+const CLASSIC = 'classic';
+const designs = [[CLASSIC,'기존'],['spectral','r3 · 채택']];
+const modes=[[MOVE,'이동'],['attack','일반 공격'],['physical','물리 스킬'],['magic','마법 공격'],[SUPPORT,'회복·지원'],[AREA,'광역 공격']];
+
+function selectionHint({placing, mode, design}) {
+  if (placing) return '배치할 빈 칸을 누르세요.';
+  if (mode === MOVE) return '이동할 칸을 누르면 경로와 도착 후 사거리가 표시됩니다.';
+  if (mode === AREA && design !== CLASSIC) return '보라색 범위에서 피해 중심을 선택하세요.';
+  return '전장이나 아래 목록에서 대상을 선택하세요.';
+}
+
 export default function BattleEffects({preview,selected,configure,select,ready}){
   const {settings:s,choices,current,message}=preview;
-  const designs=[['classic','기존'],['spectral','r3 · 채택']];
   const units=choices.map(({id,name})=>[id,name]);
   const option=(label,id,items,numeric=false)=><label className="battlefield-select">{label}
     <select value={s[id]} onChange={e=>configure({[id]:numeric?Number(e.target.value):e.target.value})}>
@@ -21,14 +33,14 @@ export default function BattleEffects({preview,selected,configure,select,ready})
       {option('행동','mode',modes)}
     </div>
     <div className="fx-numbers">
-      {s.mode==='move' && number('steps','이동력',1,20)}
-      {number('min','최소 사거리',s.mode==='support'?0:1,s.max)}
+      {s.mode===MOVE && number('steps','이동력',1,20)}
+      {number('min','최소 사거리',s.mode===SUPPORT?0:1,s.max)}
       {number('max','최대 사거리',Math.max(1,s.min),30)}
     </div>
     <p className="fx-note">검수용 거리입니다. 실제 전투 판정과 다를 수 있습니다.</p>
-    <p>{s.placing?'배치할 빈 칸을 누르세요.':s.mode==='move'?'이동할 칸을 누르면 경로와 도착 후 사거리가 표시됩니다.':s.mode==='area' && s.design!=='classic'?'보라색 범위에서 피해 중심을 선택하세요.':'전장이나 아래 목록에서 대상을 선택하세요.'}</p>
+    <p>{selectionHint(s)}</p>
     <div className="fx-grid">
-      {!s.placing && s.mode!=='move' && choices.filter(u=>u.enabled).map(({id,name})=><button type="button" key={id} aria-pressed={selected===id} onClick={()=>select(id)}>{name}</button>)}
+      {!s.placing && s.mode!==MOVE && choices.filter(u=>u.enabled).map(({id,name})=><button type="button" key={id} aria-pressed={selected===id} onClick={()=>select(id)}>{name}</button>)}
       <button type="button" disabled={!current} onClick={()=>select(null)}>선택 해제</button>
     </div>
     <p role="status" className="fx-status">{message}</p>
@@ -40,7 +52,7 @@ export default function BattleEffects({preview,selected,configure,select,ready})
       {option('수동 배치','placing',[['','대상 지정 안 함'],...units])}
     </details>
     <details><summary>표시와 재생</summary>
-      <fieldset disabled={s.design==='classic'}>
+      <fieldset disabled={s.design===CLASSIC}>
         <legend>통합 시안</legend>
         <div className="fx-grid">{[['range','범위'],['rings','선택 링'],['marker','머리 마커'],['glow','명암 변화']].map(([id,name])=>
           <label key={id}><input type="checkbox" checked={s[id]} onChange={e=>configure({[id]:e.target.checked})}/>{name}</label>)}</div>
