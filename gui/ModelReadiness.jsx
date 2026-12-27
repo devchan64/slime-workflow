@@ -1,12 +1,20 @@
-import {managementCommandIds} from "./managementIds.mjs";
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import ModelInventory from "./ModelInventory.jsx";
 import {startModelReadinessPoller} from "./modelReadinessPoller.mjs";
 
-import {modelPrepareReason, modelReadinessPollDelay, validModelReadiness} from './modelReadinessRules.mjs';
+import {MODEL_LICENSE_SUFFIX, MODEL_VERIFICATION_MISSING, MODEL_VERIFICATION_PENDING, modelPrepareReason, modelReadinessPollDelay, validModelReadiness} from './modelReadinessRules.mjs';
 export {modelPrepareReason, modelReadinessPollDelay, validModelReadiness};
+
+function modelDownloadLabel(service, status) {
+  if (status?.license_only || service.endsWith(MODEL_LICENSE_SUFFIX)) return "라이선스 문서 다운로드";
+  if (service !== managementServiceIds.minimaxH3Int8Encoder) return "모델 다운로드 · 이어받기";
+  return status?.verification_status === MODEL_VERIFICATION_MISSING
+    ? "Samba 백업에서 복원"
+    : "인코더 SHA-256 검증";
+}
 
 export function ModelDownloadButton({sending,reason,reasonId,onPrepare,label="모델 다운로드 · 이어받기"}) {
   return <><button type="button" disabled={Boolean(reason)} aria-describedby={reason ? reasonId : undefined} onClick={onPrepare}>
@@ -19,13 +27,23 @@ export function modelReadinessText(service,status,error,hasStatusSummary=false) 
   if(error) text="모델 상태 조회 실패 · "+error;
   else if(status) {
     if(status.license_only) return "라이선스 문서 · "+status.message;
-    if(service==="lightx2v-runtime") return status.message;
-    const ready=["minimax-h3-int8-encoder"].includes(service) ? status.ready : (status.generation_ready ?? status.ready);
+    if(service===managementServiceIds.lightx2vRuntime) return status.message;
+    const ready=service === managementServiceIds.minimaxH3Int8Encoder ? status.ready : (status.generation_ready ?? status.ready);
     if(hasStatusSummary) {
       text=status.message.replace(/^(?:모델 파일 준비 완료 · |모델 준비 필요: )/,"");
       if(!ready && status.missing?.length) text="준비가 필요한 파일 · "+status.missing.join(", ");
-    } else if(status.verification_status === "verifying") text="모델 파일 검증 중 · "+status.message;
-    else text=(["minimax-h3-int8-encoder","animationgpt","writer-agent"].includes(service) ? (ready?"모델 파일 준비 완료":"모델 파일 준비 필요") : (ready?"생성 준비 완료":"모델 준비 필요"))+" · "+status.message;
+    } else if(status.verification_status === MODEL_VERIFICATION_PENDING) text="모델 파일 검증 중 · "+status.message;
+    else {
+      const fileOnly = [
+        managementServiceIds.minimaxH3Int8Encoder,
+        managementServiceIds.animationGpt,
+        managementServiceIds.writerAgent,
+      ].includes(service);
+      const summary = fileOnly
+        ? (ready ? "모델 파일 준비 완료" : "모델 파일 준비 필요")
+        : (ready ? "생성 준비 완료" : "모델 준비 필요");
+      text = summary + " · " + status.message;
+    }
   }
   return text;
 }
@@ -114,7 +132,7 @@ function ModelReadinessForService({service, modelManagementService=service, mana
     {sending ? <p id={pendingId} role="status">모델 준비 요청을 접수하고 있습니다.</p> : checking && status && <p id={pendingId} role="status">모델 준비 상태를 다시 확인하고 있습니다. 위 상태는 마지막 조회 결과입니다.</p>}
     <button type="button" aria-disabled={checking || sending} aria-describedby={checking || sending ? pendingId : undefined} onClick={refreshReadiness}>{sending ? "준비 요청 접수 중…" : checking ? "모델 준비 상태 확인 중…" : "모델 준비 상태 확인"}</button>
     {manage && <>
-      <ModelDownloadButton sending={sending} reason={prepareReason} reasonId={reasonId} onPrepare={prepare} label={status?.license_only || service.endsWith("-licenses")?"라이선스 문서 다운로드":service==="minimax-h3-int8-encoder"?(status?.verification_status==="missing"?"Samba 백업에서 복원":"인코더 SHA-256 검증"):"모델 다운로드 · 이어받기"}/>
+      <ModelDownloadButton sending={sending} reason={prepareReason} reasonId={reasonId} onPrepare={prepare} label={modelDownloadLabel(service, status)}/>
       {notice && <p role={noticeError ? "alert" : "status"}>{notice}</p>}
     </>}
     <ModelInventory service={modelManagementService}/>

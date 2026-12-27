@@ -9,13 +9,13 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import ModelReadiness from "./ModelReadiness.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
 import {resolveModelSelection} from "./modelSelection.mjs";
-import {isBuildVerificationFresh} from "./buildVerification.mjs";
+import {buildState, isBuildVerificationFresh} from "./buildVerification.mjs";
 import {requestErrorMessage} from "./requestError.mjs";
 
 const buildLabels = {
-  idle:"빌드 이력 없음", queued:"GPU 대기 중", running:"빌드 중", completed:"최근 빌드 완료",
-  failed:"빌드 실패", cancelled:"취소됨", checking:"GPU 환경 확인 중", ready:"빌드 준비 완료",
-  rebuild_required:"현재 환경에 맞는 빌드 필요", unavailable:"빌드 유효성 확인 실패",
+  [buildState.idle]:"빌드 이력 없음", [buildState.queued]:"GPU 대기 중", [buildState.running]:"빌드 중", [buildState.completed]:"최근 빌드 완료",
+  [buildState.failed]:"빌드 실패", [buildState.cancelled]:"취소됨", [buildState.checking]:"GPU 환경 확인 중", [buildState.ready]:"빌드 준비 완료",
+  [buildState.rebuildRequired]:"현재 환경에 맞는 빌드 필요", [buildState.unavailable]:"빌드 유효성 확인 실패",
 };
 function validBuildRecord(record){
   return Boolean(record && typeof record==="object" && Object.hasOwn(buildLabels,record.status) && (record.id==null || typeof record.id==="string") && (record.error==null || typeof record.error==="string"));
@@ -24,13 +24,26 @@ function validBuildRecord(record){
 export function KimodoBuildStatus({record,error,pending}) {
   return <><p role="status">{pending ? "빌드 접수 중" : buildLabels[record?.status] || record?.status || "빌드 상태 확인 중"}</p>
     {record?.id && <div>빌드 작업 ID · <JobIdentifier id={record.id} label="빌드 작업 ID" compact/></div>}
-    {record?.status === "failed" && record.id && <p>상세 로그 <code>.tmp/test/kimodo-migraphx-build/{record.id}/worker.log</code></p>}
+    {record?.status === buildState.failed && record.id && <p>상세 로그 <code>.tmp/test/kimodo-migraphx-build/{record.id}/worker.log</code></p>}
     {(error || record?.error) && <p role="alert">{error || record.error}</p>}</>;
+}
+
+function buildRequestReason(record, pending, checking, pollError) {
+  if (pending) return "빌드 요청을 접수하고 있습니다.";
+  if (checking) return "GPU 환경 확인이 끝날 때까지 기다리세요.";
+  if (pollError) return "빌드 상태를 다시 확인한 후 등록할 수 있습니다.";
+  if (!record) return "빌드 상태를 확인하고 있습니다.";
+  if (record.status === buildState.rebuildRequired) return "";
+  if ([buildState.queued,buildState.running].includes(record.status)) return "빌드가 대기 중이거나 진행 중입니다. 완료될 때까지 기다리세요.";
+  if (record.status === buildState.checking) return "GPU 환경 확인이 끝날 때까지 기다리세요.";
+  if (record.status === buildState.unavailable) return "빌드 유효성을 확인하지 못했습니다. GPU 환경 확인을 다시 시도하세요.";
+  if (record.status === buildState.ready) return "현재 빌드가 준비되어 있어 추가 등록이 필요하지 않습니다.";
+  return "GPU 환경 확인을 눌러 빌드가 필요한지 확인하세요.";
 }
 
 export function KimodoBuildButton({record,pending,checking,pollError,onStart}) {
   const reasonId=useId();
-  const reason=pending ? "빌드 요청을 접수하고 있습니다." : checking ? "GPU 환경 확인이 끝날 때까지 기다리세요." : pollError ? "빌드 상태를 다시 확인한 후 등록할 수 있습니다." : !record ? "빌드 상태를 확인하고 있습니다." : record.status === "rebuild_required" ? "" : ["queued","running"].includes(record.status) ? "빌드가 대기 중이거나 진행 중입니다. 완료될 때까지 기다리세요." : record.status === "checking" ? "GPU 환경 확인이 끝날 때까지 기다리세요." : record.status === "unavailable" ? "빌드 유효성을 확인하지 못했습니다. GPU 환경 확인을 다시 시도하세요." : record.status === "ready" ? "현재 빌드가 준비되어 있어 추가 등록이 필요하지 않습니다." : "GPU 환경 확인을 눌러 빌드가 필요한지 확인하세요.";
+  const reason = buildRequestReason(record, pending, checking, pollError);
   return <><button disabled={Boolean(reason)} aria-describedby={reason ? reasonId : undefined} onClick={onStart}>GPU 대기열에 빌드 등록</button>{reason && <p id={reasonId}>{reason}</p>}</>;
 }
 
@@ -54,10 +67,10 @@ function KimodoBuild() {
         const next = await untilAborted(managementCommand(managementServiceIds.kimodo, verify ? "migraphx-build-status" : "migraphx-build-observe",{},{signal:controller.signal}),controller.signal);
         if(!validBuildRecord(next))throw new Error("빌드 상태 응답 형식을 확인할 수 없습니다.");
         if (active) {
-          if(verify && next.status!=="checking"){
+          if(verify && next.status!==buildState.checking){
             clearVerified();
-            if(["ready","rebuild_required","unavailable"].includes(next.status)){
-              const result={record:next,id:next.id || null,buildStatus:next.build_status || "idle",checkedAt:Date.now()};
+            if([buildState.ready,buildState.rebuildRequired,buildState.unavailable].includes(next.status)){
+              const result={record:next,id:next.id || null,buildStatus:next.build_status || buildState.idle,checkedAt:Date.now()};
               verified.current=result;
               verifyExpiry.current=setTimeout(()=>{
                 if(verified.current!==result)return;
@@ -105,9 +118,9 @@ function KimodoBuild() {
       submitPending.current=false;setPending(false);
     }
   }
-  const verifyReason=pending ? "빌드 요청 접수 중에는 GPU 환경을 확인할 수 없습니다." : verify ? "GPU 환경을 확인하고 있습니다." : pollError ? "빌드 기록 조회가 복구된 후 확인하세요." : !record ? "먼저 빌드 기록을 확인하고 있습니다." : ["queued","running"].includes(record.status) ? "빌드가 대기 중이거나 진행 중입니다. 완료 후 확인하세요." : "";
+  const verifyReason=pending ? "빌드 요청 접수 중에는 GPU 환경을 확인할 수 없습니다." : verify ? "GPU 환경을 확인하고 있습니다." : pollError ? "빌드 기록 조회가 복구된 후 확인하세요." : !record ? "먼저 빌드 기록을 확인하고 있습니다." : [buildState.queued,buildState.running].includes(record.status) ? "빌드가 대기 중이거나 진행 중입니다. 완료 후 확인하세요." : "";
   return <section><h2>DWPose MIGraphX 빌드</h2>
-    <KimodoBuildStatus record={record || (pollError ? {status:"unavailable"} : null)} error={error} pending={pending}/>
+    <KimodoBuildStatus record={record || (pollError ? {status:buildState.unavailable} : null)} error={error} pending={pending}/>
     {checkedAt && <p>마지막 조회 성공 · {checkedAt.toLocaleString("ko-KR")}</p>}
     {pollError && <p role="alert">빌드 상태를 조회하지 못했습니다. {record && "위 상태는 마지막 조회 결과입니다. "}잠시 후 다시 확인합니다. · {pollError}</p>}
     <p>자동 조회는 빌드 기록만 확인합니다. GPU 환경 확인을 누르면 검사 작업이 GPU 대기열에 등록될 수 있습니다.</p>
@@ -178,16 +191,16 @@ export default function ModelPage() {
       </PagedChoiceGallery>
       {modelQuery.trim() && matchingModels.length===0 && <p>일치하는 모델이 없습니다. 다른 이름이나 서비스 ID로 검색하세요.</p>}
     </section>}
-    {service === "hermes-model" && <p>아래는 모델 파일과 실행 구성의 준비 상태입니다. 세션별 GPU 로딩 여부는 대화 입력창의 Qwen 3.8 상태에서 확인하세요.</p>}
-    {service === "prompt-translation" && <p><a href="https://huggingface.co/google/translategemma-4b-it">Gemma 접근 조건</a>에 동의하고 Hugging Face에 로그인하세요.</p>}
-    {service === "minimax-h3-ref2va-licenses" && <p>공식 설정과 Turbo LoRA의 등록된 문서만 준비합니다. 제3자 변환 가중치의 출처는 별도 확인이 필요합니다.</p>}
-    {service === "minimax-h3-image-licenses" && <p>공식 이미지 모델과 해시가 일치하는 양자화 배포본, 공유 인코더의 등록된 문서를 준비합니다. 최초 다운로드 경로는 별도 확인이 필요합니다.</p>}
-    {service === "minimax-h3-i2v-licenses" && <p>영상 본체, 공유 인코더와 VAE, Turbo LoRA의 등록된 문서를 준비합니다. 그 밖의 파일 출처는 별도 확인이 필요합니다.</p>}
-    {service === "animationgpt" && <p>제3자 FP16 변환본, FLAN-T5 Base 및 제작자 방식 가중치를 준비합니다. 모델 파일은 합계 약 2.8 GiB이며, 제작자 가중치는 Samba 백업으로 복원합니다. <a href="https://huggingface.co/Kijai/AnimationGPT_pruned">FP16 출처와 라이선스</a> · Python 실행 환경과 무기 출력은 별도입니다.</p>}
+    {service === managementServiceIds.hermesModel && <p>아래는 모델 파일과 실행 구성의 준비 상태입니다. 세션별 GPU 로딩 여부는 대화 입력창의 Qwen 3.8 상태에서 확인하세요.</p>}
+    {service === managementServiceIds.promptTranslation && <p><a href="https://huggingface.co/google/translategemma-4b-it">Gemma 접근 조건</a>에 동의하고 Hugging Face에 로그인하세요.</p>}
+    {service === managementServiceIds.minimaxH3Ref2vaLicenses && <p>공식 설정과 Turbo LoRA의 등록된 문서만 준비합니다. 제3자 변환 가중치의 출처는 별도 확인이 필요합니다.</p>}
+    {service === managementServiceIds.minimaxH3ImageLicenses && <p>공식 이미지 모델과 해시가 일치하는 양자화 배포본, 공유 인코더의 등록된 문서를 준비합니다. 최초 다운로드 경로는 별도 확인이 필요합니다.</p>}
+    {service === managementServiceIds.minimaxH3I2vLicenses && <p>영상 본체, 공유 인코더와 VAE, Turbo LoRA의 등록된 문서를 준비합니다. 그 밖의 파일 출처는 별도 확인이 필요합니다.</p>}
+    {service === managementServiceIds.animationGpt && <p>제3자 FP16 변환본, FLAN-T5 Base 및 제작자 방식 가중치를 준비합니다. 모델 파일은 합계 약 2.8 GiB이며, 제작자 가중치는 Samba 백업으로 복원합니다. <a href="https://huggingface.co/Kijai/AnimationGPT_pruned">FP16 출처와 라이선스</a> · Python 실행 환경과 무기 출력은 별도입니다.</p>}
     {service && <ModelReadiness key={service} service={service} manage/>}
-    {service === "minimax-h3-image" ? <p>이 모델은 관리 화면에서 다운로드할 수 없으며 다운로드 기록이 없습니다. 위 파일 상태를 확인하세요.</p> : service && <DownloadProgress key={"progress-" + service} service={service}/>}
+    {service === managementServiceIds.minimaxH3Image ? <p>이 모델은 관리 화면에서 다운로드할 수 없으며 다운로드 기록이 없습니다. 위 파일 상태를 확인하세요.</p> : service && <DownloadProgress key={"progress-" + service} service={service}/>}
     <ModelCatalog onCompare={(name, jobId) => setBackupSelection({name, jobId, focusAtStart:document.activeElement, request: Symbol()})}/>
     <ModelBackupCompare requestedSelection={backupSelection}/>
-    {service === "kimodo" && <KimodoBuild/>}
+    {service === managementServiceIds.kimodo && <KimodoBuild/>}
   </article>;
 }

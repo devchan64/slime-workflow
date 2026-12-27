@@ -1,7 +1,9 @@
 const ACTIVE_PREPARATION_STATES = new Set(['queued', 'running']);
-const MODEL_VERIFICATION_PENDING = 'verifying';
+export const MODEL_LICENSE_SUFFIX = '-licenses';
+export const MODEL_VERIFICATION_MISSING = 'missing';
+export const MODEL_VERIFICATION_PENDING = 'verifying';
 const MODEL_VERIFICATION_STATES = new Set([
-  'missing',
+  MODEL_VERIFICATION_MISSING,
   'unverified',
   MODEL_VERIFICATION_PENDING,
   'verified',

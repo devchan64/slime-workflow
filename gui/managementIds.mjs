@@ -1,6 +1,13 @@
 // 게이트웨이에 보내는 식별자다. 화면 표시명이나 번역 문구로 요청을 분기하지 않는다.
 export const managementServiceIds = Object.freeze({
   agentHub: "agent-hub",
+  animationGpt: "animationgpt",
+  hermesModel: "hermes-model",
+  lightx2vRuntime: "lightx2v-runtime",
+  minimaxH3Int8Encoder: "minimax-h3-int8-encoder",
+  minimaxH3Ref2vaLicenses: "minimax-h3-ref2va-licenses",
+  minimaxH3ImageLicenses: "minimax-h3-image-licenses",
+  minimaxH3I2vLicenses: "minimax-h3-i2v-licenses",
   characterAnimation: "character-animation",
   dwpose: "dwpose",
   hermesAgent: "hermes-agent",
