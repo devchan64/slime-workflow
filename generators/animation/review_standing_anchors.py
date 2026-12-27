@@ -11,8 +11,19 @@ from PIL import Image, ImageDraw
 import sys
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from workflow.common.animation_revisions import bind_anchor_revision
+from workflow.domains.character_animation.anchor_contract import FOOT_CENTERS_MODE, STANDING_ANCHOR_ARTIFACT
 from generators.animation.candidate_revision import ANIMATION_REVIEW_ROOT, CANDIDATE_VERSION_PATTERN, reserve_candidate_directory
 from gui.ui_assets import read_animation_anchor_template, read_review_shared_styles
+
+TOE_HEEL_MODE = 'toe-heel'
+REVIEW_FORMAT = 'review'
+LEGACY_FORMAT = 'legacy'
+SOURCE_FILENAME = 'source.json'
+CONTACTS_FILENAME = 'contacts.json'
+CENTER_METHOD = 'mean-of-user-foot-centers'
+ENDPOINT_METHOD = 'mean-of-two-toe-heel-midpoints'
+NO_ENDPOINTS = 'not-supplied'
+ESTIMATED_ENDPOINTS = 'lower-contour-12-percent-inset-estimate-requires-visual-review'
 
 STANDING_ANIMATION_IDENTIFIER = 'character.default.white-shirt.idle'
 STANDING_DIRECTION_NAMES = ('down_left', 'down_right', 'up_left', 'up_right')
@@ -27,6 +38,15 @@ SHOE_ENDPOINT_INSET_RATIO = 0.12
 
 def calculate_contact_midpoint(screen_left_contact, screen_right_contact):
     return {coordinate_axis_name: math.floor((screen_left_contact[coordinate_axis_name] + screen_right_contact[coordinate_axis_name]) / 2 + 0.5) for coordinate_axis_name in ('x', 'y')}
+
+def rounded_points(points):
+    return [{axis: math.floor(point[axis] + 0.5) for axis in ('x', 'y')} for point in points]
+
+
+def centers_from_endpoints(points):
+    """화면 왼발과 오른발 순으로 각 발의 앞꿈치·뒤꿈치 중점을 구한다."""
+    return [calculate_contact_midpoint(*points[:2]), calculate_contact_midpoint(*points[2:])]
+
 
 def detect_shoe_endpoints(source_frame_image, direction_identifier_text):
     """하단의 밝은 무채색 신발 연결 영역 두 개를 찾는다. 화면 좌우 순서다."""
@@ -70,8 +90,8 @@ def detect_shoe_endpoints(source_frame_image, direction_identifier_text):
         shoe_endpoint_list.extend([sole_left_endpoint,sole_right_endpoint] if direction_identifier_text.endswith('left') else [sole_right_endpoint,sole_left_endpoint])
     return shoe_endpoint_list
 
-def load_contact_overrides(contact_source_path, coordinate_input_mode="toe-heel", contact_input_format="review", source_sheet_directory=None):
-    expected_point_count = 2 if coordinate_input_mode == "foot-centers" else 4
+def load_contact_overrides(contact_source_path, coordinate_input_mode=TOE_HEEL_MODE, contact_input_format=REVIEW_FORMAT, source_sheet_directory=None):
+    expected_point_count = 2 if coordinate_input_mode == FOOT_CENTERS_MODE else 4
     def reject_duplicate_keys(object_item_pairs):
         parsed_object_value = {}
         for object_field_name, object_field_value in object_item_pairs:
@@ -80,12 +100,12 @@ def load_contact_overrides(contact_source_path, coordinate_input_mode="toe-heel"
             parsed_object_value[object_field_name] = object_field_value
         return parsed_object_value
     parsed_contact_data = json.loads(contact_source_path.read_text(), object_pairs_hook=reject_duplicate_keys)
-    if contact_input_format == 'review':
+    if contact_input_format == REVIEW_FORMAT:
         def require_exact_fields(current_object_value, expected_field_names):
             if not isinstance(current_object_value, dict) or set(current_object_value) != set(expected_field_names):
                 raise ValueError(f'좌표 산출물 필드 오류: {expected_field_names}')
         require_exact_fields(parsed_contact_data, ('schemaVersion','artifactType','description','coordinateMode','source','frames'))
-        if type(parsed_contact_data['schemaVersion']) is not int or parsed_contact_data['schemaVersion'] != 1 or parsed_contact_data['artifactType'] != 'character-standing-anchor-review' or parsed_contact_data['coordinateMode'] != coordinate_input_mode or not isinstance(parsed_contact_data['description'],str) or not parsed_contact_data['description'].strip():
+        if type(parsed_contact_data['schemaVersion']) is not int or parsed_contact_data['schemaVersion'] != 1 or parsed_contact_data['artifactType'] != STANDING_ANCHOR_ARTIFACT or parsed_contact_data['coordinateMode'] != coordinate_input_mode or not isinstance(parsed_contact_data['description'],str) or not parsed_contact_data['description'].strip():
             raise ValueError('좌표 산출물 버전·종류·설명·입력 모드 오류')
         source_artifact_record = parsed_contact_data['source']
         require_exact_fields(source_artifact_record, ('animationId','animationVersion','sheets'))
@@ -134,7 +154,7 @@ def load_contact_overrides(contact_source_path, coordinate_input_mode="toe-heel"
                 require_exact_fields(contact_point_record, ('x','y'))
                 if any(type(coordinate_value_number) is not int for coordinate_value_number in contact_point_record.values()) or not 0 <= contact_point_record['x'] < frame_record_value['rect']['width'] or not 0 <= contact_point_record['y'] < frame_record_value['rect']['height']:
                     raise ValueError('좌표는 셀 내부 정수여야 합니다.')
-            derived_foot_centers = frame_contact_points if coordinate_input_mode == 'foot-centers' else [calculate_contact_midpoint(*frame_contact_points[:2]),calculate_contact_midpoint(*frame_contact_points[2:])]
+            derived_foot_centers = frame_contact_points if coordinate_input_mode == FOOT_CENTERS_MODE else centers_from_endpoints(frame_contact_points)
             if frame_record_value['anchor'] != calculate_contact_midpoint(*derived_foot_centers): raise ValueError('저장 앵커와 두 발 중심 계산이 다릅니다.')
             parsed_frame_contacts[frame_identifier_text] = frame_contact_points
         parsed_contact_data = parsed_frame_contacts
@@ -168,7 +188,9 @@ def write_anchor_candidate(parsed_argument_values, output_review_directory):
             trace_output_stream.write(trace_output_line+'\n')
     try:
         emit_trace_message('start', f'입력 {parsed_argument_values.sheets_dir} 출력 {output_review_directory}')
-        if parsed_argument_values.coordinate_mode == 'foot-centers' and parsed_argument_values.contacts_file is None:
+        coordinate_mode = parsed_argument_values.coordinate_mode
+        centers_supplied = coordinate_mode == FOOT_CENTERS_MODE
+        if centers_supplied and parsed_argument_values.contacts_file is None:
             raise ValueError('foot-centers 모드는 명시적인 좌표 파일이 필요합니다.')
         manual_contact_data = load_contact_overrides(parsed_argument_values.contacts_file, parsed_argument_values.coordinate_mode, parsed_argument_values.contacts_format, parsed_argument_values.sheets_dir) if parsed_argument_values.contacts_file else None
         output_frame_records, output_clip_records, output_review_records, source_sheet_records, body_height_values = [], [], [], [], []
@@ -190,14 +212,17 @@ def write_anchor_candidate(parsed_argument_values, output_review_directory):
                     current_frame_identifier = f'{direction_identifier_text}.{frame_sequence_index}'
                     current_frame_rectangle = {'x':frame_sequence_index*source_frame_width,'y':0,'width':source_frame_width,'height':source_frame_height}
                     current_frame_image = source_sheet_image.crop((current_frame_rectangle['x'],0,current_frame_rectangle['x']+source_frame_width,source_frame_height))
-                    if parsed_argument_values.coordinate_mode == 'foot-centers':
+                    if centers_supplied:
                         foot_endpoint_points = []
-                        foot_contact_points = manual_contact_data[current_frame_identifier]
+                        foot_contact_points = rounded_points(manual_contact_data[current_frame_identifier])
                     else:
-                        foot_endpoint_points = manual_contact_data[current_frame_identifier] if manual_contact_data else detect_shoe_endpoints(current_frame_image, direction_identifier_text)
-                        foot_contact_points = [calculate_contact_midpoint(*foot_endpoint_points[:2]),calculate_contact_midpoint(*foot_endpoint_points[2:])]
-                    foot_endpoint_points = [{coordinate_axis_name:math.floor(contact_point_data[coordinate_axis_name]+0.5) for coordinate_axis_name in ('x','y')} for contact_point_data in foot_endpoint_points]
-                    foot_contact_points = ([{coordinate_axis_name:math.floor(contact_point_data[coordinate_axis_name]+0.5) for coordinate_axis_name in ('x','y')} for contact_point_data in foot_contact_points] if parsed_argument_values.coordinate_mode == 'foot-centers' else [calculate_contact_midpoint(*foot_endpoint_points[:2]),calculate_contact_midpoint(*foot_endpoint_points[2:])])
+                        endpoints = (
+                            manual_contact_data[current_frame_identifier] if manual_contact_data
+                            else detect_shoe_endpoints(current_frame_image, direction_identifier_text)
+                        )
+                        # 검수 파일을 다시 읽었을 때와 같도록 끝점을 정수로 만든 뒤 중점을 구한다.
+                        foot_endpoint_points = rounded_points(endpoints)
+                        foot_contact_points = centers_from_endpoints(foot_endpoint_points)
                     if any(not 0 <= contact_point_data['x'] < source_frame_width or not 0 <= contact_point_data['y'] < source_frame_height for contact_point_data in foot_endpoint_points+foot_contact_points):
                         raise ValueError(f'셀 밖 접지점: {current_frame_identifier}')
                     current_frame_anchor = calculate_contact_midpoint(*foot_contact_points)
@@ -212,10 +237,45 @@ def write_anchor_candidate(parsed_argument_values, output_review_directory):
         reference_body_height = round(sum(body_height_values)/len(body_height_values),3)
         animation_metadata_data = {'animationId':STANDING_ANIMATION_IDENTIFIER,'version':candidate_version_label,'sheet':{'width':common_sheet_dimensions[0],'height':common_sheet_dimensions[1]},'frames':output_frame_records,'clips':output_clip_records}
         (output_review_directory/f'idle-{candidate_version_label}.animation.json').write_text(json.dumps(animation_metadata_data,ensure_ascii=False,indent=2)+'\n')
-        source_manifest_data = {'version':candidate_version_label,'animationId':STANDING_ANIMATION_IDENTIFIER,'animationVersion':candidate_version_label,'runtimeAdopted':False,'sheets':source_sheet_records,'referenceBodyHeight':reference_body_height,'anchorMethod':('mean-of-user-foot-centers' if parsed_argument_values.coordinate_mode == 'foot-centers' else 'mean-of-two-toe-heel-midpoints'),'contacts':{current_frame_record['frameId']:current_frame_record['contacts'] for current_frame_record in output_review_records},'footprintEndpoints':{current_frame_record['frameId']:current_frame_record['endpoints'] for current_frame_record in output_review_records},'coordinateMode':parsed_argument_values.coordinate_mode,'endpointMethod':('not-supplied' if parsed_argument_values.coordinate_mode == 'foot-centers' else 'lower-contour-12-percent-inset-estimate-requires-visual-review'),'source':str(parsed_argument_values.sheets_dir.resolve()),'bodyHeightRange':[min(body_height_values),max(body_height_values)]}
-        (output_review_directory/'source.json').write_text(json.dumps(source_manifest_data,ensure_ascii=False,indent=2)+'\n')
-        (output_review_directory/'contacts.json').write_text(json.dumps(source_manifest_data['contacts'] if parsed_argument_values.coordinate_mode == 'foot-centers' else source_manifest_data['footprintEndpoints'],ensure_ascii=False,indent=2)+'\n')
-        coordinate_artifact_data = {'schemaVersion':1,'artifactType':'character-standing-anchor-review','description':f'가람 standing-{candidate_version_label} 방향별 4프레임 시트 4장의 정수 앵커 검수 좌표. 셀 왼쪽 위 원점, x는 오른쪽, y는 아래. points는 '+('화면 왼쪽·오른쪽 발 중심' if parsed_argument_values.coordinate_mode == 'foot-centers' else '화면 왼쪽 발 앞꿈치·뒤꿈치, 오른쪽 발 앞꿈치·뒤꿈치')+'이다. anchor는 두 발 중심 평균을 반올림하며 프레임별로 독립적이다.','coordinateMode':parsed_argument_values.coordinate_mode,'source':{'animationId':animation_metadata_data['animationId'],'animationVersion':animation_metadata_data['version'],'sheets':source_sheet_records},'frames':[{'frameId':frame_record_value['frameId'],'direction':frame_record_value['direction'],'image':frame_record_value['image'],'rect':frame_record_value['rect'],'points':frame_record_value['contacts'] if parsed_argument_values.coordinate_mode == 'foot-centers' else frame_record_value['endpoints'],'anchor':frame_record_value['anchor']} for frame_record_value in output_review_records]}
+        centers = {frame['frameId']: frame['contacts'] for frame in output_review_records}
+        endpoints_by_frame = {frame['frameId']: frame['endpoints'] for frame in output_review_records}
+        review_points = centers if centers_supplied else endpoints_by_frame
+        source_manifest_data = {
+            'version': candidate_version_label,
+            'animationId': STANDING_ANIMATION_IDENTIFIER,
+            'animationVersion': candidate_version_label,
+            'runtimeAdopted': False,
+            'sheets': source_sheet_records,
+            'referenceBodyHeight': reference_body_height,
+            'anchorMethod': CENTER_METHOD if centers_supplied else ENDPOINT_METHOD,
+            'contacts': centers,
+            'footprintEndpoints': endpoints_by_frame,
+            'coordinateMode': coordinate_mode,
+            'endpointMethod': NO_ENDPOINTS if centers_supplied else ESTIMATED_ENDPOINTS,
+            'source': str(parsed_argument_values.sheets_dir.resolve()),
+            'bodyHeightRange': [min(body_height_values), max(body_height_values)],
+        }
+        for filename, data in ((SOURCE_FILENAME, source_manifest_data), (CONTACTS_FILENAME, review_points)):
+            (output_review_directory / filename).write_text(json.dumps(data, ensure_ascii=False, indent=2) + '\n')
+        coordinate_artifact_data = {
+            'schemaVersion': 1,
+            'artifactType': STANDING_ANCHOR_ARTIFACT,
+            'description': f'가람 standing-{candidate_version_label} 방향별 4프레임 시트 4장의 정수 앵커 검수 좌표. 셀 왼쪽 위 원점, x는 오른쪽, y는 아래. points는 '+('화면 왼쪽·오른쪽 발 중심' if centers_supplied else '화면 왼쪽 발 앞꿈치·뒤꿈치, 오른쪽 발 앞꿈치·뒤꿈치')+'이다. anchor는 두 발 중심 평균을 반올림하며 프레임별로 독립적이다.',
+            'coordinateMode': coordinate_mode,
+            'source': {
+                'animationId': animation_metadata_data['animationId'],
+                'animationVersion': animation_metadata_data['version'],
+                'sheets': source_sheet_records,
+            },
+            'frames': [
+                {
+                    'frameId': frame['frameId'], 'direction': frame['direction'],
+                    'image': frame['image'], 'rect': frame['rect'],
+                    'points': review_points[frame['frameId']], 'anchor': frame['anchor'],
+                }
+                for frame in output_review_records
+            ],
+        }
         bind_anchor_revision(coordinate_artifact_data['source'], output_review_records, output_review_directory,
                              coordinate_artifact_data['artifactType'], coordinate_artifact_data['coordinateMode'])
         (output_review_directory/f'character-default-standing-{candidate_version_label}-anchor-review.json').write_text(json.dumps(coordinate_artifact_data,ensure_ascii=False,indent=2)+'\n')
@@ -255,7 +315,7 @@ if __name__ == '__main__':
     argument_value_parser = argparse.ArgumentParser(description=__doc__)
     argument_value_parser.add_argument('--sheets-dir',type=Path,required=True)
     argument_value_parser.add_argument('--contacts-file',type=Path)
-    argument_value_parser.add_argument('--contacts-format',choices=('review','legacy'),default='review')
-    argument_value_parser.add_argument('--coordinate-mode',choices=('toe-heel','foot-centers'),default='toe-heel')
+    argument_value_parser.add_argument('--contacts-format',choices=(REVIEW_FORMAT,LEGACY_FORMAT),default=REVIEW_FORMAT)
+    argument_value_parser.add_argument('--coordinate-mode',choices=(TOE_HEEL_MODE,FOOT_CENTERS_MODE),default=TOE_HEEL_MODE)
     argument_value_parser.add_argument('--output-dir',type=Path,default=ANIMATION_REVIEW_ROOT,help='동작별 rN을 누적하는 검수 루트')
     build_anchor_review(argument_value_parser.parse_args())
