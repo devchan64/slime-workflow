@@ -4,7 +4,14 @@ from urllib.parse import quote
 from workflow.common.static_review_registry import retired_design_review
 
 
-CATEGORY_LABEL_VALUES={'all':'전체','model-management':'모델 관리','map-review':'맵 검수','sound-management':'소리 관리','writer-agent':'텍스트 기반','image-generation':'이미지 생성','animation-tool':'애니메이션 도구','game-ui':'게임 UI'}
+MAP_REVIEW_PREFIX = 'map-review-'
+MAP_REVIEW_CATEGORY = 'map-review'
+TOWN_MAP_CATEGORY = 'town-map-review'
+MAP_CATEGORIES = ('field-map-review', TOWN_MAP_CATEGORY)
+ANIMATION_CATEGORY = 'animation'
+ANIMATION_TOOL_CATEGORY = 'animation-tool'
+
+CATEGORY_LABEL_VALUES={'all':'전체','model-management':'모델 관리',MAP_REVIEW_CATEGORY:'맵 검수','sound-management':'소리 관리','writer-agent':'텍스트 기반','image-generation':'이미지 생성',ANIMATION_TOOL_CATEGORY:'애니메이션 도구','game-ui':'게임 UI'}
 ARCHIVED_IMAGE_PAGE_IDENTIFIERS=frozenset(('qwen-image-layered-generator','see-through-generator','mannequin-generator','character-generator','qwen-21-generator','qwen-21-circular-generator','expression-generator','vegetation-generator','prop-generator','billboard-generator','building-generator'))
 from workflow.common.management_gateway import RETIRED_GENERATOR_SERVICES
 ARCHIVED_IMAGE_PAGE_IDENTIFIERS |= {name+'-generator' for name in RETIRED_GENERATOR_SERVICES if name.startswith('flux-')}
@@ -73,28 +80,61 @@ REACT_REVIEW_PATHS['battlefield-renderer'] = '/management/frame/battlefield-rend
 NATIVE_MANAGEMENT_APPLICATIONS |= {'battlefield-renderer'}
 DEFAULT_PAGE_RECORDS=(
     {'id':'battlefield-renderer','label':'전투필드 렌더러 테스트','path':REACT_REVIEW_PATHS['battlefield-renderer'],'category':'game-ui','uiMode':'react','description':'소형·중형·대형 몬스터 비교 · 대상 선택과 타깃 마커·발밑 링 검수'},
-    {'id':'story-editor','label':'캐릭터 스토리 편집기','path':REACT_REVIEW_PATHS['story-editor'],'category':'map-review','uiMode':'react','description':'스토리 DSL 대본 편집 · 단계 실행 · 분기와 중단점 검수'},
+    {'id':'story-editor','label':'캐릭터 스토리 편집기','path':REACT_REVIEW_PATHS['story-editor'],'category':MAP_REVIEW_CATEGORY,'uiMode':'react','description':'스토리 DSL 대본 편집 · 단계 실행 · 분기와 중단점 검수'},
     *({'id': f'minimax-h3-{name}-generator', 'label': f'MiniMax H3 {label} 생성기', 'path': MINIMAX_PROFILE_PATHS[f'minimax-h3-{name}-generator'], 'category': 'image-generation', 'uiMode': 'react', 'description': f'{label} 프롬프트 · MiniMax 이미지 이력 공유'} for name, label in MINIMAX_IMAGE_PROFILES.items()),
     {'id':'model-management','label':'모델 다운로드·빌드 상태','path':REACT_REVIEW_PATHS['model-management'],'category':'model-management','uiMode':'react','description':'생성기 모델 다운로드와 GPU 빌드 상태'},
-    {'id':'sprite-sheet-editor','label':'스프라이트 시트 편집기','path':REACT_REVIEW_PATHS['sprite-sheet-editor'],'category':'animation-tool','uiMode':'react','description':'프레임 크롭 · 앵커 정렬 · 시트와 좌표맵 출력'},
-    {'id':'sprite-palette-tool','label':'스프라이트 팔레트 · 배경 제거','path':REACT_REVIEW_PATHS['sprite-palette-tool'],'category':'animation-tool','uiMode':'react','description':'CNN-S 선명화 · 색상 선택 · 투명 PNG와 마스크 저장'},
-    {'id':'effect-editor','label':'발광 이펙트 좌표 검수','path':REACT_REVIEW_PATHS['effect-editor'],'category':'map-review','uiMode':'react','description':'빌보드 연결 발광·프레임 정렬·DB 저장'},
-    {'id':'building-editor','label':'건물 에셋 관리','path':'/management/frame/building-editor/','category':'map-review','uiMode':'react','description':'건물 원본·사용 맵·공용 앵커 관리'},
-    {'id':'asset-editor','label':'빌보드 에셋 관리','path':REACT_REVIEW_PATHS['asset-editor'],'category':'map-review','uiMode':'react','description':'전체 에셋 속성·점유 타일·미리보기·일괄 편집'},
-    {'id':'world-map','label':'월드맵 검수','path':REACT_REVIEW_PATHS['world-map'],'category':'map-review','uiMode':'react','description':'전체 맵 썸네일·노드·연결·원본 해시 검증'},
+    {'id':'sprite-sheet-editor','label':'스프라이트 시트 편집기','path':REACT_REVIEW_PATHS['sprite-sheet-editor'],'category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'프레임 크롭 · 앵커 정렬 · 시트와 좌표맵 출력'},
+    {'id':'sprite-palette-tool','label':'스프라이트 팔레트 · 배경 제거','path':REACT_REVIEW_PATHS['sprite-palette-tool'],'category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'CNN-S 선명화 · 색상 선택 · 투명 PNG와 마스크 저장'},
+    {'id':'effect-editor','label':'발광 이펙트 좌표 검수','path':REACT_REVIEW_PATHS['effect-editor'],'category':MAP_REVIEW_CATEGORY,'uiMode':'react','description':'빌보드 연결 발광·프레임 정렬·DB 저장'},
+    {'id':'building-editor','label':'건물 에셋 관리','path':'/management/frame/building-editor/','category':MAP_REVIEW_CATEGORY,'uiMode':'react','description':'건물 원본·사용 맵·공용 앵커 관리'},
+    {'id':'asset-editor','label':'빌보드 에셋 관리','path':REACT_REVIEW_PATHS['asset-editor'],'category':MAP_REVIEW_CATEGORY,'uiMode':'react','description':'전체 에셋 속성·점유 타일·미리보기·일괄 편집'},
+    {'id':'world-map','label':'월드맵 검수','path':REACT_REVIEW_PATHS['world-map'],'category':MAP_REVIEW_CATEGORY,'uiMode':'react','description':'전체 맵 썸네일·노드·연결·원본 해시 검증'},
     {'id': 'sfx-dasheng-audiogen', 'label': 'Dasheng-AudioGen 효과음 생성기', 'path': REACT_REVIEW_PATHS['sfx-dasheng-audiogen'], 'category': 'sound-management', 'uiMode': 'react', 'description': '로컬 ROCm · 길이 자동 예측 · 시드 · 16kHz WAV'},
     {'id': 'music-minimax', 'label': 'MiniMax Music 3 음악 생성기', 'path': REACT_REVIEW_PATHS['music-minimax'], 'category': 'sound-management', 'uiMode': 'react', 'description': '연주곡·가사 입력과 최소·최대 길이 설정'},
-    {'id':'kimodo-generator','label':'Kimodo 모션 생성기','path':'/management/frame/kimodo-generator/','category':'animation-tool','uiMode':'react','description':'ROCm · SOMA v1.2 · 텍스트→3D 모션 · 비양자화 BF16 인코더'},
-    {'id':'minimax-h3-i2v-generator','label':'MiniMax H3 FL2VA 영상 생성기','path':'/management/frame/minimax-h3-i2v-generator/','category':'animation-tool','uiMode':'react','description':'첫 프레임 모드 · Turbo 8스텝'},
-    {'id':'minimax-h3-ref2va-generator','label':'MiniMax H3 Ref2VA 영상 편집기','path':'/management/frame/minimax-h3-ref2va-generator/','category':'animation-tool','uiMode':'react','description':'원본 영상 + 편집 프롬프트 · Turbo 8스텝'},
+    {'id':'kimodo-generator','label':'Kimodo 모션 생성기','path':'/management/frame/kimodo-generator/','category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'ROCm · SOMA v1.2 · 텍스트→3D 모션 · 비양자화 BF16 인코더'},
+    {'id':'minimax-h3-i2v-generator','label':'MiniMax H3 FL2VA 영상 생성기','path':'/management/frame/minimax-h3-i2v-generator/','category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'첫 프레임 모드 · Turbo 8스텝'},
+    {'id':'minimax-h3-ref2va-generator','label':'MiniMax H3 Ref2VA 영상 편집기','path':'/management/frame/minimax-h3-ref2va-generator/','category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'원본 영상 + 편집 프롬프트 · Turbo 8스텝'},
     {'id':'minimax-h3-mannequin-generator','label':'MiniMax H3 마네킨 생성기','path':'/management/frame/minimax-h3-mannequin-generator/','category':'image-generation','uiMode':'react','description':'마네킨 제작 단계 · MiniMax 이미지 이력 공유'},
     {'id':'minimax-h3-building-generator','label':'MiniMax H3 건물 생성기','path':'/management/frame/minimax-h3-building-generator/','category':'image-generation','uiMode':'react','description':'건물 배치 가이드 · MiniMax 이미지 이력 공유'},
     {'id':'minimax-h3-image-generator','label':'MiniMax H3 이미지 생성기','path':'/management/frame/minimax-h3-image-generator/','category':'image-generation','uiMode':'react','description':'INT8 · 텍스트 이미지 실험'},
-    {'id':'dwpose-generator','label':'DWPose 이미지 추출','path':REACT_REVIEW_PATHS['dwpose-generator'],'category':'animation-tool','uiMode':'react','description':'단일 PNG · 포즈와 좌표 추출 · ROCm 대기열'},
+    {'id':'dwpose-generator','label':'DWPose 이미지 추출','path':REACT_REVIEW_PATHS['dwpose-generator'],'category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'단일 PNG · 포즈와 좌표 추출 · ROCm 대기열'},
     {'id':'agent-hub','label':'Agent Hub 협업 메시지','path':REACT_REVIEW_PATHS['agent-hub'],'category':'writer-agent','uiMode':'react','description':'Codex·Antigravity 공유 보드 메시지'},
     {'id':'hermes-agent','label':'헤르메스','path':REACT_REVIEW_PATHS['hermes-agent'],'category':'writer-agent','uiMode':'react','description':'운영 대화 · 설계 문서 조회 · 변경 제안과 적용'},
     {'id':'prompt-translation','label':'프롬프트 번역','path':REACT_REVIEW_PATHS['prompt-translation'],'category':'writer-agent','uiMode':'react','description':'한국어 프롬프트 번역 · 작업 이력과 결과 검토'},
 )
+
+
+def _catalog_pages(pages: list[dict], include_animation: bool) -> list[dict]:
+    """일반 메뉴는 맵을 첫 등록 항목으로 통합하고 상세 목록은 개별 맵과 앵커 도구를 유지한다."""
+    visible = []
+    maps = []
+    for page in pages:
+        animation = page['category'] == ANIMATION_CATEGORY or page.get('anchorEditor')
+        if animation and not include_animation:
+            continue
+        if page['category'] in MAP_CATEGORIES:
+            if not include_animation:
+                maps.append(page)
+                continue
+            page = {
+                **page,
+                'category': MAP_REVIEW_CATEGORY,
+                'label': page['label'].replace(' · 도시맵 검수', ' · 맵 검수'),
+            }
+        if animation:
+            page = {**page, 'category': ANIMATION_TOOL_CATEGORY, 'registeredAnimation': True}
+        visible.append(page)
+
+    if maps:
+        visible.append({
+            **maps[0],
+            'label': '맵 통합 검수',
+            'category': MAP_REVIEW_CATEGORY,
+            'description': '야외필드·도시맵·전투필드 · 선택 맵 리소스 로딩',
+            'reviewAliases': [page['id'] for page in maps],
+        })
+    return visible
+
 
 def load_manager_page_records(source_file_path, current_animation_catalog=False):
     source_record_values=json.loads(source_file_path.read_text())
@@ -119,26 +159,18 @@ def load_manager_page_records(source_file_path, current_animation_catalog=False)
         if current_page_record['id'].startswith(('wan21-', 'wan22-')) or current_page_record['id'] in ARCHIVED_IMAGE_PAGE_IDENTIFIERS: continue
         if current_page_record['id'] in ('tile-map-generator','sprite-editor-v2','character-review'):continue
         if current_page_record['id'] in ('wan22-animate-generator', 'anny-attribute-renderer', 'anny-attributes', 'anny-landmarks', 'pose-transfer-generator', 'animation-separation', 'outfit-transfer-generator', 'hy-motion-generator', 'character-animation', 'momask-generator', 'wan21-vace-generator', 'music-heartmula', 'music-stable-audio', 'music-ace-step', 'sfx-stable-audio'):continue
-        if current_page_record['id'].startswith('map-review-'):
+        if current_page_record['id'].startswith(MAP_REVIEW_PREFIX):
             # 빌드된 메뉴의 분류를 사용한다. 공용 메뉴 표시에는 콘텐츠 API가 필요하지 않다.
-            current_review_category=current_page_record['category']
-            current_map_name=current_page_record['label'].split(' · ')[0]
-            current_page_record={**current_page_record,'category':current_review_category,'label':current_map_name+' · '+('도시맵 검수' if current_review_category=='town-map-review' else '맵 검수')}
+            map_name = current_page_record['label'].split(' · ')[0]
+            review = '도시맵 검수' if current_page_record['category'] == TOWN_MAP_CATEGORY else '맵 검수'
+            current_page_record = {**current_page_record, 'label': f'{map_name} · {review}'}
         if current_page_record['id'] in page_identifier_values:continue
         if not current_page_record['path'].startswith('/'):current_page_record={**current_page_record,'path':'/'+current_page_record['path']}
         if current_page_record['id'] in REACT_REVIEW_PATHS:
             current_page_record = {**current_page_record, 'uiMode':'react', 'path':REACT_REVIEW_PATHS[current_page_record['id']]}
         page_identifier_values.add(current_page_record['id'])
         validated_page_records.append(current_page_record)
-    if not current_animation_catalog:
-        validated_page_records=[current_page_record for current_page_record in validated_page_records if current_page_record['category']!='animation' and not current_page_record.get('anchorEditor')]
-    if not current_animation_catalog:
-        current_map_records=[current_page_record for current_page_record in validated_page_records if current_page_record['category'] in ('field-map-review','town-map-review')]
-        if current_map_records:
-            current_map_entry={**current_map_records[0],'label':'맵 통합 검수','category':'map-review','description':'야외필드·도시맵·전투필드 · 선택 맵 리소스 로딩','reviewAliases':[current_page_record['id'] for current_page_record in current_map_records]}
-            validated_page_records=[current_page_record for current_page_record in validated_page_records if current_page_record['category'] not in ('field-map-review','town-map-review')]+[current_map_entry]
-    validated_page_records=[{**current_page_record,'category':'map-review','label':current_page_record['label'].replace(' · 도시맵 검수',' · 맵 검수')} if current_page_record['category'] in ('field-map-review','town-map-review') else current_page_record for current_page_record in validated_page_records]
-    validated_page_records=[{**current_page_record,'category':'animation-tool','registeredAnimation':True} if current_page_record['category']=='animation' or current_page_record.get('anchorEditor') else current_page_record for current_page_record in validated_page_records]
+    validated_page_records = _catalog_pages(validated_page_records, current_animation_catalog)
     # 분류 접두어와 등록 순서 대신 도구 이름 오름차순을 모든 탐색에 공유한다.
     return sorted(validated_page_records,key=lambda current_page_record:(current_page_record['label'].casefold(),current_page_record['id']))
 
