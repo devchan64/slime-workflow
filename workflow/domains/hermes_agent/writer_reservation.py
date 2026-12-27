@@ -1,4 +1,11 @@
 """정리 미확인 작가 GPU 예약의 검토 및 조건부 복구."""
+from workflow.common.gpu_job_contract import WRITER_AGENT_SERVICE
+from workflow.domains.hermes_agent.delegation_states import (
+    visible_delegation_state,
+    DELEGATION_RECEIPT_COMPLETED,
+    DELEGATION_RECEIPT_DISPATCHING,
+    DELEGATION_RECEIPT_NOT_FOUND,
+)
 from contextlib import contextmanager
 import fcntl
 import hashlib
@@ -18,7 +25,12 @@ def hold_writer_reservation_queue_lock():
     current_queue_root=Path(current_queue_module.GPU_QUEUE_DIRECTORY)
     current_active_root=current_queue_root/'active'
     current_lock_path=current_queue_root/'execution.lock'
-    if current_queue_root.is_symlink() or current_active_root.is_symlink() or not current_active_root.is_dir() or current_lock_path.is_symlink():
+    if (
+        current_queue_root.is_symlink()
+        or current_active_root.is_symlink()
+        or not current_active_root.is_dir()
+        or current_lock_path.is_symlink()
+    ):
         raise ValueError('GPU 예약 목록 또는 잠금을 확인할 수 없습니다.')
     current_lock_descriptor=os.open(current_lock_path,os.O_WRONLY|os.O_APPEND|os.O_CREAT|os.O_NOFOLLOW|os.O_NONBLOCK,0o666)
     with os.fdopen(current_lock_descriptor,'a') as current_lock_stream:
@@ -40,7 +52,7 @@ def find_writer_reservation_record(current_active_root,current_job_identifier):
         if Path(current_record_value['path']).name==current_job_identifier:
             current_matches_list.append((current_record_path,current_record_value))
     if len(current_matches_list)!=1:raise ValueError('일치하는 작가 예약이 없거나 둘 이상입니다.')
-    if current_matches_list[0][1]['service']!='writer-agent':raise ValueError('예약의 원 서비스가 작가와 일치하지 않습니다.')
+    if current_matches_list[0][1]['service']!=WRITER_AGENT_SERVICE:raise ValueError('예약의 원 서비스가 작가와 일치하지 않습니다.')
     return current_matches_list[0]
 
 
@@ -63,7 +75,13 @@ def inspect_writer_reservation_record(current_record_path,current_record_value,c
         return {'job_id':current_job_identifier,'recoverable':False,'reason':'이미 정리 결과 확인이 필요한 예약입니다.'},None
     current_executor_pid=current_record_value.get('pid')
     current_executor_token=current_record_value.get('pid_start_token')
-    if type(current_executor_pid) is not int or not 1<current_executor_pid<=2147483647 or not isinstance(current_executor_token,str) or not current_executor_token.isascii() or not current_executor_token.isdigit():
+    if (
+        type(current_executor_pid) is not int
+        or not 1 < current_executor_pid <= 2147483647
+        or not isinstance(current_executor_token, str)
+        or not current_executor_token.isascii()
+        or not current_executor_token.isdigit()
+    ):
         return {'job_id':current_job_identifier,'recoverable':False,'reason':'실행기 신원을 확인할 수 없습니다. 예약을 유지합니다.'},None
     if not is_writer_executor_definitely_absent(current_executor_pid):
         return {'job_id':current_job_identifier,'recoverable':False,'reason':'실행기 PID의 부재를 확인할 수 없습니다. 예약을 유지합니다.'},None
@@ -90,11 +108,15 @@ def inspect_writer_recovery_receipt(current_receipt_value,current_request_identi
     from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
     if (not isinstance(current_receipt_value,dict) or set(current_receipt_value)!={'version','id','job_id','preview_sha256','state'}
             or type(current_receipt_value.get('version')) is not int or current_receipt_value.get('version')!=12
-            or current_receipt_value.get('id')!=current_request_identifier or current_receipt_value.get('state') not in ('dispatching','completed')
-            or not validate_service_job_identifier('writer-agent',current_receipt_value.get('job_id'))
+            or current_receipt_value.get('id')!=current_request_identifier or current_receipt_value.get('state') not in (DELEGATION_RECEIPT_DISPATCHING,DELEGATION_RECEIPT_COMPLETED)
+            or not validate_service_job_identifier(WRITER_AGENT_SERVICE,current_receipt_value.get('job_id'))
             or not isinstance(current_receipt_value.get('preview_sha256'),str) or not re.fullmatch(r'[a-f0-9]{64}',current_receipt_value['preview_sha256'])):
         raise ValueError('작가 예약 정리 접수 기록 오류')
-    return {'request_id':current_request_identifier,'job_id':current_receipt_value['job_id'],'state':'unknown' if current_receipt_value['state']=='dispatching' else 'completed'}
+    return {
+        'request_id': current_request_identifier,
+        'job_id': current_receipt_value['job_id'],
+        'state': visible_delegation_state(current_receipt_value['state']),
+    }
 
 
 def recover_writer_reservation_once(current_request_identifier,current_job_identifier,current_preview_digest,current_outside_processes_checked):
@@ -117,7 +139,7 @@ def recover_writer_reservation_once(current_request_identifier,current_job_ident
                 if current_worker_descriptor is not None:os.close(current_worker_descriptor)
                 raise ValueError('예약 상태가 바뀌었거나 신원을 확인할 수 없습니다. 다시 검토하세요.')
             try:
-                current_receipt_value={'version':12,'id':current_request_identifier,'job_id':current_job_identifier,'preview_sha256':current_preview_digest,'state':'dispatching'}
+                current_receipt_value={'version':12,'id':current_request_identifier,'job_id':current_job_identifier,'preview_sha256':current_preview_digest,'state':DELEGATION_RECEIPT_DISPATCHING}
                 write_record_atomically(current_receipt_path,current_receipt_value)
                 current_marked_record={**current_record_value,'cleanup_unverified':True,'recovery_in_progress':current_request_identifier}
                 write_record_atomically(current_record_path,current_marked_record)
@@ -137,10 +159,10 @@ def recover_writer_reservation_once(current_request_identifier,current_job_ident
         current_current_path.unlink()
     with current_store_value.hold_delegation_storage_lock():
         current_receipt_value=read_bounded_delegation_record(current_receipt_path)
-        current_expected_value={'version':12,'id':current_request_identifier,'job_id':current_job_identifier,'preview_sha256':current_preview_digest,'state':'dispatching'}
+        current_expected_value={'version':12,'id':current_request_identifier,'job_id':current_job_identifier,'preview_sha256':current_preview_digest,'state':DELEGATION_RECEIPT_DISPATCHING}
         if current_receipt_value!=current_expected_value or type(current_receipt_value.get('version')) is not int:
             raise ValueError('정리 접수 기록이 변경됐습니다. 결과를 확인하세요.')
-        current_receipt_value['state']='completed'
+        current_receipt_value['state']=DELEGATION_RECEIPT_COMPLETED
         write_record_atomically(current_receipt_path,current_receipt_value)
         return {**inspect_writer_recovery_receipt(current_receipt_value,current_request_identifier),'duplicate':False}
 
@@ -149,5 +171,5 @@ def read_writer_recovery_receipt(current_request_identifier):
     current_store_value=HermesDelegationStore()
     with current_store_value.hold_delegation_storage_lock():
         current_receipt_path=current_store_value.resolve_delegation_record_path(current_request_identifier)
-        if not check_delegation_record_exists(current_receipt_path):return {'state':'not_found'}
+        if not check_delegation_record_exists(current_receipt_path):return {'state':DELEGATION_RECEIPT_NOT_FOUND}
         return inspect_writer_recovery_receipt(read_bounded_delegation_record(current_receipt_path),current_request_identifier)

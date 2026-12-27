@@ -1,4 +1,11 @@
 """영상 재개 검토와 중복 방지 접수 기록."""
+from workflow.domains.hermes_agent.resume_preflight import (
+    resume_blocking_reason,
+    RESUME_DOWNLOAD_RUNNING,
+    RESUME_INPUT_AVAILABLE,
+    RESUME_INPUT_UNAVAILABLE,
+    RESUME_INPUT_UNKNOWN,
+)
 import re
 from pathlib import Path
 from workflow.common.management_client import execute_remote_management_command
@@ -24,8 +31,8 @@ def preview_hermes_video_resume(current_service_name, current_job_identifier):
             or not isinstance(current_preview_record.get('expected_resume_fingerprint'), str)
             or not re.fullmatch(r'[a-f0-9]{64}', current_preview_record['expected_resume_fingerprint'])):
         raise ValueError('영상 재개 검토 응답 오류')
-    current_availability_value = current_preview_record.get('resume_availability', 'unknown')
-    if current_availability_value not in ('available', 'download_running', 'unknown'):
+    current_availability_value = current_preview_record.get('resume_availability', RESUME_INPUT_UNKNOWN)
+    if current_availability_value not in (RESUME_INPUT_AVAILABLE, RESUME_DOWNLOAD_RUNNING, RESUME_INPUT_UNKNOWN):
         raise ValueError('영상 재개 준비 상태 오류')
     return {'service': current_service_name, 'job_id': current_job_identifier, 'status': current_preview_record['status'],
             'resume_availability': current_availability_value,
@@ -42,11 +49,8 @@ def submit_hermes_video_resume_once(current_request_identifier, current_service_
         try:
             current_preview_record = preview_hermes_video_resume(current_service_value, current_job_value)
         except (OSError, ValueError, TypeError, KeyError, RuntimeError):
-            return 'unavailable'
-        if current_preview_record['expected_resume_fingerprint'] != current_expected_value:return 'fingerprint_changed'
-        if current_preview_record['resume_availability'] == 'download_running':return 'download_running'
-        if current_preview_record['resume_availability'] != 'available':return 'unavailable'
-        return None
+            return RESUME_INPUT_UNAVAILABLE
+        return resume_blocking_reason(current_preview_record, current_expected_value)
     def send_video_reviewed_resume(current_service_value, current_job_value, current_expected_value):
         return execute_remote_management_command(current_service_value, 'resume-reviewed', {'id': current_job_value, 'expected_resume_fingerprint': current_expected_value})
     return submit_resume_receipt_once(VIDEO_RESUME_RECEIPT_ROOT, current_request_identifier, current_service_name, current_job_identifier,

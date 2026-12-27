@@ -1,4 +1,11 @@
 """생성기 GPU 예약의 조건부 정리와 중복 방지 접수."""
+from workflow.common.gpu_job_contract import WRITER_AGENT_SERVICE
+from workflow.domains.hermes_agent.delegation_states import (
+    visible_delegation_state,
+    DELEGATION_RECEIPT_COMPLETED,
+    DELEGATION_RECEIPT_DISPATCHING,
+    DELEGATION_RECEIPT_NOT_FOUND,
+)
 import os
 import re
 
@@ -10,16 +17,21 @@ from workflow.domains.hermes_agent.writer_reservation import hold_writer_reserva
 
 def inspect_generator_recovery_receipt(current_receipt_record,current_request_identifier):
     from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
-    current_supported_services=(set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)) - {'writer-agent'}
+    current_supported_services=(set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)) - {WRITER_AGENT_SERVICE}
     if (not isinstance(current_receipt_record,dict) or set(current_receipt_record)!={'version','id','service','job_id','review_sha256','state'}
             or type(current_receipt_record.get('version')) is not int or current_receipt_record.get('version')!=13
-            or current_receipt_record.get('id')!=current_request_identifier or current_receipt_record.get('state') not in ('dispatching','completed')):
+            or current_receipt_record.get('id')!=current_request_identifier or current_receipt_record.get('state') not in (DELEGATION_RECEIPT_DISPATCHING,DELEGATION_RECEIPT_COMPLETED)):
         raise ValueError('생성기 예약 정리 접수 기록 오류')
     if (not isinstance(current_receipt_record.get('service'),str) or current_receipt_record['service'] not in current_supported_services
             or not isinstance(current_receipt_record.get('job_id'),str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',current_receipt_record['job_id'])
             or not isinstance(current_receipt_record.get('review_sha256'),str) or not re.fullmatch(r'[a-f0-9]{64}',current_receipt_record['review_sha256'])):
         raise ValueError('생성기 예약 정리 접수 기록 오류')
-    return {'request_id':current_request_identifier,'service':current_receipt_record['service'],'job_id':current_receipt_record['job_id'],'state':'unknown' if current_receipt_record['state']=='dispatching' else 'completed'}
+    return {
+        'request_id': current_request_identifier,
+        'service': current_receipt_record['service'],
+        'job_id': current_receipt_record['job_id'],
+        'state': visible_delegation_state(current_receipt_record['state']),
+    }
 
 
 def recover_generator_reservation_once(current_request_identifier,current_service_name,current_job_identifier,current_review_digest,current_outside_processes_checked):
@@ -42,7 +54,7 @@ def recover_generator_reservation_once(current_request_identifier,current_servic
                 if current_worker_descriptor is not None:os.close(current_worker_descriptor)
                 raise ValueError('예약 상태가 바뀌었거나 신원을 확인할 수 없습니다. 다시 검토하세요.')
             try:
-                current_receipt_record={'version':13,'id':current_request_identifier,'service':current_service_name,'job_id':current_job_identifier,'review_sha256':current_review_digest,'state':'dispatching'}
+                current_receipt_record={'version':13,'id':current_request_identifier,'service':current_service_name,'job_id':current_job_identifier,'review_sha256':current_review_digest,'state':DELEGATION_RECEIPT_DISPATCHING}
                 write_record_atomically(current_receipt_path,current_receipt_record)
                 current_marked_record={**current_record_value,'cleanup_unverified':True,'recovery_in_progress':current_request_identifier}
                 write_record_atomically(current_record_path,current_marked_record)
@@ -62,9 +74,9 @@ def recover_generator_reservation_once(current_request_identifier,current_servic
         current_current_path.unlink()
     with current_store_value.hold_delegation_storage_lock():
         current_receipt_record=read_bounded_delegation_record(current_receipt_path)
-        current_expected_record={'version':13,'id':current_request_identifier,'service':current_service_name,'job_id':current_job_identifier,'review_sha256':current_review_digest,'state':'dispatching'}
+        current_expected_record={'version':13,'id':current_request_identifier,'service':current_service_name,'job_id':current_job_identifier,'review_sha256':current_review_digest,'state':DELEGATION_RECEIPT_DISPATCHING}
         if current_receipt_record!=current_expected_record:raise ValueError('정리 접수 기록이 변경됐습니다. 결과를 확인하세요.')
-        current_receipt_record['state']='completed'
+        current_receipt_record['state']=DELEGATION_RECEIPT_COMPLETED
         write_record_atomically(current_receipt_path,current_receipt_record)
         return {**inspect_generator_recovery_receipt(current_receipt_record,current_request_identifier),'duplicate':False}
 
@@ -73,5 +85,5 @@ def read_generator_recovery_receipt(current_request_identifier):
     current_store_value=HermesDelegationStore()
     with current_store_value.hold_delegation_storage_lock():
         current_receipt_path=current_store_value.resolve_delegation_record_path(current_request_identifier)
-        if not check_delegation_record_exists(current_receipt_path):return {'state':'not_found'}
+        if not check_delegation_record_exists(current_receipt_path):return {'state':DELEGATION_RECEIPT_NOT_FOUND}
         return inspect_generator_recovery_receipt(read_bounded_delegation_record(current_receipt_path),current_request_identifier)

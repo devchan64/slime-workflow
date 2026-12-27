@@ -1,4 +1,11 @@
 """음악·효과음 재개 검토와 중복 방지 접수. 실행 인터페이스는 별도 연결한다."""
+from workflow.domains.hermes_agent.resume_preflight import (
+    resume_blocking_reason,
+    RESUME_DOWNLOAD_RUNNING,
+    RESUME_INPUT_AVAILABLE,
+    RESUME_INPUT_UNKNOWN,
+    RESUME_OTHER_PREPARATION,
+)
 from pathlib import Path
 import re
 
@@ -24,8 +31,8 @@ def preview_hermes_audio_resume(current_service_name,current_job_identifier):
     current_fingerprint_value=current_preview_value.get('expected_resume_fingerprint')
     if not isinstance(current_fingerprint_value,str) or not re.fullmatch(r'[a-f0-9]{64}',current_fingerprint_value):
         raise ValueError('음악 재개 확인값 오류')
-    current_resume_availability=current_preview_value.get('resume_availability','unknown')
-    if current_resume_availability not in ('available','download_running','other_preparation','unknown'):
+    current_resume_availability=current_preview_value.get('resume_availability',RESUME_INPUT_UNKNOWN)
+    if current_resume_availability not in (RESUME_INPUT_AVAILABLE,RESUME_DOWNLOAD_RUNNING,RESUME_OTHER_PREPARATION,RESUME_INPUT_UNKNOWN):
         raise ValueError('음악 재개 가능 상태 오류')
     return {'service':current_service_name,'job_id':current_job_identifier,'status':current_preview_value['status'],'expected_resume_fingerprint':current_fingerprint_value,'resume_availability':current_resume_availability,'note':'검토 시점 기록입니다. 모델 다운로드를 확인하며, 대상이 모델 준비 작업이면 다른 준비 작업도 확인합니다. 접수 시 다시 확인하며 실제 GPU 사용 가능 여부는 보장하지 않습니다.'}
 
@@ -37,12 +44,9 @@ def read_hermes_audio_resume_receipt(current_request_identifier):
 
 def validate_current_audio_resume_preflight(current_service_name,current_job_identifier,current_fingerprint_value):
     current_preview_value=preview_hermes_audio_resume(current_service_name,current_job_identifier)
-    if current_preview_value['expected_resume_fingerprint']!=current_fingerprint_value:
-        return 'fingerprint_changed'
-    current_availability_value=current_preview_value['resume_availability']
-    if current_availability_value in ('download_running','other_preparation'):return current_availability_value
-    if current_availability_value!='available':return 'unavailable'
-    return None
+    return resume_blocking_reason(
+        current_preview_value, current_fingerprint_value, check_audio_preparation=True,
+    )
 
 
 def submit_hermes_audio_resume_once(current_request_identifier,current_service_name,current_job_identifier,current_fingerprint_value):

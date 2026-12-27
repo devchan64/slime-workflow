@@ -1,4 +1,13 @@
 """관리 작업 접수 결과와 불확실한 응답을 재접수 없이 확인한다."""
+from workflow.common.gpu_job_contract import WRITER_AGENT_SERVICE
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_ACCEPTED,
+    DELEGATION_RECEIPT_DISPATCHING,
+    DELEGATION_RECEIPT_NOT_FOUND,
+    DELEGATION_RECEIPT_REJECTED,
+    DELEGATION_RECEIPT_UNAVAILABLE,
+    DELEGATION_RECEIPT_UNKNOWN,
+)
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
@@ -53,14 +62,14 @@ def list_hermes_service_receipt_names():
     """서비스별 접수 직접 조회가 지원하는 원 서비스만 반환한다."""
     from workflow.domains.hermes_agent.audio_operations import HERMES_AUDIO_SERVICES
     from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES
-    return (*HERMES_AUDIO_SERVICES, *HERMES_VIDEO_SERVICES, 'minimax-h3-image', 'prompt-translation', 'writer-agent')
+    return (*HERMES_AUDIO_SERVICES, *HERMES_VIDEO_SERVICES, 'minimax-h3-image', 'prompt-translation', WRITER_AGENT_SERVICE)
 
 
 def validate_service_job_identifier(current_service_name, current_job_identifier):
     """서비스별 기존 작업 ID 형식을 유지한다."""
     if not isinstance(current_job_identifier,str):
         return False
-    if current_service_name == 'writer-agent':
+    if current_service_name == WRITER_AGENT_SERVICE:
         from generators.writer_agent.jobs import JOB_IDENTIFIER_PATTERN
         return bool(JOB_IDENTIFIER_PATTERN.fullmatch(current_job_identifier))
     return bool(HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_job_identifier))
@@ -101,17 +110,25 @@ class HermesDelegationStore:
         with self.hold_delegation_storage_lock():
             current_record_path = self.resolve_delegation_record_path(delegation_identifier_value)
             if not check_delegation_record_exists(current_record_path):
-                return {'state': 'not_found'}
+                return {'state': DELEGATION_RECEIPT_NOT_FOUND}
             current_saved_record = read_bounded_delegation_record(current_record_path)
-            if not isinstance(current_saved_record, dict) or current_saved_record.get('version') != 1 or current_saved_record.get('id') != delegation_identifier_value or current_saved_record.get('state') not in ('dispatching', 'accepted', 'rejected'):
+            if (
+                not isinstance(current_saved_record, dict)
+                or current_saved_record.get('version') != 1
+                or current_saved_record.get('id') != delegation_identifier_value
+                or current_saved_record.get('state') not in (DELEGATION_RECEIPT_DISPATCHING, DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_REJECTED)
+            ):
                 raise ValueError('위임 기록 형식 오류')
-            if current_saved_record['state'] == 'rejected' and 'job_id' not in current_saved_record:
-                return {'state':'rejected'}
-            if current_saved_record['state'] == 'dispatching':
-                return {'state': 'unknown', 'message': '접수 결과 확인 필요. Kimodo 이력과 실제 작업을 확인하고 자동 재접수하지 마세요.'}
-            if not isinstance(current_saved_record.get('job_id'), str) or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_saved_record['job_id']):
+            if current_saved_record['state'] == DELEGATION_RECEIPT_REJECTED and 'job_id' not in current_saved_record:
+                return {'state':DELEGATION_RECEIPT_REJECTED}
+            if current_saved_record['state'] == DELEGATION_RECEIPT_DISPATCHING:
+                return {'state': DELEGATION_RECEIPT_UNKNOWN, 'message': '접수 결과 확인 필요. Kimodo 이력과 실제 작업을 확인하고 자동 재접수하지 마세요.'}
+            if (
+                not isinstance(current_saved_record.get('job_id'), str)
+                or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_saved_record['job_id'])
+            ):
                 raise ValueError('위임 작업 ID 형식 오류')
-            return {'state': 'accepted', 'job_id': current_saved_record['job_id']}
+            return {'state': DELEGATION_RECEIPT_ACCEPTED, 'job_id': current_saved_record['job_id']}
 
     def list_delegation_receipts(self):
         """최근 접수 식별자와 확인 상태만 반환하며 입력·해시는 공개하지 않는다."""
@@ -119,28 +136,39 @@ class HermesDelegationStore:
             current_receipt_values = []
             for current_record_path in list_delegation_record_paths(self.delegation_storage_root):
                 current_receipt_identifier = current_record_path.stem
-                if current_record_path.is_symlink() or not current_record_path.is_file() or not HERMES_DELEGATION_ID_PATTERN.fullmatch(current_receipt_identifier):
+                if (
+                    current_record_path.is_symlink()
+                    or not current_record_path.is_file()
+                    or not HERMES_DELEGATION_ID_PATTERN.fullmatch(current_receipt_identifier)
+                ):
                     continue
                 try:
                     current_updated_time = current_record_path.stat().st_mtime
                     current_saved_record = read_bounded_delegation_record(current_record_path)
                     # 기존 Kimodo 화면에는 다른 서비스의 접수 기록을 노출하지 않는다.
-                    if isinstance(current_saved_record, dict) and current_saved_record.get('version') in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14):
+                    if (
+                        isinstance(current_saved_record, dict)
+                        and current_saved_record.get('version') in (2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14)
+                    ):
                         continue
-                    if not isinstance(current_saved_record, dict) or current_saved_record.get('version') != 1 or current_saved_record.get('id') != current_receipt_identifier:
+                    if (
+                        not isinstance(current_saved_record, dict)
+                        or current_saved_record.get('version') != 1
+                        or current_saved_record.get('id') != current_receipt_identifier
+                    ):
                         raise ValueError('위임 기록 형식 오류')
                     current_state_value = current_saved_record.get('state')
                     current_job_identifier = current_saved_record.get('job_id')
-                    if current_state_value == 'rejected' and current_job_identifier is None:
+                    if current_state_value == DELEGATION_RECEIPT_REJECTED and current_job_identifier is None:
                         pass
-                    elif current_state_value == 'dispatching':
-                        current_state_value = 'unknown'
+                    elif current_state_value == DELEGATION_RECEIPT_DISPATCHING:
+                        current_state_value = DELEGATION_RECEIPT_UNKNOWN
                         current_job_identifier = None
-                    elif current_state_value != 'accepted' or not isinstance(current_job_identifier, str) or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_job_identifier):
+                    elif current_state_value != DELEGATION_RECEIPT_ACCEPTED or not isinstance(current_job_identifier, str) or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_job_identifier):
                         raise ValueError('위임 작업 상태 오류')
                 except (OSError, ValueError, TypeError, KeyError):
                     current_updated_time = 0
-                    current_state_value = 'unavailable'
+                    current_state_value = DELEGATION_RECEIPT_UNAVAILABLE
                     current_job_identifier = None
                 current_receipt_values.append({'request_id': current_receipt_identifier, 'state': current_state_value, 'job_id': current_job_identifier, 'updated_at': datetime.fromtimestamp(current_updated_time, timezone.utc).isoformat() if current_updated_time else None, '_sort_time': current_updated_time})
             current_receipt_values.sort(key=lambda current_receipt_value: (current_receipt_value['_sort_time'], current_receipt_value['request_id']), reverse=True)
@@ -158,73 +186,112 @@ class HermesDelegationStore:
             current_record_path = self.resolve_delegation_record_path(delegation_identifier_value)
             if check_delegation_record_exists(current_record_path):
                 current_saved_record = read_bounded_delegation_record(current_record_path)
-                if not isinstance(current_saved_record, dict) or current_saved_record.get('version') != 1 or current_saved_record.get('id') != delegation_identifier_value or current_saved_record.get('state') not in ('dispatching', 'accepted'):
+                if (
+                    not isinstance(current_saved_record, dict)
+                    or current_saved_record.get('version') != 1
+                    or current_saved_record.get('id') != delegation_identifier_value
+                    or current_saved_record.get('state') not in (DELEGATION_RECEIPT_DISPATCHING, DELEGATION_RECEIPT_ACCEPTED)
+                ):
                     raise ValueError('위임 기록 형식 오류')
                 if current_saved_record.get('request_sha256') != current_request_digest:
                     raise ValueError('같은 위임 식별자를 다른 입력에 사용할 수 없습니다.')
-                if current_saved_record['state'] == 'dispatching':
-                    return {'state': 'unknown', 'duplicate': True, 'message': '접수 결과가 확인되지 않았습니다. 생성기 이력을 확인하고 자동 재접수하지 마세요.'}
-                if not isinstance(current_saved_record.get('job_id'), str) or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_saved_record['job_id']):
+                if current_saved_record['state'] == DELEGATION_RECEIPT_DISPATCHING:
+                    return {'state': DELEGATION_RECEIPT_UNKNOWN, 'duplicate': True, 'message': '접수 결과가 확인되지 않았습니다. 생성기 이력을 확인하고 자동 재접수하지 마세요.'}
+                if (
+                    not isinstance(current_saved_record.get('job_id'), str)
+                    or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_saved_record['job_id'])
+                ):
                     raise ValueError('위임 작업 ID 형식 오류')
-                return {'state': 'accepted', 'duplicate': True, 'job_id': current_saved_record['job_id']}
+                return {'state': DELEGATION_RECEIPT_ACCEPTED, 'duplicate': True, 'job_id': current_saved_record['job_id']}
             if delegation_validate_callback is not None:
                 delegation_validate_callback(delegation_request_record)
-            current_saved_record = {'version': 1, 'id': delegation_identifier_value, 'request_sha256': current_request_digest, 'state': 'dispatching'}
+            current_saved_record = {'version': 1, 'id': delegation_identifier_value, 'request_sha256': current_request_digest, 'state': DELEGATION_RECEIPT_DISPATCHING}
             write_record_atomically(current_record_path, current_saved_record)
             current_response_record = delegation_submit_callback(delegation_request_record)
-            if not isinstance(current_response_record, dict) or not isinstance(current_response_record.get('id'), str) or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_response_record['id']):
+            if (
+                not isinstance(current_response_record, dict)
+                or not isinstance(current_response_record.get('id'), str)
+                or not HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_response_record['id'])
+            ):
                 raise ValueError('접수 응답의 작업 ID를 확인할 수 없습니다. 자동 재접수하지 않습니다.')
             if read_bounded_delegation_record(current_record_path) != current_saved_record:
                 raise ValueError('접수 중 기록이 변경됐습니다. 원 서비스와 접수 기록을 확인하고 자동 재접수하지 마세요.')
-            current_saved_record.update(state='accepted', job_id=current_response_record['id'])
+            current_saved_record.update(state=DELEGATION_RECEIPT_ACCEPTED, job_id=current_response_record['id'])
             write_record_atomically(current_record_path, current_saved_record)
-            return {'state': 'accepted', 'duplicate': False, 'job_id': current_saved_record['job_id']}
+            return {'state': DELEGATION_RECEIPT_ACCEPTED, 'duplicate': False, 'job_id': current_saved_record['job_id']}
 
     def read_service_delegation(self, delegation_identifier_value, expected_service_name, *, expected_request_sha256=None):
         """서비스가 일치하는 새 버전의 접수 상태만 반환한다."""
-        if not isinstance(expected_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(expected_service_name) or len(expected_service_name) > 80 or expected_service_name in RETIRED_GENERATOR_SERVICES:
+        if (
+            not isinstance(expected_service_name, str)
+            or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(expected_service_name)
+            or len(expected_service_name) > 80
+            or expected_service_name in RETIRED_GENERATOR_SERVICES
+        ):
             raise ValueError('위임 서비스 식별자 형식 오류')
         with self.hold_delegation_storage_lock():
             current_record_path = self.resolve_delegation_record_path(delegation_identifier_value)
             if not check_delegation_record_exists(current_record_path):
-                return {'state':'not_found','request_id':delegation_identifier_value,'service':expected_service_name}
+                return {'state':DELEGATION_RECEIPT_NOT_FOUND,'request_id':delegation_identifier_value,'service':expected_service_name}
             current_record_value = read_bounded_delegation_record(current_record_path)
-            if not isinstance(current_record_value, dict) or current_record_value.get('version') != 2 or current_record_value.get('id') != delegation_identifier_value or current_record_value.get('service') != expected_service_name or current_record_value.get('state') not in ('dispatching', 'accepted', 'rejected'):
+            if (
+                not isinstance(current_record_value, dict)
+                or current_record_value.get('version') != 2
+                or current_record_value.get('id') != delegation_identifier_value
+                or current_record_value.get('service') != expected_service_name
+                or current_record_value.get('state') not in (DELEGATION_RECEIPT_DISPATCHING, DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_REJECTED)
+            ):
                 raise ValueError('위임 서비스 또는 기록이 일치하지 않습니다.')
-            if expected_request_sha256 is not None and (not isinstance(expected_request_sha256, str) or not re.fullmatch(r'[a-f0-9]{64}', expected_request_sha256) or current_record_value.get('request_sha256') != expected_request_sha256):
+            if (
+                expected_request_sha256 is not None
+                and (not isinstance(expected_request_sha256, str) or not re.fullmatch('[a-f0-9]{64}', expected_request_sha256) or current_record_value.get('request_sha256') != expected_request_sha256)
+            ):
                 raise ValueError('폼 입력과 기존 접수 기록이 일치하지 않습니다.')
-            if current_record_value['state'] == 'rejected' and 'job_id' not in current_record_value:
-                return {'state':'rejected', 'request_id':delegation_identifier_value, 'service':expected_service_name}
-            if current_record_value['state'] == 'dispatching':
-                return {'state':'unknown', 'request_id':delegation_identifier_value, 'service':expected_service_name, 'message':'접수 결과를 확인하고 자동 재접수하지 마세요.'}
+            if current_record_value['state'] == DELEGATION_RECEIPT_REJECTED and 'job_id' not in current_record_value:
+                return {'state':DELEGATION_RECEIPT_REJECTED, 'request_id':delegation_identifier_value, 'service':expected_service_name}
+            if current_record_value['state'] == DELEGATION_RECEIPT_DISPATCHING:
+                return {'state':DELEGATION_RECEIPT_UNKNOWN, 'request_id':delegation_identifier_value, 'service':expected_service_name, 'message':'접수 결과를 확인하고 자동 재접수하지 마세요.'}
             current_job_identifier = current_record_value.get('job_id')
             if not validate_service_job_identifier(expected_service_name, current_job_identifier):
                 raise ValueError('위임 작업 ID 형식 오류')
-            return {'state':'accepted', 'request_id':delegation_identifier_value, 'service':expected_service_name, 'job_id':current_job_identifier}
+            return {'state':DELEGATION_RECEIPT_ACCEPTED, 'request_id':delegation_identifier_value, 'service':expected_service_name, 'job_id':current_job_identifier}
 
     def list_service_delegations(self, expected_service_name):
         """선택 서비스의 새 접수 기록을 최근 순으로 읽는다."""
-        if not isinstance(expected_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(expected_service_name) or len(expected_service_name) > 80 or expected_service_name in RETIRED_GENERATOR_SERVICES:
+        if (
+            not isinstance(expected_service_name, str)
+            or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(expected_service_name)
+            or len(expected_service_name) > 80
+            or expected_service_name in RETIRED_GENERATOR_SERVICES
+        ):
             raise ValueError('위임 서비스 식별자 형식 오류')
         with self.hold_delegation_storage_lock():
             current_records_list = []
             for current_record_path in list_delegation_record_paths(self.delegation_storage_root):
                 current_record_id = current_record_path.stem
-                if current_record_path.is_symlink() or not current_record_path.is_file() or not HERMES_DELEGATION_ID_PATTERN.fullmatch(current_record_id):
+                if (
+                    current_record_path.is_symlink()
+                    or not current_record_path.is_file()
+                    or not HERMES_DELEGATION_ID_PATTERN.fullmatch(current_record_id)
+                ):
                     continue
                 try:
                     current_record_value = read_bounded_delegation_record(current_record_path)
-                    if not isinstance(current_record_value, dict) or current_record_value.get('version') != 2 or current_record_value.get('service') != expected_service_name:
+                    if (
+                        not isinstance(current_record_value, dict)
+                        or current_record_value.get('version') != 2
+                        or current_record_value.get('service') != expected_service_name
+                    ):
                         continue
                     if current_record_value.get('id') != current_record_id:
                         raise ValueError('접수 ID 불일치')
                     current_state_value = current_record_value.get('state')
                     current_job_identifier = current_record_value.get('job_id')
-                    if current_state_value == 'rejected' and current_job_identifier is None:
+                    if current_state_value == DELEGATION_RECEIPT_REJECTED and current_job_identifier is None:
                         pass
-                    elif current_state_value == 'dispatching':
-                        current_state_value, current_job_identifier = 'unknown', None
-                    elif current_state_value != 'accepted' or not validate_service_job_identifier(expected_service_name, current_job_identifier):
+                    elif current_state_value == DELEGATION_RECEIPT_DISPATCHING:
+                        current_state_value, current_job_identifier = DELEGATION_RECEIPT_UNKNOWN, None
+                    elif current_state_value != DELEGATION_RECEIPT_ACCEPTED or not validate_service_job_identifier(expected_service_name, current_job_identifier):
                         raise ValueError('접수 상태 오류')
                     current_updated_time = current_record_path.stat().st_mtime
                     current_records_list.append({'request_id':current_record_id, 'service':expected_service_name, 'state':current_state_value, 'job_id':current_job_identifier, 'updated_at':datetime.fromtimestamp(current_updated_time, timezone.utc).isoformat(), '_sort_time':current_updated_time})
@@ -237,7 +304,12 @@ class HermesDelegationStore:
 
     def execute_service_delegation_once(self, delegation_identifier_value, delegation_service_name, delegation_request_record, delegation_submit_callback, delegation_validate_callback, *, record_validation_rejection=False):
         """서비스와 입력을 함께 고정하고 접수 결과가 불확실하면 재실행하지 않는다."""
-        if not isinstance(delegation_service_name, str) or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(delegation_service_name) or len(delegation_service_name) > 80 or delegation_service_name in RETIRED_GENERATOR_SERVICES:
+        if (
+            not isinstance(delegation_service_name, str)
+            or not HERMES_DELEGATION_SERVICE_PATTERN.fullmatch(delegation_service_name)
+            or len(delegation_service_name) > 80
+            or delegation_service_name in RETIRED_GENERATOR_SERVICES
+        ):
             raise ValueError('위임 서비스 식별자 형식 오류')
         if not isinstance(delegation_request_record, dict) or not callable(delegation_validate_callback):
             raise ValueError('검증 가능한 위임 입력이 필요합니다.')
@@ -247,14 +319,23 @@ class HermesDelegationStore:
             current_record_path = self.resolve_delegation_record_path(delegation_identifier_value)
             if check_delegation_record_exists(current_record_path):
                 current_record_value = read_bounded_delegation_record(current_record_path)
-                if not isinstance(current_record_value, dict) or current_record_value.get('version') != 2 or current_record_value.get('id') != delegation_identifier_value or current_record_value.get('service') != delegation_service_name or current_record_value.get('request_sha256') != current_request_digest:
+                if (
+                    not isinstance(current_record_value, dict)
+                    or current_record_value.get('version') != 2
+                    or current_record_value.get('id') != delegation_identifier_value
+                    or current_record_value.get('service') != delegation_service_name
+                    or current_record_value.get('request_sha256') != current_request_digest
+                ):
                     raise ValueError('같은 위임 식별자를 다른 서비스나 입력에 사용할 수 없습니다.')
-                if current_record_value.get('state') == 'dispatching':
-                    return {'state':'unknown', 'duplicate':True, 'service':delegation_service_name}
+                if current_record_value.get('state') == DELEGATION_RECEIPT_DISPATCHING:
+                    return {'state':DELEGATION_RECEIPT_UNKNOWN, 'duplicate':True, 'service':delegation_service_name}
                 current_job_identifier = current_record_value.get('job_id')
-                if current_record_value.get('state') != 'accepted' or not validate_service_job_identifier(delegation_service_name, current_job_identifier):
+                if (
+                    current_record_value.get('state') != DELEGATION_RECEIPT_ACCEPTED
+                    or not validate_service_job_identifier(delegation_service_name, current_job_identifier)
+                ):
                     raise ValueError('위임 기록 형식 오류')
-                return {'state':'accepted', 'duplicate':True, 'service':delegation_service_name, 'job_id':current_job_identifier}
+                return {'state':DELEGATION_RECEIPT_ACCEPTED, 'duplicate':True, 'service':delegation_service_name, 'job_id':current_job_identifier}
             try:
                 delegation_validate_callback(delegation_request_record)
             except ValueError:
@@ -262,9 +343,9 @@ class HermesDelegationStore:
                     raise
                 # 접수 콜백 실행 전 같은 잠금 안에 거부 영수증을 남긴다.
                 # 이후 같은 ID의 접수는 기존 기록 검사에서 차단된다.
-                write_record_atomically(current_record_path, {'version':2, 'id':delegation_identifier_value, 'service':delegation_service_name, 'request_sha256':current_request_digest, 'state':'rejected'})
-                return {'state':'rejected', 'service':delegation_service_name}
-            current_record_value = {'version':2, 'id':delegation_identifier_value, 'service':delegation_service_name, 'request_sha256':current_request_digest, 'state':'dispatching'}
+                write_record_atomically(current_record_path, {'version':2, 'id':delegation_identifier_value, 'service':delegation_service_name, 'request_sha256':current_request_digest, 'state':DELEGATION_RECEIPT_REJECTED})
+                return {'state':DELEGATION_RECEIPT_REJECTED, 'service':delegation_service_name}
+            current_record_value = {'version':2, 'id':delegation_identifier_value, 'service':delegation_service_name, 'request_sha256':current_request_digest, 'state':DELEGATION_RECEIPT_DISPATCHING}
             write_record_atomically(current_record_path, current_record_value)
             current_response_record = delegation_submit_callback(delegation_request_record)
             current_job_identifier = current_response_record.get('id') if isinstance(current_response_record, dict) else None
@@ -272,6 +353,6 @@ class HermesDelegationStore:
                 raise ValueError('접수 응답의 작업 ID를 확인할 수 없습니다. 자동 재접수하지 않습니다.')
             if read_bounded_delegation_record(current_record_path) != current_record_value:
                 raise ValueError('접수 중 기록이 변경됐습니다. 원 서비스와 접수 기록을 확인하고 자동 재접수하지 마세요.')
-            current_record_value.update(state='accepted', job_id=current_job_identifier)
+            current_record_value.update(state=DELEGATION_RECEIPT_ACCEPTED, job_id=current_job_identifier)
             write_record_atomically(current_record_path, current_record_value)
-            return {'state':'accepted', 'duplicate':False, 'service':delegation_service_name, 'job_id':current_job_identifier}
+            return {'state':DELEGATION_RECEIPT_ACCEPTED, 'duplicate':False, 'service':delegation_service_name, 'job_id':current_job_identifier}

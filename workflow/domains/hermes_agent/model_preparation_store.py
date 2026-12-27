@@ -1,4 +1,10 @@
 """모델 준비 요청의 중복 접수와 불확실한 응답을 보존한다."""
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_ACCEPTED,
+    DELEGATION_RECEIPT_DISPATCHING,
+    DELEGATION_RECEIPT_NOT_FOUND,
+    DELEGATION_RECEIPT_UNKNOWN,
+)
 from datetime import datetime, timezone
 
 from workflow.common.generation_records import write_record_atomically
@@ -19,12 +25,12 @@ class HermesModelPreparationStore(HermesDelegationStore):
                 or preparation_record_value.get('id') != request_identifier_value
                 or preparation_record_value.get('service') != model_service_name):
             raise ValueError('모델 준비 서비스 또는 접수 기록이 일치하지 않습니다.')
-        if preparation_record_value.get('state') == 'dispatching':
-            return {'state': 'unknown', 'request_id':request_identifier_value, 'service': model_service_name,
+        if preparation_record_value.get('state') == DELEGATION_RECEIPT_DISPATCHING:
+            return {'state': DELEGATION_RECEIPT_UNKNOWN, 'request_id':request_identifier_value, 'service': model_service_name,
                     'message': '기존 모델 준비 상태를 확인하세요. 자동 재접수하지 않습니다.'}
-        if preparation_record_value.get('state') != 'accepted':
+        if preparation_record_value.get('state') != DELEGATION_RECEIPT_ACCEPTED:
             raise ValueError('모델 준비 접수 상태 오류')
-        current_result_value = {'state': 'accepted', 'request_id':request_identifier_value, 'service': model_service_name,
+        current_result_value = {'state': DELEGATION_RECEIPT_ACCEPTED, 'request_id':request_identifier_value, 'service': model_service_name,
                                 'message': '요청 응답을 받았습니다. 완료 여부는 모델 준비 상태에서 확인하세요.'}
         if 'preparation_status' in preparation_record_value:
             current_preparation_status=preparation_record_value['preparation_status']
@@ -44,7 +50,7 @@ class HermesModelPreparationStore(HermesDelegationStore):
         with self.hold_delegation_storage_lock():
             current_record_path = self.resolve_delegation_record_path(request_identifier_value)
             if not check_delegation_record_exists(current_record_path):
-                return {'state': 'not_found', 'request_id':request_identifier_value, 'service':model_service_name}
+                return {'state': DELEGATION_RECEIPT_NOT_FOUND, 'request_id':request_identifier_value, 'service':model_service_name}
             current_record_value = read_bounded_delegation_record(current_record_path)
             return self.inspect_model_preparation_record(request_identifier_value, model_service_name, current_record_value)
 
@@ -89,7 +95,7 @@ class HermesModelPreparationStore(HermesDelegationStore):
                 return {**current_result_value, 'duplicate': True}
             preparation_validate_callback(model_service_name)
             current_record_value = {'version': 3, 'id': request_identifier_value,
-                                    'service': model_service_name, 'state': 'dispatching'}
+                                    'service': model_service_name, 'state': DELEGATION_RECEIPT_DISPATCHING}
             write_record_atomically(current_record_path, current_record_value)
             current_response_value = preparation_submit_callback(model_service_name)
             if read_bounded_delegation_record(current_record_path)!=current_record_value:
@@ -103,6 +109,6 @@ class HermesModelPreparationStore(HermesDelegationStore):
                 current_record_value['preparation_status']=current_status_value
             if isinstance(current_job_value, str) and HERMES_DELEGATION_JOB_PATTERN.fullmatch(current_job_value):
                 current_record_value['job_id'] = current_job_value
-            current_record_value['state'] = 'accepted'
+            current_record_value['state'] = DELEGATION_RECEIPT_ACCEPTED
             write_record_atomically(current_record_path, current_record_value)
             return {**self.inspect_model_preparation_record(request_identifier_value, model_service_name, current_record_value), 'duplicate': False}
