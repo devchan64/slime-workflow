@@ -1,0 +1,62 @@
+"""관리 실행기와 설치 계획·실행이 공유하는 명령 및 준비 범위."""
+
+SETUP_MODE = 'setup'
+GUI_MODE = 'gui'
+GATEWAY_MODE = 'gateway'
+SNAPSHOT_MODE = 'snapshot'
+DOCTOR_MODE = 'doctor'
+TEST_MODE = 'test'
+COMMAND_MODE = 'command'
+HELP_MODE = 'help'
+START_MODE = 'start'
+MODEL_MODE = 'model'
+MCP_MODE = 'mcp'
+SKILLS_MODE = 'skills'
+LEGACY_SCOPE = 'legacy'
+MANAGEMENT_SCOPE = 'management'
+IMAGE_SCOPE = 'image'
+RENDERER_SCOPE = 'renderer'
+HERMES_OFFICIAL_SCOPE = 'hermes-official'
+HERMES_AGENT_SCOPE = 'hermes-agent'
+HERMES_RUNTIME_SCOPE = 'hermes-runtime'
+HERMES_INDEPENDENT_SCOPE = 'hermes-independent'
+HERMES_MCP_SCOPE = 'hermes-mcp'
+SHARED_ROCM_SCOPE = 'shared-rocm'
+SFX_RUNTIME_SCOPE = 'sfx-runtime'
+KIMODO_RUNTIME_SCOPE = 'kimodo-runtime'
+DEMUCS_RUNTIME_SCOPE = 'demucs-runtime'
+WRITER_RUNTIME_SCOPE = 'writer-runtime'
+
+LAUNCH_MODES = (
+    SETUP_MODE,
+    GUI_MODE,
+    GATEWAY_MODE,
+    SNAPSHOT_MODE,
+    DOCTOR_MODE,
+    TEST_MODE,
+    COMMAND_MODE,
+    HELP_MODE,
+    START_MODE,
+    MODEL_MODE,
+    MCP_MODE,
+    SKILLS_MODE,
+)
+
+SETUP_SCOPES = (
+    LEGACY_SCOPE,
+    MANAGEMENT_SCOPE,
+    IMAGE_SCOPE,
+    RENDERER_SCOPE,
+    HERMES_OFFICIAL_SCOPE,
+    HERMES_AGENT_SCOPE,
+    HERMES_RUNTIME_SCOPE,
+    HERMES_INDEPENDENT_SCOPE,
+    HERMES_MCP_SCOPE,
+    SHARED_ROCM_SCOPE,
+    SFX_RUNTIME_SCOPE,
+    KIMODO_RUNTIME_SCOPE,
+    DEMUCS_RUNTIME_SCOPE,
+    WRITER_RUNTIME_SCOPE,
+)
+
+UPDATE_PLAN_SCOPES = (HERMES_AGENT_SCOPE, HERMES_OFFICIAL_SCOPE)

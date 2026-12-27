@@ -7,6 +7,13 @@ import fcntl
 import uuid
 from contextlib import contextmanager
 from pathlib import Path
+from workflow.common.management_launch_contract import (
+    DEMUCS_RUNTIME_SCOPE, HERMES_AGENT_SCOPE, HERMES_INDEPENDENT_SCOPE,
+    HERMES_MCP_SCOPE, HERMES_OFFICIAL_SCOPE, HERMES_RUNTIME_SCOPE,
+    IMAGE_SCOPE, KIMODO_RUNTIME_SCOPE, LEGACY_SCOPE,
+    MANAGEMENT_SCOPE, RENDERER_SCOPE, SETUP_SCOPES,
+    SFX_RUNTIME_SCOPE, SHARED_ROCM_SCOPE, WRITER_RUNTIME_SCOPE,
+)
 from workflow.common.engine_distribution import (
     ENGINE_VERIFIER, management_engine_wheel, repair_engine_sources,
 )
@@ -103,16 +110,16 @@ def hold_shared_environment_reservation():
             current_reservation_path.unlink()
 
 
-def prepare_management_environments(launcher_trace_logger, selected_setup_scope="legacy", *, update=False):
+def prepare_management_environments(launcher_trace_logger, selected_setup_scope=LEGACY_SCOPE, *, update=False):
     if update:
-        if selected_setup_scope != 'hermes-agent':
+        if selected_setup_scope != HERMES_AGENT_SCOPE:
             raise ValueError('--update는 hermes-agent 범위에서만 사용할 수 있습니다.')
         return stage_hermes_runtime_update(launcher_trace_logger)
     current_shared_path = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv')
     current_ui_path = resolve_management_ui_environment()
     current_shared_image_path = IMAGE_ENVIRONMENT_PATH.resolve()
-    current_modifies_shared_path = (selected_setup_scope in ('legacy', 'image', 'shared-rocm', 'sfx-runtime', 'kimodo-runtime', 'demucs-runtime', 'writer-runtime') or
-        selected_setup_scope == 'management' and (current_shared_path.resolve() == current_shared_image_path or current_ui_path.resolve() == current_shared_image_path))
+    current_modifies_shared_path = (selected_setup_scope in (LEGACY_SCOPE, IMAGE_SCOPE, SHARED_ROCM_SCOPE, SFX_RUNTIME_SCOPE, KIMODO_RUNTIME_SCOPE, DEMUCS_RUNTIME_SCOPE, WRITER_RUNTIME_SCOPE) or
+        selected_setup_scope == MANAGEMENT_SCOPE and (current_shared_path.resolve() == current_shared_image_path or current_ui_path.resolve() == current_shared_image_path))
     if current_modifies_shared_path:
         with hold_shared_environment_reservation():
             return prepare_selected_management_environment(launcher_trace_logger, selected_setup_scope)
@@ -131,41 +138,41 @@ def verify_management_engine(python: Path, launcher_trace_logger) -> None:
 
 
 def prepare_selected_management_environment(launcher_trace_logger, selected_setup_scope):
-    if selected_setup_scope not in ("legacy", "management", "image", "renderer", "hermes-official", "hermes-agent", "hermes-runtime", "hermes-independent", "hermes-mcp", "shared-rocm", "sfx-runtime", "kimodo-runtime", "demucs-runtime", "writer-runtime"):
+    if selected_setup_scope not in SETUP_SCOPES:
         raise ValueError(f"지원하지 않는 준비 범위: {selected_setup_scope}")
-    if selected_setup_scope == 'hermes-official':
+    if selected_setup_scope == HERMES_OFFICIAL_SCOPE:
         from workflow.domains.hermes_agent.official_install import prepare_official_install
         return prepare_official_install(WORKFLOW_ROOT_DIRECTORY, launcher_trace_logger, run_logged_management_command)
-    if selected_setup_scope == 'hermes-agent':
+    if selected_setup_scope == HERMES_AGENT_SCOPE:
         prepare_hermes_runtime_environment(launcher_trace_logger)
         return prepare_independent_hermes_environment(launcher_trace_logger)
-    if selected_setup_scope == "writer-runtime":
+    if selected_setup_scope == WRITER_RUNTIME_SCOPE:
         return prepare_writer_runtime_environment(launcher_trace_logger)
-    if selected_setup_scope == "demucs-runtime":
+    if selected_setup_scope == DEMUCS_RUNTIME_SCOPE:
         current_management_python = WORKFLOW_ROOT_DIRECTORY / ".venv" / 'bin/python'
         if not current_management_python.is_file():
             raise ValueError('관리 Python이 없습니다. 먼저 setup --scope management를 실행하세요.')
         return run_logged_management_command([str(current_management_python), '-I', '-B', str(WORKFLOW_ROOT_DIRECTORY / 'generators/music/demucs/setup_runtime.py')], launcher_trace_logger)
-    if selected_setup_scope == "kimodo-runtime":
+    if selected_setup_scope == KIMODO_RUNTIME_SCOPE:
         current_management_python = resolve_management_environment('VIRTUAL_ENVIRONMENT_PATH', '.venv') / 'bin/python'
         if not current_management_python.is_file():
             raise ValueError('관리 Python이 없습니다. 먼저 setup --scope management를 실행하세요.')
         return run_logged_management_command([str(current_management_python), '-I', '-B', str(WORKFLOW_ROOT_DIRECTORY / 'generators/kimodo/setup_runtime.py')], launcher_trace_logger)
-    if selected_setup_scope == "sfx-runtime":
+    if selected_setup_scope == SFX_RUNTIME_SCOPE:
         from generators.sound_effects.setup_runtime import install_effects_runtime
         return install_effects_runtime()
-    if selected_setup_scope == "shared-rocm":
+    if selected_setup_scope == SHARED_ROCM_SCOPE:
         from generators.common.setup_rocm import setup_shared_rocm_environment
         return setup_shared_rocm_environment(prepare_model_assets=False)
-    if selected_setup_scope == "hermes-runtime":
+    if selected_setup_scope == HERMES_RUNTIME_SCOPE:
         return prepare_hermes_runtime_environment(launcher_trace_logger)
-    if selected_setup_scope == "hermes-independent":
+    if selected_setup_scope == HERMES_INDEPENDENT_SCOPE:
         return prepare_independent_hermes_environment(launcher_trace_logger)
-    if selected_setup_scope == "hermes-mcp":
+    if selected_setup_scope == HERMES_MCP_SCOPE:
         return prepare_hermes_mcp_environment(launcher_trace_logger)
-    if selected_setup_scope == "renderer":
+    if selected_setup_scope == RENDERER_SCOPE:
         return prepare_management_renderer(launcher_trace_logger)
-    if selected_setup_scope == "image":
+    if selected_setup_scope == IMAGE_SCOPE:
         current_image_python = prepare_virtual_environment(IMAGE_ENVIRONMENT_PATH, launcher_trace_logger)
         return prepare_image_runtime_environment(current_image_python, launcher_trace_logger)
     # 관리 환경과 legacy의 이미지 환경을 변경하기 전에 설치 입력부터 검사한다.
@@ -178,7 +185,7 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
             current_environment_records.append(('MANAGEMENT_VIRTUAL_ENVIRONMENT_PATH', '.venv', 'workflow/requirements.txt'))
     current_prepared_paths = set()
     # 이미지 작업자는 고정된 .venv를 사용한다. GUI 경로 설정과 구분한다.
-    if selected_setup_scope == "legacy":
+    if selected_setup_scope == LEGACY_SCOPE:
         current_image_python = prepare_virtual_environment(IMAGE_ENVIRONMENT_PATH, launcher_trace_logger)
         current_prepared_paths.add(IMAGE_ENVIRONMENT_PATH)
         prepare_image_runtime_environment(current_image_python, launcher_trace_logger)
@@ -194,7 +201,7 @@ def prepare_selected_management_environment(launcher_trace_logger, selected_setu
         run_logged_management_command(current_install_command, launcher_trace_logger)
         verify_management_engine(selected_python_path, launcher_trace_logger)
         run_logged_management_command([str(selected_python_path), '-m', 'pip', 'check'], launcher_trace_logger)
-    if selected_setup_scope == "legacy":
+    if selected_setup_scope == LEGACY_SCOPE:
         prepare_management_renderer(launcher_trace_logger)
 
 

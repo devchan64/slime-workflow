@@ -12,13 +12,12 @@ from urllib.parse import urlsplit
 from urllib.request import ProxyHandler, build_opener
 from zoneinfo import ZoneInfo
 
+from workflow.common.management_launch_contract import GATEWAY_MODE, GUI_MODE
 from workflow.common.management_health import (
     GATEWAY_ROLE, GUI_ROLE, GATEWAY_HEALTH_PATH, GUI_HEALTH_PATH, HEALTH_OK, STACK_TOKEN_ENV,
 )
 from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY, DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
 
-GUI_MODE = 'gui'
-GATEWAY_MODE = 'gateway'
 STACK_START_TIMEOUT_SECONDS = 90
 STACK_HEARTBEAT_SECONDS = 5
 
