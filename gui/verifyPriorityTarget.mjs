@@ -1,5 +1,13 @@
 import { untilAborted } from './managementCommand.js';
 
+const ABORT_ERROR = 'AbortError';
+export const PRIORITY_REQUEST_PREFIX = 'priority_';
+export const priorityReceiptState = Object.freeze({
+  notFound: 'not_found',
+  completed: 'completed',
+  unknown: 'unknown',
+});
+
 // 호출자가 Hermes 접두사를 붙인다. 여기서는 화면 콜백의 명령명만 관리한다.
 export const priorityActionNames = Object.freeze({
   serviceReceipt: 'service-receipt',
@@ -11,7 +19,7 @@ export const priorityActionNames = Object.freeze({
 // unknown도 같은 티켓의 접수 기록이다. 완료를 확정할 때는 호출자가 상태를 추가로 확인한다.
 export function matchesPriorityReceipt(receipt, service, jobId, request) {
   return (
-    (receipt?.state === 'completed' || receipt?.state === 'unknown') &&
+    (receipt?.state === priorityReceiptState.completed || receipt?.state === priorityReceiptState.unknown) &&
     receipt.request_id === request.request_id &&
     receipt.service === service &&
     receipt.job_id === jobId &&
@@ -28,16 +36,16 @@ export async function verifyPriorityTarget(verify, controller, timeoutMs = 30000
   try {
     await untilAborted(
       Promise.resolve().then(() => {
-        if (controller.signal.aborted) throw new DOMException('조회가 중단됐습니다.', 'AbortError');
+        if (controller.signal.aborted) throw new DOMException('조회가 중단됐습니다.', ABORT_ERROR);
         return verify?.();
       }),
       controller.signal,
     );
-    if (controller.signal.aborted) throw new DOMException('조회가 중단됐습니다.', 'AbortError');
+    if (controller.signal.aborted) throw new DOMException('조회가 중단됐습니다.', ABORT_ERROR);
   } catch (error) {
     if (timedOut)
       throw new Error('요청 전 대상 확인 시간이 초과됐습니다. 순서 변경 요청은 보내지 않았습니다.');
-    if (error.name === 'AbortError') throw error;
+    if (error.name === ABORT_ERROR) throw error;
     throw new Error(error.message + ' · 순서 변경 요청은 보내지 않았습니다.');
   } finally {
     clearTimeout(timer);
