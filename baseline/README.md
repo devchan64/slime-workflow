@@ -4,7 +4,7 @@
 
 ## 실명 인물과 엑스트라
 
-[공용 엑스트라 원본](extras/README.md)은 `baseline/extras/`에서 관리한다. 가람편 실명 인물 93명의 원화와 제작 기록은 아래 등급별 목록에서 관리한다. 전용 원본과 검수 이력은 등급별 인물 폴더에서 관리한다. 태경과 은찬의 야외 원화는 각 인물의 `field/`에 둔다. 이전 에피소드·NPC 경로는 과거 검수본과 에셋 출처를 위한 상대 심볼릭 링크다. 원본을 집계할 때는 링크를 제외한다.
+[공용 엑스트라 원본](extras/README.md)은 `baseline/extras/`에서 관리한다. 가람편 실명 인물 93명의 원화와 제작 기록은 아래 등급별 목록에서 관리한다. 전용 원본과 검수 이력은 등급별 인물 폴더에서 관리한다. 오웬과 벤의 야외 원화는 각 인물의 `field/`에 둔다. 이전 에피소드·NPC 경로는 과거 검수본과 에셋 출처를 위한 상대 심볼릭 링크다. 원본을 집계할 때는 링크를 제외한다.
 
 | 서사 등급 | 전용 원화 | 공통 원화 | 인원 |
 |---|---:|---:|---:|
@@ -103,6 +103,6 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 [조연](supporting/README.md) · [실명 단역](named-minor/README.md) · 인물별 채택본과 제작 기록
 
-[가람편 EP01 막배가 떠난 자리](character-story/garam/ep01-footprints/README.md) · 석주 전용 원화
+[가람편 EP01 막배가 떠난 자리](character-story/garam/ep01-footprints/README.md) · 월터 전용 원화
 
-[가람편 EP02 원수의 이름](character-story/garam/ep02-revenge/README.md) · 기존 외형 및 자세 10점과 윤재 전용 원화
+[가람편 EP02 원수의 이름](character-story/garam/ep02-revenge/README.md) · 기존 외형 및 자세 10점과 리오 전용 원화

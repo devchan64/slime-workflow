@@ -2,7 +2,7 @@ schema_version: 1
 reference_id: freight-wagon-scale
 version: main
 status: user_approved
-subject: 가람·도윤·라온과 나귀·짐수레 측면 높이 비교
+subject: 가람·카일·라온과 나귀·짐수레 측면 높이 비교
 path: freight-wagon-scale-main.png
 width: 2530
 height: 840

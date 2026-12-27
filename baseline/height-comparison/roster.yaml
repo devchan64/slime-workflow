@@ -71,7 +71,7 @@ people:
     chin_y: 101
     sole_y: 588
   doyun:
-    name: 도윤
+    name: 카일
     view: front
     source: npc/doyun/character-doyun-four-directions-v1.png
     sha256: 6bbcf701bfe6cdc0f13209b4246321fd0b4728be414303559b445e3df83dd2ac
@@ -79,7 +79,7 @@ people:
     chin_y: 97
     sole_y: 587
   harin:
-    name: 하린
+    name: 리네
     view: front
     source: npc/harin/character-harin-four-directions-v1.png
     sha256: 40f0516c1e46a4285361a42e2981714d381ee71a10aeb66553c1f4ab1fa9d4b0
@@ -143,7 +143,7 @@ people:
     chin_y: 116
     sole_y: 603
   mugyeom:
-    name: 무겸
+    name: 브루노
     view: front
     source: npc/mugyeom/character-mugyeom-four-directions-v1.png
     sha256: 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
@@ -159,7 +159,7 @@ people:
     chin_y: 112
     sole_y: 605
   damho:
-    name: 담호
+    name: 토빈
     view: front
     source: npc/damho/character-damho-four-directions-v1.png
     sha256: 32dfcf673c06a3f1c2821ea4d8b459d886f1356b93b7655a2488fee59acf9803
@@ -175,7 +175,7 @@ people:
     chin_y: 118
     sole_y: 600
   jiwan:
-    name: 지완
+    name: 줄리안
     view: front
     source: npc/jiwan/character-jiwan-four-directions-v1.png
     sha256: 77305c901b4d5a477f651fb64852cc7251f5011677b53d57be65a7b658acbed0
@@ -216,7 +216,7 @@ people:
     sole_y: 711
   eungyeol:
     panel_bottom: 725
-    name: 은결
+    name: 키란
     view: front
     source: npc/eungyeol/character-eungyeol-four-directions-v1.png
     sha256: cea702b0d30fac995ab1df92586b1fb0cca670a3a5e243a6c26a0efd3091f078
@@ -232,7 +232,7 @@ people:
     chin_y: 130
     sole_y: 734
   jiseo:
-    name: 지서
+    name: 베라
     view: front
     source: npc/jiseo/character-jiseo-four-directions-v1.png
     sha256: 0be41f9d7bd16b0e2b798ab4299406cddb7c1a62394162224b3cc023652e2a16
@@ -240,7 +240,7 @@ people:
     chin_y: 132
     sole_y: 722
   suan:
-    name: 수안
+    name: 니카
     view: front
     source: npc/suan/character-suan-four-directions-v1.png
     sha256: 1474d48d2f8ddb24ade8f9a448f026bb423bf1f3fd89f8f89c5c00db6684030f
@@ -280,7 +280,7 @@ people:
     chin_y: 114
     sole_y: 607
   goram:
-    name: 고람
+    name: 볼커
     view: front
     source: npc/goram/character-goram-four-directions-v1.png
     sha256: 6a4bcb333a280b917fd54d5b61298c3f56462f63426ccd88a1afb6c5ba2a6db3
@@ -320,7 +320,7 @@ people:
     chin_y: 115
     sole_y: 613
   yeonsu:
-    name: 연수
+    name: 샛별
     view: front
     source: npc/yeonsu/character-yeonsu-four-directions-v1.png
     sha256: ae8cf88287d7d9ef9176c0f944e5e792494990942fed336159e2d1aa8318cb01

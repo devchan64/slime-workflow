@@ -6,7 +6,7 @@
 |---|---|---|
 | [stonewarm-v1.png](stonewarm-v1.png) | 도시 전경 | `602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375` |
 | [stonewarm-eagle-eye-v1.png](stonewarm-eagle-eye-v1.png) | 이글아이뷰 원경 | `e8430b3ba19e77438aa0c83a7f481472a0668a4706e6d752cab9648913ac0dbf` |
-| [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 무겸 공방 03 · 평면도와 외부 감식대 위치 | `836e70bea8e62e19ee046a735a7250854a94c45f6f27a7a85605f42d6777c30e` |
+| [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 브루노 공방 03 · 평면도와 외부 감식대 위치 | `836e70bea8e62e19ee046a735a7250854a94c45f6f27a7a85605f42d6777c30e` |
 | [stonewarm-roen-interview-exterior-v1.png](stonewarm-roen-interview-exterior-v1.png) | 로엔 증언실 01 · 거리와 외관 | `e9bf4008dff9dde3b68dbfcc71cf4278ecc824bdaf9265d5b33cb66319e5560c` |
 | [stonewarm-roen-interview-interior-v1.png](stonewarm-roen-interview-interior-v1.png) | 로엔 증언실 02 · 실내 전경 | `e1e768ebebce61fe2ac9e154faeb918b284250d9f2adc9614eb14ec59feda065` |
 | [stonewarm-roen-interview-plan-v1.png](stonewarm-roen-interview-plan-v1.png) | 로엔 증언실 03 · 탁자와 좌석 평면 배치 | `c41e2387dc6ca7e684ba6aab75eba5a0205244cb298000773ac21ab7cc29c27e` |
@@ -19,10 +19,10 @@
 
 아래 번호와 장면 설명은 제작 당시의 기록이다. 폐기한 인물 원화는 배경 참조에서 제외하며 주요 사물은 [캐릭터 스토리 원본 목록](../../character-story/garam/props/README.md)에서 관리한다.
 
-- 인물 포함으로 폐기 · 무겸 공방 05 · 무겸·가람·미레의 위치와 비례 · `stonewarm-mugyeom-workshop-blocking-v1` · SHA-256 `3f3bd291ec02536a7be1570b7086cbdf5f47dcc3d3674237c19a86023ddc1c26` · 이전 문서 기록 `828c701edc50d276643002b97e880388b09407838fd4f9a1254d8ad2f22bad4c`
+- 인물 포함으로 폐기 · 브루노 공방 05 · 브루노·가람·미레의 위치와 비례 · `stonewarm-mugyeom-workshop-blocking-v1` · SHA-256 `3f3bd291ec02536a7be1570b7086cbdf5f47dcc3d3674237c19a86023ddc1c26` · 이전 문서 기록 `828c701edc50d276643002b97e880388b09407838fd4f9a1254d8ad2f22bad4c`
 - 인물 포함으로 폐기 · 세계관 장면: 돌을 분류하고 작업을 인계하는 공방 · `stonewarm-world-scene-v1` · SHA-256 `42f752d13167f84c40d36563e7d75d3683c4c2196dc2e8e59ec64d076a1dd414` · 이전 문서 기록 `6b04850a246c5091b6f348617aafee8045efdef1eefb2f0bf5325c6604d56d79`
-- 캐릭터 스토리 이동 · [무겸 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면](../../character-story/garam/props/stonewarm-mugyeom-workshop-cut-v1.png) · SHA-256 `67c7c7c9f539f05a4d6e5f9a109a32e768a6010abcac6e5b2e761fee370e5f93`
-- 캐릭터 스토리 이동 · [무겸 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례](../../character-story/garam/props/stonewarm-mugyeom-workshop-props-v1.png) · SHA-256 `fc38ecd10dc54a04a078f06fa1584a538e4201916b76bda98f7637e553d8c3e5`
+- 캐릭터 스토리 이동 · [브루노 공방 06 · 기존 각인 홈을 가로지르는 새 절삭면](../../character-story/garam/props/stonewarm-mugyeom-workshop-cut-v1.png) · SHA-256 `67c7c7c9f539f05a4d6e5f9a109a32e768a6010abcac6e5b2e761fee370e5f93`
+- 캐릭터 스토리 이동 · [브루노 공방 07 · 숟가락과 구속 부품 및 포장용 천의 비례](../../character-story/garam/props/stonewarm-mugyeom-workshop-props-v1.png) · SHA-256 `fc38ecd10dc54a04a078f06fa1584a538e4201916b76bda98f7637e553d8c3e5`
 - 캐릭터 스토리 이동 · [로엔 증언실 07 · 두 기록과 주소 보관용 가죽 케이스](../../character-story/garam/props/stonewarm-roen-interview-records-v1.png) · SHA-256 `8f3ea8b682cc9bb5d015809052daec602cda26a11761a28dad69f031513adfed` · 이전 문서 기록 `03ed00241fd8adc0c27000df25b150fe5c297c6d091477d6612ac212a1fb478c`
 - 캐릭터 스토리 이동 · [운송 인계처 05 · 문서 묶음·봉투·운송 서류](../../character-story/garam/props/stonewarm-transport-handoff-records-v1.png) · SHA-256 `4362a7c66c1d8eff6382c9a4daa3ab36139faf7b6f77db01fdc32989f5e2d79b`
 
@@ -57,7 +57,7 @@
 - 직접 참조 순서: `town-stonewarm-workshop-guide-v1.png` (`8b13281835cfd88c472f1e54ed7f523d83e01ff4b7e1d445d6f7887ddcb3e314`), `stonewarm-v1.png` (`602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375`), `stonewarm-eagle-eye-v1.png` (`ce5ae61c241d33779b36e8d0fcebb0331211c14100cb21ae940adc6677cd9db3`).
 - 사용 범위: 낮은 석조 공방 앞 마른 길에서 반입 자재와 검수대, 사람 통로가 서로 가리지 않게 배치한다. 그림은 제작용 콘셉트이며 확정 게임 배치·판정이 아니다.
 
-## 무겸 공방
+## 브루노 공방
 
 현행 배경은 03 평면도 한 점이다. 01·02·04·05는 폐기하고 06·07은 캐릭터 스토리로 옮겼다.
 
@@ -65,15 +65,15 @@
 
 - 폐기한 01·02에서 돌온재의 낮은 석조 공방은 동쪽으로 열린 단층 건물이다. 정면을 바라볼 때 왼쪽에는 석재와 도구통, 오른쪽에는 망치 간판과 외부 감식대가 있다.
 - 03은 출입구가 아래쪽을 향한다. 안쪽 오른쪽에 화덕, 가운데에 모루가 있다. 마당의 통행로와 감식 작업 공간을 구분한다. 실제 통행은 도시 배치도를 따른다.
-- 폐기한 04·05에서 작업대 왼쪽 공방 쪽에 무겸이 선다. 가람은 관찰자 쪽에 선다. 05 재제작 시 가람은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다. 미레는 작업대 오른쪽 끝에 선다.
+- 폐기한 04·05에서 작업대 왼쪽 공방 쪽에 브루노가 선다. 가람은 관찰자 쪽에 선다. 05 재제작 시 가람은 양손 모두 손끝까지 덮는 갈색 가죽 장갑을 착용한다. 미레는 작업대 오른쪽 끝에 선다.
 - 06은 감식용 확대도다. 고리 바깥쪽의 오래된 수평 홈을 새 절삭면이 왼쪽 아래에서 오른쪽 위로 가로지른다. 밝은 가공 자국은 홈 위아래까지 이어지며 양쪽에는 기존 홈이 남는다.
 - 07은 24장면 122와 25장면 126에서 이어지는 작은 고리 한 개를 기준으로 한다. 바깥지름은 숟가락의 오목한 부분 너비 정도다. 검은 손잡이와 반사되는 금속 부분을 구분한다.
 
 ## 폐기 원화 제작 기록
 
-- 무겸 공방 01 · 공방 진입 동선 · 폐기 당시 SHA-256 `212ed1b663e75734c2b748f1e9c10b6786ea0d917d6ac6db72be8686a76c1b99`
-- 무겸 공방 02 · 공방 정면과 망치 간판 · 폐기 당시 SHA-256 `fc5ad82b964e1361db87385e0c40a882ad9acc59003cd5733cf6b86e2e05a5d1`
-- 무겸 공방 04 · 감식 작업대와 채광 방향 · 폐기 당시 SHA-256 `70039891fc5047c7b8655cbdf81595daa032440a3a6a72552a87c4c2277baa71` · 이전 문서 기록 `56cffed4331446ba2570ab770bea8123bd7019c6187732e4bdb99187d02091a7`
+- 브루노 공방 01 · 공방 진입 동선 · 폐기 당시 SHA-256 `212ed1b663e75734c2b748f1e9c10b6786ea0d917d6ac6db72be8686a76c1b99`
+- 브루노 공방 02 · 공방 정면과 망치 간판 · 폐기 당시 SHA-256 `fc5ad82b964e1361db87385e0c40a882ad9acc59003cd5733cf6b86e2e05a5d1`
+- 브루노 공방 04 · 감식 작업대와 채광 방향 · 폐기 당시 SHA-256 `70039891fc5047c7b8655cbdf81595daa032440a3a6a72552a87c4c2277baa71` · 이전 문서 기록 `56cffed4331446ba2570ab770bea8123bd7019c6187732e4bdb99187d02091a7`
 
 - 운송 인계처 02 · 입구에서 본 실내 · 폐기 당시 SHA-256 `5a19648bc6482ca4f3afb3fa0aa83f6e303958787bae896bc4c4d902f0184965`
 - 운송 인계처 07 · 동행 조건 기록용 탁자 · 폐기 당시 SHA-256 `5b52e4d628417ff1e6dc762092a2bfe7604748fcceec74ab57954d1a75c81a97` · 이전 문서 기록 `1cdab015cdef514f407822a75a1236c8bc8e6cb61276c970c18ad95665d8ddc5`

@@ -156,19 +156,19 @@ test("오프닝 검수는 대본 연결 순서로 삽화와 대사·지문을 �
     {id:"end",op:"complete"},
     {id:"start",op:"show",asset:"town",next:"talk"},
     {id:"talk",op:"say",propImage:{asset:"hall"},readingTurns:[
-      {speaker:"도윤",line:"어서 와."},{speaker:"지문",line:"문이 열린다.",propImage:{asset:"door"}},
+      {speaker:"카일",line:"어서 와."},{speaker:"지문",line:"문이 열린다.",propImage:{asset:"door"}},
     ],next:"end"},
   ]});
   assert.deepEqual(rows.map(r=>r.step.id),["start","talk","end"]);
   assert.deepEqual(rows.flatMap(r=>r.pages.map(p=>[p.asset,p.text])),[
-    ["town",""],["hall","도윤 · 어서 와."],["door","문이 열린다."],[null,""],
+    ["town",""],["hall","카일 · 어서 와."],["door","문이 열린다."],[null,""],
   ]);
 });
 
 test("검수 화자 키 주인공만 가람으로 표시하고 본문과 원본을 보존한다",()=>{
   const turn={speaker:"주인공",line:"주인공은 누구야?"};
   assert.equal(storySpeakerName("주인공"),"가람");
-  assert.equal(storySpeakerName("도윤"),"도윤");
+  assert.equal(storySpeakerName("카일"),"카일");
   assert.equal(storyPreviewPage({readingTurns:[turn]},0).text,"가람 · 주인공은 누구야?");
   assert.equal(turn.speaker,"주인공");
 });

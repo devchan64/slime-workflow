@@ -250,7 +250,7 @@ python3 tools/manager.py command character-animation palette-load --payload-file
 
 **축소 후 흰점 검수** — 밝은 배경과 어두운 배경에서 전 셀의 정수리·뒤통수·머리카락 안쪽을 확대한다. 잔색이 깜박이는 위치는 앞뒤 셀과 원본을 대조하고 가까운 머리색으로만 보정한다. 흰색을 일괄 제거하면 눈·붕대·검날이 손상될 수 있다. 알파와 검끝 연결을 확인한 뒤 보정본에서 GIF와 압축 후보를 다시 만든다. 선택한 셀 순서와 재생 시간을 검증하고 등록부의 시트 크기도 최종 PNG와 맞춘다.
 
-**도윤 6fps 제작 예시** — 24fps 원본에서 동작에 맞춰 간격을 조정했다. 실제 번호는 각 이력의 `settings.processing.sourceIndices`를 참조한다.
+**카일 6fps 제작 예시** — 24fps 원본에서 동작에 맞춰 간격을 조정했다. 실제 번호는 각 이력의 `settings.processing.sourceIndices`를 참조한다.
 
 | 동작 | 영상 생성 ID | 격자와 한 주기 | 팔레트 생성 ID |
 |---|---|---|---|

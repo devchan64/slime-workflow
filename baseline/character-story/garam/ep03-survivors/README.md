@@ -2,7 +2,7 @@
 
 [공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 전용 표시는 현재 배정이며 배역명과 번호는 제작 당시 기록이다. 공용에서 이관한 원화의 이전 경로는 `baseline/extras/<외형 ID>/`다. 검수본의 입력 경로는 제작 당시 기록으로 보존한다.
 
-상철은 SC0131·0132·0135·0137에서 [106번 남색 조끼 원화](../../../named-minor/sangcheol/mill-navy-elder-four-directions-main.png)를 사용한다. 477·478·510의 흰 옆머리와 턱수염, 남색 조끼의 가로 여밈을 유지한다. 동규는 SC0126·0131·0132에서 [31번 흰 수염과 가죽 앞치마 원화](../../../named-minor/donggyu/mill-foreman-four-directions-main.png)를 전용으로 사용한다. 아래 31번의 장면 번호는 초기 작업조 배치 기록이다. 29번 정비팀원은 동규에게 배정하지 않고 공용으로 유지한다.
+오스카는 SC0131·0132·0135·0137에서 [106번 남색 조끼 원화](../../../named-minor/sangcheol/mill-navy-elder-four-directions-main.png)를 사용한다. 477·478·510의 흰 옆머리와 턱수염, 남색 조끼의 가로 여밈을 유지한다. 바스는 SC0126·0131·0132에서 [31번 흰 수염과 가죽 앞치마 원화](../../../named-minor/donggyu/mill-foreman-four-directions-main.png)를 전용으로 사용한다. 아래 31번의 장면 번호는 초기 작업조 배치 기록이다. 29번 정비팀원은 바스에게 배정하지 않고 공용으로 유지한다.
 
 문서 버전: main
 
@@ -12,24 +12,24 @@
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 일남 | SC0129·0130·0141 | [4방향](../../../named-minor/ilnam/ilnam-four-directions-main.png) · [r1](../../../named-minor/ilnam/ilnam-four-directions-r1.png) · [기록](../../../named-minor/ilnam/manifest.yaml) | 30번 농작업자의 체형과 얼굴을 유지하고 밀짚모자와 조끼를 적용했다. |
-| 지후 | SC0107·0108 | [4방향](../../../named-minor/jihu/jihu-four-directions-main.png) · [r3](../../../named-minor/jihu/jihu-four-directions-r3.png) · [기록](../../../named-minor/jihu/manifest.yaml) | 목에 건 갈색 주머니와 진청색 소매를 유지한다. 정면 얼굴은 이번 원화에서 확정했다. |
-| 명희 | SC0105 | [4방향](../../../named-minor/myeonghui/myeonghui-four-directions-main.png) · [r1](../../../named-minor/myeonghui/myeonghui-four-directions-r1.png) · [기록](../../../named-minor/myeonghui/manifest.yaml) | 78번을 바탕으로 낮은 쪽머리와 회보라색 숄, 둥근 금색 브로치를 적용했다. SC0113은 회상이다. |
-| 성진 | SC0157·0161 | [51번 4방향](../../../named-minor/seongjin/cart-witness-four-directions-main.png) · [기록](../../../named-minor/seongjin/manifest.yaml) | 662에서 손을 턱 높이로 드는 수레 위 운송인이다. 56번과 다음 수레의 마부는 성진에게 배정하지 않는다. |
-| 은실 | SC0076·0078·0098 | [4방향](../../../named-minor/eunsil/eunsil-four-directions-main.png) · [r2](../../../named-minor/eunsil/eunsil-four-directions-r2.png) · [기록](../../../named-minor/eunsil/manifest.yaml) | 84번 보정. 붉은 치마와 밝은 앞치마, 오른손목 바늘꽂이를 유지한다. |
-| 만석 | SC0086·0087·0090·0099 | [4방향](../../../named-minor/manseok/manseok-four-directions-main.png) · [r1](../../../named-minor/manseok/manseok-four-directions-r1.png) · [기록](../../../named-minor/manseok/manifest.yaml) | 104번 보정. 붉은 두건과 검은 수염, 가죽 앞치마와 장갑으로 두진과 구별한다. |
-| 두진 | SC0073·0074·0081·0096·0101 | [4방향](../../../named-minor/dujin/dujin-four-directions-main.png) · [r1](../../../named-minor/dujin/dujin-four-directions-r1.png) · [기록](../../../named-minor/dujin/manifest.yaml) | 들보 운송인. 99번의 갈색 조끼와 붉은 허리띠를 삽화에 맞췄다. 상길과 달리 등짐이나 어깨끈이 없다. |
-| 상길 | SC0084·0085·0092 | [4방향](../../../named-minor/sanggil/sanggil-four-directions-main.png) · [r1](../../../named-minor/sanggil/sanggil-four-directions-r1.png) · [기록](../../../named-minor/sanggil/manifest.yaml) | 대패를 쓰는 작업자. 두진과 비슷한 조끼와 허리띠를 유지하면서 굵은 밧줄과 나무 등짐을 네 방향에 반영했다. 등짐이 가려지면 두진과 혼동할 수 있다. |
-| 기석 | SC0127·0128 | [68번 4방향](../../../named-minor/giseok/grain-store-worker-four-directions-main.png) · [기록](../../../named-minor/giseok/manifest.yaml) | 곡온벌 창고 작업자다. 삽화에서 가려진 콧수염과 앞치마는 68번을 기준으로 한다. 영식과 상훈은 각자의 전용 원화를 사용한다. |
-| 길수 | SC0125·0128·0129·0130·0134·0141 | [4방향](../../../named-minor/gilsu/gilsu-four-directions-main.png) · [r1](../../../named-minor/gilsu/gilsu-four-directions-r1.png) · [기록](../../../named-minor/gilsu/manifest.yaml) | 곡온벌 운송인. 28번의 넓은 어깨와 회색 작업복을 유지했다. 검은 턱수염과 등 뒤 황토색 덧댐이 식별 기준이다. |
-| 재욱 | SC0076·0078·0083·0098 | [4방향](../../../named-minor/jaeuk/jaeuk-four-directions-main.png) · [r2](../../../named-minor/jaeuk/jaeuk-four-directions-r2.png) · [기록](../../../named-minor/jaeuk/manifest.yaml) | 잠자리를 걱정하는 주민. 눈썹을 덮는 검은 앞머리, 올리브색 조끼와 넉넉한 갈색 바지를 반영했다. |
-| 수현 | SC0120·0121·0140 | [4방향](../../../supporting/suhyeon/suhyeon-four-directions-main.png) · [r1](../../../supporting/suhyeon/suhyeon-four-directions-r1.png) · [기록](../../../supporting/suhyeon/manifest.yaml) | 발판 이동을 요청한 귀환자. 겨자색 목수건과 눈가를 덮는 곱슬머리로 구별한다. 침낭은 배낭 위, 보조 가방은 본인 오른쪽이다. 고개가 숙여져 정수리 위치에 오차가 있다. |
-| 경옥 | SC0086·0099 | [4방향](../../../named-minor/gyeongok/gyeongok-four-directions-main.png) · [r1](../../../named-minor/gyeongok/gyeongok-four-directions-r1.png) · [기록](../../../named-minor/gyeongok/manifest.yaml) | 식사 담당. 6번의 남색 원피스와 밝은 앞치마에 흰 머릿수건을 더했다. 주머니는 본인 오른쪽이다. 바구니는 장면 소품이다. |
-| 창수 | SC0111·0112 | [4방향](../../../named-minor/changsu/changsu-four-directions-main.png) · [r1](../../../named-minor/changsu/changsu-four-directions-r1.png) · [기록](../../../named-minor/changsu/manifest.yaml) | 수레 마부. 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다. |
-| 동식 | SC0132·0135 | [4방향](../../../named-minor/dongsik/dongsik-four-directions-main.png) · [r1](../../../named-minor/dongsik/dongsik-four-directions-r1.png) · [기록](../../../named-minor/dongsik/manifest.yaml) | 붉은 조끼 작업자. 33번의 갈색 웨이브와 붉은 조끼, 걷어 올린 소매를 살렸다. 금색 단추 다섯 개로 여민다. |
-| 재민 | SC0160·0162 | [4방향](../../../named-minor/jaemin/jaemin-four-directions-main.png) · [r1](../../../named-minor/jaemin/jaemin-four-directions-r1.png) · [기록](../../../named-minor/jaemin/manifest.yaml) | 귀환대 식량 담당. 55번의 남색 셔츠와 곱슬머리를 살렸다. 황토색 띠 매듭은 본인 왼쪽에 두고 뒷머리는 낮게 묶었다. |
-| 선주 | SC0116·0117·0118·0120·0122 | [4방향](../../../named-minor/seonju/seonju-four-directions-main.png) · [r1](../../../named-minor/seonju/seonju-four-directions-r1.png) · [기록](../../../named-minor/seonju/manifest.yaml) | 현장 확인 담당. 22번의 올림머리를 짧은 낮은 묶음으로 바꿨다. 345 왼쪽과 348 오른쪽의 갈색 조끼와 밝은 소매, 허리 주머니를 맞췄다. 주머니는 본인 오른쪽이다. |
-| 민석 | SC0109·0111 | [4방향](../../../named-minor/minseok/minseok-four-directions-main.png) · [r2](../../../named-minor/minseok/minseok-four-directions-r2.png) · [기록](../../../named-minor/minseok/manifest.yaml) | 기울기를 확인하는 사람. 309의 수레 난간을 잡은 인물과 313에서 짐을 내리는 인물을 참고했다. 짧은 붉은 목수건, 어두운 조끼, 오른쪽 허리 주머니로 긴 붉은 천의 기철과 구분한다. |
+| 프랭크 | SC0129·0130·0141 | [4방향](../../../named-minor/ilnam/ilnam-four-directions-main.png) · [r1](../../../named-minor/ilnam/ilnam-four-directions-r1.png) · [기록](../../../named-minor/ilnam/manifest.yaml) | 30번 농작업자의 체형과 얼굴을 유지하고 밀짚모자와 조끼를 적용했다. |
+| 미카 | SC0107·0108 | [4방향](../../../named-minor/jihu/jihu-four-directions-main.png) · [r3](../../../named-minor/jihu/jihu-four-directions-r3.png) · [기록](../../../named-minor/jihu/manifest.yaml) | 목에 건 갈색 주머니와 진청색 소매를 유지한다. 정면 얼굴은 이번 원화에서 확정했다. |
+| 헬렌 | SC0105 | [4방향](../../../named-minor/myeonghui/myeonghui-four-directions-main.png) · [r1](../../../named-minor/myeonghui/myeonghui-four-directions-r1.png) · [기록](../../../named-minor/myeonghui/manifest.yaml) | 78번을 바탕으로 낮은 쪽머리와 회보라색 숄, 둥근 금색 브로치를 적용했다. SC0113은 회상이다. |
+| 엘리엇 | SC0157·0161 | [51번 4방향](../../../named-minor/seongjin/cart-witness-four-directions-main.png) · [기록](../../../named-minor/seongjin/manifest.yaml) | 662에서 손을 턱 높이로 드는 수레 위 운송인이다. 56번과 다음 수레의 마부는 엘리엇에게 배정하지 않는다. |
+| 새봄 | SC0076·0078·0098 | [4방향](../../../named-minor/eunsil/eunsil-four-directions-main.png) · [r2](../../../named-minor/eunsil/eunsil-four-directions-r2.png) · [기록](../../../named-minor/eunsil/manifest.yaml) | 84번 보정. 붉은 치마와 밝은 앞치마, 오른손목 바늘꽂이를 유지한다. |
+| 헥터 | SC0086·0087·0090·0099 | [4방향](../../../named-minor/manseok/manseok-four-directions-main.png) · [r1](../../../named-minor/manseok/manseok-four-directions-r1.png) · [기록](../../../named-minor/manseok/manifest.yaml) | 104번 보정. 붉은 두건과 검은 수염, 가죽 앞치마와 장갑으로 마일로와 구별한다. |
+| 마일로 | SC0073·0074·0081·0096·0101 | [4방향](../../../named-minor/dujin/dujin-four-directions-main.png) · [r1](../../../named-minor/dujin/dujin-four-directions-r1.png) · [기록](../../../named-minor/dujin/manifest.yaml) | 들보 운송인. 99번의 갈색 조끼와 붉은 허리띠를 삽화에 맞췄다. 나루와 달리 등짐이나 어깨끈이 없다. |
+| 나루 | SC0084·0085·0092 | [4방향](../../../named-minor/sanggil/sanggil-four-directions-main.png) · [r1](../../../named-minor/sanggil/sanggil-four-directions-r1.png) · [기록](../../../named-minor/sanggil/manifest.yaml) | 대패를 쓰는 작업자. 마일로와 비슷한 조끼와 허리띠를 유지하면서 굵은 밧줄과 나무 등짐을 네 방향에 반영했다. 등짐이 가려지면 마일로와 혼동할 수 있다. |
+| 이반 | SC0127·0128 | [68번 4방향](../../../named-minor/giseok/grain-store-worker-four-directions-main.png) · [기록](../../../named-minor/giseok/manifest.yaml) | 곡온벌 창고 작업자다. 삽화에서 가려진 콧수염과 앞치마는 68번을 기준으로 한다. 길버트와 제롬은 각자의 전용 원화를 사용한다. |
+| 보리 | SC0125·0128·0129·0130·0134·0141 | [4방향](../../../named-minor/gilsu/gilsu-four-directions-main.png) · [r1](../../../named-minor/gilsu/gilsu-four-directions-r1.png) · [기록](../../../named-minor/gilsu/manifest.yaml) | 곡온벌 운송인. 28번의 넓은 어깨와 회색 작업복을 유지했다. 검은 턱수염과 등 뒤 황토색 덧댐이 식별 기준이다. |
+| 재스퍼 | SC0076·0078·0083·0098 | [4방향](../../../named-minor/jaeuk/jaeuk-four-directions-main.png) · [r2](../../../named-minor/jaeuk/jaeuk-four-directions-r2.png) · [기록](../../../named-minor/jaeuk/manifest.yaml) | 잠자리를 걱정하는 주민. 눈썹을 덮는 검은 앞머리, 올리브색 조끼와 넉넉한 갈색 바지를 반영했다. |
+| 루미 | SC0120·0121·0140 | [4방향](../../../supporting/suhyeon/suhyeon-four-directions-main.png) · [r1](../../../supporting/suhyeon/suhyeon-four-directions-r1.png) · [기록](../../../supporting/suhyeon/manifest.yaml) | 발판 이동을 요청한 귀환자. 겨자색 목수건과 눈가를 덮는 곱슬머리로 구별한다. 침낭은 배낭 위, 보조 가방은 본인 오른쪽이다. 고개가 숙여져 정수리 위치에 오차가 있다. |
+| 마르타 | SC0086·0099 | [4방향](../../../named-minor/gyeongok/gyeongok-four-directions-main.png) · [r1](../../../named-minor/gyeongok/gyeongok-four-directions-r1.png) · [기록](../../../named-minor/gyeongok/manifest.yaml) | 식사 담당. 6번의 남색 원피스와 밝은 앞치마에 흰 머릿수건을 더했다. 주머니는 본인 오른쪽이다. 바구니는 장면 소품이다. |
+| 거스 | SC0111·0112 | [4방향](../../../named-minor/changsu/changsu-four-directions-main.png) · [r1](../../../named-minor/changsu/changsu-four-directions-r1.png) · [기록](../../../named-minor/changsu/manifest.yaml) | 수레 마부. 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다. |
+| 오토 | SC0132·0135 | [4방향](../../../named-minor/dongsik/dongsik-four-directions-main.png) · [r1](../../../named-minor/dongsik/dongsik-four-directions-r1.png) · [기록](../../../named-minor/dongsik/manifest.yaml) | 붉은 조끼 작업자. 33번의 갈색 웨이브와 붉은 조끼, 걷어 올린 소매를 살렸다. 금색 단추 다섯 개로 여민다. |
+| 애쉬 | SC0160·0162 | [4방향](../../../named-minor/jaemin/jaemin-four-directions-main.png) · [r1](../../../named-minor/jaemin/jaemin-four-directions-r1.png) · [기록](../../../named-minor/jaemin/manifest.yaml) | 귀환대 식량 담당. 55번의 남색 셔츠와 곱슬머리를 살렸다. 황토색 띠 매듭은 본인 왼쪽에 두고 뒷머리는 낮게 묶었다. |
+| 클라라 | SC0116·0117·0118·0120·0122 | [4방향](../../../named-minor/seonju/seonju-four-directions-main.png) · [r1](../../../named-minor/seonju/seonju-four-directions-r1.png) · [기록](../../../named-minor/seonju/manifest.yaml) | 현장 확인 담당. 22번의 올림머리를 짧은 낮은 묶음으로 바꿨다. 345 왼쪽과 348 오른쪽의 갈색 조끼와 밝은 소매, 허리 주머니를 맞췄다. 주머니는 본인 오른쪽이다. |
+| 클레이 | SC0109·0111 | [4방향](../../../named-minor/minseok/minseok-four-directions-main.png) · [r2](../../../named-minor/minseok/minseok-four-directions-r2.png) · [기록](../../../named-minor/minseok/manifest.yaml) | 기울기를 확인하는 사람. 309의 수레 난간을 잡은 인물과 313에서 짐을 내리는 인물을 참고했다. 짧은 붉은 목수건, 어두운 조끼, 오른쪽 허리 주머니로 긴 붉은 천의 구스타프와 구분한다. |
 
 ## 기존 제작 기록
 
@@ -78,8 +78,8 @@
 | 09 | SC0097 | [연락인 r2 채택](../../../extras/messenger-four-directions/messenger-four-directions-main.png) | 6.3 |
 | 10 | SC0098 | [귀환자 r1](../../../extras/homebound-four-directions/homebound-four-directions-r1.png) | 7.4 |
 | 10 | SC0098 | [귀환자 r2 채택](../../../extras/homebound-four-directions/homebound-four-directions-main.png) | 6.4 |
-| 11 | SC0098·0100 | [혜진 전용 · 주민2 · 동생 r1 채택](../../../supporting/hyejin/resident-sister-four-directions-main.png) | 6.3 |
-| 12 | SC0100·0103 | [혜원 전용 · 언니 r1 채택](../../../supporting/hyewon/elder-sister-four-directions-main.png) | 6.5 |
+| 11 | SC0098·0100 | [엘라 전용 · 주민2 · 동생 r1 채택](../../../supporting/hyejin/resident-sister-four-directions-main.png) | 6.3 |
+| 12 | SC0100·0103 | [아델 전용 · 언니 r1 채택](../../../supporting/hyewon/elder-sister-four-directions-main.png) | 6.5 |
 
 정면 머리카락의 들린 끝과 올림머리는 제외하고 측면 두상을 참고해 정수리를 추정했다. 밑창은 제외했다. 정수리 ±4px, 턱끝 ±1px, 발바닥 ±2px를 적용하면 허용 경계에 걸릴 수 있다. 연락인과 귀환자는 r2, 자매는 r1을 채택했다.
 
@@ -105,7 +105,7 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 |---|---|---|---|
 | 16 | SC0102 | [교대 호위 r1](../../../extras/relief-escort-four-directions/relief-escort-four-directions-r1.png) | 7.0 |
 | 16 | SC0102 | [교대 호위 r2 채택](../../../extras/relief-escort-four-directions/relief-escort-four-directions-main.png) | 6.3 |
-| 17 | SC0107·0108 | [석진 전용 · 결계탑 인계 담당 r1 채택](../../../named-minor/seokjin/tower-clerk-four-directions-main.png) | 6.5 |
+| 17 | SC0107·0108 | [딘 전용 · 결계탑 인계 담당 r1 채택](../../../named-minor/seokjin/tower-clerk-four-directions-main.png) | 6.5 |
 | 18 | SC0107·0108 | [진청색 소매의 귀환자 r1 채택](../../../extras/tower-returnee-four-directions/tower-returnee-four-directions-main.png) | 6.6 |
 | 19 | SC0111 | [마부 r1 채택](../../../extras/driver-four-directions/driver-four-directions-main.png) | 6.6 |
 
@@ -158,18 +158,18 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 
 ## 방앗간 작업조와 구매자 검수본
 
-삽화 470과 477을 근거로 31번을 공유하고 정비 담당에 29번을 쓰려던 초기안은 폐기했다. 현재는 동규 31번, 상철 106번으로 구분한다. 480 좌우 인물은 두건과 조끼로 구분하고 485에서 가려진 구매자의 얼굴은 새로 구성했다.
+삽화 470과 477을 근거로 31번을 공유하고 정비 담당에 29번을 쓰려던 초기안은 폐기했다. 현재는 바스 31번, 오스카 106번으로 구분한다. 480 좌우 인물은 두건과 조끼로 구분하고 485에서 가려진 구매자의 얼굴은 새로 구성했다.
 
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 31 | SC0131·0132·0135·0137 | [흰 수염 작업조 담당 r1](../../../named-minor/donggyu/mill-foreman-four-directions-r1.png) | 6.8 |
-| 31 | SC0131·0132·0135·0137 | [동규 전용 · 흰 수염 작업조 담당 r2 채택](../../../named-minor/donggyu/mill-foreman-four-directions-main.png) | 6.6 |
+| 31 | SC0131·0132·0135·0137 | [바스 전용 · 흰 수염 작업조 담당 r2 채택](../../../named-minor/donggyu/mill-foreman-four-directions-main.png) | 6.6 |
 | 32 | SC0132·0135 | [녹색 두건 일꾼 r1](../../../named-minor/gyeongsu/green-kerchief-four-directions-r1.png) | 6.7 |
-| 32 | SC0132·0135 | [경수 전용 · 녹색 두건 일꾼 r2 채택](../../../named-minor/gyeongsu/green-kerchief-four-directions-main.png) | 6.7 |
+| 32 | SC0132·0135 | [핀 전용 · 녹색 두건 일꾼 r2 채택](../../../named-minor/gyeongsu/green-kerchief-four-directions-main.png) | 6.7 |
 | 33 | SC0132·0135 | [붉은 조끼 동료 r1](../../../extras/red-vest-four-directions/red-vest-four-directions-r1.png) | 7.1 |
 | 33 | SC0132·0135 | [붉은 조끼 동료 r2 채택](../../../extras/red-vest-four-directions/red-vest-four-directions-main.png) | 6.6 |
 | 34 | SC0133·0134 | [남색 소매 구매자 r1](../../../named-minor/juhyeok/grain-buyer-four-directions-r1.png) | 7.1 |
-| 34 | SC0133·0134 | [주혁 전용 · 남색 소매 구매자 r2 채택](../../../named-minor/juhyeok/grain-buyer-four-directions-main.png) | 6.4 |
+| 34 | SC0133·0134 | [알도 전용 · 남색 소매 구매자 r2 채택](../../../named-minor/juhyeok/grain-buyer-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 31은 수염을 제외해 추정했고 r2에서 발밑 그림자를 줄였다. 32는 앞치마 매듭, 33과 34는 머리 크기, 34는 가방끈도 보정했다.
 
@@ -184,7 +184,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 36 | SC0141 | [푸른 숄 할머니 r1 채택](../../../extras/blue-shawl-four-directions/blue-shawl-four-directions-main.png) | 6.3 |
 | 37 | SC0142 | [반품 담당 r1 채택](../../../extras/returns-clerk-four-directions/returns-clerk-four-directions-main.png) | 6.5 |
 | 38 | SC0143·0144 | [푸른 목수건 운송인 r1](../../../named-minor/jinho/blue-scarf-carrier-four-directions-r1.png) | 6.9 |
-| 38 | SC0143·0144 | [진호 전용 · 푸른 목수건 운송인 r2 채택](../../../named-minor/jinho/blue-scarf-carrier-four-directions-main.png) | 6.4 |
+| 38 | SC0143·0144 | [커트 전용 · 푸른 목수건 운송인 r2 채택](../../../named-minor/jinho/blue-scarf-carrier-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 35와 38은 짧은 수염을 제외하고 추정했다. 머리 비율을 조정한 r2를 채택했다.
 
@@ -229,7 +229,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 48 | SC0154 | [뚜껑 그릇 주민 r1](../../../extras/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-r1.png) | 6.8 |
 | 48 | SC0154 | [뚜껑 그릇 주민 r2 채택](../../../extras/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-main.png) | 6.5 |
 | 49 | SC0155 | [빈 그릇 주민 r1](../../../named-minor/jungi/empty-bowl-resident-four-directions-r1.png) | 7.2 |
-| 49 | SC0155 | [준기 전용 · 빈 그릇 주민 r2 채택](../../../named-minor/jungi/empty-bowl-resident-four-directions-main.png) | 6.6 |
+| 49 | SC0155 | [팍스 전용 · 빈 그릇 주민 r2 채택](../../../named-minor/jungi/empty-bowl-resident-four-directions-main.png) | 6.6 |
 | 50 | SC0156 | [소금여울 반품 검수 담당 r1](../../../extras/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-r1.png) | 6.7 |
 | 50 | SC0156 | [소금여울 반품 검수 담당 r2 채택](../../../extras/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | 6.5 |
 
@@ -241,11 +241,11 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
-| 51 | SC0157 | [성진 전용 · 수레 위 운송인 r1 채택](../../../named-minor/seongjin/cart-witness-four-directions-main.png) | 6.4 |
+| 51 | SC0157 | [엘리엇 전용 · 수레 위 운송인 r1 채택](../../../named-minor/seongjin/cart-witness-four-directions-main.png) | 6.4 |
 | 52 | SC0158 | [옆길 짐꾼 r1](../../../extras/side-road-porter-four-directions/side-road-porter-four-directions-r1.png) | 7.0 |
 | 52 | SC0158 | [옆길 짐꾼 r2 채택](../../../extras/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | 6.6 |
 | 53 | SC0158·0159 | [녹색 조끼 인수 담당 r1 채택](../../../extras/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 6.5 |
-| 54 | SC0160 | [인호 전용 · 갈색 조끼 첫 수령 담당 r1 채택](../../../named-minor/inho/first-recipient-four-directions-main.png) | 6.3 |
+| 54 | SC0160 | [던컨 전용 · 갈색 조끼 첫 수령 담당 r1 채택](../../../named-minor/inho/first-recipient-four-directions-main.png) | 6.3 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 사선에서 마네킨과 비교해 51은 넓은 어깨, 53은 굵은 팔, 54는 둥근 복부를 유지했다. 52는 사선에서도 머리가 작아 보인 r1을 보정한 r2를 채택했다.
 
@@ -258,7 +258,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 55 | SC0160 | [남색 셔츠 뒤 집단 담당 r1](../../../extras/second-recipient-four-directions/second-recipient-four-directions-r1.png) | 7.4 |
 | 55 | SC0160 | [남색 셔츠 뒤 집단 담당 r2 채택](../../../extras/second-recipient-four-directions/second-recipient-four-directions-main.png) | 6.5 |
 | 56 | SC0161 | [붉은 목수건 운송인 r1](../../../named-minor/gicheol/red-scarf-carrier-four-directions-r1.png) | 7.2 |
-| 56 | SC0161 | [기철 전용 · 붉은 목수건 운송인 r2 채택](../../../named-minor/gicheol/red-scarf-carrier-four-directions-main.png) | 6.4 |
+| 56 | SC0161 | [구스타프 전용 · 붉은 목수건 운송인 r2 채택](../../../named-minor/gicheol/red-scarf-carrier-four-directions-main.png) | 6.4 |
 | 57 | SC0162 | [식사 준비 주민 r1 채택](../../../extras/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.5 |
 | 58 | SC0163 | [흰 두건 창구 수령인 r1 채택](../../../extras/counter-recipient-four-directions/counter-recipient-four-directions-main.png) | 6.3 |
 
@@ -304,7 +304,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 |---|---|---|---|
 | 67 | SC0070·0075 | [잿빛 머리 생존자 r1 채택](../../../extras/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 6.2 |
 | 68 | SC0127 | [곡온벌 창고 작업자 r1](../../../named-minor/giseok/grain-store-worker-four-directions-r1.png) | 7.2 |
-| 68 | SC0127 | [기석 전용 · 곡온벌 창고 작업자 r2 채택](../../../named-minor/giseok/grain-store-worker-four-directions-main.png) | 6.4 |
+| 68 | SC0127 | [이반 전용 · 곡온벌 창고 작업자 r2 채택](../../../named-minor/giseok/grain-store-worker-four-directions-main.png) | 6.4 |
 | 69 | SC0161 | [다음 수레 마부 r1](../../../extras/next-cart-driver-four-directions/next-cart-driver-four-directions-r1.png) | 7.7 |
 | 69 | SC0161 | [다음 수레 마부 r2 채택](../../../extras/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) | 6.5 |
 | 70 | SC0162 | [붉은 소매 귀환자 r1](../../../extras/bowl-returnee-four-directions/bowl-returnee-four-directions-r1.png) | 7.1 |
@@ -442,7 +442,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 103 | SC0130 | [해진 밀짚모자 농부 r1 채택](../../../extras/frayed-hat-farmer-four-directions/frayed-hat-farmer-four-directions-main.png) | 6.6 |
 | 104 | SC0132·0135 | [방앗간 갈색 모자 일꾼 r1](../../../extras/mill-flat-cap-four-directions/mill-flat-cap-four-directions-r1.png) | 7.1 |
 | 105 | SC0132·0135 | [방앗간 흰 두건 주민 r1 채택](../../../extras/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | 6.6 |
-| 106 | SC0132 | [상철 전용 · 방앗간 남색 조끼 노인 r1 채택](../../../named-minor/sangcheol/mill-navy-elder-four-directions-main.png) | 6.6 |
+| 106 | SC0132 | [오스카 전용 · 방앗간 남색 조끼 노인 r1 채택](../../../named-minor/sangcheol/mill-navy-elder-four-directions-main.png) | 6.6 |
 | 104 | SC0132·0135 | [방앗간 갈색 모자 일꾼 r2 채택](../../../extras/mill-flat-cap-four-directions/mill-flat-cap-four-directions-main.png) | 6.5 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 모자와 수염은 측정에서 제외했다. 103은 사선에서도 눈이 보이는 r1, 104는 사선과 정면에서 눈을 뜨고 머리 비율을 조정한 r2를 채택했다. 105와 106은 사선에서 두건과 조끼 여밈이 유지된 r1을 채택했다.

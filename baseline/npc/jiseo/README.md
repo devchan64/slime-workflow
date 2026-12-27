@@ -1,4 +1,4 @@
-# 지서 정면 전신 베이스라인 v1
+# 베라 정면 전신 베이스라인 v1
 
 2026-12-12 사용자가 정면 전신 후보를 v1으로 채택했다. 현재 정면 기준은 [4방향 시트의 왼쪽 위 정면](character-jiseo-four-directions-v1.png)이다. 크롭 좌표는 [매니페스트](manifest.yaml)의 `body_front_reference`에 기록한다.
 
