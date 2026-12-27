@@ -11,6 +11,7 @@ import unittest
 import xml.etree.ElementTree as ET
 
 from workflow.tests.audit_assets import CASES
+from workflow.tests.audit_options import host_selections
 
 HOST = tuple('workflow.tests.test_hermes_worker.HermesWorkerTests.test_' + name for name in (
     'audio_source_status_from_real_isolated_client', 'capability_search_from_real_isolated_client',
@@ -48,7 +49,8 @@ SHARDS = {
 
 
 def group_for(name):
-    if name in HOST or name.rsplit('.', 2)[0] in HOST_MODULES:
+    if (name in HOST or name.rsplit('.', 2)[0] in HOST_MODULES
+            or any(name.startswith(target + '.') for target in host_selections())):
         return 'host-hermes'
     for group, (_, case) in CASES.items():
         if name.startswith(case + '.'):
@@ -104,7 +106,7 @@ def run_base(root):
 def run_host(root):
     from workflow.tests.run_music_regression import execute_regression_worker
     (root / 'host-hermes').mkdir()
-    return execute_regression_worker(HOST + HOST_MODULES, 'host-hermes', root / 'host-hermes')
+    return execute_regression_worker(HOST + HOST_MODULES + host_selections(), 'host-hermes', root / 'host-hermes')
 
 
 def combine(root, exit_code):

@@ -298,7 +298,13 @@ Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)
 | `maps`, `render`, `mcp`, `story` | 컨테이너에서 맵 원본, 렌더링·원본 대조, MCP 전송, 작가 복구 모듈을 각각 별도 Python 프로세스로 실행한다. |
 | `asset-http`, `asset-ledger` | 같은 컨테이너에 임시 PostgreSQL을 생성하고 에셋 저장소의 HTTP·원장 검사를 통해 워크플로우 테스트를 호출한다. |
 
-호스트의 사용 가능 CPU가 6개 이상이고 가용 메모리가 8GiB 이상이면 호스트 검사와 Docker 검사를 동시에 실행한다. 컨테이너 안에서는 GUI 빌드와 수집을 마친 뒤 기본 검사와 별도 모듈을 병렬 실행한다. 컨테이너의 기본 검사와 별도 모듈이 모두 종료되면 DB 검사 세 그룹을 순서대로 실행한다. 자원이 부족하거나 직렬 실행과 비교하려면 `SLIME_AUDIT_SERIAL=1 ./scripts/workflow.sh test --all`을 사용한다.
+추가 검사 환경이 준비된 경우 아래 변수를 `./scripts/workflow.sh test --all` 앞에 지정한다. 실행 목록은 호스트와 컨테이너가 공유하며, 각 검사는 한 번만 실행한다. 환경이 없는 검사는 기존 건너뜀 판정을 유지한다.
+
+- `H3_ROCM_TEST=1`은 호스트의 ROCm 지원 PyTorch와 실제 GPU로 MiniMax 수치 검사를 실행한다. 컨테이너에는 GPU 장치를 연결하지 않는다.
+- `SLIME_AUDIT_WORKSPACE=1`은 본편 원고와 독립 Hermes 설치본이 필요한 모듈을 호스트로 옮긴다. 두 옵션의 결과는 `host-hermes`에 합산한다.
+- `ASSET_TEST_LEGACY_BACKEND_ROOT`에 신뢰할 수 있는 기존 콘텐츠 API의 루트 절대 경로를 지정하면 `asset-legacy` 그룹을 추가한다. 하위 `app/content_internal_api.py`가 필요하다. 컨테이너가 `app`만 읽기 전용으로 연결하고 격리된 DB에서 웨이포인트 등록과 교체를 검증한다.
+
+호스트의 사용 가능 CPU가 6개 이상이고 가용 메모리가 8GiB 이상이면 호스트 검사와 Docker 검사를 동시에 실행한다. 컨테이너 안에서는 GUI 빌드와 수집을 마친 뒤 기본 검사와 별도 모듈을 병렬 실행한다. 컨테이너의 기본 검사와 별도 모듈이 모두 종료되면 선택한 DB 검사 그룹을 순서대로 실행한다. 자원이 부족하거나 직렬 실행과 비교하려면 `SLIME_AUDIT_SERIAL=1 ./scripts/workflow.sh test --all`을 사용한다.
 
 컨테이너는 `slime-workflow`, `slime-assets`, `slime-frontend`, `slime-server`의 Git 추적 파일과 무시되지 않은 신규 파일을 복사해 사용한다. 비공개 문서 검사는 호스트에서 별도로 실행한다. 필드·전투 렌더러 배포본은 manifest 해시를 확인해 추가한다. 호스트의 모델 캐시와 가상환경은 복사하지 않는다. DB는 컨테이너 내부 루프백에만 열고 검사 후 폐기한다.
 

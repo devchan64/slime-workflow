@@ -8,6 +8,7 @@ import sys
 import tempfile
 from workflow.common.engine_distribution import ENGINE_VERIFIER, pinned_engine_wheel
 from workflow.tests.audit_timing import stage
+from workflow.tests.audit_options import LEGACY_ROOT
 
 ROOT = Path(__file__).resolve().parents[2]
 ASSETS = ROOT.parent / 'slime-assets'
@@ -22,6 +23,12 @@ CASES = {
     'asset-ledger': ('test_current_ledger_seed_export_roundtrip',
                      'workflow.tests.test_asset_ledger_roundtrip.AssetLedgerRoundtripTests'),
 }
+
+if os.environ.get(LEGACY_ROOT):
+    CASES['asset-legacy'] = (
+        'test_legacy_backend_waypoint_management_over_real_http',
+        'workflow.tests.test_asset_service_http.LegacyAssetServiceHttpTests',
+    )
 
 
 def install_asset_engine(asset_repository_root: Path, audit_scratch_directory: Path) -> Path:

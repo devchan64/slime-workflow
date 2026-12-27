@@ -19,6 +19,7 @@ if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 from workflow.common.engine_distribution import CHECKSUM_FILE, ENGINE_VENDOR, REQUIREMENTS, management_engine_wheel
 from workflow.tests.audit_timing import stage, write_stages
+from workflow.tests.audit_options import container_options
 
 RUNS = ROOT / '.tmp/test/docker-audit'
 AUDIT_USER_ENV = 'USER=regression'
@@ -246,7 +247,8 @@ def worker(run_id):
             (project / '.local').mkdir(exist_ok=True)
             (project / '.local/hermes-mcp').symlink_to('/opt/hermes-mcp')
             (project / 'gui/node_modules').symlink_to('/opt/deps/gui/node_modules')
-            command = ['docker', 'run', '--rm', '--init', '--network', 'none', '--env', 'HOME=/tmp', '--env', AUDIT_USER_ENV, '--user',
+            command = ['docker', 'run', '--rm', '--init', '--network', 'none', '--env', 'HOME=/tmp', '--env', AUDIT_USER_ENV,
+                       *container_options(), '--user',
                        f'{os.getuid()}:{os.getgid()}', f'--env=SLIME_AUDIT_SERIAL={int(not parallel)}', '-v', f'{workspace}:/workspace',
                        '-v', f'{artifacts}:/report', image_id.read_text().strip(),
                        'python', '-m', 'workflow.tests.docker_audit', '--inside']

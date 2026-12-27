@@ -17,6 +17,10 @@ from workflow.domains.map_assets.resize import handle_map_resize_request
 from workflow.domains.map_assets.database_client import execute_content_api_request
 
 
+# 각 HTTP 그룹의 외부 제한은 180초다. 원장 재검증 외에 CLI 검사와 서버 종료 시간도 확보한다.
+REGISTRATION_TIMEOUT_SECONDS = 120
+
+
 @unittest.skipUnless(os.environ.get('ASSET_HTTP_ISOLATED_TEST') == '1', '격리 API 실행기가 필요합니다.')
 class AssetServiceHttpTests(unittest.TestCase):
     def test_hermes_effect_and_billboard_save_over_real_database(current_test_case):
@@ -202,3 +206,7 @@ class LegacyAssetServiceHttpTests(unittest.TestCase):
             current_http_server.shutdown()
             current_http_server.server_close()
             current_server_thread.join(timeout=5)
+
+
+AssetServiceHttpTests.test_hermes_effect_and_billboard_save_over_real_database.regression_timeout_seconds = REGISTRATION_TIMEOUT_SECONDS
+LegacyAssetServiceHttpTests.test_waypoint_registration_and_replacement_with_legacy_backend.regression_timeout_seconds = REGISTRATION_TIMEOUT_SECONDS

@@ -3,12 +3,13 @@ import fcntl
 import hashlib
 import io
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch
 
-from workflow.tests import docker_audit as audit, audit_assets, audit_groups
+from workflow.tests import docker_audit as audit, audit_assets, audit_groups, audit_options
 
 
 class WorkflowEngineTests(unittest.TestCase):
@@ -151,6 +152,38 @@ class DockerAuditTests(unittest.TestCase):
         tmp = self.enterContext(tempfile.TemporaryDirectory())
         self.enterContext(patch.object(audit, 'RUNS', Path(tmp)))
         self.output = self.enterContext(contextlib.redirect_stdout(io.StringIO()))
+
+    def test_optional_host_checks_are_routed_without_exposing_devices(self):
+        probe = 'workflow.tests.test_minimax_numeric_recovery.RocmProbeTests.test_diffusers_h3_forward'
+        cpu = 'workflow.tests.test_minimax_numeric_recovery.ProcessRecoveryTests.test_example'
+        story = 'workflow.tests.test_story_episode.EpisodeReviewTest.test_example'
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(audit_groups.group_for(probe), 'base')
+            self.assertEqual(audit_groups.group_for(story), 'base')
+            self.assertEqual(audit_options.container_options(), [])
+            os.environ.update(H3_ROCM_TEST='1', SLIME_AUDIT_WORKSPACE='1')
+            self.assertEqual(audit_groups.group_for(probe), 'host-hermes')
+            self.assertEqual(audit_groups.group_for(story), 'host-hermes')
+            self.assertEqual(audit_groups.group_for(cpu), 'base')
+            self.assertEqual(audit_options.container_options(),
+                             ['--env', 'H3_ROCM_TEST=1', '--env', 'SLIME_AUDIT_WORKSPACE=1'])
+
+    def test_legacy_mount_is_readonly_and_limited_to_application(self):
+        app = audit.RUNS / 'app'
+        app.mkdir()
+        entry = app / 'content_internal_api.py'
+        with patch.dict(os.environ, {'ASSET_TEST_LEGACY_BACKEND_ROOT': str(audit.RUNS)}, clear=True):
+            with self.assertRaises(ValueError):
+                audit_options.container_options()
+            entry.touch()
+            self.assertEqual(audit_options.container_options(), [
+                '--mount', f'type=bind,src={app},dst=/legacy-backend/app,readonly',
+                '--env', 'ASSET_TEST_LEGACY_BACKEND_ROOT=/legacy-backend',
+            ])
+            entry.unlink()
+            entry.symlink_to(__file__)
+            with self.assertRaises(ValueError):
+                audit_options.container_options()
 
     def test_snapshot_file_never_shares_writes_with_source(self):
         source = audit.RUNS / 'source'
