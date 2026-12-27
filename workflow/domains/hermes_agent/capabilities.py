@@ -402,9 +402,9 @@ def list_hermes_capability_catalog():
         current_method_value, current_route_suffix = MANAGEMENT_COMMAND_ROUTES[current_command_name]
         current_field_names = current_capability_record['required'] + current_capability_record['optional']
         if current_command_name == command_ids.PROJECT_CHAT_COMMAND:
-            from .project_chat import MODELS, OPENAI_MODEL
+            from .project_chat import MODELS, OPENAI_MODEL, PROJECT_CHAT_ACTIONS
             fields = {
-                'action': {'enum':['list','view','send','model']},
+                'action': {'enum':list(PROJECT_CHAT_ACTIONS)},
                 'session_id': {'type':'string'}, 'text': {'type':'string'},
                 'request_id': {'type':'string','pattern':'^[a-f0-9]{32}$'},
                 'model': {'enum':[MODELS[0], OPENAI_MODEL]}, 'allow_openai': {'type':'boolean'},
