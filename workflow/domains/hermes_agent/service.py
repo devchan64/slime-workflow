@@ -1503,12 +1503,13 @@ class HermesServiceManager:
             if set(hermes_payload_record) != {'request_id'}:raise ValueError('작가 위임 접수 ID만 전달하세요.')
             from workflow.domains.hermes_agent.writer_operations import read_hermes_writer_search_paths
             return read_hermes_writer_search_paths(hermes_payload_record['request_id'])
-        if hermes_command_name in (command_ids.RELATION_LIST_COMMAND,command_ids.RELATION_APPROVE_COMMAND,command_ids.RELATION_REJECT_COMMAND,command_ids.RELATION_RETRY_COMMAND,command_ids.DESIGN_REFERENCES_COMMAND,command_ids.STORY_MEMBERSHIP_PROPOSAL_COMMAND,command_ids.STORY_SCENE_COMMAND, command_ids.STORY_BODY_PROPOSAL_COMMAND, command_ids.STORY_APPLY_COMMAND):
+        if hermes_command_name in command_ids.DOCUMENT_ROUTES:
             if self.document_service is None:
                 from .documents.management import HermesDocumentManager
                 from .documents.documents import DEFAULT_WORKSPACE_CONFIG
                 self.document_service = HermesDocumentManager(os.environ.get('SLIME_WRITER_WORKSPACE_CONFIG') or DEFAULT_WORKSPACE_CONFIG)
-            return self.document_service.execute_document_command(hermes_command_name.removeprefix('hermes-'), hermes_payload_record)
+            route = command_ids.DOCUMENT_ROUTES[hermes_command_name]
+            return self.document_service.execute_document_command(route, hermes_payload_record)
         if hermes_command_name == command_ids.WRITER_JOB_MATERIAL_COMMAND:
             from workflow.domains.hermes_agent.writer_operations import read_writer_job_material_page
             return read_writer_job_material_page(hermes_payload_record)

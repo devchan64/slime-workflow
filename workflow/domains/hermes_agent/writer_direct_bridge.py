@@ -1,11 +1,26 @@
 """Bounded writer edit submission from the current Hermes user request."""
+from .command_ids import (
+    RELATION_APPROVE_COMMAND,
+    RELATION_REJECT_COMMAND,
+    RELATION_RETRY_COMMAND,
+    STORY_APPLY_COMMAND,
+    STORY_BODY_PROPOSAL_COMMAND,
+    STORY_MEMBERSHIP_PROPOSAL_COMMAND,
+)
 import hashlib
 import json
 import re
 
 
-RELATION_ACTIONS = {'관계 승인': 'hermes-relation-approve', '관계 기각': 'hermes-relation-reject',
-                    '관계 재추출': 'hermes-relation-retry'}
+COMMANDS_WITHOUT_GPU_HANDOFF = (
+    STORY_MEMBERSHIP_PROPOSAL_COMMAND,
+    STORY_BODY_PROPOSAL_COMMAND,
+    STORY_APPLY_COMMAND,
+    RELATION_APPROVE_COMMAND,
+    RELATION_REJECT_COMMAND,
+)
+RELATION_ACTIONS = {'관계 승인': RELATION_APPROVE_COMMAND, '관계 기각': RELATION_REJECT_COMMAND,
+                    '관계 재추출': RELATION_RETRY_COMMAND}
 DOCUMENT_ACTION_HEADERS = ('장면 본문 제안', '장면 소속 제안', '장면 제안 적용', *RELATION_ACTIONS)
 
 
@@ -32,19 +47,19 @@ def submit_requested_edit(user_prompt, job_id, dispatch):
         if action_header_text == '장면 소속 제안':
             if set(action_payload_record) != {'scene_id','revision','source_hash','event_id'}:
                 raise ValueError('장면 소속 제안 필드 오류')
-            proposal_result_record = dispatch('hermes-story-membership-proposal', action_payload_record)
+            proposal_result_record = dispatch(STORY_MEMBERSHIP_PROPOSAL_COMMAND, action_payload_record)
             return {key: proposal_result_record[key] for key in ('scene_id', 'id', 'proposal_hash')}
         if action_header_text == '장면 본문 제안':
             if set(action_payload_record) != {'scene_id','revision','source_hash','before','after'}:
                 raise ValueError('장면 본문 제안 필드 오류')
-            proposal_result_record = dispatch('hermes-story-body-proposal', action_payload_record)
+            proposal_result_record = dispatch(STORY_BODY_PROPOSAL_COMMAND, action_payload_record)
             return {key: proposal_result_record[key] for key in ('scene_id', 'id', 'proposal_hash')}
         if set(action_payload_record) != {'id','proposal_hash'}:
             raise ValueError('장면 적용 필드 오류')
         identifier = action_payload_record['id']
         if not isinstance(identifier, str) or not re.fullmatch(r'[0-9]{8}-[0-9]{6}-[0-9a-f]{8}', identifier):
             raise ValueError('장면 제안 ID 오류')
-        receipt = dispatch('hermes-story-apply', action_payload_record)
+        receipt = dispatch(STORY_APPLY_COMMAND, action_payload_record)
         if receipt.get('status') != 'applied':
             raise ValueError('장면 적용 완료를 확인할 수 없습니다.')
         return {'id': identifier, 'status': 'applied'}
@@ -67,7 +82,7 @@ def submit_requested_edit(user_prompt, job_id, dispatch):
 
 
 def dispatch_session_writer(session_id, dispatch, command, payload):
-    if session_id is None or command in ('hermes-story-membership-proposal', 'hermes-story-body-proposal', 'hermes-story-apply', 'hermes-relation-approve', 'hermes-relation-reject'):
+    if session_id is None or command in COMMANDS_WITHOUT_GPU_HANDOFF:
         return dispatch(command, payload)
     from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
     from workflow.domains.hermes_agent.resident_queue import find_session_resident

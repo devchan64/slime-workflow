@@ -11,6 +11,7 @@ import sys
 import threading
 import uuid
 import weakref
+from .. import command_ids
 from .documents import (DEFAULT_WORKSPACE_CONFIG,WORKFLOW_REPOSITORY_ROOT,load_workspace_config,read_yaml_document,save_yaml_document,parse_unique_json,calculate_content_hash,lock_workspace_state)
 from .jobs import JOB_IDENTIFIER_PATTERN,create_writer_job,resolve_job_directory,update_job_status,read_process_identity
 from .agent import apply_reviewed_proposal
@@ -45,7 +46,17 @@ def hold_writer_material_guard(current_material_path):
         WRITER_MATERIAL_READ_CAPACITY.release()
         current_material_lock.release()
 
-HERMES_DOCUMENT_COMMANDS = ('relation-list','relation-approve','relation-reject','relation-retry','story-membership-proposal','story-body-proposal','design-references','story-scene','story-apply')
+HERMES_DOCUMENT_COMMANDS = tuple(command_ids.DOCUMENT_ROUTES.values())
+RELATION_LIST_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.RELATION_LIST_COMMAND]
+RELATION_APPROVE_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.RELATION_APPROVE_COMMAND]
+RELATION_REJECT_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.RELATION_REJECT_COMMAND]
+RELATION_RETRY_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.RELATION_RETRY_COMMAND]
+STORY_MEMBERSHIP_PROPOSAL_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.STORY_MEMBERSHIP_PROPOSAL_COMMAND]
+STORY_BODY_PROPOSAL_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.STORY_BODY_PROPOSAL_COMMAND]
+DESIGN_REFERENCES_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.DESIGN_REFERENCES_COMMAND]
+STORY_SCENE_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.STORY_SCENE_COMMAND]
+STORY_APPLY_ROUTE = command_ids.DOCUMENT_ROUTES[command_ids.STORY_APPLY_COMMAND]
+RELATION_UPDATE_ROUTES = (RELATION_APPROVE_ROUTE, RELATION_REJECT_ROUTE, RELATION_RETRY_ROUTE)
 
 
 class HermesDocumentManager:
@@ -373,26 +384,26 @@ class HermesDocumentManager:
         from .design_references import read_design_references
         from .story_edit import propose_story_body_edit, propose_story_membership_edit
         from .story_ontology import read_story_scene_evidence
-        if document_command_name == 'story-apply':
+        if document_command_name == STORY_APPLY_ROUTE:
             return self.apply_document_proposal(document_request_values, True)
         workspace_config_values = load_workspace_config(self.workspace_config_path)
-        if document_command_name == 'story-body-proposal':
+        if document_command_name == STORY_BODY_PROPOSAL_ROUTE:
             return propose_story_body_edit(workspace_config_values, document_request_values)
-        if document_command_name == 'story-membership-proposal':
+        if document_command_name == STORY_MEMBERSHIP_PROPOSAL_ROUTE:
             return propose_story_membership_edit(workspace_config_values, document_request_values)
         with lock_workspace_state(workspace_config_values):
             from .relation_review import list_reviews, decide_relation, retry_relation
-            if document_command_name == 'relation-list' and not (set(document_request_values) - {'offset'}):
+            if document_command_name == RELATION_LIST_ROUTE and not (set(document_request_values) - {'offset'}):
                 return list_reviews(workspace_config_values, document_request_values.get('offset', 0))
-            if document_command_name in ('relation-approve','relation-reject','relation-retry') and set(document_request_values) == {'id'}:
+            if document_command_name in RELATION_UPDATE_ROUTES and set(document_request_values) == {'id'}:
                 identifier = document_request_values['id']
-                if document_command_name == 'relation-retry':
+                if document_command_name == RELATION_RETRY_ROUTE:
                     return retry_relation(workspace_config_values, identifier)
-                decision = 'approved' if document_command_name == 'relation-approve' else 'rejected'
+                decision = 'approved' if document_command_name == RELATION_APPROVE_ROUTE else 'rejected'
                 return decide_relation(workspace_config_values, identifier, decision)
-            if document_command_name == 'design-references':
+            if document_command_name == DESIGN_REFERENCES_ROUTE:
                 return read_design_references(workspace_config_values, document_request_values)
-            if document_command_name == 'story-scene':
+            if document_command_name == STORY_SCENE_ROUTE:
                 return read_story_scene_evidence(workspace_config_values, document_request_values)
         raise ValueError('지원하지 않는 헤르메스 문서 명령')
 
