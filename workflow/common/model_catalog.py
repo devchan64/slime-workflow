@@ -1,10 +1,21 @@
 """Versioned model declarations joined with explicitly separate observations."""
+from workflow.common.model_catalog_ids import MODELS_DIRECTORY
+from workflow.common.model_retention_contract import (
+    MINIMAX_CACHE_COMPONENT,
+    ORIGINAL_DIRECTORY,
+    retained_original_path,
+    RETENTION_TRANSACTION,
+    SOURCE_COPY_VERIFICATION,
+    TRELLIS_DINO_COMPONENT,
+    TRELLIS_IMAGE_COMPONENT,
+)
 import json
 import posixpath
 from pathlib import Path, PurePosixPath
 import re
 import stat
 
+NESTED_MODEL_PREFIX = MODELS_DIRECTORY + '/'
 CATALOG = Path(__file__).resolve().parents[1] / 'catalog' / 'models.json'
 DEFAULT_MODEL_ROOT = Path(__file__).resolve().parents[2] / '.model'
 SURVEY_DIR = DEFAULT_MODEL_ROOT.parent / '.local/model-catalog/surveys'
@@ -110,22 +121,27 @@ def declared_version(component):
 
 
 def read_retained_copy_record(directory, component_id):
-    """Expose the recorded copy check, never a current equality decision."""
-    path = Path(directory) / 'transaction.json'
+    """복사 당시 기록만 읽는다. DINO의 단일 파일 기록과 디렉터리 복사 기록은 검증 항목이 다르다."""
+    from workflow.domains.trellis_experiment.offline_loader import DINO_FILENAME
+
+    path = Path(directory) / RETENTION_TRANSACTION
     try:
         if path.is_symlink() or not path.is_file() or path.stat().st_size > 4096:
             return None
         record = json.loads(path.read_text(encoding='utf-8'))
-        if (component_id == 'trellis-dinov2'
-                and record.get('source') == '.model/trellis-dinov2'
-                and record.get('retained') == '.local/model-catalog/retained/trellis-dinov2/original'
-                and record.get('active') == '.model/models/trellis-dinov2/dinov2_vitl14_reg4_pretrain.pth'
+        source = f'.model/{component_id}'
+        active = f'.model/{MODELS_DIRECTORY}/{component_id}'
+        retained = retained_original_path(component_id)
+        if (component_id == TRELLIS_DINO_COMPONENT
+                and record.get('source') == source
+                and record.get('retained') == retained
+                and record.get('active') == f"{active}/{DINO_FILENAME}"
                 and isinstance(record.get('sha256'), str) and re.fullmatch(r'[a-f0-9]{64}', record['sha256'])):
             return {'kind': 'recorded_fixed_sha256', 'sha256': record['sha256']}
-        if (record.get('verification') != 'source-copy-sha256'
-                or record.get('source') != f'.model/{component_id}'
-                or record.get('active') != f'.model/models/{component_id}'
-                or record.get('retained') != f'.local/model-catalog/retained/{component_id}/original'
+        if (record.get('verification') != SOURCE_COPY_VERIFICATION
+                or record.get('source') != source
+                or record.get('active') != active
+                or record.get('retained') != retained
                 or type(record.get('file_count')) is not int or record['file_count'] <= 0):
             return None
         return {'kind': 'recorded_source_copy_sha256', 'file_count': record['file_count']}
@@ -522,16 +538,15 @@ def catalog_overview(catalog=None, listing=None, *, include_manifests=True):
                                       'installation_metadata': alternate_metadata,
                                       'restore_record': observed_restore(path),
                                       'storage_observation': survey['entries'].get(path) if survey else None})
-        if item['id'] in ('trellis-dinov2', 'trellis-image-large') and survey_root == DEFAULT_MODEL_ROOT:
-            retained_name = item['id']
-            retained_path = f".local/model-catalog/retained/{retained_name}/original"
+        if item['id'] in (TRELLIS_DINO_COMPONENT, TRELLIS_IMAGE_COMPONENT) and survey_root == DEFAULT_MODEL_ROOT:
+            retained_path = retained_original_path(item['id'])
             retained = DEFAULT_MODEL_ROOT.parent / retained_path
             if retained.is_dir() and not retained.is_symlink():
                 retained_observation = None
                 try:
                     from workflow.common.model_catalog_survey import survey_model_root
                     report = survey_model_root(retained.parent)
-                    retained_observation = next((entry for entry in report['entries'] if entry['path'] == 'original'), None)
+                    retained_observation = next((entry for entry in report['entries'] if entry['path'] == ORIGINAL_DIRECTORY), None)
                     if retained_observation is not None:
                         retained_observation = {**retained_observation, 'observed_at': report['finished_at'],
                                                 'changed': bool(report['changed_paths']),
@@ -542,7 +557,7 @@ def catalog_overview(catalog=None, listing=None, *, include_manifests=True):
                                   'local_present': True, 'backup_present': None, 'snapshot_present': None,
                                   'retained_original': True, 'storage_observation': retained_observation,
                                   'copy_record': read_retained_copy_record(retained.parent, item['id'])})
-        if item['id'] == 'minimax-hf-cache' and survey_root == DEFAULT_MODEL_ROOT:
+        if item['id'] == MINIMAX_CACHE_COMPONENT and survey_root == DEFAULT_MODEL_ROOT:
             external = DEFAULT_MODEL_ROOT.parent / '.cache/huggingface'
             if external.is_dir() and not external.is_symlink() and not external.parent.is_symlink():
                 alternate.append({'path': '.cache/huggingface', 'local_present': True,
@@ -567,7 +582,7 @@ def catalog_overview(catalog=None, listing=None, *, include_manifests=True):
         registered = {item['path'] for item in catalog['components']}
         registered.update('/'.join(parts) for parts in CATALOG_TARGETS.values())
         for path, observation in survey['entries'].items():
-            if not path.startswith('models/'):
+            if not path.startswith(NESTED_MODEL_PREFIX):
                 continue
             if any(path == known or path.startswith(known + '/') or known.startswith(path + '/') for known in registered):
                 continue
@@ -602,15 +617,15 @@ def catalog_overview(catalog=None, listing=None, *, include_manifests=True):
             'surveyed_model_children': [{'path': path, 'storage_observation': observation}
                                         for path, observation in sorted((survey or {}).get('entries', {}).items())
                                         if '/' in path and path.split('/')[0] in (survey or {}).get('surveyed_roots', [])
-                                        and path.split('/')[0] != 'models'],
+                                        and path.split('/')[0] != MODELS_DIRECTORY],
             'surveyed_model_roots': [path for path in (survey or {}).get('surveyed_roots', [])
-                                     if '/' not in path and path != 'models'],
+                                     if '/' not in path and path != MODELS_DIRECTORY],
             'unclassified': [{**item, 'partially_classified': name in partial_roots}
                              for name, item in observed.items()
                              if name not in declared_paths and name not in CATALOG_TARGETS and name not in installed_top_level],
             'unclassified_nested': nested_unclassified,
-            'nested_survey_available': bool(survey and ('models' in survey.get('surveyed_roots', [])
-                                                       or any(path.startswith('models/') for path in survey['entries']))),
+            'nested_survey_available': bool(survey and (MODELS_DIRECTORY in survey.get('surveyed_roots', [])
+                                                       or any(path.startswith(NESTED_MODEL_PREFIX) for path in survey['entries']))),
             'backup_error': listing.get('backup_error'),
             'activity': activity,
             'duplicate_survey': duplicates,

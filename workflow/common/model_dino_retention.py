@@ -1,4 +1,11 @@
 """Retain the original DINO model outside the active model tree by rename."""
+from workflow.common.model_catalog_ids import MODELS_DIRECTORY
+from workflow.common.model_retention_contract import (
+    ORIGINAL_DIRECTORY,
+    RETENTION_ROOT,
+    RETENTION_TRANSACTION,
+    TRELLIS_DINO_COMPONENT,
+)
 import hashlib
 import json
 import os
@@ -9,10 +16,10 @@ from workflow.domains.trellis_experiment.offline_loader import DINO_FILENAME, DI
 
 def retain_dino_original(root, expected_hash=DINO_SHA256):
     root = Path(root)
-    source = root / 'trellis-dinov2'
-    active = root / 'models/trellis-dinov2' / DINO_FILENAME
-    retained_root = root.parent / '.local/model-catalog/retained'
-    if any(p.is_symlink() for p in (root, source, root / 'models', active.parent, active)):
+    source = root / TRELLIS_DINO_COMPONENT
+    active = root / MODELS_DIRECTORY / TRELLIS_DINO_COMPONENT / DINO_FILENAME
+    retained_root = root.parent / RETENTION_ROOT
+    if any(p.is_symlink() for p in (root, source, root / MODELS_DIRECTORY, active.parent, active)):
         raise ValueError('모델 경로에 심볼릭 링크가 있습니다.')
     if not source.is_dir() or {p.name for p in source.iterdir()} != {DINO_FILENAME}:
         raise ValueError('원본 구성이 예상과 다릅니다.')
@@ -34,12 +41,12 @@ def retain_dino_original(root, expected_hash=DINO_SHA256):
         path.mkdir(exist_ok=True)
     if source.stat().st_dev != retained_root.stat().st_dev:
         raise ValueError('보존 경로가 다른 파일시스템입니다.')
-    reservation = retained_root / 'trellis-dinov2'
+    reservation = retained_root / TRELLIS_DINO_COMPONENT
     reservation.mkdir()  # Refuse an existing transaction or retained original.
-    record = {'source': str(source), 'retained': str(reservation / 'original'),
+    record = {'source': str(source), 'retained': str(reservation / ORIGINAL_DIRECTORY),
               'active': str(active), 'sha256': expected_hash,
               'rollback': '보존된 original 디렉터리를 기존 source 경로로 이동'}
-    with (reservation / 'transaction.json').open('x', encoding='utf-8') as stream:
+    with (reservation / RETENTION_TRANSACTION).open('x', encoding='utf-8') as stream:
         json.dump(record, stream, ensure_ascii=False, indent=2)
         stream.flush()
         os.fsync(stream.fileno())
@@ -49,5 +56,5 @@ def retain_dino_original(root, expected_hash=DINO_SHA256):
         info = path.lstat()
         if path.is_symlink() or (info.st_dev, info.st_ino, info.st_size, info.st_mtime_ns, info.st_ctime_ns) != expected:
             raise ValueError('가중치가 확인 후 변경됐습니다.')
-    os.rename(source, reservation / 'original')
+    os.rename(source, reservation / ORIGINAL_DIRECTORY)
     return record

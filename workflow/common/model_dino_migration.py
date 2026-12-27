@@ -1,4 +1,6 @@
 """Publish a hash-pinned DINOv2 copy without removing the old installation."""
+from workflow.common.model_catalog_ids import MODELS_DIRECTORY
+from workflow.common.model_retention_contract import TRELLIS_DINO_COMPONENT
 import hashlib
 import os
 from pathlib import Path
@@ -13,14 +15,14 @@ def _identity(info):
 
 def copy_dino_model(root, expected_hash=DINO_SHA256):
     root = Path(root)
-    source = root / 'trellis-dinov2' / DINO_FILENAME
-    parent = root / 'models' / 'trellis-dinov2'
+    source = root / TRELLIS_DINO_COMPONENT / DINO_FILENAME
+    parent = root / MODELS_DIRECTORY / TRELLIS_DINO_COMPONENT
     if root.is_symlink() or source.parent.is_symlink() or source.is_symlink() or not source.is_file():
         raise ValueError('DINOv2 원본을 확인할 수 없습니다.')
-    if (root / 'models').is_symlink() or parent.is_symlink():
+    if (root / MODELS_DIRECTORY).is_symlink() or parent.is_symlink():
         raise ValueError('대상 경로에 심볼릭 링크가 있습니다.')
     parent.mkdir(parents=True, exist_ok=True)
-    if (root / 'models').is_symlink() or parent.is_symlink():
+    if (root / MODELS_DIRECTORY).is_symlink() or parent.is_symlink():
         raise ValueError('대상 경로가 변경됐습니다.')
     destination = parent / DINO_FILENAME
     temporary = None

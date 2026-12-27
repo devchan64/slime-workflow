@@ -1,4 +1,10 @@
 """Copy and publish a visual model while preserving its original path."""
+from workflow.common.model_catalog_ids import MODELS_DIRECTORY
+from workflow.common.model_retention_contract import (
+    MIGRATION_RECORD,
+    PENDING_MIGRATION_RECORD,
+    SOURCE_COPY_VERIFICATION,
+)
 import json
 import os
 from pathlib import Path
@@ -23,11 +29,11 @@ def copy_published_model(root, name, model_id, revision, required_files):
         raise ValueError('모델 루트를 확인할 수 없습니다.')
     if not isinstance(name, str) or not name or name in ('.', '..') or '/' in name or '\\' in name:
         raise ValueError('모델 이름이 올바르지 않습니다.')
-    source, parent = root / name, root / 'models'
+    source, parent = root / name, root / MODELS_DIRECTORY
     destination = parent / name
     if source.is_symlink() or not source.is_dir() or parent.is_symlink():
         raise ValueError('원본 또는 대상 경로를 확인할 수 없습니다.')
-    if (source / '.catalog-migration.json').exists():
+    if (source / MIGRATION_RECORD).exists():
         raise ValueError('원본에 이관 표시가 이미 있습니다.')
     _scan_no_links(source)
     before = inventory_model_tree(source, hash_content=True)
@@ -50,13 +56,13 @@ def copy_published_model(root, name, model_id, revision, required_files):
         raise ValueError('복사본이 원본과 일치하지 않습니다.')
     marker = {'schema_version': 1, 'model_id': model_id, 'revision': revision, 'state': 'verified',
               'file_count': len(copied['files']), 'verified_at': datetime.now(timezone.utc).isoformat(),
-              'verification': 'source-copy-sha256'}
-    temporary = destination / '.catalog-migration.pending'
+              'verification': SOURCE_COPY_VERIFICATION}
+    temporary = destination / PENDING_MIGRATION_RECORD
     with temporary.open('x', encoding='utf-8') as stream:
         json.dump(marker, stream, ensure_ascii=False)
         stream.flush()
         os.fsync(stream.fileno())
-    os.link(temporary, destination / '.catalog-migration.json')
+    os.link(temporary, destination / MIGRATION_RECORD)
     temporary.unlink()
     return {'source': str(source), 'destination': str(destination), 'files': len(copied['files']),
             'bytes': sum(item['size'] for item in copied['files'].values()), 'source_preserved': True}

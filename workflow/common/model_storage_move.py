@@ -3,6 +3,8 @@
 The caller must first stop users of both paths; this module cannot establish
 process quiescence or reload already-running services.
 """
+from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME
+from workflow.common.model_retention_contract import MINIMAX_CACHE_COMPONENT
 import ctypes
 import errno
 import fcntl
@@ -31,7 +33,7 @@ LAYOUTS = {
            'dasheng-core-top': ('audio/dasheng-audiogen/model', 'dasheng-audiogen'),
            'flan-t5-top': ('audio/dasheng-audiogen/text-encoder', 'flan-t5-large'),
            'dasheng-tokenizer-top': ('audio/dasheng-audiogen/audio-tokenizer', 'dasheng-tokenizer'),
-           'minimax-hf-cache': ('huggingface', 'cache/huggingface'),
+           MINIMAX_CACHE_COMPONENT: ('huggingface', 'cache/huggingface'),
            'external-hf-cache': ('cache/huggingface', None)}
 
 
@@ -159,9 +161,9 @@ def move_verified_storage(root, journal, *, name):
     return {**plan, 'verified_files': len(before['files']), 'verified_links': len(links)}
 
 
-def move_verified_cache(root, journal, *, name='minimax-hf-cache'):
+def move_verified_cache(root, journal, *, name=MINIMAX_CACHE_COMPONENT):
     """Move the cache only after quiescence; roll back on verification failure."""
-    if name not in ('minimax-hf-cache', 'external-hf-cache'):
+    if name not in (MINIMAX_CACHE_COMPONENT, 'external-hf-cache'):
         raise ValueError('지원하지 않는 캐시 이관입니다.')
     return move_verified_storage(root, journal, name=name)
 
@@ -196,7 +198,7 @@ def move_flattened_with_queue_guard(project_root, journal, *, name, validate, al
                 if reservation.is_symlink() or not reservation.is_file():
                     raise ValueError('GPU 예약을 확인할 수 없습니다.')
                 record = json.loads(reservation.read_text())
-                if record.get('service') != 'hermes-agent' or record.get('cleanup_unverified'):
+                if record.get('service') != HERMES_SERVICE_NAME or record.get('cleanup_unverified'):
                     raise ValueError('Hermes 외 GPU 작업 예약이 남아 있습니다.')
                 fd = open_verified_hermes_process_group(record)
                 if fd is None:
@@ -214,7 +216,7 @@ def move_flattened_with_queue_guard(project_root, journal, *, name, validate, al
             return result
 
 
-def move_cache_with_queue_guard(project_root, journal, *, validate=None, name='minimax-hf-cache'):
+def move_cache_with_queue_guard(project_root, journal, *, validate=None, name=MINIMAX_CACHE_COMPONENT):
     """Block queue admission and backup starts while checking and moving cache.
 
     Independently launched users of the cache must still be checked by the caller.
