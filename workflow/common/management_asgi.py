@@ -14,6 +14,26 @@ from urllib.parse import urlsplit
 from fastapi import FastAPI, Request
 from starlette.responses import Response, RedirectResponse, JSONResponse, PlainTextResponse
 
+from workflow.common.management_commands import (
+    DOWNLOAD_PROGRESS_COMMAND, GENERATION_COMMAND_NAME, MODEL_DOWNLOAD_SERVICE,
+    MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME,
+)
+from generators.music.service_constants import (
+    HEARTMULA_MUSIC_SERVICE, MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE,
+    MUSIC_SERVICE_NAMES,
+)
+from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME
+
+MAP_REVIEW_TOOL = 'map-review'
+MANAGEMENT_TOOL_QUERY = 'tool'
+MANAGEMENT_REVIEW_QUERY = 'review'
+MANAGEMENT_CATEGORY_QUERY = 'category'
+FACE_PREVIEW_STAGE = 'face'
+REFERENCE_ANALYSIS_ACTION = 'reference-analysis'
+KIMODO_SCHEMA_FIELD = 'schema_version'
+PREVIEW_PNG_FORMAT = 'PNG'
+RELAXED_STANDING_POSE = 'relaxed-standing-v1'
+DOWNLOAD_RUNNING_STATE = 'running'
 LEGACY_MANAGEMENT_PATHS = {'/writer-agent/': 'writer-agent'}
 
 def verify_history_reference_snapshots(directory, saved):
@@ -139,7 +159,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         direct_path = '/management/frame/hermes-direct'
         if (current_request_path.rstrip('/') == direct_path or
                 (current_request_path.rstrip('/') == '/management' and
-                 (current_query_values.get('review') or current_query_values.get('tool')) == ['hermes-direct'])):
+                 (current_query_values.get(MANAGEMENT_REVIEW_QUERY) or current_query_values.get(MANAGEMENT_TOOL_QUERY)) == ['hermes-direct'])):
             if current_request_scope['method'] not in ('GET', 'HEAD'):
                 return await Response(status_code=405)(current_request_scope, current_receive_call, current_send_call)
             from urllib.parse import urlencode
@@ -151,7 +171,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         history_path = '/management/frame/operations-history'
         if current_request_scope.get('method') in ('GET', 'HEAD') and (
             current_request_path.rstrip('/') == history_path or
-            (current_request_path.rstrip('/') == '/management' and current_query_values.get('tool') == ['operations-history'])
+            (current_request_path.rstrip('/') == '/management' and current_query_values.get(MANAGEMENT_TOOL_QUERY) == ['operations-history'])
         ):
             from urllib.parse import urlencode
             parameters = {'panel': 'jobs'}
@@ -161,46 +181,46 @@ def build_management_application(current_handler_class, current_root_path, curre
             return await RedirectResponse('/management/frame/hermes-agent/?' + urlencode(parameters))(current_request_scope, current_receive_call, current_send_call)
         if current_request_path.startswith(history_path + '/'):
             return await Response(status_code=404)(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.rstrip('/') == '/management/frame/character-review' or current_request_path.startswith('/management/frame/character-review/') or 'character-review' in current_query_values.get('tool', []):
+        if current_request_path.rstrip('/') == '/management/frame/character-review' or current_request_path.startswith('/management/frame/character-review/') or 'character-review' in current_query_values.get(MANAGEMENT_TOOL_QUERY, []):
             return await PlainTextResponse('캐릭터 표현 검수 페이지는 폐기되었습니다.', status_code=410)(current_request_scope, current_receive_call, current_send_call)
         if current_request_scope.get('method') == 'GET' and current_request_path.rstrip('/') == '/management':
             from workflow.common.management_catalog import REACT_REVIEW_PATHS
-            tool = current_query_values.get('tool', [''])[0]
-            if not tool and set(current_query_values) <= {'session', 'category'}:
-                tool = 'hermes-agent'
-            default_map_alias = tool == 'map-review' and not ('map' in current_query_values or 'mapKind' in current_query_values)
+            tool = current_query_values.get(MANAGEMENT_TOOL_QUERY, [''])[0]
+            if not tool and set(current_query_values) <= {'session', MANAGEMENT_CATEGORY_QUERY}:
+                tool = HERMES_SERVICE_NAME
+            default_map_alias = tool == MAP_REVIEW_TOOL and not ('map' in current_query_values or 'mapKind' in current_query_values)
             if tool in REACT_REVIEW_PATHS and not default_map_alias:
                 from urllib.parse import urlencode
-                omitted = {'tool'} if tool == 'hermes-agent' else {'tool', 'category'}
+                omitted = {MANAGEMENT_TOOL_QUERY} if tool == HERMES_SERVICE_NAME else {MANAGEMENT_TOOL_QUERY, MANAGEMENT_CATEGORY_QUERY}
                 query = urlencode({key: values for key, values in current_query_values.items() if key not in omitted}, doseq=True)
                 target = REACT_REVIEW_PATHS[tool] + ('?' + query if query else '')
                 return await RedirectResponse(target)(current_request_scope, current_receive_call, current_send_call)
         if current_request_path.rstrip('/') in ('/character-animation/sprite-editor-v2', '/management/frame/sprite-editor-v2') or current_request_path.startswith('/management/frame/sprite-editor-v2/'):
             current_retired_response = Response('스프라이트 정규화 편집기 v2는 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.rstrip('/') in ('/wan22-animate', '/wan22-animate-generator') or current_request_path.startswith(('/wan22-animate/', '/wan22-animate-generator/', '/management/frame/wan22-animate-generator')) or 'wan22-animate-generator' in current_query_values.get('tool', []):
+        if current_request_path.rstrip('/') in ('/wan22-animate', '/wan22-animate-generator') or current_request_path.startswith(('/wan22-animate/', '/wan22-animate-generator/', '/management/frame/wan22-animate-generator')) or 'wan22-animate-generator' in current_query_values.get(MANAGEMENT_TOOL_QUERY, []):
             return await PlainTextResponse('Wan2.2 Animate 생성기·모델·결과는 폐기되었습니다.', status_code=410)(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.rstrip('/') == '/hy-motion-generator' or current_request_path.startswith(('/hy-motion-generator/', '/management/frame/hy-motion-generator')) or 'hy-motion-generator' in current_query_values.get('tool', []):
+        if current_request_path.rstrip('/') == '/hy-motion-generator' or current_request_path.startswith(('/hy-motion-generator/', '/management/frame/hy-motion-generator')) or 'hy-motion-generator' in current_query_values.get(MANAGEMENT_TOOL_QUERY, []):
             current_retired_response = Response('HY-Motion 생성기와 결과는 폐기되었습니다. Kimodo를 사용하세요.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.rstrip('/') == '/anny-attributes' or current_request_path.startswith(('/anny-attributes/', '/management/frame/anny-attributes', '/management/frame/anny-attribute-renderer')) or any(current_tool_value in ('anny-attributes','anny-attribute-renderer') for current_tool_value in current_query_values.get('tool', [])):
+        if current_request_path.rstrip('/') == '/anny-attributes' or current_request_path.startswith(('/anny-attributes/', '/management/frame/anny-attributes', '/management/frame/anny-attribute-renderer')) or any(current_tool_value in ('anny-attributes','anny-attribute-renderer') for current_tool_value in current_query_values.get(MANAGEMENT_TOOL_QUERY, [])):
             current_retired_response = Response('ANNY 속성 렌더러·모델·결과는 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.rstrip('/') == '/anny-landmarks' or current_request_path.startswith(('/anny-landmarks/', '/management/frame/anny-landmarks')) or 'anny-landmarks' in current_query_values.get('tool', []):
+        if current_request_path.rstrip('/') == '/anny-landmarks' or current_request_path.startswith(('/anny-landmarks/', '/management/frame/anny-landmarks')) or 'anny-landmarks' in current_query_values.get(MANAGEMENT_TOOL_QUERY, []):
             current_retired_response = Response('ANNY 해부학 기준점 페이지와 기능은 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.rstrip('/') == '/animation-separation' or current_request_path.startswith(('/animation-separation/', '/management/frame/animation-separation')) or 'animation-separation' in current_query_values.get('tool', []):
+        if current_request_path.rstrip('/') == '/animation-separation' or current_request_path.startswith(('/animation-separation/', '/management/frame/animation-separation')) or 'animation-separation' in current_query_values.get(MANAGEMENT_TOOL_QUERY, []):
             current_retired_response = Response('캐릭터 레퍼런스 복장 분리 생성기와 이력은 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
         if retired_design_review('', current_request_path) or (
             current_request_path.rstrip('/') in ('', '/management', '/management/frame/static-review')
-            and any(retired_design_review(value, '') for key in ('review', 'tool') for value in current_query_values.get(key, []))
+            and any(retired_design_review(value, '') for key in (MANAGEMENT_REVIEW_QUERY, MANAGEMENT_TOOL_QUERY) for value in current_query_values.get(key, []))
         ):
             return await PlainTextResponse('디자인 시스템 검수 도구는 폐기되었습니다.', status_code=410)(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.rstrip('/') == '/outfit-transfer' or current_request_path.startswith(('/outfit-transfer/', '/management/frame/outfit-transfer-generator')) or 'outfit-transfer-generator' in current_query_values.get('tool', []):
+        if current_request_path.rstrip('/') == '/outfit-transfer' or current_request_path.startswith(('/outfit-transfer/', '/management/frame/outfit-transfer-generator')) or 'outfit-transfer-generator' in current_query_values.get(MANAGEMENT_TOOL_QUERY, []):
             current_retired_response = Response('복장 착용 생성기와 이력은 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
-        if current_request_path.rstrip('/') == '/pose-transfer' or current_request_path.startswith(('/pose-transfer/', '/management/frame/pose-transfer-generator')) or 'pose-transfer-generator' in current_query_values.get('tool', []):
+        if current_request_path.rstrip('/') == '/pose-transfer' or current_request_path.startswith(('/pose-transfer/', '/management/frame/pose-transfer-generator')) or 'pose-transfer-generator' in current_query_values.get(MANAGEMENT_TOOL_QUERY, []):
             current_retired_response = Response('포즈 변환 생성기와 결과는 폐기되었습니다.', status_code=410)
             return await current_retired_response(current_request_scope, current_receive_call, current_send_call)
         if current_request_scope.get('method')=='GET' and (current_request_path.rstrip('/') in ('/management','/management/frame/static-review') or current_request_path.endswith('/anchors.html')) and current_source_path.is_file():
@@ -213,7 +233,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             from workflow.common.management_catalog import game_review_document_path
             document_path = game_review_document_path(current_request_path)
             menu = current_request_path.rstrip('/') in ('/management', '/management/frame/static-review')
-            identifier = (current_query_values.get('review') or current_query_values.get('tool') or [''])[0]
+            identifier = (current_query_values.get(MANAGEMENT_REVIEW_QUERY) or current_query_values.get(MANAGEMENT_TOOL_QUERY) or [''])[0]
             if document_path or (menu and identifier.startswith('ui-')):
                 from workflow.common.static_review_registry import load_static_review_paths
                 registered = load_static_review_paths(current_source_path) if current_source_path.is_file() else {}
@@ -240,7 +260,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         if current_request_scope.get('method') in ('GET', 'HEAD') and current_request_path.rstrip('/') == '/management':
             from urllib.parse import urlencode
             from workflow.common.management_catalog import LEGACY_PAGE_IDENTIFIER_VALUES, load_manager_page_records, resolve_management_page_path
-            identifier = (current_query_values.get('review') or current_query_values.get('tool') or [''])[0]
+            identifier = (current_query_values.get(MANAGEMENT_REVIEW_QUERY) or current_query_values.get(MANAGEMENT_TOOL_QUERY) or [''])[0]
             identifier = LEGACY_PAGE_IDENTIFIER_VALUES.get(identifier, identifier)
             records = load_manager_page_records(current_source_path, current_animation_catalog=True) if identifier and current_source_path.is_file() else []
             selected = next((row for row in records if row['id'] == identifier), None)
@@ -250,8 +270,11 @@ def build_management_application(current_handler_class, current_root_path, curre
             destination = urlsplit(target or '/management/frame/hermes-agent/')
             parameters = parse_qs(destination.query, keep_blank_values=True)
             for key, values in current_query_values.items():
-                if key not in ('tool', 'review') and (key != 'category' or not target):
-                    parameters[key] = values
+                if key in (MANAGEMENT_TOOL_QUERY, MANAGEMENT_REVIEW_QUERY):
+                    continue
+                if target and key == MANAGEMENT_CATEGORY_QUERY:
+                    continue
+                parameters[key] = values
             query = urlencode(parameters, doseq=True)
             return await RedirectResponse(destination.path + ('?' + query if query else ''))(current_request_scope, current_receive_call, current_send_call)
         if current_request_path.rstrip('/') == '/management/frame/static-review' or current_request_path.startswith('/management/frame/static-review/'):
@@ -311,7 +334,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             with load_building_layout_preset(name) as image, io.BytesIO() as output:
                 if thumbnail:
                     image.thumbnail((320, 320), Image.Resampling.LANCZOS)
-                image.save(output, format='PNG')
+                image.save(output, format=PREVIEW_PNG_FORMAT)
                 return Response(output.getvalue(), media_type='image/png')
         except ValueError as error:
             raise HTTPException(404, str(error)) from error
@@ -333,9 +356,9 @@ def build_management_application(current_handler_class, current_root_path, curre
         for image in (first, second):
             if image is not None:
                 with image, io.BytesIO() as output:
-                    image.save(output, format='PNG')
+                    image.save(output, format=PREVIEW_PNG_FORMAT)
                     images.append(base64.b64encode(output.getvalue()).decode('ascii'))
-        width, height = (1024, 1024) if stage == 'face' else (768, 1152)
+        width, height = (1024, 1024) if stage == FACE_PREVIEW_STAGE else (768, 1152)
         return dict(prompt=prompt, images=images, width=width, height=height)
 
     @current_root_application.get('/management/assistant/kimodo-defaults')
@@ -346,7 +369,7 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/assistant/kimodo-generation-template')
     def kimodo_generation_template():
         from generators.kimodo.contracts import KIMODO_DEFAULT_SETTINGS, KIMODO_DIRECTION_RECORDS
-        inputs = {key: value for key, value in KIMODO_DEFAULT_SETTINGS.items() if key != "schema_version"}
+        inputs = {key: value for key, value in KIMODO_DEFAULT_SETTINGS.items() if key != KIMODO_SCHEMA_FIELD}
         return {"inputs": {**inputs, "camera_elevation_degrees": 0}, "directions": KIMODO_DIRECTION_RECORDS}
 
     @current_root_application.get('/management/assistant/kimodo-input/{job}')
@@ -369,7 +392,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                 raise ValueError('저장된 Kimodo 입력 형식을 확인하세요.')
             template = kimodo_generation_template()
             inputs = {key: saved.get(key, default) for key, default in template["inputs"].items()}
-            if saved.get("action") == "reference-analysis":
+            if saved.get("action") == REFERENCE_ANALYSIS_ACTION:
                 inputs.update(prompt="", directions=template["inputs"]["directions"])
             else:
                 inputs.update(directions=saved.get("directions", ["front_left"]), openpose_scale_percent=saved.get("openpose_scale_percent", 100))
@@ -383,7 +406,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                 image_bytes = image.read_bytes()
                 try:
                     with Image.open(io.BytesIO(image_bytes)) as decoded:
-                        if decoded.format != 'PNG':
+                        if decoded.format != PREVIEW_PNG_FORMAT:
                             raise ValueError('참조 PNG 사본을 확인하세요.')
                         decoded.load()
                 except Image.DecompressionBombError as error:
@@ -394,7 +417,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             if rows:
                 validate_kimodo_job_keyframe_snapshots(directory, saved)
                 hashes = {row["id"]: hash_kimodo_keyframe_source(row["source"]["files"]) for row in saved["keyframe_snapshots"]}
-            elif saved.get("endpoint_pose_id") == "relaxed-standing-v1":
+            elif saved.get("endpoint_pose_id") == RELAXED_STANDING_POSE:
                 rows = [{"id": "b0000000000000000000000000000004", "frame": frame} for frame in (1, inputs["frames"])]
             elif saved.get("endpoint_pose_id"):
                 raise ValueError("이전 기준 자세를 확인하세요.")
@@ -415,7 +438,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         if inputs.keys() - {"proportion_joint_edits", "keyframes", "keyframe_source_hashes", "segment_frames", "proportion_images", "proportion_multiview_angles",
                             "proportion_reviewed_multiview", "proportion_projected_hip", "proportion_face_anchor_calibration"} != kimodo_generation_template()["inputs"].keys():
             raise HTTPException(422, "생성 폼의 입력 항목을 확인하세요.")
-        request = {**inputs, "action": "generate"}
+        request = {**inputs, "action": GENERATION_COMMAND_NAME}
         try:
             for field in ("proportion_reviewed_multiview", "proportion_face_anchor_calibration", "proportion_joint_edits"):
                 if isinstance(request.get(field), str):
@@ -461,7 +484,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                     preview["bundle_error"] = str(error)
                 with io.BytesIO() as output:
                     overlay.thumbnail((1600, 1600), Image.Resampling.LANCZOS)
-                    overlay.save(output, "PNG")
+                    overlay.save(output, PREVIEW_PNG_FORMAT)
                     preview["joint_weights"] = inputs["skeleton"]["joint_weight_table"]
                     preview["overlay_png"] = base64.b64encode(output.getvalue()).decode("ascii")
             return {**preview, "views": [{"angle": view["fitted_yaw_degrees"],
@@ -524,7 +547,7 @@ def build_management_application(current_handler_class, current_root_path, curre
     @current_root_application.get('/management/assistant/heartmula-examples')
     def heartmula_examples():
         from generators.music.examples import load_music_examples
-        return load_music_examples('music-heartmula')
+        return load_music_examples(HEARTMULA_MUSIC_SERVICE)
 
     @current_root_application.get('/management/assistant/minimax-music-examples')
     def minimax_music_examples():
@@ -532,7 +555,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         return minimax_map_examples()
 
     def register_audio_input_routes(prefix, service):
-        music = service in ('music-heartmula', 'music-minimax')
+        music = service in MUSIC_SERVICE_NAMES
 
         @current_root_application.get(prefix)
         def sound_effect_defaults():
@@ -554,12 +577,12 @@ def build_management_application(current_handler_class, current_root_path, curre
                 raise HTTPException(404, '저장된 입력을 찾을 수 없습니다.')
             try:
                 saved = read_music_record(path)
-                if saved['action'] == 'prepare':
+                if saved['action'] == PREPARATION_COMMAND_NAME:
                     raise HTTPException(422, '모델 준비 작업에는 생성 입력이 없습니다. 음악 생성 작업을 선택하세요.')
-                if saved['action'] != 'generate':
+                if saved['action'] != GENERATION_COMMAND_NAME:
                     raise ValueError('모델 준비 작업에는 생성 입력이 없습니다.')
                 fields = ('prompt', 'duration_seconds', 'seed', 'loop_request', 'tag')
-                if service == 'music-minimax':
+                if service == MINIMAX_MUSIC_SERVICE:
                     fields += tuple(key for key in ('lyrics', 'min_duration_seconds', 'separate_mr') if key in saved)
                     if saved.get('service') != service:
                         raise ValueError('서비스 불일치')
@@ -570,14 +593,14 @@ def build_management_application(current_handler_class, current_root_path, curre
                 raise HTTPException(422, '저장된 오디오 생성 입력을 확인하세요.') from error
             return {'id': job, 'request': {key: inputs[key] for key in fields if key in inputs and inputs[key] is not None}}
 
-        if service == 'music-heartmula':
+        if service == HEARTMULA_MUSIC_SERVICE:
             return  # 기존 입력 조회만 유지한다.
 
         @current_root_application.post(prefix)
         def sound_effect_preview(payload: dict):
             from generators.music.contracts import build_music_request
             from fastapi import HTTPException
-            if payload.get('action') != 'generate':
+            if payload.get('action') != GENERATION_COMMAND_NAME:
                 raise HTTPException(422, '오디오 생성 입력을 확인하세요.')
             try:
                 request = build_music_request(service, payload)
@@ -585,9 +608,9 @@ def build_management_application(current_handler_class, current_root_path, curre
                 raise HTTPException(422, str(error)) from error
             return {'final_prompt': request['final_prompt']}
 
-    register_audio_input_routes('/management/assistant/sfx-input', 'sfx-dasheng-audiogen')
-    register_audio_input_routes('/management/assistant/minimax-music-input', 'music-minimax')
-    register_audio_input_routes('/management/assistant/heartmula-input', 'music-heartmula')
+    register_audio_input_routes('/management/assistant/sfx-input', SOUND_EFFECT_SERVICE)
+    register_audio_input_routes('/management/assistant/minimax-music-input', MINIMAX_MUSIC_SERVICE)
+    register_audio_input_routes('/management/assistant/heartmula-input', HEARTMULA_MUSIC_SERVICE)
 
     @current_root_application.get('/management/assistant/story-episode/{episode}')
     def review_story_episode(episode: str):
@@ -767,7 +790,7 @@ def build_management_application(current_handler_class, current_root_path, curre
     def assistant_capabilities():
         from workflow.common.management_client import execute_remote_management_command
         from workflow.common.hermes_capability_table import format_capability_table
-        catalog = execute_remote_management_command('hermes-agent', 'hermes-capabilities', {})
+        catalog = execute_remote_management_command(HERMES_SERVICE_NAME, 'hermes-capabilities', {})
         rows, summary = format_capability_table(catalog)
         return {'rows': rows, 'summary': summary}
 
@@ -814,7 +837,7 @@ def build_management_application(current_handler_class, current_root_path, curre
         from workflow.common.management_client import execute_remote_management_command
         from workflow.common.operations_history import summarize_operations_queue_snapshot, summarize_operations_reservation_snapshot, reservation_inspection_target
         try:
-            snapshot = execute_remote_management_command('hermes-agent', 'hermes-management-status', {})
+            snapshot = execute_remote_management_command(HERMES_SERVICE_NAME, 'hermes-management-status', {})
         except (OSError, RuntimeError, ValueError):
             snapshot = None
         jobs, counts, queue_notice = summarize_operations_queue_snapshot(snapshot)
@@ -860,7 +883,7 @@ def build_management_application(current_handler_class, current_root_path, curre
             {key: record[key] for key in ('id', 'label', 'category', 'description')}
             | {'workflow_generator': generator_pages.get(record['id']), 'review_path': resolve_management_page_path(record), 'category_label': CATEGORY_LABEL_VALUES.get(record['category'], record['category'])}
             for record in load_manager_page_records(current_source_path)
-            if record['id'] != 'hermes-agent'
+            if record['id'] != HERMES_SERVICE_NAME
         ]
 
     from starlette.responses import FileResponse
@@ -975,11 +998,15 @@ def build_management_application(current_handler_class, current_root_path, curre
         from workflow.common.model_download_progress import MODEL_DOWNLOAD_PREFIXES, format_model_download_status
         if service not in MODEL_DOWNLOAD_PREFIXES:
             return Response(status_code=404)
-        records = execute_remote_management_command('model-downloads', 'download-status', {})['records']
+        records = execute_remote_management_command(MODEL_DOWNLOAD_SERVICE, DOWNLOAD_PROGRESS_COMMAND, {})['records']
         lines = format_model_download_status(records, service).splitlines()
         from workflow.common.model_download_progress import matches_model_download
-        active = any(isinstance(record,dict) and matches_model_download(service, record.get('model')) and record.get('status') == 'running'
-                     for record in records)
+        active = any(
+            isinstance(record, dict)
+            and matches_model_download(service, record.get('model'))
+            and record.get('status') == DOWNLOAD_RUNNING_STATE
+            for record in records
+        )
         return {'lines': [line.removeprefix('- ') for line in lines], 'active': active}
 
     @current_root_application.get('/management/assistant/model-readiness/{service}')
@@ -988,12 +1015,20 @@ def build_management_application(current_handler_class, current_root_path, curre
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_registered_model_operation
         from workflow.common.model_management_catalog import MODEL_PREPARATION_SERVICES
         from workflow.common.model_preparation_controls import execute_model_preparation_command
-        if service in {identifier for _, identifier in MODEL_PREPARATION_SERVICES}:
-            status = execute_model_preparation_command(service, 'model-status', {}, execute_remote_management_command)
-            command = inspect_registered_model_operation(service, MANAGEMENT_SERVICE_COMMANDS.get(service, ()), 'prepare')
-            request = {'service':service, 'command':command, 'payload':{'action':'prepare'} if command == 'prepare' else {}} if command else None
-        else:
+        if service not in {identifier for _, identifier in MODEL_PREPARATION_SERVICES}:
             return Response(status_code=404)
+        status = execute_model_preparation_command(service, MODEL_STATUS_COMMAND, {}, execute_remote_management_command)
+        command = inspect_registered_model_operation(
+            service, MANAGEMENT_SERVICE_COMMANDS.get(service, ()), PREPARATION_COMMAND_NAME,
+        )
+        # 다운로드 전용 서비스에는 준비 요청의 action 필드를 보내지 않는다.
+        request = None
+        if command:
+            request = {
+                'service': service,
+                'command': command,
+                'payload': {'action': PREPARATION_COMMAND_NAME} if command == PREPARATION_COMMAND_NAME else {},
+            }
         return {**status, 'prepare_request':request}
 
     @current_root_application.get('/management/assistant/model-services')

@@ -5,6 +5,14 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import argparse
 from datetime import datetime
 import os
+from workflow.common.management_commands import (
+    DOWNLOAD_PROGRESS_COMMAND, GENERATION_COMMAND_NAME, MODEL_DOWNLOAD_SERVICE,
+    MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME,
+)
+from generators.music.service_constants import (
+    HEARTMULA_MUSIC_SERVICE, MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE,
+    AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection,
+)
 from workflow.common.gpu_job_contract import (
     HERMES_SERVICE_NAME,
     MINIMAX_IMAGE_SERVICE,
@@ -34,24 +42,20 @@ MAX_ERROR_RESPONSE_BYTES = 16_000
 JOB_ID_PLACEHOLDER = '{id}'
 DEFAULT_JOB_ID_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
 SERVICE_JOB_ID_PATTERNS = {'anny': r'[a-f0-9]{8}'}
-GENERATION_COMMAND_NAME = 'generate'
-PREPARATION_COMMAND_NAME = 'prepare'
 HISTORY_COMMAND_NAME = 'history'
 HISTORY_PAGE_FIELD = 'page'
 
 CHARACTER_ANIMATION_SERVICE = 'character-animation'
 HISTORY_RESET_COMMAND = 'history-reset'
-MODEL_STATUS_COMMAND = 'model-status'
 DOWNLOAD_STATUS_COMMAND = 'download-model-status'
 DOWNLOAD_MODEL_COMMAND = 'download-model'
-AUDIO_MUSIC_SERVICE = 'music-heartmula'
+AUDIO_MUSIC_SERVICE = HEARTMULA_MUSIC_SERVICE
 MAP_ASSET_SERVICE = 'map-assets'
 HOST_IMAGE_SERVICE = 'openai-image'
 LIGHTX_RUNTIME_SERVICE = 'lightx2v-runtime'
 MINIMAX_ENCODER_SERVICE = 'minimax-h3-int8-encoder'
 HERMES_MODEL_SERVICE = 'hermes-model'
 ANIMATIONGPT_MODEL_SERVICE = 'animationgpt'
-MODEL_DOWNLOAD_SERVICE = 'model-downloads'
 CATALOG_OVERVIEW_COMMAND = 'catalog-overview'
 DEFAULT_BACKUP_TARGET = 'canonical'
 BACKUP_MODELS_COMMAND = 'backup-models'
@@ -138,7 +142,7 @@ MANAGEMENT_SERVICE_COMMANDS = {CHARACTER_ANIMATION_SERVICE: ('anchor-save',
 
 MANAGEMENT_SERVICE_ROUTES[MODEL_DOWNLOAD_SERVICE]='/model-downloads'
 MANAGEMENT_SERVICE_COMMANDS[MODEL_DOWNLOAD_SERVICE] = (
-    'download-status', 'download-inventory', 'download-observe', CATALOG_OVERVIEW_COMMAND,
+    DOWNLOAD_PROGRESS_COMMAND, 'download-inventory', 'download-observe', CATALOG_OVERVIEW_COMMAND,
     BACKUP_MODELS_COMMAND, BACKUP_COMPARE_COMMAND, BACKUP_METADATA_COMMAND, BACKUP_SYNC_COMMAND,
     BACKUP_RESUME_COMMAND, BACKUP_VERIFY_COMMAND, BACKUP_VERIFY_STATUS_COMMAND,
     BACKUP_VERIFY_HISTORY_COMMAND,
@@ -170,7 +174,7 @@ MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] = (
 )
 MANAGEMENT_COMMAND_ROUTES['preview'] = ('POST', '/preview')
 MANAGEMENT_COMMAND_ROUTES['download-observe']=('GET','/observe')
-MANAGEMENT_COMMAND_ROUTES['download-status']=('GET','/status')
+MANAGEMENT_COMMAND_ROUTES[DOWNLOAD_PROGRESS_COMMAND]=('GET','/status')
 MANAGEMENT_COMMAND_ROUTES['download-inventory']=('GET','/inventory')
 MANAGEMENT_COMMAND_ROUTES[CATALOG_OVERVIEW_COMMAND]=('GET','/catalog/overview')
 MANAGEMENT_COMMAND_ROUTES[BACKUP_MODELS_COMMAND]=('GET','/backup/models')
@@ -298,7 +302,6 @@ MANAGEMENT_SERVICE_COMMANDS['map-review']=('capture',)
 MANAGEMENT_COMMAND_ROUTES['capture']=('POST','/capture')
 
 
-from generators.music.service_constants import AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_SERVICE_ROUTES[current_service_name] = '/' + current_service_name
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] = (
@@ -306,7 +309,7 @@ for current_service_name in AUDIO_SERVICE_NAMES:
         MODEL_STATUS_COMMAND, 'cancel', 'resume', 'history-delete', HISTORY_RESET_COMMAND,
     )
 
-for current_service_name in (AUDIO_MUSIC_SERVICE, 'sfx-dasheng-audiogen'):
+for current_service_name in (AUDIO_MUSIC_SERVICE, SOUND_EFFECT_SERVICE):
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] += (DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND)
 MANAGEMENT_COMMAND_ROUTES.update({DOWNLOAD_MODEL_COMMAND: ('POST', '/model-download'), DOWNLOAD_STATUS_COMMAND: ('GET', '/model-download')})
 
@@ -316,7 +319,7 @@ MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] += ('resume-preview','resume-rev
 for current_video_service in ('minimax-h3-i2v','minimax-h3-ref2va',DWPOSE_GENERATOR_SERVICE):
     MANAGEMENT_SERVICE_COMMANDS[current_video_service] += ('resume-reviewed',)
 MANAGEMENT_COMMAND_ROUTES['resume-preview'] = ('POST', '/resume/preview')
-for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va',AUDIO_MUSIC_SERVICE,'sfx-dasheng-audiogen',PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE,DWPOSE_GENERATOR_SERVICE):
+for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va',AUDIO_MUSIC_SERVICE,SOUND_EFFECT_SERVICE,PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE,DWPOSE_GENERATOR_SERVICE):
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('resume-preview',)
 
 MANAGEMENT_COMMAND_ROUTES['history-observe'] = ('POST', '/history/observe')
@@ -695,9 +698,9 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['map-review']='전체 맵 헤드리스 Chrome PN
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_COMMAND_DESCRIPTIONS[current_service_name] = '음악생성 · 고정 로컬 모델 · ROCm GPU · WAV · 실측 검증 필요'
 
-MANAGEMENT_COMMAND_DESCRIPTIONS['music-minimax']='MiniMax-Music3 · 공용 .venv · ROCm 음악 생성 및 모델 준비'
+MANAGEMENT_COMMAND_DESCRIPTIONS[MINIMAX_MUSIC_SERVICE]='MiniMax-Music3 · 공용 .venv · ROCm 음악 생성 및 모델 준비'
 MANAGEMENT_COMMAND_DESCRIPTIONS[AUDIO_MUSIC_SERVICE]='HeartMuLa 3B 음악 · 사용 중단 · 기존 이력 관리'
-MANAGEMENT_COMMAND_DESCRIPTIONS['sfx-dasheng-audiogen']='효과음 생성 · Dasheng-AudioGen · ROCm GPU · 길이 자동 예측 · 16kHz mono WAV'
+MANAGEMENT_COMMAND_DESCRIPTIONS[SOUND_EFFECT_SERVICE]='효과음 생성 · Dasheng-AudioGen · ROCm GPU · 길이 자동 예측 · 16kHz mono WAV'
 
 
 MANAGEMENT_COMMAND_DESCRIPTIONS[DWPOSE_GENERATOR_SERVICE]='단일 832×480 PNG DWPose 추출 · ROCm MIGraphX · --payload-file'
@@ -717,7 +720,7 @@ AGENT_HUB_SERVICE = 'agent-hub'
 HUB_PEER_EDIT_COMMAND = 'agent-hub-delegate-peer-edit'
 HUB_DEPTH_HEADER = 'X-Agent-Hub-Depth'
 HUB_COMMAND_PREFIX = 'agent-hub-'
-AUDIO_EFFECT_SERVICE = 'sfx-dasheng-audiogen'
+AUDIO_EFFECT_SERVICE = SOUND_EFFECT_SERVICE
 QUEUE_PRIORITY_COMMAND = 'prioritize'
 LICENSE_STATUS_READY = 'ready'
 LICENSE_STATUS_MISSING = 'missing'
@@ -1646,7 +1649,7 @@ LONG_MAP_OPERATIONS = frozenset({
 WRITER_TOKEN_COMMAND = 'writer-token'
 WRITER_STATE_COMMAND = 'writer-state'
 EMPTY_MANAGEMENT_PAYLOAD_COMMANDS = (
-    'history-reset-preview', WRITER_STATE_COMMAND, WRITER_TOKEN_COMMAND, 'download-status',
+    'history-reset-preview', WRITER_STATE_COMMAND, WRITER_TOKEN_COMMAND, DOWNLOAD_PROGRESS_COMMAND,
     DOWNLOAD_INVENTORY_COMMAND, DOWNLOAD_OBSERVE_COMMAND, DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND,
 )
 WRITER_TOKEN_ONLY_OPERATIONS = frozenset({
