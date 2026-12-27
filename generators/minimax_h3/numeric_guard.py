@@ -1,4 +1,9 @@
 """Process-local probes for the single-document, unmasked FL2VA transformer."""
+from workflow.common.minimax_recovery_contract import (
+    BF16_PRECISION,
+    FP32_PRECISION,
+    LAYER_REPORT,
+)
 from contextlib import ExitStack, contextmanager
 from functools import partial
 
@@ -46,7 +51,7 @@ class LayerProbe:
         report = dict(boundary=boundary, model_evaluation=self.evaluation(), layer=self.layer,
                       tensors={name: describe_tensor(self.torch, value) for name, value in tensors},
                       **details)
-        write_record_atomically(self.attempt/'numeric-layer.json', report)
+        write_record_atomically(self.attempt/LAYER_REPORT, report)
     def fail(self, boundary, tensors, **details):
         self.record(boundary, tensors, **details)
         raise NonfiniteLayer(f"생성 모델 비유한 값 · 평가 {self.evaluation()} · {self.layer} · {boundary}")
@@ -73,7 +78,7 @@ class LayerProbe:
         eligible = supports_math(inputs, options)
         target = self.retry.get('math_layer')
         if target == self.layer and eligible:
-            dtype = torch.float32 if self.retry['precision'] == 'fp32' else query.dtype
+            dtype = torch.float32 if self.retry['precision'] == FP32_PRECISION else query.dtype
             output = math_attention(torch, inputs, dtype).to(query.dtype)
             self.inspect('math.output', output)
             return output
@@ -89,12 +94,12 @@ class LayerProbe:
             # Keep the failing inputs locally, never in job status or exported output.
             torch.save(dict(query=query, key=key, value=value, mask=None), self.attempt/'failed-qkv.pt')
             comparisons = {}
-            for label, dtype in [('bf16', torch.bfloat16), ('fp32', torch.float32)]:
+            for label, dtype in [(BF16_PRECISION, torch.bfloat16), (FP32_PRECISION, torch.float32)]:
                 candidate = math_attention(torch, inputs, dtype)
                 comparisons[label] = describe_tensor(torch, candidate)
-                if label == 'bf16':
+                if label == BF16_PRECISION:
                     baseline = candidate
-                elif not (comparisons['bf16']['nan'] or comparisons['bf16']['inf']
+                elif not (comparisons[BF16_PRECISION]['nan'] or comparisons[BF16_PRECISION]['inf']
                           or comparisons[label]['nan'] or comparisons[label]['inf']):
                     # Reduce in tiles to avoid a full-size FP32 difference allocation.
                     details['max_abs_difference'] = max(

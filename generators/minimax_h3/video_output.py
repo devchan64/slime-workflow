@@ -1,4 +1,5 @@
 """Save video before running the optional FL2VA audio decoder."""
+from workflow.common.minimax_recovery_contract import AUDIO_FALLBACK
 import re
 import traceback
 
@@ -36,5 +37,5 @@ def save_with_optional_audio(attempt, frames, request, save, add_audio):
     except Exception:
         traceback.print_exc()
         print('오디오 처리 실패로 무음 영상을 유지합니다.', flush=True)
-        return hashes, 'fallback'
+        return hashes, AUDIO_FALLBACK
     return hashes, 'included'

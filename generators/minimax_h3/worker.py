@@ -4,12 +4,22 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
+from workflow.common.gpu_job_contract import WORKER_RUNNING_STATE, WORKER_STATUS_FILENAME
 from generators.minimax_h3.video_contract import (
     BOTH_FRAMES,
     inference_steps,
     FIRST_FRAME,
     LAST_FRAME,
     NO_MOTION_LORA,
+)
+from workflow.common.minimax_recovery_contract import (
+    AUDIO_FALLBACK,
+    INITIAL_ROLE,
+    NUMERIC_MODE,
+    RETRY_PLAN_ENV,
+    RETRY_ROLE,
+    RETRY_EXIT_CODE,
+    ROLE_ENV,
 )
 from generators.common.reference_video_worker import run_reference_video_worker,save_video_outputs
 from workflow.common.generation_records import write_record_atomically
@@ -52,10 +62,10 @@ def validate(request):
 def execute(job,attempt,request,metrics):
  files=current_files(FILES)
  import logging,torch,numpy as np
- retry=json.loads(os.environ['H3_RETRY_PLAN']) if os.environ.get('H3_PROCESS_ROLE')=='retry' else {}
- write_record_atomically(attempt/'numeric-mode.json',dict(pid=os.getpid(),retry=retry,seed=request['seed'],allocator=os.environ['PYTORCH_ALLOC_CONF'],checks='blocks, attention, feed-forward and projections'))
+ retry=json.loads(os.environ[RETRY_PLAN_ENV]) if os.environ.get(ROLE_ENV)==RETRY_ROLE else {}
+ write_record_atomically(attempt/NUMERIC_MODE,dict(pid=os.getpid(),retry=retry,seed=request['seed'],allocator=os.environ['PYTORCH_ALLOC_CONF'],checks='blocks, attention, feed-forward and projections'))
  if retry:
-  write_record_atomically(job/'status.json',dict(status='running',attempt=attempt.name))
+  write_record_atomically(job/WORKER_STATUS_FILENAME,dict(status=WORKER_RUNNING_STATE,attempt=attempt.name))
  from PIL import Image
  import diffusers,utils.hf_xet_fallback as helper
  from safetensors import safe_open
@@ -174,11 +184,11 @@ def execute(job,attempt,request,metrics):
   sf.write(str(attempt/'audio.wav'),audio,int(result['sampling_rate']))
   mux_preview_audio(attempt,len(frames),24)
  hashes,audio_status=save_with_optional_audio(attempt,frames,request,save_video_outputs,add_audio)
- return {'audio_status':audio_status,'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기 · 오디오 처리 실패로 무음 저장' if audio_status=='fallback' else '사용자 검수 대기'}
+ return {'audio_status':audio_status,'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'turbo':request.get('turbo',True),'steps':request['steps'],'model_id':'MiniMax H3 Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'quality_status':'사용자 검수 대기 · 오디오 처리 실패로 무음 저장' if audio_status==AUDIO_FALLBACK else '사용자 검수 대기'}
 def main():
  import argparse
  from generators.minimax_h3.recovery import supervise
- role=os.environ.get('H3_PROCESS_ROLE')
+ role=os.environ.get(ROLE_ENV)
  if role is None:
   parser=argparse.ArgumentParser()
   parser.add_argument('--job-dir',type=Path,required=True)
@@ -188,9 +198,9 @@ def main():
   return supervise(job,Path(__file__))
  try:
   run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,
-                             use_attempt_temp=True,retryable_errors=(NonfiniteLayer,) if role=='initial' else ())
+                             use_attempt_temp=True,retryable_errors=(NonfiniteLayer,) if role==INITIAL_ROLE else ())
  except NonfiniteLayer:
-  return 75 if role=='initial' else 1
+  return RETRY_EXIT_CODE if role == INITIAL_ROLE else 1
  return 0
 
 

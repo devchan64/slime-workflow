@@ -20,6 +20,7 @@ WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from workflow.common.generation_storage import managed_generation_path, resolve_queue_storage
 from workflow.common import gpu_residency as residency
+from workflow.common.minimax_recovery_contract import REPEATED_FAILURE_SIGNAL
 from workflow.common.gpu_job_contract import (
     HERMES_REPORT_WRITING,
     RESIDENT_RELEASE_QUEUE,
@@ -1168,7 +1169,7 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     message = '대기 중 일시정지'
                     if generation_command_record['service'] == MINIMAX_VIDEO_SERVICE:
                         try:
-                            if read_bounded_gpu_observation_bytes(generation_job_path/'pause.request', 128)[0] == b'minimax-i2v-repeated-failure':
+                            if read_bounded_gpu_observation_bytes(generation_job_path/'pause.request', 128)[0] == REPEATED_FAILURE_SIGNAL.encode('ascii'):
                                 message = 'MiniMax 영상 생성에서 같은 오류가 2회 연속 발생해 일시정지했습니다. 원인 확인 후 생성 재개를 선택하세요.'
                         except (OSError, ValueError):
                             pass
