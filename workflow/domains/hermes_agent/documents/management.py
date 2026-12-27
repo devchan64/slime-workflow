@@ -49,6 +49,7 @@ import threading
 import uuid
 import weakref
 from .. import command_ids
+from ..failure_observer import MEMORY_GUARD_ERROR_PREFIXES
 from .documents import (DEFAULT_WORKSPACE_CONFIG,WORKFLOW_REPOSITORY_ROOT,load_workspace_config,read_yaml_document,save_yaml_document,parse_unique_json,calculate_content_hash,lock_workspace_state)
 from .jobs import JOB_IDENTIFIER_PATTERN,create_writer_job,resolve_job_directory,update_job_status,read_process_identity
 from .agent import apply_reviewed_proposal
@@ -60,8 +61,6 @@ from workflow.common.generation_records import write_record_atomically, hold_his
 WRITER_ROUTE_PREFIX='/writer-agent'
 MAXIMUM_REQUEST_BYTES=32000
 MAXIMUM_LOG_BYTES=48000
-# 이전 GPU 큐에는 메모리 보호 오류를 구분하는 별도 코드가 없다.
-MEMORY_GUARD_ERROR_PREFIXES = ('시스템 RAM 보호:', '시스템 RAM 감시 실패:')
 ACTIVE_JOB_STAGES = {QUEUED_STAGE, INDEXING_STAGE, SEARCHING_STAGE, REASONING_STAGE, PREPARING_STAGE}
 FINISHED_JOB_STAGES = (REVIEW_STAGE, COMPLETED_STAGE, APPLIED_STAGE, FAILED_STAGE, INTERRUPTED_STAGE)
 RECORDED_JOB_STAGES = (*ACTIVE_JOB_STAGES, *FINISHED_JOB_STAGES)
