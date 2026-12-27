@@ -1,4 +1,5 @@
 """Ref2VA attention: 연속 Q/K/V 경로만 허용하고 지원 불가 시 중단한다."""
+from generators.minimax_h3.runtime_contract import GPU_DEVICE
 import json
 from pathlib import Path
 
@@ -30,7 +31,7 @@ def install_contiguous_attention(attempt, torch):
         if (args or kwargs.get('backend') is not None or active != AttentionBackendName.NATIVE
                 or kwargs.get('attn_mask') is not None or kwargs.get('dropout_p', 0.0) != 0.0
                 or kwargs.get('is_causal', False) is not False or kwargs.get('parallel_config') is not None
-                or query.device.type != 'cuda' or query.dtype != torch.bfloat16
+                or query.device.type != GPU_DEVICE or query.dtype != torch.bfloat16
                 or not is_supported_self_attention_shape(shape)
                 or key.shape != query.shape or value.shape != query.shape
                 or key.dtype != query.dtype or value.dtype != query.dtype

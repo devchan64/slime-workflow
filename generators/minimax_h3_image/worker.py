@@ -13,9 +13,31 @@ os.environ['HF_HUB_OFFLINE'] = '1'
 os.environ['PYTORCH_ALLOC_CONF'] = 'expandable_segments:False'
 os.environ.pop('PYTORCH_CUDA_ALLOC_CONF', None)
 
+from generators.minimax_h3.runtime_contract import (
+    CPU_DEVICE,
+    GPU_DEVICE,
+    INT8_ENCODER_SHA256,
+)
 from generators.minimax_h3_image.contracts import BASE, ENCODER_BASE, STORAGE, TRANSFORMER, inspect_runtime, current_encoder_path, current_files
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.worker_generation_progress import WorkerGenerationProgress
+
+
+IMAGE_TRANSFORMER_SHA256 = 'b4d94247ec1292f3fb9aafc738c8eb5961b63685f19f5e5275630b53721e8da5'
+IMAGE_VAE_SHA256 = 'a7c8bb1e181865e7cf87c29d3d6bc728d944ce4862b92d0e1cbdcc36b3b180b2'
+IMAGE_VAE_FILENAME = 'diffusion_pytorch_model.safetensors'
+
+
+def verify_image_checksums(checksums, encoder):
+    '''설치 위치가 달라져도 실제 선택된 인코더와 두 이미지 가중치를 모두 확인한다.'''
+    expected = (
+        (TRANSFORMER.name, IMAGE_TRANSFORMER_SHA256, 'INT8 이미지 모델 SHA-256 불일치'),
+        (encoder.name, INT8_ENCODER_SHA256, 'INT8 텍스트 인코더 SHA-256 불일치'),
+        (IMAGE_VAE_FILENAME, IMAGE_VAE_SHA256, '이미지 VAE SHA-256 불일치'),
+    )
+    for filename, digest, message in expected:
+        if checksums[filename] != digest:
+            raise ValueError(message)
 
 
 def execute(job):
@@ -68,12 +90,7 @@ def execute(job):
             raise ValueError('모델 파일이 변경됐습니다: ' + path.name)
         with path.open('rb') as stream:
             checksums[path.name] = hashlib.file_digest(stream, 'sha256').hexdigest()
-    if checksums[TRANSFORMER.name] != 'b4d94247ec1292f3fb9aafc738c8eb5961b63685f19f5e5275630b53721e8da5':
-        raise ValueError('INT8 이미지 모델 SHA-256 불일치')
-    if checksums[encoder.name] != 'bc2ced0fbea64757fa9acddccfc0b3f4819d1dcf1da6c124d690d368be283923':
-        raise ValueError('INT8 텍스트 인코더 SHA-256 불일치')
-    if checksums['diffusion_pytorch_model.safetensors'] != 'a7c8bb1e181865e7cf87c29d3d6bc728d944ce4862b92d0e1cbdcc36b3b180b2':
-        raise ValueError('이미지 VAE SHA-256 불일치')
+    verify_image_checksums(checksums, encoder)
     import torch
     if not torch.version.hip or not torch.cuda.is_available():
         raise RuntimeError('ROCm GPU를 사용할 수 없습니다.')
@@ -90,20 +107,20 @@ def execute(job):
                                              local_base=str(ENCODER_BASE), local_files_only=True)
     if encoder is None:
         raise RuntimeError('INT8 텍스트 인코더 적재 실패')
-    encoder._apply(lambda value: value.clone().to('cuda') if value.device.type == 'cpu' else value.to('cuda'))
-    if any(value.device.type != 'cuda' for value in list(encoder.parameters()) + list(encoder.buffers())):
+    encoder._apply(lambda value: value.clone().to(GPU_DEVICE) if value.device.type == CPU_DEVICE else value.to(GPU_DEVICE))
+    if any(value.device.type != GPU_DEVICE for value in list(encoder.parameters()) + list(encoder.buffers())):
         raise RuntimeError('텍스트 인코더 GPU 적재 확인 실패')
     transformer = load_prequantized_transformer(native_config_transformer_class(), str(BASE),
-        PrequantSource(kind='path', location=str(TRANSFORMER)), device='cuda', dtype=torch.bfloat16,
+        PrequantSource(kind='path', location=str(TRANSFORMER)), device=GPU_DEVICE, dtype=torch.bfloat16,
         scheme='int8', prepare_model=h3_image_prepare_prequant_model(), local_files_only=True,
-        placement_device='cuda', family='minimax-h3-image')
+        placement_device=GPU_DEVICE, family='minimax-h3-image')
     if transformer is None:
         raise RuntimeError('INT8 이미지 모델 적재 실패; 다른 정밀도로 전환하지 않습니다.')
-    if any(value.device.type != 'cuda' for value in list(transformer.parameters()) + list(transformer.buffers())):
+    if any(value.device.type != GPU_DEVICE for value in list(transformer.parameters()) + list(transformer.buffers())):
         raise RuntimeError('이미지 모델 GPU 적재 확인 실패')
     install_h3_image_forward(transformer)
     install_pdd_head_bank(transformer)
-    vae = load_h3_image_vae(BASE).to('cuda')
+    vae = load_h3_image_vae(BASE).to(GPU_DEVICE)
     tokenizer = AutoTokenizer.from_pretrained(str(BASE / 'tokenizer'), local_files_only=True)
     scheduler = MiniMaxH3ImageScheduler(sample_sigmas=list(H3_IMAGE_SIGMAS))
     if sampler == 'lcm':
@@ -111,7 +128,7 @@ def execute(job):
         scheduler = make_lcm_scheduler(scheduler, request['seed'])
     pipe = MiniMaxH3ImagePipeline(transformer=transformer, vae=vae, text_encoder=encoder,
         tokenizer=tokenizer, processor=AutoProcessor.from_pretrained(str(BASE/'processor'), local_files_only=True) if references else None, scheduler=scheduler)
-    pipe._unsloth_h3_device = 'cuda'
+    pipe._unsloth_h3_device = GPU_DEVICE
     def check(module, args, output):
         def visit(value):
             if torch.is_tensor(value) and not torch.isfinite(value).all().item():
@@ -131,7 +148,7 @@ def execute(job):
         return payload
     with torch.inference_mode():
         image = pipe(prompt=request['prompt'], image=references or None, width=request['width'], height=request['height'],
-                     num_inference_steps=6, generator=torch.Generator('cpu').manual_seed(request['seed']),
+                     num_inference_steps=6, generator=torch.Generator(CPU_DEVICE).manual_seed(request['seed']),
                      callback_on_step_end=on_step).images[0]
     hook.remove()
     output_size = request.get('output_size')

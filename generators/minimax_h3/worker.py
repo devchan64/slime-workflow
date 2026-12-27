@@ -4,6 +4,11 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
+from generators.minimax_h3.runtime_contract import (
+    CPU_DEVICE,
+    GPU_DEVICE,
+    LOADER_REVISION,
+)
 from workflow.common.gpu_job_contract import WORKER_RUNNING_STATE, WORKER_STATUS_FILENAME
 from generators.minimax_h3.video_contract import (
     BOTH_FRAMES,
@@ -84,16 +89,16 @@ def execute(job,attempt,request,metrics):
   pipe.update_components(tokenizer=tokenizer,processor=processor,scheduler=scheduler,audio_scheduler=audio_scheduler)
   encoder=load_h3_quantized_text_encoder(str(BASE),'int8',dtype=torch.bfloat16,local_base=str(BASE),local_files_only=True,logger=logging.getLogger('h3'))
   if encoder is None:raise RuntimeError('Diffusers 인코더 변환 실패')
-  encoder._apply(lambda t:t.clone().to('cuda') if t.device.type=='cpu' else t.to('cuda'))
-  if any(t.device.type!='cuda' for t in list(encoder.parameters())+list(encoder.buffers())):raise RuntimeError('인코더 GPU 적재 실패')
+  encoder._apply(lambda t:t.clone().to(GPU_DEVICE) if t.device.type==CPU_DEVICE else t.to(GPU_DEVICE))
+  if any(t.device.type!=GPU_DEVICE for t in list(encoder.parameters())+list(encoder.buffers())):raise RuntimeError('인코더 GPU 적재 실패')
   pipe.update_components(text_encoder=encoder)
-  vae=diffusers.AutoencoderKLMiniMaxH3.from_pretrained(str(ASSETS/'vae'),torch_dtype=torch.float16,local_files_only=True).to('cuda')
-  audio_vae=diffusers.AutoencoderKLMiniMaxH3Audio.from_pretrained(str(ASSETS/'audio_vae'),torch_dtype=torch.float32,local_files_only=True).to('cuda')
+  vae=diffusers.AutoencoderKLMiniMaxH3.from_pretrained(str(ASSETS/'vae'),torch_dtype=torch.float16,local_files_only=True).to(GPU_DEVICE)
+  audio_vae=diffusers.AutoencoderKLMiniMaxH3Audio.from_pretrained(str(ASSETS/'audio_vae'),torch_dtype=torch.float32,local_files_only=True).to(GPU_DEVICE)
   pipe.update_components(vae=vae,audio_vae=audio_vae)
   path=str(files[0][0]);scan=scan_comfy_quant(path)
   model=load_comfy_quant_transformer(diffusers.MiniMaxH3Transformer3DModel,path,scan,{'config':str(BASE),'subfolder':'transformer','torch_dtype':torch.bfloat16,'local_files_only':True},int8_backend=None,fp8_backend=None,fp8_storage=True,family='minimax-h3')
   if getattr(model,'_unsloth_comfy_quant',{}).get('fp8_stored')!=300:raise RuntimeError('FP8 계층 수 불일치')
-  model=model.to('cuda')
+  model=model.to(GPU_DEVICE)
   # Diffusers-native LightX2V LoRA, each factor is applied at alpha/rank.
   class LoRALinear(torch.nn.Module):
    def __init__(self,base,a,b,scale):
@@ -102,7 +107,7 @@ def execute(job,attempt,request,metrics):
     return self.base(x,*args,**kwargs)+torch.nn.functional.linear(torch.nn.functional.linear(x,self.lora_a),self.lora_b)*self.scale
   names=[];alpha=None
   if request.get('turbo', True):
-   with safe_open(str(files[6][0]),framework='pt',device='cpu') as f:
+   with safe_open(str(files[6][0]),framework='pt',device=CPU_DEVICE) as f:
     keys=list(f.keys()); suffix='.lora_A.default.weight'; names=sorted(k[:-len(suffix)] for k in keys if k.endswith(suffix))
     if len(names)*2!=len(keys) or not names:raise ValueError('LoRA 키 구성 오류')
     alpha=float(f.metadata()['alpha'])
@@ -110,12 +115,12 @@ def execute(job,attempt,request,metrics):
      parent_name,_,leaf=name.rpartition('.');parent=model.get_submodule(parent_name);old=getattr(parent,leaf)
      a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.default.weight')
      if len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0] or getattr(old,'in_features',None)!=a.shape[1] or getattr(old,'out_features',None)!=b.shape[0]:raise ValueError(f'LoRA 차원 불일치: {name}')
-     setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),b.clone().to('cuda'),alpha/a.shape[0]))
+     setattr(parent,leaf,LoRALinear(old,a.clone().to(GPU_DEVICE),b.clone().to(GPU_DEVICE),alpha/a.shape[0]))
   weapon_count=0;motion,weight=selected_motion_lora(request)
   if motion!=NO_MOTION_LORA:
    from core.inference.video_minimax_h3_comfy import h3_comfy_key_map
    path=ROOT/'.model/minimax-h3-motion-loras'/MOTION_LORAS[motion][0]
-   with safe_open(str(path),framework='pt',device='cpu') as f:
+   with safe_open(str(path),framework='pt',device=CPU_DEVICE) as f:
     keys=list(f.keys());suffix='.lora_A.weight';names_motion=sorted(k[:-len(suffix)] for k in keys if k.endswith(suffix))
     if not names_motion or len(names_motion)*2!=len(keys):raise ValueError('Weapon Combat LoRA 키 구성 오류')
     for name in names_motion:
@@ -125,11 +130,11 @@ def execute(job,attempt,request,metrics):
       parent_name,_,leaf=mapped.removesuffix('.weight').rpartition('.');parent=model.get_submodule(parent_name);old=getattr(parent,leaf)
       part=torch.cat([b[start:start+length] for start,length in rows]) if rows else b
       if old.in_features!=a.shape[1] or old.out_features!=part.shape[0]:raise ValueError(f'Weapon Combat LoRA 차원 불일치: {mapped}')
-      setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),part.clone().to('cuda'),float(weight)))
+      setattr(parent,leaf,LoRALinear(old,a.clone().to(GPU_DEVICE),part.clone().to(GPU_DEVICE),float(weight)))
       weapon_count+=1
    if weapon_count!=312:raise ValueError(f'Weapon Combat LoRA 대상 수 불일치: {weapon_count}')
   pipe.update_components(transformer=model)
-  write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'motion_lora':motion,'motion_lora_weight':weight,'motion_lora_targets':weapon_count,'motion_lora_scale_assumption':'alpha equals rank','unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':(request['width'],request['height']) not in ((512,768),(768,768),(1024,1024),(1024,768),(1280,1024),(1280,1280))})
+  write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'motion_lora':motion,'motion_lora_weight':weight,'motion_lora_targets':weapon_count,'motion_lora_scale_assumption':'alpha equals rank','unsloth_revision':LOADER_REVISION,'offloading':False,'experimental_resolution':(request['width'],request['height']) not in ((512,768),(768,768),(1024,1024),(1024,768),(1280,1024),(1280,1280))})
   mode=request.get('mode',FIRST_FRAME)
   def load_reference(index):
    with Image.open(job/f'reference-{index}.png') as im:
@@ -165,7 +170,7 @@ def execute(job,attempt,request,metrics):
  try:
   with torch.no_grad(), trace_transformer(torch,model,attempt,lambda:step[0]+1,retry):
    decode_audio=detach_audio_decoder(pipe)
-   state=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=inference_steps(request),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=None)
+   state=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=inference_steps(request),generator=torch.Generator(device=CPU_DEVICE).manual_seed(request['seed']),output_type='np',output=None)
  finally:
   hook.remove();pre_hook.remove();h3_encoders.encode_vae_condition=original_encode
  videos=state.get('videos');frames=np.asarray(videos[0])

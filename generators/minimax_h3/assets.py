@@ -1,9 +1,16 @@
 """검증된 H3 파일 경로와 크기·해시."""
+from generators.minimax_h3.runtime_contract import INT8_ENCODER_SHA256
 from pathlib import Path
 import json
+ENCODER_PRESENT = 'present'
+ENCODER_MISSING = 'missing'
+ENCODER_INVALID = 'invalid'
+ENCODER_VERIFIED = 'verified'
+ENCODER_UNVERIFIED = 'unverified'
+
 ROOT=Path(__file__).resolve().parents[2]
 ASSETS=ROOT/'.model/minimax-h3-diffusers';OLD=ROOT/'.model/minimax-h3-i2v'
-FILES=[(OLD/'diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors',20958205608,'12944c1f7791637e7de12208aef04da82bd26b95271b1b47d817364315ade993'),(OLD/'text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors',27141342152,'bc2ced0fbea64757fa9acddccfc0b3f4819d1dcf1da6c124d690d368be283923'),(ASSETS/'audio_vae/diffusion_pytorch_model.safetensors',605429340,'52c59e67ba8de5477c81bfbced0327aabf500f1bfdeefd5ee754529241cb26cb'),(ASSETS/'vae/diffusion_pytorch_model-00001-of-00003.safetensors',5061033024,'72f4c6be84ac0674f27398cde991dd9d719762f3952c4921aa66b2ce542f6374'),(ASSETS/'vae/diffusion_pytorch_model-00002-of-00003.safetensors',4955986528,'2e05e8bc23fa4071043e17fd242be8acd0685e781a43987432b2eae925be4198'),(ASSETS/'vae/diffusion_pytorch_model-00003-of-00003.safetensors',398539336,'c05d6ac4b1a33de372799d708531da6320f6a3ce6d1ce6d895e770988e004a39'),(ASSETS/'loras/minimax_h3_fl2v_turbo_8step_v1.0_bf16.safetensors',1383677768,'e16ac20824d6e6649b193806f8fb095639bd9946c97b1bb84b4248eab1cc807f')]
+FILES=[(OLD/'diffusion_models/minimax_h3_fl2va_pruned_fp8_scaled.safetensors',20958205608,'12944c1f7791637e7de12208aef04da82bd26b95271b1b47d817364315ade993'),(OLD/'text_encoders/qwen3vl_32b_minimax_h3_int8_convrot.safetensors',27141342152,INT8_ENCODER_SHA256),(ASSETS/'audio_vae/diffusion_pytorch_model.safetensors',605429340,'52c59e67ba8de5477c81bfbced0327aabf500f1bfdeefd5ee754529241cb26cb'),(ASSETS/'vae/diffusion_pytorch_model-00001-of-00003.safetensors',5061033024,'72f4c6be84ac0674f27398cde991dd9d719762f3952c4921aa66b2ce542f6374'),(ASSETS/'vae/diffusion_pytorch_model-00002-of-00003.safetensors',4955986528,'2e05e8bc23fa4071043e17fd242be8acd0685e781a43987432b2eae925be4198'),(ASSETS/'vae/diffusion_pytorch_model-00003-of-00003.safetensors',398539336,'c05d6ac4b1a33de372799d708531da6320f6a3ce6d1ce6d895e770988e004a39'),(ASSETS/'loras/minimax_h3_fl2v_turbo_8step_v1.0_bf16.safetensors',1383677768,'e16ac20824d6e6649b193806f8fb095639bd9946c97b1bb84b4248eab1cc807f')]
 
 
 def current_files(files=None):
@@ -64,32 +71,32 @@ def _int8_signature():
     try:
         path, size, _ = current_files()[1]
         if path.is_symlink():
-            return 'invalid', None
+            return ENCODER_INVALID, None
         if not path.exists():
-            return 'missing', None
+            return ENCODER_MISSING, None
         if not path.is_file():
-            return 'invalid', None
+            return ENCODER_INVALID, None
         info = path.stat()
         if info.st_size != size:
-            return 'invalid', None
-        return 'present', _signature_for(path, info)
+            return ENCODER_INVALID, None
+        return ENCODER_PRESENT, _signature_for(path, info)
     except (OSError, ValueError):
-        return 'invalid', None
+        return ENCODER_INVALID, None
 
 
 def inspect_int8_encoder_nonblocking():
     """Read a prior verification receipt without hashing during status lookup."""
     state, signature = _int8_signature()
-    if state != 'present':
+    if state != ENCODER_PRESENT:
         return state
     try:
         path = _int8_record_path()
         if (path.is_symlink() or path.parent.is_symlink() or (ROOT/'.local').is_symlink()
                 or not path.is_file() or path.stat().st_size > 4096):
-            return 'unverified'
+            return ENCODER_UNVERIFIED
         record = json.loads(path.read_text(encoding='utf-8'))
         if record.get('signature') == signature and record.get('sha256') == current_files()[1][2]:
-            return 'verified'
+            return ENCODER_VERIFIED
     except (OSError, ValueError, TypeError, AttributeError):
         pass
-    return 'unverified'
+    return ENCODER_UNVERIFIED

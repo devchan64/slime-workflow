@@ -1,4 +1,5 @@
 """Ref2VA 가중치와 고정된 공식 구성의 준비 상태."""
+from generators.minimax_h3.runtime_contract import LOADER_REVISION
 from pathlib import Path
 from generators.minimax_h3.assets import FILES, current_files
 from workflow.generators.minimax_h3_ref2va.contracts import ROOT, PYTHON
@@ -33,7 +34,7 @@ def inspect_runtime():
         if not path.is_file():
             missing.append(path.name)
     try:
-        if (ROOT / '.local/minimax-h3-diffusers/UNSLOTH_REVISION').read_text().strip() != 'e9e031d2fabec27d62269623737fbc0ba611862c':
+        if (ROOT / '.local/minimax-h3-diffusers/UNSLOTH_REVISION').read_text().strip() != LOADER_REVISION:
             missing.append('변환 로더 리비전')
     except OSError:
         missing.append('변환 로더 리비전')

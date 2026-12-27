@@ -1,4 +1,5 @@
 """MiniMax H3 I2V의 입력 및 준비 상태 계약."""
+from generators.minimax_h3.runtime_contract import LOADER_REVISION
 from generators.minimax_h3.video_contract import (
     DIFFUSERS_STEPS,
     FIRST_FRAME,
@@ -20,7 +21,7 @@ ROOT = Path(__file__).resolve().parents[2]
 JOB_STORAGE = resolve_generation_paths(ROOT, 'minimax-h3-i2v')[0]
 from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 RUNTIME = ROOT / '.local/minimax-h3-diffusers'
-REVISION = 'e9e031d2fabec27d62269623737fbc0ba611862c'
+REVISION = LOADER_REVISION
 MOTION_LORAS = {
     WEAPON_COMBAT_LORA: ('Bunny_weapon_combatV1.safetensors', 155110272, 'd49de2902f3ea5e6889d9489c031ed64694de93d6a77c111d164f83c0dc359df'),
     'combat_base_v2': ('H3_Combat_V2.safetensors', 155110280, '5b3edb09e9d6029439badf9bc9db4ba4a355ae679b0810888de82c4793c0bac8'),
