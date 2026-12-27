@@ -409,6 +409,27 @@ class GenerationRecordsObserveTests(unittest.TestCase):
                 current_manager_value.execute_music_command('history-observe',{'path':'/tmp'})
 
 
+class AudioMarkerFilterTests(unittest.TestCase):
+    def test_audio_commands_accept_both_marker_filters(self):
+        from workflow.domains.music.generation import MusicGenerationManager
+
+        with tempfile.TemporaryDirectory() as directory:
+            jobs = Path(directory) / "jobs"
+            job = jobs / "2026-12-27_13-56-54-00000001"
+            job.mkdir(parents=True)
+            (job / "request.json").write_text("{}")
+            (job / "status.json").write_text('{"status":"completed"}')
+            (job / "history-marker.json").write_text('{"marked":true}')
+            for service in ("music-minimax", "music-heartmula", "sfx-dasheng-audiogen"):
+                with self.subTest(service=service):
+                    manager = MusicGenerationManager(service)
+                    manager.job_storage_root = jobs
+                    manager.history_storage_root = Path(directory) / "history"
+                    for field, expected in (("marked_only", 1), ("unmarked_only", 0)):
+                        page = manager.execute_music_command("history-observe", {field: True})
+                        self.assertEqual(page["total"], expected)
+
+
 class VideoMarkerFilterTests(unittest.TestCase):
     def test_filter_before_paging_and_combine_with_tag_or_id(self):
         with tempfile.TemporaryDirectory() as directory:

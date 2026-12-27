@@ -52,7 +52,7 @@ from urllib.parse import urlsplit
 import uuid
 from zoneinfo import ZoneInfo
 from generators.music.contracts import WORKFLOW_ROOT_DIRECTORY, MUSIC_IDENTIFIER_PATTERN, build_music_request, read_music_record, resolve_music_paths, resolve_music_profile, validate_music_identifier, verify_music_request
-from workflow.common.generation_records import write_record_atomically, load_generation_history_records
+from workflow.common.generation_records import MARKED_ONLY, UNMARKED_ONLY, write_record_atomically, load_generation_history_records
 from workflow.common.generation_estimates import calculate_generation_estimate
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation, resume_gpu_generation
 from workflow.common.management_transport import validate_management_http_request, send_management_json_response
@@ -68,7 +68,7 @@ MUSIC_COMMAND_FIELDS = {
     JOB_STATUS_COMMAND: {'id'},
     WORKER_LOGS_COMMAND: {'id'},
     HISTORY_COMMAND_NAME: {'page'},
-    HISTORY_OBSERVE_COMMAND: {'offset', 'limit', 'snapshot', 'query'},
+    HISTORY_OBSERVE_COMMAND: {'offset', 'limit', 'snapshot', 'query', MARKED_ONLY, UNMARKED_ONLY},
     ACTIVE_JOB_COMMAND: set(),
     MODEL_STATUS_COMMAND: set(),
     JOB_CANCEL_COMMAND: {'id'},

@@ -33,12 +33,16 @@ class AudioNavigationUiTests(unittest.TestCase):
             subprocess.run(['node','-e',script,str(bundle)], cwd=gui, check=True,
                            env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
-    def test_history_rejects_unregistered_service_names(self):
+    def test_history_marker_filter_is_available_for_registered_audio_services(self):
         gui=Path(__file__).resolve().parents[2]/'gui'
         with tempfile.TemporaryDirectory() as directory:
             bundle=Path(directory)/'history.cjs'
             subprocess.run([str(gui/'node_modules/.bin/esbuild'),'AudioHistoryPage.jsx','--bundle','--platform=node','--format=cjs','--external:react','--external:react-dom','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
             script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict'),Page=require(process.argv[1]).default;
+              for(const service of ['music-minimax','music-heartmula','sfx-dasheng-audiogen']){
+                global.location={search:'?service='+service};
+                assert.match(server.renderToStaticMarkup(React.createElement(Page)),/현재 전체 · 마커 ON 보기/);
+              }
               for(const service of ['invalid','constructor','toString','__proto__']){global.location={search:'?service='+service};assert.match(server.renderToStaticMarkup(React.createElement(Page)),/지원하지 않는 생성기/);}"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
