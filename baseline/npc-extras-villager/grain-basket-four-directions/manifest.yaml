@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../mill-ivory-kerchief-four-directions/manifest.yaml
 subject: 바구니 주민
 path: grain-basket-four-directions-main.png
 sha256: 38901d705c6dd61b91853a2fc2a1555ee908e856ee78992590cae829b25670e6

@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../porter-four-directions/manifest.yaml
 subject: 흰 수염 방앗간 정비공
 path: mill-foreman-four-directions-main.png
 sha256: 01d804c0819ba26c073a67cf235b9438c8d7b38ea77351114430ae1afe85c995

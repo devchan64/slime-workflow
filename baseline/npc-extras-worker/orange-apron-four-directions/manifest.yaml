@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/ration-attendant-four-directions/manifest.yaml
 subject: 주황 앞치마 담당
 path: orange-apron-four-directions-main.png
 sha256: a1cb200e5ec0ee49bfd34de3992ff00a5725135429f7cdf00bd8365fdf463533

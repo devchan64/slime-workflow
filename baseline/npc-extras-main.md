@@ -10,16 +10,16 @@
 
 | 유형 | 원본 폴더 | 외형 수 |
 |---|---|---:|
-| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 35 |
-| [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 14 |
+| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 31 |
+| [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 13 |
 | [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 17 |
-| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 24 |
-| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 31 |
+| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 20 |
+| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 30 |
 | [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 15 |
 | [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 5 |
-| 합계 | | 141 |
+| 합계 | | 131 |
 
-[지역 복색 통합표](character-story/extras-regional-main.md)에서 18종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
+[지역 복색 통합표](character-story/extras-regional-main.md)에서 28종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
 
 유형은 [공용 목록](character-story/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
 
@@ -41,7 +41,7 @@ EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. �
 | SC0027·0028 | [주민 / 회색 머리·남색 셔츠](npc-extras-villager/extra-villager-gray-navy-four-directions/extra-villager-gray-navy-four-directions-main.png) · [기록](npc-extras-villager/extra-villager-gray-navy-four-directions/manifest.yaml) | 하선 목격자 |
 | SC0061~0063 | [무장 해제 경비](npc-extras-guard/surrendered-guard/guard-surrender-main.png) | 투항 자세 |
 | SC0107~0108 | [갈색 주머니를 든 사람](npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) | 인수지 정정 |
-| SC0109·0111 | [수레 승객](npc-extras-traveler/wagon-passenger/wagon-passenger-four-directions-main.png) | 수레 기울기 확인 |
+| SC0109·0111 | [붉은 후드 수레 승객](npc-extras-staff/queue-guide-four-directions/queue-guide-four-directions-main.png) | 수레 기울기 확인 |
 | SC0111~0112 | [붉은 목수건 마부](npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | 수레 정차 |
 | SC0143·0144 | [운송인 / 푸른 목수건·갈색 조끼](npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) · [기록](npc-extras-carrier/blue-scarf-carrier-four-directions/manifest.yaml) | 운송 거절 증인 |
 | SC0192·0193 | [담당자 / 짧은 단발·자주색 숄](npc-extras-staff/extra-staff-purple-shawl-four-directions/extra-staff-purple-shawl-four-directions-main.png) · [기록](npc-extras-staff/extra-staff-purple-shawl-four-directions/manifest.yaml) | 문서 전달자 |
@@ -61,7 +61,7 @@ EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. �
 | SC0258·0260 | [청회색 셔츠 담당](npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) · [기록](npc-extras-staff/blue-apron-return-clerk-four-directions/manifest.yaml) | 수문 연락과 귀환 확인 분담 |
 | SC0336·0338·0339 | [적갈색 앞치마 수선 담당](npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png) · [기록](npc-extras-worker/red-apron-repairer-four-directions/manifest.yaml) | 출입 기록 전달과 수선 점검 |
 | SC0341·0343 | [경비 / 남색 누비 조끼](npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) · [기록](npc-extras-guard/quilted-escort-four-directions/manifest.yaml) | 사벨을 인계하는 호위와 인수하는 경비 |
-| SC0131·0132 | [흰 수염 방앗간 정비공](npc-extras-worker/mill-foreman-four-directions/mill-foreman-four-directions-main.png) · [기록](npc-extras-worker/mill-foreman-four-directions/manifest.yaml) | 마모 점검과 시험 가동 |
+| SC0131·0132 | [갈색 수염 방앗간 정비공](npc-extras-worker/porter-four-directions/porter-four-directions-main.png) · [기록](npc-extras-worker/porter-four-directions/manifest.yaml) | 마모 점검과 시험 가동 |
 | SC0086·0099 | [흰 머릿수건 주민](npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) · [기록](npc-extras-villager/white-kerchief-dishes-four-directions/manifest.yaml) | 그릇 운반과 입주 통행로 확보 |
 | SC0346·0353 | [교차 끈 작업자](npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) · [기록](npc-extras-worker/cross-strap-loader-four-directions/manifest.yaml) | 적재지 작업자와 지시를 기다리는 짐꾼 |
 | SC0376·0379·0385 | [갈색 조끼 관측 담당](npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) · [기록](npc-extras-staff/brown-vest-observer-four-directions/manifest.yaml) | 길목 신호수와 높은 관측터의 관측 담당 |
