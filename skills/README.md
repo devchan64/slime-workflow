@@ -14,6 +14,8 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 ## 원장 편집과 역할 구분
 
+- [필드 전투 실험](shared/slime-game-login-review/references/field-simulation.md)에서 맵·전장·조우·스폰 인원과 파티를 선택해 서버 자동 전투 결과를 비교한다.
+
 - [slime-story-dialogue](shared/slime-story-dialogue/SKILL.md)는 에피소드와 대본 검수, 대사·지문의 문학적 보강, 삽화의 감정 전달과 유사 구도 반복 검토, 선택한 수정안 반영, 장면별 설정·연출 문서 대조를 담당한다.
 - [slime-extra-management](shared/slime-extra-management/SKILL.md)는 엑스트라의 재등장 조사, 공통·전용 원화 판정, 재사용과 장면 배치, 동작 수요 및 채택 목록을 관리한다.
 - [slime-illustration-report](shared/slime-illustration-report/SKILL.md)는 삽화 검수 기록과 기준 원화를 연결해 컷별 판정과 교체 전후를 비교하는 HTML 리포트를 만든다.
