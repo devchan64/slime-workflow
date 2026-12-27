@@ -4,6 +4,11 @@ import hashlib
 import json
 import re
 
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_DISPATCHING, DELEGATION_RECEIPT_COMPLETED,
+    DELEGATION_RECEIPT_UNKNOWN, DELEGATION_RECEIPT_NOT_FOUND,
+)
+from workflow.domains.hermes_agent.edit_receipts import LEDGER_PUBLICATION_PENDING
 from workflow.common.generation_records import write_record_atomically
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore, check_delegation_record_exists, list_delegation_record_paths, read_bounded_delegation_record
 from workflow.domains.hermes_agent.field_map_operations import call_field_map_editor, HERMES_FIELD_TOKEN_PATTERN
@@ -11,11 +16,11 @@ from workflow.domains.map_assets.editor import EDITOR_MUTABLE_FIELDS, hash_billb
 
 BILLBOARD_TARGET_LIMIT = 20
 BILLBOARD_RECEIPT_VERSION = 7
-RECEIPT_DISPATCHING = 'dispatching'
-RECEIPT_COMPLETED = 'completed'
-RECEIPT_UNKNOWN = 'unknown'
-RECEIPT_NOT_FOUND = 'not_found'
-LEDGER_PENDING = 'pending'
+RECEIPT_DISPATCHING = DELEGATION_RECEIPT_DISPATCHING
+RECEIPT_COMPLETED = DELEGATION_RECEIPT_COMPLETED
+RECEIPT_UNKNOWN = DELEGATION_RECEIPT_UNKNOWN
+RECEIPT_NOT_FOUND = DELEGATION_RECEIPT_NOT_FOUND
+LEDGER_PENDING = LEDGER_PUBLICATION_PENDING
 BILLBOARD_IDENTIFIER_PATTERN = re.compile(r'[a-z][a-z0-9-]{0,95}')
 
 

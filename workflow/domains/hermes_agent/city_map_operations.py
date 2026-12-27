@@ -1,4 +1,10 @@
 """콘텐츠 DB 도시 맵 편집기의 초안 검증과 저장을 연결한다."""
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_COMPLETED,
+    DELEGATION_RECEIPT_DISPATCHING,
+    DELEGATION_RECEIPT_NOT_FOUND,
+    DELEGATION_RECEIPT_UNKNOWN,
+)
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from datetime import datetime, timezone
 import hashlib
@@ -8,12 +14,18 @@ from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
 from workflow.domains.hermes_agent.field_map_operations import call_field_map_editor, HERMES_FIELD_MAP_PATTERN, HERMES_FIELD_TOKEN_PATTERN, HERMES_FIELD_MAX_BYTES
 
 
+SOURCE_PLAN_AVAILABLE = 'available'
+
+
 def validate_hermes_city_draft(current_draft_record):
     if not isinstance(current_draft_record,dict) or set(current_draft_record) != {'map','generation','revision','document'}:
         raise ValueError('도시 맵 초안의 map·generation·revision·document가 필요합니다.')
     if not isinstance(current_draft_record['map'],str) or not HERMES_FIELD_MAP_PATTERN.fullmatch(current_draft_record['map']):
         raise ValueError('도시 맵 ID 형식 오류')
-    if any(type(current_draft_record[current_name_value]) is not int or current_draft_record[current_name_value]<0 for current_name_value in ('generation','revision')) or not isinstance(current_draft_record['document'],dict):
+    if (
+        any((type(current_draft_record[current_name_value]) is not int or current_draft_record[current_name_value] < 0 for current_name_value in ('generation', 'revision')))
+        or not isinstance(current_draft_record['document'], dict)
+    ):
         raise ValueError('도시 맵 원장 세대·리비전 또는 문서 오류')
     try:
         current_serialized_bytes = json.dumps(current_draft_record,sort_keys=True,ensure_ascii=False,allow_nan=False).encode()
@@ -47,7 +59,12 @@ def load_hermes_city_map(current_map_identifier):
 def preview_hermes_city_map(current_draft_record):
     current_expected_token = validate_hermes_city_draft(current_draft_record)
     current_preview_value = call_field_map_editor('city-edit-preview',current_draft_record)
-    if not isinstance(current_preview_value,dict) or current_preview_value.get('token') != current_expected_token or current_preview_value.get('cityId') != current_draft_record['map'] or type(current_preview_value.get('changed')) is not bool:
+    if (
+        not isinstance(current_preview_value, dict)
+        or current_preview_value.get('token') != current_expected_token
+        or current_preview_value.get('cityId') != current_draft_record['map']
+        or type(current_preview_value.get('changed')) is not bool
+    ):
         raise ValueError('도시 맵 미리보기 응답 형식 오류')
     for current_count_name in ('columns','rows','buildings','objects'):
         if type(current_preview_value.get(current_count_name)) is not int or current_preview_value[current_count_name]<0:
@@ -69,10 +86,13 @@ def preview_hermes_city_map(current_draft_record):
         pass
     import re
     current_source_plan=current_preview_value.get('source_plan',{'status':'unavailable'})
-    if not isinstance(current_source_plan,dict) or current_source_plan.get('status') not in ('available','unavailable'):
+    if not isinstance(current_source_plan,dict) or current_source_plan.get('status') not in (SOURCE_PLAN_AVAILABLE,'unavailable'):
         raise ValueError('도시 원본 변경 계획 응답 오류')
-    if current_source_plan['status']=='available':
-        if set(current_source_plan)!={'status','before_sha256','after_sha256'} or any(not isinstance(current_source_plan[current_hash_name],str) or not re.fullmatch(r'[a-f0-9]{64}',current_source_plan[current_hash_name]) for current_hash_name in ('before_sha256','after_sha256')):
+    if current_source_plan['status']==SOURCE_PLAN_AVAILABLE:
+        if (
+            set(current_source_plan) != {'status', 'before_sha256', 'after_sha256'}
+            or any((not isinstance(current_source_plan[current_hash_name], str) or not re.fullmatch('[a-f0-9]{64}', current_source_plan[current_hash_name]) for current_hash_name in ('before_sha256', 'after_sha256')))
+        ):
             raise ValueError('도시 원본 변경 계획 해시 오류')
     elif set(current_source_plan)!={'status'}:
         raise ValueError('도시 원본 변경 계획 응답 오류')
@@ -84,16 +104,20 @@ def inspect_hermes_city_receipt(current_record_value,current_request_identifier)
             or not isinstance(current_record_value.get('map'),str) or not HERMES_FIELD_MAP_PATTERN.fullmatch(current_record_value['map'])
             or not isinstance(current_record_value.get('token'),str) or not HERMES_FIELD_TOKEN_PATTERN.fullmatch(current_record_value['token'])):
         raise ValueError('도시 맵 접수 기록 오류')
-    if current_record_value.get('state') == 'dispatching':
-        return {'request_id':current_request_identifier,'map':current_record_value['map'],'state':'unknown','saved':None}
-    if current_record_value.get('state') != 'completed' or type(current_record_value.get('saved')) is not bool:
+    if current_record_value.get('state') == DELEGATION_RECEIPT_DISPATCHING:
+        return {'request_id':current_request_identifier,'map':current_record_value['map'],'state':DELEGATION_RECEIPT_UNKNOWN,'saved':None}
+    if current_record_value.get('state') != DELEGATION_RECEIPT_COMPLETED or type(current_record_value.get('saved')) is not bool:
         raise ValueError('도시 맵 접수 상태 오류')
-    return {'request_id':current_request_identifier,'map':current_record_value['map'],'state':'completed','saved':current_record_value['saved']}
+    return {'request_id':current_request_identifier,'map':current_record_value['map'],'state':DELEGATION_RECEIPT_COMPLETED,'saved':current_record_value['saved']}
 
 
 def save_hermes_city_map_once(current_request_identifier,current_draft_record,current_preview_token):
     current_expected_token = validate_hermes_city_draft(current_draft_record)
-    if not isinstance(current_preview_token,str) or not HERMES_FIELD_TOKEN_PATTERN.fullmatch(current_preview_token) or current_preview_token != current_expected_token:
+    if (
+        not isinstance(current_preview_token, str)
+        or not HERMES_FIELD_TOKEN_PATTERN.fullmatch(current_preview_token)
+        or current_preview_token != current_expected_token
+    ):
         raise ValueError('검토한 도시 초안과 토큰이 일치하지 않습니다.')
     current_storage_value = HermesDelegationStore()
     with current_storage_value.hold_delegation_storage_lock():
@@ -112,7 +136,7 @@ def read_hermes_city_receipt(current_request_identifier):
     with current_storage_value.hold_delegation_storage_lock():
         current_record_path = current_storage_value.resolve_delegation_record_path(current_request_identifier)
         if not check_delegation_record_exists(current_record_path):
-            return {'state':'not_found'}
+            return {'state':DELEGATION_RECEIPT_NOT_FOUND}
         return inspect_hermes_city_receipt(read_bounded_delegation_record(current_record_path),current_request_identifier)
 
 

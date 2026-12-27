@@ -1,4 +1,10 @@
 """야외 맵 편집기의 읽기·초안 검증과 확인된 저장을 연결한다."""
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_COMPLETED,
+    DELEGATION_RECEIPT_DISPATCHING,
+    DELEGATION_RECEIPT_NOT_FOUND,
+    DELEGATION_RECEIPT_UNKNOWN,
+)
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 import hashlib
 import json
@@ -15,13 +21,20 @@ HERMES_FIELD_TOKEN_PATTERN = re.compile(r'[a-f0-9]{64}')
 HERMES_FIELD_MAX_BYTES = 1_000_000
 
 
+SAVE_BLOCKED_DATABASE = 'database'
+SAVE_BLOCKED_INTERRUPTED = 'interrupted'
+
+
 def call_field_map_editor(current_command_name, current_payload_record):
     current_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
     return execute_management_command('map-assets', current_command_name, current_payload_record, current_gateway_address)
 
 
 def validate_field_map_draft(current_draft_record):
-    if not isinstance(current_draft_record, dict) or set(current_draft_record) - {'terrainEffects','ambientTint'} != {'map','revision','cells','objects'}:
+    if (
+        not isinstance(current_draft_record, dict)
+        or set(current_draft_record) - {'terrainEffects', 'ambientTint'} != {'map', 'revision', 'cells', 'objects'}
+    ):
         raise ValueError('야외 맵 초안의 map·revision·cells·objects가 필요합니다.')
     if not isinstance(current_draft_record['map'], str) or not HERMES_FIELD_MAP_PATTERN.fullmatch(current_draft_record['map']):
         raise ValueError('맵 ID 형식 오류')
@@ -42,7 +55,11 @@ def load_hermes_field_map(current_map_identifier):
     if not isinstance(current_map_identifier, str) or not HERMES_FIELD_MAP_PATTERN.fullmatch(current_map_identifier):
         raise ValueError('맵 ID 형식 오류')
     current_source_value = call_field_map_editor('map-edit-load', {'map':current_map_identifier})
-    if not isinstance(current_source_value,dict) or current_source_value.get('map') != current_map_identifier or not isinstance(current_source_value.get('revision'),str):
+    if (
+        not isinstance(current_source_value, dict)
+        or current_source_value.get('map') != current_map_identifier
+        or not isinstance(current_source_value.get('revision'), str)
+    ):
         raise ValueError('맵 편집 응답 형식 오류')
     current_result_value = {key:current_source_value[key] for key in ('map','revision','tiles','terrain','textures','codes')}
     if len(json.dumps(current_result_value,ensure_ascii=False,allow_nan=False).encode()) > HERMES_FIELD_MAX_BYTES:
@@ -53,7 +70,11 @@ def load_hermes_field_map(current_map_identifier):
 def preview_hermes_field_map(current_draft_record):
     current_expected_token = validate_field_map_draft(current_draft_record)
     current_preview_value = call_field_map_editor('map-edit-preview', current_draft_record)
-    if not isinstance(current_preview_value,dict) or current_preview_value.get('token') != current_expected_token or type(current_preview_value.get('changed')) is not bool:
+    if (
+        not isinstance(current_preview_value, dict)
+        or current_preview_value.get('token') != current_expected_token
+        or type(current_preview_value.get('changed')) is not bool
+    ):
         raise ValueError('맵 미리보기 응답 형식 오류')
     for current_count_name in ('reachable','objects','cells'):
         if type(current_preview_value.get(current_count_name)) is not int or current_preview_value[current_count_name] < 0:
@@ -62,11 +83,11 @@ def preview_hermes_field_map(current_draft_record):
     if current_save_available is not None and type(current_save_available) is not bool:raise ValueError('맵 저장 가능 상태 형식 오류')
     current_result_record={**{key:current_preview_value[key] for key in ('token','changed','reachable','objects','cells')},'save_available':current_save_available}
     current_block_reason=current_preview_value.get('save_block_reason')
-    if current_block_reason not in (None,'database','interrupted'):raise ValueError('맵 저장 차단 사유 형식 오류')
+    if current_block_reason not in (None,SAVE_BLOCKED_DATABASE,SAVE_BLOCKED_INTERRUPTED):raise ValueError('맵 저장 차단 사유 형식 오류')
     if current_block_reason is not None:
         if current_save_available is not False:raise ValueError('맵 저장 차단 상태 불일치')
         current_result_record['save_block_reason']=current_block_reason
-    if current_save_available is False and current_block_reason=='database':
+    if current_save_available is False and current_block_reason==SAVE_BLOCKED_DATABASE:
         current_alignment_record={'status':'unavailable','note':'야외 맵 DB 문서와 에셋 원본의 일치를 확인할 수 없습니다.'}
         try:
             from pathlib import Path
@@ -87,37 +108,47 @@ def preview_hermes_field_map(current_draft_record):
 
 def save_hermes_field_map_once(current_request_identifier, current_draft_record, current_preview_token):
     current_expected_token = validate_field_map_draft(current_draft_record)
-    if not isinstance(current_preview_token,str) or not HERMES_FIELD_TOKEN_PATTERN.fullmatch(current_preview_token) or current_preview_token != current_expected_token:
+    if (
+        not isinstance(current_preview_token, str)
+        or not HERMES_FIELD_TOKEN_PATTERN.fullmatch(current_preview_token)
+        or current_preview_token != current_expected_token
+    ):
         raise ValueError('검토한 초안과 미리보기 토큰이 일치하지 않습니다.')
     current_storage_value = HermesDelegationStore()
     with current_storage_value.hold_delegation_storage_lock():
         current_record_path = current_storage_value.resolve_delegation_record_path(current_request_identifier)
         if check_delegation_record_exists(current_record_path):
             current_record_value = read_bounded_delegation_record(current_record_path)
-            if not isinstance(current_record_value,dict) or current_record_value.get('version') != 4 or current_record_value.get('id') != current_request_identifier or current_record_value.get('token') != current_preview_token or current_record_value.get('map') != current_draft_record['map']:
+            if (
+                not isinstance(current_record_value, dict)
+                or current_record_value.get('version') != 4
+                or current_record_value.get('id') != current_request_identifier
+                or current_record_value.get('token') != current_preview_token
+                or current_record_value.get('map') != current_draft_record['map']
+            ):
                 raise ValueError('같은 접수 ID를 다른 요청에 사용할 수 없습니다.')
-            if current_record_value.get('state') == 'dispatching':
-                return {'request_id':current_request_identifier,'state':'unknown','duplicate':True,'map':current_draft_record['map']}
-            if current_record_value.get('state') != 'completed' or type(current_record_value.get('saved')) is not bool:
+            if current_record_value.get('state') == DELEGATION_RECEIPT_DISPATCHING:
+                return {'request_id':current_request_identifier,'state':DELEGATION_RECEIPT_UNKNOWN,'duplicate':True,'map':current_draft_record['map']}
+            if current_record_value.get('state') != DELEGATION_RECEIPT_COMPLETED or type(current_record_value.get('saved')) is not bool:
                 raise ValueError('맵 저장 접수 기록 오류')
-            return {'request_id':current_request_identifier,'state':'completed','duplicate':True,'map':current_record_value['map'],'saved':current_record_value['saved']}
+            return {'request_id':current_request_identifier,'state':DELEGATION_RECEIPT_COMPLETED,'duplicate':True,'map':current_record_value['map'],'saved':current_record_value['saved']}
         current_validation_value = preview_hermes_field_map(current_draft_record)
         if current_validation_value['token'] != current_preview_token:
             raise ValueError('맵 초안 검증이 일치하지 않습니다.')
         if current_validation_value['save_available'] is not True:
-            if current_validation_value.get('save_block_reason')=='interrupted':raise ValueError('이전 야외 맵 저장이 중단되어 신규 저장을 보류합니다. 백업과 원본 상태를 확인하세요.')
-            if current_validation_value.get('save_block_reason')=='database':raise ValueError('DB 모드의 신규 저장은 중단되었습니다. 원본과 등록부·백엔드 잠금의 동기화를 확인하세요.')
+            if current_validation_value.get('save_block_reason')==SAVE_BLOCKED_INTERRUPTED:raise ValueError('이전 야외 맵 저장이 중단되어 신규 저장을 보류합니다. 백업과 원본 상태를 확인하세요.')
+            if current_validation_value.get('save_block_reason')==SAVE_BLOCKED_DATABASE:raise ValueError('DB 모드의 신규 저장은 중단되었습니다. 원본과 등록부·백엔드 잠금의 동기화를 확인하세요.')
             raise ValueError('야외 맵 저장 가능 상태 또는 차단 사유를 확인할 수 없어 신규 저장을 보류합니다. 원 서비스의 상태를 확인하세요.')
-        current_record_value = {'version':4,'id':current_request_identifier,'token':current_preview_token,'map':current_draft_record['map'],'state':'dispatching'}
+        current_record_value = {'version':4,'id':current_request_identifier,'token':current_preview_token,'map':current_draft_record['map'],'state':DELEGATION_RECEIPT_DISPATCHING}
         write_record_atomically(current_record_path,current_record_value)
         current_result_value = call_field_map_editor('map-edit-save', {**current_draft_record,'token':current_preview_token})
         if not isinstance(current_result_value,dict) or type(current_result_value.get('saved')) is not bool:
             raise ValueError('맵 저장 결과 확인 필요. 자동 재접수하지 않습니다.')
         if read_bounded_delegation_record(current_record_path) != current_record_value:
             raise ValueError('저장 중 접수 기록이 변경됐습니다. 맵 원본과 이력을 확인하고 자동 재저장하지 마세요.')
-        current_record_value.update(state='completed',saved=current_result_value['saved'])
+        current_record_value.update(state=DELEGATION_RECEIPT_COMPLETED,saved=current_result_value['saved'])
         write_record_atomically(current_record_path,current_record_value)
-        return {'request_id':current_request_identifier,'state':'completed','duplicate':False,'map':current_draft_record['map'],'saved':current_record_value['saved']}
+        return {'request_id':current_request_identifier,'state':DELEGATION_RECEIPT_COMPLETED,'duplicate':False,'map':current_draft_record['map'],'saved':current_record_value['saved']}
 
 
 def inspect_hermes_field_receipt(current_record_value, current_request_identifier):
@@ -129,11 +160,11 @@ def inspect_hermes_field_receipt(current_record_value, current_request_identifie
             or not isinstance(current_record_value.get('token'),str)
             or not HERMES_FIELD_TOKEN_PATTERN.fullmatch(current_record_value['token'])):
         raise ValueError('맵 저장 접수 기록 오류')
-    if current_record_value.get('state') == 'dispatching':
-        return {'request_id':current_request_identifier,'map':current_record_value['map'],'state':'unknown','saved':None}
-    if current_record_value.get('state') != 'completed' or type(current_record_value.get('saved')) is not bool:
+    if current_record_value.get('state') == DELEGATION_RECEIPT_DISPATCHING:
+        return {'request_id':current_request_identifier,'map':current_record_value['map'],'state':DELEGATION_RECEIPT_UNKNOWN,'saved':None}
+    if current_record_value.get('state') != DELEGATION_RECEIPT_COMPLETED or type(current_record_value.get('saved')) is not bool:
         raise ValueError('맵 저장 접수 상태 오류')
-    return {'request_id':current_request_identifier,'map':current_record_value['map'],'state':'completed','saved':current_record_value['saved']}
+    return {'request_id':current_request_identifier,'map':current_record_value['map'],'state':DELEGATION_RECEIPT_COMPLETED,'saved':current_record_value['saved']}
 
 
 def read_hermes_field_receipt(current_request_identifier):
@@ -141,7 +172,7 @@ def read_hermes_field_receipt(current_request_identifier):
     with current_storage_value.hold_delegation_storage_lock():
         current_record_path = current_storage_value.resolve_delegation_record_path(current_request_identifier)
         if not check_delegation_record_exists(current_record_path):
-            return {'state':'not_found'}
+            return {'state':DELEGATION_RECEIPT_NOT_FOUND}
         return inspect_hermes_field_receipt(read_bounded_delegation_record(current_record_path),current_request_identifier)
 
 
@@ -188,7 +219,12 @@ def load_hermes_field_region_source(current_map_identifier):
             current_source_hash=hashlib.sha256(current_source_bytes).hexdigest()
             if current_source_hash!=current_source_record['sha256']:raise ValueError('맵 원본이 조회 중 변경되었습니다.')
             current_source_document=yaml.load(current_source_bytes,Loader=UniqueMapSourceLoader)
-            if not isinstance(current_source_document,dict) or set(current_source_document)!={'managementId','data'} or current_source_document['managementId']!=current_source_record['managementId'] or not isinstance(current_source_document['data'],dict):
+            if (
+                not isinstance(current_source_document, dict)
+                or set(current_source_document) != {'managementId', 'data'}
+                or current_source_document['managementId'] != current_source_record['managementId']
+                or not isinstance(current_source_document['data'], dict)
+            ):
                 raise ValueError('맵 원본 관리 문서 오류')
             current_source_values.append(current_source_document['data'])
             current_source_hashes[current_relative_path]=current_source_hash
@@ -203,7 +239,11 @@ def read_hermes_field_region(current_request_record):
     from slime_engine.terrain import is_map_elevation
 
     current_allowed_fields = {'map','column','row','width','height','offset','limit','revision'}
-    if not isinstance(current_request_record,dict) or 'map' not in current_request_record or set(current_request_record)-current_allowed_fields:
+    if (
+        not isinstance(current_request_record, dict)
+        or 'map' not in current_request_record
+        or set(current_request_record) - current_allowed_fields
+    ):
         raise ValueError('맵과 영역·페이지 조회 필드만 지정하세요.')
     current_column_start = current_request_record.get('column',0)
     current_row_start = current_request_record.get('row',0)
@@ -239,13 +279,22 @@ def read_hermes_field_region(current_request_record):
     current_row_end = min(current_row_count,current_row_start+current_height_value)
     current_blocked_cells = set()
     for current_position_value in current_blocked_values:
-        if not isinstance(current_position_value,list) or len(current_position_value)!=2 or any(type(item) is not int for item in current_position_value):
+        if (
+            not isinstance(current_position_value, list)
+            or len(current_position_value) != 2
+            or any((type(item) is not int for item in current_position_value))
+        ):
             raise ValueError('차단 좌표 형식 오류')
         current_blocked_cells.add(tuple(current_position_value))
     current_cells_list = []
     for current_row_index in range(current_row_start,current_row_end):
         current_tile_line,current_elevation_line = current_tile_rows[current_row_index],current_elevation_rows[current_row_index]
-        if not isinstance(current_tile_line,str) or len(current_tile_line)!=current_column_count or not isinstance(current_elevation_line,list) or len(current_elevation_line)!=current_column_count:
+        if (
+            not isinstance(current_tile_line, str)
+            or len(current_tile_line) != current_column_count
+            or not isinstance(current_elevation_line, list)
+            or len(current_elevation_line) != current_column_count
+        ):
             raise ValueError('맵 행 형식 오류')
         for current_column_index in range(current_column_start,current_column_end):
             current_height_number = current_elevation_line[current_column_index]
@@ -259,7 +308,13 @@ def read_hermes_field_region(current_request_record):
             current_cells_list.append({'column':current_column_index,'row':current_row_index,'tile':current_tile_code,'terrain':current_tile_name,'height':current_height_number,'blocked':(current_column_index,current_row_index) in current_blocked_cells})
     current_objects_list = []
     for current_object_value in current_object_values:
-        if not isinstance(current_object_value,dict) or not isinstance(current_object_value.get('id'),str) or not isinstance(current_object_value.get('kind'),str) or len(current_object_value['id'])>128 or len(current_object_value['kind'])>128:
+        if (
+            not isinstance(current_object_value, dict)
+            or not isinstance(current_object_value.get('id'), str)
+            or not isinstance(current_object_value.get('kind'), str)
+            or len(current_object_value['id']) > 128
+            or len(current_object_value['kind']) > 128
+        ):
             raise ValueError('맵 오브젝트 형식 오류')
         current_position_value = current_object_value.get('position')
         if not isinstance(current_position_value,dict) or any(type(current_position_value.get(key)) is not int for key in ('column','row')):

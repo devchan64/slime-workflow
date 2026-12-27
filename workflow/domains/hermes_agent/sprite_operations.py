@@ -1,4 +1,10 @@
 """등록 스프라이트 앵커 변경을 기존 시트 편집기에 위임한다."""
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_COMPLETED,
+    DELEGATION_RECEIPT_DISPATCHING,
+    DELEGATION_RECEIPT_NOT_FOUND,
+    DELEGATION_RECEIPT_UNKNOWN,
+)
 import base64
 import hashlib
 import json
@@ -7,6 +13,9 @@ import re
 from workflow.common.generation_records import write_record_atomically
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore, check_delegation_record_exists, read_bounded_delegation_record
 from workflow.domains.hermes_agent.sprite_observer import validate_hermes_sprite_path, call_hermes_sprite_editor
+
+
+SPRITE_QUEUE_CLEAR = 'clear'
 
 
 def validate_hermes_sprite_anchor_draft(current_draft_record):
@@ -74,12 +83,24 @@ def prepare_hermes_sprite_anchor_edit(current_draft_record):
     current_clip_records=current_animation_record.get('clips',[])
     if not isinstance(current_clip_records,list) or len(current_clip_records)>128:raise ValueError('재생 클립 목록 오류')
     for current_clip_record in current_clip_records:
-        if not isinstance(current_clip_record,dict) or not isinstance(current_clip_record.get('clipId'),str) or not 1<=len(current_clip_record['clipId'])<=200 or not isinstance(current_clip_record.get('frames'),list) or not 1<=len(current_clip_record['frames'])<=128:
+        if (
+            not isinstance(current_clip_record, dict)
+            or not isinstance(current_clip_record.get('clipId'), str)
+            or not 1 <= len(current_clip_record['clipId']) <= 200
+            or not isinstance(current_clip_record.get('frames'), list)
+            or not 1 <= len(current_clip_record['frames']) <= 128
+        ):
             raise ValueError('재생 클립 형식 오류')
         if type(current_clip_record.get('loop')) is not bool:raise ValueError('재생 클립 반복 설정 오류')
         current_clip_frames=[]
         for current_clip_frame in current_clip_record['frames']:
-            if not isinstance(current_clip_frame,dict) or not isinstance(current_clip_frame.get('frameId'),str) or current_clip_frame['frameId'] not in current_frame_ids or type(current_clip_frame.get('durationMs')) is not int or not 10<=current_clip_frame['durationMs']<=60000:
+            if (
+                not isinstance(current_clip_frame, dict)
+                or not isinstance(current_clip_frame.get('frameId'), str)
+                or current_clip_frame['frameId'] not in current_frame_ids
+                or type(current_clip_frame.get('durationMs')) is not int
+                or not 10 <= current_clip_frame['durationMs'] <= 60000
+            ):
                 raise ValueError('선택 시트 재생 클립의 프레임 또는 시간 오류')
             current_clip_frames.append({'frame_id':current_clip_frame['frameId'],'duration_ms':current_clip_frame['durationMs']})
         if any(current_clip_value['id']==current_clip_record['clipId'] for current_clip_value in current_clip_values):raise ValueError('재생 클립 ID 중복')
@@ -100,13 +121,23 @@ def render_hermes_sprite_anchor_playback(current_draft_record,current_preview_to
     from workflow.domains.character_animation.sprite_sheet_editor import SPRITE_GIF_ALLOWED_FPS
     if type(current_fps_value) is not int or current_fps_value not in SPRITE_GIF_ALLOWED_FPS:
         raise ValueError('지원하지 않는 재생 FPS입니다.')
-    if current_preview_token!=validate_hermes_sprite_anchor_draft(current_draft_record) or not isinstance(current_review_digest,str) or not re.fullmatch(r'[a-f0-9]{64}',current_review_digest):
+    if (
+        current_preview_token != validate_hermes_sprite_anchor_draft(current_draft_record)
+        or not isinstance(current_review_digest, str)
+        or not re.fullmatch('[a-f0-9]{64}', current_review_digest)
+    ):
         raise ValueError('검토한 스프라이트 초안과 검수 해시가 필요합니다.')
     current_update_payload,current_preview_record=prepare_hermes_sprite_anchor_edit(current_draft_record)
     if current_preview_record['review_sha256']!=current_review_digest:
         raise ValueError('스프라이트 검수 결과가 변경됐습니다. 다시 검토하세요.')
     current_gif_record=call_hermes_sprite_editor('sheet-gif',{**current_update_payload['payload'],'fps':current_fps_value})
-    if not isinstance(current_gif_record,dict) or not isinstance(current_gif_record.get('gif'),str) or len(current_gif_record['gif'])>12_000_000 or current_gif_record.get('frameCount')!=current_preview_record['frame_count'] or type(current_gif_record.get('durationMs')) is not int:
+    if (
+        not isinstance(current_gif_record, dict)
+        or not isinstance(current_gif_record.get('gif'), str)
+        or len(current_gif_record['gif']) > 12000000
+        or current_gif_record.get('frameCount') != current_preview_record['frame_count']
+        or type(current_gif_record.get('durationMs')) is not int
+    ):
         raise ValueError('재생 검수 결과 오류')
     try:current_gif_bytes=base64.b64decode(current_gif_record['gif'],validate=True)
     except (TypeError,ValueError) as current_gif_error:raise ValueError('재생 GIF 형식 오류') from current_gif_error
@@ -168,13 +199,13 @@ def render_hermes_sprite_clip_playback(current_draft_record,current_preview_toke
 
 
 def inspect_hermes_sprite_receipt(current_receipt_record,current_request_identifier):
-    if not isinstance(current_receipt_record,dict) or current_receipt_record.get('version')!=9 or current_receipt_record.get('id')!=current_request_identifier or current_receipt_record.get('state') not in ('dispatching','completed'):raise ValueError('스프라이트 접수 기록 오류')
+    if not isinstance(current_receipt_record,dict) or current_receipt_record.get('version')!=9 or current_receipt_record.get('id')!=current_request_identifier or current_receipt_record.get('state') not in (DELEGATION_RECEIPT_DISPATCHING,DELEGATION_RECEIPT_COMPLETED):raise ValueError('스프라이트 접수 기록 오류')
     current_target_path=current_receipt_record.get('path')
     if current_target_path is not None:validate_hermes_sprite_path(current_target_path)
     current_target_record={'path':current_target_path} if current_target_path is not None else {}
-    if current_receipt_record['state']=='dispatching':return {'request_id':current_request_identifier,'state':'unknown','saved':None,**current_target_record}
+    if current_receipt_record['state']==DELEGATION_RECEIPT_DISPATCHING:return {'request_id':current_request_identifier,'state':DELEGATION_RECEIPT_UNKNOWN,'saved':None,**current_target_record}
     if current_receipt_record.get('saved') is not True:raise ValueError('스프라이트 저장 상태 오류')
-    return {'request_id':current_request_identifier,'state':'completed','saved':True,'job_id':current_receipt_record['job_id'],**current_target_record}
+    return {'request_id':current_request_identifier,'state':DELEGATION_RECEIPT_COMPLETED,'saved':True,'job_id':current_receipt_record['job_id'],**current_target_record}
 
 
 def save_hermes_sprite_anchor_once(current_request_identifier,current_draft_record,current_preview_token,current_review_digest):
@@ -189,18 +220,21 @@ def save_hermes_sprite_anchor_once(current_request_identifier,current_draft_reco
             return {**current_result_record,'duplicate':True}
         from workflow.domains.hermes_agent.sprite_pending_observer import inspect_hermes_sprite_pending_status
         current_pending_record=inspect_hermes_sprite_pending_status()
-        if not isinstance(current_pending_record,dict) or current_pending_record.get('state') not in ('clear','busy','pending','unavailable'):
+        if (
+            not isinstance(current_pending_record, dict)
+            or current_pending_record.get('state') not in (SPRITE_QUEUE_CLEAR, 'busy', 'pending', 'unavailable')
+        ):
             raise ValueError('스프라이트 저장 상태 응답 오류')
-        if current_pending_record['state']!='clear':
+        if current_pending_record['state']!=SPRITE_QUEUE_CLEAR:
             return {'request_id':current_request_identifier,'state':'blocked','saved':False,'reason':current_pending_record['state'],'path':current_draft_record['path'],'duplicate':False}
         current_update_payload,current_preview_record=prepare_hermes_sprite_anchor_edit(current_draft_record)
         if current_preview_record['review_sha256']!=current_review_digest:raise ValueError('스프라이트 검수 결과가 변경됐습니다. 다시 확인하세요.')
-        current_receipt_record={'version':9,'id':current_request_identifier,'token':current_preview_token,'review_sha256':current_review_digest,'state':'dispatching','path':current_draft_record['path']}
+        current_receipt_record={'version':9,'id':current_request_identifier,'token':current_preview_token,'review_sha256':current_review_digest,'state':DELEGATION_RECEIPT_DISPATCHING,'path':current_draft_record['path']}
         write_record_atomically(current_receipt_path,current_receipt_record)
         current_save_record=call_hermes_sprite_editor('sheet-update',current_update_payload)
         if not isinstance(current_save_record,dict) or current_save_record.get('path')!=current_draft_record['path'] or not isinstance(current_save_record.get('id'),str) or not re.fullmatch(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}',current_save_record['id']):raise ValueError('시트 저장 결과 확인 필요. 자동 재접수하지 않습니다.')
         if read_bounded_delegation_record(current_receipt_path)!=current_receipt_record:raise ValueError('저장 중 접수 기록이 변경됐습니다. 원본과 이력을 확인하고 자동 재저장하지 마세요.')
-        current_receipt_record.update(state='completed',saved=True,job_id=current_save_record['id'])
+        current_receipt_record.update(state=DELEGATION_RECEIPT_COMPLETED,saved=True,job_id=current_save_record['id'])
         write_record_atomically(current_receipt_path,current_receipt_record)
         return {**inspect_hermes_sprite_receipt(current_receipt_record,current_request_identifier),'duplicate':False}
 
@@ -209,5 +243,5 @@ def read_hermes_sprite_anchor_receipt(current_request_identifier):
     current_storage_value=HermesDelegationStore()
     with current_storage_value.hold_delegation_storage_lock():
         current_receipt_path=current_storage_value.resolve_delegation_record_path(current_request_identifier)
-        if not check_delegation_record_exists(current_receipt_path):return {'state':'not_found'}
+        if not check_delegation_record_exists(current_receipt_path):return {'state':DELEGATION_RECEIPT_NOT_FOUND}
         return inspect_hermes_sprite_receipt(read_bounded_delegation_record(current_receipt_path),current_request_identifier)
