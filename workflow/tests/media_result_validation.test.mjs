@@ -1,6 +1,6 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
-import {mediaResultErrorMessage,mediaResultPendingMessage,validMediaResultDetails} from "../../gui/mediaResultValidation.mjs";
+import {isMediaResultStatus,mediaResultErrorMessage,mediaResultPendingMessage,validMediaResultDetails} from "../../gui/mediaResultValidation.mjs";
 
 test('메시지가 없는 비정상 오류도 복구 가능한 문자열로 표시한다',()=>{
   for(const problem of [null,undefined,'실패',{}, {message:42},{message:'  '}])assert.equal(mediaResultErrorMessage(problem,'다시 확인하세요'),'다시 확인하세요');
@@ -42,4 +42,9 @@ test("완료된 영상과 이미지의 표시 경로가 필요하다",()=>{
   assert.equal(validMediaResultDetails({...available,image:"/result.png"},"image","minimax-h3-image"),true);
   assert.equal(validMediaResultDetails(available,"image","minimax-h3-image"),false);
   assert.equal(validMediaResultDetails({result_status:"partial"},"video","minimax-h3-i2v"),true);
+});
+
+test("결과 상태는 작업 실행 상태나 알 수 없는 값과 구분한다", () => {
+  for (const value of ["available", "unavailable", "not_ready", "partial"]) assert.equal(isMediaResultStatus(value), true);
+  for (const value of ["completed", "running", "unknown", null]) assert.equal(isMediaResultStatus(value), false);
 });

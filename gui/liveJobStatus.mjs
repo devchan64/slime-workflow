@@ -1,1 +1,2 @@
-export function liveJobStatus(job){return !job || ['queued','running'].includes(job.status);}
+import { generationStatus } from './generationIds.mjs';
+export function liveJobStatus(job){return !job || [generationStatus.queued,generationStatus.running].includes(job.status);}

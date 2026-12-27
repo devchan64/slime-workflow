@@ -1,4 +1,5 @@
-import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
+import { fileObservation, generationStatus, mediaKind, mediaResultStatus } from './generationIds.mjs';
+import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 import VideoFileSize from "./VideoFileSize.jsx";
 import JobStatus from "./JobStatus.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
@@ -6,7 +7,7 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import GenerationProgress from "./GenerationProgress.jsx";
 import {ref2vaEncodingObservation} from "./generationProgressModel.mjs";
 import {validGenerationEstimate} from "./generationEstimate.mjs";
-import {mediaResultErrorMessage,mediaResultPendingMessage,validMediaResultDetails} from "./mediaResultValidation.mjs";
+import {isMediaResultStatus,mediaResultErrorMessage,mediaResultPendingMessage,validMediaResultDetails} from "./mediaResultValidation.mjs";
 import {LiveRefreshControl,useLiveRefresh} from "./LiveRefresh.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
 import RecordFolder from "./RecordFolder.jsx";
@@ -15,9 +16,9 @@ import {imageRetryUrl} from "./imageRetryUrl.mjs";
 import VideoFramePlayer from "./VideoFramePlayer.jsx";
 
 const statusCommands={
-  audio:"hermes-audio-source-status",
-  video:"hermes-video-source-status",
-  image:"hermes-image-source-status",
+  [mediaKind.audio]: managementCommandIds.hermesAudioSourceStatus,
+  [mediaKind.video]: managementCommandIds.hermesVideoSourceStatus,
+  [mediaKind.image]: managementCommandIds.hermesImageSourceStatus,
 };
 
 export function MediaResultError({error,stale}) {
@@ -42,10 +43,10 @@ function AudioTrack({track}) {
 }
 
 export default function MediaJobResult(props) {
-  return <MediaJobResultForSelection key={JSON.stringify([props.service,props.id,props.kind || "video"])} {...props}/>;
+  return <MediaJobResultForSelection key={JSON.stringify([props.service,props.id,props.kind || mediaKind.video])} {...props}/>;
 }
 
-function MediaJobResultForSelection({service,id,kind="video",children,folderLink=false,onReuse,hideProgress=false,onStatusChange,inGenerator=false,historyOrder=false,tilePreview=false}) {
+function MediaJobResultForSelection({service,id,kind=mediaKind.video,children,folderLink=false,onReuse,hideProgress=false,onStatusChange,inGenerator=false,historyOrder=false,tilePreview=false}) {
   const loadingId=useId();
   const [job,setJob]=useState(null);
   const [error,setError]=useState("");
@@ -63,7 +64,7 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
   useEffect(()=>{onStatusChange?.({id,status:job?.status || null,error});},[id,job?.status,error,onStatusChange]);
   const refreshRef=useRef(null),restoreRefreshFocus=useRef(false);
   useEffect(()=>{if(!loading && restoreRefreshFocus.current){restoreRefreshFocus.current=false;if(document.activeElement===document.body)refreshRef.current?.focus();}},[loading]);
-  const live=useLiveRefresh(()=>refresh(value=>value+1),liveJobStatus(job),service==="minimax-h3-i2v" && job?.status==="queued" ? 5000 : undefined);
+  const live=useLiveRefresh(()=>refresh(value=>value+1),liveJobStatus(job),service===managementServiceIds.minimaxH3I2v && job?.status===generationStatus.queued ? 5000 : undefined);
   useEffect(()=>{
     let active=true,deadline;const controller=new AbortController();
     if(document.activeElement===refreshRef.current)restoreRefreshFocus.current=true;
@@ -71,27 +72,27 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
     deadline=setTimeout(()=>{controller.abort();if(active){setError("작업 결과 조회 시간이 초과됐습니다.");setAttemptedAt(new Date());setLoading(false);}},25000);
     async function read() {
       try {
-        const response=await untilAborted(managementCommand(managementServiceIds.hermesAgent,statusCommands[kind],kind==="character" ? {job_id:id} : {service,job_id:id},{signal:controller.signal}),controller.signal);
+        const response=await untilAborted(managementCommand(managementServiceIds.hermesAgent,statusCommands[kind],kind===mediaKind.character ? {job_id:id} : {service,job_id:id},{signal:controller.signal}),controller.signal);
         if(!active || controller.signal.aborted)return;
-        if(response.service!==service || response.job_id!==id || !response.job || typeof response.job!=="object" || Array.isArray(response.job) || typeof response.job.status!=="string" || !response.job.status.trim() || !["available","unavailable","not_ready","partial"].includes(response.job.result_status))throw new Error("작업 결과가 요청과 일치하지 않습니다.");
+        if(response.service!==service || response.job_id!==id || !response.job || typeof response.job!=="object" || Array.isArray(response.job) || typeof response.job.status!=="string" || !response.job.status.trim() || !isMediaResultStatus(response.job.result_status))throw new Error("작업 결과가 요청과 일치하지 않습니다.");
         if(!validMediaResultDetails(response.job,kind,service))throw new Error("작업 결과 형식을 확인할 수 없습니다.");
-        if(kind==="character" && response.job.image!=null){
+        if(kind===mediaKind.character && response.job.image!=null){
           const prefix="/character-animation/files/"+id+"/";
           if(!response.job.image.startsWith(prefix) || !/^(down_left|down_right|up_left|up_right)\/frame-[0-9]{4}\/result\.png$/.test(response.job.image.slice(prefix.length)))throw new Error("프레임 경로를 확인할 수 없습니다.");
         }
         let estimate=validGenerationEstimate(response.job.estimate) ? response.job.estimate : null;
         setJob({...response.job,estimate});setCheckedAt(new Date());setError("");
         let referenceEncoding=null, ramWait=null, numericRecovery=null, prepared=false;
-        if(kind==="audio" || service==="minimax-h3-ref2va" || service==="minimax-h3-i2v"){
+        if(kind===mediaKind.audio || service===managementServiceIds.minimaxH3Ref2va || service===managementServiceIds.minimaxH3I2v){
           const optionalController=new AbortController();let optionalDeadline;
           const abortOptional=()=>optionalController.abort();
           controller.signal.addEventListener("abort",abortOptional,{once:true});
           try {
             const detail=await Promise.race([managementCommand(service,managementCommandIds.status,{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
-            prepared=kind==="audio" && detail?.id===id && detail.status==="completed" && response.job.status==="completed" && detail.result?.prepared===true;
-            if(service==="minimax-h3-i2v" && detail?.id===id && detail.status===response.job.status && typeof detail.numericRecovery==="string")numericRecovery=detail.numericRecovery;
-            if(service==="minimax-h3-i2v" && detail?.status==="queued")ramWait=detail.ram_wait;
-            if(service==="minimax-h3-ref2va" && detail?.status===response.job.status)referenceEncoding=ref2vaEncodingObservation(detail);
+            prepared=kind===mediaKind.audio && detail?.id===id && detail.status===generationStatus.completed && response.job.status===generationStatus.completed && detail.result?.prepared===true;
+            if(service===managementServiceIds.minimaxH3I2v && detail?.id===id && detail.status===response.job.status && typeof detail.numericRecovery==="string")numericRecovery=detail.numericRecovery;
+            if(service===managementServiceIds.minimaxH3I2v && detail?.status===generationStatus.queued)ramWait=detail.ram_wait;
+            if(service===managementServiceIds.minimaxH3Ref2va && detail?.status===response.job.status)referenceEncoding=ref2vaEncodingObservation(detail);
             if(detail && detail.id===id && detail.status===response.job.status && validGenerationEstimate(detail.estimate)) estimate=detail.estimate;
           } catch { /* Keep the observed result even if the optional estimate is unavailable. */ }
           finally{clearTimeout(optionalDeadline);controller.signal.removeEventListener("abort",abortOptional);}
@@ -118,16 +119,16 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
     {error && attemptedAt && <p className="media-result-checked">조회 실패 시각 · <time dateTime={attemptedAt.toISOString()}>{attemptedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
     {loading && <p id={loadingId} role="status">{job ? "작업 결과를 다시 조회하고 있습니다." : "작업 결과를 조회하고 있습니다."}</p>}
     {job ? <>
-      {service==="minimax-h3-i2v" && job.numericRecovery && <section className="ui-control-panel" aria-label="MiniMax 수치 진단">
+      {service===managementServiceIds.minimaxH3I2v && job.numericRecovery && <section className="ui-control-panel" aria-label="MiniMax 수치 진단">
         <strong>실행 진단 및 복구</strong>
-        <p role={job.status==="failed" ? "alert" : "status"}>{job.numericRecovery}</p>
+        <p role={job.status===generationStatus.failed ? "alert" : "status"}>{job.numericRecovery}</p>
       </section>}
-      <p className="media-result-note" role="status">{inGenerator && kind==="audio" && typeof job.note==="string" ? job.note.replace(/^완료 결과와 상세 로그·분리 음원은 해당 생성기 이력에서 확인하세요\.\s*/,"") : job.note}</p>
-      {!hideProgress && (["queued","running"].includes(job.status) ? <GenerationProgress jobId={id} service={service} job={job} live={live} supportsProgress={kind==="video"} showQueryTime={false} referenceTime={checkedAt}/> : <details><summary>진행 정보 보기</summary><GenerationProgress jobId={id} service={service} job={job} supportsProgress={kind==="video"} showQueryTime={false} referenceTime={checkedAt}/></details>)}
-      {kind==="audio" && job.result_status==="available" && job.file_observation!=="unavailable" && <div className="media-audio-tracks">
+      <p className="media-result-note" role="status">{inGenerator && kind===mediaKind.audio && typeof job.note==="string" ? job.note.replace(/^완료 결과와 상세 로그·분리 음원은 해당 생성기 이력에서 확인하세요\.\s*/,"") : job.note}</p>
+      {!hideProgress && ([generationStatus.queued,generationStatus.running].includes(job.status) ? <GenerationProgress jobId={id} service={service} job={job} live={live} supportsProgress={kind===mediaKind.video} showQueryTime={false} referenceTime={checkedAt}/> : <details><summary>진행 정보 보기</summary><GenerationProgress jobId={id} service={service} job={job} supportsProgress={kind===mediaKind.video} showQueryTime={false} referenceTime={checkedAt}/></details>)}
+      {kind===mediaKind.audio && job.result_status===mediaResultStatus.available && job.file_observation!==fileObservation.unavailable && <div className="media-audio-tracks">
         {(job.tracks?.length ? job.tracks : [{label:"생성 오디오",wav:job.audio}]).map(track=><AudioTrack key={track.wav+":"+mediaRevision} track={track}/>)}
       </div>}
-      {kind==="image" && job.result_status==="available" && <section>
+      {kind===mediaKind.image && job.result_status===mediaResultStatus.available && <section>
         {renderResultImage(service+" 생성 결과","media-result-image")}
         {tilePreview && !imageError && <figure>
           <figcaption>3×3 반복 미리보기</figcaption>
@@ -137,18 +138,18 @@ function MediaJobResultForSelection({service,id,kind="video",children,folderLink
         </figure>}
         <a className="media-result-link" href={job.image} download>결과 PNG 다운로드</a>
       </section>}
-      {kind==="video" && job.result_status==="available" && <>
-        {service==="dwpose" ? renderResultImage("DWPose 추출 결과","media-result-image") :
+      {kind===mediaKind.video && job.result_status===mediaResultStatus.available && <>
+        {service===managementServiceIds.dwpose ? renderResultImage("DWPose 추출 결과","media-result-image") :
           <>
             {videoError ? <div><p role="alert">결과 영상을 불러오지 못했습니다. 파일 상태를 확인하세요.</p><button ref={videoRetryRef} type="button" onClick={()=>{restoreVideoFocus.current=document.activeElement===videoRetryRef.current;setVideoError(false);retryMedia(value=>value+1);}}>영상 다시 불러오기</button></div> : <VideoFramePlayer key={mediaRevision} videoRef={videoRef} src={imageRetryUrl(job.video,mediaRevision)} poster={job.image} frames={job.frame_count} fps={job.frame_rate} onError={event=>{if(event.currentTarget!==videoRef.current)return;restoreVideoFocus.current=document.activeElement===videoRef.current;setVideoError(true);}}/>}
             <VideoFileSize url={job.video}/>
             <a className="media-result-link" href={job.video} target="_blank" rel="noopener noreferrer">MP4 열기</a>
           </>}
-        {!folderLink && (typeof job.download==="string" && job.download ? <a className="media-result-link" href={job.download} download>{service==="dwpose"?"포즈 PNG·좌표 YAML 다운로드":"PNG 프레임 ZIP 다운로드"}</a> : <p role="status">{service==="dwpose"?"포즈 파일 다운로드 경로":"프레임 ZIP 다운로드 경로"}를 확인할 수 없습니다. 기록 폴더를 확인하세요.</p>)}
+        {!folderLink && (typeof job.download==="string" && job.download ? <a className="media-result-link" href={job.download} download>{service===managementServiceIds.dwpose?"포즈 PNG·좌표 YAML 다운로드":"PNG 프레임 ZIP 다운로드"}</a> : <p role="status">{service===managementServiceIds.dwpose?"포즈 파일 다운로드 경로":"프레임 ZIP 다운로드 경로"}를 확인할 수 없습니다. 기록 폴더를 확인하세요.</p>)}
       </>}
-      {job.prepared ? <p role="status">모델 준비 완료 · 모델을 불러와 확인했습니다. 이 작업은 음원을 생성하지 않습니다.</p> : (job.result_status==="unavailable" || job.file_observation==="unavailable") && <p>완료 기록의 결과 파일을 확인할 수 없습니다.</p>}
+      {job.prepared ? <p role="status">모델 준비 완료 · 모델을 불러와 확인했습니다. 이 작업은 음원을 생성하지 않습니다.</p> : (job.result_status===mediaResultStatus.unavailable || job.file_observation===fileObservation.unavailable) && <p>완료 기록의 결과 파일을 확인할 수 없습니다.</p>}
       <MediaResultPending job={job}/>
-      {job.result_status==="partial" && job.file_observation!=="unavailable" && <p role="status">완료 기록의 결과 파일 일부만 확인되었습니다. 기록 폴더에서 결과를 확인하세요.</p>}
+      {job.result_status===mediaResultStatus.partial && job.file_observation!==fileObservation.unavailable && <p role="status">완료 기록의 결과 파일 일부만 확인되었습니다. 기록 폴더에서 결과를 확인하세요.</p>}
     </> : !error && !loading && <p role="status">결과를 확인할 수 없습니다.</p>}
     {historyOrder && <RecordFolder key={service+"/"+id} service={service} id={id}/>}
     {children?.(job,()=>refresh(value=>value+1),{stale:Boolean(error)})}
