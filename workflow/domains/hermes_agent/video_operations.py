@@ -1,4 +1,22 @@
 """DWPose와 MiniMax 영상 작업을 기존 검증·GPU 대기열로 위임한다."""
+from workflow.domains.hermes_agent.generator_results import (
+    GENERATOR_RESULT_AVAILABLE,
+    GENERATOR_RESULT_NOT_READY,
+    GENERATOR_RESULT_PARTIAL,
+    GENERATOR_RESULT_UNAVAILABLE,
+    KNOWN_GENERATOR_STATUSES,
+    UNKNOWN_GENERATOR_STATUS,
+    video_history_result_status,
+)
+from workflow.common.gpu_job_contract import (
+    DWPOSE_GENERATOR_SERVICE,
+    KIMODO_GENERATOR_SERVICE,
+    MINIMAX_REFERENCE_SERVICE,
+    MINIMAX_VIDEO_SERVICE,
+    WORKER_COMPLETED_STATE,
+)
+from workflow.common.management_commands import GENERATION_COMMAND_NAME, JOB_STATUS_COMMAND
+from workflow.domains.hermes_agent.delegation_states import DELEGATION_RECEIPT_ACCEPTED
 import json
 import os
 import re
@@ -10,7 +28,7 @@ from workflow.domains.hermes_agent.failure_observer import observe_hermes_genera
 
 from workflow.common.source_history_catalog import SOURCE_HISTORY_VIDEO_SERVICES
 HERMES_VIDEO_SERVICES = SOURCE_HISTORY_VIDEO_SERVICES
-HERMES_VIDEO_SOURCE_SERVICES = (*SOURCE_HISTORY_VIDEO_SERVICES,'kimodo')
+HERMES_VIDEO_SOURCE_SERVICES = (*SOURCE_HISTORY_VIDEO_SERVICES,KIMODO_GENERATOR_SERVICE)
 HERMES_VIDEO_REQUEST_LIMIT = 39_000_000
 
 
@@ -21,13 +39,13 @@ def validate_hermes_video_service(current_service_name):
 
 def make_hermes_video_manager(current_service_name):
     validate_hermes_video_service(current_service_name)
-    if current_service_name=='dwpose':
+    if current_service_name==DWPOSE_GENERATOR_SERVICE:
         from workflow.domains.dwpose.generation import DwposeGenerationManager
         return DwposeGenerationManager()
-    if current_service_name=='minimax-h3-ref2va':
+    if current_service_name==MINIMAX_REFERENCE_SERVICE:
         from workflow.domains.minimax_h3_ref2va.generation import MiniMaxH3Ref2VAManager
         return MiniMaxH3Ref2VAManager()
-    if current_service_name=='minimax-h3-i2v':
+    if current_service_name==MINIMAX_VIDEO_SERVICE:
         from workflow.domains.minimax_h3.generation import MiniMaxH3GenerationManager
         return MiniMaxH3GenerationManager()
 
@@ -35,7 +53,7 @@ def make_hermes_video_manager(current_service_name):
 
 def validate_hermes_video_request(current_service_name,current_request_record):
     validate_hermes_video_service(current_service_name)
-    if not isinstance(current_request_record,dict) or current_request_record.get('action')!='generate':
+    if not isinstance(current_request_record,dict) or current_request_record.get('action')!=GENERATION_COMMAND_NAME:
         raise ValueError('동작·영상 위임에는 생성 요청만 허용합니다.')
     try:
         current_encoded_size=len(json.dumps(current_request_record,ensure_ascii=False,allow_nan=False).encode())
@@ -47,7 +65,7 @@ def validate_hermes_video_request(current_service_name,current_request_record):
 
 
 def call_hermes_video_service(current_service_name,current_command_name,current_payload_record):
-    if current_command_name == 'status':
+    if current_command_name == JOB_STATUS_COMMAND:
         validate_hermes_video_source_service(current_service_name)
     else:
         validate_hermes_video_service(current_service_name)
@@ -58,25 +76,32 @@ def call_hermes_video_service(current_service_name,current_command_name,current_
 def submit_hermes_video_request(current_request_identifier,current_service_name,current_request_record):
     validate_hermes_video_service(current_service_name)
     return HermesDelegationStore().execute_service_delegation_once(current_request_identifier,current_service_name,current_request_record,
-        lambda current_request_value:call_hermes_video_service(current_service_name,'generate',current_request_value),
+        lambda current_request_value:call_hermes_video_service(current_service_name,GENERATION_COMMAND_NAME,current_request_value),
         lambda current_request_value:validate_hermes_video_request(current_service_name,current_request_value))
 
 
 def read_hermes_video_status(current_request_identifier,current_service_name):
     validate_hermes_video_source_service(current_service_name)
     current_receipt_value=HermesDelegationStore().read_service_delegation(current_request_identifier,current_service_name)
-    if current_receipt_value.get('state')!='accepted':
+    if current_receipt_value.get('state')!=DELEGATION_RECEIPT_ACCEPTED:
         return {'receipt':current_receipt_value}
-    current_job_value=call_hermes_video_service(current_service_name,'status',{'id':current_receipt_value['job_id']})
+    current_job_value=call_hermes_video_service(current_service_name,JOB_STATUS_COMMAND,{'id':current_receipt_value['job_id']})
     if not isinstance(current_job_value,dict) or ('id' in current_job_value and current_job_value['id']!=current_receipt_value['job_id']):
         raise ValueError('동작·영상 상태 응답 또는 작업 ID 오류')
     current_status_value=current_job_value.get('status')
-    if current_status_value not in ('queued','running','completed','failed','cancelled','canceled','paused','unknown'):
-        current_status_value='unknown'
+    if current_status_value not in KNOWN_GENERATOR_STATUSES:
+        current_status_value=UNKNOWN_GENERATOR_STATUS
     from workflow.domains.hermes_agent.media_result_paths import validate_hermes_video_result_paths
     current_result_paths=validate_hermes_video_result_paths(current_service_name,current_receipt_value['job_id'],{**current_job_value,'status':current_status_value})
     current_result_count=sum(current_value is not None for current_value in current_result_paths.values())
-    current_result_status=('available' if current_result_count==3 else 'partial' if current_result_count else 'unavailable') if current_status_value=='completed' else 'not_ready'
+    if current_status_value != WORKER_COMPLETED_STATE:
+        current_result_status = GENERATOR_RESULT_NOT_READY
+    elif current_result_count == 3:
+        current_result_status = GENERATOR_RESULT_AVAILABLE
+    elif current_result_count:
+        current_result_status = GENERATOR_RESULT_PARTIAL
+    else:
+        current_result_status = GENERATOR_RESULT_UNAVAILABLE
     current_output_value={'status':current_status_value,**current_result_paths,'result_status':current_result_status}
     current_output_value.update(observe_hermes_generator_failure(current_status_value,current_job_value.get('error')))
     current_output_value['note']='상태 조회가 중단 작업 복구를 수행할 수 있습니다. 결과와 상세 로그는 해당 생성기에서 확인하세요.'
@@ -90,7 +115,7 @@ def validate_hermes_video_source_service(current_service_name):
 
 def make_hermes_video_source_manager(current_service_name):
     validate_hermes_video_source_service(current_service_name)
-    if current_service_name == 'kimodo':
+    if current_service_name == KIMODO_GENERATOR_SERVICE:
         from workflow.domains.kimodo.generation import KimodoGenerationManager
         return KimodoGenerationManager()
     return make_hermes_video_manager(current_service_name)
@@ -107,22 +132,39 @@ def read_hermes_video_source_job(current_service_name,current_job_identifier):
     current_manager_value=make_hermes_video_source_manager(current_service_name)
     current_storage_root=Path(current_manager_value.job_storage_root)
     current_job_root=current_storage_root/current_job_identifier
-    if current_storage_root.is_symlink() or not current_storage_root.is_dir() or current_job_root.is_symlink() or not current_job_root.is_dir() or current_job_root.resolve().parent!=current_storage_root.resolve():raise ValueError('영상 원본 작업 경로 오류')
+    if (
+        current_storage_root.is_symlink()
+        or not current_storage_root.is_dir()
+        or current_job_root.is_symlink()
+        or not current_job_root.is_dir()
+        or current_job_root.resolve().parent != current_storage_root.resolve()
+    ):
+        raise ValueError('영상 원본 작업 경로 오류')
     current_status_path=current_job_root/'status.json'
     current_status_record=read_bounded_delegation_record(current_status_path)
     if not isinstance(current_status_record,dict):raise ValueError('영상 원본 상태 형식 오류')
     current_status_value=current_status_record.get('status')
-    if current_status_value not in ('queued','running','completed','failed','cancelled','canceled','paused','unknown'):current_status_value='unknown'
+    if current_status_value not in KNOWN_GENERATOR_STATUSES:current_status_value=UNKNOWN_GENERATOR_STATUS
     current_result_paths={'video':None,'image':None,'download':None}
     current_result_record=None
-    if current_status_value=='completed':
+    if current_status_value==WORKER_COMPLETED_STATE:
         try:
             current_result_record=read_bounded_delegation_record(current_job_root/'result.json')
             current_attempt_identifier=current_result_record.get('attempt') if isinstance(current_result_record,dict) else None
-            if not isinstance(current_attempt_identifier,str) or not re.fullmatch(r'[a-f0-9]{32}',current_attempt_identifier):raise ValueError('영상 실행 시도 오류')
+            if (
+                not isinstance(current_attempt_identifier, str)
+                or not re.fullmatch('[a-f0-9]{32}', current_attempt_identifier)
+            ):
+                raise ValueError('영상 실행 시도 오류')
             current_attempts_root=current_job_root/'attempts'
             current_attempt_root=current_attempts_root/current_attempt_identifier
-            if current_attempts_root.is_symlink() or current_attempt_root.is_symlink() or not current_attempt_root.is_dir() or current_attempt_root.resolve().parent!=current_attempts_root.resolve():raise ValueError('영상 결과 폴더 오류')
+            if (
+                current_attempts_root.is_symlink()
+                or current_attempt_root.is_symlink()
+                or not current_attempt_root.is_dir()
+                or current_attempt_root.resolve().parent != current_attempts_root.resolve()
+            ):
+                raise ValueError('영상 결과 폴더 오류')
             for current_result_name in ('preview.mp4','output-000.png','frames.zip'):
                 current_result_path=current_attempt_root/current_result_name
                 if current_result_path.is_symlink() or not current_result_path.is_file():raise ValueError('영상 결과 파일 오류')
@@ -131,10 +173,14 @@ def read_hermes_video_source_job(current_service_name,current_job_identifier):
         except (OSError,ValueError,TypeError,KeyError):
             pass
     if read_bounded_delegation_record(current_status_path)!=current_status_record:raise ValueError('영상 상태가 조회 중 변경되었습니다.')
-    if all(current_result_paths.values()) and read_bounded_delegation_record(current_job_root/'result.json')!=current_result_record:raise ValueError('영상 결과가 조회 중 변경되었습니다.')
-    current_result_status=('available' if all(current_result_paths.values()) else 'unavailable') if current_status_value=='completed' else 'not_ready'
+    if (
+        all(current_result_paths.values())
+        and read_bounded_delegation_record(current_job_root / 'result.json') != current_result_record
+    ):
+        raise ValueError('영상 결과가 조회 중 변경되었습니다.')
+    current_result_status = video_history_result_status(current_status_value, current_result_paths)
     current_output = {'status':current_status_value,**current_result_paths,'result_status':current_result_status,'note':'기록만 조회하며 중단 상태 복구는 하지 않습니다. 파일 존재는 조회 시점 기준이며 내용·재생과 프로세스 생존은 별도 확인하세요.',**observe_hermes_generator_failure(current_status_value,current_status_record.get('error'))}
-    if current_result_status == 'available' and isinstance(current_result_record,dict):
+    if current_result_status == GENERATOR_RESULT_AVAILABLE and isinstance(current_result_record,dict):
         import math
         frames=current_result_record.get('frames');fps=current_result_record.get('fps')
         if type(frames) is int and 0 < frames <= 1000000 and type(fps) in (int,float) and math.isfinite(fps) and 0 < fps <= 240:
@@ -153,12 +199,18 @@ def validate_hermes_video_source_response(current_service_name,current_job_ident
     from workflow.domains.hermes_agent.media_result_paths import validate_hermes_video_result_paths
     validate_hermes_video_source_service(current_service_name)
     if not validate_service_job_identifier(current_service_name,current_job_identifier):raise ValueError('영상 원본 작업 ID 오류')
-    if not isinstance(current_response_value,dict) or current_response_value.get('service')!=current_service_name or current_response_value.get('job_id')!=current_job_identifier or not isinstance(current_response_value.get('job'),dict):raise ValueError('영상 원본 상태 응답 불일치')
+    if (
+        not isinstance(current_response_value, dict)
+        or current_response_value.get('service') != current_service_name
+        or current_response_value.get('job_id') != current_job_identifier
+        or not isinstance(current_response_value.get('job'), dict)
+    ):
+        raise ValueError('영상 원본 상태 응답 불일치')
     current_job_record=current_response_value['job']
-    if current_job_record.get('status') not in ('queued','running','completed','failed','cancelled','canceled','paused','unknown'):raise ValueError('영상 상태 오류')
+    if current_job_record.get('status') not in KNOWN_GENERATOR_STATUSES:raise ValueError('영상 상태 오류')
     current_result_paths=validate_hermes_video_result_paths(current_service_name,current_job_identifier,current_job_record)
     if any(current_job_record.get(current_field_name)!=current_result_paths[current_field_name] for current_field_name in current_result_paths):raise ValueError('영상 결과 경로 오류')
-    current_expected_status=('available' if all(current_result_paths.values()) else 'unavailable') if current_job_record['status']=='completed' else 'not_ready'
+    current_expected_status = video_history_result_status(current_job_record['status'], current_result_paths)
     if current_job_record.get('result_status')!=current_expected_status:raise ValueError('영상 결과 상태 오류')
     return current_job_record
 
@@ -171,10 +223,10 @@ def list_hermes_video_receipts(current_service_name):
 def cancel_hermes_video_request(current_request_identifier,current_service_name,current_job_identifier):
     validate_hermes_video_source_service(current_service_name)
     current_receipt_value=HermesDelegationStore().read_service_delegation(current_request_identifier,current_service_name)
-    if current_receipt_value.get('state')!='accepted' or current_receipt_value.get('job_id')!=current_job_identifier:
+    if current_receipt_value.get('state')!=DELEGATION_RECEIPT_ACCEPTED or current_receipt_value.get('job_id')!=current_job_identifier:
         raise ValueError('접수 기록과 확인한 영상 작업 ID가 일치하지 않습니다.')
     current_cancel_value=call_hermes_video_service(current_service_name,'cancel',{'id':current_job_identifier})
     if (not isinstance(current_cancel_value,dict) or current_cancel_value.get('cancel_requested') is not True
             or ('id' in current_cancel_value and current_cancel_value['id']!=current_job_identifier)):
         raise ValueError('영상 중지 응답 형식 오류')
-    return {'job_id':current_job_identifier,'cancel_requested':True,'status':current_cancel_value.get('status','unknown')}
+    return {'job_id':current_job_identifier,'cancel_requested':True,'status':current_cancel_value.get('status',UNKNOWN_GENERATOR_STATUS)}

@@ -6,6 +6,7 @@ import argparse
 from datetime import datetime
 import os
 from workflow.common.management_commands import (
+    JOB_STATUS_COMMAND,
     DOWNLOAD_PROGRESS_COMMAND, GENERATION_COMMAND_NAME, MODEL_DOWNLOAD_SERVICE,
     MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME,
 )
@@ -14,6 +15,7 @@ from generators.music.service_constants import (
     AUDIO_SERVICE_NAMES, inspect_retired_audio_rejection,
 )
 from workflow.common.gpu_job_contract import (
+    DWPOSE_GENERATOR_SERVICE,
     HERMES_SERVICE_NAME,
     KIMODO_GENERATOR_SERVICE,
     MINIMAX_IMAGE_SERVICE,
@@ -70,7 +72,6 @@ BACKUP_VERIFY_HISTORY_COMMAND = 'backup-verify-history'
 RETIRED_CHARACTER_STATUS_COMMAND = 'hermes-character-source-status'
 RETIRED_DATABASE_RESTORE = 'database-restore'
 ACTIVE_OBSERVATION_COMMAND = 'active-observe'
-DWPOSE_GENERATOR_SERVICE = 'dwpose'
 PALETTE_SAVE_COMMAND = 'palette-save'
 PALETTE_MARKER_COMMAND = 'palette-marker'
 PALETTE_DELETE_COMMAND = 'palette-delete'
@@ -1218,7 +1219,6 @@ def export_palette_response(args, payload, result, server_base_address):
     return record if args.output or args.hex_output else result
 
 
-JOB_STATUS_COMMAND = 'status'
 JOB_CANCEL_COMMAND = 'cancel'
 JOB_ID_COMMANDS = (
     JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, JOB_CANCEL_COMMAND, 'resume',
