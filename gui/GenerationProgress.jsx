@@ -1,3 +1,5 @@
+import { generationStage, generationStatus, observationStatus } from './generationIds.mjs';
+import { managementServiceIds } from './managementIds.mjs';
 import React from 'react';
 import { LiveRefreshControl } from './LiveRefresh.jsx';
 import {
@@ -58,10 +60,10 @@ export default function GenerationProgress({
   const stageName =
     observed && (Object.hasOwn(stages, observed.stage) ? stages[observed.stage] : observed.stage);
   const queryTime = referenceTime || job.queried_at;
-  const running = job.status === 'running' || job.status === 'queued';
+  const running = job.status === generationStatus.running || job.status === generationStatus.queued;
   const ram = job.ramWait || job.ram_wait;
   const showRam =
-    job.status === 'queued' &&
+    job.status === generationStatus.queued &&
     ram &&
     [
       'available_mib',
@@ -87,9 +89,9 @@ export default function GenerationProgress({
           live={live}
           label="진행 상황 자동 갱신"
           inactiveReason={
-            ['completed', 'failed', 'cancelled', 'canceled'].includes(job.status)
+            [generationStatus.completed, generationStatus.failed, generationStatus.cancelled, generationStatus.canceled].includes(job.status)
               ? '작업 종료로 중지'
-              : ['missing', 'unknown'].includes(job.status)
+              : [observationStatus.missing, observationStatus.unknown].includes(job.status)
                 ? '작업 상태 확인 불가'
                 : '일시 중지'
           }
@@ -160,7 +162,7 @@ export default function GenerationProgress({
             <>
               <p>
                 {stageName} · 단계 진행 {observed.step}/{observed.total}
-                {observed.stage === 'inference' &&
+                {observed.stage === generationStage.inference &&
                   ` · ${Math.floor((100 * observed.step) / observed.total)}%`}{' '}
                 (전체 작업 진행률과 별개)
               </p>
@@ -173,8 +175,8 @@ export default function GenerationProgress({
               />
             </>
           )}
-          {service === 'minimax-h3-ref2va' &&
-            observed.stage === 'reference_vae_encode' &&
+          {service === managementServiceIds.minimaxH3Ref2va &&
+            observed.stage === generationStage.referenceVaeEncode &&
             job.referenceEncoding && (
               <p>
                 {job.referenceEncoding.completed !== null && (

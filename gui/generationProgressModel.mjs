@@ -1,3 +1,5 @@
+import { generationStage, generationStatus } from './generationIds.mjs';
+import { managementServiceIds } from './managementIds.mjs';
 export function validInferenceCompletion(value) {
   return (
     typeof value === 'string' && /(?:Z|[+-]\d{2}:\d{2})$/i.test(value) && !Number.isNaN(Date.parse(value))
@@ -16,7 +18,7 @@ const videoEditStageLabels = Object.freeze({
   saving: '결과 저장',
 });
 export function unmeasuredStageLabel(progress, service) {
-  const labels = service === 'minimax-h3-ref2va' ? videoEditStageLabels : referencePreparationLabels;
+  const labels = service === managementServiceIds.minimaxH3Ref2va ? videoEditStageLabels : referencePreparationLabels;
   return progress && Object.hasOwn(labels, progress.stage) ? labels[progress.stage] : '';
 }
 export function generationProgressSummary(progress, service) {
@@ -102,7 +104,7 @@ export function observedGenerationProgress(generationJobRecord) {
 
 /** 현재 Ref2VA 시도의 기록된 인코딩 관측이며 전체 비율을 추정하지 않는다. */
 export function ref2vaEncodingObservation(detail) {
-  if (detail?.status !== 'running' || detail.worker_metrics?.stage !== 'reference_vae_encode') return null;
+  if (detail?.status !== generationStatus.running || detail.worker_metrics?.stage !== generationStage.referenceVaeEncode) return null;
   const elapsed = detail.worker_metrics.elapsed_seconds;
   const matches =
     typeof detail.log === 'string'

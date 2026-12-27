@@ -25,3 +25,19 @@ export const mediaResultStatus = Object.freeze({
 export const fileObservation = Object.freeze({
   unavailable: 'unavailable',
 });
+
+export const statusSource = Object.freeze({
+  job: 'job',
+  index: 'index',
+  unavailable: 'unavailable',
+});
+
+export const observationStatus = Object.freeze({
+  missing: 'missing',
+  unknown: 'unknown',
+});
+
+export const generationStage = Object.freeze({
+  inference: 'inference',
+  referenceVaeEncode: 'reference_vae_encode',
+});

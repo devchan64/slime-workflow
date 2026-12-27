@@ -1,4 +1,5 @@
-import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
+import { generationStatus, observationStatus, statusSource } from './generationIds.mjs';
+import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
@@ -42,14 +43,19 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resu
           const page=await historyObserveRetry(()=>managementCommand(service,managementCommandIds.historyObserve,payload,{signal:controller.signal}),controller.signal);
           if(!validGeneratorHistoryPage(page,offset,30,snapshot) || (total!==null && page.total!==total) || !Number.isSafeInteger(page.unavailable_count) || page.unavailable_count<0)throw new Error('작업 이력을 확인할 수 없습니다.');
           for(const row of page.records){
-            if(!row || typeof row.id!=='string' || !/^[A-Za-z0-9_-]{1,80}$/.test(row.id) || !['job','index','unavailable'].includes(row.status_source) || !['queued','running','completed','failed','cancelled','canceled','paused','unknown'].includes(row.recorded_status) || seen.has(row.id))throw new Error('작업 이력을 확인할 수 없습니다.');
+            if(!row ||
+                typeof row.id!=='string' ||
+                !/^[A-Za-z0-9_-]{1,80}$/.test(row.id) ||
+                !Object.values(statusSource).includes(row.status_source) ||
+                ![...Object.values(generationStatus), observationStatus.unknown].includes(row.recorded_status) ||
+                seen.has(row.id))throw new Error('작업 이력을 확인할 수 없습니다.');
             seen.add(row.id);
           }
           if(!snapshot)snapshot=page.snapshot;
           if(total===null)total=page.total;
           missing ||= (page.unavailable_count || 0)>0;
-          uncertain ||= page.records.some(row=>row.status_source!=='job' || row.recorded_status==='unknown');
-          rows.push(...page.records.filter(row=>['running','queued'].includes(row.recorded_status) && row.status_source==='job'));
+          uncertain ||= page.records.some(row=>row.status_source!==statusSource.job || row.recorded_status===observationStatus.unknown);
+          rows.push(...page.records.filter(row=>[generationStatus.running,generationStatus.queued].includes(row.recorded_status) && row.status_source===statusSource.job));
           next=page.next_offset;
           offset=next;pages++;
         }while(next!==null && pages<10);
@@ -59,16 +65,16 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resu
             const index=cursor++,row=rows[index];
             try{
               const statusCommand=generationSourceStatusCommand(service);
-              const response=await untilAborted(service==='prompt-translation' ? managementCommand(service,managementCommandIds.translationStatus,{id:row.id},{signal:controller.signal}) : managementCommand(managementServiceIds.hermesAgent,statusCommand,{service,job_id:row.id},{signal:controller.signal}),controller.signal);
-              const job=service==='prompt-translation' ? (response?.id===row.id ? response.status : null) : (response?.service===service && response?.job_id===row.id ? response.job : null);
-              if(!job || !['running','queued','completed','failed','cancelled','canceled','paused'].includes(job.status))throw new Error();
+              const response=await untilAborted(service===managementServiceIds.promptTranslation ? managementCommand(service,managementCommandIds.translationStatus,{id:row.id},{signal:controller.signal}) : managementCommand(managementServiceIds.hermesAgent,statusCommand,{service,job_id:row.id},{signal:controller.signal}),controller.signal);
+              const job=service===managementServiceIds.promptTranslation ? (response?.id===row.id ? response.status : null) : (response?.service===service && response?.job_id===row.id ? response.job : null);
+              if(!job || !Object.values(generationStatus).includes(job.status))throw new Error();
               results[index]={id:row.id,job};
             }catch{results[index]={id:row.id,error:true};}
           }
         }
         await Promise.all(Array.from({length:Math.min(4,rows.length)},()=>readStatuses()));
         if(active && !controller.signal.aborted){
-          const visibleResults=results.filter(item=>item.error || ['running','queued'].includes(item.job.status));
+          const visibleResults=results.filter(item=>item.error || [generationStatus.running,generationStatus.queued].includes(item.job.status));
           const visibleIds=new Set(visibleResults.map(item=>item.id));
           for(const [id,node] of jobRefs.current)if(!visibleIds.has(id) && node.contains(document.activeElement))restoreFocus.current=true;
           setRecords(visibleResults);setTruncated(next!==null || missing>0 || uncertain);setCheckedAt(new Date());setError('');
@@ -77,7 +83,7 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resu
     }
     read();return()=>{active=false;refreshLock.current=false;clearTimeout(deadline);controller.abort();};
   },[service,revision,refreshKey]);
-  const activeSummary=(loading && records!==null ? '조회 중 · ' : '')+(error ? '조회 실패 · 마지막 상태 확인 필요'+(records?.length ? ' · 마지막 작업 '+records.map(item=>item.id).join(', ') : '') : records===null ? '확인 중' : records.length===0 ? (truncated ? '일부 상태 확인 필요' : '진행 중인 작업 없음') : records.map(item=>{if(item.error)return `${item.id} 상태 확인 불가`;const progress=observedGenerationProgress(item.job);return `${item.id} ${item.job.status==='running'?'실행':'대기'}${progress ? ` · ${generationProgressSummary(progress,service)}` : ''}`;}).join(' · ') + (truncated ? ' · 일부 상태 확인 필요' : '')) + (checkedAt ? ` · 조회 ${checkedAt.toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})}` : '');
+  const activeSummary=(loading && records!==null ? '조회 중 · ' : '')+(error ? '조회 실패 · 마지막 상태 확인 필요'+(records?.length ? ' · 마지막 작업 '+records.map(item=>item.id).join(', ') : '') : records===null ? '확인 중' : records.length===0 ? (truncated ? '일부 상태 확인 필요' : '진행 중인 작업 없음') : records.map(item=>{if(item.error)return `${item.id} 상태 확인 불가`;const progress=observedGenerationProgress(item.job);return `${item.id} ${item.job.status===generationStatus.running?'실행':'대기'}${progress ? ` · ${generationProgressSummary(progress,service)}` : ''}`;}).join(' · ') + (truncated ? ' · 일부 상태 확인 필요' : '')) + (checkedAt ? ` · 조회 ${checkedAt.toLocaleTimeString('ko-KR',{timeZone:'Asia/Seoul',hour12:false})}` : '');
   return <GeneratorSectionCard cardRef={live.ref} className="active-generator-progress" title="현재 생성 작업" summary={activeSummary} defaultOpen>
     {children}
     <div className="active-generator-progress-heading"><button ref={refreshRef} type="button" disabled={loading} aria-describedby={loading ? loadingId : undefined} onClick={()=>queueRefresh(true)}>{loading?'조회 중…':'상태 새로고침'}</button></div>
@@ -89,7 +95,7 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resu
       <div className="active-generator-job-heading"><JobIdentifier id={item.id} compact/>{item.job && <JobStatus state={item.job.status}/>}{resultHref
         ? <a href={resultHref(item.id)} target="_blank" rel="noopener" aria-label={item.id+" 작업 결과 보기 (새 탭)"}>작업 결과 보기 (새 탭)</a>
         : <button type="button" aria-label={item.id+" 작업 결과 보기"} onClick={()=>onOpenResult(item.id)}>작업 결과 보기</button>}</div>
-      {item.error ? <p role="alert">이 작업의 현재 상태를 확인하지 못했습니다.</p> : <GenerationProgress jobId={item.id} service={service} job={{...item.job,estimate:validGenerationEstimate(item.job.estimate)?item.job.estimate:null}} supportsProgress={service!=='prompt-translation'} showQueryTime={false} referenceTime={checkedAt}/>}
+      {item.error ? <p role="alert">이 작업의 현재 상태를 확인하지 못했습니다.</p> : <GenerationProgress jobId={item.id} service={service} job={{...item.job,estimate:validGenerationEstimate(item.job.estimate)?item.job.estimate:null}} supportsProgress={service!==managementServiceIds.promptTranslation} showQueryTime={false} referenceTime={checkedAt}/>}
     </GalleryListItem>)}</GalleryList>}
   </GeneratorSectionCard>;
 }
