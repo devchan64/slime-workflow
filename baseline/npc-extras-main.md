@@ -10,16 +10,16 @@
 
 | 유형 | 원본 폴더 | 외형 수 |
 |---|---|---:|
-| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 25 |
-| [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 11 |
-| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 13 |
-| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 16 |
+| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 22 |
+| [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 10 |
+| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 12 |
+| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 15 |
 | [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 27 |
-| [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 11 |
-| [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 4 |
-| 합계 | | 107 |
+| [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 9 |
+| [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 3 |
+| 합계 | | 98 |
 
-[지역 복색 통합표](character-story/extras-regional-main.md)에서 52종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
+[지역 복색 통합표](character-story/extras-regional-main.md)에서 61종의 이전 원화와 현재 대표본을 대조한다. 이전 원화는 집계에서 제외한다. 역할 원화 2종은 별도다.
 
 유형은 [공용 목록](character-story/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
 

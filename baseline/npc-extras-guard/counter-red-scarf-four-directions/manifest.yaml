@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../counter-brown-hood-four-directions/manifest.yaml
 subject: 붉은 목도리 창병
 path: counter-red-scarf-four-directions-main.png
 sha256: be507e177f5c926fdfd665dab762bcde996568d81974052d083c15d7b71a6e7e

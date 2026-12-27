@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../grain-store-worker-four-directions/manifest.yaml
 subject: 농작업자
 path: field-farmer-four-directions-main.png
 sha256: 81bd4190972ea9671673bbf3284865f245444943360f8f6762b200ef729f1f5b

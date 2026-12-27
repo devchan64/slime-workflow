@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../gate-dark-cowl-four-directions/manifest.yaml
 subject: 갈색 머리띠 남성
 path: gate-brown-headband-four-directions-main.png
 sha256: 9b944746331152c837a4386a3251d1d320d319ecfe5fe2ee7f5ee229883a6756

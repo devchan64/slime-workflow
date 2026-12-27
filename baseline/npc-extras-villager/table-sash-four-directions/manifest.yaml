@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../grain-cart-beard-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-staff/salt-recorder-four-directions/manifest.yaml
 subject: 천 허리띠 콧수염 주민
 path: table-sash-four-directions-main.png
 sha256: c6f01ca538568768b52f1c686c118f2911d6da6bfd6c6caf2b8e149cd3a258b9

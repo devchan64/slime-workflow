@@ -1,6 +1,7 @@
 version: main
 subject: 주민
-status: user_approved
+status: superseded
+superseded_by: ../ash-survivor-four-directions/manifest.yaml
 path: resident-four-directions-main.png
 sha256: ed3d4227d29a29918d0fc861ce1ad665a542af9a38fec843ee11b4df11516cf3
 dimensions_px:

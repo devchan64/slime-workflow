@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../../npc-extras-carrier/gate-worker-four-directions/manifest.yaml
+superseded_by: ../cross-strap-loader-four-directions/manifest.yaml
 subject: 방앗간 갈색 모자 일꾼
 path: mill-flat-cap-four-directions-main.png
 sha256: 4695c7ac59f0d0c5cfbe134301efacf110943c9f226938a29cd5584e07bd995f

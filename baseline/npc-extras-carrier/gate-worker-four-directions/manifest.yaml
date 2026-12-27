@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-worker/cross-strap-loader-four-directions/manifest.yaml
 subject: 콧수염 문간 인부
 path: gate-worker-four-directions-main.png
 sha256: 9e2fa54a0dff61a6694da19ef99b923a6cface70ff291472647297ca6a6f6fc0
