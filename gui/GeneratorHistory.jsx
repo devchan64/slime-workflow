@@ -1,5 +1,5 @@
 import {managementRequestPaths} from './managementPaths.mjs';
-import {managementCommandIds} from "./managementIds.mjs";
+import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import HistoryMarkerButton from "./HistoryMarkerButton.jsx";
 import {useHistorySummaries} from "./useHistorySummaries.js";
 import VideoFileSize from "./VideoFileSize.jsx";
@@ -14,7 +14,11 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import SelectedHistoryDeletion from "./SelectedHistoryDeletion.jsx";
 import {requestErrorMessage} from "./requestError.mjs";
 import {historyInputSummary} from "./historyInputSummary.mjs";
-import {validGeneratorHistoryPage,withJobStatus} from "./generatorHistoryPage.mjs";
+import { generationStatus } from "./generationIds.mjs";
+import {
+  hasCompletedVideoPreview, historyErrorScope, usesAttemptThumbnail,
+  validAttemptSummary, validGeneratorHistoryPage, withJobStatus,
+} from "./generatorHistoryPage.mjs";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import HistoryInputPreview from "./HistoryInputPreview.jsx";
 import HistoryTagEditor from "./HistoryTagEditor.jsx";
@@ -26,16 +30,21 @@ function recordedTime(id) {
   const match=typeof id==="string" && id.match(/^(\d{4}-\d{2}-\d{2})_(\d{2})-(\d{2})-(\d{2})-/);
   return match ? `ID 시각 · ${match[1]} ${match[2]}:${match[3]}:${match[4]} (한국 시간)` : "";
 }
-const imageServices=new Set(["minimax-h3-image"]);
-const videoServices=new Set(["minimax-h3-i2v","minimax-h3-ref2va","dwpose","kimodo"]);
+const thumbnailFailure = Object.freeze({timeout: "timeout", error: "error"});
+const preparingImage = new Set([generationStatus.queued, generationStatus.running]);
+
 export function HistoryImage({service,record,summary,unavailable,revision=0}) {
-  const isImage=imageServices.has(service);
-  const hasAttempt=videoServices.has(service);
+  const isImage=service === managementServiceIds.minimaxH3Image;
+  const hasAttempt = usesAttemptThumbnail(service);
   if(!isImage && !hasAttempt)return null;
   if(!summary)return <span className="history-card-image-placeholder">{unavailable || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(record.id) ? "이미지 확인 불가" : "이미지 확인 중"}</span>;
-  if((isImage && typeof summary.image_available!=="boolean") || (hasAttempt && (!Object.hasOwn(summary,"image_attempt") || (summary.image_attempt!==null && (typeof summary.image_attempt!=="string" || !/^[a-f0-9]{32}$/.test(summary.image_attempt))))))return <span className="history-card-image-placeholder">이미지 확인 불가</span>;
-  const attempt=typeof summary.image_attempt==="string" && /^[a-f0-9]{32}$/.test(summary.image_attempt) ? summary.image_attempt : "";
-  if((isImage && !summary.image_available) || (hasAttempt && !attempt))return <span className="history-card-image-placeholder">{["queued","running"].includes(record.recorded_status) ? "결과 준비 중" : "이미지 없음"}</span>;
+  const validSummary = isImage ? typeof summary.image_available === "boolean" : validAttemptSummary(summary);
+  if (!validSummary) return <span className="history-card-image-placeholder">이미지 확인 불가</span>;
+  const attempt = summary.image_attempt;
+  if (isImage ? !summary.image_available : !attempt) {
+    const message = preparingImage.has(record.recorded_status) ? "결과 준비 중" : "이미지 없음";
+    return <span className="history-card-image-placeholder">{message}</span>;
+  }
   const src=isImage ? `/${service}/jobs/${encodeURIComponent(record.id)}/result.png` : `/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${attempt}/output-000.png`;
   const retrySrc=imageRetryUrl(src,revision);
   return <HistoryThumbnail key={retrySrc} src={retrySrc} alt="생성 결과 미리보기"/>;
@@ -46,16 +55,16 @@ function HistoryThumbnail({src,alt}) {
   const image=useRef(null),cancelDeadline=useRef(null),settled=useRef(false);
   useEffect(()=>{
     if(settled.current)return;
-    const cancel=startVisibleImageLoadDeadline(image.current,()=>{cancelDeadline.current=null;settled.current=true;setFailed("timeout");});
+    const cancel=startVisibleImageLoadDeadline(image.current,()=>{cancelDeadline.current=null;settled.current=true;setFailed(thumbnailFailure.timeout);});
     cancelDeadline.current=cancel;
     return ()=>{cancel();if(cancelDeadline.current===cancel)cancelDeadline.current=null;};
   },[]);
   function finish(error){
     if(settled.current)return;
     settled.current=true;cancelDeadline.current?.();cancelDeadline.current=null;
-    if(error)setFailed("error");
+    if(error)setFailed(thumbnailFailure.error);
   }
-  if(failed)return <span className="history-card-image-placeholder">{failed==="timeout" ? "미리보기 시간 초과" : "미리보기 실패"} · 이력 새로고침</span>;
+  if(failed)return <span className="history-card-image-placeholder">{failed===thumbnailFailure.timeout ? "미리보기 시간 초과" : "미리보기 실패"} · 이력 새로고침</span>;
   return <img ref={image} className="history-card-image" loading="lazy" decoding="async" src={src} alt={alt} onLoad={()=>finish(false)} onError={()=>finish(true)}/>;
 }
 
@@ -177,7 +186,7 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
   useEffect(()=>{
     if(!resultId && detailsRef.current?.open && !page && !error)perform(()=>list(0,query.trim()));
   },[resultId]);
-  async function perform(operation, scope="history") {
+  async function perform(operation, scope=historyErrorScope.history) {
     if(pending.current)return;
     const epoch=historyEpoch.current;
     clearTimeout(focusTimer.current);focusTimer.current=null;
@@ -325,13 +334,13 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
             {resultFirst && resultPanel}
             <HistoryTagEditor key={record.id} service={service} id={record.id} value={summaries[record.id]?.history_tag} onSaved={updateHistoryTag}/>
             <div className="generator-history-actions">
-              {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} aria-controls={job?.id===record.id ? `${resultPanelId}-input` : undefined} onClick={event=>{if(job?.id===record.id){event.currentTarget.focus();setJob(null);return;}perform(()=>showInput(record.id),"input");}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
+              {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} aria-controls={job?.id===record.id ? `${resultPanelId}-input` : undefined} onClick={event=>{if(job?.id===record.id){event.currentTarget.focus();setJob(null);return;}perform(()=>showInput(record.id),historyErrorScope.input);}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
             </div>
             {busy && busyInSelection && <p id={busyId} className="history-action-detail" role="status">이력 요청을 처리하고 있습니다.</p>}
-            {errorScope==="input" && error && <p className="history-input-error" role="alert">{error}{!/다시\s*(시도|조회|검색)/.test(error) && " · 입력 상태를 확인한 후 다시 시도하세요."}</p>}
+            {errorScope===historyErrorScope.input && error && <p className="history-input-error" role="alert">{error}{!/다시\s*(시도|조회|검색)/.test(error) && " · 입력 상태를 확인한 후 다시 시도하세요."}</p>}
             {job?.id===record.id && <section id={`${resultPanelId}-input`} ref={inputReviewRef} tabIndex={-1} aria-label="불러온 입력 확인" className="history-action-detail"><HistoryInputPreview request={job.request} service={service} jobId={job.id}/>
               {restore && (
-                <button type="button" onClick={()=>perform(()=>restore(job.request,job),"input")}>이 입력으로 생성하기</button>
+                <button type="button" onClick={()=>perform(()=>restore(job.request,job),historyErrorScope.input)}>이 입력으로 생성하기</button>
               )}
             </section>}
             {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} allowPriority={allowPriority} onDeleted={deleted}
@@ -355,7 +364,7 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
       {(query || filter || filteredByMarker) && <GalleryIconButton icon="clear" label="검색 초기화" onClick={()=>{setQuery("");perform(()=>list(0,"",pageSize,"",false,null)).then(()=>requestAnimationFrame(()=>{if(document.activeElement===document.body)searchRef.current?.focus();}));}}/>}
       </>}
       pageSize={<label>페이지당 이력 <select value={pageSize} onChange={e=>{const size=Number(e.target.value);perform(()=>list(0,query.trim(),size));}}>{[5,10,20,30].map(size=><option key={size} value={size}>{size}건</option>)}</select></label>}/>
-      {error && errorScope!=="pagination" && (!selected || errorScope!=="input") && <p id={searchErrorId} role="alert">{error}</p>}
+      {error && errorScope!==historyErrorScope.pagination && (!selected || errorScope!==historyErrorScope.input) && <p id={searchErrorId} role="alert">{error}</p>}
       {!page && !busy && !error && !resultId && <p>이력 조회를 눌러 작업 목록을 확인하세요.</p>}
       {resultId && resultLookup?.id===resultId && resultLookup.loading && <p role="status">선택한 작업을 이력에서 찾고 있습니다.</p>}
       {resultId && resultLookup?.id===resultId && resultLookup.error && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 밖 선택 결과">{renderHistoryHeading(resultId,toggleResult && closeOutsideResult,"결과 닫기")}<p role="alert">{resultLookup.error}</p><button type="button" onClick={retryResultLookup}>이력에서 다시 찾기</button>{renderResult?.(resultId,closeOutsideResult)}</section>}
@@ -363,14 +372,14 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
         {busy && !busyInSelection ? <p role="status">이력 조회 중입니다. 마지막 조회 조건은 {appliedCondition}입니다.</p> : query.trim()!==filter && <p role="status">현재 목록의 조회 조건은 {appliedCondition}입니다. 변경한 검색어를 적용하려면 이력 조회를 누르세요.</p>}
         {externalResultId && !page.records.some(record=>record.id===externalResultId) && <p role="status">열린 작업 결과는 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>}
         {externalResultId && selected && selected.id!==externalResultId && <p role="status">아래 열린 결과는 현재 선택한 이력과 다른 작업입니다.</p>}
-        {error && errorScope==="pagination" && <p className="history-page-error" role="alert">{error}</p>}
-        <HistoryPagination page={page} query={query} filter={filter} pageSize={pageSize} hintId={paginationHintId} onPage={offset=>perform(()=>list(offset,filter,pageSize,offset>page.offset ? "다음 이력 페이지" : "이전 이력 페이지"),"pagination")}/>
+        {error && errorScope===historyErrorScope.pagination && <p className="history-page-error" role="alert">{error}</p>}
+        <HistoryPagination page={page} query={query} filter={filter} pageSize={pageSize} hintId={paginationHintId} onPage={offset=>perform(()=>list(offset,filter,pageSize,offset>page.offset ? "다음 이력 페이지" : "이전 이력 페이지"),historyErrorScope.pagination)}/>
         {summaryNotice && <p role="status">{summaryNotice}</p>}
         {markerError && <p role="alert">{markerError}</p>}
         {page.records.length===0 && !error && !(busy && !busyInSelection) && query.trim()===filter && <p>{filter || filteredByMarker ? <>{appliedCondition} 검색 결과가 없습니다. {emptySearchMessage || "전체 이력으로 돌아가려면 검색 초기화를 누르세요."}</> : (emptyMessage || "조회된 이력이 없습니다. 작업을 생성하면 이력이 표시됩니다.")}</p>}
         <GalleryLayout className="generator-history-list">{page.records.map(record=><GalleryCard key={record.id} id={record.id} className="generator-history-item" data-history-id={record.id} data-selected={selected?.id===record.id ? "true" : undefined}
           preview={<>
-            <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status}/>{selected?.id===record.id && <span className="history-card-selected">상세 열림</span>}{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{record.recorded_status==="completed" && videoServices.has(service) && !["dwpose","kimodo"].includes(service) && /^[a-f0-9]{32}$/.test(summaries[record.id]?.image_attempt || "") && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
+            <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status}/>{selected?.id===record.id && <span className="history-card-selected">상세 열림</span>}{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{hasCompletedVideoPreview(service, record.recorded_status, summaries[record.id]) && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
 
           </>}
           action={<div className="ui-action-row"><GalleryDetailButton

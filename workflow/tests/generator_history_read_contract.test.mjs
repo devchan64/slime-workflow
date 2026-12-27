@@ -7,7 +7,7 @@ import {readFileSync} from 'node:fs';
 import vm from 'node:vm';
 import {untilAborted} from '../../gui/managementCommand.js';
 import {historyObserveRetry} from '../../gui/historyObserveRetry.mjs';
-import {validGeneratorHistoryPage} from '../../gui/generatorHistoryPage.mjs';
+import {historyErrorScope, validGeneratorHistoryPage} from '../../gui/generatorHistoryPage.mjs';
 import {requestErrorMessage} from '../../gui/requestError.mjs';
 import {restoreLostFocus,visibleFocusTarget} from '../../gui/restoreLostFocus.mjs';
 
@@ -61,7 +61,7 @@ test('이력 화면 종료 후 늦은 요청은 초점 복구를 예약하지 �
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
  const method=source.slice(source.indexOf('  async function perform('),source.indexOf('  async function list('));
  let finish,timers=0,changes=0;const body={},button={closest:()=>null},document={body,activeElement:button},mounted={current:true};
- const context=vm.createContext({managementRequestPaths,...managementRequestIds, document,pending:{current:false},mounted,focusTimer:{current:null},historyEpoch:{current:0},detailsRef:{current:{contains:()=>true}},searchRef:{current:null},setBusyInSelection:()=>{},setBusy:()=>changes++,setError:()=>changes++,setErrorScope:()=>{},requestErrorMessage,setTimeout:()=>timers++,clearTimeout:()=>{}});
+ const context=vm.createContext({managementRequestPaths,...managementRequestIds, historyErrorScope, document,pending:{current:false},mounted,focusTimer:{current:null},historyEpoch:{current:0},detailsRef:{current:{contains:()=>true}},searchRef:{current:null},setBusyInSelection:()=>{},setBusy:()=>changes++,setError:()=>changes++,setErrorScope:()=>{},requestErrorMessage,setTimeout:()=>timers++,clearTimeout:()=>{}});
  vm.runInContext(method,context);const task=context.perform(()=>new Promise(resolve=>finish=resolve));mounted.current=false;const before=changes;finish();await task;
  assert.equal(timers,0);assert.equal(changes,before);
 });
@@ -72,7 +72,7 @@ test('이력 페이지 이동 후 비활성화된 버튼 대신 사용 가능한
  for(const moved of [false,true]){
   let timer,focusedCount=0;const body={},other={},document={body,activeElement:null};
   const target={focus:()=>focusedCount++},button={isConnected:true,disabled:true,closest:selector=>selector==='.generator-history-pagination'};document.activeElement=button;
-  const context=vm.createContext({managementRequestPaths,...managementRequestIds, document,pending:{current:false},mounted:{current:true},focusTimer:{current:null},historyEpoch:{current:0},detailsRef:{current:{open:true,contains:node=>node===button,querySelector:()=>target}},searchRef:{current:null},setBusyInSelection:()=>{},setBusy:()=>{},setError:()=>{},setErrorScope:()=>{},requestErrorMessage,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{}});
+  const context=vm.createContext({managementRequestPaths,...managementRequestIds, historyErrorScope, document,pending:{current:false},mounted:{current:true},focusTimer:{current:null},historyEpoch:{current:0},detailsRef:{current:{open:true,contains:node=>node===button,querySelector:()=>target}},searchRef:{current:null},setBusyInSelection:()=>{},setBusy:()=>{},setError:()=>{},setErrorScope:()=>{},requestErrorMessage,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{}});
   vm.runInContext(method,context);await context.perform(async()=>{});document.activeElement=moved?other:body;timer();assert.equal(focusedCount,moved?0:1);
  }
 });
@@ -82,7 +82,7 @@ test('이력 카드가 접힌 뒤 완료된 조회는 숨겨진 버튼에 초점
  const method=source.slice(source.indexOf('  async function perform('),source.indexOf('  async function list('));
  let finish,timer,focused=0;const body={},button={isConnected:true,disabled:false,closest:()=>null,focus:()=>focused++},document={body,activeElement:button};
  const details={open:true,contains:node=>node===button};
- const context=vm.createContext({managementRequestPaths,...managementRequestIds, document,pending:{current:false},mounted:{current:true},focusTimer:{current:null},historyEpoch:{current:0},detailsRef:{current:details},setBusyInSelection:()=>{},setBusy:()=>{},setError:()=>{},setErrorScope:()=>{},requestErrorMessage,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{}});
+ const context=vm.createContext({managementRequestPaths,...managementRequestIds, historyErrorScope, document,pending:{current:false},mounted:{current:true},focusTimer:{current:null},historyEpoch:{current:0},detailsRef:{current:details},setBusyInSelection:()=>{},setBusy:()=>{},setError:()=>{},setErrorScope:()=>{},requestErrorMessage,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{}});
  vm.runInContext(method,context);const task=context.perform(()=>new Promise(resolve=>finish=resolve));details.open=false;document.activeElement=body;finish();await task;timer();assert.equal(focused,0);
 });
 
@@ -91,7 +91,7 @@ test('조회 중 이력을 접었다 다시 열어도 이전 버튼에 초점을
  const method=source.slice(source.indexOf('  async function perform('),source.indexOf('  async function list('));
  let finish,timer,focused=0;const body={},button={isConnected:true,disabled:false,closest:()=>null,focus:()=>focused++},document={body,activeElement:button};
  const details={open:true,contains:node=>node===button},historyEpoch={current:0};
- const context=vm.createContext({managementRequestPaths,...managementRequestIds, document,pending:{current:false},mounted:{current:true},focusTimer:{current:null},historyEpoch,detailsRef:{current:details},setBusyInSelection:()=>{},setBusy:()=>{},setError:()=>{},setErrorScope:()=>{},requestErrorMessage,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{}});
+ const context=vm.createContext({managementRequestPaths,...managementRequestIds, historyErrorScope, document,pending:{current:false},mounted:{current:true},focusTimer:{current:null},historyEpoch,detailsRef:{current:details},setBusyInSelection:()=>{},setBusy:()=>{},setError:()=>{},setErrorScope:()=>{},requestErrorMessage,setTimeout:fn=>(timer=fn,1),clearTimeout:()=>{}});
  vm.runInContext(method,context);const task=context.perform(()=>new Promise(resolve=>finish=resolve));historyEpoch.current++;document.activeElement=body;finish();await task;timer();assert.equal(focused,0);
 });
 

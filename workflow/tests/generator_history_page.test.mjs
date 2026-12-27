@@ -1,7 +1,7 @@
 import {managementCommandIds} from '../../gui/managementIds.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validGeneratorHistoryPage} from '../../gui/generatorHistoryPage.mjs';
+import {hasCompletedVideoPreview, usesAttemptThumbnail, validAttemptSummary, validGeneratorHistoryPage} from '../../gui/generatorHistoryPage.mjs';
 
 test('이력 페이지의 경계, 다음 위치, 중복과 스냅샷을 확인한다',()=>{
   const snapshot='a'.repeat(64), row=id=>({id,recorded_status:'completed'});
@@ -52,4 +52,17 @@ test('재개 접수된 카드만 대기 상태로 바꾸고 이후 실행과 완
     assert.equal(withJobStatus(page,'job',status),page);
     assert.equal(withJobStatus(page,'missing','failed'),page);
   }
+});
+
+test('시도별 썸네일이 있어도 완료된 영상만 파일 크기를 표시한다', () => {
+  const summary = {image_attempt: 'a'.repeat(32)};
+  for (const service of ['dwpose', 'kimodo', 'minimax-h3-i2v', 'minimax-h3-ref2va']) {
+    assert.equal(usesAttemptThumbnail(service), true);
+    assert.equal(hasCompletedVideoPreview(service, 'running', summary), false);
+    assert.equal(hasCompletedVideoPreview(service, 'completed', summary), service.startsWith('minimax-'));
+  }
+  assert.equal(validAttemptSummary({}), false);
+  assert.equal(validAttemptSummary({image_attempt: null}), true);
+  assert.equal(validAttemptSummary({image_attempt: 'bad'}), false);
+  assert.equal(validAttemptSummary(summary), true);
 });
