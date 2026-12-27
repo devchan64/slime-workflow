@@ -8,6 +8,7 @@ if __name__ == '__main__' and not __package__:
     from pathlib import Path
     sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
+from workflow.common.asset_contract import MAP_LOCK_FILENAME, RETIRED_LIFECYCLE_STATUS, SPRITE_LOCK_FILENAME
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit
 from workflow.common.registration_files import registration_files
 from workflow.domains.map_assets.resize import update_consumer_hashes
@@ -42,13 +43,19 @@ def create_billboard_category_map(catalog_record: dict) -> dict[str, str]:
     return resolved_categories
 
 
+BILLBOARD_PREFIX = 'assets/billboards/'
+BILLBOARD_DIMENSIONS = {
+    'tree': TREE_BILLBOARD_DIMENSION,
+    'vegetation': VEGETATION_BILLBOARD_DIMENSION,
+}
+
+
 def select_target_dimensions(asset_relative_path: str, source_width: int, source_height: int, category_by_texture: dict[str, str]) -> tuple[int, int]:
-    texture_key = Path(asset_relative_path).stem
-    category_name = category_by_texture.get(texture_key)
-    if asset_relative_path.startswith('assets/billboards/') and category_name == 'tree':
-        return TREE_BILLBOARD_DIMENSION, TREE_BILLBOARD_DIMENSION
-    if asset_relative_path.startswith('assets/billboards/') and category_name == 'vegetation':
-        return VEGETATION_BILLBOARD_DIMENSION, VEGETATION_BILLBOARD_DIMENSION
+    if asset_relative_path.startswith(BILLBOARD_PREFIX):
+        category = category_by_texture.get(Path(asset_relative_path).stem)
+        dimension = BILLBOARD_DIMENSIONS.get(category)
+        if dimension is not None:
+            return dimension, dimension
     current_largest_dimension = max(source_width, source_height)
     if current_largest_dimension <= MAXIMUM_SOURCE_DIMENSION:
         return source_width, source_height
@@ -72,7 +79,7 @@ def resize_registered_sources(asset_root_path: Path, frontend_root_path: Path) -
             if path.resolve() != path.absolute() or relative not in entries:
                 raise ValueError('등록 원본 경로 오류: ' + relative)
             row = entries[relative]
-            if row['source'].get('lifecycle_status') == 'retired':
+            if row['source'].get('lifecycle_status') == RETIRED_LIFECYCLE_STATUS:
                 continue
             original = path.read_bytes()
             if hashlib.sha256(original).hexdigest() != row['sha256']:
@@ -92,11 +99,11 @@ def resize_registered_sources(asset_root_path: Path, frontend_root_path: Path) -
             row.update(width=target[0], height=target[1], sha256=digest)
             files[path] = (original, updated)
         if files:
-            for name in ('sprite-assets.lock.yaml', 'map-assets.lock.yaml'):
+            for name in (SPRITE_LOCK_FILENAME, MAP_LOCK_FILENAME):
                 lock = frontend_root_path/name
                 if lock.is_symlink():
                     raise ValueError('소비자 잠금 링크 거절')
-                if name == 'map-assets.lock.yaml' and not lock.exists():
+                if name == MAP_LOCK_FILENAME and not lock.exists():
                     continue
                 before = lock.read_bytes()
                 after = update_consumer_hashes(before.decode(), hashes).encode()

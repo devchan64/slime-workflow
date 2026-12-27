@@ -18,6 +18,9 @@ from workflow.common.sprite_display_properties import validate_sprite_display_pr
 from workflow.maintenance.sync_billboard_catalog import build_catalog_reference, load_unique_yaml_document
 
 
+TILE_INTERSECTION = 'tile-intersection'
+
+
 def migrate_shadow_property_values(current_property_values):
     validate_sprite_display_properties({'migration-check':current_property_values})
     current_coordinate_version=current_property_values.get('shadowCoordinateVersion',1)
@@ -27,7 +30,9 @@ def migrate_shadow_property_values(current_property_values):
     for current_count_field,current_offset_field in [('groundFootprintColumns','shadowOffsetColumn'),('groundFootprintRows','shadowOffsetRow')]:
         current_tile_count=current_property_values[current_count_field]
         current_center_offset=(current_tile_count-1)/2
-        current_previous_origin=(.5 if current_tile_count==1 else current_tile_count-1) if current_property_values.get('billboardAnchorMode')=='tile-intersection' else current_center_offset
+        current_previous_origin = current_center_offset
+        if current_property_values.get('billboardAnchorMode') == TILE_INTERSECTION:
+            current_previous_origin = 0.5 if current_tile_count == 1 else current_tile_count - 1
         current_updated_values[current_offset_field]=round(current_property_values.get(current_offset_field,0)+current_previous_origin-current_center_offset,2)
     current_updated_values['shadowCoordinateVersion']=2
     validate_sprite_display_properties({'migration-check':current_updated_values})
