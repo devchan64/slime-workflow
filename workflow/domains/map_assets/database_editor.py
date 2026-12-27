@@ -1,4 +1,8 @@
 """기존 에셋 편집 계약을 DB 콘텐츠 API에 연결한다."""
+from workflow.domains.map_assets.database_contract import CONTENT_STATUS_PATH
+from workflow.domains.map_assets.placement_contract import (
+    ANCHOR_MAP_KINDS, BATTLEFIELD_DIRECTORY, INDEX_GROUPS, anchor_map_path,
+)
 from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_FILENAME
 import hashlib
 import json
@@ -122,15 +126,15 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
         current_relative_path=current_map_path.removeprefix('assets/maps/')
         current_map_identifier=Path(current_map_path).stem
         directory=Path(current_relative_path).parent.name
-        is_battlefield_document=directory=='battlefields'
+        is_battlefield_document=directory==BATTLEFIELD_DIRECTORY
         if directory not in active_maps_by_directory:
             if is_battlefield_document:
-                battlefield_review_generation=execute_content_api_request('GET','/internal/v1/content/status')['generation']
+                battlefield_review_generation=execute_content_api_request('GET',CONTENT_STATUS_PATH)['generation']
             current_index_path='terrain/index.yaml' if is_battlefield_document else directory+'/index.yaml'
             index=execute_content_api_request('GET','/internal/v1/content/map-document?'+urlencode({'path':current_index_path}))
-            current_index_group={'field_tiles':'maps','city_layouts':'layouts','battlefields':'battlefields'}[directory]
+            current_index_group=INDEX_GROUPS[directory]
             entries=index['data']['includes'][current_index_group]
-            current_file_prefix='battlefields/' if is_battlefield_document else ''
+            current_file_prefix=BATTLEFIELD_DIRECTORY + '/' if is_battlefield_document else ''
             if not isinstance(entries,dict) or any(filename!=current_file_prefix+identifier+'.yaml' for identifier,filename in entries.items()):
                 raise ValueError('현행 맵 목록의 경로를 확인할 수 없습니다.')
             active_maps_by_directory[directory]=entries
@@ -182,7 +186,7 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
             validate_scenery_object_collisions(current_object_records,current_property_catalog,current_elevation_rows)
         except (ValueError,KeyError,TypeError,IndexError) as current_map_error:
             current_map_warnings.append({'map':current_map_path,'message':str(current_map_error)})
-    if battlefield_review_generation is not None and execute_content_api_request('GET','/internal/v1/content/status')['generation']!=battlefield_review_generation:
+    if battlefield_review_generation is not None and execute_content_api_request('GET',CONTENT_STATUS_PATH)['generation']!=battlefield_review_generation:
         raise ValueError('전장 검토 중 맵 데이터가 변경되었습니다. 다시 검토하세요.')
     return sorted(current_map_paths),current_map_warnings
 
@@ -257,7 +261,7 @@ def save_database_sprite_anchor(current_request_payload):
     current_map_identifier=current_request_payload['map']
     if (not isinstance(current_texture_key,str) or not re.fullmatch('[a-z][a-z0-9-]*',current_texture_key)
             or not isinstance(current_map_identifier,str) or not re.fullmatch('[a-z0-9-]+',current_map_identifier)
-            or current_request_payload['kind'] not in ('town','field')):
+            or current_request_payload['kind'] not in ANCHOR_MAP_KINDS):
         raise ValueError('맵·종류·텍스처 ID 오류')
     current_request_digest=hashlib.sha256(json.dumps(current_request_payload,sort_keys=True,allow_nan=False).encode()).hexdigest()
     current_pending_path=EDITOR_STORAGE_DIRECTORY/(current_request_digest+'-anchor-database.json')
@@ -266,7 +270,7 @@ def save_database_sprite_anchor(current_request_payload):
         if (current_asset_record['retired'] or current_asset_record['properties']!=current_request_payload['expected']
                 or current_asset_record['revision']!=current_request_payload['expectedRevision']):
             raise ValueError('공용 속성이 변경되었거나 폐기된 에셋입니다. 새로고침하세요.')
-        current_map_path='assets/maps/'+('city_layouts' if current_request_payload['kind']=='town' else 'field_tiles')+'/'+current_map_identifier+'.yaml'
+        current_map_path=anchor_map_path(current_request_payload['kind'], current_map_identifier)
         if not any(current_usage_record['path']==current_map_path for current_usage_record in current_asset_record['metadata']['mapReferences']):
             raise ValueError('선택 맵에서 사용하지 않는 빌보드입니다.')
         current_layout_values=current_request_payload.get('layout',{})

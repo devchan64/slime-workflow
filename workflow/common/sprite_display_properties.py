@@ -14,17 +14,23 @@ BUILDING_ORIGIN = 'origin'
 BUILDING_WIDTH = 'width'
 BUILDING_HEIGHT = 'height'
 
+SHADOW_SCALE_X = 'shadowScaleX'
+SHADOW_SCALE_Y = 'shadowScaleY'
+SHADOW_SIZE_VERSION = 'shadowSizeVersion'
+DISPLAY_HEIGHT = 'displayHeight'
+SHADOW_SCALE_PREFIX = 'shadowScale'
+
 SPRITE_ANCHOR_FIELD_NAMES = {ANCHOR_X, ANCHOR_Y}
 BUILDING_SIZE_FIELD_NAMES = {'displayWidthAdjustment', 'displayHeightAdjustment'}
-SPRITE_LAYOUT_FIELD_NAMES = {FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, 'displayHeight'}
+SPRITE_LAYOUT_FIELD_NAMES = {FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, DISPLAY_HEIGHT}
 BILLBOARD_PLACEMENT_FIELD_NAMES = {PLACEMENT_ANCHOR, BLOCKS_MOVEMENT}
 BUILDING_GRADIENT_LIMITS = {'shadowGradientStart': 1.5, 'shadowLength': 256, 'shadowOpacity': 1}
-BILLBOARD_SHADOW_DEFAULTS = {'shadowOffsetColumn':0, 'shadowOffsetRow':0, 'shadowScaleX':1, 'shadowScaleY':1}
+BILLBOARD_SHADOW_DEFAULTS = {'shadowOffsetColumn':0, 'shadowOffsetRow':0, SHADOW_SCALE_X:1, SHADOW_SCALE_Y:1}
 BILLBOARD_GRADIENT_LIMITS = {'shadowGradientStart': 1.5, 'shadowLengthRatio': 1, 'shadowOpacity': 1}
 BILLBOARD_SHADOW_FIELD_NAMES = set(BILLBOARD_SHADOW_DEFAULTS) | BILLBOARD_GRADIENT_LIMITS.keys()
 
 SPRITE_DECIMAL_PRECISION = Decimal('0.01')
-SPRITE_DECIMAL_FIELDS = SPRITE_ANCHOR_FIELD_NAMES | {'displayHeight'} | BILLBOARD_SHADOW_FIELD_NAMES
+SPRITE_DECIMAL_FIELDS = SPRITE_ANCHOR_FIELD_NAMES | {DISPLAY_HEIGHT} | BILLBOARD_SHADOW_FIELD_NAMES
 
 
 def normalize_sprite_property_precision(current_property_values):
@@ -32,7 +38,7 @@ def normalize_sprite_property_precision(current_property_values):
     validate_sprite_display_properties({'precision-check': current_property_values})
     current_normalized_values = dict(current_property_values)
     for current_field_name in SPRITE_DECIMAL_FIELDS & current_property_values.keys():
-        current_rounded_value = float(Decimal(str(current_property_values[current_field_name])).quantize(Decimal('0.000001') if current_field_name in ('shadowScaleX','shadowScaleY') and current_property_values.get('shadowSizeVersion',1)==2 else SPRITE_DECIMAL_PRECISION, rounding=ROUND_HALF_UP))
+        current_rounded_value = float(Decimal(str(current_property_values[current_field_name])).quantize(Decimal('0.000001') if current_field_name in (SHADOW_SCALE_X,SHADOW_SCALE_Y) and current_property_values.get(SHADOW_SIZE_VERSION,1)==2 else SPRITE_DECIMAL_PRECISION, rounding=ROUND_HALF_UP))
         current_normalized_values[current_field_name] = 0.0 if current_rounded_value == 0 else current_rounded_value
     validate_sprite_display_properties({'precision-check': current_normalized_values})
     return current_normalized_values
@@ -49,13 +55,20 @@ def calculate_billboard_intersection_properties(current_property_values):
             BLOCKS_MOVEMENT: calculate_billboard_blocking_state(current_property_values)}
 
 
+def minimum_shadow_scale(properties, field):
+    '''버전 2는 점유 배율을, 기존 문서는 축별 타일 길이를 사용한다.'''
+    if properties.get(SHADOW_SIZE_VERSION, 1) == 2:
+        return 0.001
+    return 0.05 if field == SHADOW_SCALE_Y else 0.1
+
+
 def validate_sprite_display_properties(current_property_catalog):
     if not isinstance(current_property_catalog, dict):
         raise ValueError('스프라이트 공통 속성은 매핑이어야 합니다.')
     for current_texture_key, current_property_values in current_property_catalog.items():
         if not isinstance(current_texture_key, str) or not re.fullmatch('[a-z][a-z0-9-]*', current_texture_key):
             raise ValueError('공통 속성의 텍스처 ID 오류')
-        if not isinstance(current_property_values, dict) or (set(current_property_values)-BUILDING_GRADIENT_LIMITS.keys()-BILLBOARD_SHADOW_FIELD_NAMES-{ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | BUILDING_SIZE_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
+        if not isinstance(current_property_values, dict) or (set(current_property_values)-BUILDING_GRADIENT_LIMITS.keys()-BILLBOARD_SHADOW_FIELD_NAMES-{ANCHOR_MODE,'shadowCoordinateVersion',SHADOW_SIZE_VERSION,'shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | BUILDING_SIZE_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
             raise ValueError('공통 속성 필드 오류')
         if BLOCKS_MOVEMENT in current_property_values:
             if type(current_property_values[BLOCKS_MOVEMENT]) is not bool:
@@ -66,12 +79,12 @@ def validate_sprite_display_properties(current_property_catalog):
             raise ValueError('알 수 없는 빌보드 앵커 규격')
         if 'shadowCoordinateVersion' in current_property_values and (type(current_property_values['shadowCoordinateVersion']) is not int or current_property_values['shadowCoordinateVersion'] not in (1,2)):
             raise ValueError('지원하지 않는 그림자 좌표 버전')
-        if 'shadowSizeVersion' in current_property_values and (type(current_property_values['shadowSizeVersion']) is not int or current_property_values['shadowSizeVersion'] not in (1,2)):
+        if SHADOW_SIZE_VERSION in current_property_values and (type(current_property_values[SHADOW_SIZE_VERSION]) is not int or current_property_values[SHADOW_SIZE_VERSION] not in (1,2)):
             raise ValueError('지원하지 않는 그림자 크기 버전')
         if 'shadowShape' in current_property_values and current_property_values['shadowShape'] not in ('circle','rectangle'):
             raise ValueError('그림자 형태는 circle 또는 rectangle이어야 합니다.')
         for current_property_name, current_property_value in current_property_values.items():
-            if current_property_name in BILLBOARD_PLACEMENT_FIELD_NAMES or current_property_name in (ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'):
+            if current_property_name in BILLBOARD_PLACEMENT_FIELD_NAMES or current_property_name in (ANCHOR_MODE,'shadowCoordinateVersion',SHADOW_SIZE_VERSION,'shadowShape'):
                 continue
             if type(current_property_value) not in (int, float) or not math.isfinite(current_property_value):
                 raise ValueError('공통 속성은 유한한 숫자여야 합니다.')
@@ -92,9 +105,11 @@ def validate_sprite_display_properties(current_property_catalog):
                 raise ValueError('바닥 크기 범위 오류')
             if current_property_name.startswith('shadowOffset') and not -4 <= current_property_value <= 4:
                 raise ValueError('그림자 이동은 -4~4타일이어야 합니다.')
-            if current_property_name.startswith('shadowScale') and not (0.001 if current_property_values.get('shadowSizeVersion',1)==2 else (0.05 if current_property_name == 'shadowScaleY' else 0.1)) <= current_property_value <= 4:
-                raise ValueError('그림자 크기 범위 오류: 점유 배율은 0.001~4, 이전 타일 길이는 열 0.1~4·행 0.05~4입니다.')
-            if current_property_name == 'displayHeight' and not 0 < current_property_value <= 1024:
+            if current_property_name.startswith(SHADOW_SCALE_PREFIX):
+                minimum = minimum_shadow_scale(current_property_values, current_property_name)
+                if not minimum <= current_property_value <= 4:
+                    raise ValueError('그림자 크기 범위 오류: 점유 배율은 0.001~4, 이전 타일 길이는 열 0.1~4·행 0.05~4입니다.')
+            if current_property_name == DISPLAY_HEIGHT and not 0 < current_property_value <= 1024:
                 raise ValueError('표시 높이 범위 오류')
     return current_property_catalog
 
@@ -111,9 +126,9 @@ def apply_sprite_display_properties(current_map_data, current_property_catalog):
         if current_texture_key is None:
             continue
         current_shared_properties = current_property_catalog.get(current_texture_key)
-        if current_shared_properties is None or (set(current_shared_properties)-BILLBOARD_SHADOW_FIELD_NAMES-{ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
+        if current_shared_properties is None or (set(current_shared_properties)-BILLBOARD_SHADOW_FIELD_NAMES-{ANCHOR_MODE,'shadowCoordinateVersion',SHADOW_SIZE_VERSION,'shadowShape'}) not in (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | {BLOCKS_MOVEMENT}, SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES):
             raise ValueError(f'빌보드 공용 속성 누락: {current_texture_key}')
-        current_override_fields = set(current_object_record) & (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES | BILLBOARD_SHADOW_FIELD_NAMES | {ANCHOR_MODE,'shadowCoordinateVersion','shadowSizeVersion','shadowShape'})
+        current_override_fields = set(current_object_record) & (SPRITE_ANCHOR_FIELD_NAMES | SPRITE_LAYOUT_FIELD_NAMES | BILLBOARD_PLACEMENT_FIELD_NAMES | BILLBOARD_SHADOW_FIELD_NAMES | {ANCHOR_MODE,'shadowCoordinateVersion',SHADOW_SIZE_VERSION,'shadowShape'})
         if current_override_fields:
             raise ValueError(f'맵별 빌보드 공용 속성 재정의 금지: {current_texture_key}: {sorted(current_override_fields)}')
         current_object_record.update(display_record(current_object_record, current_shared_properties))

@@ -19,6 +19,7 @@ from workflow.common.sprite_display_properties import validate_sprite_display_pr
 from workflow.maintenance.sync_billboard_catalog import build_catalog_reference, serialize_billboard_catalog
 
 CROP_HISTORY_DIRECTORY = Path(__file__).resolve().parents[3] / '.tmp/map-asset-crop'
+AUTO_ALPHA_THRESHOLD = 'auto'
 CROP_ALPHA_THRESHOLD = 5
 CROP_REFERENCE_TILE_WIDTH = 160
 CROP_REFERENCE_TILE_HEIGHT = 80
@@ -26,7 +27,7 @@ CROP_REFERENCE_TILE_HEIGHT = 80
 
 def resolve_crop_alpha_threshold(current_request_payload,current_source_image=None):
     current_alpha_threshold=current_request_payload.get('alphaThreshold',CROP_ALPHA_THRESHOLD)
-    if current_alpha_threshold=='auto':
+    if current_alpha_threshold==AUTO_ALPHA_THRESHOLD:
         if current_source_image is None:return CROP_ALPHA_THRESHOLD
         current_alpha_histogram=current_source_image.getchannel('A').histogram()
         current_total_weight=sum(current_index*current_count for current_index,current_count in enumerate(current_alpha_histogram))

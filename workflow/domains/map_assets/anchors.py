@@ -1,4 +1,5 @@
 """에셋 공통 스프라이트 속성 변경."""
+from workflow.domains.map_assets.placement_contract import ANCHOR_MAP_KINDS, anchor_map_path
 from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_PATH
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
@@ -26,7 +27,7 @@ def _save_map_sprite_anchor(current_request_payload):
     if not isinstance(current_map_identifier,str) or not re.fullmatch('[a-z0-9-]+',current_map_identifier):
         raise ValueError('맵 ID 오류')
     current_map_kind=current_request_payload['kind']
-    if current_map_kind not in ('town','field'):raise ValueError('도시·야외필드만 지원합니다.')
+    if current_map_kind not in ANCHOR_MAP_KINDS:raise ValueError('도시·야외필드만 지원합니다.')
     for current_anchor_name in ('anchorX','anchorY'):
         current_anchor_value=current_request_payload[current_anchor_name]
         if type(current_anchor_value) not in (int,float) or not math.isfinite(current_anchor_value) or not -16<=current_anchor_value<=16:
@@ -39,7 +40,7 @@ def _save_map_sprite_anchor(current_request_payload):
         current_display_height=current_layout_values['displayHeight']
         if type(current_display_height) not in (int,float) or not math.isfinite(current_display_height) or not 0<current_display_height<=1024:raise ValueError('표시 높이는 0 초과 1024 이하입니다.')
     current_asset_root,current_asset_records=load_registered_tiles()
-    current_map_relative='assets/maps/'+('city_layouts' if current_map_kind=='town' else 'field_tiles')+'/'+current_map_identifier+'.yaml'
+    current_map_relative=anchor_map_path(current_map_kind, current_map_identifier)
     current_map_path,current_map_provenance=resolve_registered_asset(current_map_relative,current_asset_root,current_asset_records,'assets/maps')
     current_map_document=yaml.load(current_map_path.read_text(), Loader=UniqueAssetYamlLoader)
     from workflow.common.sprite_display_properties import validate_sprite_display_properties, calculate_billboard_blocking_state, calculate_billboard_intersection_properties

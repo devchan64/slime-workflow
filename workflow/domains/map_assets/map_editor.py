@@ -1,4 +1,5 @@
 """야외 맵의 타일·고도·빌보드 초안 검증과 원본 저장."""
+from workflow.domains.map_assets.placement_contract import CENTER_TILE_ANCHOR, DECORATION_KIND
 from workflow.domains.map_assets.editor_contract import PREVIEW_TOKEN_FIELD
 from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_FILENAME, SPRITE_PROPERTIES_PATH
 from workflow.common.content_storage import (
@@ -205,10 +206,15 @@ def validate_map_editor_changes(current_request_payload):
         current_object_identifier=current_object_record['id']
         if not isinstance(current_object_identifier,str) or not re.fullmatch('[a-z0-9][a-z0-9-]{0,95}',current_object_identifier) or current_object_identifier in current_seen_identifiers:raise ValueError('빌보드 ID 중복 또는 형식 오류')
         current_seen_identifiers.add(current_object_identifier)
-        if current_object_record['kind']!='decoration' or current_object_record['textureKey'] not in current_allowed_textures or current_object_record['tileAnchor']!='center':raise ValueError('등록된 장식 빌보드만 배치할 수 있습니다.')
+        if (
+            current_object_record['kind'] != DECORATION_KIND
+            or current_object_record['textureKey'] not in current_allowed_textures
+            or current_object_record['tileAnchor'] != CENTER_TILE_ANCHOR
+        ):
+            raise ValueError('등록된 장식 빌보드만 배치할 수 있습니다.')
         current_cell_position=current_object_record['position']
         if not isinstance(current_cell_position,dict) or set(current_cell_position)!={'column','row'} or any(type(current_cell_position[current_axis_name]) is not int or not 0<=current_cell_position[current_axis_name]<current_axis_limit for current_axis_name,current_axis_limit in [('column',current_column_count),('row',current_row_count)]):raise ValueError('빌보드 좌표 오류')
-    current_fixed_objects=[current_object_record for current_object_record in current_tile_data.get('objects',[]) if current_object_record['kind']!='decoration']
+    current_fixed_objects=[current_object_record for current_object_record in current_tile_data.get('objects',[]) if current_object_record['kind']!=DECORATION_KIND]
     if current_seen_identifiers & {current_object_record['id'] for current_object_record in current_fixed_objects}:raise ValueError('보호된 구조물 ID입니다.')
     current_tile_data['objects']=current_fixed_objects+copy.deepcopy(current_object_records)
     validate_scenery_object_collisions(current_tile_data['objects'],current_property_data,current_terrain_data[ELEVATIONS])
@@ -308,7 +314,13 @@ def update_registered_map_hashes(current_metadata_text,current_hash_replacements
 
 def prepare_registered_map_update_files(current_asset_root,current_source_paths,current_documents,current_source_bytes,current_metadata_paths):
     """원본·등록부·백엔드 잠금의 변경 바이트를 계산하며 파일에는 쓰지 않는다."""
-    if not current_source_paths or len(current_source_paths)!=len(current_documents) or len(set(current_source_paths))!=len(current_source_paths) or len(current_metadata_paths)!=2 or len(set(current_metadata_paths))!=2:
+    if (
+        not current_source_paths
+        or len(current_source_paths) != len(current_documents)
+        or len(set(current_source_paths)) != len(current_source_paths)
+        or len(current_metadata_paths) != 2
+        or len(set(current_metadata_paths)) != 2
+    ):
         raise ValueError('맵 원본 또는 등록부 변경 대상 오류')
     current_map_root=current_asset_root/'assets/maps'
     if any(not current_source_path.is_relative_to(current_map_root) or current_source_path.suffix!='.yaml' or current_source_path not in current_source_bytes for current_source_path in current_source_paths):

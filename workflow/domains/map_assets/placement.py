@@ -1,4 +1,5 @@
 """중심 앵커 장식의 접지 영역을 보수적으로 검사한다."""
+from workflow.domains.map_assets.placement_contract import BILLBOARD_KIND, PLACEMENT_KINDS
 from workflow.domains.map_assets.source_contract import RETIRED_LIFECYCLE_STATUS
 from math import isfinite
 
@@ -88,7 +89,7 @@ def validate_scenery_object_collisions(current_object_records, current_property_
     current_cell_owners = {}
     current_error_messages = []
     for current_object_record in current_object_records:
-        if current_object_record['kind'] not in ('decoration', 'billboard'):
+        if current_object_record['kind'] not in PLACEMENT_KINDS:
             continue
         current_object_position = current_object_record[POSITION]
         current_property_values = current_property_catalog[current_object_record['textureKey']]
@@ -144,10 +145,10 @@ def validate_registered_scenery_images(current_object_records, current_property_
             current_texture_paths[current_texture_name] = current_asset_path
     current_error_messages = []
     for current_object_record in current_object_records:
-        if current_object_record['kind'] not in ('decoration', 'billboard'):
+        if current_object_record['kind'] not in PLACEMENT_KINDS:
             continue
         current_texture_key = current_object_record['textureKey']
-        current_frame_size = current_object_record.get('frameSize') if current_object_record['kind'] == 'billboard' else None
+        current_frame_size = current_object_record.get('frameSize') if current_object_record['kind'] == BILLBOARD_KIND else None
         if current_image_manifest is not None:
             from io import BytesIO
             from workflow.domains.map_assets.database_images import read_database_published_image
@@ -159,7 +160,7 @@ def validate_registered_scenery_images(current_object_records, current_property_
         else:
             current_image_input, _ = resolve_registered_sprite(current_texture_paths[current_texture_key], current_source_catalog)
         with Image.open(current_image_input) as current_source_image:
-            if current_object_record['kind'] == 'billboard':
+            if current_object_record['kind'] == BILLBOARD_KIND:
                 if type(current_frame_size) is not int or current_frame_size <= 0 or current_source_image.width % current_frame_size or current_source_image.height % current_frame_size:
                     raise ValueError(f'{current_texture_key}: 빌보드 프레임 크기 오류')
                 current_frame_images = [current_source_image.crop((current_column_offset, current_row_offset, current_column_offset+current_frame_size, current_row_offset+current_frame_size)) for current_row_offset in range(0, current_source_image.height, current_frame_size) for current_column_offset in range(0, current_source_image.width, current_frame_size)]
