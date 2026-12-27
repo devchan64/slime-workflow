@@ -6,13 +6,22 @@ from pathlib import Path
 from workflow.serve import load_static_review_route_identifiers
 
 
+def editor_contracts(source: str) -> str:
+    """편집기 일부만 실행할 때도 실제 명령과 모드 선언을 함께 읽는다."""
+    return source[:source.index('const currentPayloadElements=')]
+
+
 def read_anchor_restore_source():
     current_editor_source = Path('gui/ui/shared/animation-anchor-editor/editor.js').read_text()
     command_table_start = current_editor_source.index('const anchorHistoryCommands')
     command_table_end = current_editor_source.index('async function requestAnchorHistoryCommand', command_table_start)
     restore_logic_start = current_editor_source.index('let pendingAnchorRestoreConfirmation=null;')
     restore_logic_end = current_editor_source.index('async function refreshAnchorHistoryList()', restore_logic_start)
-    return current_editor_source[command_table_start:command_table_end] + current_editor_source[restore_logic_start:restore_logic_end]
+    return (
+        editor_contracts(current_editor_source)
+        + current_editor_source[command_table_start:command_table_end]
+        + current_editor_source[restore_logic_start:restore_logic_end]
+    )
 
 
 class StaticReviewRuntimeTests(unittest.TestCase):
@@ -174,7 +183,7 @@ const createReviewRoot=()=>({isConnected:true,children:[],attributes:{},replaceC
     def test_output_settings_reject_invalid_values_without_partial_updates(self):
         current_editor_source=(Path(__file__).resolve().parents[2]/'gui/ui/shared/animation-anchor-editor/editor.js').read_text()
         current_bridge_source=current_editor_source.split('window.anchorReviewOutputSettings=',1)[1].split('// 표시 선택은',1)[0]
-        current_script_source="""
+        current_script_source = editor_contracts(current_editor_source) + """
 const assert=require('node:assert/strict');global.window={};
 const currentMapInput={value:'field',onchange:()=>{}};
 const gameOutputScaleToggleElement={checked:true},actorSizeChoiceElement={value:'medium'},bodyHeightInputElement={value:'80'},previewTileWidthElement={value:'240'};

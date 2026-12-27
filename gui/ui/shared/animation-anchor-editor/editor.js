@@ -1,10 +1,63 @@
+// 독립 HTML에도 삽입되므로 외부 모듈 없이 편집기 계약을 선언한다.
+const coordinateMode = Object.freeze({
+  anchor: 'anchor',
+  footCenters: 'foot-centers',
+});
+const mapKind = Object.freeze({
+  town: 'town',
+  field: 'field',
+});
+const editorCommand = Object.freeze({
+  undo: 'undo',
+  redo: 'redo',
+  previous: 'previous',
+  reset: 'reset',
+  status: 'status',
+});
+const coordinateAction = Object.freeze({
+  setX: 'set-x',
+  setY: 'set-y',
+  read: 'read',
+});
+const coordinateAxis = Object.freeze({
+  x: 'x',
+  y: 'y',
+});
+const movementScope = Object.freeze({
+  frame: 'frame',
+  all: 'all',
+});
+const playbackAction = Object.freeze({
+  prev: 'prev',
+  next: 'next',
+  stop: 'stop',
+  play: 'play',
+  status: 'status',
+});
+const historyAction = Object.freeze({
+  list: 'list',
+  inspect: 'inspect',
+  result: 'result',
+  restore: 'restore',
+  reset: 'reset',
+});
+const ANCHOR_POINT = 'anchor';
+const MONSTER_ACTOR = 'monster';
+const REVIEW_DIRECTION = 'down_left';
+const UNDO_KEY = 'z';
+const DOWNLOAD_PENDING = 'true';
+const EMBEDDED_QUERY = 'embedded';
+const STATIC_MODE = 'static';
+const ABORT_ERROR = 'AbortError';
+const ACTION_QUERY = 'action';
+
 const currentPayloadElements=document.querySelectorAll('script#anchor-review-data[type="application/json"]');
 if(currentPayloadElements.length!==1)throw Error('앵커 검수 JSON 데이터 블록이 필요합니다. 검수 페이지를 다시 게시하세요.');
 const currentReviewPayload=JSON.parse(currentPayloadElements[0].textContent);
 if(!currentReviewPayload||Array.isArray(currentReviewPayload)||Object.keys(currentReviewPayload).sort().join(',')!=='frames,schemaVersion,sourceMetadata'||currentReviewPayload.schemaVersion!==1||!currentReviewPayload.sourceMetadata||typeof currentReviewPayload.sourceMetadata!=='object'||Array.isArray(currentReviewPayload.sourceMetadata)||!Array.isArray(currentReviewPayload.frames)||!currentReviewPayload.frames.length||currentReviewPayload.frames.some(currentFrameRecord=>!currentFrameRecord||typeof currentFrameRecord!=='object'||Array.isArray(currentFrameRecord)))throw Error('앵커 검수 데이터 버전·필드·원본·프레임 형식 오류');
 const initialReviewMetadata=currentReviewPayload.sourceMetadata;
 const availableActionReviews=initialReviewMetadata.actionReviews||[];
-const requestedActionIdentifier=new URLSearchParams(window.location?.search).get('action')||initialReviewMetadata.defaultActionId;
+const requestedActionIdentifier=new URLSearchParams(window.location?.search).get(ACTION_QUERY)||initialReviewMetadata.defaultActionId;
 const selectedActionReview=availableActionReviews.find(currentActionRecord=>currentActionRecord.id===requestedActionIdentifier);
 if(requestedActionIdentifier&&!selectedActionReview)throw Error('등록되지 않은 앵커 동작입니다. 주소의 action 값을 제거한 뒤 동작 목록에서 다시 선택하세요.');
 const reviewFrameRecords=selectedActionReview?structuredClone(selectedActionReview.frames):structuredClone(currentReviewPayload.frames);
@@ -32,12 +85,12 @@ function selectReviewAnimationAction(){
  sessionStorage.setItem(actionDraftStorageKey,JSON.stringify({frames:reviewFrameRecords.map(copyFrameCoordinates),saved:savedCoordinateSnapshotValue,source:reviewSourceMetadata.sheets}));
  document.body.dataset.coordinateDownloadPending='false';
  const selectedActionLocation=new URL(window.location.href);
- selectedActionLocation.searchParams.set('action',actionChoiceElement.value);
+ selectedActionLocation.searchParams.set(ACTION_QUERY,actionChoiceElement.value);
  window.location.replace(selectedActionLocation.href);
 }
 actionChoiceElement.onchange=selectReviewAnimationAction;
-const usesAnchorOnlyMode=reviewSourceMetadata.coordinateMode==='anchor';
-const usesFootCentersOnly=usesAnchorOnlyMode||reviewSourceMetadata.coordinateMode==='foot-centers';
+const usesAnchorOnlyMode=reviewSourceMetadata.coordinateMode===coordinateMode.anchor;
+const usesFootCentersOnly=usesAnchorOnlyMode||reviewSourceMetadata.coordinateMode===coordinateMode.footCenters;
 const reviewAnimationIdentity=reviewSourceMetadata.animationId||'character.default.white-shirt.idle';
 
 const reviewCanvasElement=document.querySelector('#reviewCanvas'),reviewCanvasContext=reviewCanvasElement.getContext('2d'),rigMiniMapElement=document.querySelector('#rigMiniMap'),rigMiniMapContext=rigMiniMapElement?.getContext('2d');
@@ -46,7 +99,8 @@ const anchorToggleElement=document.querySelector('#anchorToggle'),guideToggleEle
 rigMiniMapToggleElement.onchange=()=>{document.querySelector('.rig-mini-map').hidden=!rigMiniMapToggleElement.checked};
 const ANCHOR_PREVIEW_FRAME_RATES=[4,8,12,16];
 let currentPreviewFrameDurationMs=1000/(window.anchorReviewInitialFrameRate||4);
-const REVIEW_CANVAS_WIDTH=650,REVIEW_CANVAS_HEIGHT=reviewSourceMetadata.runtimeScale?.actorKind==='monster'?750:400,REVIEW_FRAME_COUNT=reviewFrameRecords.filter(currentFrameValue=>currentFrameValue.direction==='down_left').length,REVIEW_ANCHOR_POSITION={x:325,y:reviewSourceMetadata.runtimeScale?.actorKind==='monster'?600:350};
+const isMonsterActor = reviewSourceMetadata.runtimeScale?.actorKind === MONSTER_ACTOR;
+const REVIEW_CANVAS_WIDTH=650,REVIEW_CANVAS_HEIGHT=isMonsterActor?750:400,REVIEW_FRAME_COUNT=reviewFrameRecords.filter(currentFrameValue=>currentFrameValue.direction===REVIEW_DIRECTION).length,REVIEW_ANCHOR_POSITION={x:325,y:isMonsterActor?600:350};
 reviewCanvasElement.width=REVIEW_CANVAS_WIDTH;reviewCanvasElement.height=REVIEW_CANVAS_HEIGHT;
 const PREVIEW_TILE_DEFAULT_WIDTH=240,PREVIEW_TILE_DEFAULT_HEIGHT=120,PREVIEW_TILE_MINIMUM_WIDTH=32,PREVIEW_TILE_MAXIMUM_WIDTH=600,PREVIEW_TILE_MINIMUM_HEIGHT=16,PREVIEW_TILE_MAXIMUM_HEIGHT=300,PREVIEW_TILE_ASPECT_RATIO=2,PREVIEW_GROUND_BOTTOM_MARGIN=10;
 const gameRenderMetrics=reviewSourceMetadata.gameRenderMetrics;
@@ -72,7 +126,7 @@ function updatePreviewGroundSize(){
  if(!Number.isInteger(outputBodyHeightValue)||outputBodyHeightValue<1||outputBodyHeightValue>240){document.querySelector('#groundPreviewError').textContent='출력 신체 높이는 1–240px 정수여야 합니다.';return false;}
  document.querySelector('#groundPreviewStatus').textContent=`게임 타일 ${GAME_OUTPUT_TILE_WIDTH} × ${GAME_OUTPUT_TILE_HEIGHT}px · ${currentSizePreset.label} ${currentSizePreset.scale*100}% · ${currentSizePreset.tiles}×${currentSizePreset.tiles} 배치 · 출력 ${outputBodyHeightValue*currentSizePreset.scale}px · 고정 권장 ${currentSizePreset.recommendedGuideHeight}px · 검수 ${reviewScaleRatio.toFixed(2)}× · 표시 설정`;return true;
 }
-document.querySelector('#mapScaleChoice').onchange=()=>{const currentTownSelected=document.querySelector('#mapScaleChoice').value==='town';GAME_OUTPUT_TILE_WIDTH=currentTownSelected?gameRenderMetrics.townTileWidth:gameRenderMetrics.tileWidth;GAME_OUTPUT_TILE_HEIGHT=currentTownSelected?gameRenderMetrics.townTileHeight:gameRenderMetrics.tileHeight;updatePreviewGroundSize();};
+document.querySelector('#mapScaleChoice').onchange=()=>{const currentTownSelected=document.querySelector('#mapScaleChoice').value===mapKind.town;GAME_OUTPUT_TILE_WIDTH=currentTownSelected?gameRenderMetrics.townTileWidth:gameRenderMetrics.tileWidth;GAME_OUTPUT_TILE_HEIGHT=currentTownSelected?gameRenderMetrics.townTileHeight:gameRenderMetrics.tileHeight;updatePreviewGroundSize();};
 previewTileWidthElement.oninput=updatePreviewGroundSize;gameOutputScaleToggleElement.onchange=updatePreviewGroundSize;actorSizeChoiceElement.onchange=updatePreviewGroundSize;bodyHeightInputElement.oninput=updatePreviewGroundSize;updatePreviewGroundSize();
 function calculatePreviewGroundHeight(){return Math.min(REVIEW_ANCHOR_POSITION.y,REVIEW_CANVAS_HEIGHT-previewTileHeightValue/2-PREVIEW_GROUND_BOTTOM_MARGIN);}
 function drawPreviewGroundPlane(){
@@ -82,7 +136,7 @@ function drawPreviewGroundPlane(){
   reviewCanvasContext.fillStyle=PREVIEW_TILE_FILL_COLOR;reviewCanvasContext.strokeStyle=PREVIEW_TILE_LINE_COLOR;
   for(let tileRowIndex=0;tileRowIndex<currentSizePreset.tiles;tileRowIndex++)for(let tileColumnIndex=0;tileColumnIndex<currentSizePreset.tiles;tileColumnIndex++){const tileCenterPositionX=groundCenterPositionX+(tileColumnIndex-tileRowIndex)*previewTileWidthValue/2,tileCenterPositionY=groundCenterPositionY+(tileColumnIndex+tileRowIndex-currentSizePreset.tiles+1)*previewTileHeightValue/2;reviewCanvasContext.beginPath();reviewCanvasContext.moveTo(tileCenterPositionX,tileCenterPositionY-previewTileHeightValue/2);reviewCanvasContext.lineTo(tileCenterPositionX+previewTileWidthValue/2,tileCenterPositionY);reviewCanvasContext.lineTo(tileCenterPositionX,tileCenterPositionY+previewTileHeightValue/2);reviewCanvasContext.lineTo(tileCenterPositionX-previewTileWidthValue/2,tileCenterPositionY);reviewCanvasContext.closePath();reviewCanvasContext.fill();reviewCanvasContext.stroke();}
  }
- if(document.querySelector('#shadowPreviewToggle').checked){const shadowScaleRatio=reviewSourceMetadata.runtimeScale?.actorKind==='monster'?0.54:PREVIEW_SHADOW_SCALE_RATIO;reviewCanvasContext.fillStyle=PREVIEW_SHADOW_FILL_COLOR;reviewCanvasContext.beginPath();reviewCanvasContext.ellipse(groundCenterPositionX,groundCenterPositionY,previewTileWidthValue*currentSizePreset.tiles*shadowScaleRatio/2,previewTileHeightValue*currentSizePreset.tiles*shadowScaleRatio/2,0,0,Math.PI*2);reviewCanvasContext.fill();}
+ if(document.querySelector('#shadowPreviewToggle').checked){const shadowScaleRatio=isMonsterActor?0.54:PREVIEW_SHADOW_SCALE_RATIO;reviewCanvasContext.fillStyle=PREVIEW_SHADOW_FILL_COLOR;reviewCanvasContext.beginPath();reviewCanvasContext.ellipse(groundCenterPositionX,groundCenterPositionY,previewTileWidthValue*currentSizePreset.tiles*shadowScaleRatio/2,previewTileHeightValue*currentSizePreset.tiles*shadowScaleRatio/2,0,0,Math.PI*2);reviewCanvasContext.fill();}
  reviewCanvasContext.restore();
 }
 let currentImageLoadComplete=false,currentImageLoadFailure=null;
@@ -140,7 +194,7 @@ document.querySelector('#applyCoordinateInputs').onclick=()=>{
  const requestedPointValue={x:Number(document.querySelector('#coordinateInputX').value),y:Number(document.querySelector('#coordinateInputY').value)};
  const currentFrameRecord=selectCurrentFrame();
  if(['X','Y'].some(axisNameValue=>document.querySelector('#coordinateInput'+axisNameValue).value.trim()==='')||!Number.isFinite(requestedPointValue.x)||!Number.isFinite(requestedPointValue.y)||requestedPointValue.x<0||requestedPointValue.y<0||requestedPointValue.x>=currentFrameRecord.rect.width||requestedPointValue.y>=currentFrameRecord.rect.height){document.querySelector('#reviewError').textContent='셀 범위 안의 유한한 X·Y 좌표를 입력하세요.';return;}
- const selectedPointRecord=pointChoiceElement.value==='anchor'?currentFrameRecord.anchor:(usesFootCentersOnly?currentFrameRecord.contacts:currentFrameRecord.endpoints)[Number(pointChoiceElement.value)];
+ const selectedPointRecord=pointChoiceElement.value===ANCHOR_POINT?currentFrameRecord.anchor:(usesFootCentersOnly?currentFrameRecord.contacts:currentFrameRecord.endpoints)[Number(pointChoiceElement.value)];
  moveSelectedPoint(requestedPointValue.x-selectedPointRecord.x,requestedPointValue.y-selectedPointRecord.y);
  coordinateInputIdentity='';
 };
@@ -171,10 +225,10 @@ function restoreOriginalFrameCoordinates(){
 document.querySelector('#resetCurrentFrame').onclick=restoreOriginalFrameCoordinates;
 document.addEventListener('keydown',currentKeyboardEvent=>{
  if(!(currentKeyboardEvent.ctrlKey||currentKeyboardEvent.metaKey)||currentKeyboardEvent.altKey||currentKeyboardEvent.target.closest('input,select,textarea,[contenteditable]'))return;
- if(currentKeyboardEvent.key.toLowerCase()==='z'){currentKeyboardEvent.preventDefault();replayCoordinateChange(!currentKeyboardEvent.shiftKey);}
+ if(currentKeyboardEvent.key.toLowerCase()===UNDO_KEY){currentKeyboardEvent.preventDefault();replayCoordinateChange(!currentKeyboardEvent.shiftKey);}
 });
 document.addEventListener('review-pane-hidden',pauseFramePlayback);
-window.addEventListener('beforeunload',currentUnloadEvent=>{if(document.body.dataset.coordinateDownloadPending==='true'){currentUnloadEvent.preventDefault();currentUnloadEvent.returnValue='';}});
+window.addEventListener('beforeunload',currentUnloadEvent=>{if(document.body.dataset.coordinateDownloadPending===DOWNLOAD_PENDING){currentUnloadEvent.preventDefault();currentUnloadEvent.returnValue='';}});
 const storedActionDraft=sessionStorage.getItem(actionDraftStorageKey);
 function validateDraftCoordinates(currentCoordinateRecords){
  if(!Array.isArray(currentCoordinateRecords)||currentCoordinateRecords.length!==reviewFrameRecords.length)throw Error('앵커 초안의 프레임 수가 원본과 다릅니다.');
@@ -229,9 +283,9 @@ function moveFrameSelection(frameStepAmount){pauseFramePlayback();frameChoiceEle
 function moveSelectedPoint(pointDeltaX,pointDeltaY){
  if(!verifyAnchorImageReadiness())return;
  pauseFramePlayback();if(pointDeltaX===0&&pointDeltaY===0)return;const currentFrameValue=selectCurrentFrame(),previousCoordinateRecord=copyFrameCoordinates(currentFrameValue),editablePointValues=usesFootCentersOnly?currentFrameValue.contacts:currentFrameValue.endpoints;
- const affectedPointValues=pointChoiceElement.value==='anchor'?editablePointValues:[editablePointValues[Number(pointChoiceElement.value)]];
+ const affectedPointValues=pointChoiceElement.value===ANCHOR_POINT?editablePointValues:[editablePointValues[Number(pointChoiceElement.value)]];
  if(affectedPointValues.some(currentPointValue=>currentPointValue.x+pointDeltaX<0||currentPointValue.y+pointDeltaY<0||currentPointValue.x+pointDeltaX>=currentFrameValue.rect.width||currentPointValue.y+pointDeltaY>=currentFrameValue.rect.height)){document.querySelector('#reviewError').textContent='좌표가 셀을 벗어나 이동하지 않았습니다.';return}
- affectedPointValues.forEach(currentPointValue=>{currentPointValue.x+=pointDeltaX;currentPointValue.y+=pointDeltaY});if(pointChoiceElement.value==='anchor'){currentFrameValue.anchor.x+=pointDeltaX;currentFrameValue.anchor.y+=pointDeltaY;if(!usesFootCentersOnly)currentFrameValue.contacts.forEach(pointRecordValue=>{pointRecordValue.x+=pointDeltaX;pointRecordValue.y+=pointDeltaY});}else updateFrameCoordinates(currentFrameValue);document.querySelector('#reviewError').textContent='';recordCoordinateChange(currentFrameValue,previousCoordinateRecord);
+ affectedPointValues.forEach(currentPointValue=>{currentPointValue.x+=pointDeltaX;currentPointValue.y+=pointDeltaY});if(pointChoiceElement.value===ANCHOR_POINT){currentFrameValue.anchor.x+=pointDeltaX;currentFrameValue.anchor.y+=pointDeltaY;if(!usesFootCentersOnly)currentFrameValue.contacts.forEach(pointRecordValue=>{pointRecordValue.x+=pointDeltaX;pointRecordValue.y+=pointDeltaY});}else updateFrameCoordinates(currentFrameValue);document.querySelector('#reviewError').textContent='';recordCoordinateChange(currentFrameValue,previousCoordinateRecord);
 }
 function calculateCurrentSpriteScale(currentFrameBounds){if(!gameOutputScaleToggleElement.checked)return 1;const runtimeScaleMetadata=reviewSourceMetadata.runtimeScale||{},currentSizePreset=GAME_SIZE_PRESETS[actorSizeChoiceElement.value],sourceHeightValue=runtimeScaleMetadata.sourceHeight||currentFrameBounds.height*(runtimeScaleMetadata.sourceHeightMultiplier||1),targetHeightValue=Number(bodyHeightInputElement.value)*currentSizePreset.scale*previewTileWidthValue/GAME_OUTPUT_TILE_WIDTH;return targetHeightValue/sourceHeightValue;}
 function drawRigMiniMap(currentFrameValue){
@@ -258,7 +312,7 @@ function drawReviewFrame(currentAnimationTime){
  }
  const recommendedGuideHeight=GAME_SIZE_PRESETS[actorSizeChoiceElement.value].recommendedGuideHeight*previewTileWidthValue/GAME_OUTPUT_TILE_WIDTH,recommendedGuideTop=calculatePreviewGroundHeight()-recommendedGuideHeight;
  reviewCanvasContext.save();reviewCanvasContext.strokeStyle='#ff4df3';reviewCanvasContext.lineWidth=3;reviewCanvasContext.setLineDash([8,5]);reviewCanvasContext.beginPath();reviewCanvasContext.moveTo(REVIEW_ANCHOR_POSITION.x,calculatePreviewGroundHeight());reviewCanvasContext.lineTo(REVIEW_ANCHOR_POSITION.x,recommendedGuideTop);reviewCanvasContext.stroke();reviewCanvasContext.setLineDash([]);reviewCanvasContext.beginPath();reviewCanvasContext.moveTo(REVIEW_ANCHOR_POSITION.x-12,recommendedGuideTop);reviewCanvasContext.lineTo(REVIEW_ANCHOR_POSITION.x+12,recommendedGuideTop);reviewCanvasContext.stroke();reviewCanvasContext.fillStyle='#ffdcfb';reviewCanvasContext.fillRect(REVIEW_ANCHOR_POSITION.x+8,recommendedGuideTop-23,116,20);reviewCanvasContext.fillStyle='#5d0758';reviewCanvasContext.fillText(`고정 권장 ${GAME_SIZE_PRESETS[actorSizeChoiceElement.value].recommendedGuideHeight}px`,REVIEW_ANCHOR_POSITION.x+12,recommendedGuideTop-8);reviewCanvasContext.restore();
- const selectedPointValue=pointChoiceElement.value==='anchor'?currentFrameValue.anchor:(usesFootCentersOnly?currentFrameValue.contacts:currentFrameValue.endpoints)[Number(pointChoiceElement.value)];
+ const selectedPointValue=pointChoiceElement.value===ANCHOR_POINT?currentFrameValue.anchor:(usesFootCentersOnly?currentFrameValue.contacts:currentFrameValue.endpoints)[Number(pointChoiceElement.value)];
  document.querySelector('#copyPreviousAnchor').disabled=Number(frameChoiceElement.value)===0;
  document.querySelector('#previousAnchorStatus').textContent=Number(frameChoiceElement.value)===0?'첫 프레임에는 이전 앵커가 없습니다.':'같은 방향의 이전 프레임 앵커에 맞춥니다.';
  const currentInputIdentity=`${currentFrameValue.frameId}:${pointChoiceElement.value}:${selectedPointValue.x}:${selectedPointValue.y}`;
@@ -277,17 +331,17 @@ window.anchorReviewActions=currentActionIdentifier=>{
  return [{__type__:'update',choices:currentActionOptions,value:actionChoiceElement.value||null},currentActionOptions.length?'동작을 선택하고 불러오세요. 편집 중 좌표는 동작별로 임시 보존됩니다.':'현재 애니메이션은 단일 동작입니다.'];
 };
 window.anchorReviewCoordinateCommands=currentCommandName=>{
- if(currentCommandName==='undo'){
+ if(currentCommandName===editorCommand.undo){
   if(!coordinateUndoHistory.length)throw Error('실행 취소할 변경이 없습니다. 좌표를 수정한 뒤 사용할 수 있습니다.');
   replayCoordinateChange(true);
- }else if(currentCommandName==='redo'){
+ }else if(currentCommandName===editorCommand.redo){
   if(!coordinateRedoHistory.length)throw Error('다시 실행할 변경이 없습니다. 먼저 실행 취소하세요.');
   replayCoordinateChange(false);
- }else if(currentCommandName==='previous'){
+ }else if(currentCommandName===editorCommand.previous){
   if(Number(frameChoiceElement.value)===0)throw Error('첫 프레임에는 이전 앵커가 없습니다. 두 번째 이후 프레임을 선택하세요.');
   copyPreviousFrameAnchor();
- }else if(currentCommandName==='reset')restoreOriginalFrameCoordinates();
- else if(currentCommandName!=='status')throw Error('지원하지 않는 좌표 명령입니다.');
+ }else if(currentCommandName===editorCommand.reset)restoreOriginalFrameCoordinates();
+ else if(currentCommandName!==editorCommand.status)throw Error('지원하지 않는 좌표 명령입니다.');
  const currentErrorText=document.querySelector('#reviewError').textContent;
  return (currentErrorText?currentErrorText+' · ':'')+document.querySelector('#coordinateEditStatus').textContent;
 };
@@ -296,10 +350,10 @@ window.anchorReviewOutputSettings=currentOutputValues=>{
  if(currentOutputValues!==null){
   if(!Array.isArray(currentOutputValues))throw Error('출력 설정 입력은 목록이어야 합니다.');
   const [currentScaleEnabled,currentMapKind,currentSizeClass,currentBodyHeight,currentTileWidth]=currentOutputValues;
-  if(currentOutputValues.length!==5||typeof currentScaleEnabled!=='boolean'||!['field','town'].includes(currentMapKind)||!Object.hasOwn(GAME_SIZE_PRESETS,currentSizeClass))throw Error('출력 비율·맵 기준·크기 등급이 올바르지 않습니다.');
+  if(currentOutputValues.length!==5||typeof currentScaleEnabled!=='boolean'||![mapKind.field,mapKind.town].includes(currentMapKind)||!Object.hasOwn(GAME_SIZE_PRESETS,currentSizeClass))throw Error('출력 비율·맵 기준·크기 등급이 올바르지 않습니다.');
   if(!Number.isInteger(currentBodyHeight)||currentBodyHeight<1||currentBodyHeight>240)throw Error('출력 신체 높이는 1–240px 정수여야 합니다.');
   if(!Number.isInteger(currentTileWidth)||currentTileWidth%2||currentTileWidth<PREVIEW_TILE_MINIMUM_WIDTH||currentTileWidth>PREVIEW_TILE_MAXIMUM_WIDTH)throw Error(`타일 너비는 ${PREVIEW_TILE_MINIMUM_WIDTH}–${PREVIEW_TILE_MAXIMUM_WIDTH}px 범위의 짝수여야 합니다.`);
-  const currentMapDimensions=currentMapKind==='town'?[gameRenderMetrics.townTileWidth,gameRenderMetrics.townTileHeight]:[gameRenderMetrics.tileWidth,gameRenderMetrics.tileHeight];
+  const currentMapDimensions=currentMapKind===mapKind.town?[gameRenderMetrics.townTileWidth,gameRenderMetrics.townTileHeight]:[gameRenderMetrics.tileWidth,gameRenderMetrics.tileHeight];
   if(currentMapDimensions.some(currentDimensionValue=>!Number.isFinite(currentDimensionValue)||currentDimensionValue<=0))throw Error('선택한 맵의 게임 크기 기준이 없습니다.');
   gameOutputScaleToggleElement.checked=currentScaleEnabled;currentMapInput.value=currentMapKind;actorSizeChoiceElement.value=currentSizeClass;
   bodyHeightInputElement.value=String(currentBodyHeight);previewTileWidthElement.value=String(currentTileWidth);
@@ -332,32 +386,32 @@ window.anchorReviewSelection=(currentDirectionName,currentPointName)=>{
 };
 window.anchorReviewCoordinates=(currentActionName,currentInputValues)=>{
  const currentFrameRecord=selectCurrentFrame();
- const currentPointRecord=pointChoiceElement.value==='anchor'?currentFrameRecord.anchor:(usesFootCentersOnly?currentFrameRecord.contacts:currentFrameRecord.endpoints)[Number(pointChoiceElement.value)];
+ const currentPointRecord=pointChoiceElement.value===ANCHOR_POINT?currentFrameRecord.anchor:(usesFootCentersOnly?currentFrameRecord.contacts:currentFrameRecord.endpoints)[Number(pointChoiceElement.value)];
  const currentMovementSteps={up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]};
  let currentDeltaValues;
- if(currentActionName==='set-x'||currentActionName==='set-y'){
-  const currentAxisName=currentActionName==='set-x'?'x':'y';
+ if(currentActionName===coordinateAction.setX||currentActionName===coordinateAction.setY){
+  const currentAxisName=currentActionName===coordinateAction.setX?coordinateAxis.x:coordinateAxis.y;
   if(typeof currentInputValues[currentAxisName]!=='number'||!Number.isFinite(currentInputValues[currentAxisName]))throw Error('유한한 좌표를 입력하세요.');
-  currentDeltaValues=currentAxisName==='x'?[currentInputValues.x-currentPointRecord.x,0]:[0,currentInputValues.y-currentPointRecord.y];
+  currentDeltaValues=currentAxisName===coordinateAxis.x?[currentInputValues.x-currentPointRecord.x,0]:[0,currentInputValues.y-currentPointRecord.y];
  }else if(currentActionName in currentMovementSteps)currentDeltaValues=currentMovementSteps[currentActionName];
- else if(currentActionName!=='read')throw Error('지원하지 않는 좌표 조작입니다.');
+ else if(currentActionName!==coordinateAction.read)throw Error('지원하지 않는 좌표 조작입니다.');
  if(currentDeltaValues){
-  const currentScopeValue=currentInputValues.scope??'frame';
-  if(!['frame','all'].includes(currentScopeValue))throw Error('지원하지 않는 이동 범위입니다.');
-  if(currentScopeValue==='frame')moveSelectedPoint(...currentDeltaValues);
+  const currentScopeValue=currentInputValues.scope??movementScope.frame;
+  if(![movementScope.frame,movementScope.all].includes(currentScopeValue))throw Error('지원하지 않는 이동 범위입니다.');
+  if(currentScopeValue===movementScope.frame)moveSelectedPoint(...currentDeltaValues);
   else{
    if(!verifyAnchorImageReadiness())throw Error('이미지 준비 후 이동하세요.');
    const currentBatchChanges=reviewFrameRecords.map((currentTargetFrame,currentTargetIndex)=>{
     const currentBeforeRecord=copyFrameCoordinates(currentTargetFrame);
     const currentAfterRecord=copyFrameCoordinates(currentTargetFrame);
     const currentEditablePoints=usesFootCentersOnly?currentAfterRecord.contacts:currentAfterRecord.endpoints;
-    const currentAffectedPoints=pointChoiceElement.value==='anchor'?[currentAfterRecord.anchor,...currentAfterRecord.contacts,...currentAfterRecord.endpoints]:[currentEditablePoints[Number(pointChoiceElement.value)]];
+    const currentAffectedPoints=pointChoiceElement.value===ANCHOR_POINT?[currentAfterRecord.anchor,...currentAfterRecord.contacts,...currentAfterRecord.endpoints]:[currentEditablePoints[Number(pointChoiceElement.value)]];
     for(const currentTargetPoint of currentAffectedPoints){
      if(!currentTargetPoint)throw Error('선택 좌표가 없는 프레임입니다.');
      currentTargetPoint.x+=currentDeltaValues[0];currentTargetPoint.y+=currentDeltaValues[1];
      if(currentTargetPoint.x<0||currentTargetPoint.y<0||currentTargetPoint.x>=currentTargetFrame.rect.width||currentTargetPoint.y>=currentTargetFrame.rect.height)throw Error('좌표가 셀을 벗어나 전체 이동을 취소했습니다.');
     }
-    if(pointChoiceElement.value!=='anchor')updateFrameCoordinates(currentAfterRecord);
+    if(pointChoiceElement.value!==ANCHOR_POINT)updateFrameCoordinates(currentAfterRecord);
     return {frameIndex:currentTargetIndex,before:currentBeforeRecord,after:currentAfterRecord};
    }).filter(currentChangeRecord=>JSON.stringify(currentChangeRecord.before)!==JSON.stringify(currentChangeRecord.after));
    if(currentBatchChanges.length){pauseFramePlayback();for(const currentChangeRecord of currentBatchChanges)restoreFrameCoordinates(reviewFrameRecords[currentChangeRecord.frameIndex],currentChangeRecord.after);coordinateUndoHistory.push({changes:currentBatchChanges});coordinateRedoHistory.length=0;refreshCoordinateStatus();}
@@ -366,20 +420,20 @@ window.anchorReviewCoordinates=(currentActionName,currentInputValues)=>{
   const currentErrorText=document.querySelector('#reviewError').textContent;
   if(currentErrorText)throw Error(currentErrorText);
  }
- const currentSelectedPoint=pointChoiceElement.value==='anchor'?currentFrameRecord.anchor:(usesFootCentersOnly?currentFrameRecord.contacts:currentFrameRecord.endpoints)[Number(pointChoiceElement.value)];
+ const currentSelectedPoint=pointChoiceElement.value===ANCHOR_POINT?currentFrameRecord.anchor:(usesFootCentersOnly?currentFrameRecord.contacts:currentFrameRecord.endpoints)[Number(pointChoiceElement.value)];
  return {x:currentSelectedPoint.x,y:currentSelectedPoint.y,scale:1,message:`${currentFrameRecord.frameId} · X ${currentSelectedPoint.x} / Y ${currentSelectedPoint.y}`};
 };
 window.anchorReviewPlayback=currentActionName=>{
  if(currentImageLoadFailure)throw Error(currentImageLoadFailure);
  if(!currentImageLoadComplete)throw Error('앵커 이미지를 불러오는 중입니다.');
- if(currentActionName==='prev')moveFrameSelection(-1);
- else if(currentActionName==='next')moveFrameSelection(1);
- else if(currentActionName==='stop')pauseFramePlayback();
- else if(currentActionName==='play'){
+ if(currentActionName===playbackAction.prev)moveFrameSelection(-1);
+ else if(currentActionName===playbackAction.next)moveFrameSelection(1);
+ else if(currentActionName===playbackAction.stop)pauseFramePlayback();
+ else if(currentActionName===playbackAction.play){
   animationPlaybackActive=true;
   animationStartedTime=performance.now()-Number(frameChoiceElement.value)*currentPreviewFrameDurationMs;
   document.querySelector('#playToggle').textContent='일시정지';
- }else if(currentActionName!=='status')throw Error('지원하지 않는 프레임 탐색 명령입니다.');
+ }else if(currentActionName!==playbackAction.status)throw Error('지원하지 않는 프레임 탐색 명령입니다.');
  return `${Number(frameChoiceElement.value)+1} / ${REVIEW_FRAME_COUNT} · ${animationPlaybackActive?'재생 중':'정지'}`;
 };
 window.anchorReviewSeekFrame=currentFrameNumber=>{
@@ -394,7 +448,7 @@ window.anchorReviewFrameRate=currentFrameRateValue=>{
  animationStartedTime=performance.now()-Number(frameChoiceElement.value)*currentPreviewFrameDurationMs;
  return `${currentFrameRateValue} FPS · 검수 속도만 변경됨`;
 };
-if(window.anchorReviewNativeMode||(window.parent!==window&&new URLSearchParams(window.location?.search).get('embedded')==='static')){
+if(window.anchorReviewNativeMode||(window.parent!==window&&new URLSearchParams(window.location?.search).get(EMBEDDED_QUERY)===STATIC_MODE)){
  if(!window.anchorReviewNativeMode){
  for(const currentStyleElement of document.querySelectorAll('style'))currentStyleElement.disabled=true;
  const currentCanvasStyles=document.querySelector('#anchor-canvas-layout');currentCanvasStyles.disabled=false;currentCanvasStyles.media='all';
@@ -414,7 +468,7 @@ frameChoiceElement.oninput=pauseFramePlayback;
 directionChoiceElement.onchange=pauseFramePlayback;
 document.querySelector('#playToggle').onclick=()=>{animationPlaybackActive=!animationPlaybackActive;animationStartedTime=performance.now()-Number(frameChoiceElement.value)*currentPreviewFrameDurationMs;document.querySelector('#playToggle').textContent=animationPlaybackActive?'일시정지':'재생'};
 document.querySelectorAll('[data-move-x]').forEach(currentButtonElement=>currentButtonElement.onclick=()=>moveSelectedPoint(Number(currentButtonElement.dataset.moveX),Number(currentButtonElement.dataset.moveY)));
-reviewCanvasElement.onclick=(pointerClickEvent)=>{if(!verifyAnchorImageReadiness()||animationPlaybackActive)return;const currentFrameValue=selectCurrentFrame(),canvasClientBounds=reviewCanvasElement.getBoundingClientRect();const clickedPointPosition={x:Math.round(((pointerClickEvent.clientX-canvasClientBounds.left)*REVIEW_CANVAS_WIDTH/canvasClientBounds.width-currentSpriteOffsetX)/currentSpriteScale),y:Math.round(((pointerClickEvent.clientY-canvasClientBounds.top)*REVIEW_CANVAS_HEIGHT/canvasClientBounds.height-currentSpriteOffsetY)/currentSpriteScale)};const selectedPointValue=pointChoiceElement.value==='anchor'?currentFrameValue.anchor:(usesFootCentersOnly?currentFrameValue.contacts:currentFrameValue.endpoints)[Number(pointChoiceElement.value)];moveSelectedPoint(clickedPointPosition.x-selectedPointValue.x,clickedPointPosition.y-selectedPointValue.y)};
+reviewCanvasElement.onclick=(pointerClickEvent)=>{if(!verifyAnchorImageReadiness()||animationPlaybackActive)return;const currentFrameValue=selectCurrentFrame(),canvasClientBounds=reviewCanvasElement.getBoundingClientRect();const clickedPointPosition={x:Math.round(((pointerClickEvent.clientX-canvasClientBounds.left)*REVIEW_CANVAS_WIDTH/canvasClientBounds.width-currentSpriteOffsetX)/currentSpriteScale),y:Math.round(((pointerClickEvent.clientY-canvasClientBounds.top)*REVIEW_CANVAS_HEIGHT/canvasClientBounds.height-currentSpriteOffsetY)/currentSpriteScale)};const selectedPointValue=pointChoiceElement.value===ANCHOR_POINT?currentFrameValue.anchor:(usesFootCentersOnly?currentFrameValue.contacts:currentFrameValue.endpoints)[Number(pointChoiceElement.value)];moveSelectedPoint(clickedPointPosition.x-selectedPointValue.x,clickedPointPosition.y-selectedPointValue.y)};
 function buildCoordinateArtifact(){return {schemaVersion:1,artifactType:reviewSourceMetadata.artifactType||'character-standing-anchor-review',description:reviewSourceMetadata.description||'스탠딩 정수 앵커 검수 좌표. 셀 왼쪽 위 원점, x 오른쪽·y 아래. points는 화면 왼쪽 발부터 두 발 중심 또는 각 발 앞뒤 네 점이며 anchor는 발 중심 평균을 반올림한다.',coordinateMode:reviewSourceMetadata.coordinateMode,source:{animationId:reviewAnimationIdentity,animationVersion:reviewAnimationVersion,sheets:reviewSourceMetadata.sheets,...(reviewSourceMetadata.registeredSource?{metadataPath:reviewSourceMetadata.metadataPath,metadataSha256:reviewSourceMetadata.metadataSha256}:{})},frames:reviewFrameRecords.map(currentFrameValue=>({frameId:currentFrameValue.frameId,direction:currentFrameValue.direction,image:currentFrameValue.image,rect:currentFrameValue.rect,points:usesAnchorOnlyMode?[currentFrameValue.anchor]:usesFootCentersOnly?currentFrameValue.contacts:currentFrameValue.endpoints,anchor:currentFrameValue.anchor}))}}
 function buildNormalizationArtifact(){return {schemaVersion:1,artifactType:'animation-scale-normalization-review',source:{animationId:reviewAnimationIdentity,animationVersion:reviewAnimationVersion,sheets:reviewSourceMetadata.sheets},gameRenderMetrics,mapKind:document.querySelector('#mapScaleChoice').value,normalization:{unit:'px',tileWidth:GAME_OUTPUT_TILE_WIDTH,tileHeight:GAME_OUTPUT_TILE_HEIGHT,gameBodyHeight:Number(bodyHeightInputElement.value),sizeClass:actorSizeChoiceElement.value,sourceHeight:reviewSourceMetadata.runtimeScale?.sourceHeight||null,sourceHeightMultiplier:reviewSourceMetadata.runtimeScale?.sourceHeightMultiplier||null}}}
 function downloadNormalizationArtifact(){if(!updatePreviewGroundSize())return;const downloadAnchorElement=document.createElement('a');downloadAnchorElement.href=URL.createObjectURL(new Blob([JSON.stringify(buildNormalizationArtifact(),null,2)+'\n'],{type:'application/json'}));downloadAnchorElement.download=reviewAnimationIdentity+'-normalization-review-'+reviewAnimationVersion+'.json';downloadAnchorElement.click();document.querySelector('#normalizationDownloadStatus').textContent='정규화 검수 JSON 다운로드 요청됨 · 적용 전 검토하세요.';setTimeout(()=>URL.revokeObjectURL(downloadAnchorElement.href),1000)}
@@ -442,24 +496,24 @@ async function requestAnchorHistoryCommand(commandNameValue, payloadRecordValue)
   if (!responseRecordValue.ok) throw new Error(responsePayloadValue.error || '좌표 이력 요청 실패');
   return responsePayloadValue;
 }
-const currentEmbeddedReviewMode=Boolean(window.anchorReviewNativeMode)||(window.parent!==window&&new URLSearchParams(window.location?.search).get('embedded')==='static');
+const currentEmbeddedReviewMode=Boolean(window.anchorReviewNativeMode)||(window.parent!==window&&new URLSearchParams(window.location?.search).get(EMBEDDED_QUERY)===STATIC_MODE);
 window.anchorReviewResetTarget=()=>reviewAnimationIdentity+' · '+reviewAnimationVersion;
 window.anchorReviewHistory=async(currentActionName,currentSelectedId,currentConfirmedTarget)=>{
- if(!['list','inspect','result','restore','reset'].includes(currentActionName))throw Error('지원하지 않는 좌표 이력 명령입니다.');
- if(currentActionName==='inspect'||currentActionName==='restore')anchorHistoryViewState.selected=currentSelectedId;
+ if(![historyAction.list,historyAction.inspect,historyAction.result,historyAction.restore,historyAction.reset].includes(currentActionName))throw Error('지원하지 않는 좌표 이력 명령입니다.');
+ if(currentActionName===historyAction.inspect||currentActionName===historyAction.restore)anchorHistoryViewState.selected=currentSelectedId;
  let currentFeedbackText='이력을 선택한 뒤 조회하거나 불러오세요.';
- if(currentActionName==='reset'){
+ if(currentActionName===historyAction.reset){
   if(currentEmbeddedReviewMode&&currentConfirmedTarget!==window.anchorReviewResetTarget())throw Error('확인 대상 동작이 변경되었거나 확인하지 않았습니다. 이력 초기화를 다시 요청하세요.');
   if(!currentEmbeddedReviewMode&&!window.confirm('현재 애니메이션 버전의 좌표 이력 목록을 초기화할까요? 원본 파일과 편집값은 유지합니다.'))currentFeedbackText='이력 초기화를 취소했습니다.';
   else {const currentResetResult=await requestAnchorHistoryCommand(anchorHistoryCommands.reset,{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});currentFeedbackText=`${currentResetResult.cleared}건 목록 초기화 · 원본 파일 유지`;}
  }
  const currentHistoryResponse=await requestAnchorHistoryCommand(anchorHistoryCommands.list,{animation_id:reviewAnimationIdentity,animation_version:reviewAnimationVersion});
  const currentSelectedRecord=currentHistoryResponse.items.find(currentHistoryRecord=>currentHistoryRecord.id===currentSelectedId);
- if(['inspect','result','restore'].includes(currentActionName)&&!currentSelectedRecord)throw Error('현재 동작의 이력을 먼저 선택하세요.');
+ if([historyAction.inspect,historyAction.result,historyAction.restore].includes(currentActionName)&&!currentSelectedRecord)throw Error('현재 동작의 이력을 먼저 선택하세요.');
  let currentDetailRecord=currentSelectedRecord||null;
- if(currentActionName==='result')currentDetailRecord=(await requestAnchorHistoryCommand(anchorHistoryCommands.load,{id:currentSelectedId})).document;
- if(currentActionName==='restore'){await restoreAnchorHistoryRecord(currentSelectedRecord);currentFeedbackText=document.querySelector('#anchorHistoryStatus').textContent;}
- return [{__type__:'update',choices:currentHistoryResponse.items.map(currentHistoryRecord=>[`${currentHistoryRecord.created_at||currentHistoryRecord.id} · ${currentHistoryRecord.id}`,currentHistoryRecord.id]),value:currentSelectedRecord?.id||null},currentSelectedRecord?.id||'',currentActionName==='list'&&currentSelectedRecord?{__type__:'update'}:currentDetailRecord,'',currentFeedbackText];
+ if(currentActionName===historyAction.result)currentDetailRecord=(await requestAnchorHistoryCommand(anchorHistoryCommands.load,{id:currentSelectedId})).document;
+ if(currentActionName===historyAction.restore){await restoreAnchorHistoryRecord(currentSelectedRecord);currentFeedbackText=document.querySelector('#anchorHistoryStatus').textContent;}
+ return [{__type__:'update',choices:currentHistoryResponse.items.map(currentHistoryRecord=>[`${currentHistoryRecord.created_at||currentHistoryRecord.id} · ${currentHistoryRecord.id}`,currentHistoryRecord.id]),value:currentSelectedRecord?.id||null},currentSelectedRecord?.id||'',currentActionName===historyAction.list&&currentSelectedRecord?{__type__:'update'}:currentDetailRecord,'',currentFeedbackText];
 };
 const anchorHistoryViewState={page:0,selected:null};
 let pendingAnchorRestoreConfirmation=null;
@@ -472,7 +526,7 @@ window.resolveAnchorRestoreConfirmation=(currentConfirmationIdentifier,currentAc
 };
 async function confirmAnchorHistoryRestore(currentHistoryIdentifier){
  if(pendingAnchorRestoreConfirmation)throw Error('복원 확인 대기 중입니다. 확인 또는 취소를 선택하세요.');
- if(document.body.dataset.coordinateDownloadPending!=='true')return true;
+ if(document.body.dataset.coordinateDownloadPending!==DOWNLOAD_PENDING)return true;
  const currentConfirmationMessage=`${currentHistoryIdentifier} 좌표로 미저장 편집을 교체할까요?`;
  if(!currentEmbeddedReviewMode)return window.confirm(currentConfirmationMessage);
  return new Promise(currentResolveCallback=>{pendingAnchorRestoreConfirmation={id:crypto.randomUUID(),message:currentConfirmationMessage,resolve:currentResolveCallback};});
@@ -519,7 +573,7 @@ async function saveCurrentAnchorCoordinates(){
  if(saveAnchorHistoryButton.disabled)throw Error('좌표 저장 중입니다. 완료 후 다시 시도하세요.');
  saveAnchorHistoryButton.disabled=true;
  try{validateAnchorSaveVersion(reviewAnimationVersion,reviewSourceMetadata.registeredSource);const savedCoordinateSnapshot=JSON.stringify(reviewFrameRecords.map(copyFrameCoordinates));const savedHistoryRecord=await requestAnchorHistoryCommand(anchorHistoryCommands.save,{document:buildCoordinateArtifact(),...(reviewSourceMetadata.registeredSource?{apply_registered:true}:{})});if(savedHistoryRecord.assetUpdate){sessionStorage.removeItem(actionDraftStorageKey);reviewAnimationVersion=savedHistoryRecord.assetUpdate.version;reviewSourceMetadata.animationVersion=reviewAnimationVersion;reviewSourceMetadata.metadataSha256=savedHistoryRecord.assetUpdate.sha256;actionDraftStorageKey=currentAnchorDraftKey();}savedCoordinateSnapshotValue=savedCoordinateSnapshot;sessionStorage.removeItem(actionDraftStorageKey);refreshCoordinateStatus();if(!reviewSourceMetadata.registeredSource)await refreshAnchorHistoryList();document.querySelector('#anchorHistoryStatus').textContent=`${savedHistoryRecord.assetUpdate?'에셋 반영 완료':'저장 완료'} · ${savedHistoryRecord.assetUpdate?'게임 원본에 적용되었습니다':savedHistoryRecord.id}${savedHistoryRecord.publicationError?' · 검수 재게시 실패: '+savedHistoryRecord.publicationError:''}`;}
- catch(currentSaveError){document.querySelector('#anchorHistoryStatus').textContent=currentSaveError.name==='AbortError'?'동작 전환으로 저장 응답 확인을 중단했습니다. 이전 동작의 이력에서 저장 결과를 확인하세요.':currentSaveError.message;}
+ catch(currentSaveError){document.querySelector('#anchorHistoryStatus').textContent=currentSaveError.name===ABORT_ERROR?'동작 전환으로 저장 응답 확인을 중단했습니다. 이전 동작의 이력에서 저장 결과를 확인하세요.':currentSaveError.message;}
  finally{saveAnchorHistoryButton.disabled=false;}
  return document.querySelector('#anchorHistoryStatus').textContent;
 }
