@@ -1,6 +1,22 @@
+import {spriteAction, sheetCategoryId} from './spriteSheetIds.mjs';
 import {sheetCategory} from './spriteSourceLink.mjs';
 import {decode,convertIndexedToRgb} from 'fast-png';
 import * as gif from 'gifenc';
+
+const PLAYER_ID = 'garam';
+const MONSTER_PREFIX = 'monster.';
+const BATTLE_SUFFIX = 'Battle';
+const battleActions = new Set([
+  spriteAction.ready, spriteAction.attack, spriteAction.hurt, spriteAction.slash, spriteAction.boxing,
+]);
+const loopActions = new Set([spriteAction.idle, spriteAction.walk, spriteAction.ready]);
+export const motionArea = Object.freeze({field:'field', battle:'battle'});
+export const facing = Object.freeze({left:'left', right:'right'});
+
+function actorKind(actor, path) {
+  if (actor) return actor === PLAYER_ID ? '플레이어' : '동료';
+  return sheetCategory(path).startsWith(sheetCategoryId.humanEnemy) ? '인간형 적' : '몬스터';
+}
 
 export const labels={idle:'대기',walk:'걷기',ready:'전투 준비',attack:'공격',hurt:'피격',rest:'휴식'};
 export const stage={width:256,height:288,ground:236};
@@ -8,9 +24,9 @@ export function catalog(items){
   const groups=new Map();
   for(const item of items){
     const actor=item.path.match(/^assets\/characters\/([^/]+)\/animations\//)?.[1];
-    const monster=item.animationIds?.find(id=>id.startsWith('monster.'))?.split('.')[1];
+    const monster=item.animationIds?.find(id=>id.startsWith(MONSTER_PREFIX))?.split('.')[1];
     if(!actor&&!monster)continue;
-    const kind=actor?(actor==='garam'?'플레이어':'동료'):sheetCategory(item.path).startsWith('humanEnemy')?'인간형 적':'몬스터';
+    const kind = actorKind(actor, item.path);
     const key=kind+'/'+(actor||monster);
     if(!groups.has(key))groups.set(key,{key,kind,name:actor?item.label.split(' · ')[0]:monster,items:[]});
     groups.get(key).items.push(item);
@@ -41,8 +57,8 @@ export function clipsFor(item,sheet){
 }
 
 export function motionScope(clip){
-  if(['ready','attack','hurt','slash','boxing'].includes(clip.action))return 'battle';
-  return sheetCategory(clip.path).endsWith('Battle')?'battle':'field';
+  if (battleActions.has(clip.action)) return motionArea.battle;
+  return sheetCategory(clip.path).endsWith(BATTLE_SUFFIX) ? motionArea.battle : motionArea.field;
 }
 
 export function segment(clip){
@@ -50,7 +66,7 @@ export function segment(clip){
 }
 export function preset(clips,actions){
   return actions.map(action=>clips.find(c=>c.action===action)).filter(Boolean)
-    .map(clip=>({...segment(clip),repeat:clip.action==='walk'&&clip.loop?2:1}));
+    .map(clip=>({...segment(clip),repeat:clip.action === spriteAction.walk && clip.loop ? 2 : 1}));
 }
 
 // 실험과 등록본이 같은 구간에서 시작하도록 구간마다 시간을 맞춘다.
@@ -75,7 +91,7 @@ export function timeline(rows){
 export function pose(row,index,left,original=false){
   const {clip}=row,cell=clip.cells[index],offset=row.offsets[index]||{};
   const scale=180/(original?clip.height:row.height);
-  const flip=left!==Boolean(clip.direction?.endsWith('left'));
+  const flip=left!==Boolean(clip.direction?.endsWith(facing.left));
   const ax=cell.anchor.x+(original?0:row.x+(offset.x||0));
   const ay=cell.anchor.y+(original?0:row.y+(offset.y||0));
   return {clip,cell,scale,flip,ax,ay};
@@ -114,7 +130,7 @@ export function compare(a,b){
   return {shape,foot,center,height,score:shape+Math.abs(center)+2*Math.abs(foot)+Math.abs(height)};
 }
 export function candidates(from,row,left){
-  if(!row.clip.loop||!['idle','walk','ready'].includes(row.clip.action))return [];
+  if(!row.clip.loop||!loopActions.has(row.clip.action))return [];
   return row.clip.cells.map((_,i)=>{
     const metric=compare(from,raster(pose(row,i,left)));
     return metric&&{start:i+1,...metric};

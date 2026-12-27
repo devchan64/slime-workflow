@@ -29,6 +29,7 @@ export const sheetVersion = Object.freeze({
 export const spriteAction = Object.freeze({
   idle: 'idle',
   walk: 'walk',
+  boxing: 'boxing',
   ready: 'ready',
   attack: 'attack',
   hurt: 'hurt',

@@ -3,11 +3,15 @@ import React,{useEffect,useMemo,useRef,useState} from 'react';
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
 import {managementCommand} from './managementCommand.js';
 import {DecimalStepField} from "./RatioField.jsx";
-import {motionScope,endAt,catalog,clipsFor,segment,preset,timeline,stage,pair,compare,candidates,exportComparison} from './motionLab.mjs';
+import {spriteAction} from './spriteSheetIds.mjs';
+import {motionArea,facing,motionScope,endAt,catalog,clipsFor,segment,preset,timeline,stage,pair,compare,candidates,exportComparison} from './motionLab.mjs';
 
 const sequences={
-  field:[['야외필드','idle','walk','idle']],
-  battle:[['공격','ready','attack','ready'],['피격','ready','hurt','ready']]
+  [motionArea.field]: [['야외필드', spriteAction.idle, spriteAction.walk, spriteAction.idle]],
+  [motionArea.battle]: [
+    ['공격', spriteAction.ready, spriteAction.attack, spriteAction.ready],
+    ['피격', spriteAction.ready, spriteAction.hurt, spriteAction.ready],
+  ]
 };
 function initial(clips){
   const seq=sequences[motionScope(clips[0])].find(([, ...actions])=>actions.every(a=>clips.some(c=>c.action===a)));
@@ -67,17 +71,17 @@ function Diagnostics({list,part,left,choose,seek}){
 }
 
 export function MotionExperiment({clips,active,actor}){
-  const [selected,setSelected]=useState('field');
+  const [selected,setSelected]=useState(motionArea.field);
   const groups=useMemo(()=>{
-    const result={field:[],battle:[]};
+    const result={[motionArea.field]:[], [motionArea.battle]:[]};
     for(const clip of clips)result[motionScope(clip)].push(clip);
     return result;
   },[clips]);
   const scope=groups[selected].length?selected:motionScope(clips[0]);
   return <>
     <label>사용 위치<select value={scope} onChange={e=>setSelected(e.target.value)}>
-      <option value="field" disabled={!groups.field.length}>야외필드</option>
-      <option value="battle" disabled={!groups.battle.length}>전투액션</option>
+      <option value={motionArea.field} disabled={!groups[motionArea.field].length}>야외필드</option>
+      <option value={motionArea.battle} disabled={!groups[motionArea.battle].length}>전투액션</option>
     </select></label>
     <p>같은 위치에서 사용하는 모션끼리 비교합니다. 위치를 바꾸면 실험 순서와 보정값이 초기화됩니다.</p>
     <MotionSequence key={actor.key+scope} clips={groups[scope]} active={active} actor={actor}/>
@@ -87,7 +91,7 @@ export function MotionExperiment({clips,active,actor}){
 function MotionSequence({clips,active,actor}){
   const [rows,setRows]=useState(()=>initial(clips)),[cursor,setCursor]=useState(0);
   const [playing,play]=useState(false),[speed,setSpeed]=useState(1);
-  const [left,setLeft]=useState(()=>Boolean(rows[0].clip.direction?.endsWith('left')));
+  const [left,setLeft]=useState(()=>Boolean(rows[0].clip.direction?.endsWith(facing.left)));
   const [guides,setGuides]=useState({ground:true,height:true,anchor:true,ghost:false});
   const [busy,setBusy]=useState(false),[error,setError]=useState('');
   const job=useRef(null);
@@ -153,7 +157,7 @@ function MotionSequence({clips,active,actor}){
         <button type="button" onClick={()=>seek(cursor+1)}>다음 셀</button>
         <button type="button" onClick={()=>{play(false);setRows(cut);}} disabled={cut.length>12}>현재 셀에서 구간 종료</button>
         <label>속도<select value={speed} onChange={e=>setSpeed(+e.target.value)}>{[.25,.5,1,2].map(v=><option key={v} value={v}>{v}배</option>)}</select></label>
-        <label>방향<select value={left?'left':'right'} onChange={e=>setLeft(e.target.value==='left')}><option value="right">오른쪽</option><option value="left">왼쪽</option></select></label>
+        <label>방향<select value={left?facing.left:facing.right} onChange={e=>setLeft(e.target.value===facing.left)}><option value={facing.right}>오른쪽</option><option value={facing.left}>왼쪽</option></select></label>
       </div>
       <label>{part+1}구간 · {row.clip.name} · {cursor+1}/{list.length}셀 · {(entry.time/1000).toFixed(2)} / {(time/1000).toFixed(2)}초
         <input style={{width:'100%'}} type="range" min="0" max={list.length-1} value={cursor} onChange={e=>seek(+e.target.value)}/></label>
