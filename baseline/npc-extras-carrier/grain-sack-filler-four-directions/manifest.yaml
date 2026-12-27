@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-worker/cross-strap-loader-four-directions/manifest.yaml
 subject: 곡식 포대 일꾼
 path: grain-sack-filler-four-directions-main.png
 sha256: 0756d6061ba950ff7e5a27574667bafd1b05b6969430d97e561b06d821add50c

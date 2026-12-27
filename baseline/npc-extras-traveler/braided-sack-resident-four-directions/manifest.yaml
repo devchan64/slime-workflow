@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/green-vest-recorder-four-directions/manifest.yaml
 subject: 땋은 머리 자루 주민
 path: braided-sack-resident-four-directions-main.png
 sha256: a48f137cd68d260e50d43dcfa659ca0387fa325cd91ad6d90353183a6ab0d50d

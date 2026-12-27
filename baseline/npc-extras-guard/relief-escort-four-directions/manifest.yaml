@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../quilted-escort-four-directions/manifest.yaml
 subject: 교대 호위
 path: relief-escort-four-directions-main.png
 sha256: d8a64bcaed27df5dd12d775230a0f94dd5e72a0118dfb7ca24c6935e48412c08

@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../../npc-extras-staff/grain-intake-clerk-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-staff/first-recipient-four-directions/manifest.yaml
 subject: 웃는 회색 수염 주민
 path: table-grey-beard-four-directions-main.png
 sha256: 6c5f96c667afc1294ca9b59d238972ca530750900d66dc8f84859577c772ce45

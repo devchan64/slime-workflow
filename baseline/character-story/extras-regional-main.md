@@ -2,13 +2,13 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r5.md) · [유형별 검수안](extras-groups-r5.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r7.md) · [유형별 검수안](extras-groups-r7.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html)
 
-복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 41쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
+복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 53쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
-## 대표본으로 통합한 36쌍
+## 대표본으로 통합한 52쌍
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 123종과 역할 원화 2종을 합쳐 125종이다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 107종과 역할 원화 2종을 합쳐 109종이다. 대본의 직무·이름·번호에는 변화가 없다.
 
 ### 1차 통합 8쌍
 
@@ -33,7 +33,7 @@
 | [운송인 / 회색 콧수염·붉은 상의](../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) | [운송인 / 붉은 조끼·남색 바지](../npc-extras-carrier/carrier-four-directions/carrier-four-directions-main.png) | 95 | SC0009 붙잡힌 운송대원4와 SC0214 운송인97에 운송인13의 복색을 쓴다. |
 | [운송인 / 금발·녹색 조끼](../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) | [운송인 / 황토 조끼·흰 소매](../npc-extras-carrier/ochre-driver-four-directions/ochre-driver-four-directions-main.png) | 15 | SC0145 수레길과 SC0161 마부66의 복색을 통일한다. |
 | [일꾼 / 밀짚모자·갈색 조끼](../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | [주민 / 삿갓·검정 바지](../npc-extras-villager/grain-conical-hat-four-directions/grain-conical-hat-four-directions-main.png) | 25 | SC0124 배급 줄에서도 SC0150 밭 작업자의 밀짚모자를 쓴다. |
-| [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | [일꾼 / 곱슬머리·갈색 앞치마](../npc-extras-worker/salt-brown-apron-four-directions/salt-brown-apron-four-directions-main.png) | 63 | SC0157 갈색 앞치마 작업자에게 적용한다. 녹색 앞치마 작업자는 유지한다. |
+| [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | [일꾼 / 곱슬머리·갈색 앞치마](../npc-extras-worker/salt-brown-apron-four-directions/salt-brown-apron-four-directions-main.png) | 63 | SC0157 갈색 앞치마 작업자에게 적용한다. 같은 장면의 녹색 앞치마 작업자는 5차에서 청록 조끼로 통합했다. |
 | [주민 / 갈색 조끼·황토 바지](../npc-extras-villager/queue-sack-youth-four-directions/queue-sack-youth-four-directions-main.png) | [주민 / 자주 조끼·가죽띠](../npc-extras-villager/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-main.png) | 62 | SC0100 식탁 손님과 SC0163 수령인을 구분하고 포대는 수령 장면에서만 쓴다. |
 | [운송인 / 갈색 머리띠·붉은 허리끈](../npc-extras-carrier/salt-brown-headband-four-directions/salt-brown-headband-four-directions-main.png) | [운송인 / 상투·베이지 상의](../npc-extras-carrier/water-carrier-four-directions/water-carrier-four-directions-main.png) | 47 | SC0110 물지게와 SC0158 해안 짐은 장면 소품으로 구분한다. |
 | [여행자 / 갈색 어깨망토](../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png) | [여행자 / 금발·갈색 망토](../npc-extras-traveler/blond-cape-four-directions/blond-cape-four-directions-main.png) | 13 | SC0098 귀환자33과 SC0112 연락 거점의 청년에게 같은 망토를 쓴다. |
@@ -72,17 +72,45 @@
 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | [일꾼 / 황토 조끼·푸른 바지](../npc-extras-worker/parcel-rewrapper-four-directions/parcel-rewrapper-four-directions-main.png) | 19 | SC0136 포장 교체에도 관측 담당의 조끼를 쓴다. 천을 접는 손과 관측용 장갑은 장면에 맞춘다. |
 | [주민 / 흰 머릿수건 주민](../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | [담당자 / 붉은 조끼·분홍 치마](../npc-extras-staff/local-contact-four-directions/local-contact-four-directions-main.png) | 12 | SC0112 담당40과 SC0121 포장 담당에 흰 머릿수건을 쓴다. 보호선과 포장 작업대를 구분한다. |
 
-## 동일 복색의 보조본을 유지하는 5쌍
+### 5차 통합 7쌍
 
-먼저 대표본을 선택한다. 다른 배역이 함께 등장하거나 이 검수안에서 사이 장면이 5개 미만이면 같은 복색의 보조본으로 구별한다. 장면 간격은 분류 순서 기준이며 분기별 실제 노출 간격은 별도로 확인한다.
+권고 5쌍과 조건부 2쌍을 모두 채택했다. 간격은 배정표와 EP03 제작·배치 기록을 합쳐 두 외형의 가장 가까운 장면 사이에 있는 장면 수다. 이전 원화 7종은 익명 화자 배정에 쓰이지 않아 227명의 연결은 그대로 유지한다.
+
+| 대표본 | 이전 원화 | 간격 | 배치 근거 |
+|---|---|---:|---|
+| [운송인 / 흰 머리띠·짚신](../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | [주민 / 흰 머리띠·짧은 바지](../npc-extras-villager/grain-headband-four-directions/grain-headband-four-directions-main.png) | 34 | SC0123 수레 줄과 SC0158 짚신 수령용 외형을 통합한다. 짐꾼62와 뒷사람63의 배정은 유지한다. |
+| [주민 / 붉은 숄·붉은 치마](../npc-extras-villager/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) | [주민 / 보라 숄](../npc-extras-villager/violet-shawl-four-directions/violet-shawl-four-directions-main.png) | 21 | SC0141 배경 주민과 SC0163 수령인에게 붉은 숄을 쓴다. 푸른 숄 할머니는 구분한다. |
+| [주민 / 흰 두건·녹색 상의](../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | [일꾼 / 황토 앞치마·붉은 치마](../npc-extras-worker/mill-ochre-apron-four-directions/mill-ochre-apron-four-directions-main.png) | 12 | SC0148 방앗간 주민에게 SC0132·0135의 흰 두건과 녹색 상의를 쓴다. SC0124 배급 줄에도 같은 원화를 사용한다. |
+| [운송인 / 회색 셔츠·넓은 어깨](../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png) | [운송인 / 베이지 모자·회색 셔츠](../npc-extras-carrier/coast-cart-worker-four-directions/coast-cart-worker-four-directions-main.png) | 19 | SC0161 수레 인부에게 곡온벌 운송인 원화를 쓴다. SC0141의 수레 배치까지 반영했다. |
+| [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | [운송인 / 검정 조끼·짧은 앞치마](../npc-extras-carrier/grain-sack-filler-four-directions/grain-sack-filler-four-directions-main.png) | 12 | SC0144 포대 일꾼에게 SC0157의 교차 끈 작업자 원화를 쓴다. 푸른 목수건 운송인11은 구분한다. |
+| [경비 / 투구·콧수염](../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | [경비 / 투구·녹색 조끼](../npc-extras-guard/warehouse-helmet-guard-four-directions/warehouse-helmet-guard-four-directions-main.png) | 6 | SC0138 창고 경비와 SC0145 성문 경비의 투구와 제복을 통일한다. 전투 편성과 적대 여부는 기존 설정을 유지한다. |
+| [일꾼 / 청록 조끼·짧은 머리](../npc-extras-worker/maintenance-crew-four-directions/maintenance-crew-four-directions-main.png) | [일꾼 / 단발·녹색 앞치마](../npc-extras-worker/salt-green-apron-four-directions/salt-green-apron-four-directions-main.png) | 24 | SC0157 포장 작업자에게 청록 조끼 정비팀원 원화를 쓴다. 같은 장면의 교차 끈 작업자와 구분한다. SC0132 정비팀 배치까지 반영했다. |
+
+### 6차 통합 9쌍
+
+권고 6쌍과 조건부 3쌍을 모두 동일 복색으로 채택했다. 이전 차수 표는 당시 대표본을 표시한다. 현재 대표본은 각 원화의 manifest.yaml에서 확인한다. 간격은 참고용이며 같은 장면의 배경 인물도 원화를 공유한다.
+
+| 대표본 | 이전 원화 | 간격 | 배치 근거 |
+|---|---|---:|---|
+| [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 낮은 묶음머리](../npc-extras-fighter/gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-main.png) | 동시 | SC0145 무장조는 인원수를 유지하고 집단으로 배치한다. |
+| [담당자 / 황토 앞치마·녹색 치마](../npc-extras-staff/ration-attendant-four-directions/ration-attendant-four-directions-main.png) | [주민 / 황토 원피스·흰 소매](../npc-extras-villager/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-main.png) | 4 | SC0149 배분담당55와 SC0154 주민60은 배분 위치와 그릇으로 구분한다. |
+| [운송인 / 흰 머리띠·짚신](../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | [운송인 / 갈색 머리띠·붉은 허리끈](../npc-extras-carrier/salt-brown-headband-four-directions/salt-brown-headband-four-directions-main.png) | 동시 | SC0110 물지게와 SC0158 해안 짐을 소품으로 구분한다. |
+| [주민 / 붉은 숄·붉은 치마](../npc-extras-villager/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) | [주민 / 녹색 숄·갈색 치마](../npc-extras-villager/grain-green-shawl-four-directions/grain-green-shawl-four-directions-main.png) | 동시 | SC0141 배경은 붉은 숄로 통일하고 푸른 숄 할머니를 구별한다. |
+| [경비 / 갈색 후드·교차 가죽끈](../npc-extras-guard/counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png) | [경비 / 올리브 후드·회색 수염](../npc-extras-guard/counter-olive-hood-four-directions/counter-olive-hood-four-directions-main.png) | 동시 | SC0163 통로를 지키는 창병 두 명은 같은 복색을 쓴다. |
+| [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | [경비 / 갈색 조끼·황토 허리띠](../npc-extras-guard/relief-escort-four-directions/relief-escort-four-directions-main.png) | 3 | SC0102 호위38과 SC0106 호위39는 별개 화자다. |
+| [경비 / 머리띠·갈색 조끼](../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | [경비 / 묶음머리·갈색 두건](../npc-extras-guard/salt-ponytail-escort-four-directions/salt-ponytail-escort-four-directions-main.png) | 동시 | SC0158 문간 창병과 옆길로 빠지는 호위는 위치와 이동 방향으로 구별한다. |
+| [담당자 / 처진 콧수염·갈색 조끼](../npc-extras-staff/first-recipient-four-directions/first-recipient-four-directions-main.png) | [담당자 / 짙은 수염·갈색 조끼](../npc-extras-staff/grain-intake-clerk-four-directions/grain-intake-clerk-four-directions-main.png) | 0 | SC0162 담당67은 SC0160 주민 대표216과 별개다. 단추가 떨어진 흔적은 주민 대표에게만 적용한다. |
+| [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | [여행자 / 땋은 머리·청록 치마](../npc-extras-traveler/braided-sack-resident-four-directions/braided-sack-resident-four-directions-main.png) | 2 | SC0151 기록담당57과 SC0154 배경 주민은 기록 도구로 구별한다. |
+
+## 동일 복색의 보조본을 유지하는 1쌍
+
+익명 배역은 지역 복색과 역할에 맞는 공용 대표본을 우선 재사용한다. 동시 등장이나 짧은 장면 간격만으로 보조 원화를 새로 만들지 않는다. 대사나 행동의 주체를 구별해야 할 때 기존 원화로 먼저 배정하고, 실제 연출에서 혼동이 남는 경우에만 보조 원화 제작을 추후 검토한다.
+
+SC0158에서 짚신을 돌려주는 사람과 받는 사람을 구별하기 위해 기존 보조본을 유지한다.
 
 | 지역·용도 | 대표본 | 보조본 | 근거 |
 |---|---|---|
-| 곡온벌 성문 | [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 낮은 묶음머리](../npc-extras-fighter/gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-main.png) | SC0145 제작 111·117. 목도리와 낮은 묶음머리로 구분한다. |
-| 소금여울 경계 | [경비 / 머리띠·갈색 조끼](../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | [경비 / 묶음머리·갈색 두건](../npc-extras-guard/salt-ponytail-escort-four-directions/salt-ponytail-escort-four-directions-main.png) | SC0158 제작 121·123. 문간 창병과 호위가 함께 나온다. |
 | 소금여울 하역 | [운송인 / 베이지 상의·종아리 각반](../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | SC0158 짐꾼62와 뒷사람63이 짚신을 주고받는다. |
-| 소금여울 인수 | [담당자 / 처진 콧수염·갈색 조끼](../npc-extras-staff/first-recipient-four-directions/first-recipient-four-directions-main.png) | [담당자 / 짙은 수염·갈색 조끼](../npc-extras-staff/grain-intake-clerk-four-directions/grain-intake-clerk-four-directions-main.png) | SC0161 다음 SC0162에서 다른 인계점으로 바뀐다. |
-| 곡온벌 배분소 | [담당자 / 황토 앞치마·녹색 치마](../npc-extras-staff/ration-attendant-four-directions/ration-attendant-four-directions-main.png) | [주민 / 황토 원피스·흰 소매](../npc-extras-villager/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-main.png) | SC0149 배분담당55와 SC0154 주민60 사이에 4장면이 있다. |
 
 ## 대본 추가 검토
 

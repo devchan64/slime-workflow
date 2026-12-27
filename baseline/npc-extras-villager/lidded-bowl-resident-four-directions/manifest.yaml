@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/ration-attendant-four-directions/manifest.yaml
 subject: 뚜껑 그릇 주민
 path: lidded-bowl-resident-four-directions-main.png
 sha256: 0d934a215618527b92e2f257005e49897bfc9924948d048135f8b7d4222991c3

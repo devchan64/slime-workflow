@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../gate-dark-cowl-four-directions/manifest.yaml
 subject: 문 앞 묶음머리 남성
 path: gate-low-ponytail-four-directions-main.png
 sha256: a6fcb3bfb534b6abfe3a5cd8f3d2df865f79894924ee88a8811cc59bc8596603

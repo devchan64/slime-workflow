@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../queue-red-shawl-four-directions/manifest.yaml
 subject: 녹색 숄 주민
 path: grain-green-shawl-four-directions-main.png
 sha256: 81a4b93b096f96c4b09dd2c6bd32c907b6fe6cfa83285610648976f904eabff2

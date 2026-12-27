@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../gate-moustache-sentry-four-directions/manifest.yaml
 subject: 창고 투구 경비
 path: warehouse-helmet-guard-four-directions-main.png
 sha256: 7f5e11d52effb6509272b85edc7cfa77a62c35cc93c03b7c07cf2f88f962e061

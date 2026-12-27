@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-carrier/sandal-recipient-four-directions/manifest.yaml
 subject: 흰 머리띠 주민
 path: grain-headband-four-directions-main.png
 sha256: ed96b3c781253a1b98d091d664815999410fc806f2cd9e957c2cf7afd8f931c4

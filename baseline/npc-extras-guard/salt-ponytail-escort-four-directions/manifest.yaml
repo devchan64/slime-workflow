@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../salt-gate-spearman-four-directions/manifest.yaml
 subject: 소금여울 묶음머리 호위
 path: salt-ponytail-escort-four-directions-main.png
 sha256: b1ba06fcdab2b0ae5e2dfd52de57ab46a122e4a8e4cd9a32af8705685ae8f879

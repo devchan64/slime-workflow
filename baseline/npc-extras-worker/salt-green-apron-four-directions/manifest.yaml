@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../maintenance-crew-four-directions/manifest.yaml
 subject: 녹색 앞치마 작업자
 path: salt-green-apron-four-directions-main.png
 sha256: c05abb3ec6f8fc692d18d24901bfdd16a26cc4b4604d78dd88585704c467acfc

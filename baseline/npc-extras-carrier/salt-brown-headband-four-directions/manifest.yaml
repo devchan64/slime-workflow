@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../sandal-recipient-four-directions/manifest.yaml
 subject: 갈색 머리띠 짐꾼
 path: salt-brown-headband-four-directions-main.png
 sha256: e6ce12684dd27ff15d7ee2372477506352abe57bce0c90de7e44c2f891ece975

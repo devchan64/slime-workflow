@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../queue-red-shawl-four-directions/manifest.yaml
 subject: 보라색 숄 주민
 path: violet-shawl-four-directions-main.png
 sha256: 0f483279393e6641c9008270302ed72de3e3b2b84ad42ed205067eb79e1941e2
