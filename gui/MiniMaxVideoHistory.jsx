@@ -33,6 +33,7 @@ export default function MiniMaxVideoHistory({
         service={service}
         statusCommand="status"
         card
+        allowMarkerFilter
         allowPriority={allowPriority}
         toggleResult
         readJobWithSignal={readJob}

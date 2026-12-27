@@ -407,3 +407,32 @@ class GenerationRecordsObserveTests(unittest.TestCase):
             self.assertEqual(resolve_management_command('music-heartmula','history-observe',{}),('POST','/music-heartmula/history/observe'))
             with self.assertRaises(ValueError):
                 current_manager_value.execute_music_command('history-observe',{'path':'/tmp'})
+
+
+class VideoMarkerFilterTests(unittest.TestCase):
+    def test_filter_before_paging_and_combine_with_tag_or_id(self):
+        with tempfile.TemporaryDirectory() as directory:
+            jobs = Path(directory)
+            for index in range(4):
+                job = jobs / f'2026-12-27_13-56-54-{index:08d}'
+                job.mkdir()
+                (job/'request.json').write_text(json.dumps({'history_tag': '공격' if index else '대기'}))
+                (job/'status.json').write_text('{"status":"completed"}')
+                (job/'history-marker.json').write_text(json.dumps({'marked': index % 2 == 0}))
+
+            def search(**params):
+                return observe_generation_history_records(None, jobs, {'marked_only': True, **params})
+
+            page = search(limit=1)
+            self.assertEqual(page['total'], 2)
+            self.assertTrue(page['records'][0]['id'].endswith('00000002'))
+            second = search(limit=1, offset=1, snapshot=page['snapshot'])
+            self.assertTrue(second['records'][0]['id'].endswith('00000000'))
+            self.assertEqual(search(query='공격')['total'], 1)
+            self.assertEqual(search(query='00000003')['total'], 0)
+            self.assertEqual(search(marked_only=False)['total'], 4)
+            with self.assertRaises(ValueError):
+                search(marked_only='false')
+            (jobs/page['records'][0]['id']/'history-marker.json').write_text('{"marked":false}')
+            with self.assertRaisesRegex(ValueError, '이력이 변경'):
+                search(limit=1, offset=1, snapshot=page['snapshot'])
