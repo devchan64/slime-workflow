@@ -1,3 +1,4 @@
+import {databaseStatus, mapSourceStatus} from './contentStatusIds.mjs';
 import {HERMES_AGENT_SERVICE, CONTENT_DATABASE_STATUS_COMMAND} from "./hermesQueryCommands.mjs";
 import {managementCommand, untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
@@ -12,16 +13,16 @@ function hasConsistentLedgerGeneration({generation, ledger_generation: ledgerGen
   return latest == null || (typeof latest.state === "string" && typeof latest.lease_expired === "boolean");
 }
 
-function hasConsistentMapCounts(mapSourceStatus) {
-  const checkedFileCount = mapSourceStatus?.checked_files;
-  const mismatchedFileCount = mapSourceStatus?.mismatched_files;
-  const hasComparisonResult = ["matched", "mismatch"].includes(mapSourceStatus?.status);
+function hasConsistentMapCounts(source) {
+  const checkedFileCount = source?.checked_files;
+  const mismatchedFileCount = source?.mismatched_files;
+  const hasComparisonResult = Object.values(mapSourceStatus).includes(source?.status);
   if (checkedFileCount == null) return !hasComparisonResult;
   if (!Number.isSafeInteger(checkedFileCount) || checkedFileCount < 0) return false;
   if (!Number.isSafeInteger(mismatchedFileCount) || mismatchedFileCount < 0 || mismatchedFileCount > checkedFileCount) {
     return false;
   }
-  return !hasComparisonResult || (mapSourceStatus.status === "matched") === (mismatchedFileCount === 0);
+  return !hasComparisonResult || (source.status === mapSourceStatus.matched) === (mismatchedFileCount === 0);
 }
 
 function hasValidFileDetails(mapSaveFiles) {
@@ -35,9 +36,9 @@ function hasValidFileDetails(mapSaveFiles) {
 
 // DB 연결이 끊겨도 로컬 맵 검사와 저장 중단 기록은 따로 제공된다.
 export function validContentStatus(contentStatusRecord) {
-  if (!["available", "unavailable"].includes(contentStatusRecord?.status)) return false;
+  if (!Object.values(databaseStatus).includes(contentStatusRecord?.status)) return false;
   if (contentStatusRecord.note != null && typeof contentStatusRecord.note !== "string") return false;
-  if (contentStatusRecord.status === "available" && !hasConsistentLedgerGeneration(contentStatusRecord)) return false;
+  if (contentStatusRecord.status === databaseStatus.available && !hasConsistentLedgerGeneration(contentStatusRecord)) return false;
   return hasConsistentMapCounts(contentStatusRecord.map_sources) && hasValidFileDetails(contentStatusRecord.map_save?.file_details);
 }
 

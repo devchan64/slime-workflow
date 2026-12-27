@@ -1,3 +1,4 @@
+import {mapSaveBlock} from './contentStatusIds.mjs';
 import { PROPOSAL_RECEIPT_MISSING } from './proposalReceiptStatus.mjs';
 import {
   hasUniqueSessionProposal,
@@ -79,9 +80,9 @@ export async function verifyFieldBeforeSave(command, session, job, review) {
 }
 export function fieldBlockReason(preview) {
   if (preview.save_available === true) return '';
-  if (preview.save_block_reason === 'database')
+  if (preview.save_block_reason === mapSaveBlock.database)
     return 'DB 모드의 신규 저장은 중단되었습니다. 원본과 등록부 동기화를 확인하세요.';
-  if (preview.save_block_reason === 'interrupted')
+  if (preview.save_block_reason === mapSaveBlock.interrupted)
     return '이전 야외 맵 저장이 중단되었습니다. 백업과 원본 상태를 확인하세요.';
   return '저장 차단 사유를 확인할 수 없습니다. 원 서비스의 상태를 확인하세요.';
 }

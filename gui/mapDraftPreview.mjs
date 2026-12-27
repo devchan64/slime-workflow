@@ -1,3 +1,4 @@
+import {mapSaveBlock} from './contentStatusIds.mjs';
 export function validMapDraftPreview(value) {
   return Boolean(
     value &&
@@ -83,9 +84,9 @@ export function mapDraftSaveReason(value) {
   if (!validMapDraftPreview(value)) return '초안 검증 결과를 다시 확인하세요.';
   if (!value.changed) return '변경된 내용이 없습니다. 초안을 수정한 뒤 다시 검증하세요.';
   if (!value.save_available) {
-    if (value.save_block_reason === 'database')
+    if (value.save_block_reason === mapSaveBlock.database)
       return '현재 데이터베이스 저장 경로에서는 이 화면에서 저장할 수 없습니다. 초안을 내려받아 보관하세요.';
-    if (value.save_block_reason === 'interrupted')
+    if (value.save_block_reason === mapSaveBlock.interrupted)
       return '이전 지도 저장의 복구가 필요합니다. 운영자에게 저장 상태 확인을 요청하세요.';
     return '지도 저장 가능 상태를 확인할 수 없습니다. 운영자에게 확인을 요청하세요.';
   }
