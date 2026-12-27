@@ -8,22 +8,22 @@
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 민규 | SC0363·0364·0370·0374 | [4방향](mingyu-four-directions/mingyu-four-directions-main.png) · [r3](mingyu-four-directions/mingyu-four-directions-r3.png) · [기록](mingyu-four-directions/manifest.yaml) | 116·120의 회색 관자놀이와 황토색 조끼를 유지하고 하체는 갈색 바지와 가죽 신발로 정했다. |
-| 명환 | SC0400·0401·0405·0406 | [4방향](myeonghwan-four-directions/myeonghwan-four-directions-main.png) · [r2](myeonghwan-four-directions/myeonghwan-four-directions-r2.png) · [기록](myeonghwan-four-directions/manifest.yaml) | 14번 보정. 6부의 갈색 납작모자와 녹색 셔츠를 기준으로 한다. 기록판은 장면 소품이다. |
-| 정훈 | SC0348·0349 | [4방향](jeonghun-four-directions/jeonghun-four-directions-main.png) · [r3](jeonghun-four-directions/jeonghun-four-directions-r3.png) · [기록](jeonghun-four-directions/manifest.yaml) | 옆길로 퇴근한 작업자. 낮게 묶은 머리와 붉은 겉옷으로 석준과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다. |
-| 우진 | SC0346·0347·0357 | [4방향](ujin-four-directions/ujin-four-directions-main.png) · [r2](ujin-four-directions/ujin-four-directions-r2.png) · [기록](ujin-four-directions/manifest.yaml) | 회색고개 연락인. 9번의 녹색 목수건을 유지하고 낮은 묶음머리와 오른쪽 가방을 적용했다. 셔츠를 바지 안에 넣었다. |
-| 세준 | SC0362·0369 | [4방향](sejun-four-directions/sejun-four-directions-main.png) · [r2](sejun-four-directions/sejun-four-directions-r2.png) · [기록](sejun-four-directions/manifest.yaml) | 인계 조건 전달자. 10번을 바탕으로 갈색 망토를 무릎까지 늘렸다. 본인 오른쪽 가방은 뒤에서 망토에 가려진다. |
-| 원재 | SC0380·0389·0391·0396 | [4방향](wonjae-four-directions/wonjae-four-directions-main.png) · [r2](wonjae-four-directions/wonjae-four-directions-r2.png) · [기록](wonjae-four-directions/manifest.yaml) | 두 번째 문 인수 담당. 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 현수와 구별한다. |
-| 현우 | SC0384·0396 | [4방향](hyeonu-four-directions/hyeonu-four-directions-main.png) · [r1](hyeonu-four-directions/hyeonu-four-directions-r1.png) · [기록](hyeonu-four-directions/manifest.yaml) | 낮은 길 인수 담당. 138번의 회색 머리와 갈색 조끼를 유지하고 247 오른쪽처럼 콧수염과 짧은 턱수염을 분리했다. 미소와 넉넉한 바지를 살렸다. |
-| 광호 | SC0350·0351 | [4방향](gwangho-four-directions/gwangho-four-directions-main.png) · [r2](gwangho-four-directions/gwangho-four-directions-r2.png) · [기록](gwangho-four-directions/manifest.yaml) | 운송 담당. 043에서 뒤를 돌아보는 운송인과 045 왼쪽을 참고했다. 갈색 조끼와 긴 장화, 장갑을 살리고 옆 주머니를 없앴다. 각진 얼굴과 여밈 세 개는 원경을 보완한 제안이다. |
-| 건우 | SC0350·0351 | [4방향](geonwoo-four-directions/geonwoo-four-directions-main.png) · [r2](geonwoo-four-directions/geonwoo-four-directions-r2.png) · [기록](geonwoo-four-directions/manifest.yaml) | 적재 담당. 55번의 남색 셔츠와 넓은 어깨를 유지했다. 040·041의 회색 모자와 수염, 앞치마를 반영하고 방향별로 달라진 주머니를 없앴다. |
-| 하진 | SC0362·0373 | [4방향](hajin-four-directions/hajin-four-directions-main.png) · [r1](hajin-four-directions/hajin-four-directions-r1.png) · [기록](hajin-four-directions/manifest.yaml) | 밥그릇을 감싼 사람. 10번의 갈색 망토와 장화를 유지했다. 111 왼쪽 인물의 수척한 얼굴과 낡은 옷자락을 살렸다. 네 방향 모두 오른손으로 지팡이를 짚는다. |
-| 찬호 | SC0346·0353 | [4방향](chanho-four-directions/chanho-four-directions-main.png) · [r5](chanho-four-directions/chanho-four-directions-r5.png) · [기록](chanho-four-directions/manifest.yaml) | 첫 적재지에 남은 작업자. 057 왼쪽 인물의 짧은 갈색 머리와 밝은 소매, 교차 끈을 살렸다. 정면과 표정은 신규 제안이다. 후면의 매듭과 짧은 앞치마로 동철과 구분한다. |
-| 선호 | SC0376·0379·0385 | [4방향](seonho-four-directions/seonho-four-directions-main.png) · [r1](seonho-four-directions/seonho-four-directions-r1.png) · [기록](seonho-four-directions/manifest.yaml) | 높은 곳 관측 담당. 211 오른쪽의 짧은 머리와 갈색 조끼를 따랐다. 194의 장갑과 긴 장화를 유지하고 가람의 갑옷을 제외했다. 종이와 신호 천은 장면 소품으로 둔다. |
+| 민규 | SC0363·0364·0370·0374 | [4방향](../../../supporting/mingyu/mingyu-four-directions-main.png) · [r3](../../../supporting/mingyu/mingyu-four-directions-r3.png) · [기록](../../../supporting/mingyu/manifest.yaml) | 116·120의 회색 관자놀이와 황토색 조끼를 유지하고 하체는 갈색 바지와 가죽 신발로 정했다. |
+| 명환 | SC0400·0401·0405·0406 | [4방향](../../../named-minor/myeonghwan/myeonghwan-four-directions-main.png) · [r2](../../../named-minor/myeonghwan/myeonghwan-four-directions-r2.png) · [기록](../../../named-minor/myeonghwan/manifest.yaml) | 14번 보정. 6부의 갈색 납작모자와 녹색 셔츠를 기준으로 한다. 기록판은 장면 소품이다. |
+| 정훈 | SC0348·0349 | [4방향](../../../named-minor/jeonghun/jeonghun-four-directions-main.png) · [r3](../../../named-minor/jeonghun/jeonghun-four-directions-r3.png) · [기록](../../../named-minor/jeonghun/manifest.yaml) | 옆길로 퇴근한 작업자. 낮게 묶은 머리와 붉은 겉옷으로 석준과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다. |
+| 우진 | SC0346·0347·0357 | [4방향](../../../named-minor/ujin/ujin-four-directions-main.png) · [r2](../../../named-minor/ujin/ujin-four-directions-r2.png) · [기록](../../../named-minor/ujin/manifest.yaml) | 회색고개 연락인. 9번의 녹색 목수건을 유지하고 낮은 묶음머리와 오른쪽 가방을 적용했다. 셔츠를 바지 안에 넣었다. |
+| 세준 | SC0362·0369 | [4방향](../../../named-minor/sejun/sejun-four-directions-main.png) · [r2](../../../named-minor/sejun/sejun-four-directions-r2.png) · [기록](../../../named-minor/sejun/manifest.yaml) | 인계 조건 전달자. 10번을 바탕으로 갈색 망토를 무릎까지 늘렸다. 본인 오른쪽 가방은 뒤에서 망토에 가려진다. |
+| 원재 | SC0380·0389·0391·0396 | [4방향](../../../named-minor/wonjae/wonjae-four-directions-main.png) · [r2](../../../named-minor/wonjae/wonjae-four-directions-r2.png) · [기록](../../../named-minor/wonjae/manifest.yaml) | 두 번째 문 인수 담당. 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 현수와 구별한다. |
+| 현우 | SC0384·0396 | [4방향](../../../named-minor/hyeonu/hyeonu-four-directions-main.png) · [r1](../../../named-minor/hyeonu/hyeonu-four-directions-r1.png) · [기록](../../../named-minor/hyeonu/manifest.yaml) | 낮은 길 인수 담당. 138번의 회색 머리와 갈색 조끼를 유지하고 247 오른쪽처럼 콧수염과 짧은 턱수염을 분리했다. 미소와 넉넉한 바지를 살렸다. |
+| 광호 | SC0350·0351 | [4방향](../../../named-minor/gwangho/gwangho-four-directions-main.png) · [r2](../../../named-minor/gwangho/gwangho-four-directions-r2.png) · [기록](../../../named-minor/gwangho/manifest.yaml) | 운송 담당. 043에서 뒤를 돌아보는 운송인과 045 왼쪽을 참고했다. 갈색 조끼와 긴 장화, 장갑을 살리고 옆 주머니를 없앴다. 각진 얼굴과 여밈 세 개는 원경을 보완한 제안이다. |
+| 건우 | SC0350·0351 | [4방향](../../../named-minor/geonwoo/geonwoo-four-directions-main.png) · [r2](../../../named-minor/geonwoo/geonwoo-four-directions-r2.png) · [기록](../../../named-minor/geonwoo/manifest.yaml) | 적재 담당. 55번의 남색 셔츠와 넓은 어깨를 유지했다. 040·041의 회색 모자와 수염, 앞치마를 반영하고 방향별로 달라진 주머니를 없앴다. |
+| 하진 | SC0362·0373 | [4방향](../../../named-minor/hajin/hajin-four-directions-main.png) · [r1](../../../named-minor/hajin/hajin-four-directions-r1.png) · [기록](../../../named-minor/hajin/manifest.yaml) | 밥그릇을 감싼 사람. 10번의 갈색 망토와 장화를 유지했다. 111 왼쪽 인물의 수척한 얼굴과 낡은 옷자락을 살렸다. 네 방향 모두 오른손으로 지팡이를 짚는다. |
+| 찬호 | SC0346·0353 | [4방향](../../../named-minor/chanho/chanho-four-directions-main.png) · [r5](../../../named-minor/chanho/chanho-four-directions-r5.png) · [기록](../../../named-minor/chanho/manifest.yaml) | 첫 적재지에 남은 작업자. 057 왼쪽 인물의 짧은 갈색 머리와 밝은 소매, 교차 끈을 살렸다. 정면과 표정은 신규 제안이다. 후면의 매듭과 짧은 앞치마로 동철과 구분한다. |
+| 선호 | SC0376·0379·0385 | [4방향](../../../named-minor/seonho/seonho-four-directions-main.png) · [r1](../../../named-minor/seonho/seonho-four-directions-r1.png) · [기록](../../../named-minor/seonho/manifest.yaml) | 높은 곳 관측 담당. 211 오른쪽의 짧은 머리와 갈색 조끼를 따랐다. 194의 장갑과 긴 장화를 유지하고 가람의 갑옷을 제외했다. 종이와 신호 천은 장면 소품으로 둔다. |
 
 ## 배역 분리
 
-SC0350·0351의 갈색 조끼 운송 담당 광호에게는 [성진 전용 51번](../ep03-survivors/cart-witness-four-directions/cart-witness-four-directions-main.png)을 배정하지 않는다. 기존 갈색 조끼·손목 보호대 재사용안 대신 광호 전용 원화를 사용한다.
+SC0350·0351의 갈색 조끼 운송 담당 광호에게는 [성진 전용 51번](../../../named-minor/seongjin/cart-witness-four-directions-main.png)을 배정하지 않는다. 기존 갈색 조끼·손목 보호대 재사용안 대신 광호 전용 원화를 사용한다.
 
 ## 기존 제작 기록
 
@@ -35,5 +35,5 @@ SC0350·0351의 갈색 조끼 운송 담당 광호에게는 [성진 전용 51번
 
 | 장면 | 삽화 | 배역과 채택본 | 검수본 | 등신 | 배치 시 유의점 |
 |---|---|---|---|---|---|
-| SC0360·0366 | 098 | [도경 전용 · 통행 연락인](extra-staff-short-hair-red-cape-four-directions/extra-staff-short-hair-red-cape-four-directions-main.png) | [r2](extra-staff-short-hair-red-cape-four-directions/manifest-r2.yaml) | 6.5 | 통행 측 붉은 망토 유지 |
-| SC0360·0366 | 100 | [해주 전용 · 반환 연락인](extra-staff-bun-green-cape-four-directions/extra-staff-bun-green-cape-four-directions-main.png) | [r1](extra-staff-bun-green-cape-four-directions/manifest-r1.yaml) | 6.5 | 반환 측 붉은 머리끈 유지 |
+| SC0360·0366 | 098 | [도경 전용 · 통행 연락인](../../../named-minor/dogyeong/extra-staff-short-hair-red-cape-four-directions-main.png) | [r2](../../../named-minor/dogyeong/manifest-r2.yaml) | 6.5 | 통행 측 붉은 망토 유지 |
+| SC0360·0366 | 100 | [해주 전용 · 반환 연락인](../../../named-minor/haeju/extra-staff-bun-green-cape-four-directions-main.png) | [r1](../../../named-minor/haeju/manifest-r1.yaml) | 6.5 | 반환 측 붉은 머리끈 유지 |

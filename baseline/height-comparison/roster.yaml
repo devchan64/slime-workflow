@@ -169,7 +169,7 @@ people:
   eden:
     name: 이든
     view: front
-    source: npc/eden/character-eden-four-directions-v1.png
+    source: named-minor/eden/character-eden-four-directions-v1.png
     sha256: 26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c
     crown_y: 29
     chin_y: 118
@@ -330,7 +330,7 @@ people:
   dami:
     name: 다미
     view: front
-    source: npc/dami/character-dami-four-directions-v1.png
+    source: named-minor/dami/character-dami-four-directions-v1.png
     sha256: 88730d0e40ec7ea2e638f7aee382a0dca50ee099020e5399a5ab1fdaae0c6343
     crown_y: 20
     chin_y: 105

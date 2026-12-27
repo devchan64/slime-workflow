@@ -10,4 +10,4 @@
 
 | 장면 | 삽화 | 배역과 채택본 | 검수본 | 등신 | 배치 시 유의점 |
 |---|---|---|---|---|---|
-| SC0412~0413 | 046 | [태오 전용 · 첫 호위 초보](extra-traveler-teal-scarf-ochre-vest-four-directions/extra-traveler-teal-scarf-ochre-vest-four-directions-main.png) | [r1](extra-traveler-teal-scarf-ochre-vest-four-directions/manifest-r1.yaml) | 6.5 | 짐을 내려놓은 상태, 배낭 착용은 별도 |
+| SC0412~0413 | 046 | [태오 전용 · 첫 호위 초보](../../../supporting/taeo/extra-traveler-teal-scarf-ochre-vest-four-directions-main.png) | [r1](../../../supporting/taeo/manifest-r1.yaml) | 6.5 | 짐을 내려놓은 상태, 배낭 착용은 별도 |

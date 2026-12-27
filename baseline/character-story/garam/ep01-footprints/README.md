@@ -8,4 +8,4 @@
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 석주 | SC0027·0028 | [4방향](seokju-four-directions/seokju-four-directions-main.png) · [r4](seokju-four-directions/seokju-four-directions-r4.png) · [기록](seokju-four-directions/manifest.yaml) | 돌온재 하선 목격자. 회색 머리와 남색 셔츠, 갈색 바지를 유지했다. 옆얼굴과 앉은 자세를 바탕으로 정면 주름과 선 자세를 제안했다. |
+| 석주 | SC0027·0028 | [4방향](../../../named-minor/seokju/seokju-four-directions-main.png) · [r4](../../../named-minor/seokju/seokju-four-directions-r4.png) · [기록](../../../named-minor/seokju/manifest.yaml) | 돌온재 하선 목격자. 회색 머리와 남색 셔츠, 갈색 바지를 유지했다. 옆얼굴과 앉은 자세를 바탕으로 정면 주름과 선 자세를 제안했다. |

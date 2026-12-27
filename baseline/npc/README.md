@@ -27,10 +27,10 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 오르센 | 6.6 | 6.3 | [채택본](orsen/README.md) · [좌표](orsen/manifest.yaml) |
 | 저장고 포로 | 6.6 | 6.5 | [채택본](prisoner/README.md) · [좌표](prisoner/manifest.yaml) |
 | 부상자 | 6.7 | 6.7 | [채택본](injured-traveler/README.md) · [좌표](injured-traveler/manifest.yaml) |
-| 다미 | 6.7 | 6.7 | [채택본](dami/README.md) · [좌표](dami/manifest.yaml) |
+| 다미 | 6.7 | 6.7 | [채택본](../named-minor/dami/README.md) · [좌표](../named-minor/dami/manifest.yaml) |
 | 담호 | 6.4 | 6.3 | [채택본](damho/README.md) · [좌표](damho/manifest.yaml) |
 | 지완 | 6.4 | 6.7 | [채택본](jiwan/README.md) · [좌표](jiwan/manifest.yaml) |
-| 이든 | 6.7 | 6.3 | [채택본](eden/README.md) · [좌표](eden/manifest.yaml) |
+| 이든 | 6.7 | 6.3 | [채택본](../named-minor/eden/README.md) · [좌표](../named-minor/eden/manifest.yaml) |
 | 테사 | 6.4 | 6.5 | [채택본](tesa/README.md) · [좌표](tesa/manifest.yaml) |
 | 로미 | 6.4 | 6.6 | [채택본](romi/README.md) · [좌표](romi/manifest.yaml) |
 
@@ -94,7 +94,7 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 |---|---|---|
 | 고람 | [공통](goram/goram-front-right-512x768-v1.png) | [기록](goram/goram-front-right-v1.md) |
 | 나린 | [공통](narin/narin-front-right-512x768-v1.png) | [기록](narin/narin-front-right-v1.md) |
-| 다미 | [공통](dami/dami-front-right-512x768-v1.png) | [기록](dami/manifest.yaml) |
+| 다미 | [공통](../named-minor/dami/dami-front-right-512x768-v1.png) | [기록](../named-minor/dami/manifest.yaml) |
 | 다온 | [대기 자세](daon/daon-front-right-512x768-v1.png) | [기록](daon/daon-front-right-v1.md) |
 | 담호 | [공통](damho/damho-front-right-512x768-v1.png) | [기록](damho/damho-front-right-v1.md) |
 | 도윤 | [대기](doyun/character-doyun-field-idle-quarter-512x768-v1.png) [걷기](doyun/character-doyun-field-walk-quarter-512x768-v1.png)  | [기록](doyun/manifest.yaml) |
@@ -119,7 +119,7 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 오르센 | [공통](orsen/orsen-front-right-512x768-v1.png) | [기록](orsen/orsen-front-right-v1.md) |
 | 유나 | [대기](yuna/character-yuna-field-idle-quarter-512x768-v1.png) [걷기](yuna/character-yuna-field-walk-quarter-512x768-v1.png)  | [기록](yuna/manifest.yaml) |
 | 은결 | [공통](eungyeol/eungyeol-front-right-512x768-v1.png) | [기록](eungyeol/eungyeol-front-right-v1.md) |
-| 이든 | [공통](eden/eden-front-right-512x768-v1.png) | [기록](eden/eden-front-right-v1.md) |
+| 이든 | [공통](../named-minor/eden/eden-front-right-512x768-v1.png) | [기록](../named-minor/eden/eden-front-right-v1.md) |
 | 이레크 | [공통](irek/irek-front-right-512x768-v1.png) | [기록](irek/irek-front-right-v1.md) |
 | 이솔 | [공통](isol/isol-front-right-512x768-v1.png) | [기록](isol/isol-front-right-v1.md) |
 | 저장고 포로 | [공통](prisoner/prisoner-front-right-512x768-v1.png) | [기록](prisoner/manifest.yaml) |
