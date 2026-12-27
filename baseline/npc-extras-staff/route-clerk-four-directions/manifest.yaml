@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../../npc-extras-villager/grain-queue-brown-vest-four-directions/manifest.yaml
+superseded_by: ../brown-vest-observer-four-directions/manifest.yaml
 subject: 지도 확인 인수 담당
 path: route-clerk-four-directions-main.png
 sha256: 7832b74f8971311653aa800f11e80cc69589a7307e540e0302ff0d022be779aa

@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../../npc-extras-villager/mill-ivory-kerchief-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-villager/white-kerchief-dishes-four-directions/manifest.yaml
 subject: 방앗간 황토색 앞치마 주민
 path: mill-ochre-apron-four-directions-main.png
 sha256: 83e53eaadf3c431a6917ffcef909d84b6dd190fc6d2f7ab37332fbc64efb7ced

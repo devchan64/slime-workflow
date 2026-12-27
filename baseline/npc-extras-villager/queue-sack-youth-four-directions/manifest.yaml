@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../grain-queue-brown-vest-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-staff/brown-vest-observer-four-directions/manifest.yaml
 subject: 포대 청년
 path: queue-sack-youth-four-directions-main.png
 sha256: d7feaa6f7d601d204f8155320355b9ea1a4f7072d5d9954832e59a4b20a90d28

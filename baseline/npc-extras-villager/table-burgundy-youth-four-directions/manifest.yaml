@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../grain-queue-brown-vest-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-staff/brown-vest-observer-four-directions/manifest.yaml
 subject: 자주색 조끼 청년
 path: table-burgundy-youth-four-directions-main.png
 sha256: 2ea8f57ffc9359e64ceafd53fd24626b6d6d87955041a23ce969357afcc43a3f

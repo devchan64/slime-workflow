@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../brown-pouch-traveler/manifest.yaml
 subject: 진청색 소매의 귀환자
 path: tower-returnee-four-directions-main.png
 sha256: 2773ac5d7e23d8d26e5352539e3602aa27ffaddd8ec6af20ea9e9b4a89dd1687

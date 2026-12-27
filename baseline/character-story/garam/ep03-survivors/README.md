@@ -107,7 +107,7 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 | 16 | SC0102 | [교대 호위 r1](../../../npc-extras-guard/relief-escort-four-directions/relief-escort-four-directions-r1.png) | 7.0 |
 | 16 | SC0102 | [교대 호위 r2 당시 채택](../../../npc-extras-guard/relief-escort-four-directions/relief-escort-four-directions-main.png) · [현재 대표본](../../../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 6.3 |
 | 17 | SC0107·0108 | [결계탑 인수 담당 r1 채택](../../../npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 6.5 |
-| 18 | SC0107·0108 | [진청색 소매의 귀환자 r1 채택](../../../npc-extras-traveler/tower-returnee-four-directions/tower-returnee-four-directions-main.png) | 6.6 |
+| 18 | SC0107·0108 | [진청색 소매의 귀환자 r1 당시 채택](../../../npc-extras-traveler/tower-returnee-four-directions/tower-returnee-four-directions-main.png) · [현재 대표본](../../../npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) | 6.6 |
 | 19 | SC0111 | [마부 r1 당시 채택](../../../npc-extras-carrier/driver-four-directions/driver-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | 6.6 |
 
 정수리는 앞머리와 측면 두상을 참고하고 마부는 모자와 수염을 제외했다. 밑창 두께를 제외한 추정치로 오차에 따라 허용 범위를 벗어날 수 있다. 마부 r2에서 발밑 그림자를 줄였다.
@@ -261,7 +261,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 56 | SC0161 | [붉은 목수건 운송인 r1](../../../npc-minor/gustav/red-scarf-carrier-four-directions-r1.png) | 7.2 |
 | 56 | SC0161 | [구스타프 전용 · 붉은 목수건 운송인 r2 채택](../../../npc-minor/gustav/red-scarf-carrier-four-directions-main.png) | 6.4 |
 | 57 | SC0162 | [식사 준비 주민 r1 채택](../../../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.5 |
-| 58 | SC0163 | [흰 두건 창구 수령인 r1 채택](../../../npc-extras-villager/counter-recipient-four-directions/counter-recipient-four-directions-main.png) | 6.3 |
+| 58 | SC0163 | [흰 두건 창구 수령인 r1 당시 채택](../../../npc-extras-villager/counter-recipient-four-directions/counter-recipient-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 6.3 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 사선에서도 어깨에 비해 머리가 작았던 55와 56은 r2를 채택했다. 57과 58은 사선에서 팔꿈치와 허리 높이가 마네킨과 유사하다.
 
@@ -272,10 +272,10 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 59 | SC0163 | [포대 청년 r1](../../../npc-extras-villager/queue-sack-youth-four-directions/queue-sack-youth-four-directions-r1.png) | 6.9 |
-| 59 | SC0163 | [포대 청년 r2 당시 채택](../../../npc-extras-villager/queue-sack-youth-four-directions/queue-sack-youth-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | 6.5 |
-| 60 | SC0163 | [붉은 숄 수령인 r1 채택](../../../npc-extras-villager/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) | 6.4 |
+| 59 | SC0163 | [포대 청년 r2 당시 채택](../../../npc-extras-villager/queue-sack-youth-four-directions/queue-sack-youth-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.5 |
+| 60 | SC0163 | [붉은 숄 수령인 r1 당시 채택](../../../npc-extras-villager/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.4 |
 | 61 | SC0163 | [남색 옷 수령인 r1](../../../npc-extras-villager/queue-indigo-four-directions/queue-indigo-four-directions-r1.png) | 7.0 |
-| 61 | SC0163 | [남색 옷 수령인 r2 채택](../../../npc-extras-villager/queue-indigo-four-directions/queue-indigo-four-directions-main.png) | 6.4 |
+| 61 | SC0163 | [남색 옷 수령인 r2 당시 채택](../../../npc-extras-villager/queue-indigo-four-directions/queue-indigo-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 6.4 |
 | 62 | SC0163 | [갈색 튜닉 수령인 r1](../../../npc-extras-villager/queue-taupe-four-directions/queue-taupe-four-directions-r1.png) | 7.1 |
 | 62 | SC0163 | [갈색 튜닉 수령인 r2 당시 채택](../../../npc-extras-villager/queue-taupe-four-directions/queue-taupe-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | 6.2 |
 
@@ -292,7 +292,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 64 | SC0158 | [상투 일반 호위 r1](../../../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-r1.png) | 7.6 |
 | 64 | SC0158 | [상투 일반 호위 r2](../../../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-r2.png) | 5.8 |
 | 64 | SC0158 | [상투 일반 호위 r3 채택](../../../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-main.png) | 6.8 |
-| 65 | SC0158 | [크림색 숄 피신 주민 r1 당시 채택](../../../npc-extras-villager/cream-shawl-evacuee-four-directions/cream-shawl-evacuee-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) | 6.7 |
+| 65 | SC0158 | [크림색 숄 피신 주민 r1 당시 채택](../../../npc-extras-villager/cream-shawl-evacuee-four-directions/cream-shawl-evacuee-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.7 |
 | 66 | SC0164 | [소금여울 기록 담당 r1 당시 채택](../../../npc-extras-staff/salt-recorder-four-directions/salt-recorder-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.5 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 63은 양쪽 눈을 뜬 r2, 64는 사선에서도 머리와 어깨 비율이 두 후보 사이인 r3를 채택했다. 65와 66은 사선에서 숄과 두건, 허리 매듭이 유지된 r1을 채택했다.
@@ -321,7 +321,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 |---|---|---|---|
 | 71 | SC0123 | [흰 머리띠 주민 r1](../../../npc-extras-villager/grain-headband-four-directions/grain-headband-four-directions-r1.png) | 7.1 |
 | 71 | SC0123 | [흰 머리띠 주민 r2 당시 채택](../../../npc-extras-villager/grain-headband-four-directions/grain-headband-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | 6.4 |
-| 72 | SC0124 | [바구니 주민 r1 당시 채택](../../../npc-extras-villager/grain-basket-four-directions/grain-basket-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | 6.4 |
+| 72 | SC0124 | [바구니 주민 r1 당시 채택](../../../npc-extras-villager/grain-basket-four-directions/grain-basket-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 6.4 |
 | 73 | SC0124 | [삿갓 주민 r1 당시 채택](../../../npc-extras-villager/grain-conical-hat-four-directions/grain-conical-hat-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | 6.3 |
 | 74 | SC0124 | [돌담 할머니 r1](../../../npc-extras-villager/wall-grandmother-four-directions/wall-grandmother-four-directions-r1.png) | 6.1 |
 | 74 | SC0124 | [돌담 할머니 r2 당시 채택](../../../npc-extras-villager/wall-grandmother-four-directions/wall-grandmother-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-main.png) | 6.6 |
@@ -338,7 +338,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 75 | SC0141 | [통 운반 일꾼 r2 당시 채택](../../../npc-extras-carrier/barrel-worker-four-directions/barrel-worker-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.2 |
 | 76 | SC0136 | [포장 교체 작업자 r1 당시 채택](../../../npc-extras-worker/parcel-rewrapper-four-directions/parcel-rewrapper-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.7 |
 | 77 | SC0139 | [곡식 인수 담당 r1 당시 채택](../../../npc-extras-staff/grain-intake-clerk-four-directions/grain-intake-clerk-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 6.6 |
-| 78 | SC0141 | [보라색 숄 주민 r1 당시 채택](../../../npc-extras-villager/violet-shawl-four-directions/violet-shawl-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) | 6.3 |
+| 78 | SC0141 | [보라색 숄 주민 r1 당시 채택](../../../npc-extras-villager/violet-shawl-four-directions/violet-shawl-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.3 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 75는 사선에서도 어깨에 비해 작았던 머리를 보정한 r2를 채택했다. 76~78은 사선에서 허리 주머니, 조끼 자수, 숄과 매듭이 각각 유지된 r1을 채택했다.
 
@@ -367,9 +367,9 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 |---|---|---|---|
 | 83 | SC0154 | [침구 배낭 청년 r1 당시 채택](../../../npc-extras-traveler/bedroll-traveler-four-directions/bedroll-traveler-four-directions-main.png) · [현재 대표본](../../../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png) | 6.4 |
 | 84 | SC0154 | [땋은 머리 자루 주민 r1 당시 채택](../../../npc-extras-traveler/braided-sack-resident-four-directions/braided-sack-resident-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 6.6 |
-| 85 | SC0154 | [두건 쓴 배낭 주민 r1 당시 채택](../../../npc-extras-traveler/kerchief-traveler-four-directions/kerchief-traveler-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | 6.7 |
+| 85 | SC0154 | [두건 쓴 배낭 주민 r1 당시 채택](../../../npc-extras-traveler/kerchief-traveler-four-directions/kerchief-traveler-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 6.7 |
 | 86 | SC0155 | [높은 묶음머리 배낭 주민 r1](../../../npc-extras-traveler/ponytail-backpacker-four-directions/ponytail-backpacker-four-directions-r1.png) | 6.1 |
-| 86 | SC0155 | [높은 묶음머리 배낭 주민 r2 채택](../../../npc-extras-traveler/ponytail-backpacker-four-directions/ponytail-backpacker-four-directions-main.png) | 6.6 |
+| 86 | SC0155 | [높은 묶음머리 배낭 주민 r2 당시 채택](../../../npc-extras-traveler/ponytail-backpacker-four-directions/ponytail-backpacker-four-directions-main.png) · [현재 대표본](../../../npc-extras-traveler/rose-traveler-four-directions/rose-traveler-four-directions-main.png) | 6.6 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 83~85는 사선에서 어깨끈과 짐 위치가 유지된 r1, 86은 정면에서 배낭이 한쪽으로 돌출되지 않도록 보정한 r2를 채택했다.
 
@@ -382,7 +382,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 87 | SC0110 | [물지게꾼 r1](../../../npc-extras-carrier/water-carrier-four-directions/water-carrier-four-directions-r1.png) | 7.1 |
 | 87 | SC0110 | [물지게꾼 r2 당시 채택](../../../npc-extras-carrier/water-carrier-four-directions/water-carrier-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | 6.4 |
 | 88 | SC0110 | [지도 확인 인수 담당 r1](../../../npc-extras-staff/route-clerk-four-directions/route-clerk-four-directions-r1.png) | 7.1 |
-| 88 | SC0110 | [지도 확인 인수 담당 r2 당시 채택](../../../npc-extras-staff/route-clerk-four-directions/route-clerk-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | 6.6 |
+| 88 | SC0110 | [지도 확인 인수 담당 r2 당시 채택](../../../npc-extras-staff/route-clerk-four-directions/route-clerk-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.6 |
 | 89 | SC0111 | [흰 리본 주민 r1 당시 채택](../../../npc-extras-villager/ribbon-bystander-four-directions/ribbon-bystander-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 6.6 |
 | 90 | SC0113 | [녹색 보따리 귀환자 r1](../../../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-r1.png) | 7.4 |
 | 90 | SC0113 | [녹색 보따리 귀환자 r2 채택](../../../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png) | 6.7 |
@@ -415,7 +415,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 96 | SC0121 | [편지 보관 담당 r1 당시 채택](../../../npc-extras-staff/letter-keeper-four-directions/letter-keeper-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | 6.5 |
 | 97 | SC0121 | [흰 두건 포장 담당 r1](../../../npc-extras-worker/kerchief-packer-four-directions/kerchief-packer-four-directions-r1.png) | 6.1 |
 | 97 | SC0121 | [흰 두건 포장 담당 r2 당시 채택](../../../npc-extras-worker/kerchief-packer-four-directions/kerchief-packer-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 6.4 |
-| 98 | SC0121 | [민소매 청년 r1 채택](../../../npc-extras-villager/sleeveless-youth-four-directions/sleeveless-youth-four-directions-main.png) | 6.6 |
+| 98 | SC0121 | [민소매 청년 r1 당시 채택](../../../npc-extras-villager/sleeveless-youth-four-directions/sleeveless-youth-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | 6.6 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 95·96·98은 사선에서도 목수건과 낮은 머리 매듭, 허리끈이 각각 유지된 r1을 채택했다. 97은 사선에서 어깨에 비해 컸던 머리를 줄이고 앞치마와 두건 매듭을 유지한 r2를 채택했다.
 
@@ -428,7 +428,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 99 | SC0123 | [수레 옆 회색 수염 주민 r1](../../../npc-extras-villager/grain-cart-beard-four-directions/grain-cart-beard-four-directions-r1.png) | 7.2 |
 | 100 | SC0124 | [주황 앞치마 담당 r1](../../../npc-extras-worker/orange-apron-four-directions/orange-apron-four-directions-r1.png) | 6.3 |
 | 101 | SC0124 | [배급 줄 붉은 숄 주민 r1 당시 채택](../../../npc-extras-villager/grain-queue-red-shawl-four-directions/grain-queue-red-shawl-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.4 |
-| 102 | SC0124 | [배급 줄 갈색 조끼 주민 r1 채택](../../../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | 6.4 |
+| 102 | SC0124 | [배급 줄 갈색 조끼 주민 r1 채택](../../../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) · [익명 배역 배정](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.4 |
 | 99 | SC0123 | [수레 옆 회색 수염 주민 r2 당시 채택](../../../npc-extras-villager/grain-cart-beard-four-directions/grain-cart-beard-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.6 |
 | 100 | SC0124 | [주황 앞치마 담당 r2 당시 채택](../../../npc-extras-worker/orange-apron-four-directions/orange-apron-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/ration-attendant-four-directions/ration-attendant-four-directions-main.png) | 6.3 |
 
@@ -442,7 +442,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 |---|---|---|---|
 | 103 | SC0130 | [해진 밀짚모자 농부 r1 채택](../../../npc-extras-worker/frayed-hat-farmer-four-directions/frayed-hat-farmer-four-directions-main.png) | 6.6 |
 | 104 | SC0132·0135 | [방앗간 갈색 모자 일꾼 r1](../../../npc-extras-worker/mill-flat-cap-four-directions/mill-flat-cap-four-directions-r1.png) | 7.1 |
-| 105 | SC0132·0135 | [방앗간 흰 두건 주민 r1 채택](../../../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | 6.6 |
+| 105 | SC0132·0135 | [방앗간 흰 두건 주민 r1 당시 채택](../../../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 6.6 |
 | 106 | SC0132 | [오스카 전용 · 방앗간 남색 조끼 노인 r1 채택](../../../npc-minor-regular/oscar/mill-navy-elder-four-directions-main.png) | 6.6 |
 | 104 | SC0132·0135 | [방앗간 갈색 모자 일꾼 r2 당시 채택](../../../npc-extras-worker/mill-flat-cap-four-directions/mill-flat-cap-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 6.5 |
 
@@ -455,7 +455,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 107 | SC0138 | [창고 투구 경비 r1](../../../npc-extras-guard/warehouse-helmet-guard-four-directions/warehouse-helmet-guard-four-directions-r1.png) | 6.6 |
-| 108 | SC0141 | [녹색 숄 주민 r1 당시 채택](../../../npc-extras-villager/grain-green-shawl-four-directions/grain-green-shawl-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) | 6.3 |
+| 108 | SC0141 | [녹색 숄 주민 r1 당시 채택](../../../npc-extras-villager/grain-green-shawl-four-directions/grain-green-shawl-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 6.3 |
 | 109 | SC0143 | [푸른 목수건 창병 r1](../../../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-r1.png) | 7.1 |
 | 110 | SC0144 | [곡식 포대 일꾼 r1 당시 채택](../../../npc-extras-carrier/grain-sack-filler-four-directions/grain-sack-filler-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 6.3 |
 | 107 | SC0138 | [창고 투구 경비 r2 당시 채택](../../../npc-extras-guard/warehouse-helmet-guard-four-directions/warehouse-helmet-guard-four-directions-main.png) · [현재 대표본](../../../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 6.6 |
@@ -487,7 +487,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 115 | SC0145 | [콧수염 성문 경비 r1](../../../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-r1.png) | 6.4 |
 | 116 | SC0145 | [멜빵 손수레 인부 r1 당시 채택](../../../npc-extras-carrier/gate-handcart-worker-four-directions/gate-handcart-worker-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 6.3 |
 | 117 | SC0145 | [문 앞 묶음머리 남성 r1](../../../npc-extras-fighter/gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-r1.png) | 7.1 |
-| 118 | SC0148 | [방앗간 황토색 앞치마 주민 r1 당시 채택](../../../npc-extras-worker/mill-ochre-apron-four-directions/mill-ochre-apron-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | 6.3 |
+| 118 | SC0148 | [방앗간 황토색 앞치마 주민 r1 당시 채택](../../../npc-extras-worker/mill-ochre-apron-four-directions/mill-ochre-apron-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | 6.3 |
 | 115 | SC0145 | [콧수염 성문 경비 r2 채택](../../../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 6.4 |
 | 117 | SC0145 | [문 앞 묶음머리 남성 r2 당시 채택](../../../npc-extras-fighter/gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-main.png) · [현재 대표본](../../../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | 6.5 |
 
@@ -569,7 +569,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 136 | SC0100 | [자주색 조끼 청년 r2](../../../npc-extras-villager/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-r2.png) | 6.6 |
 | 137 | SC0100 | [천 허리띠 콧수염 주민 r2 당시 채택](../../../npc-extras-villager/table-sash-four-directions/table-sash-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.4 |
 | 138 | SC0100 | [웃는 회색 수염 주민 r2 당시 채택](../../../npc-extras-villager/table-grey-beard-four-directions/table-grey-beard-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 6.6 |
-| 136 | SC0100 | [자주색 조끼 청년 r3 당시 채택](../../../npc-extras-villager/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-main.png) · [현재 대표본](../../../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | 6.6 |
+| 136 | SC0100 | [자주색 조끼 청년 r3 당시 채택](../../../npc-extras-villager/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.6 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 135는 r1, 136은 후면 버클 중복과 허리띠 누락을 바로잡은 r3, 137과 138은 머리 크기를 보정한 r2를 채택했다. 138의 턱은 수염 아래 위치를 추정했다.
 

@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-carrier/cart-laborer-four-directions/manifest.yaml
 subject: 흰 두건 창구 수령인
 path: counter-recipient-four-directions-main.png
 sha256: 235b6c1920fa79af866821a8700e0859475e21f759ba1c325cdd49e473ac2bdb

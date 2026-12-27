@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-worker/meal-preparer-four-directions/manifest.yaml
 subject: 붉은 숄 수령인
 path: queue-red-shawl-four-directions-main.png
 sha256: d103404b486129360bb4406d22ba96c02ff5226fa79e00a475e87d96ec2e46df

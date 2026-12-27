@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../ash-survivor-four-directions/manifest.yaml
 subject: 남색 옷 수령인
 path: queue-indigo-four-directions-main.png
 sha256: 70269b16556fc9e2a11ce5005d85b2cb526bfc182b437424e86f7920345be168

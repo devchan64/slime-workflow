@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../queue-red-shawl-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-worker/meal-preparer-four-directions/manifest.yaml
 subject: 크림색 숄 피신 주민
 path: cream-shawl-evacuee-four-directions-main.png
 sha256: f9cf1f2ba8030ccdec733c6babf1d7b94b555a52d24a7ecd35e7134d7d7e568b

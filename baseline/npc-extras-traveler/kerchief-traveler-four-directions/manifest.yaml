@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../../npc-extras-villager/mill-ivory-kerchief-four-directions/manifest.yaml
+superseded_by: ../../npc-extras-villager/white-kerchief-dishes-four-directions/manifest.yaml
 subject: 두건 쓴 배낭 주민
 path: kerchief-traveler-four-directions-main.png
 sha256: 2cd97a67a52deb1783576d9b8237fc341ccce00562f95a1396c772e6c5de57c6

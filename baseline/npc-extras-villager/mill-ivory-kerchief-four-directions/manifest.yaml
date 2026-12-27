@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../white-kerchief-dishes-four-directions/manifest.yaml
 subject: 방앗간 흰 두건 주민
 path: mill-ivory-kerchief-four-directions-main.png
 sha256: 76266617104c9897602e11e50b9495eb1598e115e4fee17755dc2bc1bbfd2de8
