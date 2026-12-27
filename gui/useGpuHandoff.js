@@ -1,3 +1,4 @@
+import { handoffState, residentState } from './gpuHandoffIds.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 import { useEffect, useRef, useState } from 'react';
 import { managementCommand, untilAborted } from './managementCommand.js';
@@ -65,10 +66,10 @@ export default function useGpuHandoff(session, service, onJob, onError) {
     if (owner.session_id !== session || !owner.resident)
       throw new Error('대화 모델 상태를 확인할 수 없습니다.');
     if (!owner.resident_id) {
-      if (owner.resident.state !== 'not_found') throw new Error('대화 모델 상태를 확인할 수 없습니다.');
+      if (owner.resident.state !== residentState.notFound) throw new Error('대화 모델 상태를 확인할 수 없습니다.');
       return;
     }
-    if (owner.resident.state !== 'ready')
+    if (owner.resident.state !== residentState.ready)
       throw new Error('Qwen 3.8 상주 모델 상태를 확인한 뒤 다시 검토하세요.');
     const value = await call(managementCommandIds.hermesGpuHandoffPreview, {
       session_id: session,
@@ -92,7 +93,7 @@ export default function useGpuHandoff(session, service, onJob, onError) {
     sessionStorage.setItem(key, requestId);
     skipStatusId.current = requestId;
     setId(requestId);
-    setStatus({ state: 'checking' });
+    setStatus({ state: handoffState.checking });
     const value = await managementCommand(
       managementServiceIds.hermesAgent,
       managementCommandIds.hermesGpuHandoffApprove,
@@ -109,21 +110,21 @@ export default function useGpuHandoff(session, service, onJob, onError) {
     validateGpuHandoffStatus(value, session, requestId, service);
     if (
       ![
-        'approved',
-        'waiting_release',
-        'submitting',
-        'running',
-        'reload_queued',
-        'reloading',
-        'ready',
-        'cancel_waiting_release',
-        'cancel_reload_queued',
-        'cancel_reloading',
-        'cancelled',
-        'rejected_reload_queued',
-        'rejected_reloading',
-        'rejected',
-        'needs_attention',
+        handoffState.approved,
+        handoffState.waitingRelease,
+        handoffState.submitting,
+        handoffState.running,
+        handoffState.reloadQueued,
+        handoffState.reloading,
+        handoffState.ready,
+        handoffState.cancelWaitingRelease,
+        handoffState.cancelReloadQueued,
+        handoffState.cancelReloading,
+        handoffState.cancelled,
+        handoffState.rejectedReloadQueued,
+        handoffState.rejectedReloading,
+        handoffState.rejected,
+        handoffState.needsAttention,
       ].includes(value.state)
     )
       throw new Error('GPU 양도 접수 여부를 확인할 수 없습니다.');

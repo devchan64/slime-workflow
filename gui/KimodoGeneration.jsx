@@ -1,3 +1,5 @@
+import { handoffState, residentState } from './gpuHandoffIds.mjs';
+import { receiptState as proposalState } from './proposalReceiptStatus.mjs';
 import {submitReviewedKimodoRequest,KIMODO_RECEIPT_UNCERTAIN} from './kimodoReviewedRequest.mjs';
 import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
@@ -26,6 +28,29 @@ import {validKimodoReferenceExamples} from "./kimodoReferenceExamples.mjs";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import {kimodoPromptReason} from "./kimodoPromptReason.mjs";
 
+const ABORT_ERROR = 'AbortError';
+// Kimodo는 양도 승인부터 재적재 완료까지만 생성 접수로 인정한다.
+const acceptedHandoffStates = new Set([
+  handoffState.approved,
+  handoffState.waitingRelease,
+  handoffState.submitting,
+  handoffState.running,
+  handoffState.reloadQueued,
+  handoffState.reloading,
+  handoffState.ready,
+]);
+const kimodoMode = Object.freeze({ single: 'single', sequence: 'sequence' });
+const attachmentKey = Object.freeze({
+  proportionImages: 'proportion_images',
+  proportionReviewedMultiview: 'proportion_reviewed_multiview',
+  proportionFaceAnchorCalibration: 'proportion_face_anchor_calibration',
+});
+
+function hasAcceptedJob(result) {
+  return result.state === proposalState.accepted && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(result.job_id || "");
+}
+
+
 function decodeReferences(rows){
   return rows.map(({name,data})=>new File([Uint8Array.from(atob(data),c=>c.charCodeAt(0))],name,{type:"image/png"}));
 }
@@ -34,8 +59,8 @@ export function KimodoPromptField({value,onChange,reason,reasonId,segmentHelp,se
   return <><label>동작 설명 <textarea required maxLength={2000} value={value} aria-describedby={[segmentHelp,reason && reasonId].filter(Boolean).join(' ') || undefined} aria-invalid={Boolean(reason || segmentMismatch) || undefined} onChange={e=>onChange(e.target.value)}/></label><PromptWordCount text={value}/>{reason && <p id={reasonId}>{reason}</p>}</>;
 }
 
-export function KimodoInputSummary({inputs,references,placement,bundle,directions,frameInvalid=false,generationMode="single",segmentCount=0,segmentFrames=[]}){
-  const items=[['생성 방식',generationMode==="sequence" ? `순차 생성${segmentCount ? ` · ${segmentCount}구간` : ''}${!frameInvalid && segmentFrames.length ? ` (${segmentFrames.join(' + ')})` : ''}` : '일반 생성'],['시드',inputs.seed],['프레임',frameInvalid ? '프레임 입력 확인 필요' : `${inputs.frames}프레임`],['방향',(inputs.directions || []).map(id=>directions[id]?.label || id).join(', ') || '없음'],['고도',`${inputs.camera_elevation_degrees}°`],['참조',`${references.length}장${references.length ? ' ('+references.map(file=>file.name).join(', ')+')' : ''}`],['키프레임',`${placement?.placements?.length || 0}개`],['가중 골격',bundle ? '선택됨' : '없음'],['후처리',inputs.post_processing ? '켜짐' : '꺼짐'],['수평 이동 제거',inputs.remove_horizontal_motion ? '켜짐' : '꺼짐']];
+export function KimodoInputSummary({inputs,references,placement,bundle,directions,frameInvalid=false,generationMode=kimodoMode.single,segmentCount=0,segmentFrames=[]}){
+  const items=[['생성 방식',generationMode===kimodoMode.sequence ? `순차 생성${segmentCount ? ` · ${segmentCount}구간` : ''}${!frameInvalid && segmentFrames.length ? ` (${segmentFrames.join(' + ')})` : ''}` : '일반 생성'],['시드',inputs.seed],['프레임',frameInvalid ? '프레임 입력 확인 필요' : `${inputs.frames}프레임`],['방향',(inputs.directions || []).map(id=>directions[id]?.label || id).join(', ') || '없음'],['고도',`${inputs.camera_elevation_degrees}°`],['참조',`${references.length}장${references.length ? ' ('+references.map(file=>file.name).join(', ')+')' : ''}`],['키프레임',`${placement?.placements?.length || 0}개`],['가중 골격',bundle ? '선택됨' : '없음'],['후처리',inputs.post_processing ? '켜짐' : '꺼짐'],['수평 이동 제거',inputs.remove_horizontal_motion ? '켜짐' : '꺼짐']];
   return <section className="kimodo-input-summary" aria-label="현재 생성 설정 요약"><strong>현재 생성 설정</strong><dl>{items.map(([label,value])=><div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl></section>;
 }
 
@@ -56,7 +81,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
   const [placing,setPlacing]=useState(false),[search,setSearch]=useState("");
   const [placement,setPlacement]=useState(null);
   const [segments,setSegments]=useState("");
-  const [generationMode,setGenerationMode]=useState("single");
+  const [generationMode,setGenerationMode]=useState(kimodoMode.single);
   const modeName=useId(),segmentHelp=useId(),promptHelp=useId(),frameErrorId=useId(),stepErrorId=useId(),cfgErrorId=useId(),scaleErrorId=useId(),placementHelpId=useId(),imageCheckingHelpId=useId();
   const segmentTokens=segments.trim() ? segments.trim().split(/\s+/) : [];
   const segmentCounts=segmentTokens.every(value=>/^\d+$/.test(value)) ? segmentTokens.map(Number) : [];
@@ -82,7 +107,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
   useEffect(()=>{if(!busy && !loadingReferences && restoreReferenceFocus.current){restoreReferenceFocus.current=false;restoreLostFocus(document,referenceExamplesRef.current);}},[busy,loadingReferences]);
   useEffect(()=>{if(!busy && !loadingExample && restoreMotionFocus.current){restoreMotionFocus.current=false;restoreLostFocus(document,motionExamplesRef.current);}},[busy,loadingExample]);
   const [receipt,setReceipt]=useState(()=>sessionStorage.getItem(key) || ""),[notice,setNotice]=useState("");
-  const [receiptState,setReceiptState]=useState(()=>sessionStorage.getItem(key) ? "checking" : "editing");
+  const [receiptState,setReceiptState]=useState(()=>sessionStorage.getItem(key) ? proposalState.checking : proposalState.editing);
   const [jobId,setJobId]=useState("");
   const [handoffReview,setHandoffReview]=useState(null);
   const [handoffId,setHandoffId]=useState(()=>session ? sessionStorage.getItem(handoffKey) || "" : "");
@@ -91,15 +116,15 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     if(!handoffId || !session)return;
     let active=true;
     managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGpuHandoffStatus,{session_id:session,request_id:handoffId})
-      .then(result=>{if(active)setHandoffStatus(validateGpuHandoffStatus(result,session,handoffId,"kimodo"));})
+      .then(result=>{if(active)setHandoffStatus(validateGpuHandoffStatus(result,session,handoffId,managementServiceIds.kimodo));})
       .catch(()=>{if(active)setNotice("GPU 양도 상태를 확인할 수 없습니다. 상태를 다시 확인하세요.");});
     return ()=>{active=false;};
   },[]);
   async function checkReceipt(id){
     const result=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesDelegationStatus,{request_id:id});
-    if(result.request_id!==id || result.service!=="kimodo")throw new Error("접수 기록이 일치하지 않습니다.");
-    if(result.state==="accepted" && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(result.job_id || "")){
-      setJobId(result.job_id);setReceiptState("accepted");setNotice("");
+    if(result.request_id!==id || result.service!==managementServiceIds.kimodo)throw new Error("접수 기록이 일치하지 않습니다.");
+    if(hasAcceptedJob(result)){
+      setJobId(result.job_id);setReceiptState(proposalState.accepted);setNotice("");
     }else{setJobId("");setReceiptState("unknown");setNotice("접수 여부가 확인되지 않았습니다. 접수 상태와 생성 이력을 확인해 주세요.");}
   }
   useEffect(()=>{
@@ -107,8 +132,8 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     let active=true;
     managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesDelegationStatus,{request_id:receipt}).then(result=>{
       if(!active)return;
-      if(result.request_id===receipt && result.service==="kimodo" && result.state==="accepted" && /^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(result.job_id || "")){
-        setJobId(result.job_id);setReceiptState("accepted");
+      if(result.request_id===receipt && result.service===managementServiceIds.kimodo && hasAcceptedJob(result)){
+        setJobId(result.job_id);setReceiptState(proposalState.accepted);
       }else{setReceiptState("unknown");setNotice("접수 여부가 확인되지 않았습니다. 접수 상태와 생성 이력을 확인해 주세요.");}
     }).catch(()=>{if(active){setReceiptState("unknown");setNotice("접수 상태를 불러오지 못했습니다. 접수 상태를 다시 확인해 주세요.");}});
     return ()=>{active=false;};
@@ -133,7 +158,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
         let files;
         try{files=decodeReferences(defaults.references);}catch{throw new Error("저장된 참조 이미지를 확인할 수 없습니다.");}
         const attachment=field=>defaults.attachments[field]?new File([defaults.attachments[field]],field+".json",{type:"application/json"}):null;
-        const restoredBundle=attachment("proportion_reviewed_multiview"),restoredCalibration=attachment("proportion_face_anchor_calibration");
+        const restoredBundle=attachment(attachmentKey.proportionReviewedMultiview),restoredCalibration=attachment(attachmentKey.proportionFaceAnchorCalibration);
         let restoredJointEdits;
         try{restoredJointEdits=JSON.parse(defaults.attachments.proportion_joint_edits || "[]");}catch{throw new Error("저장된 관절 수정 정보를 확인할 수 없습니다.");}
         if(!Array.isArray(restoredJointEdits) || !Array.isArray(defaults.segments) || !Array.isArray(defaults.angles)) throw new Error("저장된 입력을 확인할 수 없습니다.");
@@ -148,7 +173,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
         }
         if(controller.signal.aborted)return;
         if(loadEpoch!==inputEpoch.current || checkingSlots.current.size)throw new Error("조회 중 참조 이미지 선택이 변경되어 입력을 적용하지 않았습니다. 다시 시도하세요.");
-        setPlacement(restoredPlacement);setPlacing(false);setReferences(files);setReferenceReset(value=>value+1);setSegments(defaults.segments.join(" "));setGenerationMode(defaults.segments.length ? "sequence" : "single");setAngles(defaults.angles.join(" "));
+        setPlacement(restoredPlacement);setPlacing(false);setReferences(files);setReferenceReset(value=>value+1);setSegments(defaults.segments.join(" "));setGenerationMode(defaults.segments.length ? kimodoMode.sequence : kimodoMode.single);setAngles(defaults.angles.join(" "));
         setBundle(restoredBundle);setCalibration(restoredCalibration);setAttachmentRevision(value=>value+1);
         setHip(defaults.hip);setJointEdits(restoredJointEdits);
         setSourceJob(restoreJob);setReview(null);setNotice(restoreJob+" 입력을 불러왔습니다.");
@@ -181,9 +206,9 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     try{
       let data;
       try{data=await readKimodoJson("/management/assistant/kimodo-reference-examples"+(identifier?"/"+encodeURIComponent(identifier):""),controller.signal,"신체 비율 예시를 불러올 수 없습니다.");}
-      catch(problem){if(problem?.name==="AbortError")throw problem;throw new Error("신체 비율 예시를 불러올 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.");}
+      catch(problem){if(problem?.name===ABORT_ERROR)throw problem;throw new Error("신체 비율 예시를 불러올 수 없습니다. 연결 상태를 확인하고 다시 시도하세요.");}
       if(!validKimodoReferenceExamples(data,Boolean(identifier)))throw new Error("신체 비율 예시 응답을 확인할 수 없습니다.");
-      if(controller.signal.aborted)throw new DOMException("예시 조회가 중단됐습니다.","AbortError");
+      if(controller.signal.aborted)throw new DOMException("예시 조회가 중단됐습니다.",ABORT_ERROR);
       if(epoch!==inputEpoch.current || (identifier && checkingSlots.current.size))throw new Error("조회 중 참조 이미지 선택이 변경되어 예시를 적용하지 않았습니다. 다시 시도하세요.");
       if(identifier){replaceReferences(decodeReferences(data));setNotice((referenceExamples?.find(example=>example.id===identifier)?.label || "신체 비율 예시")+" 참조를 적용했습니다.");}
       else setReferenceExamples(data);
@@ -206,7 +231,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     const epoch=inputEpoch.current;
     try{
-    if(controller.signal.aborted)throw new DOMException("예시 조회가 중단됐습니다.","AbortError");
+    if(controller.signal.aborted)throw new DOMException("예시 조회가 중단됐습니다.",ABORT_ERROR);
     const example=await readKimodoJson("/management/assistant/kimodo-prompt-examples/"+encodeURIComponent(identifier),controller.signal,"동작 예시 설정을 불러올 수 없습니다.");
     if(!validKimodoExample(example))throw new Error("동작 예시 응답을 확인할 수 없습니다.");
     const {keyframes,segment_frames,camera_elevation_degrees=0,...settings}=example.settings || {};
@@ -218,7 +243,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     if(epoch!==inputEpoch.current || checkingSlots.current.size)throw new Error("조회 중 참조 이미지 선택이 변경되어 예시를 적용하지 않았습니다. 다시 시도하세요.");
     setSourceJob("");
     setInputs(previous=>({...previous,...settings,prompt:example.prompt,frames:example.frames,camera_elevation_degrees}));
-    setPlacement(positions);setPlacing(false);replaceReferences(files);setSegments((segment_frames || []).join(" "));setGenerationMode(segment_frames?.length ? "sequence" : "single");
+    setPlacement(positions);setPlacing(false);replaceReferences(files);setSegments((segment_frames || []).join(" "));setGenerationMode(segment_frames?.length ? kimodoMode.sequence : kimodoMode.single);
     setNotice(example.label+" 설정을 적용했습니다.");
     }catch(error){if(timedOut)throw new Error("동작 예시 조회 시간이 초과됐습니다. 다시 시도하세요.");throw error;}
     finally{clearTimeout(timeout);signal?.removeEventListener("abort",abort);if(exampleRequest.current===controller){exampleRequest.current=null;setLoadingExample(false);}}
@@ -232,7 +257,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     const request={...inputs,frames:Number(inputs.frames),steps:Number(inputs.steps),seed:Number(inputs.seed),
       guidance_scale:Number(inputs.guidance_scale),openpose_scale_percent:Number(inputs.openpose_scale_percent)};
     delete request.segment_frames;
-    if(generationMode==="sequence"){
+    if(generationMode===kimodoMode.sequence){
       if(!segments.trim())throw new Error("순차 생성의 구간 프레임 수를 입력하세요.");
       if(!segmentsValid)throw new Error("구간은 2~10개, 각 16~300프레임, 합계는 최대 300프레임으로 입력하세요.");
       if(promptSegmentCount!==segmentCounts.length)throw new Error("동작 설명의 줄 수와 구간 프레임 수가 같아야 합니다.");
@@ -278,11 +303,11 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
       const owner=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesResidentStatus,{session_id:session});
       if(owner.session_id!==session || !owner.resident)throw new Error("대화 모델 상태를 확인할 수 없습니다.");
       if(owner.resident_id){
-        if(owner.resident.state!=="ready")throw new Error("Qwen 3.8 상주 모델 상태를 확인한 뒤 다시 검토하세요.");
+        if(owner.resident.state!==residentState.ready)throw new Error("Qwen 3.8 상주 모델 상태를 확인한 뒤 다시 검토하세요.");
         const handoff=await submitReviewedKimodoRequest(managementCommandIds.hermesGpuHandoffPreview,{session_id:session,resident_id:owner.resident_id},result.request_json);
         if(handoff.session_id!==session || handoff.resident_id!==owner.resident_id || !/^[a-f0-9]{64}$/.test(handoff.review_hash || ""))throw new Error("GPU 양도 검토 결과가 일치하지 않습니다.");
         nextHandoff=handoff;
-      }else if(owner.resident.state!=="not_found")throw new Error("대화 모델 상태를 확인할 수 없습니다.");
+      }else if(owner.resident.state!==residentState.notFound)throw new Error("대화 모델 상태를 확인할 수 없습니다.");
     }
     if(epoch!==reviewEpoch.current)return;
     setHandoffReview(nextHandoff);setReview(result.request_json);
@@ -292,18 +317,25 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     const id=crypto.randomUUID().replaceAll("-","");
     sessionStorage.setItem(key,id);sessionStorage.setItem("kimodo-generation-receipt-"+session,id);setReceipt(id);setReceiptState("unknown");setJobId("");setReview(null);
     const result = await submitReviewedKimodoRequest(managementCommandIds.hermesDelegateKimodo, {request_id:id}, review);
-    if (result.state !== "accepted" || !/^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}$/.test(result.job_id || ""))
+    if (!hasAcceptedJob(result))
       throw new Error(KIMODO_RECEIPT_UNCERTAIN);
-    setJobId(result.job_id);setReceiptState("accepted");setNotice("GPU 대기열에 등록했습니다.");
+    setJobId(result.job_id);setReceiptState(proposalState.accepted);setNotice("GPU 대기열에 등록했습니다.");
   }
+  function describeAttachment(key, value) {
+    if (key === attachmentKey.proportionImages) return references.map(file => file.name);
+    if (key === attachmentKey.proportionReviewedMultiview) return bundle?.name || "첨부됨";
+    if (key === attachmentKey.proportionFaceAnchorCalibration) return calibration?.name || "첨부됨";
+    return value;
+  }
+
   async function submitHandoff(){
     if(proposalScope)await verifyKimodoProposal(managementCommand,proposalScope,proposalScope.proposal);
     const id=crypto.randomUUID().replaceAll("-","");
-    sessionStorage.setItem(handoffKey,id);setHandoffId(id);setHandoffStatus({state:"checking"});
+    sessionStorage.setItem(handoffKey,id);setHandoffId(id);setHandoffStatus({state:handoffState.checking});
     const result=await submitReviewedKimodoRequest(managementCommandIds.hermesGpuHandoffApprove,{request_id:id,session_id:session,
       resident_id:handoffReview.resident_id,review_hash:handoffReview.review_hash,confirmed:true},review);
-    validateGpuHandoffStatus(result,session,id,"kimodo");
-    if(!["approved","waiting_release","submitting","running","reload_queued","reloading","ready"].includes(result.state))throw new Error("GPU 양도 접수 여부를 확인할 수 없습니다. 상태를 확인하세요.");
+    validateGpuHandoffStatus(result,session,id,managementServiceIds.kimodo);
+    if (!acceptedHandoffStates.has(result.state)) throw new Error("GPU 양도 접수 여부를 확인할 수 없습니다. 상태를 확인하세요.");
     setHandoffStatus(result);setReview(null);setHandoffReview(null);
     setNotice("확인한 GPU 양도 요청을 접수했습니다. 진행 상태를 확인하세요.");
   }
@@ -313,19 +345,19 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
     requestAnimationFrame(()=>{if(document.activeElement===document.body || document.activeElement===reviewButtonRef.current)reviewSectionRef.current?.focus();});
   },[review]);
   return <section aria-label="Kimodo 모션 생성"><h2>모션 생성</h2>
-    {handoffId && <GpuHandoffStatus session={session} id={handoffId} service="kimodo" status={handoffStatus} onUpdate={setHandoffStatus}
+    {handoffId && <GpuHandoffStatus session={session} id={handoffId} service={managementServiceIds.kimodo} status={handoffStatus} onUpdate={setHandoffStatus}
       onClose={()=>{sessionStorage.removeItem(handoffKey);setHandoffId("");setHandoffStatus(null);}}>
       {handoffStatus?.job_id && <KimodoAcceptedResult id={handoffStatus.job_id} choose={choose}/>}
     </GpuHandoffStatus>}
     {inputs && sourceJob && <div><p>불러온 원본 작업</p><JobIdentifier id={sourceJob} compact/></div>}
-    {receiptState!=="editing" && <section className="kimodo-submission-status" aria-label="생성 접수 상태">
-      <h3>{receiptState==="accepted"?"생성 요청 접수됨":receiptState==="checking"?"접수 상태 확인 중":"접수 상태 확인 필요"}</h3>
+    {receiptState!==proposalState.editing && <section className="kimodo-submission-status" aria-label="생성 접수 상태">
+      <h3>{receiptState===proposalState.accepted?"생성 요청 접수됨":receiptState===proposalState.checking?"접수 상태 확인 중":"접수 상태 확인 필요"}</h3>
       {receipt && <><p>접수 ID</p><JobIdentifier id={receipt} label="접수 ID" compact/></>}
       {jobId && <KimodoAcceptedResult id={jobId} choose={choose}/>}
       <button type="button" disabled={busy || !receipt} onClick={()=>perform(()=>checkReceipt(receipt))}>접수 상태 확인</button>
-      {receiptState==="accepted" && <button type="button" disabled={busy} onClick={()=>{setReceiptState("editing");setReview(null);setNotice("입력을 다시 사용합니다. 생성 요청을 확인하면 별도의 새 작업이 접수됩니다.");}}>입력 다시 사용</button>}
+      {receiptState===proposalState.accepted && <button type="button" disabled={busy} onClick={()=>{setReceiptState(proposalState.editing);setReview(null);setNotice("입력을 다시 사용합니다. 생성 요청을 확인하면 별도의 새 작업이 접수됩니다.");}}>입력 다시 사용</button>}
     </section>}
-    <div hidden={receiptState!=="editing"}>
+    <div hidden={receiptState!==proposalState.editing}>
     {loadingTemplate && <p role="status">생성 입력을 불러오는 중…</p>}
     {templateError && <div role="alert"><p>{templateError}{inputs && " · 기존 입력을 유지합니다."}</p><button type="button" onClick={()=>{setNotice("");setTemplateRevision(value=>value+1);}}>생성 입력 다시 불러오기</button></div>}
     {inputs && <fieldset disabled={busy || loadingTemplate}><legend>키프레임 배치</legend>
@@ -337,18 +369,18 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
           apply={(frames,result)=>{if(placementCatalogRef.current?.contains(document.activeElement))placementEditRef.current?.focus();setPlacement(result);setInputs({...inputs,frames,post_processing:true,remove_horizontal_motion:false});setReview(null);setPlacing(false);}}/></div>}
     </fieldset>}
     {inputs && <form onInvalidCapture={event=>openInvalidDetails(event,advancedRef.current)} onChangeCapture={event=>{const target=event.target;const related=target.closest(".kimodo-segment-settings") || target.matches("textarea") || target.name===modeName;setNotice(value=>value.endsWith(" 설정을 적용했습니다.") || (target.matches("textarea") && promptReason && value===promptReason) || (related && ["순차 생성의 구간 프레임 수를 입력하세요.","구간은 2~10개, 각 16~300프레임, 합계는 최대 300프레임으로 입력하세요.","동작 설명의 줄 수와 구간 프레임 수가 같아야 합니다."].includes(value)) ? "" : value);}} onSubmit={e=>{e.preventDefault();const epoch=reviewEpoch.current;perform(async()=>{setReviewing(true);try{await inspect();}catch(error){if(epoch!==reviewEpoch.current)return;setTimeout(()=>{if(document.activeElement===document.body && reviewButtonRef.current?.isConnected && !reviewButtonRef.current.disabled)reviewButtonRef.current.focus();},50);throw error;}finally{setReviewing(false);}});}}><fieldset disabled={busy || loadingTemplate}>
-      <KimodoInputSummary inputs={inputs} references={references} placement={placement} bundle={bundle} directions={directions} generationMode={generationMode} segmentCount={segmentTokens.length} segmentFrames={segmentCounts} frameInvalid={generationMode==="sequence" ? !segmentsValid : singleFrameInvalid}/>
-      <KimodoPromptField value={inputs.prompt} onChange={value=>edit("prompt",value)} reason={promptReason} reasonId={promptHelp} segmentHelp={generationMode==="sequence" ? segmentHelp : undefined} segmentMismatch={generationMode==="sequence" && segmentsValid && promptSegmentCount!==segmentCounts.length}/>
+      <KimodoInputSummary inputs={inputs} references={references} placement={placement} bundle={bundle} directions={directions} generationMode={generationMode} segmentCount={segmentTokens.length} segmentFrames={segmentCounts} frameInvalid={generationMode===kimodoMode.sequence ? !segmentsValid : singleFrameInvalid}/>
+      <KimodoPromptField value={inputs.prompt} onChange={value=>edit("prompt",value)} reason={promptReason} reasonId={promptHelp} segmentHelp={generationMode===kimodoMode.sequence ? segmentHelp : undefined} segmentMismatch={generationMode===kimodoMode.sequence && segmentsValid && promptSegmentCount!==segmentCounts.length}/>
       <div ref={motionExamplesRef} tabIndex={-1} className="kimodo-motion-examples" aria-label="동작 예시 설정"><KimodoPromptExamples apply={prompt=>edit("prompt",prompt)} applySettings={(id,origin)=>{if(busyRef.current)return;restoreMotionFocus.current=document.activeElement===origin;perform(()=>applyExample(id));}}/>{loadingExample && <p role="status">동작 예시 설정과 참조를 확인하고 있습니다.</p>}</div>
       <fieldset className="kimodo-mode"><legend>생성 방식</legend><div className="kimodo-mode-options">
-        <label><input type="radio" name={modeName} value="single" checked={generationMode==="single"} onChange={()=>{setGenerationMode("single");setReview(null);}}/><span>일반 생성 <small>하나의 동작</small></span></label>
-        <label><input type="radio" name={modeName} value="sequence" checked={generationMode==="sequence"} onChange={()=>{setGenerationMode("sequence");setReview(null);}}/><span>순차 생성 <small>여러 동작 연결</small></span></label>
+        <label><input type="radio" name={modeName} value={kimodoMode.single} checked={generationMode===kimodoMode.single} onChange={()=>{setGenerationMode(kimodoMode.single);setReview(null);}}/><span>일반 생성 <small>하나의 동작</small></span></label>
+        <label><input type="radio" name={modeName} value={kimodoMode.sequence} checked={generationMode===kimodoMode.sequence} onChange={()=>{setGenerationMode(kimodoMode.sequence);setReview(null);}}/><span>순차 생성 <small>여러 동작 연결</small></span></label>
       </div></fieldset>
-      {generationMode==="sequence" ? <section className="kimodo-segment-settings" aria-label="순차 생성 프레임 설정">
+      {generationMode===kimodoMode.sequence ? <section className="kimodo-segment-settings" aria-label="순차 생성 프레임 설정">
         <label>구간별 프레임 <input type="text" inputMode="numeric" value={segments} placeholder="예: 64 32 64" aria-describedby={segmentHelp} aria-invalid={Boolean(segments.trim()) && !segmentsValid} onChange={event=>{const value=event.target.value;setSegments(value);setReview(null);const parts=value.trim().split(/\s+/);if(value.trim() && parts.length>=2 && parts.length<=10 && parts.every(part=>/^\d+$/.test(part) && Number(part)>=16 && Number(part)<=300)){const total=parts.reduce((sum,part)=>sum+Number(part),0);if(total<=300)setInputs(previous=>({...previous,frames:total}));}}}/></label>
         <p className="kimodo-segment-total">전체 프레임 <strong>{Number.isSafeInteger(segmentTotal) ? segmentTotal+"프레임" : "계산할 수 없음"}</strong>{segments.trim() && !segmentsValid && " · 아래 입력 조건을 확인하세요."}</p>
         <p id={segmentHelp}>구간별 프레임을 공백으로 구분하세요. 2~10구간, 각 16프레임 이상, 전체 300프레임 이하입니다. 동작 설명은 구간마다 한 줄씩 입력합니다. 동작 설명 {promptSegmentCount}줄 · 프레임 {segmentTokens.length}구간{segmentTokens.length>0 && promptSegmentCount!==segmentTokens.length && " · 개수를 맞춰 주세요."}</p>
-      </section> : <label>프레임 수 <input type="number" required min="30" max="300" aria-invalid={singleFrameInvalid || undefined} aria-describedby={singleFrameInvalid ? frameErrorId : undefined} value={inputs.frames} onChange={e=>edit("frames",e.target.value)}/></label>}{generationMode!=="sequence" && singleFrameInvalid && <small id={frameErrorId}>30~300의 정수를 입력하세요.</small>}
+      </section> : <label>프레임 수 <input type="number" required min="30" max="300" aria-invalid={singleFrameInvalid || undefined} aria-describedby={singleFrameInvalid ? frameErrorId : undefined} value={inputs.frames} onChange={e=>edit("frames",e.target.value)}/></label>}{generationMode!==kimodoMode.sequence && singleFrameInvalid && <small id={frameErrorId}>30~300의 정수를 입력하세요.</small>}
       <label>생성 단계 <input type="number" required min="2" max="100" aria-invalid={invalidSteps || undefined} aria-describedby={invalidSteps ? stepErrorId : undefined} value={inputs.steps} onChange={e=>edit("steps",e.target.value)}/></label>{invalidSteps && <small id={stepErrorId}>2~100의 정수를 입력하세요.</small>}
       <SeedInput value={inputs.seed} max={2147483647} error={invalidSeed ? "0~2147483647의 정수를 입력하세요." : ""} onChange={value=>edit("seed",value)}/>
       <section ref={referenceExamplesRef} tabIndex={-1} className="kimodo-reference-examples" aria-label="신체 비율 예시">
@@ -426,7 +458,7 @@ export default function KimodoGeneration({session,restoreJob,restoreRevision=0,i
         <div><dt>참조 이미지</dt><dd>{references.length ? references.map(file=>file.name).join(", ") : "없음"}</dd></div>
         {reviewed.keyframes?.length>0 && <div><dt>키프레임</dt><dd>{reviewed.keyframes.length}개</dd></div>}</dl>
       <h4>동작 설명</h4><p className="kimodo-review-prompt">{reviewed.prompt}</p><PromptWordCount text={reviewed.prompt} label="최종"/>
-      <details><summary>전체 설정 보기</summary><pre>{JSON.stringify(reviewed,(key,value)=>key==="proportion_images"?references.map(file=>file.name):key==="proportion_reviewed_multiview"?bundle?.name || "첨부됨":key==="proportion_face_anchor_calibration"?calibration?.name || "첨부됨":value,2)}</pre></details>
+      <details><summary>전체 설정 보기</summary><pre>{JSON.stringify(reviewed,describeAttachment,2)}</pre></details>
       {handoffReview && <p>동의하면 진행 중인 헤르메스 대화가 끝난 뒤 Qwen 3.8을 해제하고 Kimodo를 실행합니다. 작업이 끝나면 Qwen 3.8을 다시 GPU에 적재합니다.</p>}
       <GenerationReviewActions busy={busy} disabledReason={handoffId ? "이전 GPU 양도 상태를 먼저 확인하세요." : ""} onCancel={()=>{const restore=reviewSectionRef.current?.contains(document.activeElement);setReview(null);setHandoffReview(null);if(restore)requestAnimationFrame(()=>restoreLostFocus(document,reviewButtonRef.current));}} onConfirm={()=>perform(handoffReview ? submitHandoff : submit)} confirmLabel={handoffReview ? "해제·생성·재적재에 동의" : "확인 후 대기열에 추가"}/></section>}
     </div>

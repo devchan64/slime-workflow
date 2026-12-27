@@ -1,3 +1,5 @@
+import { generationStatus } from './generationIds.mjs';
+import { handoffState } from './gpuHandoffIds.mjs';
 import { managementCommandIds } from './managementIds.mjs';
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { managementCommand } from './managementCommand.js';
@@ -13,26 +15,30 @@ import JobIdentifier from './JobIdentifier.jsx';
 import { requestErrorMessage } from './requestError.mjs';
 
 const handoffStateLabels = {
-  approved: '승인됨',
-  waiting_release: '헤르메스 작업 종료 및 모델 해제 대기',
-  submitting: '생성 접수 확인 중',
-  running: '생성 작업 진행 중',
-  reload_queued: 'Qwen 3.8 재적재 대기',
-  reloading: 'Qwen 3.8 재적재 중',
-  cancel_waiting_release: '중지 후 모델 해제 확인 중',
-  cancel_reload_queued: '중지 후 Qwen 3.8 재적재 대기',
-  cancel_reloading: '중지 후 Qwen 3.8 재적재 중',
-  rejected_reload_queued: '요청 검증 실패 · Qwen 3.8 재적재 대기',
-  rejected_reloading: '요청 검증 실패 · Qwen 3.8 재적재 중',
-  rejected: '요청 검증 실패 · Qwen 3.8 재적재 완료',
-  ready: 'Qwen 3.8 재적재 완료',
-  cancelled: '취소 완료',
-  withdrawn: '미접수 요청 철회 완료',
-  needs_attention: '확인 필요',
-  not_found: '접수 여부 확인 필요',
-  checking: '접수 확인 중',
+  [handoffState.approved]: '승인됨',
+  [handoffState.waitingRelease]: '헤르메스 작업 종료 및 모델 해제 대기',
+  [handoffState.submitting]: '생성 접수 확인 중',
+  [handoffState.running]: '생성 작업 진행 중',
+  [handoffState.reloadQueued]: 'Qwen 3.8 재적재 대기',
+  [handoffState.reloading]: 'Qwen 3.8 재적재 중',
+  [handoffState.cancelWaitingRelease]: '중지 후 모델 해제 확인 중',
+  [handoffState.cancelReloadQueued]: '중지 후 Qwen 3.8 재적재 대기',
+  [handoffState.cancelReloading]: '중지 후 Qwen 3.8 재적재 중',
+  [handoffState.rejectedReloadQueued]: '요청 검증 실패 · Qwen 3.8 재적재 대기',
+  [handoffState.rejectedReloading]: '요청 검증 실패 · Qwen 3.8 재적재 중',
+  [handoffState.rejected]: '요청 검증 실패 · Qwen 3.8 재적재 완료',
+  [handoffState.ready]: 'Qwen 3.8 재적재 완료',
+  [handoffState.cancelled]: '취소 완료',
+  [handoffState.withdrawn]: '미접수 요청 철회 완료',
+  [handoffState.needsAttention]: '확인 필요',
+  [handoffState.notFound]: '접수 여부 확인 필요',
+  [handoffState.checking]: '접수 확인 중',
 };
-const targetLabels = { completed: '완료', failed: '실패', cancelled: '취소됨' };
+const targetLabels = {
+  [generationStatus.completed]: '완료',
+  [generationStatus.failed]: '실패',
+  [generationStatus.cancelled]: '취소됨',
+};
 // 게이트웨이는 복구 사유를 별도 코드 없이 이 문구로 전달한다.
 const handoffRecoveryReasons = Object.freeze({
   release: '헤르메스 종료와 GPU 예약 해제를 확인할 수 없습니다.',
@@ -40,8 +46,8 @@ const handoffRecoveryReasons = Object.freeze({
   submission: '대상 접수 결과를 확인할 수 없습니다. 자동 재접수하지 않습니다.',
   reload: '3.8 재적재 또는 GPU 예약을 확인할 수 없습니다.',
 });
-const cancellableHandoffStates = new Set(['approved', 'waiting_release', 'running']);
-const closableHandoffStates = new Set(['ready', 'cancelled', 'rejected', 'withdrawn']);
+const cancellableHandoffStates = new Set([handoffState.approved, handoffState.waitingRelease, handoffState.running]);
+const closableHandoffStates = new Set([handoffState.ready, handoffState.cancelled, handoffState.rejected, handoffState.withdrawn]);
 
 export default function GpuHandoffStatus(props) {
   return <GpuHandoffScope key={handoffUncertaintyKey(props.session, props.id, props.service)} {...props} />;
@@ -170,7 +176,7 @@ function GpuHandoffScope({ session, id, service, status, onUpdate, onClose, chil
     }
   }
   const summary = status?.target_summary;
-  const needsHandoffRecovery = status?.state === 'needs_attention';
+  const needsHandoffRecovery = status?.state === handoffState.needsAttention;
   const cancelRecovery = status?.reason === handoffRecoveryReasons.cancelRelease;
   return (
     <section className="kimodo-submission-status" aria-label="GPU 양도 상태">
@@ -192,7 +198,7 @@ function GpuHandoffScope({ session, id, service, status, onUpdate, onClose, chil
       )}
       {targetLabels[status?.target_status] && (
         <>
-          <p role={status.target_status === 'failed' ? 'alert' : undefined}>
+          <p role={status.target_status === generationStatus.failed ? 'alert' : undefined}>
             생성 작업 {targetLabels[status.target_status]}
           </p>
           {status.job_id && <JobIdentifier id={status.job_id} compact />}
@@ -324,7 +330,7 @@ function GpuHandoffScope({ session, id, service, status, onUpdate, onClose, chil
       >
         {busy ? 'GPU 양도 요청 처리 중…' : 'GPU 양도 상태 확인'}
       </button>
-      {status?.state === 'not_found' && (
+      {status?.state === handoffState.notFound && (
         <button
           type="button"
           disabled={busy || uncertain}
