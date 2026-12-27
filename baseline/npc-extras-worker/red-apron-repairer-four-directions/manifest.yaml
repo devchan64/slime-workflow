@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../grain-store-worker-four-directions/manifest.yaml
 subject: 적갈색 앞치마 수선 담당
 reference_id: cs-garam-ep05-yeongsik-four-directions
 approved_on: '2026-12-27'

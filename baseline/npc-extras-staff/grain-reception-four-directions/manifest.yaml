@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../green-vest-recorder-four-directions/manifest.yaml
 subject: 곡온벌 접수 담당
 path: grain-reception-four-directions-main.png
 sha256: 942c31c4066e50f185633cd93be3a2e2a32b06796abb2ce3d54116fed1046cf1

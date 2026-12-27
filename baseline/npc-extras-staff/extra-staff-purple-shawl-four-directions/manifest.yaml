@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../salt-returns-clerk-four-directions/manifest.yaml
 subject: 담당자 / 짧은 단발·자주색 숄
 artwork_type: shared
 reference_id: cs-garam-ep04-eunju-four-directions

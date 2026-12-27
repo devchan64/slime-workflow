@@ -2,13 +2,13 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r10.md) · [유형별 검수안](extras-groups-r10.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r11.md) · [유형별 검수안](extras-groups-r11.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html)
 
-복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 73쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
+복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 77쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
-## 대표본으로 통합한 72쌍
+## 대표본으로 통합한 76쌍
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 87종과 역할 원화 2종을 합쳐 89종이다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 83종과 역할 원화 2종을 합쳐 85종이다. 대본의 직무·이름·번호에는 변화가 없다.
 
 ### 1차 통합 8쌍
 
@@ -142,6 +142,17 @@
 | [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | [일꾼 / 녹색 셔츠·베이지 앞치마](../npc-extras-worker/woodworker-four-directions/woodworker-four-directions-main.png) | 104 | SC0077 작업자22는 표본과 표식으로 구분한다. EP04 R11은 과거 제작 이력으로 보존한다. |
 | [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | [담당자 / 흰 머리·안경](../npc-extras-staff/grain-recorder-four-directions/grain-recorder-four-directions-main.png) | 4 | SC0117 이슬온 기록담당43과 SC0122 곡온벌 기록담당45는 별개 화자다. 창구 위치와 서류 배치로 구분한다. |
 | [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | [담당자 / 회색 수염·흰 허리끈](../npc-extras-staff/salt-recorder-four-directions/salt-recorder-four-directions-main.png) | 동시 | SC0141 포대를 드는 주민47과 배경의 통 운반인을 구별한다. SC0164 기록 담당은 두 인수 기록을 펼친다. |
+
+### 10차 통합 4쌍
+
+권고 2쌍과 조건부 2쌍을 모두 동일 복색으로 채택했다. 익명 227명 중 6명의 배정만 변경했다. 이전 차수 표는 당시 대표본을 표시한다. 현재 대표본은 각 원화의 manifest.yaml에서 확인한다. 간격은 참고용이며 같은 장면의 배경 인물도 원화를 공유한다.
+
+| 대표본 | 이전 원화 | 간격 | 배치 근거 |
+|---|---|---:|---|
+| [경비 / 머리띠·갈색 조끼](../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | [경비 / 푸른 목수건·갈색 조끼](../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png) | 14 | SC0143 창병은 창을 유지하고 푸른 목수건은 운송인11에게만 남긴다. |
+| [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | [담당자 / 붉은 조끼·녹색 치마](../npc-extras-staff/grain-reception-four-directions/grain-reception-four-directions-main.png) | 20 | 담당44·면담담당88·구금 문의 담당224는 녹색 조끼를 공유한다. SC0142의 교대 회상은 담당49에게만 적용한다. |
+| [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | [담당자 / 짧은 단발·자주색 숄](../npc-extras-staff/extra-staff-purple-shawl-four-directions/extra-staff-purple-shawl-four-directions-main.png) | 35 | SC0192·0193 연락인12의 자주색 숄과 문서 묶음은 장면 소품으로 구별한다. |
+| [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | [일꾼 / 적갈색 앞치마 수선 담당](../npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png) | 21 | 수선담당169의 공구는 장면 소품으로 유지한다. SC0350·0351 적재담당179와 운송담당178은 위치와 안내 시점으로 구별한다. |
 
 ## 동일 복색의 보조본을 유지하는 1쌍
 

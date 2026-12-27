@@ -136,7 +136,7 @@ SC0100 이웃1은 삽화 217의 식탁에서 은발 주민을 재사용하는 �
 | 24 | SC0120·0121 | [감금 수레 구조자 r1](../../../npc-extras-traveler/rescued-passenger-four-directions/rescued-passenger-four-directions-r1.png) | 7.8 |
 | 24 | SC0120·0121 | [감금 수레 구조자 r2](../../../npc-extras-traveler/rescued-passenger-four-directions/rescued-passenger-four-directions-r2.png) | 5.3 |
 | 24 | SC0120·0121 | [감금 수레 구조자 r3 당시 채택](../../../npc-extras-traveler/rescued-passenger-four-directions/rescued-passenger-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png) | 6.4 |
-| 25 | SC0121 | [곡온벌 접수 담당 r1 채택](../../../npc-extras-staff/grain-reception-four-directions/grain-reception-four-directions-main.png) | 6.4 |
+| 25 | SC0121 | [곡온벌 접수 담당 r1 당시 채택](../../../npc-extras-staff/grain-reception-four-directions/grain-reception-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 6.4 |
 | 26 | SC0122 | [곡온벌 기록 담당 r1 당시 채택](../../../npc-extras-staff/grain-recorder-four-directions/grain-recorder-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | 6.5 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 24는 머리 비율을 조정한 r3를 채택했다.
@@ -459,7 +459,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 109 | SC0143 | [푸른 목수건 창병 r1](../../../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-r1.png) | 7.1 |
 | 110 | SC0144 | [곡식 포대 일꾼 r1 당시 채택](../../../npc-extras-carrier/grain-sack-filler-four-directions/grain-sack-filler-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 6.3 |
 | 107 | SC0138 | [창고 투구 경비 r2 당시 채택](../../../npc-extras-guard/warehouse-helmet-guard-four-directions/warehouse-helmet-guard-four-directions-main.png) · [현재 대표본](../../../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 6.6 |
-| 109 | SC0143 | [푸른 목수건 창병 r2 채택](../../../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png) | 6.4 |
+| 109 | SC0143 | [푸른 목수건 창병 r2 당시 채택](../../../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png) · [현재 대표본](../../../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 107은 사선과 측면 모두 조끼 버클이 네 개인 r2, 109는 사선에서도 어깨에 비해 작았던 머리를 보정한 r2를 채택했다. 108과 110은 사선에서도 숄과 앞치마의 형태가 유지된 r1을 채택했다.
 

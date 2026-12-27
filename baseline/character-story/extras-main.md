@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[지역 복색별 통합표](extras-regional-main.md)에서 대표본과 보조본을 확인한다. 표에 있는 87종만 공용 배정에 사용한다. 아래 제작 이력 링크는 과거 입력을 찾을 때만 사용한다.
+[지역 복색별 통합표](extras-regional-main.md)에서 대표본과 보조본을 확인한다. 표에 있는 83종만 공용 배정에 사용한다. 아래 제작 이력 링크는 과거 입력을 찾을 때만 사용한다.
 
 [가람편 실명 전용 원화](../npc-main.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
 
@@ -138,6 +138,8 @@
 
 ## 일꾼
 
+통합 전 원화 · [일꾼 / 적갈색 앞치마 수선 담당](../npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png)
+
 통합 전 원화 · [일꾼 / 녹색 셔츠·베이지 앞치마](../npc-extras-worker/woodworker-four-directions/woodworker-four-directions-main.png)
 
 통합 전 원화 · [일꾼 / 흰 앞치마·흰 머리](../npc-extras-worker/field-farmer-four-directions/field-farmer-four-directions-main.png)
@@ -171,8 +173,7 @@
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
 | [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 적재·포대 운반·포장 작업·문간 운반·방앗간 작업 | 교차 끈 작업자 | 4방향 |
-| [일꾼 / 적갈색 앞치마 수선 담당](../npc-extras-worker/red-apron-repairer-four-directions/red-apron-repairer-four-directions-main.png) | 출입 기록 전달·수선 점검·계단 적재 안내 | 적갈색 앞치마 수선 담당 | 4방향 |
-| [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 창고 작업·식량 운반·배식·농사 | 곡온벌 창고 작업자 |  |
+| [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 창고 작업·식량 운반·배식·농사·출입 기록 전달·수선 점검·계단 적재 안내 | 곡온벌 창고 작업자 |  |
 | [일꾼 / 해진 밀짚모자·녹색 조끼](../npc-extras-worker/frayed-hat-farmer-four-directions/frayed-hat-farmer-four-directions-main.png) | 농사 | 해진 밀짚모자 농부 |  |
 | [일꾼 / 밀짚모자·갈색 조끼](../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | 밭 작업·배급 대기 | 밀짚모자 밭 작업자 |  |
 | [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | 정비 | 소매 걷는 동료 |  |
@@ -186,6 +187,10 @@
 | [일꾼 / 흰 머리띠·갈색 앞치마](../npc-extras-worker/extra-worker-white-band-brown-apron-four-directions/extra-worker-white-band-brown-apron-four-directions-main.png) | 작업 | 마지막 대피 인부 |  |
 
 ## 담당자
+
+통합 전 원화 · [담당자 / 짧은 단발·자주색 숄](../npc-extras-staff/extra-staff-purple-shawl-four-directions/extra-staff-purple-shawl-four-directions-main.png)
+
+통합 전 원화 · [담당자 / 붉은 조끼·녹색 치마](../npc-extras-staff/grain-reception-four-directions/grain-reception-four-directions-main.png)
 
 통합 전 원화 · [담당자 / 회색 수염·흰 허리끈](../npc-extras-staff/salt-recorder-four-directions/salt-recorder-four-directions-main.png)
 
@@ -226,21 +231,21 @@
 | [담당자 / 콧수염·남색 조끼](../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | 인수·검수 | 도시 인수 담당 |  |
 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 인수·검수 | 현장 확인 담당 |  |
 | [담당자 / 회색 머리·녹색 조끼](../npc-extras-staff/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 인수·검수 | 녹색 조끼 인수 담당 |  |
-| [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | 기록·접수·반품 검수·인수 | 소금여울 반품 검수 담당 |  |
+| [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | 기록·접수·반품 검수·인수·문서 인계 | 소금여울 반품 검수 담당 |  |
 | [담당자 / 황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) | 안내·접수 | 곡온벌 운영 담당 |  |
-| [담당자 / 붉은 조끼·녹색 치마](../npc-extras-staff/grain-reception-four-directions/grain-reception-four-directions-main.png) | 접수·안내 | 곡온벌 접수 담당 |  |
 | [담당자 / 붉은 목수건·짧은 조끼](../npc-extras-staff/grain-representative-four-directions/grain-representative-four-directions-main.png) | 안내·접수 | 곡온벌 주민 대표 |  |
 | [담당자 / 붉은 후드·장갑](../npc-extras-staff/queue-guide-four-directions/queue-guide-four-directions-main.png) | 대기열 안내·수레 탑승 | 붉은 후드 대기열 안내인 |  |
 | [담당자 / 청록 조끼·검은 머리](../npc-extras-staff/salt-teal-guide-four-directions/salt-teal-guide-four-directions-main.png) | 안내·접수 | 청록색 조끼 안내인 |  |
-| [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 곡온벌 반품·기록·접수·이동·귀환 | 녹색 조끼 기록 담당 | 기록 담당 화자 대조 |
+| [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 곡온벌 반품·기록·접수·안내·이동·귀환 | 녹색 조끼 기록 담당 | 기록 담당 화자 대조 |
 | [담당자 / 녹색 겉옷·회색 머리](../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | 전달·연락·편지 보관·기록 | 녹색 옷 서류 전달자 |  |
 | [담당자 / 황토 앞치마·녹색 치마](../npc-extras-staff/ration-attendant-four-directions/ration-attendant-four-directions-main.png) | 배급 줄 안내·배분·식탁·그릇 운반 | 배분 담당 |  |
-| [담당자 / 짧은 단발·자주색 숄](../npc-extras-staff/extra-staff-purple-shawl-four-directions/extra-staff-purple-shawl-four-directions-main.png) | 인계 | 문서 전달자 |  |
 | [담당자 / 처진 콧수염·갈색 조끼](../npc-extras-staff/first-recipient-four-directions/first-recipient-four-directions-main.png) | 인수·검수·식탁 주민 | 주민 몫 첫 수령 담당 |  |
 | [담당자 / 남색 셔츠·황토색 허리띠](../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) | 뒤 집단 인수·귀환대 식량 검수 | 귀환대 식량 담당 |  |
 | [담당자 / 넓은 챙모자·사선 가방끈](../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/extra-staff-wide-hat-strap-four-directions-main.png) | 관측·이동 | 관측팀 대원 |  |
 
 ## 경비
+
+통합 전 원화 · [경비 / 푸른 목수건·갈색 조끼](../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png)
 
 통합 전 원화 · [경비 / 갈색 후드·교차 가죽끈](../npc-extras-guard/counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png)
 
@@ -260,9 +265,8 @@
 |---|---|---|---|
 | [경비 / 은색 갑옷·붉은 망토 호위](../npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) | 신병 인수와 구금 문의 | 은색 갑옷·붉은 망토 호위 | 4방향 |
 | [경비 / 무장 해제 경비](../npc-extras-guard/surrendered-guard/guard-surrender-main.png) | 투항 자세 | 무장 해제 경비 | 투항 자세 한정 |
-| [경비 / 푸른 목수건·갈색 조끼](../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png) | 경계·호위 | 푸른 목수건 창병 |  |
 | [경비 / 투구·콧수염](../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 검문·성문 및 창고 경계·호위 | 콧수염 성문 경비 |  |
-| [경비 / 머리띠·갈색 조끼](../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | 문간 경계·호위 | 소금여울 문간 창병 |  |
+| [경비 / 머리띠·갈색 조끼](../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | 문간 경계·호위·창병 | 소금여울 문간 창병 |  |
 | [경비 / 투구·청록 제복](../npc-extras-guard/teal-uniform-guard-four-directions/teal-uniform-guard-four-directions-main.png) | 경계·호위 | 청록색 제복 경비 |  |
 | [경비 / 상투·갈색 어깨망토](../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-main.png) | 호위·경계·창병 | 상투 일반 호위 |  |
 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 호위·경계·교대·창고 작업 | 누비 조끼 협력 호위 |  |
