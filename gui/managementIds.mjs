@@ -49,6 +49,7 @@ export const managementCommandIds = Object.freeze({
   buildingReviewRead: "building-review-read",
   buildingReviewSend: "building-review-send",
   buildingSave: "building-save",
+  cancel: "cancel",
   catalogOverview: "catalog-overview",
   databaseStatus: "database-status",
   dialogueWorkspace: "dialogue-workspace",

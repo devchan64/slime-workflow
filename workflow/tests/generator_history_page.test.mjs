@@ -1,3 +1,4 @@
+import {managementCommandIds} from '../../gui/managementIds.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {validGeneratorHistoryPage} from '../../gui/generatorHistoryPage.mjs';
@@ -30,7 +31,7 @@ test('재개 접수된 카드만 대기 상태로 바꾸고 이후 실행과 완
   const other={id:'other',recorded_status:'failed'};
   const original={records:[other,{id:'job',recorded_status:'failed'}],offset:10,total:12,snapshot:'a'.repeat(64)};
   let page=original,refreshes=0;
-  const context=vm.createContext({service:'minimax-h3-i2v',id:'job',resumeCommand:'resume',
+  const context=vm.createContext({managementCommandIds,service:'minimax-h3-i2v',id:'job',resumeCommand:'resume',
     review:{command:'resume',payload:{id:'job'}},setReview(){},setNotice(){},validateGenerationControlResponse,
     requestErrorMessage:error=>error.message,refresh(){refreshes++;},
     onResumeAccepted:status=>{page=withJobStatus(page,'job',status);},
