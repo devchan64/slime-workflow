@@ -33,6 +33,7 @@ from workflow.domains.hermes_agent.gpu_handoff_contract import (
     RESIDENT_RECOVERY_FILENAME,
     RESIDENT_RELEASE_REQUEST,
     RESIDENT_REQUEST_ACCEPTED,
+    RESIDENT_REQUEST_RETRY,
     RESIDENT_REQUEST_DISPATCHING,
     RESIDENT_SOCKET_NAME,
     RESIDENT_STATUS_FILENAME,
@@ -751,7 +752,7 @@ def ensure_session_resident(
             # 준비되지 않은 실행기를 먼저 접수하면 실패 기록이 재시도를 막는다.
             if not runtime_prevalidated:
                 if defer_runtime_validation:
-                    return {'state': 'retry', 'id': resident_id}
+                    return {'state': RESIDENT_REQUEST_RETRY, 'id': resident_id}
                 validate_hermes_runtime_ready(COMPLEX_MODEL)
             begin_chat_admission(gpu_job_queue.GPU_QUEUE_DIRECTORY, session_id, request_id, queue_order_ns)
         return enqueue_resident_once(resident_id, session_id, root=root, launcher=launcher, queue_order_ns=queue_order_ns, dflash_enabled=dflash_enabled)

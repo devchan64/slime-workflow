@@ -18,6 +18,47 @@ import time
 import uuid
 from zoneinfo import ZoneInfo
 
+from workflow.common.gpu_job_contract import (
+    WORKER_CANCELLED_STATE,
+    TERMINAL_WORKER_STATES,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_QUEUED_STATE,
+    WORKER_RUNNING_STATE,
+    WORKER_STATUS_FILENAME,
+)
+from workflow.common.management_commands import PREPARATION_COMMAND_NAME
+from workflow.domains.hermes_agent.delegation_states import DELEGATION_RECEIPT_ACCEPTED
+from workflow.domains.hermes_agent.gpu_handoff_contract import (
+    HANDOFF_TARGET_REQUEST,
+    RESIDENT_MODEL_QUEUED,
+    RESIDENT_MODEL_READY,
+    RESIDENT_MODEL_RUNNING,
+    RESIDENT_REQUEST_ACCEPTED,
+    RESIDENT_REQUEST_RETRY,
+)
+from workflow.domains.hermes_agent.live_instruction_runtime import LIVE_INSTRUCTION_UNDELIVERED
+from workflow.domains.hermes_agent.session_contract import (
+    CHAT_REQUEST_CANCELLED,
+    CHAT_REQUEST_DISPATCHED,
+    CHAT_REQUEST_DISPATCHING,
+    CHAT_REQUEST_QUEUED,
+    PENDING_CHAT_REQUEST_STATES,
+)
+from workflow.domains.hermes_agent.worker_event_contract import (
+    CODING_CONTEXT_MODE,
+    CONTEXT_EXCHANGE_DIRECTORY,
+    CONTEXT_PROGRESS_FILENAME,
+    TERMINAL_TOOL_NAME,
+    TOOL_RESULT_ERROR,
+    TOOL_RESULT_EVENT_TYPE,
+    TOOL_RESULT_RECORDED,
+    TOOL_RESULT_SUCCESS,
+    TOOL_USE_EVENT_TYPE,
+    WORKER_INFERENCE_STAGE,
+    WORKER_PROGRESS_FILENAME,
+    WORKER_RESULT_EVENT,
+)
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME
 from workflow.domains.hermes_agent import command_ids
 from workflow.common.generation_records import write_record_atomically
@@ -39,6 +80,50 @@ HERMES_REQUEST_PATTERN = re.compile(r'[A-Za-z0-9_-]{8,80}')
 
 
 from workflow.common.hermes_model_routing import COMPLEX_MODEL, OPENAI_MODELS, ACTIVE_OPENAI_MODELS, route_hermes_request
+
+
+HISTORY_SERVICE_FIELD = 'service'
+LEGACY_CANCELLED_STATUS = 'canceled'
+UNKNOWN_JOB_STATUS = 'unknown'
+OBSERVABLE_JOB_STATES = (WORKER_QUEUED_STATE, WORKER_RUNNING_STATE, UNKNOWN_JOB_STATUS)
+
+
+def _cancelled_resident_request(queue_record: dict) -> bool:
+    """취소된 요청 중 상주 모델의 대기 순서를 추적할 수 있는 것만 정리 대상이다."""
+    return (
+        queue_record.get('state') == CHAT_REQUEST_CANCELLED
+        and queue_record.get('require_resident') is True
+        and queue_record.get('queue_order_ns') is not None
+    )
+
+
+def _queue_allows_resident_cleanup(queue_records: object) -> bool:
+    """대기열을 읽지 못했거나 전송 대기 중인 요청이 있으면 예약을 보존한다."""
+    return (
+        isinstance(queue_records, list)
+        and all(isinstance(record, dict) for record in queue_records)
+        and not any(record.get('state') in PENDING_CHAT_REQUEST_STATES for record in queue_records)
+    )
+
+
+def _public_handoff_record(handoff_record: dict) -> dict:
+    """인계 상태 응답에서는 생성기에 보낼 요청 원문을 제외한다."""
+    return {key: value for key, value in handoff_record.items() if key != HANDOFF_TARGET_REQUEST}
+
+
+def _require_completed_job(job_record: dict) -> None:
+    if job_record['status'].get('status') != WORKER_COMPLETED_STATE:
+        raise ValueError('완료된 Hermes 작업에서만 제안을 확인할 수 있습니다.')
+
+
+def _require_complete_response(job_record: dict, *, require_explicit_flag: bool = False) -> None:
+    """명시적 확인이 필요한 제안은 잘림 표시가 없는 이전 기록도 거부한다."""
+    if job_record['status'].get('status') != WORKER_COMPLETED_STATE:
+        raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+    truncated = job_record.get('final_response_truncated')
+    response_is_incomplete = (truncated is not False) if require_explicit_flag else bool(truncated)
+    if response_is_incomplete:
+        raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
 
 
 def validate_hermes_runtime_ready(model_profile=COMPLEX_MODEL):
@@ -76,11 +161,11 @@ def read_hermes_agent_trace(hermes_job_path):
         except ValueError:
             continue
         hermes_event_type = hermes_event_record.get('type')
-        if hermes_event_type == 'tool_use':
+        if hermes_event_type == TOOL_USE_EVENT_TYPE:
             hermes_trace_lines.append('[도구 호출] ' + str(hermes_event_record.get('name', '')) + ' ' + json.dumps(hermes_event_record.get('input', {}), ensure_ascii=False)[:3000])
-        elif hermes_event_type == 'tool_result':
+        elif hermes_event_type == TOOL_RESULT_EVENT_TYPE:
             hermes_trace_lines.append('[도구 결과] ' + str(hermes_event_record.get('output', ''))[:5000])
-        elif hermes_event_type == 'result':
+        elif hermes_event_type == WORKER_RESULT_EVENT:
             hermes_trace_lines.append('[최종 응답] ' + str(hermes_event_record.get('text', ''))[:8000])
     return '\n'.join(hermes_trace_lines)[-32000:]
 
@@ -98,7 +183,7 @@ def read_hermes_final_response(hermes_job_path):
             hermes_event_record = json.loads(hermes_event_line)
         except (ValueError, TypeError):
             continue
-        if isinstance(hermes_event_record, dict) and hermes_event_record.get('type') == 'result' and isinstance(hermes_event_record.get('text'), str):
+        if isinstance(hermes_event_record, dict) and hermes_event_record.get('type') == WORKER_RESULT_EVENT and isinstance(hermes_event_record.get('text'), str):
             hermes_answer_text = hermes_event_record['text']
             return hermes_answer_text[:8000], len(hermes_answer_text) > 8000
     return None, False
@@ -116,7 +201,7 @@ def read_hermes_context_response(hermes_job_path):
                 event = json.loads(line)
             except (ValueError, TypeError):
                 continue
-            if isinstance(event, dict) and event.get('type') == 'result' and isinstance(event.get('text'), str):
+            if isinstance(event, dict) and event.get('type') == WORKER_RESULT_EVENT and isinstance(event.get('text'), str):
                 answer = event['text']
     if answer is None:
         raise ValueError('이전 답변 원문을 확인할 수 없습니다.')
@@ -133,7 +218,7 @@ def parse_source_history_page(output):
     if not isinstance(service, str) or not re.fullmatch(r'[a-z0-9-]{1,80}', service):
         return None
     rows = []
-    labels = {'completed':'완료', 'running':'실행 중', 'queued':'대기 중', 'failed':'실패', 'cancelled':'취소'}
+    labels = {WORKER_COMPLETED_STATE:'완료', WORKER_RUNNING_STATE:'실행 중', WORKER_QUEUED_STATE:'대기 중', WORKER_FAILED_STATE:'실패', WORKER_CANCELLED_STATE:'취소'}
     for row in page['records']:
         if not isinstance(row, dict) or not isinstance(row.get('id'), str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,160}', row['id']):
             return None
@@ -166,7 +251,7 @@ def read_hermes_tool_activity(hermes_job_path):
             current_event_record = json.loads(current_event_line)
         except ValueError:
             continue
-        if not isinstance(current_event_record, dict) or current_event_record.get('type') not in ('tool_use', 'tool_result'):
+        if not isinstance(current_event_record, dict) or current_event_record.get('type') not in (TOOL_USE_EVENT_TYPE, TOOL_RESULT_EVENT_TYPE):
             continue
         current_event_type = current_event_record['type']
         current_tool_name = current_event_record.get('name')
@@ -175,7 +260,7 @@ def read_hermes_tool_activity(hermes_job_path):
         current_timestamp_value = current_event_record.get('timestamp')
         if type(current_timestamp_value) is int and 0 <= current_timestamp_value <= 253402300798999:
             current_event_value['timestamp'] = datetime.fromtimestamp(current_timestamp_value / 1000, timezone.utc).isoformat()
-        if current_event_type == 'tool_use':
+        if current_event_type == TOOL_USE_EVENT_TYPE:
             current_input_record = current_event_record.get('input')
             if isinstance(current_input_record, dict):
                 current_target_value = current_input_record.get('command') or current_input_record.get('path') or current_input_record.get('file_path')
@@ -183,7 +268,7 @@ def read_hermes_tool_activity(hermes_job_path):
                     current_event_value['target'] = current_target_value[:200]
                     if current_call_identifier and isinstance(current_call_identifier, str) and current_target_value.startswith('/runtime/.venv/bin/python /control/management-status.py source-history '):
                         history_calls.add(current_call_identifier)
-                    if isinstance(current_call_identifier, str) and current_call_identifier and current_tool_name == 'terminal':
+                    if isinstance(current_call_identifier, str) and current_call_identifier and current_tool_name == TERMINAL_TOOL_NAME:
                         try:
                             parts = shlex.split(current_target_value)
                             if len(parts) == 4 and parts[:3] == ['/runtime/.venv/bin/python', '/control/management-status.py', 'video-source-status']:
@@ -209,16 +294,16 @@ def read_hermes_tool_activity(hermes_job_path):
                 current_event_value['duration_ms'] = current_duration
             current_exit_value = current_parsed_output.get('exit_code') if isinstance(current_parsed_output, dict) else None
             if type(current_exit_value) is int:
-                current_event_value['result'] = 'success' if current_exit_value == 0 and current_error_flag is not True else 'error'
+                current_event_value['result'] = TOOL_RESULT_SUCCESS if current_exit_value == 0 and current_error_flag is not True else TOOL_RESULT_ERROR
             elif current_error_flag is True:
-                current_event_value['result'] = 'error'
+                current_event_value['result'] = TOOL_RESULT_ERROR
             else:
-                current_event_value['result'] = 'recorded'
-            if isinstance(current_call_identifier, str) and current_call_identifier in history_calls and current_event_value['result'] == 'success':
+                current_event_value['result'] = TOOL_RESULT_RECORDED
+            if isinstance(current_call_identifier, str) and current_call_identifier in history_calls and current_event_value['result'] == TOOL_RESULT_SUCCESS:
                 page = parse_source_history_page(current_parsed_output.get('output'))
                 if page is not None:
                     history_page = page
-            if isinstance(current_call_identifier, str) and current_call_identifier in video_calls and current_event_value['result'] == 'success':
+            if isinstance(current_call_identifier, str) and current_call_identifier in video_calls and current_event_value['result'] == TOOL_RESULT_SUCCESS:
                 try:
                     from workflow.domains.hermes_agent.video_operations import validate_hermes_video_source_response
                     request = video_calls[current_call_identifier]
@@ -246,7 +331,7 @@ def ordered_pending_chat_sessions(root):
             queue = session.get('chat_queue', [])
             if not isinstance(queue, list) or any(not isinstance(row, dict) for row in queue):
                 continue
-            row = next((row for row in queue if row.get('state') in ('queued', 'dispatching')), None)
+            row = next((row for row in queue if row.get('state') in PENDING_CHAT_REQUEST_STATES), None)
             if row is None:
                 continue
             created = datetime.fromisoformat(row['created_at'])
@@ -298,7 +383,7 @@ class HermesServiceManager:
                 if not isinstance(session_queue_rows, list):
                     continue
                 matching_request_records = [chat_request_record for chat_request_record in session_queue_rows if isinstance(chat_request_record, dict) and chat_request_record.get('request_id') == queue_intent_record['request_id']]
-                if (len(matching_request_records) == 1 and matching_request_records[0].get('state') in ('cancelled', 'dispatched')
+                if (len(matching_request_records) == 1 and matching_request_records[0].get('state') in (CHAT_REQUEST_CANCELLED, CHAT_REQUEST_DISPATCHED)
                         and type(matching_request_records[0].get('queue_order_ns')) is int
                         and matching_request_records[0].get('queue_order_ns') == queue_intent_record['order_ns']):
                     retire_chat_queue_intent(queue_root_directory, queue_intent_record['session_id'], queue_intent_record['request_id'], queue_intent_record['order_ns'])
@@ -341,7 +426,7 @@ class HermesServiceManager:
             if dispatcher_stop_event is not None and dispatcher_stop_event.is_set():
                 return None
             session = store.read_session_record(session_id)
-            row = next((item for item in session.get('chat_queue', []) if item.get('state') in ('queued', 'dispatching')), None)
+            row = next((item for item in session.get('chat_queue', []) if item.get('state') in PENDING_CHAT_REQUEST_STATES), None)
             if not row or row.get('request_id') != pending_request_record.get('request_id') or row.get('edit_token'):
                 return None
             if row.get('require_resident') is True:
@@ -353,15 +438,15 @@ class HermesServiceManager:
                 if type(desired_dflash) is not bool:
                     raise ValueError('대기 요청 DFlash2 설정 오류')
                 resident = ensure_session_resident(session_id, row['request_id'], queue_order_ns=order, runtime_prevalidated=runtime_prevalidated, defer_runtime_validation=True, dflash_enabled=desired_dflash)
-                if resident.get('state') == 'retry':
+                if resident.get('state') == RESIDENT_REQUEST_RETRY:
                     return None
-                if resident.get('state') != 'accepted' or not resident.get('id'):
+                if resident.get('state') != RESIDENT_REQUEST_ACCEPTED or not resident.get('id'):
                     raise ValueError('상주 모델 접수를 확인할 수 없습니다.')
                 resident_info = inspect_resident(resident['id'], session_id)
                 resident_state = resident_info.get('state')
-                if resident_state in ('queued', 'running'):
+                if resident_state in (RESIDENT_MODEL_QUEUED, RESIDENT_MODEL_RUNNING):
                     return None
-                if resident_state != 'ready':
+                if resident_state != RESIDENT_MODEL_READY:
                     raise ValueError('상주 모델 준비 또는 GPU 예약을 확인할 수 없습니다.')
                 if (resident_info.get('dflash') is True) != desired_dflash:
                     self.ensure_context_operation_finished(session)
@@ -378,10 +463,10 @@ class HermesServiceManager:
                 build_context_messages(session, self.read_context_job)
             if dispatcher_stop_event is not None and dispatcher_stop_event.is_set():
                 return None
-            if row['state'] == 'queued':
-                row = transition(store, session_id, row['request_id'], 'queued', 'dispatching')
+            if row['state'] == CHAT_REQUEST_QUEUED:
+                row = transition(store, session_id, row['request_id'], CHAT_REQUEST_QUEUED, CHAT_REQUEST_DISPATCHING)
             result = self.submit_hermes_session_message_locked({'session_id':session_id, 'request_id':row['request_id'], 'prompt':row['prompt'], **({'model_profile':row['model_profile']} if row.get('model_profile') is not None else {})})
-            transition(store, session_id, row['request_id'], 'dispatching', 'dispatched', result['job_id'])
+            transition(store, session_id, row['request_id'], CHAT_REQUEST_DISPATCHING, CHAT_REQUEST_DISPATCHED, result['job_id'])
             if row.get('require_resident') is True and row.get('queue_order_ns') is not None:
                 from workflow.common import gpu_job_queue
                 from workflow.common.gpu_chat_admission import retire_chat_queue_intent
@@ -478,7 +563,7 @@ class HermesServiceManager:
 
     def read_hermes_job_record(self, hermes_job_path):
         hermes_request_record = json.loads((hermes_job_path / 'request.json').read_text())
-        hermes_status_path = hermes_job_path / 'status.json'
+        hermes_status_path = hermes_job_path / WORKER_STATUS_FILENAME
         hermes_status_record = json.loads(hermes_status_path.read_text()) if hermes_status_path.is_file() else {'status':'unknown', 'message':'접수 중 프로세스가 종료됐는지 확인이 필요합니다. 자동으로 재접수하지 않습니다.'}
         if hermes_request_record.get('resident_id'):
             from workflow.domains.hermes_agent.resident_chat_executor import observe_resident_chat_status
@@ -515,10 +600,10 @@ class HermesServiceManager:
         """세션 목록에는 상태와 제한된 최종 응답만 읽고 로그·diff는 읽지 않는다."""
         from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
         path = self.resolve_hermes_job_path(job_id)
-        status = read_bounded_delegation_record(path / 'status.json')
+        status = read_bounded_delegation_record(path / WORKER_STATUS_FILENAME)
         if not isinstance(status, dict):
             raise ValueError('작업 상태 형식 오류')
-        answer, truncated = read_hermes_final_response(path) if status.get('status') == 'completed' else (None, False)
+        answer, truncated = read_hermes_final_response(path) if status.get('status') == WORKER_COMPLETED_STATE else (None, False)
         return {'status':status, 'final_response':answer, 'final_response_truncated':truncated}
 
     def submit_hermes_job_locked(self, hermes_payload_record, *, context=None, model_profile=None):
@@ -567,7 +652,7 @@ class HermesServiceManager:
         if report_session:
             from workflow.domains.hermes_agent.resident_queue import ensure_session_resident
             resident = ensure_session_resident(report_session, hermes_request_identifier)
-            if resident.get('state') != 'accepted' or not resident.get('id'):
+            if resident.get('state') != RESIDENT_REQUEST_ACCEPTED or not resident.get('id'):
                 raise ValueError('보고서용 상주 모델 접수를 확인할 수 없습니다.')
             resident_id = resident['id']
         if model_profile not in OPENAI_MODELS and isinstance(context, dict) and context.get('session_id'):
@@ -603,12 +688,12 @@ class HermesServiceManager:
                 launch_resident_chat(hermes_job_path, resident_id, report_session or context['session_id'], log=hermes_log_stream)
             else:
                 launch_gpu_process([sys.executable, str(WORKFLOW_ROOT_DIRECTORY / 'workflow/domains/hermes_agent/worker.py'), str(hermes_job_path)], hermes_job_path, HERMES_SERVICE_NAME, stdout=hermes_log_stream, stderr=subprocess.STDOUT, start_new_session=True, cwd=WORKFLOW_ROOT_DIRECTORY)
-        return {'id':hermes_job_identifier, 'status':'queued', 'duplicate':False}
+        return {'id':hermes_job_identifier, 'status':WORKER_QUEUED_STATE, 'duplicate':False}
 
     def read_context_job(self, job_id):
         path = self.resolve_hermes_job_path(job_id)
         job = self.read_hermes_job_record(path)
-        if job.get('final_response_truncated') or (job['status'].get('status') == 'completed' and not job.get('final_response') and (path / 'hermes-events.jsonl').is_file()):
+        if job.get('final_response_truncated') or (job['status'].get('status') == WORKER_COMPLETED_STATE and not job.get('final_response') and (path / 'hermes-events.jsonl').is_file()):
             job['final_response'] = read_hermes_context_response(path)
             job['final_response_truncated'] = False
         return job
@@ -621,7 +706,7 @@ class HermesServiceManager:
         if not job_id:
             raise ValueError('대화 정리의 접수 상태를 먼저 확인하세요.')
         status = self.read_hermes_job_record(self.resolve_hermes_job_path(job_id))['status'].get('status')
-        if status not in ('completed', 'failed', 'cancelled'):
+        if status not in TERMINAL_WORKER_STATES:
             raise ValueError('대화 정리가 종료된 후 다시 시도하세요.')
 
     def submit_hermes_session_message_locked(self, hermes_payload_record):
@@ -672,7 +757,7 @@ class HermesServiceManager:
                                  'automatic': hermes_session_record.get('context_automatic', True)}
             if hermes_session_record.get('context_threshold') is not None: execution_context['threshold_tokens'] = hermes_session_record['context_threshold']
             if coding_context:
-                execution_context['context_mode'] = 'coding'
+                execution_context['context_mode'] = CODING_CONTEXT_MODE
             hermes_execution_prompt = hermes_prompt_text
         else:
             hermes_execution_prompt = hermes_previous_message['execution_prompt']
@@ -687,7 +772,7 @@ class HermesServiceManager:
             prefix = hermes_session_record['messages'][:execution_context['count']]
             if context_prefix_digest(prefix, len(prefix)) != execution_context['digest']:
                 raise ValueError('대화 문맥이 변경됐습니다. 기존 작업의 접수 상태를 확인하세요.')
-            if execution_context.get('context_mode') == 'coding':
+            if execution_context.get('context_mode') == CODING_CONTEXT_MODE:
                 context_messages, _ = build_coding_context_messages({'messages': prefix}, read_previous_job)
             else:
                 context_messages = build_context_messages({'messages': prefix, 'context_checkpoint': execution_context['expected_checkpoint']}, read_previous_job)
@@ -747,11 +832,11 @@ class HermesServiceManager:
                         report = read_bounded_delegation_record(directory / 'hermes-report.json')
                         origin = report['origin']
                         if origin['session_id'] == hermes_session_record['id']:
-                            state = read_bounded_delegation_record(directory / 'status.json')['status']
+                            state = read_bounded_delegation_record(directory / WORKER_STATUS_FILENAME)['status']
                             progress = {'status': state, 'job_id': receipt[1], 'report_state': report.get('state')}
                             current_view_record['generation_progress'] = progress
-                            sample = read_bounded_delegation_record(directory / 'worker-progress.json')
-                            if sample.get('stage') == 'inference':
+                            sample = read_bounded_delegation_record(directory / WORKER_PROGRESS_FILENAME)
+                            if sample.get('stage') == WORKER_INFERENCE_STAGE:
                                 progress.update(step=sample['step'], total=sample['step_total'])
                     except (OSError, ValueError, KeyError, TypeError):
                         pass
@@ -773,14 +858,14 @@ class HermesServiceManager:
             if current_view_record['job_id']:
                 try:
                     current_job_path = self.resolve_hermes_job_path(current_view_record['job_id'])
-                    current_status_path = current_job_path / 'status.json'
-                    current_status_record = json.loads(current_status_path.read_text()) if current_status_path.is_file() and not current_status_path.is_symlink() else {'status':'unknown'}
+                    current_status_path = current_job_path / WORKER_STATUS_FILENAME
+                    current_status_record = json.loads(current_status_path.read_text()) if current_status_path.is_file() and not current_status_path.is_symlink() else {'status':UNKNOWN_JOB_STATUS}
                     if not isinstance(current_status_record, dict):
                         raise ValueError('작업 상태 형식 오류')
                     current_final_answer, current_answer_truncated = read_hermes_final_response(current_job_path)
                     from .conversation_results import generation_history_table
                     activity = read_hermes_tool_activity(current_job_path)
-                    if current_status_record.get('status') in ('queued','running','unknown'):
+                    if current_status_record.get('status') in OBSERVABLE_JOB_STATES:
                         from .conversation_observation import conversation_observation
                         activity['observation'] = conversation_observation(current_job_path, current_status_record, hermes_session_record['id'])
                     table = generation_history_table(activity)
@@ -820,13 +905,13 @@ class HermesServiceManager:
             if job_id:
                 try:
                     job = self.read_hermes_job_record(self.resolve_hermes_job_path(job_id))
-                    context_view['operation']['status'] = job['status'].get('status', 'unknown')
-                    if context_view['operation']['status'] in ('queued', 'running', 'unknown'):
+                    context_view['operation']['status'] = job['status'].get('status', UNKNOWN_JOB_STATUS)
+                    if context_view['operation']['status'] in OBSERVABLE_JOB_STATES:
                         from workflow.domains.hermes_agent.conversation_observation import conversation_observation
                         context_view['operation']['observation'] = conversation_observation(
                             self.resolve_hermes_job_path(job_id), job['status'], hermes_session_record['id'])
                 except (OSError, ValueError, KeyError, TypeError):
-                    context_view['operation']['status'] = 'unknown'
+                    context_view['operation']['status'] = UNKNOWN_JOB_STATUS
         latest_job = next((item.get('job_id') for item in reversed(hermes_session_record['messages']) if item.get('job_id')), None)
         if operation and operation.get('job_id') and operation.get('execution_context', {}).get('count') == len(hermes_session_record['messages']):
             latest_job = operation['job_id']
@@ -835,8 +920,8 @@ class HermesServiceManager:
                 path = self.resolve_hermes_job_path(latest_job) / 'context-status.json'
                 if not path.exists():
                     job = self.read_hermes_job_record(self.resolve_hermes_job_path(latest_job))
-                    if job['status'].get('status') in ('running', 'failed', 'cancelled', 'canceled'):
-                        path = self.resolve_hermes_job_path(latest_job) / 'context-exchange' / 'progress.json'
+                    if job['status'].get('status') in (WORKER_RUNNING_STATE, WORKER_FAILED_STATE, WORKER_CANCELLED_STATE, LEGACY_CANCELLED_STATUS):
+                        path = self.resolve_hermes_job_path(latest_job) / CONTEXT_EXCHANGE_DIRECTORY / CONTEXT_PROGRESS_FILENAME
                 if path.is_file() and not path.is_symlink() and path.stat().st_size <= 4096:
                     usage = json.loads(path.read_text(encoding='utf-8'))
                     if isinstance(usage, dict) and type(usage.get('tokens')) is int and usage['tokens'] >= 0 and all(usage.get(key) is None or (type(usage[key]) is int and usage[key] >= 0) for key in ('tokens_after', 'threshold')):
@@ -844,7 +929,7 @@ class HermesServiceManager:
                         request_record = json.loads(request_path.read_text(encoding='utf-8'))
                         if isinstance(request_record, dict) and request_record.get('model_profile') in OPENAI_MODELS:
                             usage['measurement'] = 'utf8_upper_bound'
-                        if path.name == 'progress.json' and job['status'].get('status') != 'running':
+                        if path.name == CONTEXT_PROGRESS_FILENAME and job['status'].get('status') != WORKER_RUNNING_STATE:
                             usage['state'] = 'summary_failed'
                         context_view['usage'] = usage
             except (OSError, ValueError, TypeError):
@@ -876,7 +961,7 @@ class HermesServiceManager:
                         raise ValueError('도구 기록이 조회 크기 제한을 초과합니다.')
                     try: record = json.loads(line)
                     except (ValueError, UnicodeDecodeError): continue
-                    if isinstance(record, dict) and record.get('type') == 'tool_result' and record.get('tool_call_id') == call_id:
+                    if isinstance(record, dict) and record.get('type') == TOOL_RESULT_EVENT_TYPE and record.get('tool_call_id') == call_id:
                         matches.append(record)
             if len(matches) != 1:
                 raise ValueError('도구 결과가 없거나 중복됩니다.')
@@ -899,12 +984,12 @@ class HermesServiceManager:
                 if set(hermes_payload_record) != {'session_id','request_id'}: raise ValueError('대화 세션과 요청 ID가 필요합니다.')
                 session_id = hermes_payload_record['session_id']
                 sessions.read_session_record(session_id)
-                validate_hermes_runtime_ready('qwen3.8-27b')
+                validate_hermes_runtime_ready(COMPLEX_MODEL)
                 from workflow.domains.hermes_agent.resident_queue import ensure_session_resident
                 from workflow.domains.hermes_agent.resident_preload import locked_policy, save_policy
                 with locked_policy() as policy_root:
                     result = ensure_session_resident(session_id, hermes_payload_record['request_id'])
-                    if result.get('state') == 'accepted':
+                    if result.get('state') == RESIDENT_REQUEST_ACCEPTED:
                         save_policy(policy_root, session_id, True)
                     return result
             if hermes_command_name == command_ids.RESIDENT_RELEASE_COMMAND:
@@ -954,7 +1039,7 @@ class HermesServiceManager:
                     return withdrawn if withdrawn is not None else {'state':'not_found','request_id':hermes_payload_record['request_id']}
                 if record['session_id'] != hermes_payload_record['session_id']: raise ValueError('GPU 양도 요청의 세션이 일치하지 않습니다.')
                 summary = summarize_handoff_request(record)
-                return {**{key:value for key,value in record.items() if key != 'target_request'}, 'target_summary':summary}
+                return {**_public_handoff_record(record), 'target_summary':summary}
             if hermes_command_name == command_ids.GPU_HANDOFF_LIST_COMMAND:
                 if set(hermes_payload_record) not in ({'session_id'}, {'session_id','offset','limit'}): raise ValueError('세션과 선택적인 페이지 정보가 필요합니다.')
                 session_id = hermes_payload_record['session_id']
@@ -980,7 +1065,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_controller import recover_release_observation
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = recover_release_observation(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
-                return {key:value for key,value in record.items() if key != 'target_request'}
+                return _public_handoff_record(record)
             if hermes_command_name == command_ids.GPU_HANDOFF_RETRY_RELOAD_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 재적재 재시도 확인 입력 오류')
@@ -989,7 +1074,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_controller import retry_failed_reload
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = retry_failed_reload(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
-                return {key:value for key,value in record.items() if key != 'target_request'}
+                return _public_handoff_record(record)
             if hermes_command_name == command_ids.GPU_HANDOFF_RECOVER_RELOAD_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 재적재 복구 확인 입력 오류')
@@ -998,7 +1083,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_controller import recover_verified_reload
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = recover_verified_reload(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
-                return {key:value for key,value in record.items() if key != 'target_request'}
+                return _public_handoff_record(record)
             if hermes_command_name == command_ids.GPU_HANDOFF_RECOVER_SUBMISSION_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 양도 접수 복구 확인 입력 오류')
@@ -1007,7 +1092,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_controller import recover_accepted_submission
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = recover_accepted_submission(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
-                return {key:value for key,value in record.items() if key != 'target_request'}
+                return _public_handoff_record(record)
             if hermes_command_name == command_ids.GPU_HANDOFF_CANCEL_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 양도 중지 확인 입력 오류')
@@ -1016,7 +1101,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_controller import cancel_handoff
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = cancel_handoff(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
-                return {key:value for key,value in record.items() if key != 'target_request'}
+                return _public_handoff_record(record)
             from workflow.domains.hermes_agent.gpu_handoff_operations import preview_kimodo_handoff, approve_kimodo_handoff, preview_handoff, approve_handoff
             if hermes_command_name == command_ids.GPU_HANDOFF_PREVIEW_COMMAND:
                 if set(hermes_payload_record) not in ({'session_id','resident_id','request'}, {'session_id','resident_id','request','service'}): raise ValueError('GPU 양도 검토 입력 오류')
@@ -1030,7 +1115,7 @@ class HermesServiceManager:
                 record = approve_handoff(hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['resident_id'], hermes_payload_record['service'], hermes_payload_record['request'], hermes_payload_record['review_hash'], confirmed=hermes_payload_record['confirmed'], session_store=sessions)
             else:
                 record = approve_kimodo_handoff(hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['resident_id'], hermes_payload_record['request'], hermes_payload_record['review_hash'], confirmed=hermes_payload_record['confirmed'], session_store=sessions)
-            return {key:value for key,value in record.items() if key != 'target_request'}
+            return _public_handoff_record(record)
         if not isinstance(hermes_payload_record, dict):
             raise ValueError('입력은 객체여야 합니다.')
         if hermes_command_name == command_ids.WORKFLOW_LIST_COMMAND:
@@ -1053,8 +1138,7 @@ class HermesServiceManager:
                 raise ValueError('Hermes 작업 ID만 전달하세요.')
             current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
             current_job_record = self.read_hermes_job_record(current_job_path)
-            if current_job_record['status'].get('status') != 'completed' or current_job_record.get('final_response_truncated'):
-                raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+            _require_complete_response(current_job_record)
             from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_capture_proposal
             from workflow.domains.hermes_agent.capture_delegation import inspect_capture_map_registration
             current_capture_proposal=parse_hermes_capture_proposal(current_job_record.get('final_response'))
@@ -1264,32 +1348,35 @@ class HermesServiceManager:
                 return current_model_store.read_model_preparation_receipt(current_request_identifier, current_service_name)
             import os
             from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
-            from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, inspect_registered_model_operation, execute_management_command
+            from workflow.common.management_gateway import (
+                HERMES_MODEL_SERVICE, MANAGEMENT_SERVICE_COMMANDS, MODEL_PREPARATION_RUNNING,
+                execute_management_command, inspect_registered_model_operation,
+            )
             current_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
             class ModelPreparationPreflightBlocked(ValueError):
                 pass
             def validate_current_model_service(model_service_name):
-                current_operation_name = inspect_registered_model_operation(model_service_name, MANAGEMENT_SERVICE_COMMANDS.get(model_service_name, ()), 'prepare')
+                current_operation_name = inspect_registered_model_operation(model_service_name, MANAGEMENT_SERVICE_COMMANDS.get(model_service_name, ()), PREPARATION_COMMAND_NAME)
                 if current_operation_name is None:
                     raise ValueError('이 모델의 준비는 기존 관리 정책에서 제한됩니다.')
-                if model_service_name == 'hermes-model':
+                if model_service_name == HERMES_MODEL_SERVICE:
                     from workflow.common.hermes_model_download import inspect_hermes_model_files
                     from workflow.common.model_prepare_process import inspect_registered_preparation_strict, hold_hermes_model_usage_guard, HermesModelUsageBusy
                     try:
-                        current_preparation_state = inspect_registered_preparation_strict(WORKFLOW_ROOT_DIRECTORY, 'hermes-model')
+                        current_preparation_state = inspect_registered_preparation_strict(WORKFLOW_ROOT_DIRECTORY, HERMES_MODEL_SERVICE)
                     except (OSError, ValueError, TypeError, UnicodeError) as current_preparation_error:
                         raise ModelPreparationPreflightBlocked('preparation_unknown') from current_preparation_error
-                    if not inspect_hermes_model_files() and current_preparation_state != 'running':
+                    if not inspect_hermes_model_files() and current_preparation_state != MODEL_PREPARATION_RUNNING:
                         try:
                             with hold_hermes_model_usage_guard(WORKFLOW_ROOT_DIRECTORY):
                                 pass
                         except HermesModelUsageBusy as current_usage_error:
                             raise ModelPreparationPreflightBlocked('model_in_use') from current_usage_error
             def submit_current_model_service(model_service_name):
-                current_operation_name = inspect_registered_model_operation(model_service_name, MANAGEMENT_SERVICE_COMMANDS.get(model_service_name, ()), 'prepare')
+                current_operation_name = inspect_registered_model_operation(model_service_name, MANAGEMENT_SERVICE_COMMANDS.get(model_service_name, ()), PREPARATION_COMMAND_NAME)
                 if current_operation_name is None:
                     raise ValueError('이 모델의 준비는 기존 관리 정책에서 제한됩니다.')
-                current_payload_value = {'action':'prepare'} if current_operation_name == 'prepare' else {}
+                current_payload_value = {'action':PREPARATION_COMMAND_NAME} if current_operation_name == PREPARATION_COMMAND_NAME else {}
                 return execute_management_command(model_service_name, current_operation_name, current_payload_value, current_gateway_address)
             try:
                 return current_model_store.execute_model_preparation_once(current_request_identifier, current_service_name, validate_current_model_service, submit_current_model_service)
@@ -1340,7 +1427,7 @@ class HermesServiceManager:
             from workflow.common.management_gateway import execute_management_command
             import os
             current_receipt_record = {**HermesDelegationStore().read_delegation_status(hermes_payload_record['request_id']),'request_id':hermes_payload_record['request_id'],'service':'kimodo'}
-            if current_receipt_record.get('state') != 'accepted':
+            if current_receipt_record.get('state') != DELEGATION_RECEIPT_ACCEPTED:
                 return {'receipt': current_receipt_record}
             current_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
             current_job_status = execute_management_command('kimodo', 'status', {'id': current_receipt_record['job_id']}, current_gateway_address)
@@ -1357,7 +1444,7 @@ class HermesServiceManager:
             from workflow.common.management_gateway import execute_management_command
             import os
             current_receipt_record = HermesDelegationStore().read_delegation_status(hermes_payload_record['request_id'])
-            if current_receipt_record.get('state') != 'accepted' or current_receipt_record.get('job_id') != hermes_payload_record['job_id']:
+            if current_receipt_record.get('state') != DELEGATION_RECEIPT_ACCEPTED or current_receipt_record.get('job_id') != hermes_payload_record['job_id']:
                 raise ValueError('접수 기록과 확인한 Kimodo 작업 ID가 일치하지 않습니다.')
             current_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
             current_cancel_result = execute_management_command('kimodo', 'cancel', {'id': current_receipt_record['job_id']}, current_gateway_address)
@@ -1456,7 +1543,7 @@ class HermesServiceManager:
             if hermes_payload_record['confirmed'] is not True:raise ValueError('작가 작업 확인이 필요합니다.')
             page=self.read_hermes_session_view_locked({'session_id':session_id,'offset':hermes_payload_record['offset'],'limit':6,'snapshot':hermes_payload_record['snapshot']})
             candidates=[message for message in page['messages'] if message.get('job_id')==job_id and message.get('session_job_unique') is True]
-            if len(candidates)!=1 or not candidates[0].get('job') or candidates[0]['job']['status'].get('status')!='completed' or candidates[0]['job'].get('final_response_truncated'):
+            if len(candidates)!=1 or not candidates[0].get('job') or candidates[0]['job']['status'].get('status')!=WORKER_COMPLETED_STATE or candidates[0]['job'].get('final_response_truncated'):
                 raise ValueError('완료된 대화 제안을 다시 확인하세요.')
             from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_writer_proposal
             proposal=parse_hermes_writer_proposal(candidates[0]['job'].get('final_response'))
@@ -1568,7 +1655,10 @@ class HermesServiceManager:
             if 'service' not in hermes_payload_record or set(hermes_payload_record)-{'service','offset','limit','snapshot','query'}:
                 raise ValueError('생성기 서비스와 이력 페이지 입력을 확인하세요.')
             from workflow.domains.hermes_agent.audio_operations import read_hermes_generator_source_history
-            return read_hermes_generator_source_history(hermes_payload_record['service'],{key:value for key,value in hermes_payload_record.items() if key!='service'})
+            return read_hermes_generator_source_history(
+                hermes_payload_record[HISTORY_SERVICE_FIELD],
+                {key: value for key, value in hermes_payload_record.items() if key != HISTORY_SERVICE_FIELD},
+            )
         if hermes_command_name==command_ids.AUDIO_SOURCE_STATUS_COMMAND:
             if set(hermes_payload_record)!={'service','job_id'}:
                 raise ValueError('오디오 서비스와 원본 작업 ID가 필요합니다.')
@@ -1578,7 +1668,10 @@ class HermesServiceManager:
             if 'service' not in hermes_payload_record or set(hermes_payload_record)-{'service','offset','limit','snapshot','query'}:
                 raise ValueError('오디오 서비스와 이력 페이지 입력을 확인하세요.')
             from workflow.domains.hermes_agent.audio_operations import read_hermes_audio_source_history
-            return read_hermes_audio_source_history(hermes_payload_record['service'],{key:value for key,value in hermes_payload_record.items() if key!='service'})
+            return read_hermes_audio_source_history(
+                hermes_payload_record[HISTORY_SERVICE_FIELD],
+                {key: value for key, value in hermes_payload_record.items() if key != HISTORY_SERVICE_FIELD},
+            )
         if hermes_command_name in (command_ids.DELEGATE_AUDIO_COMMAND,command_ids.AUDIO_STATUS_COMMAND,command_ids.AUDIO_HISTORY_COMMAND,command_ids.AUDIO_CANCEL_COMMAND):
             from workflow.domains.hermes_agent.audio_operations import submit_hermes_audio_request, read_hermes_audio_status, list_hermes_audio_receipts, cancel_hermes_audio_request
             if hermes_command_name==command_ids.AUDIO_HISTORY_COMMAND:
@@ -1694,14 +1787,14 @@ class HermesServiceManager:
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated') is not False:raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record, require_explicit_flag=True)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_video_resume_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_video_resume_proposal(current_job_record.get('final_response'))}
             if hermes_command_name==command_ids.KIMODO_RESUME_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated') is not False:raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record, require_explicit_flag=True)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_kimodo_resume_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_kimodo_resume_proposal(current_job_record.get('final_response'))}
             if hermes_command_name == command_ids.MODEL_PREPARATION_PROPOSAL_COMMAND:
@@ -1709,8 +1802,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated') is not False:
-                    raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record, require_explicit_flag=True)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_model_preparation_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_model_preparation_proposal(current_job_record.get('final_response'))}
             if hermes_command_name == command_ids.WRITER_PROPOSAL_COMMAND:
@@ -1718,8 +1810,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record = self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status') != 'completed' or current_job_record.get('final_response_truncated'):
-                    raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_writer_proposal
                 return {'job_id': hermes_payload_record['id'], 'proposal': parse_hermes_writer_proposal(current_job_record.get('final_response'))}
             if hermes_command_name == command_ids.VIDEO_PROPOSAL_COMMAND:
@@ -1727,8 +1818,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record = self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status') != 'completed':
-                    raise ValueError('완료된 Hermes 작업에서만 제안을 확인할 수 있습니다.')
+                _require_completed_job(current_job_record)
                 if current_job_record.get('final_response_truncated'):
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_video_proposal
@@ -1741,8 +1831,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record = self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status') != 'completed':
-                    raise ValueError('완료된 Hermes 작업에서만 제안을 확인할 수 있습니다.')
+                _require_completed_job(current_job_record)
                 if current_job_record.get('final_response_truncated'):
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_audio_proposal
@@ -1752,8 +1841,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record = self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status') != 'completed':
-                    raise ValueError('완료된 Hermes 작업에서만 제안을 확인할 수 있습니다.')
+                _require_completed_job(current_job_record)
                 if current_job_record.get('final_response_truncated'):
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_translation_proposal
@@ -1763,8 +1851,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated'):
-                    raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_sprite_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_sprite_proposal(current_job_record.get('final_response'))}
             if hermes_command_name == command_ids.EFFECT_PROPOSAL_COMMAND:
@@ -1772,8 +1859,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated'):
-                    raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_effect_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_effect_proposal(current_job_record.get('final_response'))}
             if hermes_command_name == command_ids.BILLBOARD_PROPOSAL_COMMAND:
@@ -1781,24 +1867,21 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated'):
-                    raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_billboard_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_billboard_proposal(current_job_record.get('final_response'))}
             if hermes_command_name == command_ids.BUILDING_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated'):
-                    raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_building_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_building_proposal(current_job_record.get('final_response'))}
             if hermes_command_name == command_ids.CITY_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated'):
-                    raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
+                _require_complete_response(current_job_record)
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_city_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_city_proposal(current_job_record.get('final_response'))}
             if hermes_command_name == command_ids.FIELD_PROPOSAL_COMMAND:
@@ -1806,8 +1889,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record = self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status') != 'completed':
-                    raise ValueError('완료된 Hermes 작업에서만 제안을 확인할 수 있습니다.')
+                _require_completed_job(current_job_record)
                 if current_job_record.get('final_response_truncated'):
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_field_proposal
@@ -1817,8 +1899,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record = self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status') != 'completed':
-                    raise ValueError('완료된 Hermes 작업에서만 제안을 확인할 수 있습니다.')
+                _require_completed_job(current_job_record)
                 if current_job_record.get('final_response_truncated'):
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_image_proposal
@@ -1830,8 +1911,7 @@ class HermesServiceManager:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record = self.read_hermes_job_record(current_job_path)
-                if current_job_record['status'].get('status') != 'completed':
-                    raise ValueError('완료된 Hermes 작업에서만 제안을 확인할 수 있습니다.')
+                _require_completed_job(current_job_record)
                 if current_job_record.get('final_response_truncated'):
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_kimodo_proposal
@@ -1845,7 +1925,7 @@ class HermesServiceManager:
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
                 record = store.read_session_record(hermes_payload_record['session_id'])
                 row = next((item for item in record.get('live_instructions', []) if item.get('request_id') == hermes_payload_record['request_id']), None)
-                if not row or row.get('state') != 'undelivered':
+                if not row or row.get('state') != LIVE_INSTRUCTION_UNDELIVERED:
                     raise ValueError('미전달이 확인된 지시만 복구할 수 있습니다.')
                 return enqueue(store, hermes_payload_record['session_id'], recovery_id(row['request_id']), row['text'])
             if hermes_command_name == command_ids.SESSION_VIEW_COMMAND:
@@ -1853,7 +1933,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
                 session_record = store.read_session_record(hermes_payload_record['session_id'])
-                result['chat_queue'] = [dict(row) for row in session_record.get('chat_queue', []) if row.get('state') in ('queued','dispatching')]
+                result['chat_queue'] = [dict(row) for row in session_record.get('chat_queue', []) if row.get('state') in PENDING_CHAT_REQUEST_STATES]
                 from workflow.domains.hermes_agent.live_instruction_operations import annotate_recoveries, settle
                 result['live_instructions'] = annotate_recoveries(settle(self, store, hermes_payload_record['session_id'], [dict(row) for row in session_record.get('live_instructions', [])][-50:]), session_record)
                 result['chat_active'] = None
@@ -1862,12 +1942,12 @@ class HermesServiceManager:
                     if not job_id:
                         continue
                     try:
-                        path = self.resolve_hermes_job_path(job_id) / 'status.json'
+                        path = self.resolve_hermes_job_path(job_id) / WORKER_STATUS_FILENAME
                         status = json.loads(path.read_text()) if path.is_file() and not path.is_symlink() else {}
-                        state = status.get('status', 'unknown') if isinstance(status, dict) else 'unknown'
+                        state = status.get('status', UNKNOWN_JOB_STATUS) if isinstance(status, dict) else UNKNOWN_JOB_STATUS
                     except (OSError, ValueError, TypeError):
-                        state = 'unknown'
-                    if state in ('running', 'queued', 'unknown'):
+                        state = UNKNOWN_JOB_STATUS
+                    if state in OBSERVABLE_JOB_STATES:
                         control_ready = False
                         try:
                             control_dir = self.resolve_hermes_job_path(job_id) / 'live-control'
@@ -1885,15 +1965,15 @@ class HermesServiceManager:
                     raise ValueError('대기 요청 수정 형식 오류')
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
                 updated_queue_record = update(store, **hermes_payload_record)
-                if updated_queue_record.get('state') == 'cancelled' and updated_queue_record.get('require_resident') is True and updated_queue_record.get('queue_order_ns') is not None:
+                if _cancelled_resident_request(updated_queue_record):
                     from workflow.common import gpu_job_queue
                     from workflow.common.gpu_chat_admission import retire_chat_queue_intent
                     from workflow.domains.hermes_agent.resident_queue import cancel_unused_queued_resident
                     current_session_record = store.read_session_record(hermes_payload_record['session_id'])
                     current_queue_records = current_session_record.get('chat_queue', [])
-                    if isinstance(current_queue_records, list) and all(isinstance(chat_queue_record, dict) for chat_queue_record in current_queue_records) and not any(chat_queue_record.get('state') in ('queued', 'dispatching') for chat_queue_record in current_queue_records):
+                    if _queue_allows_resident_cleanup(current_queue_records):
                         for cancelled_queue_record in reversed(current_queue_records[-1000:]):
-                            if cancelled_queue_record.get('state') != 'cancelled' or cancelled_queue_record.get('require_resident') is not True or cancelled_queue_record.get('queue_order_ns') is None:
+                            if not _cancelled_resident_request(cancelled_queue_record):
                                 continue
                             try:
                                 if cancel_unused_queued_resident(hermes_payload_record['session_id'], cancelled_queue_record['request_id'], cancelled_queue_record['queue_order_ns']):
@@ -1940,7 +2020,7 @@ class HermesServiceManager:
                         current_matching_paths=[]
                         for current_job_path in current_history_paths:
                             if current_history_status!='전체':
-                                current_status_path=current_job_path/'status.json'
+                                current_status_path=current_job_path/WORKER_STATUS_FILENAME
                                 if current_status_path.is_symlink():raise ValueError('상태 경로 오류')
                                 if current_status_path.exists():
                                     if not current_status_path.is_file() or current_status_path.stat().st_size>1048576:raise ValueError('상태 기록 오류')
@@ -1979,8 +2059,8 @@ class HermesServiceManager:
                 if type(hermes_chunk_offset) is not int or hermes_chunk_offset < 0 or type(hermes_chunk_limit) is not int or not 1 <= hermes_chunk_limit <= 262144:
                     raise ValueError('diff 시작 위치는 0 이상, 크기는 1~262144바이트여야 합니다.')
                 hermes_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
-                hermes_status_path = hermes_job_path / 'status.json'
-                if not hermes_status_path.is_file() or json.loads(hermes_status_path.read_text()).get('status') not in ('completed', 'failed', 'cancelled'):
+                hermes_status_path = hermes_job_path / WORKER_STATUS_FILENAME
+                if not hermes_status_path.is_file() or json.loads(hermes_status_path.read_text()).get('status') not in TERMINAL_WORKER_STATES:
                     raise ValueError('작업이 종료된 뒤 전체 diff를 조회할 수 있습니다.')
                 hermes_diff_path = hermes_job_path / 'change.diff'
                 if hermes_diff_path.is_symlink() or not hermes_diff_path.is_file():

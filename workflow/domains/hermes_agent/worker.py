@@ -22,6 +22,12 @@ WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.writer_agent.prepare import RUNTIME_INSTALL_ROOT, RUNTIME_SERVER_PATH, calculate_file_digest
 from workflow.domains.hermes_agent.gpu_handoff_contract import MODEL_HEALTH_READY_STATUS, WORKER_REQUEST_FILENAME
+from workflow.domains.hermes_agent.worker_event_contract import (
+    CODING_CONTEXT_MODE,
+    CONTEXT_EXCHANGE_DIRECTORY,
+    TOOL_USE_EVENT_TYPE,
+    WORKER_RESULT_EVENT,
+)
 from workflow.common.generation_records import write_record_atomically
 from workflow.domains.hermes_agent.process_identity import read_current_process_start_token
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME, WORKER_FAILED_STATE, WORKER_STATUS_FILENAME
@@ -120,7 +126,6 @@ def build_hermes_sandbox_environment():
 
 
 CONTEXT_MODE_KEY = 'context_mode'
-CODING_CONTEXT_MODE = 'coding'
 CONTEXT_THRESHOLD_KEY = 'threshold_tokens'
 CONTEXT_MESSAGES_KEY = 'messages'
 CONTEXT_DIGEST_KEY = 'messages_digest'
@@ -133,7 +138,6 @@ REQUIRED_CONTEXT_KEYS = frozenset({
     CONTEXT_DIGEST_KEY, CONTEXT_MESSAGES_KEY, *CONTEXT_BOOLEAN_KEYS,
 })
 ALLOWED_CONTEXT_KEYS = REQUIRED_CONTEXT_KEYS | {CONTEXT_MODE_KEY, CONTEXT_THRESHOLD_KEY}
-CONTEXT_EXCHANGE_DIRECTORY = 'context-exchange'
 CONTEXT_INPUT_FILENAME = 'input.json'
 INVALID_CONTEXT_MESSAGE = '대화 문맥 작업 형식 오류'
 
@@ -570,7 +574,6 @@ def wait_worker_model_ready(
 
 MODEL_TERMINATION_SECONDS = 10
 WORKER_EVENT_TYPE_KEY = 'type'
-TOOL_USE_EVENT_TYPE = 'tool_use'
 ISOLATED_WORKSPACE_SCOPE = 'isolated_workspace'
 VERIFICATION_STATUS_KEY = 'status'
 VERIFICATION_PASSED_STATE = 'passed'
@@ -998,7 +1001,6 @@ WORKER_VERIFICATION_MODULES_KEY = 'verification_modules'
 KIMODO_PROMPT_KEYWORD = 'kimodo'
 KIMODO_EXAMPLE_KEYWORD = '예제'
 REGISTERED_KIMODO_SOURCE = 'registered-kimodo-example'
-WORKER_RESULT_EVENT = 'result'
 
 
 def _resolve_registered_example(worker_request_record: dict, worker_verification_modules: list[str]) -> str | None:
