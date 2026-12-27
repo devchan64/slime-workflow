@@ -26,7 +26,7 @@ HERMES_VERIFICATION_MODULES = tuple('workflow.tests.' + current_module_name for 
     'test_hermes_map_source_observer', 'test_content_ledger_publication', 'test_content_ledger_sync', 'test_asset_ledger_roundtrip', 'test_pose_transfer_retirement',
     'test_mannequin_generator', 'test_generator_changelog', 'test_three_reference_generation', 'test_mock_validation_retirement', 'test_sprite_sheet_editor', 'test_management_separation',
     'test_effect_editor', 'test_asset_service_http', 'test_building_editor', 'test_building_lifecycle', 'test_database_asset_editor', 'test_database_seed_command', 'test_map_asset_resize', 'test_map_asset_editor', 'test_map_asset_anchors', 'test_city_layout_editor', 'test_map_layout_editor', 'test_map_asset_sources', 'test_map_wall_materials', 'test_map_source_alignment_review', 'test_map_review_lifecycle', 'test_map_review_capture', 'test_review_asset_publication',
-    'test_dasheng_audio_sfx', 'test_music_generation', 'test_music_management_audit', 'test_rocm_audio_guards', 'test_heartmula_separation', )) + ('generators.writer_agent.tests.test_writer_agent', 'generators.writer_agent.tests.test_writer_api')
+    'test_dasheng_audio_sfx', 'test_music_generation', 'test_music_management_audit', 'test_rocm_audio_guards', 'test_demucs_separation', )) + ('generators.writer_agent.tests.test_writer_agent', 'generators.writer_agent.tests.test_writer_api')
 
 # Deployment uses the Codex CLI in CI. Mesh checks use the experiment interpreter.
 SEPARATE_MODULES = {

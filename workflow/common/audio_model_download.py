@@ -5,20 +5,16 @@ import os
 from pathlib import Path
 
 from generators.music.contracts import resolve_music_paths
-from generators.music.receipt_layout import DEMUCS_DIRECTORY, HEART_BUNDLE, HEART_COMPONENT_DIRECTORIES
-from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
+from generators.music.service_constants import SOUND_EFFECT_SERVICE
 from workflow.common.model_prepare_contract import PREPARATION_DIRECTORY
 from workflow.common.generation_records import write_record_atomically
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
-AUDIO_DOWNLOAD_PROFILES = {HEARTMULA_MUSIC_SERVICE: 'heartmula-model', SOUND_EFFECT_SERVICE: 'dasheng-model'}
+AUDIO_DOWNLOAD_PROFILES = {SOUND_EFFECT_SERVICE: 'dasheng-model'}
 
 
 RECEIPT_FILENAME = 'files.json'
 PREPARE_LOCK = 'prepare.lock'
-HEART_SETTINGS = ('tokenizer.json', 'gen_config.json')
-COMPONENT_CONFIG = 'config.json'
-WEIGHTS_INDEX = 'model.safetensors.index.json'
 
 
 def _receipt_path(service: str) -> Path:
@@ -30,34 +26,13 @@ def resolve_audio_receipt_file(service, model_root, relative_name):
     relative = Path(relative_name)
     if relative.is_absolute() or not relative.parts or any(part in ('.', '..') for part in relative.parts):
         raise ValueError('오디오 준비 기록 경로가 올바르지 않습니다.')
-    if service == HEARTMULA_MUSIC_SERVICE and relative.parts[0] == DEMUCS_DIRECTORY:
-        from generators.music.demucs.separation import resolve_demucs_directory
-        base = resolve_demucs_directory(model_root)
-        file_path = base.joinpath(*relative.parts[1:])
-    elif service == SOUND_EFFECT_SERVICE:
-        from generators.sound_effects.runtime import resolve_effects_file
-        return resolve_effects_file(model_root, relative)
-    elif service == HEARTMULA_MUSIC_SERVICE and relative.parts[0] == HEART_BUNDLE:
-        from generators.music.legacy_receipts import resolve_heart_bundle, resolve_heart_component
-
-        if len(relative.parts) >= 2 and relative.parts[1] in HEART_COMPONENT_DIRECTORIES:
-            base = resolve_heart_component(model_root, relative.parts[1])
-            file_path = base.joinpath(*relative.parts[2:])
-        else:
-            base = resolve_heart_bundle(model_root)
-            file_path = base.joinpath(*relative.parts[1:])
-    else:
-        base = model_root
-        file_path = base / relative
-    if file_path.is_symlink() or not file_path.resolve().is_relative_to(base.resolve()):
-        raise ValueError('오디오 준비 기록이 모델 경로 밖을 가리킵니다.')
-    return file_path
+    if service != SOUND_EFFECT_SERVICE:
+        raise ValueError('지원하지 않는 오디오 모델입니다.')
+    from generators.sound_effects.runtime import resolve_effects_file
+    return resolve_effects_file(model_root, relative)
 
 
 def resolve_audio_download_sources(current_service_name):
-    if current_service_name == HEARTMULA_MUSIC_SERVICE:
-        from generators.music.legacy_receipts import HEARTMULA_SOURCE_REVISIONS
-        return HEARTMULA_SOURCE_REVISIONS
     if current_service_name == SOUND_EFFECT_SERVICE:
         from generators.sound_effects.runtime import DASHENG_MODEL_REVISIONS
         return DASHENG_MODEL_REVISIONS
@@ -83,49 +58,21 @@ def validate_dasheng_required_files(model_root, sources, receipt_files=None):
                 raise ValueError('Dasheng 필수 모델 파일이 없거나 비어 있습니다: ' + relative)
 
 
-def validate_heartmula_required_files(model_root, receipt_files=None):
-    from generators.music.demucs.separation import DEMUCS_CHECKPOINT_NAME
-
-    def required(name):
-        if receipt_files is not None and name not in receipt_files:
-            raise ValueError('HeartMuLa 준비 기록에 필수 파일이 없습니다: ' + name)
-        path = resolve_audio_receipt_file(HEARTMULA_MUSIC_SERVICE, model_root, name)
-        if not path.is_file() or path.stat().st_size == 0:
-            raise ValueError('HeartMuLa 필수 모델 파일이 없거나 비어 있습니다: ' + name)
-        return path
-
-    for name in HEART_SETTINGS:
-        required(f'{HEART_BUNDLE}/{name}')
-    required(f'{DEMUCS_DIRECTORY}/{DEMUCS_CHECKPOINT_NAME}')
-    for component in HEART_COMPONENT_DIRECTORIES:
-        prefix = f'{HEART_BUNDLE}/{component}/'
-        required(prefix + COMPONENT_CONFIG)
-        index = required(prefix + WEIGHTS_INDEX)
-        if index.stat().st_size > 16 * 1024 * 1024:
-            raise ValueError('HeartMuLa 가중치 목록이 너무 큽니다.')
-        index_data = json.loads(index.read_text(encoding='utf-8'))
-        weights = index_data.get('weight_map') if isinstance(index_data, dict) else None
-        if not isinstance(weights, dict) or not weights or any(not isinstance(name, str) or not name for name in weights.values()):
-            raise ValueError('HeartMuLa 가중치 목록이 올바르지 않습니다.')
-        for name in set(weights.values()):
-            required(prefix + name)
-
-
 def inspect_audio_download_files(current_service_name):
     """다운로드한 파일이 완료 확인 이후 바뀌지 않았는지 확인한다."""
+    if current_service_name not in AUDIO_DOWNLOAD_PROFILES:
+        return False
     current_receipt_path = _receipt_path(current_service_name)
     current_model_root = resolve_music_paths(current_service_name)[1]
     try:
         current_receipt_record = json.loads(current_receipt_path.read_text())
-        if current_receipt_record['sources'] != [list(current_source) for current_source in resolve_audio_download_sources(current_service_name)]:
+        sources = resolve_audio_download_sources(current_service_name)
+        if current_receipt_record['sources'] != [list(source) for source in sources]:
             return False
         current_files_record = current_receipt_record['files']
         if not isinstance(current_files_record, dict) or not current_files_record:
             return False
-        if current_service_name == SOUND_EFFECT_SERVICE:
-            validate_dasheng_required_files(current_model_root, resolve_audio_download_sources(current_service_name), current_files_record)
-        elif current_service_name == HEARTMULA_MUSIC_SERVICE:
-            validate_heartmula_required_files(current_model_root, current_files_record)
+        validate_dasheng_required_files(current_model_root, sources, current_files_record)
         for current_relative_name, current_file_record in current_files_record.items():
             current_file_path = resolve_audio_receipt_file(current_service_name, current_model_root, current_relative_name)
             if not current_file_path.is_file():

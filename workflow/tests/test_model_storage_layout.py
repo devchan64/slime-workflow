@@ -137,7 +137,6 @@ class ModelStorageLayoutTest(unittest.TestCase):
                 ('hermes-coding', resolve_hermes_model_directory),
                 ('qwen3-embedding-0.6b', resolve_writer_embedding_directory),
                 ('translategemma-4b', resolve_translation_model_directory),
-                ('audio/heartmula', lambda r: resolve_audio_model_directory(r, 'music-heartmula')),
                 ('audio/dasheng-audiogen', lambda r: resolve_audio_model_directory(r, 'sfx-dasheng-audiogen')),
             ]
             for relative, resolver in cases:
@@ -156,7 +155,6 @@ class ModelStorageLayoutTest(unittest.TestCase):
             self.assertEqual(resolve_hermes_model_directory(root), root / 'qwen3.8-27b-iq4-xs')
             self.assertEqual(resolve_writer_embedding_directory(root), root / 'qwen3-embedding-0.6b')
             self.assertEqual(resolve_translation_model_directory(root), root / 'translategemma-4b')
-            self.assertEqual(resolve_audio_model_directory(root, 'music-heartmula'), root.parent / '.local/audio-model-runtime/heartmula')
             self.assertEqual(resolve_audio_model_directory(root, 'sfx-dasheng-audiogen'), root.parent / '.local/audio-model-runtime/dasheng-audiogen')
             (root / 'prompt-translation').mkdir(parents=True)
             self.assertEqual(resolve_translation_model_directory(root), root / 'prompt-translation')
@@ -174,18 +172,31 @@ class ModelStorageLayoutTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 resolve_hermes_model_directory(root)
 
+    def test_retired_music_models_have_no_storage_or_backup_targets(self):
+        from workflow.common.model_backup_targets import CATALOG_TARGETS, LEGACY_TARGETS
+        from workflow.common.model_storage_layout import resolve_audio_model_directory
+        from workflow.common.model_storage_move import LAYOUTS
+
+        for name in ('catalog-heartmula', 'catalog-heartcodec-oss'):
+            self.assertNotIn(name, CATALOG_TARGETS)
+            self.assertNotIn(name, LEGACY_TARGETS)
+        for name in ('heartmula', 'heartmula-core-top', 'heartcodec-top'):
+            self.assertNotIn(name, LAYOUTS)
+        with self.assertRaises(ValueError):
+            resolve_audio_model_directory(Path('.'), 'music-heartmula')
+
     def test_audio_manager_observes_directory_move(self):
         from unittest.mock import patch
         from generators.music import contracts
         from workflow.domains.music.generation import MusicGenerationManager
         with TemporaryDirectory() as directory:
             project = Path(directory)
-            old = project / '.model/music/music-heartmula'
+            old = project / '.model/music/sfx-dasheng-audiogen'
             old.mkdir(parents=True)
             with patch.object(contracts, 'WORKFLOW_ROOT_DIRECTORY', project):
-                manager = MusicGenerationManager('music-heartmula')
+                manager = MusicGenerationManager('sfx-dasheng-audiogen')
                 self.assertEqual(manager.model_storage_root, old)
-                target = project / '.model/models/audio/heartmula'
+                target = project / '.model/models/audio/dasheng-audiogen'
                 target.parent.mkdir(parents=True)
                 old.rename(target)
                 self.assertEqual(manager.model_storage_root, target)
@@ -197,7 +208,7 @@ class ModelStorageLayoutTest(unittest.TestCase):
             (root / 'other').mkdir()
             (root / 'music').symlink_to(root / 'other', target_is_directory=True)
             with self.assertRaises(ValueError):
-                target_path(root, LEGACY_TARGETS['catalog-heartmula'])
+                target_path(root, LEGACY_TARGETS['catalog-dasheng-audiogen'])
 
     def test_translation_resolves_move_and_legacy_manifest(self):
         from unittest.mock import patch

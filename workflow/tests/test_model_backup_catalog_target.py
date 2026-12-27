@@ -80,40 +80,39 @@ class CatalogBackupTargetTest(unittest.TestCase):
             self.assertIn(('백업 사본 해시 확인', 'weights', len(data), len(data)), phases)
 
     def test_relocated_audio_catalog_snapshots_restore_model_files(self):
-        for name, directory in (('catalog-heartmula', 'heartmula-oss-3b'),
-                                ('catalog-dasheng-audiogen', 'dasheng-audiogen')):
-            with self.subTest(name=name), TemporaryDirectory() as temporary:
-                root = Path(temporary)
-                source, backup = root/'local', root/'backup'
-                model = source/directory
-                model.mkdir(parents=True)
-                backup.mkdir()
-                data = b'model snapshot content'
-                (model/'weights').write_bytes(data)
-                config = root/'config.json'
-                config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-                sync_snapshot(name, 'a'*32, roots=(source, backup, None))
-                (model/'weights').unlink()
-                with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
-                    self.assertFalse(restore_verified_backup(model/'weights', hashlib.sha256(b'wrong').hexdigest()))
-                    self.assertFalse((model/'weights').exists())
-                    self.assertTrue(restore_verified_backup(model/'weights', hashlib.sha256(data).hexdigest()))
-                self.assertEqual((model/'weights').read_bytes(), data)
+        name, directory = 'catalog-dasheng-audiogen', 'dasheng-audiogen'
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source, backup = root/'local', root/'backup'
+            model = source/directory
+            model.mkdir(parents=True)
+            backup.mkdir()
+            data = b'model snapshot content'
+            (model/'weights').write_bytes(data)
+            config = root/'config.json'
+            config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
+            sync_snapshot(name, 'a'*32, roots=(source, backup, None))
+            (model/'weights').unlink()
+            with patch('workflow.common.model_backup_restore.CONFIG_PATH', config):
+                self.assertFalse(restore_verified_backup(model/'weights', hashlib.sha256(b'wrong').hexdigest()))
+                self.assertFalse((model/'weights').exists())
+                self.assertTrue(restore_verified_backup(model/'weights', hashlib.sha256(data).hexdigest()))
+            self.assertEqual((model/'weights').read_bytes(), data)
 
     def test_flattened_model_snapshot_compare_and_restore(self):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            model = source / 'audio/heartmula'
+            model = source / 'audio/dasheng-audiogen'
             model.mkdir(parents=True)
             backup.mkdir()
             content = b'flattened model weight'
             (model / 'weights').write_bytes(content)
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            result = sync_snapshot('catalog-heartmula', 'f' * 32, roots=(source, backup, None))
+            result = sync_snapshot('catalog-dasheng-audiogen', 'f' * 32, roots=(source, backup, None))
             self.assertEqual(result['file_count'], 1)
-            comparison = compare_backup_model('catalog-heartmula', config, hash_content=True, target='latest_snapshot')
+            comparison = compare_backup_model('catalog-dasheng-audiogen', config, hash_content=True, target='latest_snapshot')
             self.assertEqual(comparison['files'][0]['status'], 'verified')
             stage = source / 'stage'
             stage.mkdir()
@@ -128,19 +127,19 @@ class CatalogBackupTargetTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            (source / 'audio/heartmula').mkdir(parents=True)
-            (source / 'audio/heartmula/weight').write_bytes(b'weight')
-            (backup / 'models/audio/heartmula').mkdir(parents=True)
+            (source / 'audio/dasheng-audiogen').mkdir(parents=True)
+            (source / 'audio/dasheng-audiogen/weight').write_bytes(b'weight')
+            (backup / 'models/audio/dasheng-audiogen').mkdir(parents=True)
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            item = next(x for x in list_backup_models(config)['models'] if x['name'] == 'catalog-heartmula')
-            self.assertEqual(item['relative_path'], 'audio/heartmula')
+            item = next(x for x in list_backup_models(config)['models'] if x['name'] == 'catalog-dasheng-audiogen')
+            self.assertEqual(item['relative_path'], 'audio/dasheng-audiogen')
             self.assertTrue(item['local_present'])
             self.assertFalse(item['backup_present'])
-            self.assertEqual(target_path(backup, 'catalog-heartmula', layout_root=source), backup / 'audio/heartmula')
-            (source / 'models/audio/heartmula').mkdir(parents=True)
+            self.assertEqual(target_path(backup, 'catalog-dasheng-audiogen', layout_root=source), backup / 'audio/dasheng-audiogen')
+            (source / 'models/audio/dasheng-audiogen').mkdir(parents=True)
             with self.assertRaises(ValueError):
-                target_path(source, 'catalog-heartmula')
+                target_path(source, 'catalog-dasheng-audiogen')
 
     def test_empty_tree_excluded_but_snapshot_and_configuration_preserved(self):
         with TemporaryDirectory() as temporary:
@@ -194,12 +193,12 @@ class CatalogBackupTargetTest(unittest.TestCase):
             self.assertNotIn('included_targets', models['hermes-coding'])
 
     def test_broken_snapshot_link_does_not_prevent_backup_restore(self):
-        for backup_name, relative in [('models', 'audio/heartmula/weight'),
-                                      ('catalog-heartmula', 'weight')]:
+        for backup_name, relative in [('models', 'audio/dasheng-audiogen/weight'),
+                                      ('catalog-dasheng-audiogen', 'weight')]:
             with self.subTest(backup_name=backup_name), TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 source, backup = root / 'local', root / 'backup'
-                target = source / 'models/audio/heartmula/weight'
+                target = source / 'models/audio/dasheng-audiogen/weight'
                 target.parent.mkdir(parents=True)
                 snapshots = backup / '.model-backup-snapshots' / backup_name
                 valid = snapshots / ('a' * 32)
@@ -217,14 +216,14 @@ class CatalogBackupTargetTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup, outside = root / 'local', root / 'backup', root / 'outside'
-            (source / 'models/audio/heartmula').mkdir(parents=True)
-            (source / 'models/audio/heartmula/weight').write_bytes(b'weight')
+            (source / 'models/audio/dasheng-audiogen').mkdir(parents=True)
+            (source / 'models/audio/dasheng-audiogen/weight').write_bytes(b'weight')
             backup.mkdir(); outside.mkdir()
             (backup / '.model-backup-snapshots').symlink_to(outside, target_is_directory=True)
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
             result = list_backup_models(config)
-            item = next(x for x in result['models'] if x['name'] == 'catalog-heartmula')
+            item = next(x for x in result['models'] if x['name'] == 'catalog-dasheng-audiogen')
             self.assertIsNone(item['snapshot_present'])
             self.assertTrue(result['backup_error'])
 
@@ -232,7 +231,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            audio = source / 'models/audio/heartmula/bundle'
+            audio = source / 'models/audio/dasheng-audiogen/bundle'
             audio.mkdir(parents=True)
             backup.mkdir()
             content = b'audio-weight'
@@ -254,18 +253,18 @@ class CatalogBackupTargetTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            (source / 'models/audio/heartmula').mkdir(parents=True)
-            (source / 'models/audio/heartmula/weight').write_bytes(b'weight')
+            (source / 'models/audio/dasheng-audiogen').mkdir(parents=True)
+            (source / 'models/audio/dasheng-audiogen/weight').write_bytes(b'weight')
             backup.mkdir()
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
             def check(directory, name, **kwargs):
-                if directory == backup and name == 'catalog-heartmula':
+                if directory == backup and name == 'catalog-dasheng-audiogen':
                     raise PermissionError('inaccessible')
                 return _directory_presence(directory, name, **kwargs)
             with patch('workflow.common.model_backup_service._directory_presence', side_effect=check):
                 result = list_backup_models(config)
-            item = next(x for x in result['models'] if x['name'] == 'catalog-heartmula')
+            item = next(x for x in result['models'] if x['name'] == 'catalog-dasheng-audiogen')
             self.assertTrue(item['local_present'])
             self.assertIsNone(item['backup_present'])
             self.assertTrue(result['backup_error'])
@@ -274,12 +273,12 @@ class CatalogBackupTargetTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source, backup = root / 'local', root / 'backup'
-            (source / 'models/audio/heartmula').mkdir(parents=True)
-            (source / 'models/audio/heartmula/weight').write_bytes(b'weight')
-            (backup / 'music/music-heartmula').mkdir(parents=True)
+            (source / 'models/audio/dasheng-audiogen').mkdir(parents=True)
+            (source / 'models/audio/dasheng-audiogen/weight').write_bytes(b'weight')
+            (backup / 'music/sfx-dasheng-audiogen').mkdir(parents=True)
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source), 'local_mount_path': str(backup)}))
-            item = next(x for x in list_backup_models(config)['models'] if x['name'] == 'catalog-heartmula')
+            item = next(x for x in list_backup_models(config)['models'] if x['name'] == 'catalog-dasheng-audiogen')
             self.assertTrue(item['local_present'])
             self.assertFalse(item['backup_present'])
             self.assertTrue(item['legacy_backup_present'])
@@ -511,7 +510,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
         with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / 'local'
-            model = source / 'models/audio/heartmula'
+            model = source / 'models/audio/dasheng-audiogen'
             model.mkdir(parents=True)
             (model / 'prepared.json').write_text(json.dumps({
                 'sources': [['example/model', 'revision', 'bundle']],
@@ -519,7 +518,7 @@ class CatalogBackupTargetTest(unittest.TestCase):
                           {'path': '../outside', 'sha256': 'b' * 64}]}))
             config = root / 'config.json'
             config.write_text(json.dumps({'source_path': str(source)}))
-            metadata = model_metadata('catalog-heartmula', config_path=config, service_paths={})
+            metadata = model_metadata('catalog-dasheng-audiogen', config_path=config, service_paths={})
             self.assertEqual(metadata['manifest_state'], 'prepared_record')
             self.assertEqual(metadata['declared_sources'], [{'repository': 'example/model', 'revision': 'revision'}])
             self.assertEqual(len(metadata['declared_files']), 1)

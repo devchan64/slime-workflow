@@ -189,19 +189,19 @@ test('검증 결과는 요청한 작업과 모델에만 연결한다',()=>{
 });
 
 test('등록된 서비스에 정확히 일치하는 관측 기록만 연결한다', () => {
-  const activity = {queue:{jobs:[{service:'shared', source_service:'music-heartmula'}, {service:'music-other'}]},
-    reservations:{records:[{service:'music-heartmula'}, {service:'other'}]}};
-  const result = relatedActivity(activity, ['music-heartmula']);
+  const activity = {queue:{jobs:[{service:'shared', source_service:'sfx-dasheng-audiogen'}, {service:'music-other'}]},
+    reservations:{records:[{service:'sfx-dasheng-audiogen'}, {service:'other'}]}};
+  const result = relatedActivity(activity, ['sfx-dasheng-audiogen']);
   assert.equal(result.queued.length, 1);
   assert.equal(result.reservations.length, 1);
   assert.equal(relatedActivity(null, []).queued.length, 0);
 });
 
 test('설치본의 작업은 다른 경로나 상위 폴더의 작업과 섞지 않는다', () => {
-  const jobs = [{model:'models', job_id:'parent'}, {model:'catalog-heartmula', job_id:'new'},
-    {model:'music', job_id:'old'}, {model:'catalog-heartmula', job_id:'older'}];
-  assert.deepEqual(installationJobs(jobs, 'catalog-heartmula').map(job => job.job_id), ['new', 'older']);
-  assert.deepEqual(installationJobs(null, 'catalog-heartmula'), []);
+  const jobs = [{model:'models', job_id:'parent'}, {model:'catalog-dasheng-audiogen', job_id:'new'},
+    {model:'music', job_id:'old'}, {model:'catalog-dasheng-audiogen', job_id:'older'}];
+  assert.deepEqual(installationJobs(jobs, 'catalog-dasheng-audiogen').map(job => job.job_id), ['new', 'older']);
+  assert.deepEqual(installationJobs(null, 'catalog-dasheng-audiogen'), []);
 });
 
 test('모델과 서비스, 이전·새 설치 경로를 검색하고 모든 검색어를 적용한다', () => {

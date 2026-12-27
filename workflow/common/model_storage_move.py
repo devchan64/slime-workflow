@@ -18,7 +18,6 @@ LAYOUTS = {
            'hermes-coding': ('hermes-agent', 'models/hermes-coding'),
            'writer-embedding': ('writer-agent', 'models/qwen3-embedding-0.6b'),
            'translation-model': ('prompt-translation', 'models/translategemma-4b'),
-           'heartmula': ('music/music-heartmula', 'models/audio/heartmula'),
            'dasheng-audiogen': ('music/sfx-dasheng-audiogen', 'models/audio/dasheng-audiogen'),
            'flatten-hermes-coding': ('models/hermes-coding', 'hermes-coding'),
            'qwen-model-name': ('hermes-coding', 'qwen3.8-27b-iq4-xs'),
@@ -28,8 +27,6 @@ LAYOUTS = {
            'audio-demucs': ('audio/heartmula/demucs', 'audio/demucs'),
            'demucs-top': ('audio/demucs', 'demucs'),
            'heartcodec-reference-top': ('audio/heartmula/codec-reference-encoder', 'heartcodec-reference-encoder'),
-           'heartcodec-top': ('audio/heartmula/bundle/HeartCodec-oss', 'heartcodec-oss'),
-           'heartmula-core-top': ('audio/heartmula/bundle/HeartMuLa-oss-3B', 'heartmula-oss-3b'),
            'dasheng-core-top': ('audio/dasheng-audiogen/model', 'dasheng-audiogen'),
            'flan-t5-top': ('audio/dasheng-audiogen/text-encoder', 'flan-t5-large'),
            'dasheng-tokenizer-top': ('audio/dasheng-audiogen/audio-tokenizer', 'dasheng-tokenizer'),
@@ -175,8 +172,8 @@ def move_flattened_with_queue_guard(project_root, journal, *, name, validate, al
     Validation runs under the locks and must check the affected consumers.
     """
     if name not in {'flatten-hermes-coding', 'flatten-writer-embedding', 'flatten-translation',
-                    'flatten-visual', 'flatten-audio', 'audio-demucs', 'demucs-top', 'heartcodec-reference-top', 'heartcodec-top', 'qwen-model-name',
-                    'dasheng-core-top', 'flan-t5-top', 'dasheng-tokenizer-top', 'heartmula-core-top'} or not callable(validate):
+                    'flatten-visual', 'flatten-audio', 'audio-demucs', 'demucs-top', 'heartcodec-reference-top', 'qwen-model-name',
+                    'dasheng-core-top', 'flan-t5-top', 'dasheng-tokenizer-top'} or not callable(validate):
         raise ValueError('이관 대상과 소비자 검증이 필요합니다.')
     project_root = Path(project_root)
     model_root = project_root / '.model'
@@ -191,7 +188,7 @@ def move_flattened_with_queue_guard(project_root, journal, *, name, validate, al
         fcntl.flock(queue_lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
         reservations = list(active.iterdir())
         if reservations:
-            if not allow_verified_hermes or name not in {'dasheng-core-top', 'flan-t5-top', 'dasheng-tokenizer-top', 'heartmula-core-top'}:
+            if not allow_verified_hermes or name not in {'dasheng-core-top', 'flan-t5-top', 'dasheng-tokenizer-top'}:
                 raise ValueError('GPU 작업 예약이 남아 있어 모델을 이동할 수 없습니다.')
             from workflow.common.gpu_job_queue import open_verified_hermes_process_group
             for reservation in reservations:

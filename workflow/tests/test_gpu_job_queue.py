@@ -758,7 +758,7 @@ class GpuJobQueueTests(unittest.TestCase):
         self.assertIn('시스템 RAM 보호', current_status_record['error'])
 
     def test_audio_and_translation_use_host_memory_guard(self):
-        for current_worker_name,current_service_name in (('generators/music/worker.py','music-heartmula'),('generators/music/worker.py','sfx-dasheng-audiogen'),('generators/prompt_translation/worker.py','prompt-translation')):
+        for current_worker_name,current_service_name in (('generators/music/worker.py','music-minimax'),('generators/music/worker.py','sfx-dasheng-audiogen'),('generators/prompt_translation/worker.py','prompt-translation')):
             with self.subTest(service=current_service_name):
                 current_worker_path=queue_module.WORKFLOW_ROOT_DIRECTORY/current_worker_name
                 current_command_values=['python','-u',str(current_worker_path)] if current_service_name!='prompt-translation' else ['python',str(current_worker_path)]

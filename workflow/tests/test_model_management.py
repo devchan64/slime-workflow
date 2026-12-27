@@ -151,26 +151,26 @@ class ModelManagementTest(unittest.TestCase):
         from workflow.common.management_gateway import ManagementCommandGateway
         from workflow.domains.music.generation import MusicGenerationManager
         from workflow.tests.test_management_gateway import GatewayContractTest
-        for current_service_name in ('music-heartmula','sfx-dasheng-audiogen'):
-            for current_action_name in ('generate','prepare'):
-                for current_status_name in ('queued','running','paused'):
-                    with self.subTest(current_service_name=current_service_name,current_action_name=current_action_name,current_status_name=current_status_name), TemporaryDirectory() as current_directory_name:
-                        current_root_path=Path(current_directory_name)
-                        current_manager_value=MusicGenerationManager(current_service_name)
-                        current_manager_value.job_storage_root=current_root_path/'jobs'
-                        current_manager_value.history_storage_root=current_root_path/'history'
-                        current_job_root=current_manager_value.job_storage_root/'2026-11-20_00-00-00-12345678'
-                        current_job_root.mkdir(parents=True)
-                        (current_job_root/'request.json').write_text(json.dumps({'action':current_action_name}))
-                        (current_job_root/'status.json').write_text(json.dumps({'status':current_status_name}))
-                        (current_job_root/'.history-deleted').touch()
-                        current_gateway_value=ManagementCommandGateway({current_service_name:current_manager_value.handle_music_request})
-                        current_handler_value=GatewayContractTest().create_request_handler('/management/command',{'service':current_service_name,'command':'download-model','payload':{}})
-                        with patch('workflow.domains.music.generation.MusicGenerationManager',return_value=current_manager_value), patch('workflow.common.audio_model_download.inspect_audio_download_files',return_value=False), patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='idle'), patch('workflow.common.model_prepare_process.start_registered_preparation') as current_start_mock:
-                            current_gateway_value.handle(current_handler_value)
-                        self.assertEqual(current_handler_value.responses,[400])
-                        current_start_mock.assert_not_called()
-                        self.assertTrue(current_job_root.is_dir())
+        current_service_name = 'sfx-dasheng-audiogen'
+        for current_action_name in ('generate','prepare'):
+            for current_status_name in ('queued','running','paused'):
+                with self.subTest(current_service_name=current_service_name,current_action_name=current_action_name,current_status_name=current_status_name), TemporaryDirectory() as current_directory_name:
+                    current_root_path=Path(current_directory_name)
+                    current_manager_value=MusicGenerationManager(current_service_name)
+                    current_manager_value.job_storage_root=current_root_path/'jobs'
+                    current_manager_value.history_storage_root=current_root_path/'history'
+                    current_job_root=current_manager_value.job_storage_root/'2026-11-20_00-00-00-12345678'
+                    current_job_root.mkdir(parents=True)
+                    (current_job_root/'request.json').write_text(json.dumps({'action':current_action_name}))
+                    (current_job_root/'status.json').write_text(json.dumps({'status':current_status_name}))
+                    (current_job_root/'.history-deleted').touch()
+                    current_gateway_value=ManagementCommandGateway({current_service_name:current_manager_value.handle_music_request})
+                    current_handler_value=GatewayContractTest().create_request_handler('/management/command',{'service':current_service_name,'command':'download-model','payload':{}})
+                    with patch('workflow.domains.music.generation.MusicGenerationManager',return_value=current_manager_value), patch('workflow.common.audio_model_download.inspect_audio_download_files',return_value=False), patch('workflow.common.model_prepare_process.inspect_registered_preparation',return_value='idle'), patch('workflow.common.model_prepare_process.start_registered_preparation') as current_start_mock:
+                        current_gateway_value.handle(current_handler_value)
+                    self.assertEqual(current_handler_value.responses,[400])
+                    current_start_mock.assert_not_called()
+                    self.assertTrue(current_job_root.is_dir())
 
     def test_audio_download_and_gpu_preparation_share_submission_lock(self):
         import threading

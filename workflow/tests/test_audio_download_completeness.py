@@ -8,52 +8,20 @@ from workflow.common import audio_model_download
 
 
 class AudioDownloadCompletenessTests(unittest.TestCase):
-    def test_heartmula_shard_index_cannot_escape_model_directory(self):
-        from generators.music.demucs.separation import DEMUCS_CHECKPOINT_NAME
-        with TemporaryDirectory() as directory:
-            model = Path(directory)/'.model/music/music-heartmula'
-            files = {'bundle/tokenizer.json': '{}', 'bundle/gen_config.json': '{}',
-                     'demucs/'+DEMUCS_CHECKPOINT_NAME: 'demucs'}
-            for component in ('HeartMuLa-oss-3B', 'HeartCodec-oss'):
-                files[f'bundle/{component}/config.json'] = '{}'
-                files[f'bundle/{component}/model.safetensors.index.json'] = json.dumps({'weight_map': {'x': '../../outside'}})
-            for name, content in files.items():
-                path = model/name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(content)
-            with self.assertRaises(ValueError):
-                audio_model_download.validate_heartmula_required_files(model)
-            component = model/'bundle/HeartMuLa-oss-3B'
-            (component/'model.safetensors.index.json').write_text(json.dumps({'weight_map': {'x': 'weights.safetensors'}}))
-            (component/'weights.safetensors').symlink_to(model/'bundle/tokenizer.json')
-            with self.assertRaises(ValueError):
-                audio_model_download.validate_heartmula_required_files(model)
+    def test_retired_service_has_no_download_sources_or_receipt(self):
+        service = 'music-heartmula'
+        self.assertNotIn(service, audio_model_download.AUDIO_DOWNLOAD_PROFILES)
+        self.assertFalse(audio_model_download.inspect_audio_download_files(service))
+        with self.assertRaises(ValueError):
+            audio_model_download.resolve_audio_download_sources(service)
+        with self.assertRaises(ValueError):
+            audio_model_download.resolve_audio_receipt_file(service, Path('.'), 'config.json')
 
-    def test_heartmula_receipt_with_missing_indexed_shard_is_not_ready(self):
-        from generators.music.demucs.separation import DEMUCS_CHECKPOINT_NAME
+    def test_dasheng_receipt_rejects_path_traversal(self):
         with TemporaryDirectory() as directory:
-            root = Path(directory)
-            model = root/'.model/music/music-heartmula'
-            sources = (('repo/bundle', 'a'*40, 'bundle'),)
-            files = {'bundle/tokenizer.json': '{}', 'bundle/gen_config.json': '{}',
-                     'demucs/'+DEMUCS_CHECKPOINT_NAME: 'demucs'}
-            for component in ('HeartMuLa-oss-3B', 'HeartCodec-oss'):
-                files[f'bundle/{component}/config.json'] = '{}'
-                files[f'bundle/{component}/model.safetensors.index.json'] = json.dumps({'weight_map': {'x': 'missing.safetensors'}})
-            receipt_files = {}
-            for name, text in files.items():
-                path = model/name
-                path.parent.mkdir(parents=True, exist_ok=True)
-                path.write_text(text)
-                info = path.stat()
-                receipt_files[name] = [info.st_size, info.st_mtime_ns, info.st_ctime_ns]
-            receipt = root/'.local/model-preparation/heartmula-model/files.json'
-            receipt.parent.mkdir(parents=True)
-            receipt.write_text(json.dumps({'sources': [list(source) for source in sources], 'files': receipt_files}))
-            with patch.object(audio_model_download, 'WORKFLOW_ROOT_DIRECTORY', root), \
-                 patch.object(audio_model_download, 'resolve_music_paths', return_value=(None, model, None)), \
-                 patch.object(audio_model_download, 'resolve_audio_download_sources', return_value=sources):
-                self.assertFalse(audio_model_download.inspect_audio_download_files('music-heartmula'))
+            for name in ('../outside', '/absolute', 'model/../outside'):
+                with self.subTest(name=name), self.assertRaises(ValueError):
+                    audio_model_download.resolve_audio_receipt_file('sfx-dasheng-audiogen', Path(directory), name)
 
     def test_old_receipt_with_only_unrelated_file_is_not_ready(self):
         with TemporaryDirectory() as directory:

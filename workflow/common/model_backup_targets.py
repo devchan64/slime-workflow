@@ -4,7 +4,6 @@ from pathlib import Path
 from workflow.common.model_catalog_ids import (
     DASHENG_TARGET,
     DEMUCS_TARGET,
-    HEARTMULA_TARGET,
     HERMES_CODING_TARGET,
     MODELS_DIRECTORY,
     TRELLIS_DINO_TARGET,
@@ -18,9 +17,7 @@ CATALOG_TARGETS = {
     HERMES_CODING_TARGET: (MODELS_DIRECTORY, 'hermes-coding'),
     'catalog-writer-agent': (MODELS_DIRECTORY, 'qwen3-embedding-0.6b'),
     'catalog-translation-model': (MODELS_DIRECTORY, 'translategemma-4b'),
-    HEARTMULA_TARGET: (MODELS_DIRECTORY, 'audio', 'heartmula'),
     DASHENG_TARGET: (MODELS_DIRECTORY, 'audio', 'dasheng-audiogen'),
-    'catalog-heartcodec-oss': ('heartcodec-oss',),
     'catalog-flan-t5-large': ('flan-t5-large',),
     'catalog-dasheng-tokenizer': ('dasheng-tokenizer',),
     'catalog-heartcodec-reference-encoder': ('heartcodec-reference-encoder',),
@@ -32,7 +29,6 @@ LEGACY_TARGETS = {
     HERMES_CODING_TARGET: 'hermes-agent',
     'catalog-writer-agent': 'writer-agent',
     'catalog-translation-model': 'prompt-translation',
-    HEARTMULA_TARGET: ('music', 'music-heartmula'),
     DASHENG_TARGET: ('music', 'sfx-dasheng-audiogen'),
     'catalog-minimax-hf-cache': 'huggingface'}
 
@@ -41,14 +37,13 @@ FLATTENED_TARGETS = {name: parts[1:] for name, parts in CATALOG_TARGETS.items()
                      if parts[0] == MODELS_DIRECTORY and name not in (TRELLIS_DINO_TARGET, TRELLIS_IMAGE_TARGET)}
 FLATTENED_TARGETS[DEMUCS_TARGET] = ('demucs',)
 FLATTENED_TARGETS[HERMES_CODING_TARGET] = ('qwen3.8-27b-iq4-xs',)
-FLATTENED_TARGETS[HEARTMULA_TARGET] = ('heartmula-oss-3b',)
 FLATTENED_TARGETS[DASHENG_TARGET] = ('dasheng-audiogen',)
 
 
-# 이 세 모델은 models/ 접두어만 제거한 중간 설치 경로도 사용했다.
+# 이 두 모델은 models/ 접두어만 제거한 중간 설치 경로도 사용했다.
 INTERMEDIATE_TARGETS = {
     name: CATALOG_TARGETS[name][1:]
-    for name in (HEARTMULA_TARGET, DASHENG_TARGET, HERMES_CODING_TARGET)
+    for name in (DASHENG_TARGET, HERMES_CODING_TARGET)
 }
 
 

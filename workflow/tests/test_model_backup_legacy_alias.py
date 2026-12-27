@@ -36,7 +36,6 @@ class LegacyAliasTest(unittest.TestCase):
             ('hermes-coding', 'models/hermes-coding', 'hermes-agent'),
             ('qwen3-embedding-0.6b', 'models/qwen3-embedding-0.6b', 'writer-agent'),
             ('translategemma-4b', 'models/translategemma-4b', 'prompt-translation'),
-            ('audio/heartmula', 'models/audio/heartmula', 'music/music-heartmula'),
             ('audio/dasheng-audiogen', 'models/audio/dasheng-audiogen', 'music/sfx-dasheng-audiogen'),
         ]
         for flat, nested, legacy in mappings:
@@ -141,7 +140,6 @@ class LegacyAliasTest(unittest.TestCase):
 
     def test_planned_hermes_and_cache_paths_can_restore_legacy_files(self):
         for new, old in [('models/hermes-coding', 'hermes-agent'), ('cache/huggingface', 'huggingface'),
-                         ('models/audio/heartmula', 'music/music-heartmula'),
                          ('models/audio/dasheng-audiogen', 'music/sfx-dasheng-audiogen')]:
             with self.subTest(new=new), TemporaryDirectory() as temporary:
                 root = Path(temporary)

@@ -16,7 +16,6 @@ LEGACY_BACKUP_PREFIXES = {
                           ('models', 'hermes-coding'): ('hermes-agent',),
                           ('models', 'qwen3-embedding-0.6b'): ('writer-agent',),
                           ('models', 'translategemma-4b'): ('prompt-translation',),
-                          ('models', 'audio', 'heartmula'): ('music', 'music-heartmula'),
                           ('models', 'audio', 'dasheng-audiogen'): ('music', 'sfx-dasheng-audiogen'),
                           ('cache', 'huggingface'): ('huggingface',)}
 
@@ -28,9 +27,6 @@ FLATTENED_BACKUP_PREFIXES = {
     ('yolox-l',): (('wan22-fun-pose',),),
     ('dwpose-ll-ucoco-384',): (('wan22-fun-pose',),),
     ('qwen3.8-27b-iq4-xs',): (('hermes-coding',), ('models', 'hermes-coding'), ('hermes-agent',)),
-    ('heartmula-oss-3b', 'generation'): (('audio', 'heartmula', 'bundle'), ('models', 'audio', 'heartmula', 'bundle'), ('music', 'music-heartmula', 'bundle')),
-    ('heartmula-oss-3b',): (('audio', 'heartmula', 'bundle', 'HeartMuLa-oss-3B'), ('models', 'audio', 'heartmula', 'bundle', 'HeartMuLa-oss-3B'), ('music', 'music-heartmula', 'bundle', 'HeartMuLa-oss-3B')),
-    ('heartcodec-oss',): (('audio', 'heartmula', 'bundle', 'HeartCodec-oss'), ('models', 'audio', 'heartmula', 'bundle', 'HeartCodec-oss'), ('music', 'music-heartmula', 'bundle', 'HeartCodec-oss')),
     ('heartcodec-reference-encoder',): (('audio', 'heartmula', 'codec-reference-encoder'), ('models', 'audio', 'heartmula', 'codec-reference-encoder'), ('music', 'music-heartmula', 'codec-reference-encoder')),
     ('dasheng-audiogen',): (('audio', 'dasheng-audiogen', 'model'), ('models', 'audio', 'dasheng-audiogen', 'model'), ('music', 'sfx-dasheng-audiogen', 'model')),
     ('flan-t5-large',): (('audio', 'dasheng-audiogen', 'text-encoder'), ('models', 'audio', 'dasheng-audiogen', 'text-encoder'), ('music', 'sfx-dasheng-audiogen', 'text-encoder')),
@@ -40,7 +36,6 @@ FLATTENED_BACKUP_PREFIXES = {
     ('hermes-coding',): (('models', 'hermes-coding'), ('hermes-agent',)),
     ('qwen3-embedding-0.6b',): (('models', 'qwen3-embedding-0.6b'), ('writer-agent',)),
     ('translategemma-4b',): (('models', 'translategemma-4b'), ('prompt-translation',)),
-    ('audio', 'heartmula'): (('models', 'audio', 'heartmula'), ('music', 'music-heartmula')),
     ('audio', 'dasheng-audiogen'): (('models', 'audio', 'dasheng-audiogen'), ('music', 'sfx-dasheng-audiogen')),
 }
 

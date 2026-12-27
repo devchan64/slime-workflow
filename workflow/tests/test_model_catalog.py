@@ -53,21 +53,20 @@ class CatalogTest(unittest.TestCase):
 
     def test_audio_models_have_one_declaration_at_current_path(self):
         catalog = read_catalog()
-        for identifier, path, repository in (
-            ('heartmula', 'heartmula-oss-3b', 'HeartMuLa/HeartMuLa-oss-3B-happy-new-year'),
-            ('dasheng-audiogen', 'dasheng-audiogen', 'mispeech/Dasheng-AudioGen'),
-        ):
-            with self.subTest(model=identifier):
-                matching = [entry for entry in catalog['components'] if entry.get('source') == repository]
-                self.assertEqual(len(matching), 1)
-                self.assertEqual((matching[0]['id'], matching[0]['path']), (identifier, path))
-                listing = {'models': [{'name': path, 'local_present': True, 'backup_present': False},
-                                      {'name': 'catalog-'+identifier, 'relative_path': path,
-                                       'local_present': True, 'backup_present': False, 'snapshot_present': True}]}
-                result = catalog_overview(catalog, listing, include_manifests=False)
-                item = next(entry for entry in result['components'] if entry['declaration']['id'] == identifier)
-                self.assertTrue(item['presence']['local_present'])
-                self.assertTrue(item['alternate_installations'][0]['snapshot_present'])
+        retired = {'heartmula', 'heartcodec-oss'}
+        self.assertTrue(retired.isdisjoint(entry['id'] for entry in catalog['components']))
+        identifier = path = 'dasheng-audiogen'
+        repository = 'mispeech/Dasheng-AudioGen'
+        matching = [entry for entry in catalog['components'] if entry.get('source') == repository]
+        self.assertEqual(len(matching), 1)
+        self.assertEqual((matching[0]['id'], matching[0]['path']), (identifier, path))
+        listing = {'models': [{'name': path, 'local_present': True, 'backup_present': False},
+                              {'name': 'catalog-'+identifier, 'relative_path': path,
+                               'local_present': True, 'backup_present': False, 'snapshot_present': True}]}
+        result = catalog_overview(catalog, listing, include_manifests=False)
+        item = next(entry for entry in result['components'] if entry['declaration']['id'] == identifier)
+        self.assertTrue(item['presence']['local_present'])
+        self.assertTrue(item['alternate_installations'][0]['snapshot_present'])
 
     def test_moved_installation_shows_separate_direct_snapshot_history(self):
         catalog = read_catalog()
@@ -156,7 +155,7 @@ class CatalogTest(unittest.TestCase):
         from unittest.mock import patch
         obs = {'files': 1, 'logical_bytes': 1, 'allocated_bytes': 512, 'links': 0, 'errors': 0}
         survey = {'entries': {'models': obs, 'models/audio': obs,
-                              'models/audio/heartmula': obs, 'models/audio/unknown': obs,
+                              'models/audio/dasheng-audiogen': obs, 'models/audio/unknown': obs,
                               'models/mystery': obs}, 'links': [], 'finished_at': 'then',
                   'changed': False, 'errors': False}
         with patch('workflow.common.model_backup_service.list_backup_models', return_value={'models': []}), \
