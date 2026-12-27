@@ -11,6 +11,8 @@ HERMES_OBSERVER_MAX_RESPONSE = 262144
 OBSERVER_SOCKET_PATH = '/control/management-status.sock'
 DEFAULT_QUEUE_COMMAND = 'gpu-queue'
 IMAGE_REQUEST_COMMAND = 'openai-image'
+BACKUP_MODELS_COMMAND = 'model-backup-models'
+BACKUP_HISTORY_COMMAND = 'model-backup-history'
 MODEL_COMPARE_COMMAND = 'model-backup-compare'
 WORLD_MAP_COMMAND = 'world-map'
 MAP_RECEIPT_COMMAND = 'map-database-receipt'
@@ -19,7 +21,7 @@ CAPABILITY_LIST_COMMAND = 'capabilities'
 SERVICE_LIST_COMMAND = 'service-registration'
 NO_ARGUMENT_COMMANDS = (
     'agent-hub-read', 'minimax-forms', 'model-inventory', 'model-download-status',
-    'model-backup-models', 'model-backup-history', SERVICE_LIST_COMMAND, CAPABILITY_LIST_COMMAND,
+    BACKUP_MODELS_COMMAND, BACKUP_HISTORY_COMMAND, SERVICE_LIST_COMMAND, CAPABILITY_LIST_COMMAND,
     WORLD_MAP_COMMAND, 'content-database-status', 'kimodo-build-status', 'writer-index-status',
     'sprite-pending-status',
 )

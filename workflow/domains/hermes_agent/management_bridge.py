@@ -6,6 +6,11 @@ from workflow.domains.hermes_agent.management_observer import read_hermes_manage
 from workflow.domains.hermes_agent.capabilities import list_hermes_capability_catalog, list_management_service_registration, search_hermes_capability_catalog, search_management_service_registration
 from workflow.domains.hermes_agent.asset_observer import read_hermes_billboard_catalog, read_hermes_world_map_catalog, read_hermes_building_catalog
 
+from .management_status_client import BACKUP_HISTORY_COMMAND, BACKUP_MODELS_COMMAND, MODEL_COMPARE_COMMAND
+
+BACKUP_MODELS_REQUEST = BACKUP_MODELS_COMMAND.encode() + b'\n'
+BACKUP_HISTORY_REQUEST = BACKUP_HISTORY_COMMAND.encode() + b'\n'
+BACKUP_COMPARE_PREFIX = MODEL_COMPARE_COMMAND.encode() + b' '
 HERMES_OBSERVER_REQUEST = b'gpu-queue\n'
 HUB_SEND_PREFIX = b'agent-hub-send '
 HUB_READ_REQUEST = b'agent-hub-read\n'
@@ -105,17 +110,21 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None, im
                     current_response_record={'error':'모델 다운로드 상태 조회 실패'}
             elif current_request_bytes == b'model-inventory\n':
                 current_response_record = read_hermes_model_inventory()
-            elif current_request_bytes in (b'model-backup-models\n', b'model-backup-history\n'):
+            elif current_request_bytes in (BACKUP_MODELS_REQUEST, BACKUP_HISTORY_REQUEST):
                 try:
-                    from workflow.domains.hermes_agent.model_backup_observer import observe_backup
-                    current_response_record = observe_backup('models' if current_request_bytes == b'model-backup-models\n' else 'history')
+                    from . import model_backup_observer as backup
+                    operation = (
+                        backup.BACKUP_MODELS_OPERATION if current_request_bytes == BACKUP_MODELS_REQUEST
+                        else backup.BACKUP_HISTORY_OPERATION
+                    )
+                    current_response_record = backup.observe_backup(operation)
                 except (OSError, RuntimeError, ValueError, TypeError, KeyError):
                     current_response_record = {'error': '모델 백업 조회 실패: 게이트웨이와 백업 연결을 확인하세요.'}
-            elif current_request_bytes.startswith(b'model-backup-compare ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n') == 1:
+            elif current_request_bytes.startswith(BACKUP_COMPARE_PREFIX) and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n') == 1:
                 try:
-                    from workflow.domains.hermes_agent.model_backup_observer import observe_backup
-                    current_model_name = current_request_bytes[len(b'model-backup-compare '):-1].decode('utf-8')
-                    current_response_record = observe_backup('compare', current_model_name)
+                    from . import model_backup_observer as backup
+                    current_model_name = current_request_bytes[len(BACKUP_COMPARE_PREFIX):-1].decode('utf-8')
+                    current_response_record = backup.observe_backup(backup.BACKUP_COMPARE_OPERATION, current_model_name)
                 except (OSError, RuntimeError, ValueError, TypeError, KeyError, UnicodeDecodeError):
                     current_response_record = {'error': '모델 백업 조회 실패: 게이트웨이와 백업 연결을 확인하세요.'}
             elif current_request_bytes == b'world-map\n':
