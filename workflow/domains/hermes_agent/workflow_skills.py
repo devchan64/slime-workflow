@@ -1,4 +1,5 @@
 """저장소 스냅샷의 등록부에서 Hermes 워크플로우 스킬을 선택한다."""
+from workflow.domains.hermes_agent.session_contract import USER_MESSAGE_ROLE
 import json
 from pathlib import Path
 import re
@@ -68,7 +69,7 @@ def select_workflow_skills(prompt, context=None, workspace=DEFAULT_WORKSPACE):
         raise ValueError('스킬 선택 요청은 문자열이어야 합니다.')
     messages = context.get('messages', []) if isinstance(context, dict) else []
     previous = next((item['content'].casefold() for item in reversed(messages)
-                     if isinstance(item, dict) and item.get('role') == 'user'
+                     if isinstance(item, dict) and item.get('role') == USER_MESSAGE_ROLE
                      and isinstance(item.get('content'), str)), '') if isinstance(messages, list) else ''
     current = prompt.casefold().strip()
     show = re.fullmatch(r'(?:(?:그거|그것|그걸|그것을|방금\s*만든\s*것을)\s*)?(?:보여|열어)\s*(?:줘|주세요)[.!?\s]*', current)

@@ -4,6 +4,22 @@ from workflow.maintenance.check_hermes_mcp_coverage import inspect_hermes_mcp_co
 
 
 class HermesMcpCoverageTests(unittest.TestCase):
+    def test_registered_command_constant_and_unknown_reference(self):
+        source = """
+@hermes_mcp_server.tool()
+def history_tool():
+    return run_hermes_mcp_command(command_ids.HERMES_HISTORY_COMMAND, {})
+
+@hermes_mcp_server.tool()
+def unknown_tool():
+    return run_hermes_mcp_command(command_ids.UNKNOWN_COMMAND, {})
+"""
+        catalog = [{'command': 'hermes-history', 'interfaces': ['mcp']}]
+        result = inspect_hermes_mcp_command_coverage(source, catalog)
+        self.assertEqual(result['missing'], [])
+        self.assertEqual(result['dynamic'], ['unknown_tool'])
+        self.assertEqual(result['dispatched'], 1)
+
     def test_reports_missing_unadvertised_and_dynamic_dispatch(self):
         current_source_text='''
 @hermes_mcp_server.tool()

@@ -9,6 +9,15 @@ from pathlib import Path
 from tempfile import NamedTemporaryFile
 
 
+FORM_LIST_OPERATION = 'list'
+FORM_READ_OPERATION = 'read'
+FORM_SAVE_OPERATION = 'save'
+FORM_STORAGE_DIRECTORY = 'forms'
+FORM_INDEX_FILENAME = 'index.json'
+FORM_LOCK_FILENAME = '.lock'
+FORM_CONTENT_SUFFIX = '.json'
+
+
 def replace_private_file(path, content):
     with NamedTemporaryFile(dir=path.parent, delete=False) as temporary:
         temporary_path = Path(temporary.name)
@@ -25,30 +34,30 @@ def execute_form_library(directory, command, payload):
     session = payload["session_id"]
     if not isinstance(session, str) or not re.fullmatch("[a-f0-9]{32}", session):
         raise ValueError("대화 세션을 선택하세요.")
-    folder = directory / "forms" / session
+    folder = directory / FORM_STORAGE_DIRECTORY / session
     folder.mkdir(parents=True, exist_ok=True, mode=0o700)
-    index = folder / "index.json"
-    with (folder / ".lock").open("a") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX if command == "save" else fcntl.LOCK_SH)
+    index = folder / FORM_INDEX_FILENAME
+    with (folder / FORM_LOCK_FILENAME).open("a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX if command == FORM_SAVE_OPERATION else fcntl.LOCK_SH)
         library = json.loads(index.read_bytes()) if index.exists() else {"schema_version": 1, "session_id": session, "forms": {}}
         if library.get("schema_version") != 1 or library.get("session_id") != session:
             raise ValueError("폼 목록 파일의 버전과 세션을 확인하세요.")
         forms = library["forms"]
-        if command == "list":
+        if command == FORM_LIST_OPERATION:
             return library
         form_id = payload["form_id"]
         version = payload["form_version"]
         if not isinstance(form_id, str) or not re.fullmatch("[a-f0-9]{32}", form_id) or type(version) is not int or version < 0:
             raise ValueError("폼 ID와 버전을 확인하세요.")
         history = forms.get(form_id, [])
-        if command == "read":
+        if command == FORM_READ_OPERATION:
             if not 1 <= version <= len(history):
                 raise ValueError("이 세션에 해당 폼 버전이 없습니다.")
             entry = history[version - 1]
             digest = entry["sha256"]
             if not re.fullmatch("[a-f0-9]{64}", digest):
                 raise ValueError("폼 해시가 잘못되었습니다.")
-            data = (folder / (digest + ".json")).read_bytes()
+            data = (folder / (digest + FORM_CONTENT_SUFFIX)).read_bytes()
             if hashlib.sha256(data).hexdigest() != digest:
                 raise ValueError("저장된 폼 내용의 해시가 일치하지 않습니다.")
             return {"entry": entry, "definition_text": data.decode()}
@@ -76,7 +85,7 @@ def execute_form_library(directory, command, payload):
         if version != len(history):
             raise ValueError("다른 버전이 저장되었습니다. 최신 버전을 불러와 비교하세요.")
         entry["saved_at"] = datetime.now(timezone.utc).isoformat()
-        blob = folder / (digest + ".json")
+        blob = folder / (digest + FORM_CONTENT_SUFFIX)
         if not blob.exists():
             replace_private_file(blob, data)
         elif blob.read_bytes() != data:
