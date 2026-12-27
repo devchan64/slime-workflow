@@ -30,6 +30,13 @@ class AdmissionConflict(ValueError):
     pass
 
 
+def count_unresolved_requests(connection) -> int:
+    """호출자의 트랜잭션 안에서 결과가 불명확한 접수까지 포함해 센다."""
+    return connection.execute(
+        'SELECT count(*) FROM independent_admission WHERE state != ?',
+        (ADMISSION_TERMINAL_STATE,),
+    ).fetchone()[0]
+
 class IndependentAdmission:
     def __init__(self, connection):
         self.db = connection
@@ -198,13 +205,6 @@ class IndependentAdmission:
             return {'result': ADMISSION_RESULT_NOT_FOUND, 'restart_safe': False}
         return self.verify_success_from_journal(session_id, request_id, *matches[0])
 
-    def _count_unresolved_requests(self) -> int:
-        """호출자의 트랜잭션 안에서 결과가 불명확한 접수까지 포함해 센다."""
-        return self.db.execute(
-            'SELECT count(*) FROM independent_admission WHERE state != ?',
-            (ADMISSION_TERMINAL_STATE,),
-        ).fetchone()[0]
-
     def begin_drain(self, drain_id):
         self._drain_id(drain_id)
         with self.db:
@@ -216,7 +216,7 @@ class IndependentAdmission:
                 "UPDATE independent_gate SET mode=?, drain_id=? WHERE singleton=1",
                 (ADMISSION_DRAIN_MODE, drain_id,),
             )
-            count = self._count_unresolved_requests()
+            count = count_unresolved_requests(self.db)
             return {'state': ADMISSION_DRAIN_MODE, 'unresolved': count, 'idle': count == 0}
 
     def list_unresolved(self, drain_id, *, limit=100):
@@ -229,7 +229,7 @@ class IndependentAdmission:
             row = self.db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
             if row != (ADMISSION_DRAIN_MODE, drain_id):
                 raise AdmissionConflict('대상 재시작 대기가 일치하지 않습니다.')
-            count = self._count_unresolved_requests()
+            count = count_unresolved_requests(self.db)
             rows = self.db.execute("""SELECT a.session_id, a.request_id, a.state, a.result_epoch, a.result_seq, i.state
                 FROM independent_admission a LEFT JOIN independent_interrupt i
                 ON i.session_id=a.session_id AND i.request_id=a.request_id
@@ -317,7 +317,7 @@ class IndependentAdmission:
         with self.db:
             self.db.execute('BEGIN IMMEDIATE')
             mode, current = self.db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
-            unresolved = self._count_unresolved_requests()
+            unresolved = count_unresolved_requests(self.db)
             if mode != ADMISSION_DRAIN_MODE or current != drain_id or unresolved:
                 raise AdmissionConflict('재시작 대기 또는 미완료 작업을 확인하세요.')
             retirement_table = self.db.execute("SELECT 1 FROM sqlite_master WHERE type='table' AND name='independent_retirement'").fetchone()
@@ -347,7 +347,7 @@ class IndependentAdmission:
                 retirement = self.db.execute('SELECT state FROM independent_retirement WHERE drain_id=?', (drain_id,)).fetchone()
                 if retirement is not None and retirement[0] != RETIREMENT_STATE_REFUSED:
                     raise AdmissionConflict('서버 종료 준비가 시작되었거나 결과가 확인되지 않았습니다.')
-            unresolved = self._count_unresolved_requests()
+            unresolved = count_unresolved_requests(self.db)
             self.db.execute(
                 "UPDATE independent_gate SET mode=?, drain_id=NULL WHERE singleton=1",
                 (ADMISSION_OPEN_MODE,),

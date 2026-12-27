@@ -10,6 +10,18 @@ import sqlite3
 import stat
 import threading
 
+from workflow.domains.hermes_agent.independent_retirement_contract import (
+    NAMESPACE_EXIT_PENDING,
+    NAMESPACE_EXIT_RECORDED,
+    READONLY_READY_PATH,
+    RETIREMENT_STATE_COMMITTED,
+    RETIREMENT_STATE_UNCONFIRMED,
+    RETIREMENT_STATE_WAITING,
+    RETIREMENT_STOP_REQUESTED,
+    SERVER_IDENTITY_PATH,
+    SERVER_QUERY_METHOD,
+    SOCKET_CLEANUP_COMPLETE,
+)
 from workflow.domains.hermes_agent.independent_admission_contract import (
     RETIREMENT_STATE_REFUSED,
 )
@@ -41,12 +53,9 @@ LAUNCH_STATE_PREPARED = 'prepared'
 LAUNCH_STATE_UNCONFIRMED = 'unconfirmed'
 ENDPOINT_RECORD_UNCONFIRMED = 'endpoint_record_unconfirmed'
 INTEGRATION_NOT_CONNECTED = 'not_connected'
-SERVER_IDENTITY_PATH = '/api/host/identity'
-READONLY_READY_PATH = '/api/slime/readonly-ready'
 READONLY_BRIDGE_DIRECTORY = SUPERVISOR_SOCKET_DIRECTORY / 'readonly'
 GATEWAY_PING_METHOD = 'gateway.ping'
 GATEWAY_PING_TIMEOUT_SECONDS = 5
-SERVER_QUERY_METHOD = 'GET'
 RECOVERY_RECORD_UNAVAILABLE = 'record_or_process'
 RECOVERY_RUNTIME_MISMATCH = 'runtime_environment'
 RECOVERY_SOCKET_MISMATCH = 'socket_identity'
@@ -65,13 +74,7 @@ CANCELLATION_SERVER_NOT_READY = 'server_not_ready'
 CANCELLATION_DRAIN_CONFLICT = 'retirement_started_or_drain_mismatch'
 CANCELLATION_VERIFICATION_FAILED = 'cancel_verification_failed'
 MAX_RETIREMENT_TIMEOUT_SECONDS = 30
-RETIREMENT_STATE_COMMITTED = 'committed'
-RETIREMENT_STATE_UNCONFIRMED = 'unconfirmed'
-RETIREMENT_STATE_WAITING = 'waiting'
 RETIREMENT_STATE_RETIRED = 'retired'
-NAMESPACE_EXIT_PENDING = 'cleanup_unverified'
-NAMESPACE_EXIT_RECORDED = 'recorded'
-SOCKET_CLEANUP_COMPLETE = 'cleaned'
 BRIDGE_STATE_CLOSED = 'closed'
 BRIDGE_STATE_UNUSED = 'not_used'
 BRIDGE_CLEANUP_COMPLETE = (BRIDGE_STATE_CLOSED, BRIDGE_STATE_UNUSED)
@@ -82,7 +85,7 @@ NAMESPACE_EXIT_UNCONFIRMED = 'namespace_exit_unconfirmed'
 RETIREMENT_EVIDENCE_INVALID = 'retirement_evidence'
 
 # 종료 신호를 보냈거나 종료 증거를 기다리는 단계에서는 관측만 재개한다.
-STOP_ALREADY_REQUESTED = ('stop_requested', NAMESPACE_EXIT_PENDING)
+STOP_ALREADY_REQUESTED = (RETIREMENT_STOP_REQUESTED, NAMESPACE_EXIT_PENDING)
 RETIREMENT_IDENTITY_PHASE = 'identity'
 RETIREMENT_ADMISSION_PHASE = 'admission'
 RETIREMENT_REQUEST_PHASE = 'retirement'

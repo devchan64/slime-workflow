@@ -2,6 +2,20 @@
 import json
 import time
 
+from workflow.domains.hermes_agent.independent_retirement_contract import (
+    NAMESPACE_EXIT_PENDING,
+    NAMESPACE_EXIT_RECORDED,
+    RETIREMENT_STOP_REQUESTED,
+)
+from workflow.domains.hermes_agent.independent_admission_contract import (
+    ADMISSION_DRAIN_MODE,
+)
+from workflow.domains.hermes_agent.independent_process_registry import (
+    REGISTRY_STATE_OWNED,
+)
+from workflow.domains.hermes_agent.independent_admission import (
+    count_unresolved_requests,
+)
 from workflow.domains.hermes_agent.independent_handoff_verify import SandboxServerIdentity
 from workflow.domains.hermes_agent.independent_retirement import _identity_digest
 
@@ -22,7 +36,7 @@ def record_namespace_exit(registry, admission, launch_id, drain_id, process_reco
     with db:
         db.execute('BEGIN IMMEDIATE')
         gate = db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
-        unresolved = db.execute("SELECT count(*) FROM independent_admission WHERE state != 'terminal'").fetchone()[0]
+        unresolved = count_unresolved_requests(db)
         owner = db.execute('SELECT launch_id, state, process_json, sandbox_json FROM independent_process_registry WHERE singleton=1').fetchone()
         retirement = db.execute('SELECT pid, state, identity_sha256, server_identity_sha256 FROM independent_retirement WHERE drain_id=?', (drain_id,)).fetchone()
         try:
@@ -30,10 +44,10 @@ def record_namespace_exit(registry, admission, launch_id, drain_id, process_reco
             saved_sandbox = json.loads(owner[3]) if owner is not None else None
         except (TypeError, ValueError):
             raise ValueError('종료 대상 기록을 확인할 수 없습니다.') from None
-        if (gate != ('draining', drain_id) or unresolved or owner is None or owner[:2] != (launch_id, 'owned')
+        if (gate != (ADMISSION_DRAIN_MODE, drain_id) or unresolved or owner is None or owner[:2] != (launch_id, REGISTRY_STATE_OWNED)
                 or saved_process != process_record or not isinstance(saved_sandbox, dict)
                 or saved_sandbox.get('binding') != binding or retirement is None
-                or retirement[0] != process_record.get('worker_pgid') or retirement[1] not in ('stop_requested', 'cleanup_unverified')
+                or retirement[0] != process_record.get('worker_pgid') or retirement[1] not in (RETIREMENT_STOP_REQUESTED, NAMESPACE_EXIT_PENDING)
                 or retirement[2] != digest or retirement[3] != binding):
             raise ValueError('종료 요청과 격리 프로세스 기록이 일치하지 않습니다.')
         db.execute('''CREATE TABLE IF NOT EXISTS independent_namespace_exit (
@@ -45,9 +59,9 @@ def record_namespace_exit(registry, admission, launch_id, drain_id, process_reco
         if previous is not None:
             if previous != expected:
                 raise ValueError('기존 네임스페이스 종료 증거가 다릅니다.')
-            return {'state': 'recorded', 'duplicate': True, 'external_cleanup_verified': False, 'restart_safe': False}
+            return {'state': NAMESPACE_EXIT_RECORDED, 'duplicate': True, 'external_cleanup_verified': False, 'restart_safe': False}
         # 기록 직전에도 같은 pidfd를 확인한다. 이후 재사용된 PID는 이 증거와 무관하다.
         if proof.exited_binding() != binding:
             raise ValueError('격리 종료 증거가 변경되었습니다.')
         db.execute('INSERT INTO independent_namespace_exit VALUES (?, ?, ?, ?, ?)', (launch_id, drain_id, digest, binding, int(time.time())))
-    return {'state': 'recorded', 'duplicate': False, 'external_cleanup_verified': False, 'restart_safe': False}
+    return {'state': NAMESPACE_EXIT_RECORDED, 'duplicate': False, 'external_cleanup_verified': False, 'restart_safe': False}

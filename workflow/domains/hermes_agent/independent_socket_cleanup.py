@@ -6,6 +6,20 @@ from pathlib import Path
 import socket
 import stat
 
+from workflow.domains.hermes_agent.independent_retirement_contract import (
+    SOCKET_CLEANUP_COMPLETE,
+    SOCKET_CLEANUP_IN_PROGRESS,
+    SOCKET_CLEANUP_RECORDED,
+)
+from workflow.domains.hermes_agent.independent_admission_contract import (
+    ADMISSION_DRAIN_MODE,
+)
+from workflow.domains.hermes_agent.independent_process_registry import (
+    REGISTRY_STATE_OWNED,
+)
+from workflow.domains.hermes_agent.independent_admission import (
+    count_unresolved_requests,
+)
 from workflow.domains.hermes_agent.independent_handoff_verify import SandboxServerIdentity
 
 PROVISION_SOCKET_NAME = 'provision.sock'
@@ -62,7 +76,7 @@ def record_cleanup_sockets(registry, launch_id, directory, created, proof):
         row = registry.db.execute('SELECT launch_id, state, sandbox_json, endpoint_json FROM independent_process_registry WHERE singleton=1').fetchone()
         sandbox = json.loads(row[2]) if row and row[2] else None
         endpoint = json.loads(row[3]) if row and row[3] else None
-        if (not row or row[:2] != (launch_id, 'owned') or not isinstance(sandbox, dict)
+        if (not row or row[:2] != (launch_id, REGISTRY_STATE_OWNED) or not isinstance(sandbox, dict)
                 or sandbox.get('binding') != binding or not isinstance(endpoint, dict)
                 or [endpoint.get('device'), endpoint.get('inode')] != entries['rpc.sock']):
             raise ValueError('기동 세대와 제어 소켓이 다릅니다.')
@@ -73,14 +87,14 @@ def record_cleanup_sockets(registry, launch_id, directory, created, proof):
             current = _socket_info(directory / name)
             if [current.st_dev, current.st_ino] != entries[name]:
                 raise ValueError('Hermes 제어 소켓이 변경되었습니다.')
-        registry.db.execute('''CREATE TABLE IF NOT EXISTS independent_socket_cleanup (
+        registry.db.execute(f'''CREATE TABLE IF NOT EXISTS independent_socket_cleanup (
             launch_id TEXT PRIMARY KEY, binding TEXT NOT NULL, sockets_json TEXT NOT NULL,
-            state TEXT NOT NULL CHECK(state IN ('recorded','cleaning','cleaned')))''')
+            state TEXT NOT NULL CHECK(state IN ('{SOCKET_CLEANUP_RECORDED}','{SOCKET_CLEANUP_IN_PROGRESS}','{SOCKET_CLEANUP_COMPLETE}')))''')
         previous = registry.db.execute('SELECT binding, sockets_json FROM independent_socket_cleanup WHERE launch_id=?', (launch_id,)).fetchone()
         if previous is not None and previous != (binding, encoded):
             raise ValueError('기존 소켓 정리 증거가 다릅니다.')
         if previous is None:
-            registry.db.execute('INSERT INTO independent_socket_cleanup VALUES (?, ?, ?, ?)', (launch_id, binding, encoded, 'recorded'))
+            registry.db.execute('INSERT INTO independent_socket_cleanup VALUES (?, ?, ?, ?)', (launch_id, binding, encoded, SOCKET_CLEANUP_RECORDED))
 
 
 def cleanup_retired_sockets(registry, launch_id, drain_id, directory):
@@ -100,11 +114,11 @@ def cleanup_retired_sockets(registry, launch_id, drain_id, directory):
         evidence = db.execute('SELECT drain_id, server_sha256 FROM independent_namespace_exit WHERE launch_id=?', (launch_id,)).fetchone()
         owner = db.execute('SELECT launch_id, state, sandbox_json FROM independent_process_registry WHERE singleton=1').fetchone()
         gate = db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
-        unresolved = db.execute("SELECT count(*) FROM independent_admission WHERE state != 'terminal'").fetchone()[0]
+        unresolved = count_unresolved_requests(db)
         sandbox = json.loads(owner[2]) if owner and owner[2] else None
-        if (row is None or evidence != (drain_id, row[0]) or not owner or owner[:2] != (launch_id, 'owned')
+        if (row is None or evidence != (drain_id, row[0]) or not owner or owner[:2] != (launch_id, REGISTRY_STATE_OWNED)
                 or not isinstance(sandbox, dict) or sandbox.get('binding') != row[0]
-                or gate != ('draining', drain_id) or unresolved):
+                or gate != (ADMISSION_DRAIN_MODE, drain_id) or unresolved):
             raise ValueError('종료 증거 또는 접수 차단 상태가 다릅니다.')
         value = json.loads(row[1])
         if (not isinstance(value, dict) or set(value) != {'directory', 'sockets'}
@@ -116,21 +130,21 @@ def cleanup_retired_sockets(registry, launch_id, drain_id, directory):
         info = _private_directory(directory)
         if [info.st_dev, info.st_ino] != value['directory']:
             raise ValueError('소켓 디렉터리 신원이 다릅니다.')
-        if row[2] == 'cleaned':
-            return {'state': 'cleaned', 'duplicate': True, 'restart_safe': False}
+        if row[2] == SOCKET_CLEANUP_COMPLETE:
+            return {'state': SOCKET_CLEANUP_COMPLETE, 'duplicate': True, 'restart_safe': False}
         for name in CONTROL_SOCKET_NAMES:
             path = directory / name
             try:
                 current = _socket_info(path)
             except FileNotFoundError:
-                if row[2] == 'cleaning':
+                if row[2] == SOCKET_CLEANUP_IN_PROGRESS:
                     continue
                 raise ValueError('기록된 소켓이 없어 정리하지 않습니다.') from None
             if [current.st_dev, current.st_ino] != value['sockets'][name]:
                 raise ValueError('기록된 소켓 신원이 다릅니다.')
             _require_refused(path)
-        if row[2] == 'recorded':
-            db.execute("UPDATE independent_socket_cleanup SET state='cleaning' WHERE launch_id=?", (launch_id,))
+        if row[2] == SOCKET_CLEANUP_RECORDED:
+            db.execute("UPDATE independent_socket_cleanup SET state=? WHERE launch_id=?", (SOCKET_CLEANUP_IN_PROGRESS, launch_id))
     with db:
         db.execute('BEGIN IMMEDIATE')
         # 선행 단계가 종료 증거를 보유한 예약을 유지하므로 다른 기동은 불가능하다.
@@ -138,13 +152,13 @@ def cleanup_retired_sockets(registry, launch_id, drain_id, directory):
         owner = db.execute('SELECT launch_id, state FROM independent_process_registry WHERE singleton=1').fetchone()
         evidence = db.execute('SELECT drain_id, server_sha256 FROM independent_namespace_exit WHERE launch_id=?', (launch_id,)).fetchone()
         gate = db.execute('SELECT mode, drain_id FROM independent_gate WHERE singleton=1').fetchone()
-        unresolved = db.execute("SELECT count(*) FROM independent_admission WHERE state != 'terminal'").fetchone()[0]
-        if (row is None or owner != (launch_id, 'owned') or evidence != (drain_id, row[0])
-                or gate != ('draining', drain_id) or unresolved):
+        unresolved = count_unresolved_requests(db)
+        if (row is None or owner != (launch_id, REGISTRY_STATE_OWNED) or evidence != (drain_id, row[0])
+                or gate != (ADMISSION_DRAIN_MODE, drain_id) or unresolved):
             raise ValueError('소켓 정리 상태가 변경되었습니다.')
-        if row[2] == 'cleaned':
-            return {'state': 'cleaned', 'duplicate': True, 'restart_safe': False}
-        if row[2] != 'cleaning':
+        if row[2] == SOCKET_CLEANUP_COMPLETE:
+            return {'state': SOCKET_CLEANUP_COMPLETE, 'duplicate': True, 'restart_safe': False}
+        if row[2] != SOCKET_CLEANUP_IN_PROGRESS:
             raise ValueError('소켓 정리 상태가 변경되었습니다.')
         value = json.loads(row[1])
         info = _private_directory(directory)
@@ -174,5 +188,5 @@ def cleanup_retired_sockets(registry, launch_id, drain_id, directory):
             os.fsync(descriptor)
         finally:
             os.close(descriptor)
-        db.execute("UPDATE independent_socket_cleanup SET state='cleaned' WHERE launch_id=?", (launch_id,))
-    return {'state': 'cleaned', 'duplicate': False, 'restart_safe': False}
+        db.execute("UPDATE independent_socket_cleanup SET state=? WHERE launch_id=?", (SOCKET_CLEANUP_COMPLETE, launch_id))
+    return {'state': SOCKET_CLEANUP_COMPLETE, 'duplicate': False, 'restart_safe': False}
