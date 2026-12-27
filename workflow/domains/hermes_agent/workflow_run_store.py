@@ -1,4 +1,25 @@
 """워크플로우 실행과 단계 접수 권한을 SQLite 트랜잭션으로 저장한다."""
+from generators.music.service_constants import SOUND_EFFECT_SERVICE
+from workflow.common.gpu_job_contract import (
+    KIMODO_GENERATOR_SERVICE,
+    WORKER_PAUSED_STATE,
+    WORKER_QUEUED_STATE,
+    WORKER_RUNNING_STATE,
+)
+from workflow.domains.hermes_agent.delegation_states import DELEGATION_RECEIPT_ACCEPTED
+from workflow.domains.hermes_agent.media_result_paths import MEDIA_ATTEMPT_DIRECTORY
+from workflow.domains.hermes_agent.workflow_catalog import (
+    WORKFLOW_AUDIO_OUTPUT,
+    WORKFLOW_IMAGE_OUTPUT,
+    WORKFLOW_TEXT_OUTPUT,
+    WORKFLOW_USER_SELECTION,
+)
+from .workflow_step_contract import (
+    CANCEL_DELIVERY_ACKNOWLEDGED, CANCEL_DELIVERY_PENDING, CANCEL_DELIVERY_UNCONFIRMED,
+    FILTERABLE_STEP_STATES, SOURCE_JOB_UNKNOWN, STEP_AWAITING_CHOICE_STATE, STEP_BLOCKED_STATE,
+    STEP_CANCELLED_STATE, STEP_COMPLETED_STATE, STEP_FAILED_STATE, STEP_READY_STATE,
+    STEP_SUBMITTING_STATE, STEP_WAITING_STATE,
+)
 import base64
 import hashlib
 from io import BytesIO
@@ -12,6 +33,14 @@ from .workflow_catalog import read_workflow_generator_catalog
 from .workflow_definition import compile_workflow_dependencies, validate_fixed_workflow_input
 
 
+TRANSLATION_STEP_CATEGORY = 'translation'
+PNG_MEDIA_TYPE = 'image/png'
+WAVE_MEDIA_TYPE = 'audio/wav'
+TEXT_MEDIA_TYPE = 'text/plain; charset=utf-8'
+MOTION_STEP_CATEGORY = 'motion'
+KIMODO_PREVIEW_FILENAME = 'output-000.png'
+
+
 def encode_workflow_record(current_record_value):
     return json.dumps(current_record_value, ensure_ascii=False, sort_keys=True, allow_nan=False,
                       separators=(",", ":"))
@@ -23,9 +52,11 @@ def block_waiting_dependents(current_database_connection, workflow_run_identifie
                SELECT ? UNION SELECT child.step_id FROM workflow_step AS child,
                    json_each(child.dependencies) AS parent JOIN affected ON parent.value=affected.step_id
                    WHERE child.run_id=?
-           ) UPDATE workflow_step SET state='blocked'
-             WHERE run_id=? AND state IN ('ready','waiting','awaiting_choice') AND step_id IN (SELECT step_id FROM affected) RETURNING step_id""",
-        (current_step_identifier, workflow_run_identifier, workflow_run_identifier)).fetchall()
+           ) UPDATE workflow_step SET state=?
+             WHERE run_id=? AND state IN (?,?,?) AND step_id IN (SELECT step_id FROM affected) RETURNING step_id""",
+        (current_step_identifier, workflow_run_identifier, STEP_BLOCKED_STATE,
+         workflow_run_identifier, STEP_READY_STATE, STEP_WAITING_STATE,
+         STEP_AWAITING_CHOICE_STATE)).fetchall()
     current_database_connection.executemany(
         "INSERT INTO workflow_block_reason VALUES (?, ?, ?, ?)",
         [(workflow_run_identifier, blocked_step_identifier, source_step_identifier, block_reason_text)
@@ -186,7 +217,7 @@ class WorkflowRunStore:
                     (workflow_run_identifier, current_step_identifier,
                      current_generator_catalog[current_step_record["generator"]]["category"],
                      encode_workflow_record(current_step_dependencies),
-                     "waiting" if current_step_dependencies else "ready", uuid.uuid4().hex))
+                     STEP_WAITING_STATE if current_step_dependencies else STEP_READY_STATE, uuid.uuid4().hex))
 
     def retry_failed_step(self, workflow_run_identifier, conversation_session_identifier, current_step_identifier,
                           source_attempt_identifier):
@@ -195,8 +226,10 @@ class WorkflowRunStore:
             source_attempt_record = current_database_connection.execute(
                 """SELECT request_body, request_digest, generator, generator_version, template_version, category
                    FROM workflow_step JOIN workflow_run USING(run_id) JOIN workflow_step_contract USING(run_id,step_id)
-                   WHERE run_id=? AND session_id=? AND step_id=? AND request_id=? AND state IN ('failed','cancelled')""",
-                (workflow_run_identifier, conversation_session_identifier, current_step_identifier, source_attempt_identifier)).fetchone()
+                   WHERE run_id=? AND session_id=? AND step_id=? AND request_id=? AND state IN (?,?)""",
+                (workflow_run_identifier, conversation_session_identifier,
+                 current_step_identifier, source_attempt_identifier, STEP_FAILED_STATE,
+                 STEP_CANCELLED_STATE)).fetchone()
             if not source_attempt_record or source_attempt_record[0] is None:
                 raise ValueError("접수 입력이 보존된 실패 또는 취소 시도를 선택하세요.")
             existing_retry_record = current_database_connection.execute(
@@ -211,7 +244,7 @@ class WorkflowRunStore:
             if (current_generator_contract.get("version"), current_generator_contract.get("template_version")) != (generator_version, template_version):
                 raise ValueError("원 시도의 생성기 또는 템플릿 버전을 사용할 수 없습니다.")
             saved_inputs = json.loads(request_body_text)
-            if generator_name == "kimodo":
+            if generator_name == KIMODO_GENERATOR_SERVICE:
                 from generators.kimodo.contracts import validate_kimodo_request
                 validate_kimodo_request(saved_inputs)
                 saved_inputs = {field: saved_inputs[field] for field in current_generator_contract["inputs"]}
@@ -222,8 +255,9 @@ class WorkflowRunStore:
                 (retry_run_identifier, conversation_session_identifier, encode_workflow_record(retry_step_definition)))
             current_database_connection.execute("INSERT INTO workflow_step_contract VALUES (?, ?, ?, ?, ?)",
                 (retry_run_identifier, current_step_identifier, generator_name, generator_version, template_version))
-            current_database_connection.execute("INSERT INTO workflow_step VALUES (?, ?, ?, '[]', 'ready', ?, ?, ?)",
-                (retry_run_identifier, current_step_identifier, category_name, uuid.uuid4().hex, request_body_text, request_digest_text))
+            current_database_connection.execute("INSERT INTO workflow_step VALUES (?, ?, ?, '[]', ?, ?, ?, ?)",
+                (retry_run_identifier, current_step_identifier, category_name, STEP_READY_STATE,
+                 uuid.uuid4().hex, request_body_text, request_digest_text))
             current_database_connection.execute("INSERT INTO workflow_retry VALUES (?, ?)", (source_attempt_identifier, retry_run_identifier))
             return retry_run_identifier
 
@@ -234,7 +268,7 @@ class WorkflowRunStore:
                 """SELECT definition, state, request_id, generator, generator_version, template_version, request_body, request_digest
                    FROM workflow_run JOIN workflow_step USING(run_id) LEFT JOIN workflow_step_contract USING(run_id,step_id)
                    WHERE run_id=? AND step_id=?""", (workflow_run_identifier, current_step_identifier)).fetchone()
-            if not current_step_row or current_step_row[1] not in ("waiting", "ready"):
+            if not current_step_row or current_step_row[1] not in (STEP_WAITING_STATE, STEP_READY_STATE):
                 return None
             current_step_definition = next(record for record in json.loads(current_step_row[0])
                                            if record["id"] == current_step_identifier)
@@ -262,18 +296,18 @@ class WorkflowRunStore:
                         source_binding_record["from_step"], "선행 작업의 출력 항목이 없습니다.")
                     return None
                 bound_output_value = source_output_values[source_output_name]
-                if source_output_name == "text":
+                if source_output_name == WORKFLOW_TEXT_OUTPUT:
                     translated_text_bytes = bound_output_value.encode("utf-8") if isinstance(bound_output_value, str) else None
                     if (translated_text_bytes is None or source_result_row[1] != hashlib.sha256(translated_text_bytes).hexdigest()
                             or source_result_row[2] != len(translated_text_bytes)):
                         block_waiting_dependents(current_database_connection, workflow_run_identifier, current_step_identifier,
                             source_binding_record["from_step"], "번역문 검증 기록이 없거나 저장된 내용과 일치하지 않습니다.")
                         return None
-                if source_output_name == "images":
+                if source_output_name == WORKFLOW_IMAGE_OUTPUT:
                     if (not isinstance(bound_output_value, dict) or not source_result_row[1]
                             or bound_output_value.get("sha256") != source_result_row[1]
                             or bound_output_value.get("size") != source_result_row[2]
-                            or bound_output_value.get("media_type") != "image/png"):
+                            or bound_output_value.get("media_type") != PNG_MEDIA_TYPE):
                         block_waiting_dependents(current_database_connection, workflow_run_identifier, current_step_identifier,
                             source_binding_record["from_step"], "PNG 참조가 생산 단계의 출력 기록과 일치하지 않습니다.")
                         return None
@@ -292,7 +326,7 @@ class WorkflowRunStore:
                     block_waiting_dependents(current_database_connection, workflow_run_identifier, current_step_identifier,
                         source_binding_record["from_step"], str(invalid_bound_input))
                     return None
-                if source_binding_record.get("selection") == "user_choice":
+                if source_binding_record.get("selection") == WORKFLOW_USER_SELECTION:
                     choice_key_fields = (workflow_run_identifier, current_step_identifier, target_field_name)
                     current_database_connection.execute(
                         "INSERT OR IGNORE INTO workflow_choice VALUES (?, ?, ?, ?, ?, 0)",
@@ -306,7 +340,8 @@ class WorkflowRunStore:
                         return None
                     if not stored_choice_record[2]:
                         current_database_connection.execute(
-                            "UPDATE workflow_step SET state='awaiting_choice' WHERE run_id=? AND step_id=?", choice_key_fields[:2])
+                            "UPDATE workflow_step SET state=? WHERE run_id=? AND step_id=?",
+                            (STEP_AWAITING_CHOICE_STATE, *choice_key_fields[:2]))
                         return None
                 resolved_input_record[target_field_name] = bound_output_value
             if current_step_row[6] is not None:
@@ -316,7 +351,7 @@ class WorkflowRunStore:
                         current_step_identifier, "재시도 입력의 해시가 일치하지 않습니다.")
                     return None
                 resolved_input_record = json.loads(encoded_request_body)
-            elif current_generator_name == "kimodo":
+            elif current_generator_name == KIMODO_GENERATOR_SERVICE:
                 from .delegation_proposal import validate_kimodo_proposal_inputs
                 try:
                     resolved_input_record = validate_kimodo_proposal_inputs(resolved_input_record)
@@ -326,10 +361,11 @@ class WorkflowRunStore:
                     return None
             encoded_request_body = encode_workflow_record(resolved_input_record)
             current_database_connection.execute(
-                """UPDATE workflow_step SET state='submitting', request_body=?, request_digest=?
+                """UPDATE workflow_step SET state=?, request_body=?, request_digest=?
                    WHERE run_id=? AND step_id=?""",
-                (encoded_request_body, hashlib.sha256(encoded_request_body.encode()).hexdigest(),
-                 workflow_run_identifier, current_step_identifier))
+                (STEP_SUBMITTING_STATE, encoded_request_body,
+                 hashlib.sha256(encoded_request_body.encode()).hexdigest(), workflow_run_identifier,
+                 current_step_identifier))
             return {"request_id": current_step_row[2], "request": resolved_input_record}
 
     def record_translation_completion(self, workflow_run_identifier, current_step_identifier,
@@ -338,20 +374,21 @@ class WorkflowRunStore:
         pinned_translation_record = bind_translation_prompt_input(translation_status_record, expected_job_identifier, {})
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             completed_step_record = current_database_connection.execute(
-                """UPDATE workflow_step SET state='completed'
-                   WHERE run_id=? AND step_id=? AND category='translation' AND state='submitting'
+                """UPDATE workflow_step SET state=?
+                   WHERE run_id=? AND step_id=? AND category=? AND state=?
                    AND request_id=? RETURNING step_id""",
-                (workflow_run_identifier, current_step_identifier,
+                (STEP_COMPLETED_STATE, workflow_run_identifier, current_step_identifier,
+                 TRANSLATION_STEP_CATEGORY, STEP_SUBMITTING_STATE,
                  translation_status_record["receipt"].get("request_id"))).fetchone()
             if not completed_step_record:
                 raise ValueError("번역 시도와 접수 기록이 일치하지 않습니다.")
             current_database_connection.execute("INSERT INTO workflow_output_metadata VALUES (?, ?, ?, ?, ?, ?, ?)",
-                (workflow_run_identifier, current_step_identifier, "text", "text/plain; charset=utf-8",
+                (workflow_run_identifier, current_step_identifier, WORKFLOW_TEXT_OUTPUT, TEXT_MEDIA_TYPE,
                  pinned_translation_record["source"]["sha256"], len(pinned_translation_record["request"]["prompt"].encode("utf-8")),
                  datetime.now(timezone.utc).isoformat()))
             current_database_connection.execute("INSERT INTO workflow_result VALUES (?, ?, ?, ?)",
                 (workflow_run_identifier, current_step_identifier, expected_job_identifier,
-                 encode_workflow_record({"text": pinned_translation_record["request"]["prompt"]})))
+                 encode_workflow_record({WORKFLOW_TEXT_OUTPUT: pinned_translation_record["request"]["prompt"]})))
 
     def list_run_step_records(self, workflow_run_identifier):
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection:
@@ -365,11 +402,11 @@ class WorkflowRunStore:
         receipt = status["receipt"]
         attempt = status["job"].get("attempt")
         frame = inspect_kimodo_source_frame(receipt["job_id"], attempt, 1)
-        path = KIMODO_JOB_STORAGE / receipt["job_id"] / "attempts" / attempt / "output-000.png"
+        path = KIMODO_JOB_STORAGE / receipt["job_id"] / MEDIA_ATTEMPT_DIRECTORY / attempt / KIMODO_PREVIEW_FILENAME
         content = read_bounded_kimodo_source_file(path, REFERENCE_IMAGE_LIMIT)
         if hashlib.sha256(content).hexdigest() != frame["image_sha256"]:
             raise ValueError("원본 프레임이 변경되었습니다.")
-        self.store_png_completion(run_id, step_id, receipt, frame["image"], content, "motion")
+        self.store_png_completion(run_id, step_id, receipt, frame["image"], content, MOTION_STEP_CATEGORY)
 
     def store_png_completion(self, workflow_run_identifier, current_step_identifier, current_receipt_record,
                              preview_path, pinned_image_bytes, category):
@@ -383,20 +420,21 @@ class WorkflowRunStore:
                     verified_image_file.verify()
             except (OSError, SyntaxError, Image.DecompressionBombError) as invalid_image_error:
                 raise ValueError("생성 결과가 유효한 PNG가 아닙니다.") from invalid_image_error
-            stored_output_record["images"] = {"sha256": hashlib.sha256(pinned_image_bytes).hexdigest(),
-                                              "size": len(pinned_image_bytes), "media_type": "image/png"}
+            stored_output_record[WORKFLOW_IMAGE_OUTPUT] = {"sha256": hashlib.sha256(pinned_image_bytes).hexdigest(),
+                                              "size": len(pinned_image_bytes), "media_type": PNG_MEDIA_TYPE}
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             completed_step_record = current_database_connection.execute(
-                """UPDATE workflow_step SET state='completed' WHERE run_id=? AND step_id=? AND category=?
-                   AND state='submitting' AND request_id=? RETURNING step_id""",
-                (workflow_run_identifier, current_step_identifier, category, current_receipt_record["request_id"])).fetchone()
+                """UPDATE workflow_step SET state=? WHERE run_id=? AND step_id=? AND category=?
+                   AND state=? AND request_id=? RETURNING step_id""",
+                (STEP_COMPLETED_STATE, workflow_run_identifier, current_step_identifier,
+                 category, STEP_SUBMITTING_STATE, current_receipt_record["request_id"])).fetchone()
             if completed_step_record:
-                if "images" in stored_output_record:
+                if WORKFLOW_IMAGE_OUTPUT in stored_output_record:
                     current_database_connection.execute("INSERT INTO workflow_output_metadata VALUES (?, ?, ?, ?, ?, ?, ?)",
-                        (workflow_run_identifier, current_step_identifier, "images", "image/png",
-                         stored_output_record["images"]["sha256"], len(pinned_image_bytes), datetime.now(timezone.utc).isoformat()))
+                        (workflow_run_identifier, current_step_identifier, WORKFLOW_IMAGE_OUTPUT, PNG_MEDIA_TYPE,
+                         stored_output_record[WORKFLOW_IMAGE_OUTPUT]["sha256"], len(pinned_image_bytes), datetime.now(timezone.utc).isoformat()))
                     current_database_connection.execute("INSERT OR IGNORE INTO workflow_png VALUES (?, ?)",
-                        (stored_output_record["images"]["sha256"], pinned_image_bytes))
+                        (stored_output_record[WORKFLOW_IMAGE_OUTPUT]["sha256"], pinned_image_bytes))
                 current_database_connection.execute("INSERT INTO workflow_result VALUES (?, ?, ?, ?)",
                     (workflow_run_identifier, current_step_identifier, current_job_identifier,
                      encode_workflow_record(stored_output_record)))
@@ -405,36 +443,39 @@ class WorkflowRunStore:
         from workflow.domains.music.generation import MusicGenerationManager
         from .workflow_result_binding import read_workflow_effect_audio
         current_receipt_record = current_status_record["receipt"]
-        source_service_name = "sfx-dasheng-audiogen"
-        if current_receipt_record.get("service") != source_service_name or current_receipt_record.get("state") != "accepted":
+        source_service_name = SOUND_EFFECT_SERVICE
+        if current_receipt_record.get("service") != source_service_name or current_receipt_record.get("state") != DELEGATION_RECEIPT_ACCEPTED:
             raise ValueError("효과음 접수 기록이 일치하지 않습니다.")
         source_job_identifier = current_receipt_record["job_id"]
         audio_content_bytes = read_workflow_effect_audio(MusicGenerationManager(source_service_name).job_storage_root,
             source_job_identifier, current_status_record["job"])
         audio_content_digest = hashlib.sha256(audio_content_bytes).hexdigest()
-        audio_result_reference = {"sha256": audio_content_digest, "size": len(audio_content_bytes), "media_type": "audio/wav",
+        audio_result_reference = {"sha256": audio_content_digest, "size": len(audio_content_bytes), "media_type": WAVE_MEDIA_TYPE,
                                   "attempt": current_status_record["job"]["audio"].split("/")[-2]}
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             changed_step_count = current_database_connection.execute(
-                """UPDATE workflow_step SET state='completed' WHERE run_id=? AND step_id=? AND request_id=?
-                   AND state='submitting' AND EXISTS (SELECT 1 FROM workflow_step_contract AS contract
+                """UPDATE workflow_step SET state=? WHERE run_id=? AND step_id=? AND request_id=?
+                   AND state=? AND EXISTS (SELECT 1 FROM workflow_step_contract AS contract
                    WHERE contract.run_id=workflow_step.run_id AND contract.step_id=workflow_step.step_id AND generator=?)""",
-                (workflow_run_identifier, current_step_identifier, current_receipt_record["request_id"], source_service_name)).rowcount
+                (STEP_COMPLETED_STATE, workflow_run_identifier, current_step_identifier,
+                 current_receipt_record["request_id"], STEP_SUBMITTING_STATE,
+                 source_service_name)).rowcount
             if changed_step_count:
                 current_database_connection.execute("INSERT OR IGNORE INTO workflow_wav VALUES (?,?)", (audio_content_digest, audio_content_bytes))
                 current_database_connection.execute("INSERT INTO workflow_output_metadata VALUES (?,?,?,?,?,?,?)",
-                    (workflow_run_identifier, current_step_identifier, "audio", "audio/wav", audio_content_digest,
+                    (workflow_run_identifier, current_step_identifier, WORKFLOW_AUDIO_OUTPUT, WAVE_MEDIA_TYPE, audio_content_digest,
                      len(audio_content_bytes), datetime.now(timezone.utc).isoformat()))
                 current_database_connection.execute("INSERT INTO workflow_result VALUES (?,?,?,?)",
-                    (workflow_run_identifier, current_step_identifier, source_job_identifier, encode_workflow_record({"audio": audio_result_reference})))
+                    (workflow_run_identifier, current_step_identifier, source_job_identifier, encode_workflow_record({WORKFLOW_AUDIO_OUTPUT: audio_result_reference})))
 
     def read_pinned_effect_audio(self, workflow_run_identifier, conversation_session_identifier, current_step_identifier):
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection:
             stored_audio_record = current_database_connection.execute(
                 """SELECT wav.content, meta.digest, meta.byte_size FROM workflow_output_metadata AS meta
                    JOIN workflow_run USING(run_id) JOIN workflow_wav AS wav ON wav.digest=meta.digest
-                   WHERE run_id=? AND session_id=? AND step_id=? AND meta.output_name='audio' AND meta.media_type='audio/wav'""",
-                (workflow_run_identifier, conversation_session_identifier, current_step_identifier)).fetchone()
+                   WHERE run_id=? AND session_id=? AND step_id=? AND meta.output_name=? AND meta.media_type=?""",
+                (workflow_run_identifier, conversation_session_identifier,
+                 current_step_identifier, WORKFLOW_AUDIO_OUTPUT, WAVE_MEDIA_TYPE)).fetchone()
         if not stored_audio_record:
             raise ValueError("이 세션의 단계에서 보존한 효과음이 없습니다.")
         audio_content_bytes, stored_audio_digest, stored_audio_size = stored_audio_record
@@ -448,8 +489,9 @@ class WorkflowRunStore:
             pinned_image_record = current_database_connection.execute(
                 """SELECT png.content, meta.digest, meta.byte_size FROM workflow_output_metadata AS meta
                    JOIN workflow_run USING(run_id) JOIN workflow_png AS png ON png.digest=meta.digest
-                   WHERE run_id=? AND session_id=? AND step_id=? AND meta.output_name='images' AND meta.media_type='image/png'""",
-                (workflow_run_identifier, conversation_session_identifier, current_step_identifier)).fetchone()
+                   WHERE run_id=? AND session_id=? AND step_id=? AND meta.output_name=? AND meta.media_type=?""",
+                (workflow_run_identifier, conversation_session_identifier,
+                 current_step_identifier, WORKFLOW_IMAGE_OUTPUT, PNG_MEDIA_TYPE)).fetchone()
         if not pinned_image_record:
             raise ValueError("이 대화의 실행 단계에서 보존한 PNG를 찾을 수 없습니다.")
         image_content_bytes, expected_image_digest, expected_image_size = pinned_image_record
@@ -466,9 +508,10 @@ class WorkflowRunStore:
         current_step_identifier = current_step_record["step_id"]
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             changed_step_count = current_database_connection.execute(
-                """UPDATE workflow_step SET state='blocked' WHERE run_id=? AND step_id=?
-                   AND request_id=? AND state='submitting'""",
-                (workflow_run_identifier, current_step_identifier, current_step_record["request_id"])).rowcount
+                """UPDATE workflow_step SET state=? WHERE run_id=? AND step_id=?
+                   AND request_id=? AND state=?""",
+                (STEP_BLOCKED_STATE, workflow_run_identifier, current_step_identifier,
+                 current_step_record["request_id"], STEP_SUBMITTING_STATE)).rowcount
             if changed_step_count:
                 current_database_connection.execute("INSERT INTO workflow_block_reason VALUES (?, ?, ?, ?)",
                     (workflow_run_identifier, current_step_identifier, current_step_identifier, result_failure_reason))
@@ -476,25 +519,28 @@ class WorkflowRunStore:
                                          current_step_identifier, result_failure_reason)
 
     def close_unsuccessful_step(self, workflow_run_identifier, current_step_record, terminal_state_name):
-        if terminal_state_name not in ("failed", "cancelled"):
+        if terminal_state_name not in (STEP_FAILED_STATE, STEP_CANCELLED_STATE):
             raise ValueError("실패 또는 취소 상태가 필요합니다.")
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             changed_step_count = current_database_connection.execute(
                 """UPDATE workflow_step SET state=? WHERE run_id=? AND step_id=? AND request_id=?
-                   AND state='submitting'""", (terminal_state_name, workflow_run_identifier,
-                   current_step_record["step_id"], current_step_record["request_id"])).rowcount
+                   AND state=?""",
+                (terminal_state_name, workflow_run_identifier,
+                 current_step_record["step_id"], current_step_record["request_id"],
+                 STEP_SUBMITTING_STATE)).rowcount
             if changed_step_count:
                 block_waiting_dependents(current_database_connection, workflow_run_identifier, current_step_record["step_id"],
-                    current_step_record["step_id"], "선행 작업이 취소되었습니다." if terminal_state_name == "cancelled" else "선행 작업이 실패했습니다.")
+                    current_step_record["step_id"], "선행 작업이 취소되었습니다." if terminal_state_name == STEP_CANCELLED_STATE else "선행 작업이 실패했습니다.")
 
     def record_source_observation(self, current_request_identifier, observed_source_state, source_job_identifier=None):
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             current_database_connection.execute(
                 """INSERT INTO workflow_observation(request_id,source_state,observed_at,source_job_id)
-                   SELECT request_id, ?, ?, ? FROM workflow_step WHERE request_id=? AND state='submitting'
+                   SELECT request_id, ?, ?, ? FROM workflow_step WHERE request_id=? AND state=?
                    ON CONFLICT(request_id) DO UPDATE SET source_state=excluded.source_state,
                    observed_at=excluded.observed_at, source_job_id=COALESCE(excluded.source_job_id, source_job_id)""",
-                (observed_source_state, datetime.now(timezone.utc).isoformat(), source_job_identifier, current_request_identifier))
+                (observed_source_state, datetime.now(timezone.utc).isoformat(), source_job_identifier,
+                 current_request_identifier, STEP_SUBMITTING_STATE))
 
     def select_workflow_output(self, workflow_run_identifier, conversation_session_identifier, current_step_identifier,
                                target_input_field, source_attempt_identifier, source_output_digest):
@@ -509,46 +555,50 @@ class WorkflowRunStore:
                 (*choice_key_fields, conversation_session_identifier)).fetchone()
             if matched_choice_record and matched_choice_record[0]:
                 return
-            if not matched_choice_record or matched_choice_record[1] != "awaiting_choice":
+            if not matched_choice_record or matched_choice_record[1] != STEP_AWAITING_CHOICE_STATE:
                 raise ValueError("이 세션의 선택 대기 단계와 결과 식별자를 확인하세요.")
             current_database_connection.execute(
                 "UPDATE workflow_choice SET selected=1 WHERE run_id=? AND step_id=? AND input_field=? AND source_request=? AND digest=?",
                 choice_key_fields)
             current_database_connection.execute(
-                "UPDATE workflow_step SET state='waiting' WHERE run_id=? AND step_id=?", choice_key_fields[:2])
+                "UPDATE workflow_step SET state=? WHERE run_id=? AND step_id=?",
+                (STEP_WAITING_STATE, *choice_key_fields[:2]))
 
     def request_workflow_cancellation(self, workflow_run_identifier, conversation_session_identifier):
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             current_database_connection.execute("BEGIN IMMEDIATE")
             if not current_database_connection.execute(
                     "SELECT 1 FROM workflow_run WHERE run_id=? AND session_id=?",
-                    (workflow_run_identifier, conversation_session_identifier)).fetchone():
+                (workflow_run_identifier, conversation_session_identifier)).fetchone():
                 raise ValueError("이 세션에서 해당 실행을 찾을 수 없습니다.")
             current_database_connection.execute(
-                "UPDATE workflow_step SET state='cancelled' WHERE run_id=? AND state IN ('ready','waiting','awaiting_choice')",
-                (workflow_run_identifier,))
+                "UPDATE workflow_step SET state=? WHERE run_id=? AND state IN (?,?,?)",
+                (STEP_CANCELLED_STATE, workflow_run_identifier, STEP_READY_STATE, STEP_WAITING_STATE,
+                 STEP_AWAITING_CHOICE_STATE))
             current_database_connection.execute(
                 """INSERT OR IGNORE INTO workflow_cancel_request
-                   SELECT request_id, 'pending' FROM workflow_step WHERE run_id=? AND state='submitting'""",
-                (workflow_run_identifier,))
+                   SELECT request_id, ? FROM workflow_step WHERE run_id=? AND state=?""",
+                (CANCEL_DELIVERY_PENDING, workflow_run_identifier, STEP_SUBMITTING_STATE))
 
     def claim_pending_cancellation(self, current_request_identifier):
+        """대기 중인 취소를 미확인으로 바꾼 호출자만 원 서비스에 취소를 전송한다."""
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             return current_database_connection.execute(
-                "UPDATE workflow_cancel_request SET delivery='unconfirmed' WHERE request_id=? AND delivery='pending'",
-                (current_request_identifier,)).rowcount == 1
+                "UPDATE workflow_cancel_request SET delivery=? WHERE request_id=? AND delivery=?",
+                (CANCEL_DELIVERY_UNCONFIRMED, current_request_identifier, CANCEL_DELIVERY_PENDING)).rowcount == 1
 
     def acknowledge_cancel_delivery(self, current_request_identifier):
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection, current_database_connection:
             current_database_connection.execute(
-                "UPDATE workflow_cancel_request SET delivery='acknowledged' WHERE request_id=? AND delivery='unconfirmed'",
-                (current_request_identifier,))
+                "UPDATE workflow_cancel_request SET delivery=? WHERE request_id=? AND delivery=?",
+                (CANCEL_DELIVERY_ACKNOWLEDGED, current_request_identifier, CANCEL_DELIVERY_UNCONFIRMED))
 
     def list_active_run_identifiers(self):
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection:
             active_run_records = current_database_connection.execute(
                 """SELECT DISTINCT run_id FROM workflow_step
-                   WHERE state IN ('waiting','ready','submitting') ORDER BY run_id""")
+                   WHERE state IN (?,?,?) ORDER BY run_id""",
+                (STEP_WAITING_STATE, STEP_READY_STATE, STEP_SUBMITTING_STATE))
             return [current_run_record[0] for current_run_record in active_run_records]
 
     def read_session_run_view(self, workflow_run_identifier, conversation_session_identifier):
@@ -571,8 +621,9 @@ class WorkflowRunStore:
                     "choices": [dict(current_choice_row) for current_choice_row in current_database_connection.execute(
                         """SELECT step_id, input_field, source_request, digest, selected FROM workflow_choice AS choice
                            JOIN workflow_step USING(run_id, step_id)
-                           WHERE run_id=? AND (selected=1 OR state='awaiting_choice') ORDER BY choice.rowid""",
-                        (workflow_run_identifier,))],
+                           WHERE run_id=? AND (selected=1 OR state=?) ORDER BY choice.rowid""",
+                        (workflow_run_identifier,
+                         STEP_AWAITING_CHOICE_STATE))],
                     "results": read_result_records_locked(current_database_connection, workflow_run_identifier),
                     "queried_at": datetime.now(timezone.utc).isoformat()}
 
@@ -589,9 +640,9 @@ class WorkflowRunStore:
                 raise ValueError("검색 날짜는 YYYY-MM-DD 형식입니다.")
         if query_filter_values["created_through"] and query_filter_values["created_from"] > query_filter_values["created_through"]:
             raise ValueError("검색 시작일이 종료일보다 늦습니다.")
-        if current_category_name not in ("", "translation", "image", "audio", "motion"):
+        if current_category_name not in ("", TRANSLATION_STEP_CATEGORY, "image", "audio", MOTION_STEP_CATEGORY):
             raise ValueError("지원하지 않는 생성기 카테고리입니다.")
-        if current_state_name not in ("", "ready", "waiting", "awaiting_choice", "submitting", "completed", "failed", "cancelled", "blocked", "queued", "running", "paused", "unknown"):
+        if current_state_name not in ("", *FILTERABLE_STEP_STATES):
             raise ValueError("지원하지 않는 단계 상태입니다.")
         with closing(sqlite3.connect(self.workflow_database_path)) as current_database_connection:
             current_database_connection.row_factory = sqlite3.Row
@@ -603,14 +654,19 @@ class WorkflowRunStore:
                    LEFT JOIN workflow_step_time AS timing USING(request_id)
                    LEFT JOIN workflow_observation AS observation USING(request_id)
                    WHERE run.session_id=:session AND (:category='' OR step.category=:category)
-                     AND (:state='' OR step.state=:state OR (step.state='submitting'
-                          AND :state IN ('queued','running','paused','unknown') AND observation.source_state=:state))
+                     AND (:state='' OR step.state=:state OR (step.state=:submitting_state
+                          AND :state IN (:queued_state,:running_state,:paused_state,:unknown_state) AND observation.source_state=:state))
                      AND (:generator='' OR instr(lower(contract.generator),lower(:generator))>0)
                      AND (:run_id='' OR step.run_id=:run_id)
                      AND (:job_id='' OR instr(lower(step.request_id),lower(:job_id))>0 OR instr(lower(observation.source_job_id),lower(:job_id))>0 OR instr(lower(step.step_id),lower(:job_id))>0)
                      AND (:created_from='' OR date(timing.created_at, '+9 hours')>=:created_from)
                      AND (:created_through='' OR date(timing.created_at, '+9 hours')<=:created_through)
                    ORDER BY step.rowid DESC LIMIT 101""",
-                query_filter_values | {"session": conversation_session_identifier, "category": current_category_name, "state": current_state_name}).fetchall()
+                query_filter_values | {
+                    "session": conversation_session_identifier, "category": current_category_name,
+                    "state": current_state_name, "submitting_state": STEP_SUBMITTING_STATE,
+                    "queued_state": WORKER_QUEUED_STATE, "running_state": WORKER_RUNNING_STATE,
+                    "paused_state": WORKER_PAUSED_STATE, "unknown_state": SOURCE_JOB_UNKNOWN,
+                }).fetchall()
         return {"steps": [dict(current_step_record) for current_step_record in matching_step_records[:100]],
                 "truncated": len(matching_step_records) > 100, "queried_at": datetime.now(timezone.utc).isoformat()}
