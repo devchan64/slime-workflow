@@ -10,6 +10,7 @@ import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from generators.kimodo.reference_proportions import REFERENCE_SEGMENT_GROUPS, calculate_reference_torso_gain
+from generators.kimodo.pose_contract import DRIVING_VIDEO_FILENAME
 from generators.kimodo.soma_pose import SOMA_BODY_JOINT_NAMES
 from generators.kimodo.dwpose_runtime import prepare_pose_frames
 
@@ -177,8 +178,8 @@ def export_kimodo_dwpose(current_job_root,current_attempt_root):
         current_source_path = current_attempt_root/f'soma-render-{current_direction_name}.mp4'
         current_work_directory = current_attempt_root/f'dwpose-{current_direction_name}'
         current_work_directory.mkdir()
-        shutil.copy2(current_source_path,current_work_directory/'driving.mp4')
-        current_pose_request = {'driving_video_file':'driving.mp4','driving_video_sha256':hashlib.sha256(current_source_path.read_bytes()).hexdigest(),'frames':current_request_record['frames'],'pose_include_hands':current_request_record.get('pose_include_hands',False),'pose_include_face':current_request_record.get('pose_include_face',False)}
+        shutil.copy2(current_source_path,current_work_directory/DRIVING_VIDEO_FILENAME)
+        current_pose_request = {'driving_video_file':DRIVING_VIDEO_FILENAME,'driving_video_sha256':hashlib.sha256(current_source_path.read_bytes()).hexdigest(),'frames':current_request_record['frames'],'pose_include_hands':current_request_record.get('pose_include_hands',False),'pose_include_face':current_request_record.get('pose_include_face',False)}
         current_direction_measurement={}
         def transform_detected_frames(current_frames,current_shape):
             current_excluded_groups=('hip_width',) if current_hip_projection_enabled else ()

@@ -1,13 +1,11 @@
 """원본 오류를 노출하지 않고 확인된 실패 사유를 표시한다."""
 from workflow.common.gpu_job_contract import WORKER_FAILED_STATE
 
-# 이전 GPU 큐에는 메모리 보호 오류를 구분하는 별도 코드가 없다.
-HOST_MEMORY_GUARD_PREFIX = '시스템 RAM 보호:'
-HOST_MEMORY_MONITOR_PREFIX = '시스템 RAM 감시 실패:'
-MEMORY_GUARD_ERROR_PREFIXES = (HOST_MEMORY_GUARD_PREFIX, HOST_MEMORY_MONITOR_PREFIX)
+from workflow.common.memory_failure import (
+    HOST_MEMORY_GUARD_CODE, HOST_MEMORY_MONITOR_FAILED_CODE, MEMORY_GUARD_ERROR_PREFIXES,
+    HOST_MEMORY_GUARD_PREFIX, HOST_MEMORY_MONITOR_PREFIX, host_memory_failure_code,
+)
 
-HOST_MEMORY_GUARD_CODE = 'host_memory_guard'
-HOST_MEMORY_MONITOR_FAILED_CODE = 'host_memory_monitor_failed'
 GPU_OUT_OF_MEMORY_CODE = 'gpu_out_of_memory'
 UNCLASSIFIED_FAILURE_CODE = 'unclassified_failure'
 GPU_MEMORY_PREFIXES = (
@@ -34,9 +32,10 @@ CONVERSATION_FAILURE_MESSAGES = {
 def observe_hermes_failure_reason(current_status_value, current_error_value):
     if current_status_value != WORKER_FAILED_STATE or not isinstance(current_error_value, str):
         return {}
-    if current_error_value.startswith(HOST_MEMORY_GUARD_PREFIX):
+    memory_code = host_memory_failure_code(current_error_value)
+    if memory_code == HOST_MEMORY_GUARD_CODE:
         return {'failure_code': HOST_MEMORY_GUARD_CODE, 'failure_reason': '시스템 메모리 보호로 작업이 중단됐습니다. 메모리 여유를 확인한 후 다시 요청하세요.'}
-    if current_error_value.startswith(HOST_MEMORY_MONITOR_PREFIX):
+    if memory_code == HOST_MEMORY_MONITOR_FAILED_CODE:
         return {'failure_code': HOST_MEMORY_MONITOR_FAILED_CODE, 'failure_reason': '시스템 메모리를 감시할 수 없어 작업이 중단됐습니다. 관리도구의 상세 기록을 확인하세요.'}
     current_error_text=current_error_value.casefold()
     if current_error_text.startswith(GPU_MEMORY_PREFIXES):

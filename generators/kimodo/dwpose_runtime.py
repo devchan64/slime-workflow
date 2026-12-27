@@ -1,4 +1,11 @@
 """VideoX-Fun DWPose 원본과 ROCm ONNX 세션을 연결한다."""
+from generators.kimodo.pose_contract import (
+    DETECTION_SESSION_FIELD,
+    DRIVING_VIDEO_FILENAME,
+    MIGRAPHX_PROVIDER,
+    ORT_CACHE_DIRECTORY_KEY,
+    POSE_SESSION_FIELD,
+)
 from pathlib import Path
 import hashlib
 import json
@@ -106,10 +113,10 @@ def create_pose_detector(current_build_cache=False, current_pose_model_path=None
     for current_provider_name, current_library_path in zip(current_provider_plugin.get_ep_names(), current_provider_plugin.get_library_paths()):
         if current_provider_name not in ort.get_available_providers():
             ort.register_execution_provider_library(current_provider_name, current_library_path)
-    if 'MIGraphXExecutionProvider' not in ort.get_available_providers():
+    if MIGRAPHX_PROVIDER not in ort.get_available_providers():
         raise RuntimeError('ONNX Runtime MIGraphX 실행 공급자를 사용할 수 없습니다.')
     current_gpu_devices = [current_device_record for current_device_record in ort.get_ep_devices()
-                           if current_device_record.ep_name == 'MIGraphXExecutionProvider'
+                           if current_device_record.ep_name == MIGRAPHX_PROVIDER
                            and current_device_record.device.type == ort.OrtHardwareDeviceType.GPU]
     if not current_gpu_devices:
         raise RuntimeError('MIGraphX에서 AMD GPU 장치를 찾지 못했습니다.')
@@ -117,28 +124,28 @@ def create_pose_detector(current_build_cache=False, current_pose_model_path=None
     current_body_detector = Wholebody.__new__(Wholebody)
     from generators.kimodo.migraphx_build import resolve_pose_cache_directories, verify_pose_cache_files
     current_cache_directories = resolve_pose_cache_directories(torch, ort, current_provider_plugin)
-    for current_session_field, current_model_name in zip(('session_det', 'session_pose'), DWPOSE_MODEL_NAMES):
+    for current_session_field, current_model_name in zip((DETECTION_SESSION_FIELD, POSE_SESSION_FIELD), DWPOSE_MODEL_NAMES):
         current_session_options = ort.SessionOptions()
         current_session_options.add_session_config_entry('session.disable_cpu_ep_fallback', '1')
         current_cache_directory = current_cache_directories[current_model_name]
-        current_use_cache = (current_build_cache or verify_pose_cache_files(current_cache_directory)) and not (current_session_field == 'session_pose' and current_pose_model_path is not None)
+        current_use_cache = (current_build_cache or verify_pose_cache_files(current_cache_directory)) and not (current_session_field == POSE_SESSION_FIELD and current_pose_model_path is not None)
         current_provider_options = {'cache_dir': str(current_cache_directory)} if current_use_cache else {}
-        current_previous_cache = os.environ.pop('ORT_MIGRAPHX_CACHE_DIR', None)
+        current_previous_cache = os.environ.pop(ORT_CACHE_DIRECTORY_KEY, None)
         try:
             if current_use_cache:
                 current_cache_directory.mkdir(parents=True, exist_ok=True)
-                os.environ['ORT_MIGRAPHX_CACHE_DIR'] = str(current_cache_directory)
+                os.environ[ORT_CACHE_DIRECTORY_KEY] = str(current_cache_directory)
             current_session_options.add_provider_for_devices(current_gpu_devices[:1], current_provider_options)
-            current_model_path = current_pose_model_path if current_session_field == 'session_pose' and current_pose_model_path is not None else pose_model_path(Path(current_model_name).with_suffix('.cuda.onnx').name)
+            current_model_path = current_pose_model_path if current_session_field == POSE_SESSION_FIELD and current_pose_model_path is not None else pose_model_path(Path(current_model_name).with_suffix('.cuda.onnx').name)
             current_gpu_session = ort.InferenceSession(str(current_model_path), sess_options=current_session_options)
         finally:
-            os.environ.pop('ORT_MIGRAPHX_CACHE_DIR', None)
+            os.environ.pop(ORT_CACHE_DIRECTORY_KEY, None)
             if current_previous_cache is not None:
-                os.environ['ORT_MIGRAPHX_CACHE_DIR'] = current_previous_cache
-        if current_gpu_session.get_providers()[0] != 'MIGraphXExecutionProvider':
+                os.environ[ORT_CACHE_DIRECTORY_KEY] = current_previous_cache
+        if current_gpu_session.get_providers()[0] != MIGRAPHX_PROVIDER:
             raise RuntimeError('VideoX-Fun ONNX MIGraphX 초기화 실패')
         current_gpu_session.disable_fallback()
-        if current_session_field == 'session_pose':
+        if current_session_field == POSE_SESSION_FIELD:
             current_gpu_session = MigraphxPoseInferenceSession(current_gpu_session)
         setattr(current_body_detector, current_session_field, current_gpu_session)
     return current_body_detector
@@ -184,8 +191,8 @@ def prepare_pose_frames(current_job_root, current_attempt_root, current_request_
     import imageio.v2 as imageio
     from PIL import Image, ImageOps
     from generators.dwpose.vendor.videox_fun.dwpose_utils.wholebody import Wholebody
-    current_source_path = current_job_root/'driving.mp4'
-    if current_request_record['driving_video_file'] != 'driving.mp4' or hashlib.sha256(current_source_path.read_bytes()).hexdigest() != current_request_record['driving_video_sha256']:
+    current_source_path = current_job_root/DRIVING_VIDEO_FILENAME
+    if current_request_record['driving_video_file'] != DRIVING_VIDEO_FILENAME or hashlib.sha256(current_source_path.read_bytes()).hexdigest() != current_request_record['driving_video_sha256']:
         raise ValueError('SOMA 입력 영상 사본 해시 불일치')
     current_body_detector = create_pose_detector()
     # 과거 기록은 손·얼굴 포함으로 재개한다. 신규 요청은 검증 시 False를 저장한다.

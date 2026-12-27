@@ -1,4 +1,9 @@
 """Kimodo DWPose의 장치별 MIGraphX 컴파일 결과를 관리한다."""
+from generators.kimodo.pose_contract import (
+    DETECTION_SESSION_FIELD,
+    ORT_CACHE_DIRECTORY_KEY,
+    POSE_SESSION_FIELD,
+)
 import hashlib
 import importlib.util
 import json
@@ -33,7 +38,7 @@ def resolve_pose_cache_directories(current_torch_module, current_ort_module, cur
         'hip': current_torch_module.version.hip, 'torch': current_torch_module.__version__,
         'onnxruntime': current_ort_module.__version__, 'provider_sha256': current_provider_hash, 'libraries': current_library_hashes,
         'compile_environment': {current_key_name: current_key_value for current_key_name, current_key_value in os.environ.items()
-                                if current_key_name.startswith('MIGRAPHX_') or (current_key_name.startswith('ORT_MIGRAPHX_') and current_key_name != 'ORT_MIGRAPHX_CACHE_DIR')},
+                                if current_key_name.startswith('MIGRAPHX_') or (current_key_name.startswith('ORT_MIGRAPHX_') and current_key_name != ORT_CACHE_DIRECTORY_KEY)},
     }
     current_cache_directories = {}
     for current_model_name in DWPOSE_MODEL_NAMES:
@@ -82,7 +87,7 @@ def build_pose_execution_cache():
     current_detector_value = create_pose_detector(current_build_cache=True)
     def sample_detector_outputs(current_detector_instance):
         current_sample_outputs = []
-        for current_session_field, current_input_shape in (('session_det', (1, 3, 640, 640)), ('session_pose', (1, 3, 384, 288))):
+        for current_session_field, current_input_shape in ((DETECTION_SESSION_FIELD, (1, 3, 640, 640)), (POSE_SESSION_FIELD, (1, 3, 384, 288))):
             current_session_value = getattr(current_detector_instance, current_session_field)
             current_input_name = current_session_value.get_inputs()[0].name
             current_output_values = current_session_value.run(None, {current_input_name: np.zeros(current_input_shape, dtype=np.float32)})
