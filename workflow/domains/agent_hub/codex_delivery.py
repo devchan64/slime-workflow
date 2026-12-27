@@ -14,6 +14,22 @@ import threading
 import uuid
 from pathlib import Path
 
+if __package__:
+    from .message_contract import ANTIGRAVITY_AGENT_ID, CODEX_AGENT_ID
+else:
+    from message_contract import ANTIGRAVITY_AGENT_ID, CODEX_AGENT_ID
+
+REQUEST_KINDS = ('question', 'review_request')
+REPLY_KINDS = ('info', 'review_result')
+FINAL_STATUSES = ('완료', '실패')
+DELIVERY_STATUS_PATTERN = re.compile(
+    rf'(?m)^전달 상태: (진행 중|{"|".join(map(re.escape, FINAL_STATUSES))})\s*$'
+)
+REGISTER_COMMAND = 'register'
+ONCE_COMMAND = 'once'
+STATUS_COMMAND = 'status'
+WATCH_COMMAND = 'watch'
+
 
 def connect(path: Path):
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -37,7 +53,12 @@ def register(state, board, request_id, thread_id):
     if str(uuid.UUID(thread_id)) != thread_id or request_id < 1:
         raise ValueError('요청 ID 또는 Codex 세션 UUID가 올바르지 않습니다.')
     row = board.execute('SELECT from_agent,to_agent,kind FROM agent_hub_messages WHERE id=?', (request_id,)).fetchone()
-    if not row or row[0] != 'codex' or row[1] != 'antigravity' or row[2] not in ('question', 'review_request'):
+    if (
+        not row
+        or row[0] != CODEX_AGENT_ID
+        or row[1] != ANTIGRAVITY_AGENT_ID
+        or row[2] not in REQUEST_KINDS
+    ):
         raise ValueError('Codex가 Antigravity에 보낸 요청이 아닙니다.')
     existing = state.execute('SELECT thread_id FROM bindings WHERE request_id=?', (request_id,)).fetchone()
     if existing and existing[0] != thread_id:
@@ -48,14 +69,18 @@ def register(state, board, request_id, thread_id):
 def deliver_available(state, board, runner=subprocess.run):
     """전송 직전 내구성 있게 결과 불명으로 기록한다. 중단 후 재시도하지 않는다."""
     for request_id, thread_id in state.execute('SELECT request_id,thread_id FROM bindings ORDER BY request_id').fetchall():
-        rows = board.execute("SELECT id,body,refs_json FROM agent_hub_messages WHERE from_agent='antigravity' AND to_agent='codex' AND kind IN ('info','review_result') ORDER BY id").fetchall()
+        rows = board.execute(
+            "SELECT id,body,refs_json FROM agent_hub_messages "
+            "WHERE from_agent=? AND to_agent=? AND kind IN (?,?) ORDER BY id",
+            (ANTIGRAVITY_AGENT_ID, CODEX_AGENT_ID, *REPLY_KINDS),
+        ).fetchall()
         for message_id, body, refs_json in rows:
             try:
                 refs = json.loads(refs_json)
             except (TypeError, ValueError):
                 continue
-            statuses = re.findall(r'(?m)^전달 상태: (진행 중|완료|실패)\s*$', body)
-            if not isinstance(refs, list) or f'message:{request_id}' not in refs or len(statuses) != 1 or statuses[0] not in ('완료', '실패'):
+            statuses = DELIVERY_STATUS_PATTERN.findall(body)
+            if not isinstance(refs, list) or f'message:{request_id}' not in refs or len(statuses) != 1 or statuses[0] not in FINAL_STATUSES:
                 continue
             state.execute('BEGIN IMMEDIATE')
             try:
@@ -87,14 +112,14 @@ def register_app(state, session_id, request_id, thread_id):
 
 
 def deliver_app_available(state, workspace, runner=subprocess.run, reader=None):
-    from .app_chat import app_turn
+    from .app_chat import ANSWERED_TURN_STATUS, app_turn
     reader = reader or app_turn
     for request_id, session_id, thread_id in state.execute("SELECT request_id,session_id,thread_id FROM app_bindings WHERE send_status='sent'").fetchall():
         if state.execute('SELECT 1 FROM app_deliveries WHERE request_id=?', (request_id,)).fetchone():
             continue
         result = reader(workspace, session_id, request_id)
         response = result.get('response', '')
-        if (result.get('status') != 'answered' or result.get('response_truncated') is not False
+        if (result.get('status') != ANSWERED_TURN_STATUS or result.get('response_truncated') is not False
                 or not isinstance(response, str) or not response.lstrip().startswith('[최종 결과]')):
             continue
         step = result['step_index']
@@ -137,23 +162,23 @@ def main():
     parser.add_argument('--board', type=Path, required=True)
     parser.add_argument('--state', type=Path, required=True)
     sub = parser.add_subparsers(dest='command', required=True)
-    bind = sub.add_parser('register')
+    bind = sub.add_parser(REGISTER_COMMAND)
     bind.add_argument('--request', type=int, required=True)
     bind.add_argument('--thread', required=True)
-    sub.add_parser('once')
-    sub.add_parser('watch')
-    sub.add_parser('status')
+    sub.add_parser(ONCE_COMMAND)
+    sub.add_parser(WATCH_COMMAND)
+    sub.add_parser(STATUS_COMMAND)
     args = parser.parse_args()
     if not args.board.is_file():
         parser.error('기존 보드 DB가 필요합니다.')
     board = sqlite3.connect(f'{args.board.resolve().as_uri()}?mode=ro', uri=True)
     state = connect(args.state)
-    if args.command == 'register':
+    if args.command == REGISTER_COMMAND:
         register(state, board, args.request, args.thread)
-    elif args.command == 'status':
+    elif args.command == STATUS_COMMAND:
         for row in state.execute('SELECT message_id,request_id,thread_id,status,detail FROM deliveries ORDER BY message_id'):
             print(json.dumps(dict(zip(('message_id','request_id','thread_id','status','detail'), row)), ensure_ascii=False))
-    elif args.command == 'once':
+    elif args.command == ONCE_COMMAND:
         deliver_available(state, board)
     else:
         while True:

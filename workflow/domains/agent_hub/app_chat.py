@@ -7,6 +7,13 @@ from pathlib import Path
 import stat
 import uuid
 
+USER_INPUT_STEP = "USER_INPUT"
+MODEL_SOURCE = "MODEL"
+PLANNER_RESPONSE_STEP = "PLANNER_RESPONSE"
+COMPLETED_STEP_STATUS = "DONE"
+ANSWERED_TURN_STATUS = "answered"
+PENDING_TURN_STATUS = "pending"
+
 
 def _desktop(workspace):
     projects = []
@@ -79,7 +86,7 @@ def app_turn(workspace, session_id, request_id, message=None):
     if not any(row.get("id") == session_id for row in rows):
         raise ValueError("현재 프로젝트에 속한 대화가 아닙니다.")
     marker = f"[Agent Hub {request_id}]"
-    result = {"conversation_id": session_id, "request_id": request_id, "status": "pending", "delivery": "unconfirmed"}
+    result = {"conversation_id": session_id, "request_id": request_id, "status": PENDING_TURN_STATUS, "delivery": "unconfirmed"}
     if message is not None:
         if not message.strip():
             raise ValueError("후속 메시지가 필요합니다.")
@@ -114,7 +121,7 @@ def app_turn(workspace, session_id, request_id, message=None):
     if observed:
         result["delivery"] = "observed"
     if reply:
-        result.update(status="answered", **reply)
+        result.update(status=ANSWERED_TURN_STATUS, **reply)
     return result
 
 
@@ -133,12 +140,18 @@ def _read_turn(path, marker):
                 break
             step = json.loads(line)
             content = step.get("content")
-            if step.get("type") == "USER_INPUT":
+            if step.get("type") == USER_INPUT_STEP:
                 if observed:
                     break
                 observed = isinstance(content, str) and content.startswith("<USER_REQUEST>\n" + marker + "\n")
-            elif (observed and step.get("source") == "MODEL" and step.get("type") == "PLANNER_RESPONSE"
-                  and step.get("status") == "DONE" and isinstance(content, str) and content.strip()):
+            elif (
+                observed
+                and step.get("source") == MODEL_SOURCE
+                and step.get("type") == PLANNER_RESPONSE_STEP
+                and step.get("status") == COMPLETED_STEP_STATUS
+                and isinstance(content, str)
+                and content.strip()
+            ):
                 reply = {
                     "response": content,
                     "step_index": step["step_index"],
