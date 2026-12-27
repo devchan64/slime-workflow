@@ -514,7 +514,7 @@ MiniMax H3 Image 설치본 `model_index.json`을 `MiniMaxAI/MiniMax-H3-Image@8ce
 
 2026-12-03 실제 통합 CLI로 `minimax-h3-image-licenses`와 `minimax-h3-ref2va-licenses`의 문서 준비를 각각 접수했다. 두 서비스의 상태는 등록 문서 해시 확인과 준비 완료로 반환됐다. 이는 등록된 문서의 결과이며, 제3자 변환 가중치의 라이선스 출처나 전체 모델 무결성의 확인이 아니다.
 
-HeartMuLa 후처리의 Demucs는 설치하는 `demucs==4.0.1` 태그 커밋 `ef66d254cd6d558e207eeff2c4b8d053db2e77dd`의 MIT 라이선스와 README를 등록했다. 같은 리비전의 `htdemucs.yaml`은 모델 ID `955717e8`을, `files.txt`는 코드 고정 체크포인트 `955717e8-8726e21a.th`와 공급 경로를 연결하므로 두 출처 문서도 함께 보관한다. 가중치 자체는 기존 고정 SHA-256 검증을 따른다.
+MiniMax의 MR 분리에 쓰는 Demucs는 `demucs==4.0.1` 태그 커밋 `ef66d254cd6d558e207eeff2c4b8d053db2e77dd`의 MIT 라이선스와 README를 등록했다. 같은 리비전의 `htdemucs.yaml`은 모델 ID `955717e8`을, `files.txt`는 코드 고정 체크포인트 `955717e8-8726e21a.th`와 공급 경로를 연결하므로 두 출처 문서도 함께 보관한다. 가중치 자체는 기존 고정 SHA-256 검증을 따른다.
 
 선택적 보고서 시각 관찰 모델은 실행 코드의 `HuggingFaceTB/SmolVLM-500M-Instruct@753c1752602b5e739af7a7fa6947a635051897a3` 고정 선언과 해당 모델 카드의 Apache 2.0 선언을 기준으로 모델 카드와 공식 원문을 등록했다.
 

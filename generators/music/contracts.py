@@ -1,7 +1,7 @@
 """음악생성의 고정 모델·요청·준비 산출물 계약."""
 from generators.music.service_constants import (
     ACE_STEP_SERVICE,
-    AUDIO_SERVICE_NAMES, MUSIC_SERVICE_NAMES, RETIRED_AUDIO_SERVICE_NAMES, SOUND_EFFECT_SERVICE,
+    AUDIO_SERVICE_NAMES, MUSIC_SERVICE_NAMES, SOUND_EFFECT_SERVICE,
     MINIMAX_MUSIC_SERVICE,
 )
 from workflow.common.management_commands import GENERATION_COMMAND_NAME, PREPARATION_COMMAND_NAME

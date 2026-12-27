@@ -12,7 +12,7 @@ class DemucsSeparationTests(unittest.TestCase):
     def test_demucs_location_supports_existing_and_separate_layout(self):
         from generators.music.demucs.separation import resolve_demucs_directory
         with tempfile.TemporaryDirectory() as temporary:
-            root = Path(temporary) / 'audio' / 'heartmula'
+            root = Path(temporary) / 'audio' / 'previous-model'
             old = root / 'demucs'
             old.mkdir(parents=True)
             new = root.parent / 'demucs'

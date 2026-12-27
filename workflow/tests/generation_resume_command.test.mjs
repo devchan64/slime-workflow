@@ -7,6 +7,6 @@ test('서비스가 검토 지문을 받는 게이트웨이 명령으로 재개�
     assert.equal(generationResumeCommand(service), 'resume-reviewed', service);
   for (const service of ['sfx-dasheng-audiogen', 'prompt-translation'])
     assert.equal(generationResumeCommand(service), 'resume', service);
-  for(const service of ['music-heartmula','qwen-image-layered','see-through']) assert.equal(generationResumeCommand(service),null);
+  for(const service of ['music-unregistered','qwen-image-layered','see-through']) assert.equal(generationResumeCommand(service),null);
   assert.equal(generationResumeCommand('unknown'), null);
 });

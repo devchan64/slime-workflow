@@ -54,7 +54,7 @@ test('audio proposal fills only the matching generator inputs',()=>{
   const defaults={prompt:'',seed:1,loop_request:false,other:'default'};
   const proposal={service:'sfx-dasheng-audiogen',request:{action:'generate',prompt:'water',seed:42,loop_request:true,other:'ignored'}};
   assert.deepEqual(audioProposalInputs(defaults,proposal,proposal.service),{prompt:'water',seed:42,loop_request:true,other:'default'});
-  assert.throws(()=>audioProposalInputs(defaults,proposal,'music-heartmula'),/다릅니다/);
+  assert.throws(()=>audioProposalInputs(defaults,proposal,'music-minimax'),/다릅니다/);
   assert.throws(()=>audioProposalInputs(defaults,{...proposal,request:{action:'prepare'}},proposal.service),/다릅니다/);
 });
 test('writer proposal uses a stable session and job receipt across tabs',async()=>{

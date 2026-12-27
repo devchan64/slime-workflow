@@ -64,7 +64,7 @@ class ModelManagementTest(unittest.TestCase):
         from fastapi.testclient import TestClient
         from workflow.common.management_asgi import build_management_application
         records={'records':[{'model':'yzd-v/DWPose/model','status':'completed','bytes':10,'total_bytes':10},
-                            {'model':'HeartMuLa/model','status':'running','bytes':2,'total_bytes':10}]}
+                            {'model':'UnrelatedProvider/model','status':'running','bytes':2,'total_bytes':10}]}
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory)
             app=build_management_application(SimpleHTTPRequestHandler,root,root/'source.json',8770,[])
@@ -74,7 +74,7 @@ class ModelManagementTest(unittest.TestCase):
                 lines=response.json()['lines']
                 self.assertEqual(len(lines),1)
                 self.assertIn('DWPose',lines[0])
-                self.assertNotIn('HeartMuLa',lines[0])
+                self.assertNotIn('UnrelatedProvider',lines[0])
                 gateway.assert_called_once_with('model-downloads','download-status',{})
 
     def test_four_models_have_preparation_controls(self):
@@ -250,10 +250,10 @@ class ModelManagementTest(unittest.TestCase):
                 (current_model_root/'model/weights.safetensors').write_bytes(b'changed')
                 self.assertFalse(audio_model_download.inspect_audio_download_files('sfx-dasheng-audiogen'))
 
-    def test_retired_heartmula_download_is_blocked(self):
+    def test_unregistered_audio_download_is_blocked(self):
         from workflow.common.audio_model_download import download_audio_model_files
         with self.assertRaisesRegex(ValueError, '사용 중단'):
-            download_audio_model_files('music-heartmula')
+            download_audio_model_files('music-unregistered')
 
     def test_audio_duplicate_preparation_is_rejected(self):
         from pathlib import Path
@@ -279,7 +279,7 @@ class ModelManagementTest(unittest.TestCase):
                     current_manager_value.create_music_job({'action': 'prepare'})
                 current_launch_mock.assert_not_called()
 
-    def test_heartmula_disabled_even_with_cached_artifacts(self):
+    def test_unregistered_music_disabled_even_with_cached_artifacts(self):
         from workflow.common.model_preparation_controls import execute_model_preparation_command
         def execute_test_command(current_service, current_command, current_payload):
             if current_command == 'model-status':
@@ -287,7 +287,7 @@ class ModelManagementTest(unittest.TestCase):
             if current_command == 'download-model-status':
                 return {'ready': False, 'preparation_status': 'idle', 'message': '모델 파일 다운로드 필요'}
             return {'records': []}
-        current_result = execute_model_preparation_command('music-heartmula', 'model-status', {}, execute_test_command)
+        current_result = execute_model_preparation_command('music-unregistered', 'model-status', {}, execute_test_command)
         self.assertFalse(current_result['ready'])
         self.assertFalse(current_result['generation_ready'])
 

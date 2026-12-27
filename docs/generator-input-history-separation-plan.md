@@ -41,7 +41,7 @@ MiniMax 영상 생성·편집의 독립 입력폼에서 이력 이동을 실제 
 | MiniMax 이미지·건물 | 서로 다른 폼이 독립 공통 이미지 이력 화면을 사용한다. 이력·입력 복원과 기존 작업 링크를 기준 사례로 삼되, 임시 입력의 브라우저 저장 한계와 검수 후보 만료를 검증한다. |
 | MiniMax I2V·영상 편집 | 입력과 이력의 보기 전환은 있으나 각 컴포넌트가 이력을 소유한다. 이미지와 기록 형식이 달라 동일 저장소로 합치지 않는다. 영상 결과·원본 복원과 제안 접수 상태를 유지하면서 이력 화면 구현 경계를 분리한다. |
 | Kimodo·DWPose | 각 서비스의 모션/키프레임과 이미지·좌표 결과 및 입력 복원 계약을 확인한 후 같은 탐색 원칙을 적용한다. |
-| 오디오 생성기 | HeartMuLa·Dasheng 등 실제 현행 화면 및 이력 경로를 먼저 확인한다. 이미지/영상과 다른 오디오 재생·입력 계약을 보존한다. |
+| 오디오 생성기 | MiniMax Music 3·Dasheng의 현행 화면 및 이력 경로를 먼저 확인한다. 이미지/영상과 다른 오디오 재생·입력 계약을 보존한다. |
 | 번역·작가 도구 및 폐기 생성기 | 일반 생성기와 작업 모델이 다르므로 자동으로 이관하지 않는다. 활성 기능 여부와 필요성을 별도 확인한다. 폐기 기능을 되살리지 않는다. |
 
 ## 서비스별 이력 경계
@@ -51,7 +51,7 @@ MiniMax 영상 생성·편집의 독립 입력폼에서 이력 이동을 실제 
 | `minimax-h3-image` | `/management/frame/minimax-h3-image-history/` | 일반·건물 입력폼 중 진입 맥락으로 복원 · 이미지. 두 입력폼은 같은 이미지 작업 저장소 사용 |
 | `minimax-h3-i2v`, `minimax-h3-ref2va` | `/management/frame/minimax-h3-video-history/?service=<서비스 ID>` | 선택 서비스의 `-generator/?restore=<작업 ID>` · 영상 |
 | `kimodo`, `dwpose` | 각각 `/management/frame/kimodo-history/`, `/management/frame/dwpose-history/` | 각 `-generator/?restore=<작업 ID>` · 모션 또는 포즈 결과 |
-| `sfx-dasheng-audiogen`, `music-heartmula` | `/management/frame/audio-history/?service=<서비스 ID>` | 선택 서비스의 입력폼에 `restore=<작업 ID>` 전달 · 오디오. 저장소와 명령은 서비스별로 유지 |
+| `sfx-dasheng-audiogen`, `music-minimax` | `/management/frame/audio-history/?service=<서비스 ID>` | 선택 서비스의 입력폼에 `restore=<작업 ID>` 전달 · 오디오. 저장소와 명령은 서비스별로 유지 |
 
 공통 이력은 선택 서비스 ID를 목록·선택 삭제·전체 삭제 명령에 전달한다. MiniMax 일반 이미지와 건물은 같은 `minimax-h3-image` 서비스이므로 같은 목록을 사용한다. 표의 경로와 코드 연결 확인은 실제 파일 삭제 범위의 서비스별 검증을 대체하지 않는다.
 

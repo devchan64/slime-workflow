@@ -208,7 +208,7 @@ class HermesDelegationTests(unittest.TestCase):
         current_proposal_value={'service':'sfx-dasheng-audiogen','request':{'action':'generate','prompt':'water splash','seed':42,'loop_request':False}}
         current_answer_value='효과음 제안입니다.\nHERMES_AUDIO_PROPOSAL\n'+json.dumps(current_proposal_value)+'\nEND_HERMES_AUDIO_PROPOSAL\n\n확인 후 접수하세요.'
         self.assertEqual(parse_hermes_audio_proposal(current_answer_value),current_proposal_value)
-        current_music_value={'service':'music-heartmula','request':{'action':'generate','prompt':'piano','lyrics':'[Verse]\nHello','duration_seconds':30,'seed':7,'loop_request':False}}
+        current_music_value={'service':'music-unregistered','request':{'action':'generate','prompt':'piano','lyrics':'[Verse]\nHello','duration_seconds':30,'seed':7,'loop_request':False}}
         with self.assertRaisesRegex(ValueError,'지원하는 오디오'):
             parse_hermes_audio_proposal('HERMES_AUDIO_PROPOSAL\n'+json.dumps(current_music_value)+'\nEND_HERMES_AUDIO_PROPOSAL')
         for current_bad_value in ({**current_proposal_value,'service':'music-magenta'},{**current_proposal_value,'request':{**current_proposal_value['request'],'duration_seconds':10}},{**current_proposal_value,'request':{**current_proposal_value['request'],'action':'prepare'}},{**current_music_value,'request':{**current_music_value['request'],'loop_request':True}}):

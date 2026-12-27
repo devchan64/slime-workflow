@@ -70,7 +70,7 @@ class DashengAudioEffectsTests(unittest.TestCase):
             with self.subTest(payload=payload), self.assertRaises(ValueError):
                 build_music_request('sfx-dasheng-audiogen', payload)
         with self.assertRaises(ValueError):
-            build_music_request('music-heartmula', {'action': 'prepare', 'offline_backup': True})
+            build_music_request('music-unregistered', {'action': 'prepare', 'offline_backup': True})
 
     def test_offline_backup_cli_forwards_explicit_option(self):
         with patch('workflow.common.management_gateway.execute_management_command', return_value={'id': 'queued'}) as gateway, \

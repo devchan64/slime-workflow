@@ -43,7 +43,7 @@ class AudioNavigationUiTests(unittest.TestCase):
                 global.location={search:'?service='+service};
                 assert.match(server.renderToStaticMarkup(React.createElement(Page)),/현재 전체 · 마커 ON 보기/);
               }
-              for(const service of ['music-heartmula','invalid','constructor','toString','__proto__']){global.location={search:'?service='+service};assert.match(server.renderToStaticMarkup(React.createElement(Page)),/지원하지 않는 생성기/);}"""
+              for(const service of ['music-unregistered','invalid','constructor','toString','__proto__']){global.location={search:'?service='+service};assert.match(server.renderToStaticMarkup(React.createElement(Page)),/지원하지 않는 생성기/);}"""
             subprocess.run(['node','-e',script,str(bundle)],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
     def test_music_and_effect_standalone_and_embedded_have_navigation(self):

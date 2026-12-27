@@ -149,11 +149,17 @@ class MusicGenerationTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError,'해시'):
                 verify_music_request(current_service_name,current_request_record)
 
-    def test_heartmula_removed_from_management(self):
+    def test_retired_music_rejected_before_worker_start(self):
+        from generators.music.worker import execute_music_worker
+        from generators.music.service_constants import inspect_retired_audio_rejection
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS
-        self.assertNotIn('music-heartmula', MANAGEMENT_SERVICE_COMMANDS)
+        retired_service = 'music-heartmula'
+        self.assertNotIn(retired_service, MANAGEMENT_SERVICE_COMMANDS)
+        self.assertIsNotNone(inspect_retired_audio_rejection(retired_service, 'generate'))
         with self.assertRaises(ValueError):
-            MusicGenerationManager('music-heartmula')
+            MusicGenerationManager(retired_service)
+        with self.assertRaises(ValueError):
+            execute_music_worker(retired_service, Path('.'))
         self.current_launcher_mock.assert_not_called()
 
     def test_damaged_music_job_blocks_preparation_before_gpu_queue(self):
@@ -626,8 +632,8 @@ class MusicGenerationTests(unittest.TestCase):
               }"""
             result=subprocess.run(['node','-e',script,str(bundle)],cwd=gui,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
         self.assertEqual(result.returncode,0,result.stderr)
-        self.assertNotIn('music-heartmula',NATIVE_MANAGEMENT_APPLICATIONS)
-        self.assertFalse(any(page['id']=='music-heartmula' for page in DEFAULT_PAGE_RECORDS))
+        self.assertEqual({name for name in NATIVE_MANAGEMENT_APPLICATIONS if name.startswith('music-')}, {'music-minimax'})
+        self.assertEqual([page['id'] for page in DEFAULT_PAGE_RECORDS if page['id'].startswith('music-')], ['music-minimax'])
         for current_service_name in ('music-minimax','sfx-dasheng-audiogen'):
             self.assertIn(current_service_name,NATIVE_MANAGEMENT_APPLICATIONS)
             self.assertEqual(next(current_page_record for current_page_record in DEFAULT_PAGE_RECORDS if current_page_record['id']==current_service_name)['category'],'sound-management')

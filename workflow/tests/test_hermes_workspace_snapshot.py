@@ -261,15 +261,15 @@ class WorkspaceSnapshotTests(unittest.TestCase):
                 snapshot_module_value.copy_multi_repository_workspace_with_retry(self.source_repository_path, self.snapshot_repository_path)
         self.assertEqual(copy.call_count, 1)
 
-    def test_ignored_heartmula_runtime_link_is_not_snapshot_source(self):
+    def test_ignored_audio_runtime_link_is_not_snapshot_source(self):
         project_ignore = Path(__file__).resolve().parents[2] / '.gitignore'
         (self.source_repository_path / '.gitignore').write_text(project_ignore.read_text())
-        runtime = self.source_repository_path / '.local' / 'heartmula-runtime'
+        runtime = self.source_repository_path / '.local' / 'audio-runtime'
         runtime.mkdir(parents=True)
         (runtime / 'weights').write_text('runtime data')
-        (self.source_repository_path / '.venv-music-heartmula').symlink_to('.local/heartmula-runtime')
+        (self.source_repository_path / '.venv-music-test').symlink_to('.local/audio-runtime')
         snapshot_module_value.copy_snapshot_source_files(self.source_repository_path, self.snapshot_repository_path)
-        self.assertFalse((self.snapshot_repository_path / '.venv-music-heartmula').exists())
+        self.assertFalse((self.snapshot_repository_path / '.venv-music-test').exists())
         self.assertFalse((self.snapshot_repository_path / '.local').exists())
 
     def test_snapshot_preserves_only_the_fixed_compatibility_link(self):

@@ -67,7 +67,7 @@ class KimodoReadinessTests(unittest.TestCase):
                     response = client.get('/management/assistant/model-readiness/'+service)
                     self.assertEqual(response.status_code, 200, service)
                     responses.append(response.json())
-                self.assertEqual(client.get('/management/assistant/model-readiness/music-heartmula').status_code, 404)
+                self.assertEqual(client.get('/management/assistant/model-readiness/music-unregistered').status_code, 404)
                 self.assertEqual(client.get('/management/assistant/model-readiness/unsupported-model').status_code, 404)
         self.run_readiness_javascript('for(const item of '+json.dumps(responses, ensure_ascii=False)+') assert.equal(validModelReadiness(item),true);')
     def test_current_readiness_message_distinguishes_assets_and_generation(self):

@@ -7,7 +7,7 @@
 .open-api-key
 # 로컬 실행 산출물
 .venv/
-/.venv-music-heartmula
+/.venv-music-*
 __pycache__/
 *.pyc
 .pytest_cache/

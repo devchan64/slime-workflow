@@ -21,19 +21,25 @@ class HermesAudioOperationsTests(unittest.TestCase):
 
     def test_retired_music_rejected_and_effect_receipt_reused(self):
         current_job_identifier='2026-11-18_00-00-00-12345678'
-        current_requests_value={'music-heartmula':{'prompt':'piano','lyrics':'[Verse]\nHello','duration_seconds':10,'seed':7},'sfx-dasheng-audiogen':{'prompt':'water splash','seed':42}}
-        with TemporaryDirectory() as current_root_name, patch.object(audio_operations,'HermesDelegationStore',return_value=HermesDelegationStore(Path(current_root_name))), patch.object(audio_operations,'call_hermes_audio_service',return_value={'id':current_job_identifier}) as current_gateway_mock:
-            with self.assertRaisesRegex(ValueError,'지원하는 음악 또는 효과음 서비스가 아닙니다'):
-                audio_operations.submit_hermes_audio_request('audio_retired_123','music-heartmula',current_requests_value['music-heartmula'])
-            for current_index_value,current_service_name in enumerate(['sfx-dasheng-audiogen']):
-                current_request_id='audio_request_'+str(current_index_value)
-                self.assertFalse(audio_operations.submit_hermes_audio_request(current_request_id,current_service_name,current_requests_value[current_service_name])['duplicate'])
-                self.assertTrue(audio_operations.submit_hermes_audio_request(current_request_id,current_service_name,current_requests_value[current_service_name])['duplicate'])
-            self.assertEqual(current_gateway_mock.call_count,1)
+        unsupported_service = 'music-unregistered'
+        effect_service = 'sfx-dasheng-audiogen'
+        effect_request = {'prompt': 'water splash', 'seed': 42}
+        request_id = 'audio_request_0'
+        with TemporaryDirectory() as directory, patch.object(
+            audio_operations, 'HermesDelegationStore', return_value=HermesDelegationStore(Path(directory))
+        ), patch.object(audio_operations, 'call_hermes_audio_service', return_value={'id': current_job_identifier}) as gateway:
+            with self.assertRaisesRegex(ValueError, '지원하는 음악 또는 효과음 서비스가 아닙니다'):
+                audio_operations.submit_hermes_audio_request('audio_retired_123', unsupported_service, {'prompt': 'piano'})
+            gateway.assert_not_called()
+            first = audio_operations.submit_hermes_audio_request(request_id, effect_service, effect_request)
+            retry = audio_operations.submit_hermes_audio_request(request_id, effect_service, effect_request)
+            self.assertFalse(first['duplicate'])
+            self.assertTrue(retry['duplicate'])
+            gateway.assert_called_once()
             with self.assertRaises(ValueError):
-                audio_operations.read_hermes_audio_status('audio_request_0','music-heartmula')
+                audio_operations.read_hermes_audio_status(request_id, unsupported_service)
             with self.assertRaises(ValueError):
-                audio_operations.validate_hermes_audio_request('music-heartmula',{'action':'prepare'})
+                audio_operations.validate_hermes_audio_request(unsupported_service, {'action': 'prepare'})
             with self.assertRaises(ValueError):
                 audio_operations.validate_hermes_audio_service('music-magenta')
 

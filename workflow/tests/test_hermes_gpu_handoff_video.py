@@ -7,6 +7,7 @@ import unittest
 from unittest.mock import patch
 
 from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
+from workflow.domains.hermes_agent.gpu_handoff_contract import HANDOFF_TARGET_REQUEST
 from workflow.domains.hermes_agent.gpu_handoff_controller import advance_gpu_handoff
 from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
 from workflow.domains.hermes_agent.gpu_handoff_video import VideoHandoffAdapter
@@ -42,7 +43,13 @@ class VideoHandoffTests(unittest.TestCase):
                 released[0]=True
                 self.assertEqual(advance_gpu_handoff(store,'request_123',adapter)['state'],'reload_queued')
             self.assertEqual(submitted,[PAYLOAD])
-            self.assertEqual(adapter.lookup_target({**row,'service':'music-heartmula'})['state'],'unknown')
+            # 미지원 서비스는 영수증 조회 전에 거부한다. 지원 서비스의 입력 불일치는 별도로 구분한다.
+            with patch.object(receipts, 'hold_delegation_storage_lock') as lock:
+                with self.assertRaises(ValueError):
+                    adapter.lookup_target({**row, 'service': 'music-unregistered'})
+                lock.assert_not_called()
+            changed = {**row, HANDOFF_TARGET_REQUEST: {**PAYLOAD, 'prompt': 'different'}}
+            self.assertEqual(adapter.lookup_target(changed)['state'], 'unknown')
 
     def test_video_receipt_is_bound_to_service_and_terminal_reservation(self):
         with TemporaryDirectory() as root:

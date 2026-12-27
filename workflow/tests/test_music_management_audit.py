@@ -24,7 +24,12 @@ class MusicManagementAuditTests(unittest.TestCase):
             resolve_music_profile('music-stable-audio')
         with tempfile.TemporaryDirectory() as current_temp_directory:
             current_menu_path=Path(current_temp_directory)/'menu.json'
-            current_menu_path.write_text(json.dumps({'pages':[{'id':'music-ace-step','label':'폐기','path':'/management/frame/music-stable-audio/','category':'music-generation','description':'이전 메뉴'}]}))
+            stale_pages = [
+                {'id': service, 'label': '폐기', 'path': f'/management/frame/{service}/',
+                 'category': 'music-generation', 'description': '이전 메뉴'}
+                for service in ('music-ace-step', 'music-stable-audio', 'music-unregistered')
+            ]
+            current_menu_path.write_text(json.dumps({'pages': stale_pages}))
             current_music_records=[current_page_record['id'] for current_page_record in load_manager_page_records(current_menu_path) if current_page_record['category']=='sound-management']
             self.assertCountEqual(current_music_records,['music-minimax','sfx-dasheng-audiogen'])
 

@@ -1,7 +1,7 @@
 """Resolve legacy and reorganized installations without moving model data."""
 from pathlib import Path
 
-from generators.music.service_constants import RETIRED_AUDIO_SERVICE_NAMES, SOUND_EFFECT_SERVICE
+from generators.music.service_constants import AUDIO_SERVICE_NAMES, SOUND_EFFECT_SERVICE
 
 AUDIO_RUNTIME_DIRECTORIES = {SOUND_EFFECT_SERVICE: 'dasheng-audiogen'}
 MINIMAX_SNAPSHOT = 'hub/models--MiniMaxAI--MiniMax-H3/snapshots/1cc7549f2cf0af8ff2f09b24f3c57303c8aa6317'
@@ -54,8 +54,8 @@ def resolve_translation_model_directory(root):
 
 
 def resolve_audio_model_directory(root, service):
-    if service in RETIRED_AUDIO_SERVICE_NAMES:
-        raise ValueError('폐기된 음악 생성기입니다.')
+    if service not in AUDIO_SERVICE_NAMES:
+        raise ValueError('등록되지 않은 오디오 모델입니다.')
     names = AUDIO_RUNTIME_DIRECTORIES
     if service not in names:
         return Path(root) / 'music' / service

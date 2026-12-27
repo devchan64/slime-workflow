@@ -24,7 +24,7 @@ from workflow.common.gpu_job_contract import (
     WORKER_STATUS_FILENAME,
 )
 from workflow.common.management_commands import GENERATION_COMMAND_NAME, PREPARATION_COMMAND_NAME
-from generators.music.contracts import AUDIO_SERVICE_NAMES, RETIRED_AUDIO_SERVICE_NAMES, read_music_record, resolve_music_paths, resolve_music_profile, verify_music_request, validate_music_identifier
+from generators.music.contracts import AUDIO_SERVICE_NAMES, read_music_record, resolve_music_paths, resolve_music_profile, verify_music_request, validate_music_identifier
 from generators.music.runtime import prepare_music_model, execute_music_inference, calculate_music_checksum
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.generation_telemetry import GenerationTelemetryRecorder
@@ -50,8 +50,8 @@ def collect_music_durations(current_storage_root,current_request_record,current_
 
 
 def execute_music_worker(current_service_name,current_job_root):
-    if current_service_name in RETIRED_AUDIO_SERVICE_NAMES:
-        raise ValueError('폐기된 음악 생성기는 실행할 수 없습니다.')
+    if current_service_name not in AUDIO_SERVICE_NAMES:
+        raise ValueError('등록되지 않은 오디오 생성기는 실행할 수 없습니다.')
     current_prepare_callback = prepare_music_model
     from generators.music.structured_inputs import execute_structured_inference
     current_inference_callback = execute_structured_inference

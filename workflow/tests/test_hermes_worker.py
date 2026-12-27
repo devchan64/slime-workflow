@@ -1602,8 +1602,8 @@ class HermesWorkerTests(unittest.TestCase):
             self.assertEqual(current_sandbox_result.returncode,0,current_sandbox_result.stderr)
             current_sandbox_record=json.loads(current_sandbox_result.stdout)
             self.assertEqual(len(current_sandbox_record['services']),1)
-            self.assertEqual(current_sandbox_record['next_offset'],1)
-            self.assertIn('music',current_sandbox_record['services'][0]['service'])
+            self.assertIsNone(current_sandbox_record['next_offset'])
+            self.assertEqual(current_sandbox_record['services'][0]['service'], 'music-minimax')
             current_server_thread.join(timeout=2)
             self.assertFalse(current_server_thread.is_alive())
             from workflow.domains.hermes_agent import reservation_observer
@@ -1680,10 +1680,17 @@ class HermesWorkerTests(unittest.TestCase):
         import threading
         from workflow.domains.hermes_agent import management_bridge
         from workflow.domains.hermes_agent.capabilities import search_management_service_registration
-        current_first_page=search_management_service_registration({'query':'music','limit':1})
-        self.assertEqual(len(current_first_page['services']),1)
-        self.assertEqual(current_first_page['next_offset'],1)
-        current_next_page=search_management_service_registration({'query':'MUSIC','limit':1,'offset':1})
+        # 음악은 MiniMax 한 건으로 끝난다. 여러 서비스가 있는 이미지 검색으로 페이지 이동을 검사한다.
+        music = search_management_service_registration({'query': 'music', 'limit': 1})
+        self.assertEqual([entry['service'] for entry in music['services']], ['music-minimax'])
+        self.assertIsNone(music['next_offset'])
+        current_first_page = search_management_service_registration({'query': 'image', 'limit': 1})
+        self.assertEqual(len(current_first_page['services']), 1)
+        self.assertEqual(current_first_page['next_offset'], 1)
+        current_next_page = search_management_service_registration({
+            'query': 'IMAGE', 'limit': 1, 'offset': current_first_page['next_offset'],
+        })
+        self.assertEqual(len(current_next_page['services']), 1)
         self.assertNotEqual(current_first_page['services'][0]['service'],current_next_page['services'][0]['service'])
         for current_request_bytes,current_expected_key in ((b'service-registration {"query":"music","limit":1}\n','services'),(b'service-registration {"limit":11}\n','error'),(b'service-registration {"query":"a","query":"b"}\n','error')):
             with self.subTest(request=current_request_bytes):
@@ -1695,7 +1702,8 @@ class HermesWorkerTests(unittest.TestCase):
                 current_response_value=json.loads(current_client_socket.makefile('rb').readline())
                 current_thread_handle.join(timeout=3)
                 self.assertIn(current_expected_key,current_response_value)
-                if current_expected_key=='services':self.assertEqual(current_response_value,current_first_page)
+                if current_expected_key == 'services':
+                    self.assertEqual(current_response_value, music)
 
     def test_service_registration_all_pages_fit_observer_protocol(self):
         import socket

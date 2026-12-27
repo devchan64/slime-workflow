@@ -534,9 +534,9 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 저장 직후 결과와 접수 ID가 표시된다. 응답이 끊기면 ‘저장 결과 다시 확인’으로 기존 접수를 조회한다. 접수 기록 미확인과 처리 결과 미확인 상태에서는 원본을 다시 열어 확인한다. 상세의 ‘속성 수정 이력’은 선택한 에셋의 저장 시각과 접수별 변경 전후 값을 보여준다. 변경 전후 값이나 시각을 남기지 않았던 이전 접수는 미기록으로 표시한다.
 
-### HeartMuLa 사용 중단
+### 음악 생성
 
-새 음악은 [MiniMax Music 3](/management/frame/music-minimax/)에서 생성합니다. HeartMuLa 관리 기능은 폐기했으며 원본 제작 이력만 로컬에 보존합니다.
+새 음악은 [MiniMax Music 3](/management/frame/music-minimax/)에서 생성합니다. 이전 생성기의 원본 제작 이력은 로컬에 보존합니다.
 
 ### 1×3 도복목 빌보드 가이드
 

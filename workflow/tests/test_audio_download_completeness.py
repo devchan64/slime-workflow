@@ -9,7 +9,7 @@ from workflow.common import audio_model_download
 
 class AudioDownloadCompletenessTests(unittest.TestCase):
     def test_retired_service_has_no_download_sources_or_receipt(self):
-        service = 'music-heartmula'
+        service = 'music-unregistered'
         self.assertNotIn(service, audio_model_download.AUDIO_DOWNLOAD_PROFILES)
         self.assertFalse(audio_model_download.inspect_audio_download_files(service))
         with self.assertRaises(ValueError):

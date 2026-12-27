@@ -185,7 +185,7 @@ class ModelStorageLayoutTest(unittest.TestCase):
         for name in ('heartmula', 'heartmula-core-top', 'heartcodec-top', 'heartcodec-reference-top'):
             self.assertNotIn(name, LAYOUTS)
         with self.assertRaises(ValueError):
-            resolve_audio_model_directory(Path('.'), 'music-heartmula')
+            resolve_audio_model_directory(Path('.'), 'music-unregistered')
 
     def test_audio_manager_observes_directory_move(self):
         from unittest.mock import patch
