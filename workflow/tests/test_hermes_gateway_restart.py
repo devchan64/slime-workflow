@@ -1,4 +1,5 @@
 """격리 HTTP 게이트웨이 재시작 뒤 Hermes 기록과 중복 방지 확인."""
+from workflow.tests.waypoint_asset_fixture import build_waypoint_test_effect
 from workflow.tests.hermes_session_fixtures import stored_session, recorded_turn
 import json
 from pathlib import Path
@@ -652,7 +653,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
         from workflow.common.management_gateway import execute_management_command
         from workflow.domains.hermes_agent import effect_operations
         from workflow.domains.map_assets.resize import handle_map_resize_request
-        current_effect_value={'id':'waypoint-test-v1','name':'신규','image':'assets/sprites/effects/waypoint/waypoint-guide-v4.png','animation':'assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json','renderer':'waypoint-animation','columns':4,'rows':2,'frames':8}
+        current_effect_value = build_waypoint_test_effect('waypoint-test-v1', '신규')
         current_register_calls=[]
         def execute_test_content_api(current_method_value,current_route_value,current_payload_value=None):
             if current_method_value=='GET' and current_route_value=='/internal/v1/content/status':
@@ -766,7 +767,7 @@ class HermesGatewayRestartTests(unittest.TestCase):
         from workflow.common.management_gateway import execute_management_command
         from workflow.domains.hermes_agent import effect_operations
         from workflow.domains.map_assets.resize import handle_map_resize_request
-        current_old_value={'id':'waypoint-guide-v3','name':'기존','image':'assets/sprites/effects/waypoint/waypoint-guide-v4.png','animation':'assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json','renderer':'waypoint-animation','columns':4,'rows':2,'frames':8}
+        current_old_value = build_waypoint_test_effect('waypoint-guide-v3', '기존')
         current_new_value={**current_old_value,'id':'waypoint-guide-v4','name':'신규'}
         current_effect_values=[dict(current_old_value, animationData=waypoint_animation_data(current_old_value))]
         current_replace_calls=[]

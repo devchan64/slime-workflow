@@ -1,4 +1,5 @@
 """명시적으로 전달된 격리 API에 공용 게이트웨이·CLI HTTP를 연결한다."""
+from workflow.tests.waypoint_asset_fixture import build_waypoint_test_effect
 import contextlib
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import io
@@ -75,7 +76,7 @@ class AssetServiceHttpTests(unittest.TestCase):
                     current_glow_result=effect_operations.register_hermes_effect_once('isolated_glow_123',current_glow_value,current_glow_preview['review_sha256'])
                     current_test_case.assertEqual(current_glow_result['state'],'completed')
                     current_test_case.assertIn(current_glow_value,execute_content_api_request('GET','/internal/v1/content/effects')['effects'])
-                    current_waypoint_value={'id':'waypoint-test-old','name':'격리 웨이포인트','image':'assets/sprites/effects/waypoint/waypoint-guide-v1.png','animation':'assets/sprites/effects/waypoint/waypoint-guide-v1.animation.json','renderer':'waypoint-animation','columns':4,'rows':2,'frames':8}
+                    current_waypoint_value = build_waypoint_test_effect('waypoint-test-old', '격리 웨이포인트')
                     current_register_preview=effect_operations.preview_hermes_effect_registration(current_waypoint_value)
                     current_register_args=('isolated_register_123',current_waypoint_value,current_register_preview['review_sha256'])
                     current_register_result=effect_operations.register_hermes_effect_once(*current_register_args)
@@ -153,7 +154,7 @@ class LegacyAssetServiceHttpTests(unittest.TestCase):
                 current_root_path=Path(current_temp_name)
                 current_gateway_origin='http://127.0.0.1:'+str(current_http_server.server_port)
                 with patch.dict(os.environ,{'SLIME_MANAGEMENT_GATEWAY_URL':current_gateway_origin,'SLIME_CONTENT_STORAGE':'database'}),patch.object(effect_operations,'HermesDelegationStore',return_value=HermesDelegationStore(current_root_path/'receipts')):
-                    current_effect_value={'id':'legacy-waypoint-old','name':'기존','image':'assets/sprites/effects/waypoint/waypoint-guide-v4.png','animation':'assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json','renderer':'waypoint-animation','columns':4,'rows':2,'frames':8}
+                    current_effect_value = build_waypoint_test_effect('legacy-waypoint-old', '기존')
                     current_preview_value=effect_operations.preview_hermes_effect_registration(current_effect_value)
                     current_result_value=effect_operations.register_hermes_effect_once('legacy_register_123',current_effect_value,current_preview_value['review_sha256'])
                     current_test_case.assertEqual(current_result_value['state'],'completed')

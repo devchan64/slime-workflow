@@ -1,4 +1,5 @@
 """이펙트 편집의 입력·리비전·중복 및 불확실 응답을 검사한다."""
+from workflow.tests.waypoint_asset_fixture import build_waypoint_test_effect
 import tempfile
 import unittest
 from pathlib import Path
@@ -176,7 +177,7 @@ class HermesEffectOperationTests(unittest.TestCase):
             self.assertEqual(current_gateway_mock.call_count,3)
 
     def test_waypoint_review_with_registered_asset_repository(self):
-        current_effect_value={'id':'waypoint-guide-v4','name':'웨이포인트 안내','image':'assets/sprites/effects/waypoint/waypoint-guide-v4.png','animation':'assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json','renderer':'waypoint-animation','columns':4,'rows':2,'frames':8}
+        current_effect_value = build_waypoint_test_effect('waypoint-guide-v4', '웨이포인트 안내')
         current_draft_value={'id':'waypoint-guide-v3','revision':'a'*64,'effect':current_effect_value}
         current_old_value={'id':'waypoint-guide-v3','name':'이전','renderer':'waypoint-animation','revision':'a'*64,'frames':6}
         with patch.object(effect_operations,'read_hermes_effect_detail',return_value=current_old_value):
@@ -214,7 +215,7 @@ class HermesEffectOperationTests(unittest.TestCase):
             effect_operations.preview_hermes_effect_registration({**current_effect_value,'image':'assets/sprites/effects/not-registered.png'})
         with self.assertRaises(ValueError):
             effect_operations.preview_hermes_effect_registration({**current_effect_value,'renderer':'waypoint-animation'})
-        current_waypoint_value={'id':'waypoint-test-v1','name':'웨이포인트','image':'assets/sprites/effects/waypoint/waypoint-guide-v4.png','animation':'assets/sprites/effects/waypoint/waypoint-guide-v4.animation.json','renderer':'waypoint-animation','columns':4,'rows':2,'frames':8}
+        current_waypoint_value = build_waypoint_test_effect('waypoint-test-v1', '웨이포인트')
         self.assertEqual(effect_operations.preview_hermes_effect_registration(current_waypoint_value)['sheet_pixels'],{'width':1774,'height':887})
 
     def test_billboard_effect_requires_existing_unique_target(self):
