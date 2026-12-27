@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 from workflow.domains.hermes_agent.direct_workspace import repositories
 
+ALLOWED_PUSH_REMOTE = 'origin'
+
 
 def run_git(repo, args, *, ok=False):
     env = {k: v for k, v in os.environ.items() if not k.startswith('GIT_')}
@@ -112,20 +114,38 @@ def commit_and_push(root, multi, request, *, expected_snapshot=None):
     if repo is None:
         raise ValueError('작업 공간 저장소를 확인하세요.')
     paths, message = request['paths'], request['message']
-    if not isinstance(paths, list) or not paths or len(paths) > 100 or any(not isinstance(p, str) or not p or p.startswith(('-', ':')) or any(c in p for c in '\0\n*?[') or Path(p).is_absolute() or any(part in ('.', '..', '.git') for part in Path(p).parts) for p in paths):
+    if (
+        not isinstance(paths, list)
+        or not paths
+        or len(paths) > 100
+        or any((not isinstance(p, str) or not p or p.startswith(('-', ':')) or any((c in p for c in '\x00\n*?[')) or Path(p).is_absolute() or any((part in ('.', '..', '.git') for part in Path(p).parts)) for p in paths))
+    ):
         raise ValueError('명시적 파일 경로가 필요합니다.')
     if len(paths) != len(set(paths)) or not isinstance(message, str) or not message.strip() or '\n' in message or len(message) > 200:
         raise ValueError('커밋 메시지 또는 경로 오류')
-    if type(request['push']) is not bool or request['remote'] != 'origin' or not isinstance(request['branch'], str) or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9._/-]{0,150}', request['branch']) or not re.fullmatch('[0-9a-f]{40}', str(request['head'])):
+    if (
+        type(request['push']) is not bool
+        or request['remote'] != ALLOWED_PUSH_REMOTE
+        or not isinstance(request['branch'], str)
+        or not re.fullmatch('[A-Za-z0-9][A-Za-z0-9._/-]{0,150}', request['branch'])
+        or not re.fullmatch('[0-9a-f]{40}', str(request['head']))
+    ):
         raise ValueError('브랜치·원격·기준 커밋 오류')
-    if run_git(repo, ['branch', '--show-current']).stdout.decode().strip() != request['branch'] or run_git(repo, ['rev-parse', 'HEAD']).stdout.decode().strip() != request['head']:
+    if (
+        run_git(repo, ['branch', '--show-current']).stdout.decode().strip() != request['branch']
+        or run_git(repo, ['rev-parse', 'HEAD']).stdout.decode().strip() != request['head']
+    ):
         raise ValueError('저장소 브랜치 또는 HEAD가 변경됐습니다.')
     new_paths = []
     for path in paths:
         target = repo / path
         if target.name == '.env' or target.name.startswith('.env.') or target.name == '.open-api-key' or target.suffix in ('.pem', '.key'):
             raise ValueError('인증정보 경로는 커밋할 수 없습니다.')
-        if any((repo / parent).is_symlink() for parent in Path(path).parents if str(parent) != '.') or target.is_symlink() or (target.exists() and not target.is_file()):
+        if (
+            any(((repo / parent).is_symlink() for parent in Path(path).parents if str(parent) != '.'))
+            or target.is_symlink()
+            or (target.exists() and (not target.is_file()))
+        ):
             raise ValueError('일반 파일 경로만 허용합니다.')
         ignored = run_git(repo, ['check-ignore', '-q', '--', path], ok=True).returncode
         if ignored == 0:
@@ -175,6 +195,6 @@ def commit_and_push(root, multi, request, *, expected_snapshot=None):
     pushed = False
     if request['push']:
         # Capture errors without exposing remote URLs, credentials or server output.
-        pushed = run_git(repo, ['-c', 'core.hooksPath=/dev/null', 'push', 'origin', f'{commit}:refs/heads/{request["branch"]}'], ok=True).returncode == 0
+        pushed = run_git(repo, ['-c', 'core.hooksPath=/dev/null', 'push', ALLOWED_PUSH_REMOTE, f'{commit}:refs/heads/{request["branch"]}'], ok=True).returncode == 0
     return {'repository': request['repository'], 'branch': request['branch'], 'commit': commit, 'pushed': pushed,
             'push_status': ('completed' if pushed else 'unconfirmed') if request['push'] else 'not_requested'}
