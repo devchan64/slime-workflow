@@ -1,4 +1,6 @@
 """공용 대기열·누적 이력·실제 파일 삭제 계약을 사용하는 Kimodo 서비스."""
+from generators.kimodo.face_contract import DEPTH_FILENAME
+from workflow.domains.kimodo.motion_contract import KIMODO_ATTEMPT_DIRECTORY
 from workflow.common.gpu_job_contract import (
     KIMODO_GENERATOR_SERVICE,
     WORKER_CANCELLED_STATE,
@@ -379,7 +381,7 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
             current_status_record['dwpose_status']=current_result_record.get('dwpose_status','completed' if current_result_record.get('dwpose_videos') else 'unrecorded')
             current_status_record['direct_pose_status']='completed' if current_result_record.get('direct_pose_videos') else 'unrecorded'
             current_status_record['quality_warnings']=current_result_record.get('quality_warnings',[])
-            current_error_path=current_job_root/'attempts'/current_result_record['attempt']/'dwpose-error.json'
+            current_error_path=current_job_root/KIMODO_ATTEMPT_DIRECTORY/current_result_record['attempt']/'dwpose-error.json'
             if current_error_path.is_file():
                 current_status_record['dwpose_error']=json.loads(current_error_path.read_text())['error']
             elif current_status_record['dwpose_status']=='warning':
@@ -402,16 +404,16 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
             current_status_record['reference_analysis_only']=current_result_record.get('reference_analysis_only',False)
             current_status_record['openpose_scale_percent'] = current_result_record.get('openpose_scale_percent',100.0)
             current_status_record['reference_proportions'] = current_result_record.get('reference_proportions',False)
-            current_reference_record_path=current_job_root/'attempts'/current_result_record['attempt']/'reference-proportions.json'
+            current_reference_record_path=current_job_root/KIMODO_ATTEMPT_DIRECTORY/current_result_record['attempt']/'reference-proportions.json'
             if current_reference_record_path.is_file():
                 current_reference_record=json.loads(current_reference_record_path.read_text())
                 current_status_record['reference_observation_count']=current_reference_record.get('observation_count',current_reference_record.get('image_count',0))
             if current_result_record.get('face_anchor_depth'):
                 from workflow.domains.kimodo.face_anchor_depth import read_face_anchor_depth_summary
-                current_depth_path=current_job_root/'attempts'/current_result_record['attempt']/'soma-face-anchor-depth.json'
+                current_depth_path = current_job_root / KIMODO_ATTEMPT_DIRECTORY / current_result_record['attempt'] / DEPTH_FILENAME
                 try:
                     if (
-                        current_result_record['face_anchor_depth'] != 'soma-face-anchor-depth.json'
+                        current_result_record['face_anchor_depth'] != DEPTH_FILENAME
                         or current_depth_path.is_symlink()
                         or not current_depth_path.resolve().is_relative_to(current_job_root.resolve())
                         or not current_depth_path.is_file()
@@ -422,7 +424,7 @@ class KimodoGenerationManager(ReferenceVideoGenerationManager):
                 except (ValueError,OSError,KeyError,TypeError) as current_depth_error:
                     current_status_record['face_anchor_depth_summary']={'status':'invalid','message':'깊이 기록을 확인할 수 없습니다: '+str(current_depth_error)}
             current_status_record['remove_horizontal_motion'] = current_result_record.get('remove_horizontal_motion',False)
-            current_comparison_path = current_job_root/'attempts'/current_result_record['attempt']/'comparison.mp4'
+            current_comparison_path = current_job_root/KIMODO_ATTEMPT_DIRECTORY/current_result_record['attempt']/'comparison.mp4'
             if current_comparison_path.is_file() and current_comparison_path.resolve().is_relative_to(current_job_root.resolve()):
                 current_pose_record_path = current_comparison_path.parent/'soma-pose.json'
                 if current_pose_record_path.is_file():

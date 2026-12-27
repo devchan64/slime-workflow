@@ -1,4 +1,5 @@
 """공식 SOMASkin 메시를 선택 방향의 단일 인체 영상으로 렌더링한다."""
+from generators.kimodo.face_contract import DEPTH_FILENAME, DEPTH_SCHEMA_V2
 import importlib.util
 import math
 import os
@@ -151,6 +152,6 @@ def render_soma_motion(current_attempt_root, current_direction_angles, current_s
     finally:
         current_video_renderer.delete()
     if current_face_anchor_positions is not None:
-        write_record_atomically(current_attempt_root/'soma-face-anchor-depth.json',{'schema':'kimodo-face-anchor-depth-v2','depth_conversion':'pyrender 원근 역변환을 역산한 직교 선형 깊이','near_plane':SOMA_CAMERA_NEAR_PLANE,'far_plane':SOMA_CAMERA_FAR_PLANE,'fps':SOMA_RENDER_FPS,'unit':'SOMA 좌표 단위','face_anchor_binding':current_face_calibration_record['binding_sha256'],'directions':current_face_depth_records,'limitations':['깊이 차이는 앵커가 실제 표면에 놓였다는 보장이 없어 가림 판정이 아님','한 픽셀 표면 깊이로 경계·자체 가림과 외부 가림을 분리할 수 없음','0 또는 화면 밖은 표면 미측정으로 기록']})
+        write_record_atomically(current_attempt_root/DEPTH_FILENAME,{'schema':DEPTH_SCHEMA_V2,'depth_conversion':'pyrender 원근 역변환을 역산한 직교 선형 깊이','near_plane':SOMA_CAMERA_NEAR_PLANE,'far_plane':SOMA_CAMERA_FAR_PLANE,'fps':SOMA_RENDER_FPS,'unit':'SOMA 좌표 단위','face_anchor_binding':current_face_calibration_record['binding_sha256'],'directions':current_face_depth_records,'limitations':['깊이 차이는 앵커가 실제 표면에 놓였다는 보장이 없어 가림 판정이 아님','한 픽셀 표면 깊이로 경계·자체 가림과 외부 가림을 분리할 수 없음','0 또는 화면 밖은 표면 미측정으로 기록']})
     write_record_atomically(current_attempt_root/'soma-render.json', {'source': current_motion_path.name, 'skinning': 'Kimodo SOMASkin', 'source_revision': KIMODO_ASSET_CONFIG['source_revision'], 'renderer': current_renderer_name, 'fps': SOMA_RENDER_FPS, 'width': SOMA_RENDER_WIDTH, 'height': SOMA_RENDER_HEIGHT, 'scale_percent': current_scale_percent, 'videos': current_output_records, 'cameras': current_camera_records})
     return current_output_records

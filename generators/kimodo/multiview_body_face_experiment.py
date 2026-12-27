@@ -1,4 +1,5 @@
 """DWPose 몸·얼굴 관측을 공통 3D 자세로 맞추는 비파괴 실험."""
+from generators.kimodo.face_contract import BODY_FACE_EXPERIMENT_SCHEMA
 import json
 from pathlib import Path
 
@@ -125,7 +126,7 @@ def fit_multiview_body_face(current_reference_record, current_initial_record, cu
     from generators.kimodo.multiview_provenance import calculate_multiview_observation_hash,calculate_multiview_fit_context_hash
     current_observation_hash = calculate_multiview_observation_hash(current_reference_record)
     current_context_hash = calculate_multiview_fit_context_hash(current_observation_hash,current_initial_record,current_face_visibility,current_joint_weight_table)
-    return {'observation_sha256':current_observation_hash, 'fit_context_sha256':current_context_hash, 'reference_image_sha256':current_reference_record.get('reference_image_sha256'), 'schema': 'kimodo-multiview-body-face-experiment-v1', 'body18_joint_indices': list(MULTIVIEW_BODY_JOINTS), 'face_joint_indices': list(FACE_LANDMARK_INDICES), 'body_joint_positions': current_body.tolist(), 'face_joint_positions': current_face.tolist(), 'views': current_output_views, 'excluded_face': current_excluded_face, 'excluded_body': current_excluded_body, 'joint_weight_table': current_joint_weight_table, 'fit_cost': float(current_fit.cost), 'limitations': ['공통 자세의 정사영 실험이며 2D 팔다리 회전 없음', '얼굴 가시성은 명시적 입력이며 검출 점수는 가림을 보장하지 않음', '카메라·인물 자세의 가정과 2D 검출 오차가 포함됨', '실제 3D 정답 및 생성기 적용 미검증', '초기 카메라와 다른 초기 3D 관절은 이전 적합에서 제공되므로 관측 제외 검증은 완전한 독립 검증이 아님']}
+    return {'observation_sha256':current_observation_hash, 'fit_context_sha256':current_context_hash, 'reference_image_sha256':current_reference_record.get('reference_image_sha256'), 'schema': BODY_FACE_EXPERIMENT_SCHEMA, 'body18_joint_indices': list(MULTIVIEW_BODY_JOINTS), 'face_joint_indices': list(FACE_LANDMARK_INDICES), 'body_joint_positions': current_body.tolist(), 'face_joint_positions': current_face.tolist(), 'views': current_output_views, 'excluded_face': current_excluded_face, 'excluded_body': current_excluded_body, 'joint_weight_table': current_joint_weight_table, 'fit_cost': float(current_fit.cost), 'limitations': ['공통 자세의 정사영 실험이며 2D 팔다리 회전 없음', '얼굴 가시성은 명시적 입력이며 검출 점수는 가림을 보장하지 않음', '카메라·인물 자세의 가정과 2D 검출 오차가 포함됨', '실제 3D 정답 및 생성기 적용 미검증', '초기 카메라와 다른 초기 3D 관절은 이전 적합에서 제공되므로 관측 제외 검증은 완전한 독립 검증이 아님']}
 
 
 if __name__ == '__main__':

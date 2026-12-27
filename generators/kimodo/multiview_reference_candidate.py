@@ -1,4 +1,5 @@
 """공통 3D 추정에서 검수용 신체 비율 후보를 만든다."""
+from generators.kimodo.face_contract import BODY_FACE_EXPERIMENT_SCHEMA
 import copy
 import json
 from pathlib import Path
@@ -16,7 +17,7 @@ def build_multiview_ratio_candidate(current_ratio_record, current_skeleton_recor
     """기존 참조 원본을 보존하고 실험용 3D 비율과 코 축만 교체한다."""
     if not isinstance(current_ratio_record, dict) or current_ratio_record.get('schema') != REFERENCE_RATIO_SCHEMA or not isinstance(current_ratio_record.get('body_axis'), dict):
         raise ValueError('기존 BODY18 참조 비율 계약 오류')
-    if not isinstance(current_skeleton_record, dict) or current_skeleton_record.get('schema') != 'kimodo-multiview-body-face-experiment-v1':
+    if not isinstance(current_skeleton_record, dict) or current_skeleton_record.get('schema') != BODY_FACE_EXPERIMENT_SCHEMA:
         raise ValueError('몸·얼굴 3D 스켈레톤 계약 오류')
     if current_skeleton_record.get('body18_joint_indices') != list(MULTIVIEW_BODY_JOINTS) or current_skeleton_record.get('face_joint_indices') != list(CANDIDATE_FACE_JOINT_INDICES):
         raise ValueError('3D 스켈레톤 관절 순서 오류')

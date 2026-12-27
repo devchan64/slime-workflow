@@ -1,4 +1,5 @@
 """Kimodo 얼굴 앵커 깊이 기록을 읽기 전용으로 요약한다."""
+from generators.kimodo.face_contract import DEPTH_SCHEMA_V2, INVALID_DEPTH_SCHEMA_V1
 import json
 import math
 import statistics
@@ -13,9 +14,10 @@ def summarize_face_anchor_depth(current_depth_record,current_expected_frames,cur
     """검증 가능한 깊이 차이만 방향과 얼굴 관절별로 요약한다."""
     if not isinstance(current_depth_record,dict):
         raise ValueError('얼굴 앵커 깊이 기록 형식 오류')
-    if current_depth_record.get('schema')=='kimodo-face-anchor-depth-v1':
+    schema = current_depth_record.get('schema')
+    if schema == INVALID_DEPTH_SCHEMA_V1:
         return {'status':'invalid','message':'v1은 직교 카메라 깊이 변환 오류가 있어 사용할 수 없습니다.'}
-    if current_depth_record.get('schema')!='kimodo-face-anchor-depth-v2':
+    if schema != DEPTH_SCHEMA_V2:
         raise ValueError('알 수 없는 얼굴 앵커 깊이 기록 버전')
     current_views=current_depth_record.get('directions')
     if type(current_expected_frames) is not int or current_expected_frames<=0 or not isinstance(current_views,dict) or set(current_views)!=set(current_expected_directions):

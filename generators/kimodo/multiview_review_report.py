@@ -1,4 +1,5 @@
 """DWPose와 공통 3D 재투영·가중치를 나란히 검수하는 산출물."""
+from generators.kimodo.face_contract import BODY_FACE_EXPERIMENT_SCHEMA
 import hashlib
 import json
 from pathlib import Path
@@ -17,7 +18,7 @@ REVIEW_VIEW_COUNT = 8
 
 def build_multiview_review_report(current_reference_record, current_skeleton_record, current_heldout_record=None):
     """방향·관절별 관측, 가중치, 재투영과 제외 검증 값을 보존한다."""
-    if current_skeleton_record.get('schema') != 'kimodo-multiview-body-face-experiment-v1' or current_skeleton_record.get('body18_joint_indices') != list(REVIEW_BODY_JOINT_INDICES) or current_skeleton_record.get('face_joint_indices') != list(FACE_LANDMARK_INDICES):
+    if current_skeleton_record.get('schema') != BODY_FACE_EXPERIMENT_SCHEMA or current_skeleton_record.get('body18_joint_indices') != list(REVIEW_BODY_JOINT_INDICES) or current_skeleton_record.get('face_joint_indices') != list(FACE_LANDMARK_INDICES):
         raise ValueError('검수할 몸·얼굴 3D 골격 계약 오류')
     if current_skeleton_record.get('excluded_body') is not None or current_skeleton_record.get('excluded_face') is not None:
         raise ValueError('전체 관측 최종 골격이 필요합니다.')

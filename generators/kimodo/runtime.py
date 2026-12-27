@@ -1,4 +1,5 @@
 """비양자화 BF16 인코더와 원본 FP32 모션 모델을 AMD ROCm에서 순차 실행한다."""
+from generators.kimodo.face_contract import DEPTH_FILENAME
 import gc
 import hashlib
 import math
@@ -201,8 +202,8 @@ def execute_kimodo_inference(current_job_root,current_attempt_root,current_reque
     with zipfile.ZipFile(current_attempt_root/'frames.zip','a') as current_output_archive:
         for current_pose_path in [current_attempt_root/'dwpose-export.json',current_attempt_root/'soma-direct-pose.json',*current_attempt_root.glob('soma-direct-*.mp4'),*current_attempt_root.glob('dwpose-*.mp4'),*current_attempt_root.glob('dwpose-*/*.json')]:
             current_output_archive.write(current_pose_path,str(current_pose_path.relative_to(current_attempt_root)))
-        if (current_attempt_root/'soma-face-anchor-depth.json').is_file():
-            current_output_archive.write(current_attempt_root/'soma-face-anchor-depth.json','soma-face-anchor-depth.json')
+        if (current_attempt_root/DEPTH_FILENAME).is_file():
+            current_output_archive.write(current_attempt_root/DEPTH_FILENAME,DEPTH_FILENAME)
         for current_soma_filename in [*current_soma_videos.values(), 'soma-render.json']:
             current_output_archive.write(current_attempt_root/current_soma_filename, current_soma_filename)
         if current_request_record.get('remove_horizontal_motion',False):
@@ -225,6 +226,6 @@ def execute_kimodo_inference(current_job_root,current_attempt_root,current_reque
     current_result_record['dwpose_status'] = current_dwpose_record.get('status','completed')
     current_result_record['dwpose_videos'] = current_dwpose_record['videos']
     current_result_record['soma_render_videos'] = current_soma_videos
-    if (current_attempt_root/'soma-face-anchor-depth.json').is_file():
-        current_result_record['face_anchor_depth']='soma-face-anchor-depth.json'
+    if (current_attempt_root/DEPTH_FILENAME).is_file():
+        current_result_record['face_anchor_depth']=DEPTH_FILENAME
     return current_result_record

@@ -1,4 +1,5 @@
 """검수용 공통 3D 얼굴 관절을 SOMA 머리에 연결한다."""
+from generators.kimodo.face_contract import CALIBRATION_SCHEMA_V1, CALIBRATION_SCHEMA_V2
 import hashlib
 import json
 import re
@@ -82,10 +83,10 @@ def create_face_anchor_calibration(current_skeleton_record, current_joint_names,
     current_offsets = np.asarray(current_local_offsets, dtype=float)
     if current_offsets.shape != (5, 3) or not np.isfinite(current_offsets).all():
         raise ValueError('얼굴 앵커 로컬 좌표 형식 오류')
-    current_record = {'schema': 'kimodo-face-anchor-calibration-v1', 'binding_sha256': calculate_face_anchor_binding(current_skeleton_record, current_joint_names), 'local_offsets': current_offsets.tolist()}
+    current_record = {'schema': CALIBRATION_SCHEMA_V1, 'binding_sha256': calculate_face_anchor_binding(current_skeleton_record, current_joint_names), 'local_offsets': current_offsets.tolist()}
     if current_calibration_source is not None:
         validate_face_calibration_source(current_calibration_source)
-        current_record['schema'] = 'kimodo-face-anchor-calibration-v2'
+        current_record['schema'] = CALIBRATION_SCHEMA_V2
         current_record['source'] = current_calibration_source
     return current_record
 
@@ -95,11 +96,11 @@ def validate_face_calibration_format(current_calibration_record, current_require
     if not isinstance(current_calibration_record, dict):
         raise ValueError('얼굴 앵커 교정 계약 오류')
     current_schema = current_calibration_record.get('schema')
-    if current_schema == 'kimodo-face-anchor-calibration-v1' and set(current_calibration_record) == {'schema','binding_sha256','local_offsets'} and not current_require_source:
-        pass
-    elif current_schema == 'kimodo-face-anchor-calibration-v2' and set(current_calibration_record) == {'schema','binding_sha256','local_offsets','source'}:
+    fields = set(current_calibration_record)
+    base_fields = {'schema', 'binding_sha256', 'local_offsets'}
+    if current_schema == CALIBRATION_SCHEMA_V2 and fields == base_fields | {'source'}:
         validate_face_calibration_source(current_calibration_record['source'])
-    else:
+    elif current_schema != CALIBRATION_SCHEMA_V1 or fields != base_fields or current_require_source:
         raise ValueError('얼굴 앵커 교정 계약 오류')
     if not isinstance(current_calibration_record['binding_sha256'],str) or not re.fullmatch(r'[0-9a-f]{64}',current_calibration_record['binding_sha256']):
         raise ValueError('얼굴 앵커 결합 해시 오류')
