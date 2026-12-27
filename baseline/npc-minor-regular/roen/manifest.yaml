@@ -1,24 +1,24 @@
 schema_version: 1
-character_id: mora
-npc_id: iseulon-grocer
+character_id: roen
+exclusive_to: 로엔
 status: user_approved
 body_proportion_reference:
-  path: ../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
-  sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
-  metadata: ../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.yaml
+  path: ../../mannequin/male-body-four-directions-6.7heads-v1.png
+  sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  metadata: ../../mannequin/male-body-four-directions-6.7heads-v1.yaml
 four_directions_reference:
-  path: character-mora-four-directions-v1.png
-  sha256: 19a6e030b5342b1a8bb8d038f355d883dd5a9afe0ac0cc159adee5e0bb937dba
+  path: character-roen-four-directions-v1.png
+  sha256: e7d3b5df5732018e42aa31f9d915f35c89d734ccf21506872ca62f3386345ee1
   width: 1254
   height: 1254
   provenance:
     generator: ImageGen
     status: user_approved
     references:
-    - ../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    - ../../mannequin/male-body-four-directions-6.7heads-v1.png
     generation_prompt: Make a proportion correction to image 1 using mannequin image
-      2. Current anatomical head length 88px, target 91px; enlarge the whole head
-      including skull width, facial features and jaw by 4% in ALL four views. NOT
+      2. Current anatomical head length 75px, target 84px; enlarge the whole head
+      including skull width, facial features and jaw by 12% in ALL four views. NOT
       more hair volume. Keep skull crown and boot soles approximately fixed; lower
       chin, shoulder line and elbow positions accordingly. Weighty limbs and same
       shoulder-to-height and pelvis-to-height ratios as mannequin. Maintain individual
@@ -26,22 +26,24 @@ four_directions_reference:
       visible white margin above hair in every panel, including any headband. Feet
       fully visible. Exact 2D hand-painted game art. No guides or text.
     iterations:
-    - sha256: 28068843b99a56a02b1f9ab8f59c6b62e2739600c135faf68c25761571f389a1
+    - sha256: 7198dfcbc0096102ac717c61ddcfed7b357edc6f68a40c91d440222771164246
       prompt: Edit this square wooden mannequin directly, painting human skin and
         the described identity and clothes over its exact joint positions, shoulder
         span, torso and pelvis, limbs, anatomical head size and sole levels. Match
-        mannequin's adult 6.5-ish heads, no chibi. Adult working woman with warm deep
-        golden skin, dark tight curls contained by mustard yellow tied headband, cream
-        rolled-sleeve work shirt, olive apron over brown trousers, rope loop at hip,
-        work boots. All four consistent full bodies in 2x2 front, screen-right front
+        mannequin's adult 6.5-ish heads, no chibi.  Roen, adult male trade liaison,
+        average build, relaxed shoulders, narrow chin, gentle dark olive eyes, chestnut
+        smoothly side-parted hair, clean shaven. Short slate-green traveling coat,
+        pale linen shirt, umber trousers and ankle boots. Compact folding russet document
+        case secured at anatomical left hip (front viewer right, back viewer left);
+        empty hands.  All four consistent full bodies in 2x2 front, screen-right front
         oblique, right profile, straight back. Soft painted 2D RPG game art, fine
         warm brown contours, plain ivory ground, calm idle, empty hands, uncropped,
         no lettering.
       selected: false
-    - sha256: 19a6e030b5342b1a8bb8d038f355d883dd5a9afe0ac0cc159adee5e0bb937dba
+    - sha256: e7d3b5df5732018e42aa31f9d915f35c89d734ccf21506872ca62f3386345ee1
       prompt: Make a proportion correction to image 1 using mannequin image 2. Current
-        anatomical head length 88px, target 91px; enlarge the whole head including
-        skull width, facial features and jaw by 4% in ALL four views. NOT more hair
+        anatomical head length 75px, target 84px; enlarge the whole head including
+        skull width, facial features and jaw by 12% in ALL four views. NOT more hair
         volume. Keep skull crown and boot soles approximately fixed; lower chin, shoulder
         line and elbow positions accordingly. Weighty limbs and same shoulder-to-height
         and pelvis-to-height ratios as mannequin. Maintain individual facial identity,
@@ -49,39 +51,47 @@ four_directions_reference:
         margin above hair in every panel, including any headband. Feet fully visible.
         Exact 2D hand-painted game art. No guides or text.
       selected: true
+    - sha256: ed5152fd57f5c54f34a5364aac5b4b1a4aec018a5b03c22736ec5224e4bf9f66
+      prompt: Edit this four-direction illustration. The head is now slightly too
+        large. Shrink each full head including face and hair by exactly 5% around
+        its top/crown; raise chin and leave neck visible. Match the silhouette of
+        reference 2. Preserve all remaining body outlines, pose, colors, costume,
+        lighting, alignment and margins, unlabelled. Four anatomically consistent
+        adult views.
+      selected: false
   review:
     front_landmarks_y_px:
       estimated_crown: 23
-      chin: 115
-      sole: 605
-      estimated_knee: 418
+      chin: 112
+      sole: 581
+      estimated_knee: 414
     estimated_heads: 6.3
-    mannequin_heads: 6.5
+    mannequin_heads: 6.7
     width_percent:
-      shoulder: 29.0
-      pelvis: 27.0
-      one_thigh: null
+      shoulder: 27.6
+      pelvis: null
+      one_thigh: 10.0
     mannequin_width_percent:
-      shoulder: 30.1
-      pelvis: 25.6
-      one_thigh: 10.9
-    knee_from_crown_percent: 67.9
+      shoulder: 28.7
+      pelvis: 21.0
+      one_thigh: 9.8
+    knee_from_crown_percent: 70.1
     measurement_note: 의복 포함 정면 실루엣. 분리가 불가능한 부위는 null. 신발 굽과 추정 정수리로 인한 오차가 있다.
     first_pass:
-      estimated_crown: 11
-      chin: 99
-      sole: 604
-      estimated_heads: 6.7
+      estimated_crown: 16
+      chin: 91
+      sole: 581
+      estimated_heads: 7.5
 face_reference:
-  path: character-mora-face-front-square-v1.webp
-  sha256: bf63f508218467e3128afc45c38df1cdb4a017053b95bd08aae3510a19554133
+  path: character-roen-face-front-square-v1.png
+  sha256: c90dc12ee5b7b5626ebec5e67ba31d10eb1fa0e4ae97b9bf59e93ebb455ab649
   width: 1254
   height: 1254
   provenance:
     generator: ImageGen
     status: user_approved
     references:
-    - character-mora-four-directions-v1.png
+    - character-roen-four-directions-v1.png
     generation_prompt: Create one square 2D painted fantasy dialogue portrait of the
       same person in the front view of this sheet. Direct front centered at eye level.
       Full hair with margin, face, collar and upper shoulders on warm ivory. Accurately
@@ -90,14 +100,14 @@ face_reference:
 
 field_motion_inputs:
   idle:
-    path: mora-front-right-512x768-v1.png
-    sha256: f14a225ee90d8680a7afd1c2a32806ffb45f1616f02bc920906ba48a287b05c0
+    path: roen-front-right-512x768-v1.png
+    sha256: 2163b0f0bc7eea25eb350f6ab183b837f9a63ddf65a928b15c843b76b77d5a88
     width: 512
     height: 768
     direction: front-right
   walk:
-    path: mora-front-right-512x768-v1.png
-    sha256: f14a225ee90d8680a7afd1c2a32806ffb45f1616f02bc920906ba48a287b05c0
+    path: roen-front-right-512x768-v1.png
+    sha256: 2163b0f0bc7eea25eb350f6ab183b837f9a63ddf65a928b15c843b76b77d5a88
     width: 512
     height: 768
     direction: front-right

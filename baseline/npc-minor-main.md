@@ -7,15 +7,15 @@
 | 관리 분류 | 전용 원화 | 공통 원화 | 합계 |
 |---|---:|---:|---:|
 | [일반 단역](npc-minor/README.md) | 25 | 11 | 36 |
-| [지역 고정 · 상시 검토](npc-minor-regular/README.md) | 9 | 0 | 9 |
-| [지역 고정 · 조건부](npc-minor-conditional/README.md) | 7 | 1 | 8 |
-| **합계** | **41** | **12** | **53** |
+| [지역 고정 · 상시 검토](npc-minor-regular/README.md) | 14 | 0 | 14 |
+| [지역 고정 · 조건부](npc-minor-conditional/README.md) | 9 | 1 | 10 |
+| **합계** | **48** | **12** | **60** |
 
 각 분류의 전용 원화와 제작 기록은 위 표에서 해당 폴더를 열어 확인한다. 공통 원본은 [유형별 폴더](npc-extras-main.md)에만 보관하며 아래 배정표에서 장면별로 연결한다.
 
 ## 지역 고정 단역
 
-지역 고정 17명은 실명 단역에 포함하며 [지역 NPC](npc-main.md#제작-원본-경로)와 구분한다. 생활 거점과 반복 업무는 [상시 검토](npc-minor-regular/README.md), 작업일·노선·분기에 따라 등장하는 인물은 [조건부](npc-minor-conditional/README.md)에서 관리한다. 공통 원화를 사용해도 지역 분류는 유지한다.
+지역 고정 24명은 실명 단역에 포함하며 [지역 NPC](npc-main.md#제작-원본-경로)와 구분한다. 생활 거점과 반복 업무는 [상시 검토](npc-minor-regular/README.md), 작업일·노선·분기·사건 진행에 따라 등장하는 인물은 [조건부](npc-minor-conditional/README.md)에서 관리한다. 공통 원화를 사용해도 지역 분류는 유지한다.
 
 ## 공통 원화
 

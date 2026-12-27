@@ -1,10 +1,14 @@
-# 니카 정면 전신 베이스라인 main
+# 니카 제작 베이스라인
 
 문서 버전: main
 
+[매니페스트](manifest.yaml) 기준으로 정면 전신, [4방향 시트](character-nika-four-directions-main.png), [대화 초상화](character-nika-face-front-square-main.png)를 채택했다. 비율 측정과 게임 등록은 별도로 관리한다.
+
+## 제작 기록
+
 2026-12-12 사용자가 비율 재생성 후보를 정면 전신 v1으로 채택했다. 현재 정면 기준은 [4방향 시트의 왼쪽 위 정면](character-nika-four-directions-main.png)이다. 크롭 좌표는 [매니페스트](manifest.yaml)의 `body_front_reference`에 기록한다.
 
-정면 전신만 채택. 사용자 지적에 따른 비율 재검증 미완료; 정수리와 맨발이 가려 등신 실측 미완료. 4방향·얼굴·대화 초상화는 별도 제작·검수가 필요하며 게임 런타임 등록을 뜻하지 않는다.
+정수리와 맨발이 가려져 등신을 실측하지 못했다. 비율 재검증이 필요하다.
 
 ## 4방향 시트 main
 

@@ -1,5 +1,6 @@
 schema_version: 1
 character_id: barden
+exclusive_to: 바르덴
 status: user_approved_front_four_directions_and_face
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png

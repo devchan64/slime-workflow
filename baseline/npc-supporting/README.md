@@ -6,7 +6,7 @@
 
 오픈월드와 모든 캐릭터 스토리에서 같은 인물이 다시 등장할 때 `baseline/npc-supporting/<경로명>/`의 원본을 참조한다. 작품별 배역·등장 조건은 해당 작품에서 관리한다. 다른 작품에서 서사 등급이 달라도 원본은 한 곳에 둔다. 새 출연이나 게임 배치가 확정되면 해당 장면 또는 월드의 배정 기록에 연결한다.
 
-아래 12명은 가람편에서 조연으로 확정됐다. 오웬의 전신과 야외 원화는 한 인물의 용도별 자료다.
+아래 14명은 가람편에서 조연으로 확정됐다. 오웬의 전신과 야외 원화는 한 인물의 용도별 자료다.
 
 ## 전용 원화
 
@@ -14,6 +14,8 @@
 
 | 인물 | 원화와 제작 기록 | 기존 인물 ID |
 |---|---|---|
+| 마엘 | [4방향 전신](mael/character-mael-four-directions-v1.png) · [초상화와 필드 동작](mael/README.md) · [기록](mael/manifest.yaml) | `mael` |
+| 줄리안 | [4방향 전신](julian/character-julian-four-directions-main.png) · [초상화와 필드 동작](julian/README.md) · [기록](julian/manifest.yaml) | `jiwan` |
 | 유나 | [4방향 전신](yuna/character-yuna-four-directions-v1.png) · [초상화와 필드 동작](yuna/README.md) · [기록](yuna/manifest.yaml) | `yuna` |
 | 개럿 | [4방향 전신](garrett/garrett-four-directions-main.png) · [기록](garrett/manifest.yaml) | `mingyu` |
 | 루미 | [4방향 전신](lumi/lumi-four-directions-main.png) · [기록](lumi/manifest.yaml) | `suhyeon` |

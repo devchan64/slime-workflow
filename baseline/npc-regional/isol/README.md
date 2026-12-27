@@ -1,6 +1,12 @@
-# 이솔 정면 전신 v1
+# 이솔 제작 베이스라인
 
-2026-12-12 사용자가 정면 전신 수정 후보를 v1으로 채택했다. 등신과 관절 높이는 실측하지 않았으며, 4방향과 얼굴은 별도 검수 대상이다.
+문서 버전: main
+
+[매니페스트](manifest.yaml) 기준으로 정면 전신, [4방향 시트](character-isol-four-directions-v1.png), [대화 초상화](character-isol-face-front-square-v1.png)를 채택했다. 비율 측정과 게임 등록은 별도로 관리한다.
+
+## 제작 기록
+
+2026-12-12 사용자가 정면 전신 수정 후보를 v1으로 채택했다. 채택 당시 등신과 관절 높이는 실측하지 않았다.
 
 - [채택 기록](manifest.yaml)
 - 현재 정면 기준은 [4방향 시트의 왼쪽 위 정면](character-isol-four-directions-v1.png)이다. 크롭 좌표는 [매니페스트](manifest.yaml)의 `body_front_reference`에 기록한다.

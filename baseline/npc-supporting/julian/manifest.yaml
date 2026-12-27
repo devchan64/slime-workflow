@@ -1,5 +1,6 @@
 schema_version: 1
 character_id: jiwan
+exclusive_to: 줄리안
 status: user_approved
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png

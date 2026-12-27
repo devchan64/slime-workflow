@@ -1,5 +1,6 @@
 schema_version: 1
 character_id: seorin
+exclusive_to: 서린
 status: user_approved
 body_proportion_reference:
   path: ../../mannequin/female-body-four-directions-6.7heads-v1.png

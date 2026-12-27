@@ -23,10 +23,12 @@ NPC_DOMAIN_ROOTS = (
 NAMED_MINOR_ROOT = BASELINE_SOURCE_ROOT / 'npc-minor'
 MINOR_INDEX = BASELINE_SOURCE_ROOT / 'npc-minor-main.md'
 RETIRED_MINOR_ALIAS = BASELINE_SOURCE_ROOT / 'named-minor'
+REGIONAL_REGULAR_ROOT = BASELINE_SOURCE_ROOT / 'npc-minor-regular'
+REGIONAL_CONDITIONAL_ROOT = BASELINE_SOURCE_ROOT / 'npc-minor-conditional'
 MINOR_ROOTS = (
     NAMED_MINOR_ROOT,
-    BASELINE_SOURCE_ROOT / 'npc-minor-regular',
-    BASELINE_SOURCE_ROOT / 'npc-minor-conditional',
+    REGIONAL_REGULAR_ROOT,
+    REGIONAL_CONDITIONAL_ROOT,
 )
 SUPPORTING_ROOT = BASELINE_SOURCE_ROOT / 'npc-supporting'
 YUNA_ID = 'yuna'
@@ -53,7 +55,19 @@ BATTLE_ONLY_NPC = 'guild-novice'
 RETIRED_WALK_NPCS = {'mire', 'raon'}
 SHARED_MINOR_ACTOR = 'eden'
 SHARED_ARTWORK = 'shared'
+SUPPORTING_MOTION_SOURCES = {
+    YUNA_ID: YUNA_SOURCE,
+    'mael': SUPPORTING_ROOT / 'mael',
+    'jiwan': SUPPORTING_ROOT / 'julian',
+}
 MINOR_MOTION_SOURCES = {
+    'daon': REGIONAL_REGULAR_ROOT / 'daon',
+    'roen': REGIONAL_REGULAR_ROOT / 'roen',
+    'mora': REGIONAL_REGULAR_ROOT / 'mora',
+    'mugyeom': REGIONAL_REGULAR_ROOT / 'bruno',
+    'seorin': REGIONAL_REGULAR_ROOT / 'seorin',
+    'dren': REGIONAL_CONDITIONAL_ROOT / 'dren',
+    'barden': REGIONAL_CONDITIONAL_ROOT / 'barden',
     'dami': NAMED_MINOR_ROOT / 'dami',
     SHARED_MINOR_ACTOR: NAMED_MINOR_ROOT / SHARED_MINOR_ACTOR,
 }
@@ -61,16 +75,13 @@ MINOR_MOTION_SOURCES = {
 
 class BaselineSourcePathTests(unittest.TestCase):
     def test_npc_directories_match_approved_references(self):
-        sources = {**MINOR_MOTION_SOURCES, YUNA_ID: YUNA_SOURCE}
+        sources = {**MINOR_MOTION_SOURCES, **SUPPORTING_MOTION_SOURCES}
         for root in NPC_DOMAIN_ROOTS:
             self.assertFalse(root.is_symlink())
             directories = [p for p in root.iterdir() if p.is_dir()]
             self.assertTrue(directories, root)
             for directory in directories:
                 self.assertFalse(directory.is_symlink())
-                if directory == YUNA_LEGACY_LINKS:
-                    # 이전 검수본과 에셋 출처용 링크만 허용하고 원본은 조연 경로에서 검증한다.
-                    continue
                 # 개명 후에도 기존 에셋 출처는 등록 ID를 사용한다.
                 manifest = yaml.safe_load((directory / 'manifest.yaml').read_text(encoding='utf-8'))
                 character_id = manifest['character_id']
@@ -121,12 +132,11 @@ class BaselineSourcePathTests(unittest.TestCase):
                     self.assertEqual(sha256(current_image_path.read_bytes()).hexdigest(), current_reference_data['sha256'])
 
     def test_yuna_registered_sources_resolve_to_supporting_art(self):
-        self.assertFalse(YUNA_LEGACY_LINKS.is_symlink())
-        self.assertEqual({p.name for p in YUNA_LEGACY_LINKS.iterdir()}, YUNA_REFERENCED_FILES)
+        self.assertFalse(YUNA_LEGACY_LINKS.exists() or YUNA_LEGACY_LINKS.is_symlink())
         for name in YUNA_REFERENCED_FILES:
-            link = YUNA_LEGACY_LINKS / name
-            self.assertTrue(link.is_symlink())
-            self.assertEqual(link.resolve(strict=True), YUNA_SOURCE / name)
+            source = YUNA_SOURCE / name
+            self.assertTrue(source.is_file())
+            self.assertFalse(source.is_symlink())
 
     def test_registered_guild_images_and_historical_role_sources(self):
         self.assertFalse(LEGACY_ROLE_ROOT.exists() or LEGACY_ROLE_ROOT.is_symlink())

@@ -1,5 +1,6 @@
 schema_version: 1
 character_id: mugyeom
+exclusive_to: 브루노
 status: user_approved
 body_proportion_reference:
   path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
