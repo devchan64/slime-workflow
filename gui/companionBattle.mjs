@@ -1,12 +1,14 @@
+import { battleActorId, COMPANION_PREFIX } from './battlePreviewIds.mjs';
+import { sheetSourceId, spriteAction } from './spriteSheetIds.mjs';
 import { managementCommandIds } from './managementIds.mjs';
 
-export const isCompanion = (id) => id.startsWith('companion:');
-export const isHumanActor = (id) => id === 'player' || isCompanion(id);
+export const isCompanion = (id) => id.startsWith(COMPANION_PREFIX);
+export const isHumanActor = (id) => id === battleActorId.player || isCompanion(id);
 
 export function companionCatalog(items) {
   const catalog = new Map();
   for (const profile of items) {
-    const key = 'companion:' + profile.id;
+    const key = COMPANION_PREFIX + profile.id;
     if (catalog.has(key) || !profile.idle || !profile.attack)
       throw Error('동료 등록 정보를 확인하세요. ' + profile.id);
     catalog.set(key, profile);
@@ -17,7 +19,7 @@ export function companionCatalog(items) {
 export async function loadCompanionBattleActor(profile, role, command, resolveHeight) {
   async function read(action) {
     const { path, animationId, version, clipId } = profile[action];
-    const sheet = await command(managementCommandIds.sheetImage, { source: 'assets', path });
+    const sheet = await command(managementCommandIds.sheetImage, { source: sheetSourceId.assets, path });
     const { animation, runtimeDimensions } = sheet;
     if (
       animation.animationId !== animationId ||
@@ -35,9 +37,9 @@ export async function loadCompanionBattleActor(profile, role, command, resolveHe
       },
     };
   }
-  const [idle, attack] = await Promise.all([read('idle'), role === 'attack' ? read('attack') : null]);
+  const [idle, attack] = await Promise.all([read(spriteAction.idle), role === spriteAction.attack ? read(spriteAction.attack) : null]);
   return {
-    id: 'companion:' + profile.id,
+    id: COMPANION_PREFIX + profile.id,
     name: profile.name,
     direction: profile.direction,
     idle,

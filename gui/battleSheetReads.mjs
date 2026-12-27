@@ -1,3 +1,4 @@
+import { battleSheetSource } from './battlePreviewIds.mjs';
 import { managementServiceIds } from './managementIds.mjs';
 import { managementCommand, untilAborted } from './managementCommand.js';
 
@@ -27,7 +28,7 @@ export function createBattleReads(command = managementCommand) {
       const shouldStart = () => [...listeners].some((listener) => !listener.aborted);
       const promise = command(managementServiceIds.characterAnimation, name, payload, { shouldStart })
         .then((value) => {
-          if (payload.source !== 'candidate') {
+          if (payload.source !== battleSheetSource.candidate) {
             if (saved.size >= 32) saved.delete(saved.keys().next().value);
             saved.set(key, { value, expires: Date.now() + 60000 });
           }

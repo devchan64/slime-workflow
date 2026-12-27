@@ -44,3 +44,11 @@ test('라이트아머 강격를 기본 베기와 별도로 선택할 수 있다'
   assert.equal(motions[0].path,slashPath);
   assert.equal(motions.find(entry=>entry.path===path)?.label,'롱소드 강격');
 });
+
+test('동작 등록표와 버전명, 미등록 기본 공격의 폴더명을 구분한다', () => {
+  const folder = actorFolder('beast');
+  const items = ['other', 'heavy-slash', 'push-kick', 'attack-v12', 'attack', 'attack-experimental']
+    .map(action => ({path:folder + action + '/sheet.png'}));
+  assert.deepEqual(attackMotions('beast', items, items[0].path).map(item => item.label),
+    ['other', '롱소드 강베기', '롱소드 밀치기', '공격 v12', '공격', 'attack-experimental']);
+});
