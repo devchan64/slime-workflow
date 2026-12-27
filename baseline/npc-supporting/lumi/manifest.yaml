@@ -1,0 +1,51 @@
+version: main
+status: user_approved
+subject: 루미
+exclusive_to: 루미
+reference_id: cs-garam-ep03-suhyeon-four-directions
+approved_on: '2026-12-27'
+adopted_from: suhyeon-four-directions-r1.png
+path: lumi-four-directions-main.png
+sha256: 761b7ac7ede1ba372b1a615611a0b2f7061bcfe2189764e5c0e32988e59b0e8a
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-e0572101-0bd2-430d-af2a-9fc1bf135984.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-386-main.webp
+    sha256: 20bdb894ddbfe44c1dbd58abe26ea0ae468d1c9e50692752a59c31d73ca7d6c7
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-389-main.webp
+    sha256: 316296358a74a030e821f8cdd916d39df776c609d127557c581efe2f91f4d551
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-394-main.webp
+    sha256: 9b1563031c093a7735e6bad182a4158b682418a9a3332eb390bcacffe9dba329
+  revisions:
+  - version: r1
+    artifact: exec-e0572101-0bd2-430d-af2a-9fc1bf135984.png
+    sha256: 761b7ac7ede1ba372b1a615611a0b2f7061bcfe2189764e5c0e32988e59b0e8a
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - 20bdb894ddbfe44c1dbd58abe26ea0ae468d1c9e50692752a59c31d73ca7d6c7
+    - 316296358a74a030e821f8cdd916d39df776c609d127557c581efe2f91f4d551
+    - 9b1563031c093a7735e6bad182a4158b682418a9a3332eb390bcacffe9dba329
+front_landmarks_y_px:
+  crown: 22
+  chin: 105
+  sole: 579
+estimated_heads: 6.71
+oblique_review: 겨자색 목수건과 눈가를 덮는 곱슬머리로 구별한다. 침낭은 배낭 위, 보조 가방은 본인 오른쪽이다. 고개가 숙여져 정수리 위치에 오차가 있다.
+range_heads:
+- 6.27
+- 7.22
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

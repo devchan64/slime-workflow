@@ -1,0 +1,67 @@
+schema_version: 1
+character_id: mugyeom
+status: user_approved
+body_proportion_reference:
+  path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+  sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  metadata: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.yaml
+four_directions_reference:
+  path: character-bruno-four-directions-main.png
+  sha256: 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    art_style: slime_common_art_style 1.5.0
+    references:
+    - ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    input_character_sheet_sha256: df46a8692e0c511ad6844c7d0430f617bf7a4db85b8397461ecc596c228471a2
+face_reference:
+  path: character-bruno-face-front-square-main.png
+  sha256: b2af6af8adcccf7217fecaa2cdff5d754b3043cec7a4c170d34df903bb460c54
+  width: 1254
+  height: 1254
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    art_style: slime_common_art_style 1.5.0
+    references:
+    - character-bruno-four-directions-main.png
+    input_four_directions_sha256: 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
+field_motion_inputs:
+  idle:
+    path: bruno-front-right-512x768-main.png
+    sha256: 0ea67808efb5c017c8969da2eae018fde4d5ea3ff6dd6162ca2ff05e66bb33b3
+    width: 512
+    height: 768
+    direction: front-right
+  walk:
+    path: bruno-front-right-512x768-main.png
+    sha256: 0ea67808efb5c017c8969da2eae018fde4d5ea3ff6dd6162ca2ff05e66bb33b3
+    width: 512
+    height: 768
+    direction: front-right
+field_motion_review:
+  approved_on: '2026-12-20'
+  version: v1
+  source_sheet_sha256: d683226bfaa18dafb80176d34edb4bea6ef0f166e3e9f9402b77e80ccf57c103
+  source_panel: top_right
+  panel_landmarks_y_px:
+    estimated_crown: 25
+    chin: 113
+    sole: 588
+  estimated_heads: 6.4
+  extraction: crop=431:592:707:5,scale=527:724:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    approved_on: '2026-12-20'
+    references:
+    - ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    input_appearance_sha256:
+    - 6ad49d7bcc75f490ca9031bd9bfd88bac843210545cd8912d5d027a004fc0374
+    - 268ead8677d11af9a0c065aaa45514e4aa5bd2bf5634fbe8208744939a4db3af
+    previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+    prompt_sha256: 380c597d7e112010636507cf6e7b6fa219ff67868278af56955a6dd5b2b26552
+    prompt_word_count: 281

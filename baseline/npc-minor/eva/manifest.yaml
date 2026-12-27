@@ -1,0 +1,58 @@
+version: main
+status: user_approved
+subject: 에바
+exclusive_to: 에바
+reference_id: cs-garam-ep05-yeojin-four-directions
+approved_on: '2026-12-27'
+adopted_from: yeojin-four-directions-r3.png
+path: eva-four-directions-main.png
+sha256: f7ff7c0c8f9e8315604649bfd9af507d3fc67a05eb3c24740a0d0895e496deb1
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-982a64d1-593d-4532-a9af-c6e90e390c99.png
+  inputs:
+  - path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-328-main.webp
+    sha256: 31592920f28a526418fb82df01c850c84cd272146686cd7a94d83e44050cdcf7
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-359-main.webp
+    sha256: ffb083ad54ce1ab103b9fe3e8ba2a2814322931a203cc4eac3d39855aad70f9d
+  revisions:
+  - version: r1
+    artifact: exec-87cdbd6e-6568-4246-91d9-3fda3b025473.png
+    sha256: 074647d42cf1ffda1fb6174702a784a282f34e242501f6e8029590dd18a85097
+    input_hashes:
+    - c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    - 31592920f28a526418fb82df01c850c84cd272146686cd7a94d83e44050cdcf7
+    - ffb083ad54ce1ab103b9fe3e8ba2a2814322931a203cc4eac3d39855aad70f9d
+  - version: r2
+    artifact: exec-37b9c8ee-b2fd-4b20-94b9-b5770e9b2825.png
+    sha256: 0e2b4746b9e50c30c4e90d509ed0584535ab2578dd5ee57e22e0599d03c8e630
+    input_hashes:
+    - 074647d42cf1ffda1fb6174702a784a282f34e242501f6e8029590dd18a85097
+  - version: r3
+    artifact: exec-982a64d1-593d-4532-a9af-c6e90e390c99.png
+    sha256: f7ff7c0c8f9e8315604649bfd9af507d3fc67a05eb3c24740a0d0895e496deb1
+    input_hashes:
+    - 0e2b4746b9e50c30c4e90d509ed0584535ab2578dd5ee57e22e0599d03c8e630
+front_landmarks_y_px:
+  crown: 21
+  chin: 107
+  sole: 585
+estimated_heads: 6.56
+oblique_review: 어깨에 닿는 갈색 머리와 금테 녹색 겉옷을 반영했다. 긴 머리와 치마 차림인 소연과 구분한다.
+range_heads:
+- 6.27
+- 6.88
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

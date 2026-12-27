@@ -1,0 +1,56 @@
+version: main
+status: user_approved
+subject: 렌
+exclusive_to: 렌
+reference_id: cs-garam-ep05-jinuk-four-directions
+approved_on: '2026-12-27'
+adopted_from: jinuk-four-directions-r2.png
+path: ren-four-directions-main.png
+sha256: 8acdd981396bcfdc44f4be312fe00111c01663bf92856cc4dfb8a0927190d087
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-90586935-bf01-4037-8898-6297d6ff1d25.png
+  inputs:
+  - path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-461-main.webp
+    sha256: e04e6c805b791a0da5df5d4f9dae311bc0218169766e0a7002d8559cccba6c8d
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-462-main.webp
+    sha256: 5c32e52ef9f445afb78014599566715488d16f023308b64d815cb75e5002cd23
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-483-main.webp
+    sha256: a657c401d835589a980205a63f98f8e43f7d8552bd2f012c1305310f74ead64c
+  revisions:
+  - version: r1
+    artifact: exec-ca46d152-bde0-4042-ad45-8a171d3e5392.png
+    sha256: fd5d72cd568e0768a7ab42d357f0a4b62128a3ec8a29daa6eabb7ab0aa821363
+    input_hashes:
+    - fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    - e04e6c805b791a0da5df5d4f9dae311bc0218169766e0a7002d8559cccba6c8d
+    - 5c32e52ef9f445afb78014599566715488d16f023308b64d815cb75e5002cd23
+    - a657c401d835589a980205a63f98f8e43f7d8552bd2f012c1305310f74ead64c
+  - version: r2
+    artifact: exec-90586935-bf01-4037-8898-6297d6ff1d25.png
+    sha256: 8acdd981396bcfdc44f4be312fe00111c01663bf92856cc4dfb8a0927190d087
+    input_hashes:
+    - fd5d72cd568e0768a7ab42d357f0a4b62128a3ec8a29daa6eabb7ab0aa821363
+front_landmarks_y_px:
+  crown: 11
+  chin: 95
+  sole: 577
+estimated_heads: 6.74
+oblique_review: 넓은 챙모자와 웃는 표정을 유지했다. 가방끈을 왼쪽 어깨에서 오른쪽 허리로 한 줄만 연결했다. 모자 아래 정수리는 추정했다.
+range_heads:
+- 6.3
+- 7.24
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

@@ -1,0 +1,56 @@
+version: main
+status: user_approved
+subject: 하비
+exclusive_to: 하비
+reference_id: cs-garam-ep05-myeongsu-four-directions
+approved_on: '2026-12-27'
+adopted_from: myeongsu-four-directions-r2.png
+path: harvey-four-directions-main.png
+sha256: 74d31305e6b05656a465da7ca43acd547244467696bfbb583ec9e096745b932e
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-51f34019-5a56-4b3c-a6e2-ffc9d3495fce.png
+  inputs:
+  - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-041-main.webp
+    sha256: a5b34a3163f19cce83b75c1f4cac176f556a543d7d573b2c61c64d6b8c7d69c8
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-047-main.webp
+    sha256: 89dfc524688ed4831c01a1962f64f5e1b13e8a1186d27854944c31ec98192b9d
+  - path: slime-assets/assets/story/illustrations/garam/ep05-manifestation/cs-garam-ep05-art-048-main.webp
+    sha256: e5c1bdd3279d743f8b7e2277f3c6267428c3cc8094ad88758e965be1bfe19b0f
+  revisions:
+  - version: r1
+    artifact: exec-45a89eff-934b-4c64-8b36-a3dd7fa28aae.png
+    sha256: 4096cd2ab23f5f18787a6b56112eae225c8dd5e11f3ae943a83d8d5482aed924
+    input_hashes:
+    - c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    - a5b34a3163f19cce83b75c1f4cac176f556a543d7d573b2c61c64d6b8c7d69c8
+    - 89dfc524688ed4831c01a1962f64f5e1b13e8a1186d27854944c31ec98192b9d
+    - e5c1bdd3279d743f8b7e2277f3c6267428c3cc8094ad88758e965be1bfe19b0f
+  - version: r2
+    artifact: exec-51f34019-5a56-4b3c-a6e2-ffc9d3495fce.png
+    sha256: 74d31305e6b05656a465da7ca43acd547244467696bfbb583ec9e096745b932e
+    input_hashes:
+    - 4096cd2ab23f5f18787a6b56112eae225c8dd5e11f3ae943a83d8d5482aed924
+front_landmarks_y_px:
+  crown: 26
+  chin: 115
+  sole: 592
+estimated_heads: 6.36
+oblique_review: 청회색 셔츠와 긴 가죽 앞치마로 영식과 구별했다. 주머니는 본인 오른쪽, 천은 왼쪽이다. 수염 안쪽 턱 위치는 추정했다.
+range_heads:
+- 5.97
+- 6.81
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

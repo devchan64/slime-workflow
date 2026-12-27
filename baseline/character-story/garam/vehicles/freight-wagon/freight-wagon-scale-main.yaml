@@ -12,7 +12,7 @@ source:
   artifact: wagon-scale-r3.png
   inputs:
     - ../../../../player/garam/garam-light-armor-four-directions-v1.png
-    - ../../../../npc-key-figures/doyun/character-doyun-four-directions-v1.png
+    - ../../../../npc-key-figures/kyle/character-kyle-four-directions-main.png
     - ../../../../npc-companions/raon/character-raon-four-directions-v1.png
     - donkey-hitched-wagon-v1.png
     - freight-wagon-elevations-v1.png

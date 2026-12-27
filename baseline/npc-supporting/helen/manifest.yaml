@@ -1,0 +1,44 @@
+version: main
+status: user_approved
+subject: 헬렌
+exclusive_to: 헬렌
+reference_id: cs-garam-ep03-myeonghui-four-directions
+approved_on: '2026-12-27'
+adopted_from: myeonghui-four-directions-r1.png
+path: helen-four-directions-main.png
+sha256: a32b31739ec9dddd58a3f40f0aed60cd95088365ad29e4311e5d82f4607e0993
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-a6546826-8550-4e6a-864b-c1fde6aa364f.png
+  inputs:
+  - path: baseline/npc-extras/violet-shawl-four-directions/violet-shawl-four-directions-main.png
+    sha256: 0f483279393e6641c9008270302ed72de3e3b2b84ad42ed205067eb79e1941e2
+  - path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-268-main.webp
+    sha256: d08ff370886d5ec87c381c84e6f17890ad4bcf2d0fadbf00d44aa965311822a8
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-273-main.webp
+    sha256: e2817b9e7a906c3b167eb2685209248b9f52733da4137e9063ddb85cae932d70
+  revisions:
+  - version: r1
+    artifact: exec-a6546826-8550-4e6a-864b-c1fde6aa364f.png
+    sha256: a32b31739ec9dddd58a3f40f0aed60cd95088365ad29e4311e5d82f4607e0993
+    input_hashes:
+    - 0f483279393e6641c9008270302ed72de3e3b2b84ad42ed205067eb79e1941e2
+    - d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+    - d08ff370886d5ec87c381c84e6f17890ad4bcf2d0fadbf00d44aa965311822a8
+    - e2817b9e7a906c3b167eb2685209248b9f52733da4137e9063ddb85cae932d70
+front_landmarks_y_px:
+  crown: 22
+  chin: 114
+  sole: 603
+estimated_heads: 6.32
+oblique_review: 낮은 쪽머리와 숄의 주름, 앞쪽 브로치를 확인했다.

@@ -1,0 +1,61 @@
+version: main
+status: user_approved
+subject: 로이
+exclusive_to: 로이
+reference_id: cs-garam-ep06-jeonghun-four-directions
+approved_on: '2026-12-27'
+adopted_from: jeonghun-four-directions-r3.png
+path: roy-four-directions-main.png
+sha256: 1cb952b3b4a4a90a68bf89e32ff0e0ec0186b532ef738018c8f863b42d02ab7f
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-7a3e1379-6e55-4563-b412-c4b7b1c9152c.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-023-main.webp
+    sha256: 6379124cfd3a748afe930cf681f85a9ac1c4f7c69ca6f3ef3e666073cf819811
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-025-main.webp
+    sha256: 88ba6509db9ef35b5e616202b0620cb7c7077444321e72f39a775c7c52369652
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-026-main.webp
+    sha256: 51df54c56bcd199e9a85e8b85e847e52337acecfc38dd7851ed6ed4861a8c980
+  revisions:
+  - version: r1
+    artifact: exec-d0406c3c-11e1-44b5-8623-eaf467dc1402.png
+    sha256: 2feb7c9a23e47b642c9441dec590bb1f7dd96cf70bf149b05c5abe24b38f7045
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - 6379124cfd3a748afe930cf681f85a9ac1c4f7c69ca6f3ef3e666073cf819811
+    - 88ba6509db9ef35b5e616202b0620cb7c7077444321e72f39a775c7c52369652
+    - 51df54c56bcd199e9a85e8b85e847e52337acecfc38dd7851ed6ed4861a8c980
+  - version: r2
+    artifact: exec-4aecf528-ad31-4751-96bd-c8f15c21413b.png
+    sha256: c1091851c5b472824843202e9af30f578869915a82562d50356eb9269ad6f105
+    input_hashes:
+    - 2feb7c9a23e47b642c9441dec590bb1f7dd96cf70bf149b05c5abe24b38f7045
+  - version: r3
+    artifact: exec-7a3e1379-6e55-4563-b412-c4b7b1c9152c.png
+    sha256: 1cb952b3b4a4a90a68bf89e32ff0e0ec0186b532ef738018c8f863b42d02ab7f
+    input_hashes:
+    - c1091851c5b472824843202e9af30f578869915a82562d50356eb9269ad6f105
+front_landmarks_y_px:
+  crown: 34
+  chin: 119
+  sole: 570
+estimated_heads: 6.31
+oblique_review: 낮게 묶은 머리와 붉은 겉옷으로 석준과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다.
+range_heads:
+- 5.9
+- 6.77
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

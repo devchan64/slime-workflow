@@ -1,0 +1,66 @@
+version: main
+status: user_approved
+subject: 월터
+exclusive_to: 월터
+reference_id: cs-garam-ep01-seokju-four-directions
+approved_on: '2026-12-27'
+adopted_from: seokju-four-directions-r4.png
+path: walter-four-directions-main.png
+sha256: 29c8ac2a3c3e56f4ad66ac3b827a3113f5416e7ac758334d9755ff289d970876
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-7cc9f132-12f3-4b6e-afb8-b10b584e88f9.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep01-footprints/cs-garam-ep01-art-053-main.webp
+    sha256: a8ba48fa61d86bd4984d3b1011ee5b9d3f6ecde06fedab307ad55dccf1c337ca
+  - path: slime-assets/assets/story/illustrations/garam/ep01-footprints/cs-garam-ep01-art-134-main.webp
+    sha256: 471646a2e97523796591f34227d33b231b982319f7aca086a55951cc53de9176
+  - path: slime-assets/assets/story/illustrations/garam/ep01-footprints/cs-garam-ep01-art-131-main.webp
+    sha256: e169caed37ff0b43e2d0cfee5db76953efaa42d0fa6f36993bdb28f39ec74ee0
+  revisions:
+  - version: r1
+    artifact: exec-4486ec66-5655-43ea-b95f-d9bf0a1311fe.png
+    sha256: 79a834b8c991f24f927c830a5537bb4841b24ab0b792913e5edc5e1d4b25539c
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - a8ba48fa61d86bd4984d3b1011ee5b9d3f6ecde06fedab307ad55dccf1c337ca
+    - 471646a2e97523796591f34227d33b231b982319f7aca086a55951cc53de9176
+    - e169caed37ff0b43e2d0cfee5db76953efaa42d0fa6f36993bdb28f39ec74ee0
+  - version: r2
+    artifact: exec-2b147ea4-8bcf-47df-8634-8c140eac00cc.png
+    sha256: 6fe1277c86029388a024f661bea9dc161e31894a2de13d47b4a60c1fac24f195
+    input_hashes:
+    - 79a834b8c991f24f927c830a5537bb4841b24ab0b792913e5edc5e1d4b25539c
+  - version: r3
+    artifact: exec-bcf51c9b-1880-49c3-baa7-71f6accfe3c6.png
+    sha256: cb2ebd5a4b2699af97446bfbff8119618bce1f0cf9a7ada5bced7ea6b3936501
+    input_hashes:
+    - 6fe1277c86029388a024f661bea9dc161e31894a2de13d47b4a60c1fac24f195
+  - version: r4
+    artifact: exec-7cc9f132-12f3-4b6e-afb8-b10b584e88f9.png
+    sha256: 29c8ac2a3c3e56f4ad66ac3b827a3113f5416e7ac758334d9755ff289d970876
+    input_hashes:
+    - cb2ebd5a4b2699af97446bfbff8119618bce1f0cf9a7ada5bced7ea6b3936501
+front_landmarks_y_px:
+  crown: 18
+  chin: 107
+  sole: 592
+estimated_heads: 6.45
+oblique_review: 회색 머리와 남색 셔츠, 갈색 바지를 유지했다. 옆얼굴과 앉은 자세를 바탕으로 정면 주름과 선 자세를 제안했다.
+range_heads:
+- 6.17
+- 6.75
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

@@ -1,0 +1,41 @@
+version: main
+status: user_approved
+subject: 그레타
+exclusive_to: 그레타
+reference_id: cs-garam-ep04-ingyeong-four-directions
+approved_on: '2026-12-27'
+adopted_from: ingyeong-four-directions-r1.png
+path: greta-four-directions-main.png
+sha256: 0377666fbdba2fa97d0545009e598253f96112faea61b7c0d9bfd152945aadd9
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-0f59146a-fbd2-4c6b-837a-9040ae7abf17.png
+  inputs:
+  - path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-615-main.webp
+    sha256: 0785d1cd0b295b0f87e4c3e1a5e142cb1e3fea2b8f806d59953ff01f5a286797
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-638-main.webp
+    sha256: e20a428fa01139030c77fbc6b7df1764821588c2348d8f40171ec8a45bc9f3e5
+  revisions:
+  - version: r1
+    artifact: exec-0f59146a-fbd2-4c6b-837a-9040ae7abf17.png
+    sha256: 0377666fbdba2fa97d0545009e598253f96112faea61b7c0d9bfd152945aadd9
+    input_hashes:
+    - c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    - 0785d1cd0b295b0f87e4c3e1a5e142cb1e3fea2b8f806d59953ff01f5a286797
+    - e20a428fa01139030c77fbc6b7df1764821588c2348d8f40171ec8a45bc9f3e5
+front_landmarks_y_px:
+  crown: 24
+  chin: 108
+  sole: 581
+estimated_heads: 6.63
+oblique_review: 오른쪽 가방과 장갑을 확인했다. 정면 얼굴은 삽화에서 추정했고 올린 머리 때문에 정수리 추정에 오차가 있다.

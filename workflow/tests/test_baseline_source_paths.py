@@ -43,8 +43,13 @@ class BaselineSourcePathTests(unittest.TestCase):
             self.assertTrue(directories, domain)
             for directory in directories:
                 self.assertFalse(directory.is_symlink())
-                self.assertNotIn(directory.name, sources)
-                sources[directory.name] = directory
+                # 개명 후에도 기존 에셋 출처는 등록 ID를 사용한다.
+                manifest = yaml.safe_load((directory / 'manifest.yaml').read_text(encoding='utf-8'))
+                character_id = manifest['character_id']
+                self.assertNotIn(character_id, sources)
+                sources[character_id] = directory
+                if character_id != directory.name:
+                    self.assertEqual((LEGACY_NPC_ROOT / character_id).resolve(strict=True), directory)
 
         # 구 경로를 참조하는 에셋 출처와 검수본도 동일한 원본을 열어야 한다.
         for legacy in LEGACY_NPC_ROOT.iterdir():
@@ -54,19 +59,19 @@ class BaselineSourcePathTests(unittest.TestCase):
         for character_id in NPC_COMPATIBILITY_PATHS:
             self.assertTrue((LEGACY_NPC_ROOT / character_id).is_symlink())
 
-        for npc_directory in sources.values():
+        for character_id, npc_directory in sources.items():
             with self.subTest(npc=npc_directory.name):
                 current_manifest_data = yaml.safe_load((npc_directory / 'manifest.yaml').read_text(encoding='utf-8'))
-                self.assertEqual(current_manifest_data['character_id'], npc_directory.name)
+                self.assertEqual(current_manifest_data['character_id'], character_id)
                 current_image_references = []
-                if npc_directory.name == BATTLE_ONLY_NPC:
+                if character_id == BATTLE_ONLY_NPC:
                     current_image_references.append(current_manifest_data['combat_side_reference'])
                 else:
                     motion_inputs = current_manifest_data['field_motion_inputs']
                     current_image_references.append(motion_inputs['idle'])
-                    if npc_directory.name in RETIRED_WALK_NPCS:
+                    if character_id in RETIRED_WALK_NPCS:
                         self.assertEqual(current_manifest_data['retired_field_walk_source']['status'], 'deleted')
-                    if npc_directory.name not in RETIRED_WALK_NPCS or 'walk' in motion_inputs:
+                    if character_id not in RETIRED_WALK_NPCS or 'walk' in motion_inputs:
                         current_image_references.append(motion_inputs['walk'])
                 if current_manifest_data.get('reference_scope') != 'field_motion_only':
                     current_image_references.append(current_manifest_data['four_directions_reference'])
