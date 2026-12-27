@@ -12,8 +12,16 @@ from pathlib import Path
 import sqlite3
 from typing import Any
 
+from ..task_contract import (
+    ACTIVE_TASK_STATUSES,
+    CLAIM_RELEASE_STATUSES,
+    CLOSED_TASK_STATUSES,
+    TASK_IN_PROGRESS,
+    TASK_TODO,
+    VALID_TASK_STATUSES,
+)
+
 VALID_TASK_MODES = ("review", "discuss", "implement")
-VALID_TASK_STATUSES = ("todo", "in_progress", "review", "blocked", "done", "cancelled")
 VALID_PRIORITIES = ("low", "normal", "high")
 VALID_MESSAGE_KINDS = ("handoff", "review_request", "review_result", "question", "info")
 
@@ -329,12 +337,13 @@ class HubStore:
                     title, description, mode, status, priority, repo,
                     allowed_paths_json, created_by, assignee, claimed_by,
                     created_at, updated_at
-                ) VALUES (?, ?, ?, 'todo', ?, ?, ?, ?, ?, '', ?, ?)
+                ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, '', ?, ?)
                 """,
                 (
                     title.strip(),
                     description.strip(),
                     mode,
+                    TASK_TODO,
                     priority,
                     repo.strip(),
                     json.dumps(norm_paths, ensure_ascii=False),
@@ -416,12 +425,12 @@ class HubStore:
             row = conn.execute("SELECT * FROM tasks WHERE id = ?", (task_id,)).fetchone()
             if row is None:
                 raise ValueError(f"태스크 #{task_id}를 찾을 수 없습니다.")
-            if row["status"] in ("done", "cancelled"):
+            if row["status"] in CLOSED_TASK_STATUSES:
                 raise ValueError(
                     f"태스크 #{task_id}는 이미 '{row['status']}' 상태입니다."
                 )
             if (
-                row["status"] == "in_progress"
+                row["status"] == TASK_IN_PROGRESS
                 and row["claimed_by"]
                 and row["claimed_by"] != agent_name
             ):
@@ -431,13 +440,13 @@ class HubStore:
             conn.execute(
                 """
                 UPDATE tasks
-                SET status = 'in_progress',
+                SET status = ?,
                     claimed_by = ?,
                     assignee = CASE WHEN assignee = '' THEN ? ELSE assignee END,
                     updated_at = ?
                 WHERE id = ?
                 """,
-                (agent_name, agent_name, now, task_id),
+                (TASK_IN_PROGRESS, agent_name, agent_name, now, task_id),
             )
             if note.strip():
                 conn.execute(
@@ -478,7 +487,7 @@ class HubStore:
                     f"태스크 #{task_id}는 현재 '{current_claimed_by}'가 선점 중이므로 "
                     f"'{agent_name}'가 수정할 수 없습니다. 핸드오프 이후에 진행하세요."
                 )
-            if current_status in ("done", "cancelled") and status != "todo":
+            if current_status in CLOSED_TASK_STATUSES and status != TASK_TODO:
                 raise ValueError(
                     f"태스크 #{task_id}는 이미 '{current_status}' 상태입니다. "
                     "다시 작업하려면 status='todo'로 명시적으로 재오픈하세요."
@@ -497,7 +506,7 @@ class HubStore:
             new_claimed = (
                 ""
                 if (handoff_to and handoff_to.strip() != agent_name)
-                or new_status in ("todo", "review", "done", "cancelled")
+                or new_status in CLAIM_RELEASE_STATUSES
                 else row["claimed_by"]
             )
             existing_files = json.loads(row["changed_files_json"])
@@ -572,7 +581,7 @@ class HubStore:
                 ).fetchone()
                 handoff_message = self._row_to_message(msg_row)
 
-            if new_status in ("done", "cancelled"):
+            if new_status in CLOSED_TASK_STATUSES:
                 conn.execute(
                     "DELETE FROM path_locks WHERE task_id = ? AND owner_agent = ?",
                     (task_id, agent_name),
@@ -964,11 +973,11 @@ class HubStore:
                     for r in conn.execute(
                         """
                         SELECT * FROM tasks
-                        WHERE status IN ('todo', 'in_progress', 'review', 'blocked')
+                        WHERE status IN (?, ?, ?, ?)
                           AND repo = ?
                         ORDER BY updated_at DESC LIMIT 20
                         """,
-                        (repo,),
+                        (*ACTIVE_TASK_STATUSES, repo),
                     ).fetchall()
                 ]
             else:
@@ -977,9 +986,10 @@ class HubStore:
                     for r in conn.execute(
                         """
                         SELECT * FROM tasks
-                        WHERE status IN ('todo', 'in_progress', 'review', 'blocked')
+                        WHERE status IN (?, ?, ?, ?)
                         ORDER BY updated_at DESC LIMIT 20
-                        """
+                        """,
+                        ACTIVE_TASK_STATUSES,
                     ).fetchall()
                 ]
             unread_count = conn.execute(

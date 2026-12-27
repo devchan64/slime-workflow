@@ -15,6 +15,12 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 
+from ..message_contract import (
+    ANTIGRAVITY_AGENT_ID,
+    CODEX_AGENT_ID,
+    CURRENT_AGENT_TARGET,
+    DEFAULT_PEER_TARGET,
+)
 from .peer import (
     call_peer,
     ensure_depth_allowed,
@@ -34,7 +40,7 @@ DB_PATH = Path(
 AGENT_NAME = os.environ.get("AGENT_HUB_AGENT", "unknown").strip().lower() or "unknown"
 DEFAULT_PEER = (
     os.environ.get("AGENT_HUB_PEER", "").strip().lower()
-    or ("antigravity" if AGENT_NAME == "codex" else "codex")
+    or (ANTIGRAVITY_AGENT_ID if AGENT_NAME == CODEX_AGENT_ID else CODEX_AGENT_ID)
 )
 
 store = HubStore(db_path=DB_PATH, workspace_root=WORKSPACE_ROOT)
@@ -53,7 +59,7 @@ hub_mcp = MCPServer("agent-hub", instructions=INSTRUCTIONS)
 
 def _resolve_target_agent(raw: str) -> str:
     cleaned = raw.strip().lower()
-    if cleaned in ("", "peer"):
+    if cleaned in ("", DEFAULT_PEER_TARGET):
         return DEFAULT_PEER
     return cleaned
 
@@ -172,7 +178,7 @@ def list_tasks(
     try:
         target_assignee = (
             AGENT_NAME
-            if assignee.strip().lower() == "me"
+            if assignee.strip().lower() == CURRENT_AGENT_TARGET
             else (_resolve_target_agent(assignee) if assignee.strip() else None)
         )
         tasks = store.list_tasks(
@@ -268,7 +274,7 @@ def update_task(
 )
 def post_message(
     body: str,
-    to_agent: str = "peer",
+    to_agent: str = DEFAULT_PEER_TARGET,
     kind: str = "info",
     subject: str = "",
     task_id: int | None = None,
@@ -276,7 +282,7 @@ def post_message(
 ) -> dict[str, Any]:
     """상대 에이전트(또는 'all')에게 핸드오프·검토 요청·질문·결과 메시지를 보낸다. kind: handoff|review_request|review_result|question|info."""
     try:
-        target = "all" if to_agent.strip().lower() == "all" else _resolve_target_agent(to_agent)
+        target = _resolve_target_agent(to_agent)
         return store.post_message(
             from_agent=AGENT_NAME,
             to_agent=target,
