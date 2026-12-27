@@ -13,6 +13,85 @@ const SPRITE_HISTORY_DELETE_COMMAND = 'sprite-history-delete';
 const SPRITE_HISTORY_RESET_COMMAND = 'sprite-history-reset';
 const SPRITE_HISTORY_COMMAND = 'sprite-history';
 const SPRITE_SAVE_COMMAND = 'sprite-save';
+
+// 독립 편집기의 동작별 허용값. 같은 이름의 명령도 담당 기능별로 구분한다.
+const spriteScope = Object.freeze({
+  selected: 'selected',
+  direction: 'direction',
+  clip: 'clip',
+  custom: 'custom',
+});
+const spriteControlId = Object.freeze({
+  spriteAssetLoad: 'sprite-asset-load',
+  spriteUndo: 'sprite-undo',
+  spriteStop: 'sprite-stop',
+  spritePlay: 'sprite-play',
+  spriteAsset: 'sprite-asset',
+});
+const spriteGuideAxis = Object.freeze({
+  horizontal: 'horizontal',
+  vertical: 'vertical',
+});
+const spriteBatchAction = Object.freeze({
+  floor: 'floor',
+  height: 'height',
+  center: 'center',
+  copy: 'copy',
+});
+const spriteFieldAction = Object.freeze({
+  read: 'read',
+  apply: 'apply',
+});
+const spriteHistoryAction = Object.freeze({
+  list: 'list',
+  inspect: 'inspect',
+  restore: 'restore',
+  remove: 'remove',
+  reset: 'reset',
+});
+const spriteGuideAction = Object.freeze({
+  read: 'read',
+  apply: 'apply',
+  remove: 'remove',
+});
+const spriteAssetAction = Object.freeze({
+  load: 'load',
+  list: 'list',
+});
+const spriteViewOption = Object.freeze({
+  zoom: 'zoom',
+  background: 'background',
+  speed: 'speed',
+  mode: 'mode',
+});
+const spritePlaybackAction = Object.freeze({
+  prev: 'prev',
+  play: 'play',
+  stop: 'stop',
+  next: 'next',
+});
+const spriteSelectionAction = Object.freeze({
+  all: 'all',
+  none: 'none',
+});
+const spriteEditAction = Object.freeze({
+  undo: 'undo',
+  reset: 'reset',
+});
+const spritePointerMode = Object.freeze({
+  move: 'move',
+  anchor: 'anchor',
+  center: 'center',
+  floor: 'floor',
+  head: 'head',
+});
+const SPRITE_INITIALIZED = 'true';
+const SPRITE_CHECKBOX_TYPE = 'checkbox';
+const SPRITE_SCALE_FIELD = 'scale';
+const SPRITE_JOYPAD_READ = 'read';
+const SPRITE_FIT_ZOOM = 'fit';
+const SPRITE_SAVE_ACTION = 'save';
+
 // 출력·좌표 계산은 브라우저 미리보기와 PNG 내보내기가 함께 사용한다.
 const SPRITE_DIRECTION_LABELS = {
   down_left: '전방 좌측',
@@ -28,7 +107,7 @@ const SPRITE_FRAME_FIELDS = {
   anchorY: '기준점 Y',
   x: '배치 X',
   y: '배치 Y',
-  scale: '배율',
+  [SPRITE_SCALE_FIELD]: '배율',
 };
 const SPRITE_OUTPUT_FOOT_RATIO = 0.9;
 const SPRITE_UNDO_RECORD_LIMIT = 40;
@@ -235,13 +314,13 @@ function selectSpriteScopeFrames(
     (currentFrameRecord) => currentFrameRecord.frameId === currentFrameIdentifier,
   );
   if (!currentSelectedFrame) throw Error('선택한 프레임이 없습니다.');
-  if (currentScopeName === 'selected') return [currentSelectedFrame];
-  if (currentScopeName === 'direction')
+  if (currentScopeName === spriteScope.selected) return [currentSelectedFrame];
+  if (currentScopeName === spriteScope.direction)
     return currentFrameRecords.filter(
       (currentFrameRecord) => currentFrameRecord.direction === currentSelectedFrame.direction,
     );
-  if (currentScopeName === 'clip') return [...currentFrameRecords];
-  if (currentScopeName === 'custom')
+  if (currentScopeName === spriteScope.clip) return [...currentFrameRecords];
+  if (currentScopeName === spriteScope.custom)
     return currentFrameRecords.filter((currentFrameRecord) =>
       selectedFrameIdentifiers.includes(currentFrameRecord.frameId),
     );
@@ -333,8 +412,8 @@ if (typeof module !== 'undefined')
 if (typeof document !== 'undefined')
   void (async function initializeSpriteEditorComponent() {
     const spriteRootElement = document.getElementById('sprite-editor-root') || document.querySelector('main');
-    if (spriteRootElement.dataset.initialized === 'true') return;
-    spriteRootElement.dataset.initialized = 'true';
+    if (spriteRootElement.dataset.initialized === SPRITE_INITIALIZED) return;
+    spriteRootElement.dataset.initialized = SPRITE_INITIALIZED;
     const findSpriteElement = (currentElementName) => document.getElementById('sprite-' + currentElementName);
     const spriteServerBase = window.spriteEditorServerBase || window.location.origin;
     const resolveSpriteUrl = (currentPathValue) => new URL(currentPathValue, spriteServerBase).toString();
@@ -345,10 +424,10 @@ if (typeof document !== 'undefined')
       speed: '1',
       guides: true,
       onion: false,
-      mode: 'move',
+      mode: spritePointerMode.move,
     };
     let currentSpriteDirection = 'down_left';
-    let currentSpriteScope = 'selected';
+    let currentSpriteScope = spriteScope.selected;
     let currentSelectedFrames = new Set();
     const currentScopeLabels = {
       selected: '현재 프레임',
@@ -359,7 +438,7 @@ if (typeof document !== 'undefined')
     const readSpriteScopeName = () =>
       findSpriteElement('scope')?.querySelector('input:checked')?.value || currentSpriteScope;
     function selectSpriteCustomScope() {
-      currentSpriteScope = 'custom';
+      currentSpriteScope = spriteScope.custom;
       const currentScopeInput = findSpriteElement('scope')?.querySelector('input[value="custom"]');
       if (currentScopeInput) currentScopeInput.checked = true;
     }
@@ -373,7 +452,7 @@ if (typeof document !== 'undefined')
     const readSpriteViewOption = (currentOptionName) => {
       const currentInputElement = findSpriteElement(currentOptionName);
       return currentInputElement
-        ? currentInputElement.type === 'checkbox'
+        ? currentInputElement.type === SPRITE_CHECKBOX_TYPE
           ? currentInputElement.checked
           : currentInputElement.value
         : currentSpriteOptions[currentOptionName];
@@ -416,13 +495,13 @@ if (typeof document !== 'undefined')
           : !spriteSourceRecord
             ? '에셋을 선택한 뒤 불러오세요.'
             : '';
-        if (currentButtonName === 'sprite-asset-load')
+        if (currentButtonName === spriteControlId.spriteAssetLoad)
           disabledReasonText = spriteBusyState ? '현재 작업 완료 후 다시 불러오세요.' : '';
-        if (currentButtonName === 'sprite-undo' && !spriteUndoRecords.length)
+        if (currentButtonName === spriteControlId.spriteUndo && !spriteUndoRecords.length)
           disabledReasonText = '편집한 뒤 실행 취소할 수 있습니다.';
-        if (currentButtonName === 'sprite-stop' && spritePlaybackHandle === null)
+        if (currentButtonName === spriteControlId.spriteStop && spritePlaybackHandle === null)
           disabledReasonText = '재생 버튼을 누르면 일시정지할 수 있습니다.';
-        if (currentButtonName === 'sprite-play' && spritePlaybackHandle !== null)
+        if (currentButtonName === spriteControlId.spritePlay && spritePlaybackHandle !== null)
           disabledReasonText = '현재 재생 중입니다. 일시정지 후 다시 재생하세요.';
         currentButtonElement.disabled = Boolean(disabledReasonText);
         currentButtonElement.title = disabledReasonText;
@@ -430,7 +509,7 @@ if (typeof document !== 'undefined')
       }
       for (const currentInputElement of spriteRootElement.querySelectorAll('input,select')) {
         const nextDisabledState =
-          spriteBusyState || (!spriteSourceRecord && currentInputElement.id !== 'sprite-asset');
+          spriteBusyState || (!spriteSourceRecord && currentInputElement.id !== spriteControlId.spriteAsset);
         if (currentInputElement.disabled !== nextDisabledState)
           currentInputElement.disabled = nextDisabledState;
       }
@@ -679,7 +758,7 @@ if (typeof document !== 'undefined')
           guideDisplayStyle.dashLength * guidePixelRatio,
           guideDisplayStyle.dashGap * guidePixelRatio,
         ]);
-        if (currentGuideRecord.axis === 'horizontal')
+        if (currentGuideRecord.axis === spriteGuideAxis.horizontal)
           strokeSpriteGuideLine(
             0,
             currentGuidePosition,
@@ -801,7 +880,7 @@ if (typeof document !== 'undefined')
       for (const currentFieldName of Object.keys(SPRITE_FRAME_FIELDS))
         if (findSpriteElement('field-' + currentFieldName))
           findSpriteElement('field-' + currentFieldName).value =
-            currentFieldName === 'scale'
+            currentFieldName === SPRITE_SCALE_FIELD
               ? currentFrameSettings[currentFieldName].toFixed(2)
               : Math.round(currentFrameSettings[currentFieldName]);
       findSpriteElement('timeline').max = directionFrameRecords.length - 1;
@@ -1022,9 +1101,9 @@ if (typeof document !== 'undefined')
     window.spriteEditorAlignmentControls = (currentActionName, currentTargetValue) => {
       if (spriteBusyState) throw Error('에셋을 불러오는 중입니다. 완료 후 다시 시도하세요.');
       if (!spriteProjectDocument) throw Error('등록 에셋을 먼저 불러오세요.');
-      if (!['floor', 'height', 'center', 'copy'].includes(currentActionName))
+      if (!Object.values(spriteBatchAction).includes(currentActionName))
         throw Error('지원하지 않는 정렬 명령입니다.');
-      if (['floor', 'height'].includes(currentActionName)) {
+      if ([spriteBatchAction.floor, spriteBatchAction.height].includes(currentActionName)) {
         if (
           typeof currentTargetValue !== 'number' ||
           !Number.isFinite(currentTargetValue) ||
@@ -1033,11 +1112,11 @@ if (typeof document !== 'undefined')
         )
           throw Error(`목표값은 0보다 크고 ${readSpriteCellPixels()}보다 작아야 합니다.`);
         applySpriteBatchChange((currentFrameSettings) =>
-          currentActionName === 'height'
+          currentActionName === spriteBatchAction.height
             ? calculateSpriteHeightSettings(currentFrameSettings, currentTargetValue)
             : calculateSpriteFloorSettings(currentFrameSettings, readSpriteCellPixels(), currentTargetValue),
         );
-      } else if (currentActionName === 'center')
+      } else if (currentActionName === spriteBatchAction.center)
         applySpriteBatchChange((currentFrameSettings) =>
           calculateSpriteCenterSettings(currentFrameSettings, readSpriteCellPixels()),
         );
@@ -1050,7 +1129,7 @@ if (typeof document !== 'undefined')
     function applySpriteAlignmentChange(normalizeBodyHeight) {
       try {
         window.spriteEditorAlignmentControls(
-          normalizeBodyHeight ? 'height' : 'floor',
+          normalizeBodyHeight ? spriteBatchAction.height : spriteBatchAction.floor,
           Number(findSpriteElement(normalizeBodyHeight ? 'target-height' : 'target-floor').value),
         );
       } catch (currentErrorValue) {
@@ -1063,9 +1142,9 @@ if (typeof document !== 'undefined')
       if (!spriteProjectDocument) throw Error('등록 에셋을 먼저 불러오세요.');
       if (!['center', 'floor', 'head', 'anchorX', 'anchorY'].includes(currentFieldName))
         throw Error('지원하지 않는 기준 수치입니다.');
-      if (currentActionName === 'read')
+      if (currentActionName === spriteFieldAction.read)
         return [readSpriteCurrentSettings()[currentFieldName], '현재 프레임의 값을 읽었습니다.'];
-      if (currentActionName !== 'apply') throw Error('지원하지 않는 수치 명령입니다.');
+      if (currentActionName !== spriteFieldAction.apply) throw Error('지원하지 않는 수치 명령입니다.');
       if (typeof currentFieldValue !== 'number' || !Number.isFinite(currentFieldValue))
         throw Error('유한한 숫자를 입력하세요.');
       applySpriteBatchChange((currentFrameSettings) => ({
@@ -1082,7 +1161,7 @@ if (typeof document !== 'undefined')
         const currentFieldInput = document.createElement('input'),
           currentFieldWrapper = document.createElement('label');
         currentFieldInput.type = 'number';
-        currentFieldInput.step = currentFieldName === 'scale' ? '0.01' : '1';
+        currentFieldInput.step = currentFieldName === SPRITE_SCALE_FIELD ? '0.01' : '1';
         currentFieldInput.id = 'sprite-field-' + currentFieldName;
         currentFieldWrapper.textContent = currentFieldLabel;
         currentFieldWrapper.append(currentFieldInput);
@@ -1090,7 +1169,7 @@ if (typeof document !== 'undefined')
           ? 'guide-fields'
           : ['anchorX', 'anchorY'].includes(currentFieldName)
             ? 'anchor-fields'
-            : currentFieldName === 'scale'
+            : currentFieldName === SPRITE_SCALE_FIELD
               ? 'scale-fields'
               : 'placement-fields';
         findSpriteElement(currentFieldGroup).append(currentFieldWrapper);
@@ -1101,7 +1180,7 @@ if (typeof document !== 'undefined')
             applySpriteBatchChange((currentFrameSettings) => ({
               ...currentFrameSettings,
               [currentFieldName]:
-                currentFieldName === 'scale'
+                currentFieldName === SPRITE_SCALE_FIELD
                   ? Math.round(Number(currentFieldInput.value) * 100) / 100
                   : Math.round(Number(currentFieldInput.value)),
             }));
@@ -1250,7 +1329,7 @@ if (typeof document !== 'undefined')
     window.spriteEditorHistoryControls = async (currentActionName, currentRevisionId) => {
       if (spriteBusyState) throw Error('에셋 로딩 또는 저장이 끝난 뒤 사용하세요.');
       if (!spriteProjectDocument) throw Error('등록 에셋을 먼저 불러오세요.');
-      if (!['list', 'inspect', 'restore', 'remove', 'reset'].includes(currentActionName))
+      if (!Object.values(spriteHistoryAction).includes(currentActionName))
         throw Error('지원하지 않는 이력 명령입니다.');
       const currentRequestedSource = spriteProjectDocument.source;
       await refreshSpriteSavedHistory();
@@ -1259,15 +1338,15 @@ if (typeof document !== 'undefined')
       const currentHistoryRecord = currentSavedHistoryRecords.find(
         (currentRecordValue) => currentRecordValue.id === currentRevisionId,
       );
-      if (!['list', 'reset'].includes(currentActionName) && !currentHistoryRecord)
+      if (![spriteHistoryAction.list, spriteHistoryAction.reset].includes(currentActionName) && !currentHistoryRecord)
         throw Error('이력을 선택하고 다시 시도하세요.');
-      if (currentActionName === 'restore') {
+      if (currentActionName === spriteHistoryAction.restore) {
         if (!currentHistoryRecord.compatible)
           throw Error('원본 버전이 다른 이력은 입력값 조회만 가능합니다.');
         currentSavedHistoryActions.restore(currentHistoryRecord);
       }
-      if (currentActionName === 'remove') await resetSpriteSavedHistory(currentHistoryRecord);
-      if (currentActionName === 'reset') await resetSpriteSavedHistory(null);
+      if (currentActionName === spriteHistoryAction.remove) await resetSpriteSavedHistory(currentHistoryRecord);
+      if (currentActionName === spriteHistoryAction.reset) await resetSpriteSavedHistory(null);
       const currentSelectedRecord = currentSavedHistoryRecords.find(
         (currentRecordValue) => currentRecordValue.id === currentRevisionId,
       );
@@ -1288,19 +1367,19 @@ if (typeof document !== 'undefined')
       if (spriteBusyState) throw Error('에셋 로딩이 끝난 뒤 사용하세요.');
       if (!spriteProjectDocument) throw Error('등록 에셋을 먼저 불러오세요.');
       const currentGuideRecords = spriteProjectDocument.guides || [];
-      if (!['read', 'horizontal', 'vertical', 'apply', 'remove'].includes(currentActionName))
+      if (![...Object.values(spriteGuideAction), ...Object.values(spriteGuideAxis)].includes(currentActionName))
         throw Error('지원하지 않는 가이드 명령입니다.');
       const currentGuideIndex = currentGuideNumber - 1;
       if (
-        ['apply', 'remove'].includes(currentActionName) &&
+        [spriteGuideAction.apply, spriteGuideAction.remove].includes(currentActionName) &&
         (!Number.isInteger(currentGuideNumber) || !currentGuideRecords[currentGuideIndex])
       )
         throw Error('가이드 번호를 확인하세요.');
-      if (['horizontal', 'vertical'].includes(currentActionName)) {
+      if (Object.values(spriteGuideAxis).includes(currentActionName)) {
         if (currentGuideRecords.length >= SPRITE_CUSTOM_GUIDE_LIMIT) throw Error('가이드는 최대 32개입니다.');
         rememberSpriteDocumentChange();
         (spriteProjectDocument.guides ??= []).push({ axis: currentActionName, position: 0.5 });
-      } else if (currentActionName === 'apply') {
+      } else if (currentActionName === spriteGuideAction.apply) {
         if (
           typeof currentGuidePosition !== 'number' ||
           !Number.isFinite(currentGuidePosition) ||
@@ -1310,16 +1389,16 @@ if (typeof document !== 'undefined')
           throw Error(`가이드 위치는 0~${readSpriteCellPixels()}px입니다.`);
         rememberSpriteDocumentChange();
         currentGuideRecords[currentGuideIndex].position = currentGuidePosition / readSpriteCellPixels();
-      } else if (currentActionName === 'remove') {
+      } else if (currentActionName === spriteGuideAction.remove) {
         rememberSpriteDocumentChange();
         currentGuideRecords.splice(currentGuideIndex, 1);
       }
-      if (currentActionName !== 'read') refreshSpriteEditedViews();
+      if (currentActionName !== spriteGuideAction.read) refreshSpriteEditedViews();
       return (
         (spriteProjectDocument.guides || [])
           .map(
             (currentGuideRecord, currentRecordIndex) =>
-              `${currentRecordIndex + 1}. ${currentGuideRecord.axis === 'horizontal' ? '가로 Y' : '세로 X'}: ${Math.round(currentGuideRecord.position * readSpriteCellPixels() * 100) / 100}px`,
+              `${currentRecordIndex + 1}. ${currentGuideRecord.axis === spriteGuideAxis.horizontal ? '가로 Y' : '세로 X'}: ${Math.round(currentGuideRecord.position * readSpriteCellPixels() * 100) / 100}px`,
           )
           .join('\n') || '추가 가이드가 없습니다. 가로 또는 세로 가이드를 추가하세요.'
       );
@@ -1328,7 +1407,7 @@ if (typeof document !== 'undefined')
       const currentGuideList = findSpriteElement('guide-list');
       if (!currentGuideList) return;
       currentGuideList.replaceChildren();
-      for (const currentGuideAxis of ['horizontal', 'vertical'])
+      for (const currentGuideAxis of Object.values(spriteGuideAxis))
         findSpriteElement('guide-' + currentGuideAxis).disabled =
           !spriteProjectDocument || (spriteProjectDocument.guides || []).length >= SPRITE_CUSTOM_GUIDE_LIMIT;
       if (!spriteProjectDocument) {
@@ -1344,7 +1423,7 @@ if (typeof document !== 'undefined')
           currentGuideInput = document.createElement('input'),
           currentDeleteButton = document.createElement('button');
         currentGuideRow.className = 'sprite-toolbar';
-        currentGuideLabel.textContent = `${currentGuideIndex + 1}. ${currentGuideRecord.axis === 'horizontal' ? '가로 Y' : '세로 X'} (px)`;
+        currentGuideLabel.textContent = `${currentGuideIndex + 1}. ${currentGuideRecord.axis === spriteGuideAxis.horizontal ? '가로 Y' : '세로 X'} (px)`;
         currentGuideInput.type = 'number';
         currentGuideInput.min = 0;
         currentGuideInput.max = readSpriteCellPixels();
@@ -1378,7 +1457,7 @@ if (typeof document !== 'undefined')
         currentGuideList.append(currentGuideRow);
       }
     }
-    for (const currentGuideAxis of ['horizontal', 'vertical'])
+    for (const currentGuideAxis of Object.values(spriteGuideAxis))
       if (findSpriteElement('guide-' + currentGuideAxis))
         findSpriteElement('guide-' + currentGuideAxis).onclick = () => {
           if (
@@ -1434,10 +1513,10 @@ if (typeof document !== 'undefined')
       if (findSpriteElement(currentToggleName))
         findSpriteElement(currentToggleName).onchange = renderSpriteEditorFrame;
     function updateSpriteDisplayZoom() {
-      const selectedDisplayZoom = readSpriteViewOption('zoom');
+      const selectedDisplayZoom = readSpriteViewOption(spriteViewOption.zoom);
       spriteRootElement.style.setProperty(
         '--sprite-display-size',
-        selectedDisplayZoom === 'fit' ? '100%' : `${readSpriteCellPixels() * Number(selectedDisplayZoom)}px`,
+        selectedDisplayZoom === SPRITE_FIT_ZOOM ? '100%' : `${readSpriteCellPixels() * Number(selectedDisplayZoom)}px`,
       );
     }
     if (findSpriteElement('zoom'))
@@ -1461,7 +1540,7 @@ if (typeof document !== 'undefined')
         currentInputValues,
         currentTransforms,
       );
-      if (currentActionName !== 'read') {
+      if (currentActionName !== SPRITE_JOYPAD_READ) {
         currentNextTransforms.forEach(validateSpriteFrameSettings);
         rememberSpriteDocumentChange();
         currentTargetFrames.forEach((currentFrameRecord, currentRecordIndex) => {
@@ -1473,7 +1552,7 @@ if (typeof document !== 'undefined')
       return {
         ...currentNextTransforms[0],
         message:
-          currentActionName === 'read'
+          currentActionName === SPRITE_JOYPAD_READ
             ? '첫 번째 편집 대상의 현재 값을 읽었습니다.'
             : '조이패드 적용 완료 · 실행 취소 가능 · 저장 전입니다.',
       };
@@ -1482,11 +1561,11 @@ if (typeof document !== 'undefined')
       if (spriteBusyState) throw Error('에셋을 불러오는 중입니다. 완료 후 다시 시도하세요.');
       if (!currentAssetChoices.length)
         throw Error('등록 에셋 목록을 불러오지 못했습니다. 실행 로그를 확인하고 새로고침하세요.');
-      if (currentCommandName === 'load') {
+      if (currentCommandName === spriteAssetAction.load) {
         if (!currentAssetChoices.some((currentChoiceRecord) => currentChoiceRecord[1] === currentAssetValue))
           throw Error('등록 에셋을 선택하세요.');
         await openSpriteSourceDocument(currentAssetValue);
-      } else if (currentCommandName !== 'list') throw Error('지원하지 않는 에셋 명령입니다.');
+      } else if (currentCommandName !== spriteAssetAction.list) throw Error('지원하지 않는 에셋 명령입니다.');
       const currentDirectionNames = Object.keys(SPRITE_DIRECTION_LABELS).filter((currentDirectionName) =>
         spriteSourceRecord?.frames.some(
           (currentFrameRecord) => currentFrameRecord.direction === currentDirectionName,
@@ -1521,12 +1600,12 @@ if (typeof document !== 'undefined')
     };
     window.spriteEditorViewControls = (currentOptionName, currentOptionValue) => {
       const currentAllowedOptions = {
-        zoom: ['fit', '1', '1.5', '2', '3', '4'],
-        background: ['checker', 'dark', 'white'],
-        speed: ['0.5', '1', '2'],
+        [spriteViewOption.zoom]: [SPRITE_FIT_ZOOM, '1', '1.5', '2', '3', '4'],
+        [spriteViewOption.background]: ['checker', 'dark', 'white'],
+        [spriteViewOption.speed]: ['0.5', '1', '2'],
         guides: [true, false],
         onion: [true, false],
-        mode: ['move', 'anchor', 'center', 'floor', 'head'],
+        [spriteViewOption.mode]: Object.values(spritePointerMode),
       };
       if (
         !Object.hasOwn(currentAllowedOptions, currentOptionName) ||
@@ -1534,15 +1613,15 @@ if (typeof document !== 'undefined')
       )
         throw Error('지원하지 않는 화면 설정입니다.');
       currentSpriteOptions[currentOptionName] = currentOptionValue;
-      if (currentOptionName === 'zoom') updateSpriteDisplayZoom();
-      if (currentOptionName === 'background') {
+      if (currentOptionName === spriteViewOption.zoom) updateSpriteDisplayZoom();
+      if (currentOptionName === spriteViewOption.background) {
         spriteRootElement.dataset.background = currentOptionValue;
         const currentResultsRoot = document.getElementById('sprite-results-root');
         if (currentResultsRoot) currentResultsRoot.dataset.background = currentOptionValue;
       }
-      if (currentOptionName === 'speed') stopSpritePlayback();
+      if (currentOptionName === spriteViewOption.speed) stopSpritePlayback();
       renderSpriteEditorFrame();
-      return currentOptionName === 'speed'
+      return currentOptionName === spriteViewOption.speed
         ? '재생 속도를 변경했습니다. 재생 버튼으로 시작하세요.'
         : '비교 화면 표시를 변경했습니다.';
     };
@@ -1566,17 +1645,17 @@ if (typeof document !== 'undefined')
       if (!spriteProjectDocument) throw Error('등록 에셋을 먼저 불러오세요.');
       const currentFrameCount = readSpriteDirectionFrames().length;
       if (!currentFrameCount) throw Error('재생할 프레임이 없습니다.');
-      if (!['prev', 'play', 'stop', 'next'].includes(currentActionName))
+      if (!Object.values(spritePlaybackAction).includes(currentActionName))
         throw Error('지원하지 않는 재생 명령입니다.');
       stopSpritePlayback();
-      if (currentActionName === 'prev' || currentActionName === 'next')
+      if (currentActionName === spritePlaybackAction.prev || currentActionName === spritePlaybackAction.next)
         spriteFramePosition =
-          (spriteFramePosition + (currentActionName === 'prev' ? -1 : 1) + currentFrameCount) %
+          (spriteFramePosition + (currentActionName === spritePlaybackAction.prev ? -1 : 1) + currentFrameCount) %
           currentFrameCount;
-      if (currentActionName === 'play') {
+      if (currentActionName === spritePlaybackAction.play) {
         const currentInitialFrame = spriteFramePosition,
           currentPlaybackStart = performance.now(),
-          currentFrameDuration = 1000 / spriteSourceRecord.fps / Number(readSpriteViewOption('speed'));
+          currentFrameDuration = 1000 / spriteSourceRecord.fps / Number(readSpriteViewOption(spriteViewOption.speed));
         function advanceSpritePlaybackFrame(currentTimestampValue) {
           const nextFramePosition =
             (currentInitialFrame +
@@ -1591,11 +1670,11 @@ if (typeof document !== 'undefined')
         spritePlaybackHandle = requestAnimationFrame(advanceSpritePlaybackFrame);
       }
       renderSpriteEditorFrame();
-      return currentActionName === 'play'
+      return currentActionName === spritePlaybackAction.play
         ? '재생 중입니다.'
         : `일시정지 · ${spriteFramePosition + 1} / ${currentFrameCount} 프레임`;
     };
-    for (const currentActionName of ['prev', 'play', 'stop', 'next']) {
+    for (const currentActionName of Object.values(spritePlaybackAction)) {
       const currentButtonElement = findSpriteElement(currentActionName);
       if (currentButtonElement)
         currentButtonElement.onclick = () => {
@@ -1645,7 +1724,7 @@ if (typeof document !== 'undefined')
         if (!findSpriteElement('frame-options')) break;
         const currentFrameLabel = document.createElement('label'),
           currentFrameCheckbox = document.createElement('input');
-        currentFrameCheckbox.type = 'checkbox';
+        currentFrameCheckbox.type = SPRITE_CHECKBOX_TYPE;
         currentFrameCheckbox.value = currentFrameRecord.frameId;
         currentFrameCheckbox.onchange = () => {
           if (currentFrameCheckbox.checked) currentSelectedFrames.add(currentFrameRecord.frameId);
@@ -1682,23 +1761,23 @@ if (typeof document !== 'undefined')
     window.spriteEditorSelectionControls = (currentActionName) => {
       if (spriteBusyState) throw Error('에셋을 불러오는 중입니다. 완료 후 다시 시도하세요.');
       if (!spriteProjectDocument) throw Error('등록 에셋을 먼저 불러오세요.');
-      if (!['all', 'none'].includes(currentActionName)) throw Error('지원하지 않는 프레임 선택 명령입니다.');
+      if (!Object.values(spriteSelectionAction).includes(currentActionName)) throw Error('지원하지 않는 프레임 선택 명령입니다.');
       currentSelectedFrames = new Set(
-        currentActionName === 'all'
+        currentActionName === spriteSelectionAction.all
           ? spriteSourceRecord.frames.map((currentFrameRecord) => currentFrameRecord.frameId)
           : [],
       );
       for (const currentFrameCheckbox of findSpriteElement('frame-options')?.querySelectorAll('input') || [])
-        currentFrameCheckbox.checked = currentActionName === 'all';
+        currentFrameCheckbox.checked = currentActionName === spriteSelectionAction.all;
       selectSpriteCustomScope();
       updateSpriteFrameSelection();
-      return currentActionName === 'all'
+      return currentActionName === spriteSelectionAction.all
         ? `${spriteSourceRecord.frames.length}프레임을 선택했습니다.`
         : '선택을 해제했습니다. 편집하려면 프레임을 체크하거나 편집 범위를 변경하세요.';
     };
     for (const [currentButtonName, currentActionName] of [
-      ['frames-all', 'all'],
-      ['frames-none', 'none'],
+      ['frames-all', spriteSelectionAction.all],
+      ['frames-none', spriteSelectionAction.none],
     ]) {
       const currentButtonElement = findSpriteElement(currentButtonName);
       if (currentButtonElement)
@@ -1723,8 +1802,8 @@ if (typeof document !== 'undefined')
     window.spriteEditorEditControls = (currentActionName) => {
       if (spriteBusyState) throw Error('에셋을 불러오는 중입니다. 완료 후 다시 시도하세요.');
       if (!spriteProjectDocument) throw Error('등록 에셋을 먼저 불러오세요.');
-      if (!['undo', 'reset'].includes(currentActionName)) throw Error('지원하지 않는 편집 명령입니다.');
-      if (currentActionName === 'undo') {
+      if (!Object.values(spriteEditAction).includes(currentActionName)) throw Error('지원하지 않는 편집 명령입니다.');
+      if (currentActionName === spriteEditAction.undo) {
         if (!spriteUndoRecords.length)
           throw Error('실행 취소할 편집이 없습니다. 먼저 위치나 배율을 조정하세요.');
         stopSpritePlayback();
@@ -1742,11 +1821,11 @@ if (typeof document !== 'undefined')
         );
       }
       refreshSpriteEditedViews();
-      return currentActionName === 'undo'
+      return currentActionName === spriteEditAction.undo
         ? '이전 편집 상태로 되돌렸습니다.'
         : '선택 프레임의 원본 설정을 복원했습니다. 저장 전 실행 취소할 수 있습니다.';
     };
-    for (const currentActionName of ['undo', 'reset']) {
+    for (const currentActionName of Object.values(spriteEditAction)) {
       const currentButtonElement = findSpriteElement(currentActionName);
       if (currentButtonElement)
         currentButtonElement.onclick = () => {
@@ -1758,7 +1837,7 @@ if (typeof document !== 'undefined')
         };
     }
     window.spriteEditorSaveControls = async (currentActionName) => {
-      if (currentActionName !== 'save') throw Error('지원하지 않는 저장 명령입니다.');
+      if (currentActionName !== SPRITE_SAVE_ACTION) throw Error('지원하지 않는 저장 명령입니다.');
       if (spriteBusyState) throw Error('에셋 로딩 또는 저장이 끝난 뒤 다시 시도하세요.');
       if (!spriteProjectDocument) throw Error('등록 에셋을 먼저 불러오세요.');
       const currentProjectSnapshot = structuredClone(spriteProjectDocument);
@@ -1784,7 +1863,7 @@ if (typeof document !== 'undefined')
     if (findSpriteElement('save'))
       findSpriteElement('save').onclick = async () => {
         try {
-          await window.spriteEditorSaveControls('save');
+          await window.spriteEditorSaveControls(SPRITE_SAVE_ACTION);
         } catch (currentErrorValue) {
           appendSpriteStatusMessage(currentErrorValue.message);
         }
@@ -1800,9 +1879,9 @@ if (typeof document !== 'undefined')
           readSpriteCellPixels(),
         ),
         currentOutputAnchor = calculateSpriteOutputAnchor(readSpriteCellPixels()),
-        currentModeValue = readSpriteViewOption('mode');
+        currentModeValue = readSpriteViewOption(spriteViewOption.mode);
       rememberSpriteDocumentChange();
-      if (currentModeValue === 'move') {
+      if (currentModeValue === spritePointerMode.move) {
         spriteDragOrigin = {
           point: currentPointerPosition,
           x: currentFrameSettings.x,
@@ -1819,12 +1898,12 @@ if (typeof document !== 'undefined')
               currentFrameSettings.scale +
             currentFrameSettings.anchorY;
         const nextFrameSettings = { ...currentFrameSettings };
-        if (currentModeValue === 'anchor') {
+        if (currentModeValue === spritePointerMode.anchor) {
           nextFrameSettings.anchorX = Math.round(sourcePointX);
           nextFrameSettings.anchorY = Math.round(sourcePointY);
         } else
           nextFrameSettings[currentModeValue] = Math.round(
-            currentModeValue === 'center' ? sourcePointX : sourcePointY,
+            currentModeValue === spritePointerMode.center ? sourcePointX : sourcePointY,
           );
         try {
           validateSpriteFrameSettings(nextFrameSettings);
