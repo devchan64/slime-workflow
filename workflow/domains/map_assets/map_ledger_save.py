@@ -1,4 +1,7 @@
 """편집 요청의 DB 접수, 맵별 원장, 등록된 실행 파일까지 같은 변경인지 확인한다."""
+from workflow.common.content_storage import (
+    CONTENT_STORAGE_VARIABLE, CONTENT_ORIGIN_VARIABLE, DATABASE_STORAGE_MODE, uses_content_database,
+)
 
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
@@ -17,9 +20,6 @@ from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_documen
 
 
 ASSET_ROOT_VARIABLE = 'SLIME_ASSETS_ROOT'
-CONTENT_STORAGE_VARIABLE = 'SLIME_CONTENT_STORAGE'
-DATABASE_STORAGE_MODE = 'database'
-CONTENT_ORIGIN_VARIABLE = 'SLIME_CONTENT_SERVICE_ORIGIN'
 MAP_LEDGER_DIRECTORY = 'ledger/maps'
 CONTENT_STATUS_PATH = '/internal/v1/content/status'
 MAP_CHANGES_PATH = '/internal/v1/content/map-changes'
@@ -44,7 +44,7 @@ def configured_map_repository():
     current_asset_location = os.environ.get(ASSET_ROOT_VARIABLE)
     if (
         not current_asset_location
-        or os.environ.get(CONTENT_STORAGE_VARIABLE) != DATABASE_STORAGE_MODE
+        or not uses_content_database()
         or not os.environ.get(CONTENT_ORIGIN_VARIABLE)
     ):
         return None

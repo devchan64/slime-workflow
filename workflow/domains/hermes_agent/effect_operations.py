@@ -1,4 +1,5 @@
 """이펙트 공용 좌표 변경 검토와 조건부 저장."""
+from workflow.common.content_storage import DATABASE_STORAGE_MODE
 from workflow.domains.hermes_agent.delegation_states import (
     DELEGATION_RECEIPT_COMPLETED,
     DELEGATION_RECEIPT_DISPATCHING,
@@ -19,7 +20,6 @@ from workflow.domains.hermes_agent.effect_observer import EFFECT_IDENTIFIER_PATT
 
 
 EFFECT_PNG_FORMAT = 'PNG'
-EFFECT_DATABASE_STORAGE = 'database'
 EFFECT_RENDERER_WAYPOINT_ANIMATION = 'waypoint-animation'
 EFFECT_RENDERER_SAFE_BARRIER_AURA = 'safe-barrier-aura'
 EFFECT_RENDERER_BILLBOARD_GLOW = 'billboard-glow'
@@ -370,7 +370,7 @@ def preview_hermes_effect_registration(current_effect_record):
         current_catalog_value=call_hermes_effect_editor('asset-list',{})
         if (
             not isinstance(current_catalog_value, dict)
-            or current_catalog_value.get('storage') != EFFECT_DATABASE_STORAGE
+            or current_catalog_value.get('storage') != DATABASE_STORAGE_MODE
             or not isinstance(current_catalog_value.get('assets'), list)
         ):
             raise ValueError('콘텐츠 DB의 빌보드 목록을 확인할 수 없습니다.')

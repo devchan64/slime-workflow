@@ -1,4 +1,5 @@
 """등록된 정적 맵 이미지의 원본 크기 변경과 해시 동기화."""
+from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 import fcntl
 from contextlib import contextmanager
@@ -167,11 +168,11 @@ def handle_map_resize_request(current_http_handler):
         current_request_payload = json.loads(current_http_handler.rfile.read(int(current_http_handler.headers['Content-Length'])))
         if '/editor-' in urlsplit(current_http_handler.path).path:
             from workflow.domains.map_assets.editor import load_editor_catalog, preview_editor_changes, save_editor_changes, save_reviewed_billboard_changes
-            if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
+            if uses_content_database():
                 from workflow.domains.map_assets.database_editor import load_database_editor_catalog as load_editor_catalog, preview_database_editor_changes as preview_editor_changes, save_database_editor_changes as save_editor_changes
             from workflow.domains.map_assets.crop import preview_billboard_crop, save_billboard_crop
             from workflow.domains.map_assets.retirement import preview_billboard_retirement, execute_billboard_retirement
-            if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
+            if uses_content_database():
                 from workflow.domains.map_assets.database_images import preview_database_image_crop as preview_billboard_crop, save_database_image_change as save_billboard_crop
                 from workflow.domains.map_assets.database_retirement import preview_database_asset_retirement as preview_billboard_retirement, execute_database_asset_retirement as execute_billboard_retirement
             from workflow.domains.map_assets.registration import register_billboard_asset
@@ -199,13 +200,13 @@ def handle_map_resize_request(current_http_handler):
         elif urlsplit(current_http_handler.path).path.endswith('/anchor-save'):
 
             from workflow.domains.map_assets.anchors import save_map_sprite_anchor
-            if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
+            if uses_content_database():
                 from workflow.domains.map_assets.database_editor import save_database_sprite_anchor as save_map_sprite_anchor
             RESIZE_STORAGE_DIRECTORY.mkdir(parents=True, exist_ok=True)
             with resize_lock():
                 current_result_record=save_map_sprite_anchor(current_request_payload)
         else:
-            if os.environ.get('SLIME_CONTENT_STORAGE')=='database' and 'texture' in current_request_payload:
+            if uses_content_database() and 'texture' in current_request_payload:
                 from workflow.domains.map_assets.database_images import resize_database_asset_image
                 current_result_record=resize_database_asset_image(current_request_payload)
             else:

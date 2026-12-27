@@ -1,4 +1,5 @@
 """빌보드 공용 속성을 기존 편집기로 검토하고 중복 없이 저장한다."""
+from workflow.common.content_storage import DATABASE_STORAGE_MODE
 from datetime import datetime, timezone
 import hashlib
 import json
@@ -64,7 +65,7 @@ def load_hermes_billboard_edit(current_asset_identifier):
     current_revision_value=current_catalog_record.get('revision')
     current_property_values=current_match_records[0].get('properties')
     initial = ('properties' in current_match_records[0] and current_property_values is None
-               and current_catalog_record.get('storage') != 'database')
+               and current_catalog_record.get('storage') != DATABASE_STORAGE_MODE)
     if initial:
         current_property_values = dict(anchorX=0, anchorY=0, groundFootprintColumns=1, groundFootprintRows=1,
                                       displayHeight=128, shadowOffsetColumn=0, shadowOffsetRow=0,

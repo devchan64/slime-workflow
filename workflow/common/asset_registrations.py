@@ -1,4 +1,5 @@
 """에셋 원장의 등록 행을 조회하고 편집한 행만 에셋 서비스 트랜잭션에 전달한다."""
+from workflow.common.content_storage import CONTENT_ORIGIN_VARIABLE, uses_content_database
 from functools import lru_cache
 from pathlib import Path
 import json
@@ -238,7 +239,7 @@ def prepare_retry(root, marker, request):
 
 
 def submit_registration(root, request):
-    if os.environ.get('SLIME_CONTENT_SERVICE_ORIGIN') and os.environ.get('SLIME_CONTENT_STORAGE') == 'database':
+    if os.environ.get(CONTENT_ORIGIN_VARIABLE) and uses_content_database():
         from workflow.domains.map_assets.database_client import execute_content_api_request
         execute_content_api_request('POST', '/internal/v1/content/registrations', request)
     else:

@@ -1,4 +1,7 @@
 """Hermes가 사용할 관리 상태의 제한된 읽기 전용 관측값."""
+from workflow.common.content_storage import (
+    DATABASE_STORAGE_MODE, FILE_STORAGE_MODE, uses_content_database,
+)
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from datetime import datetime, timezone
 
@@ -391,7 +394,7 @@ def read_hermes_content_database_status():
     current_map_sources = inspect_hermes_map_sources(current_asset_root, resolve_map_consumer_lock(current_asset_root))
     from workflow.domains.hermes_agent.map_pending_observer import inspect_hermes_map_pending_status
     current_map_save = inspect_hermes_map_pending_status()
-    current_map_mode = 'database' if os.environ.get('SLIME_CONTENT_STORAGE')=='database' else 'files'
+    current_map_mode = DATABASE_STORAGE_MODE if uses_content_database() else FILE_STORAGE_MODE
     try:
         current_gateway_address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
         current_status_record = execute_management_command('map-assets', 'database-status', {}, current_gateway_address)

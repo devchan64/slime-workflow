@@ -1,4 +1,5 @@
 """이펙트 좌표 검수의 공용 DB 명령. 이미지는 기존 등록 원본을 조회한다."""
+from workflow.common.content_storage import DATABASE_STORAGE_MODE
 import base64
 import hashlib
 import json
@@ -57,7 +58,7 @@ def register_reviewed_effect_with_target(current_request_payload):
         if not isinstance(current_catalog_value,dict) or not isinstance(current_catalog_value.get('assets'),list):
             raise ValueError('빌보드 DB 목록 오류')
         current_matches=[item for item in current_catalog_value['assets'] if isinstance(item,dict) and item.get('texture')==current_texture_value]
-        if current_catalog_value.get('storage')!='database' or len(current_matches)!=1 or current_matches[0].get('databaseRevision')!=current_request_payload['target_revision']:
+        if current_catalog_value.get('storage')!=DATABASE_STORAGE_MODE or len(current_matches)!=1 or current_matches[0].get('databaseRevision')!=current_request_payload['target_revision']:
             raise ValueError('빌보드 대상이 변경되었습니다. 다시 검토하세요.')
         current_asset_root,current_asset_records=load_registered_tiles()
         for current_path_field in ('image','animation'):

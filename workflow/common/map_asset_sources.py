@@ -1,4 +1,5 @@
 """에셋 저장소의 맵 YAML을 요청마다 검증해 검수 화면 데이터로 해석한다."""
+from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import RegistrationEdit
 from workflow.common.sprite_display_properties import BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
@@ -69,7 +70,7 @@ def read_registered_map_data(relative_source_path, source_provenance_records, cu
     asset_root_directory, registered_asset_records = load_registered_tiles() if current_source_catalog is None else current_source_catalog
     current_asset_only=CURRENT_REVIEW_ASSET_SOURCE.get()
     current_database_bundle=None if current_asset_only else CURRENT_REVIEW_DATABASE_BUNDLE.get()
-    if os.environ.get('SLIME_CONTENT_STORAGE')=='database' and current_database_bundle is None and not current_asset_only:
+    if uses_content_database() and current_database_bundle is None and not current_asset_only:
         from workflow.domains.map_assets.database_client import execute_content_api_request
         current_source_document=execute_content_api_request('GET','/internal/v1/content/map-document?'+urlencode({'path':relative_source_path}))
         current_source_record={'managementId':current_source_document['managementId'],'path':'assets/maps/'+relative_source_path,'source':'assets/maps/'+relative_source_path,

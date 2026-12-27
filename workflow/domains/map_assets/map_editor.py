@@ -1,4 +1,7 @@
 """야외 맵의 타일·고도·빌보드 초안 검증과 원본 저장."""
+from workflow.common.content_storage import (
+    SAVE_BLOCKED_DATABASE, SAVE_BLOCKED_INTERRUPTED, uses_content_database,
+)
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
@@ -44,7 +47,7 @@ def inspect_map_save_pending(current_marker_path):
 def read_map_editor_snapshot(current_map_identifier):
     if not isinstance(current_map_identifier,str) or not re.fullmatch('[a-z0-9-]+',current_map_identifier):raise ValueError('맵 ID 오류')
     current_asset_root,current_asset_records=load_registered_tiles()
-    if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
+    if uses_content_database():
         from workflow.domains.map_assets.database_client import execute_content_api_request
         from urllib.parse import urlencode
         current_database_bundle=execute_content_api_request('GET','/internal/v1/content/review-bundle?'+urlencode({'map':current_map_identifier}))
@@ -250,7 +253,7 @@ def preview_map_editor_changes(current_request_payload):
     current_preview_token=hashlib.sha256(json.dumps(current_request_payload,sort_keys=True).encode()).hexdigest()
     MAP_EDITOR_STORAGE_ROOT.mkdir(parents=True,exist_ok=True)
     (MAP_EDITOR_STORAGE_ROOT/(current_preview_token+'.json')).write_text(json.dumps(current_request_payload))
-    if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
+    if uses_content_database():
         current_asset_root,current_source_paths,current_documents,current_source_bytes=current_snapshot_values
         current_revision_record=json.loads(current_request_payload['revision'])
         current_database_payload={'requestId':current_preview_token,'expectedGeneration':current_revision_record['generation'],
@@ -258,11 +261,15 @@ def preview_map_editor_changes(current_request_payload):
                 'revision':current_revision_record['revisions'][current_source_path.relative_to(current_asset_root/'assets/maps').as_posix()],
                 'document':current_document} for current_source_path,current_document in zip(current_source_paths,current_documents)]}
         (MAP_EDITOR_STORAGE_ROOT/(current_preview_token+'-database.json')).write_text(json.dumps(current_database_payload))
-    current_database_mode=os.environ.get('SLIME_CONTENT_STORAGE')=='database'
+    current_database_mode=uses_content_database()
     current_pending_marker=MAP_EDITOR_STORAGE_ROOT/'map-save-pending.json'
     current_pending_state=inspect_map_save_pending(current_pending_marker)
     current_database_mode = current_database_mode and configured_map_repository() != current_snapshot_values[0]
-    current_save_block_reason='interrupted' if current_pending_state is True else 'database' if current_pending_state is False and current_database_mode else None
+    current_save_block_reason = None
+    if current_pending_state is True:
+        current_save_block_reason = SAVE_BLOCKED_INTERRUPTED
+    elif current_pending_state is False and current_database_mode:
+        current_save_block_reason = SAVE_BLOCKED_DATABASE
     return {**current_preview_result,'token':current_preview_token,'save_available':current_pending_state is False and not current_database_mode,'save_block_reason':current_save_block_reason}
 
 
@@ -332,7 +339,7 @@ def save_locked_map_editor_changes(current_request_payload):
     current_validation_payload={current_field_name:current_field_value for current_field_name,current_field_value in current_request_payload.items() if current_field_name!='token'}
     current_preview_token=hashlib.sha256(json.dumps(current_validation_payload,sort_keys=True).encode()).hexdigest()
     if current_request_payload['token']!=current_preview_token or not (MAP_EDITOR_STORAGE_ROOT/(current_preview_token+'.json')).is_file():raise ValueError('변경 내용을 먼저 검증하세요.')
-    current_database_mode = os.environ.get('SLIME_CONTENT_STORAGE') == 'database'
+    current_database_mode = uses_content_database()
     if current_database_mode and (configured_map_repository() is None or
             not (MAP_EDITOR_STORAGE_ROOT / (current_preview_token + '-database.json')).is_file()):
         raise ValueError('DB 모드의 야외 맵 저장에는 원장 연결과 DB 미리보기가 필요합니다.')
@@ -424,7 +431,7 @@ def save_local_map_files(current_asset_root, current_source_paths, current_docum
 
 
 def read_map_editor_source_data(current_asset_root,current_relative_path):
-    if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
+    if uses_content_database():
         from workflow.domains.map_assets.database_client import execute_content_api_request
         from urllib.parse import urlencode
         from workflow.common.map_asset_sources import UniqueMapSourceLoader, validate_review_bundle_map_sources
@@ -447,6 +454,6 @@ def read_map_editor_source_data(current_asset_root,current_relative_path):
 
 
 def read_map_editor_billboard_identifiers(current_asset_root):
-    if os.environ.get('SLIME_CONTENT_STORAGE')=='database':
+    if uses_content_database():
         return {current_asset_identifier for current_asset_identifier,current_property_values in read_map_editor_source_data(current_asset_root,'sprite-display-properties.yaml').items() if 'groundFootprintColumns' in current_property_values}
     return {current_record['texture_key'] for current_record in build_catalog_reference(current_asset_root)['billboards']}

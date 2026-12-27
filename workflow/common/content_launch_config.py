@@ -1,4 +1,5 @@
 """관리 실행기에서 DB 연결 경로를 읽는다. 인증값은 별도 비밀 파일에 둔다."""
+from workflow.common.content_storage import CONTENT_STORAGE_VARIABLE, DATABASE_STORAGE_MODE
 import os
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -72,7 +73,7 @@ def read_content_launch_environment(current_config_path):
         raise ValueError('콘텐츠 인증 파일이 없습니다.')
     if not Path(current_config_record['assetRoot']).is_dir():
         raise ValueError('에셋 원본 디렉터리가 없습니다.')
-    return {'SLIME_CONTENT_STORAGE': 'database', **{
+    return {CONTENT_STORAGE_VARIABLE: DATABASE_STORAGE_MODE, **{
         current_environment_name: current_config_record.get(current_field_name, '')
         for current_field_name, current_environment_name in CONTENT_CONFIG_ENVIRONMENT_FIELDS.items()
         if current_field_name not in ('gameServiceOrigin', 'gameSecretFile') or current_field_name in current_config_record}}

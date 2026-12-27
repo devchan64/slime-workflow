@@ -1,4 +1,5 @@
 """야외 맵 편집기의 읽기·초안 검증과 확인된 저장을 연결한다."""
+from workflow.common.content_storage import SAVE_BLOCKED_DATABASE, SAVE_BLOCKED_INTERRUPTED
 from workflow.domains.hermes_agent.delegation_states import (
     DELEGATION_RECEIPT_COMPLETED,
     DELEGATION_RECEIPT_DISPATCHING,
@@ -21,8 +22,6 @@ HERMES_FIELD_TOKEN_PATTERN = re.compile(r'[a-f0-9]{64}')
 HERMES_FIELD_MAX_BYTES = 1_000_000
 
 
-SAVE_BLOCKED_DATABASE = 'database'
-SAVE_BLOCKED_INTERRUPTED = 'interrupted'
 
 
 def call_field_map_editor(current_command_name, current_payload_record):

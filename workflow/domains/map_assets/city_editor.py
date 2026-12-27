@@ -1,4 +1,5 @@
 """도시맵 원장의 초안 검증과 조건부 저장."""
+from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import RegistrationEdit
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 import hashlib
@@ -42,7 +43,7 @@ def read_validated_city_editor_sources(current_database_bundle,current_document_
 
 
 def read_city_editor_snapshot(current_request_payload):
-    if os.environ.get('SLIME_CONTENT_STORAGE') != 'database':
+    if not uses_content_database():
         raise ValueError('도시맵 편집에는 콘텐츠 DB가 필요합니다.')
     if not isinstance(current_request_payload, dict) or set(current_request_payload) != {'map'}:
         raise ValueError('map ID만 지정하세요.')
