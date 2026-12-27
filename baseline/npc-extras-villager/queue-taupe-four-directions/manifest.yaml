@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-carrier/side-road-porter-four-directions/manifest.yaml
 subject: 갈색 튜닉 수령인
 path: queue-taupe-four-directions-main.png
 sha256: 00468fafa7722b1de213e602eec6c5ebecd96c9ff650ecfac6d485209c2d818a

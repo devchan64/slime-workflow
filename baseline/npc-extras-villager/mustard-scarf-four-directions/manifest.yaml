@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../cap-resident-four-directions/manifest.yaml
 subject: 노란 목수건 주민
 path: mustard-scarf-four-directions-main.png
 sha256: e7faf1e30aba28c7537dbad95e275711250ef9237f194c4e08b20580cdee8f89

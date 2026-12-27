@@ -2,13 +2,13 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r8.md) · [유형별 검수안](extras-groups-r8.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r9.md) · [유형별 검수안](extras-groups-r9.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html)
 
-복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 62쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
+복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 68쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
-## 대표본으로 통합한 61쌍
+## 대표본으로 통합한 67쌍
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 98종과 역할 원화 2종을 합쳐 100종이다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 92종과 역할 원화 2종을 합쳐 94종이다. 대본의 직무·이름·번호에는 변화가 없다.
 
 ### 1차 통합 8쌍
 
@@ -117,6 +117,19 @@
 | [주민 / 은발·분홍 앞치마](../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | [주민 / 은발·푸른 치마](../npc-extras-villager/resident-four-directions/resident-four-directions-main.png) | — | 은발 주민의 일상 복색을 통일한다. EP03 비율 검수 기록은 이전 원본 기준이다. |
 | [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 갈색 머리띠](../npc-extras-fighter/gate-brown-headband-four-directions/gate-brown-headband-four-directions-main.png) | 동시 | SC0011 추격조장15는 옆문 진입 지시와 위치로 구별한다. SC0009 세르크의 부하14와 별개다. |
 | [주민 / 흰 두건·녹색 상의](../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | [여행자 / 흰 두건·붉은 치마](../npc-extras-traveler/kerchief-traveler-four-directions/kerchief-traveler-four-directions-main.png) | 5 | SC0154 이동 주민은 배낭이 보이게 배치해 배분 인력과 구별한다. |
+
+### 8차 통합 6쌍
+
+권고 4쌍과 조건부 2쌍을 모두 동일 복색으로 채택했다. 익명 227명의 원화 배정은 유지한다. 이전 차수 표는 당시 대표본을 표시한다. 현재 대표본은 각 원화의 manifest.yaml에서 확인한다. 간격은 참고용이며 같은 장면의 배경 인물도 원화를 공유한다.
+
+| 대표본 | 이전 원화 | 간격 | 배치 근거 |
+|---|---|---:|---|
+| [주민 / 붉은 숄·붉은 치마](../npc-extras-villager/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) | [주민 / 크림 숄·자주 치마](../npc-extras-villager/cream-shawl-evacuee-four-directions/cream-shawl-evacuee-four-directions-main.png) | 4 | SC0158 피신 주민과 SC0163 창구 수령인은 붉은 숄을 공유한다. SC0141의 푸른 숄 할머니는 구별한다. |
+| [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | [주민 / 노란 목수건](../npc-extras-villager/mustard-scarf-four-directions/mustard-scarf-four-directions-main.png) | 21 | SC0121 대기 주민은 갈색 조끼와 모자를 쓴다. |
+| [담당자 / 녹색 겉옷·회색 머리](../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | [담당자 / 황갈색 조끼·짧은 머리](../npc-extras-staff/letter-keeper-four-directions/letter-keeper-four-directions-main.png) | 3 | SC0117 서류 전달과 SC0121 편지 보관은 문서와 보관함으로 구분한다. |
+| [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 상투·붉은 목도리](../npc-extras-fighter/platform-lookout-four-directions/platform-lookout-four-directions-main.png) | 12 | SC0158 적재대 무장조는 짙은 목도리를 쓴다. 옆길로 빠지는 일반 호위와 구분한다. |
+| [운송인 / 베이지 상의·종아리 각반](../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | [주민 / 연갈색 튜닉](../npc-extras-villager/queue-taupe-four-directions/queue-taupe-four-directions-main.png) | 4 | SC0163 수령인은 창구 줄에 배치하고 SC0158 짐꾼62의 짚신 동작은 반복하지 않는다. 뒷사람63은 별도 원화를 유지한다. |
+| [운송인 / 회색 셔츠·넓은 어깨](../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png) | [여행자 / 푸른 셔츠·갈색 바지](../npc-extras-traveler/rescued-passenger-four-directions/rescued-passenger-four-directions-main.png) | 3 | SC0120·0121 구출 주민과 SC0125 이후 곡물 운송인은 위치와 동작으로 구별한다. |
 
 ## 동일 복색의 보조본을 유지하는 1쌍
 

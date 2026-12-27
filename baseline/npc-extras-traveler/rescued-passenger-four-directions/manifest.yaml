@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-carrier/grain-porter-four-directions/manifest.yaml
 subject: 감금 수레 구조자
 path: rescued-passenger-four-directions-main.png
 sha256: fafc3e2081b993e8bc1bf7659682b149908be630b49296e80ad652bb4dbae134

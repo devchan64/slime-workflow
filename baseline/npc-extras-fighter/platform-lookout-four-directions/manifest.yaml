@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../gate-dark-cowl-four-directions/manifest.yaml
 subject: 적재대 상투 무장조원
 path: platform-lookout-four-directions-main.png
 sha256: 1baa12ebd0a037e30c2ebf4212bc3222f94c603bbff98258be6f6063a71b940f
