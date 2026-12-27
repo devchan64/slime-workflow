@@ -28,6 +28,8 @@
 | 창수 | SC0111·0112 | [4방향](changsu-four-directions/changsu-four-directions-main.png) · [r1](changsu-four-directions/changsu-four-directions-r1.png) · [기록](changsu-four-directions/manifest.yaml) | 수레 마부. 19번 갈색 모자와 뒤로 묶은 붉은 목수건을 유지했다. 삽화에 가려진 얼굴은 공용 원화를 참고한 제안이다. |
 | 동식 | SC0132·0135 | [4방향](dongsik-four-directions/dongsik-four-directions-main.png) · [r1](dongsik-four-directions/dongsik-four-directions-r1.png) · [기록](dongsik-four-directions/manifest.yaml) | 붉은 조끼 작업자. 33번의 갈색 웨이브와 붉은 조끼, 걷어 올린 소매를 살렸다. 금색 단추 다섯 개로 여민다. |
 | 재민 | SC0160·0162 | [4방향](jaemin-four-directions/jaemin-four-directions-main.png) · [r1](jaemin-four-directions/jaemin-four-directions-r1.png) · [기록](jaemin-four-directions/manifest.yaml) | 귀환대 식량 담당. 55번의 남색 셔츠와 곱슬머리를 살렸다. 황토색 띠 매듭은 본인 왼쪽에 두고 뒷머리는 낮게 묶었다. |
+| 선주 | SC0116·0117·0118·0120·0122 | [4방향](seonju-four-directions/seonju-four-directions-main.png) · [r1](seonju-four-directions/seonju-four-directions-r1.png) · [기록](seonju-four-directions/manifest.yaml) | 현장 확인 담당. 22번의 올림머리를 짧은 낮은 묶음으로 바꿨다. 345 왼쪽과 348 오른쪽의 갈색 조끼와 밝은 소매, 허리 주머니를 맞췄다. 주머니는 본인 오른쪽이다. |
+| 민석 | SC0109·0111 | [4방향](minseok-four-directions/minseok-four-directions-main.png) · [r2](minseok-four-directions/minseok-four-directions-r2.png) · [기록](minseok-four-directions/manifest.yaml) | 기울기를 확인하는 사람. 309의 수레 난간을 잡은 인물과 313에서 짐을 내리는 인물을 참고했다. 짧은 붉은 목수건, 어두운 조끼, 오른쪽 허리 주머니로 긴 붉은 천의 기철과 구분한다. |
 
 ## 기존 제작 기록
 

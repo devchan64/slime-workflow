@@ -15,6 +15,20 @@
 
 가람편에서 성호·성재는 식별 불가, 해담·명호는 단일 장면, 명진은 두 조건 모두에 해당한다. 이 다섯 명은 공통 원화를 사용한다. 재등장하는 인물은 첫 배정과 동일한 외형을 유지한다.
 
+## 가람편 실명 공통 원화 배정
+
+같은 인물은 아래 장면과 분기에서 같은 원화를 사용한다. 다른 장면의 공통 배역에도 재사용할 수 있다.
+
+| 인물 | 장면 | 배역 | 공통 원화 |
+|---|---|---|---|
+| 해담 | SC0019 | 갈대나루 짐 인수자 | [담당자 / 갈색 조끼·갈색 바지](../extras/ledger-writer-four-directions/ledger-writer-four-directions-main.png) |
+| 명진 | SC0048 | 윤재의 이름을 전한 생존자 | [주민 / 갈색 조끼·검정 바지](../extras/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) |
+| 성호 | SC0200·0201 | 첫 접점 연락인 | [담당자 / 녹색 목수건·어깨끈](../extras/messenger-four-directions/messenger-four-directions-main.png) |
+| 명호 | SC0220 | 시험로 수레 인수자 | [담당자 / 붉은 목수건·짧은 조끼](../extras/grain-representative-four-directions/grain-representative-four-directions-main.png) |
+| 성재 | SC0341·0343 | 사벨을 맡은 협력 호위 | [경비 / 남색 누비 조끼](../extras/quilted-escort-four-directions/quilted-escort-four-directions-main.png) |
+
+명진은 화면에 외형이 필요할 때만 배정한 공통 원화를 사용한다. SC0048의 기존 삽화와 화자 연출은 유지한다. 명호는 이전 SC0220 인수자 배치안의 가죽 장갑 담당자 대신 붉은 목수건 담당자를 사용한다.
+
 ## 배치 순서
 
 1. 장면 원고와 채택 삽화에서 배역, 복장, 체격, 짐이나 부상 등 꼭 필요한 조건을 확인한다. 목록에서 전용으로 표시된 외형은 다른 배역의 후보에서 제외한다. 앞 장면과 동일인이라면 기존 배정을 우선한다.

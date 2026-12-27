@@ -14,10 +14,12 @@
 | 우진 | SC0346·0347·0357 | [4방향](ujin-four-directions/ujin-four-directions-main.png) · [r2](ujin-four-directions/ujin-four-directions-r2.png) · [기록](ujin-four-directions/manifest.yaml) | 회색고개 연락인. 9번의 녹색 목수건을 유지하고 낮은 묶음머리와 오른쪽 가방을 적용했다. 셔츠를 바지 안에 넣었다. |
 | 세준 | SC0362·0369 | [4방향](sejun-four-directions/sejun-four-directions-main.png) · [r2](sejun-four-directions/sejun-four-directions-r2.png) · [기록](sejun-four-directions/manifest.yaml) | 인계 조건 전달자. 10번을 바탕으로 갈색 망토를 무릎까지 늘렸다. 본인 오른쪽 가방은 뒤에서 망토에 가려진다. |
 | 원재 | SC0380·0389·0391·0396 | [4방향](wonjae-four-directions/wonjae-four-directions-main.png) · [r2](wonjae-four-directions/wonjae-four-directions-r2.png) · [기록](wonjae-four-directions/manifest.yaml) | 두 번째 문 인수 담당. 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 현수와 구별한다. |
+| 현우 | SC0384·0396 | [4방향](hyeonu-four-directions/hyeonu-four-directions-main.png) · [r1](hyeonu-four-directions/hyeonu-four-directions-r1.png) · [기록](hyeonu-four-directions/manifest.yaml) | 낮은 길 인수 담당. 138번의 회색 머리와 갈색 조끼를 유지하고 247 오른쪽처럼 콧수염과 짧은 턱수염을 분리했다. 미소와 넉넉한 바지를 살렸다. |
+| 광호 | SC0350·0351 | [4방향](gwangho-four-directions/gwangho-four-directions-main.png) · [r2](gwangho-four-directions/gwangho-four-directions-r2.png) · [기록](gwangho-four-directions/manifest.yaml) | 운송 담당. 043에서 뒤를 돌아보는 운송인과 045 왼쪽을 참고했다. 갈색 조끼와 긴 장화, 장갑을 살리고 옆 주머니를 없앴다. 각진 얼굴과 여밈 세 개는 원경을 보완한 제안이다. |
 
 ## 배역 분리
 
-SC0350·0351의 갈색 조끼 운송 담당 광호에게는 [성진 전용 51번](../ep03-survivors/cart-witness-four-directions/cart-witness-four-directions-main.png)을 배정하지 않는다. 이전 갈색 조끼·손목 보호대 재사용안은 제외하고 별도 원화 선정 전까지 기존 삽화를 유지한다.
+SC0350·0351의 갈색 조끼 운송 담당 광호에게는 [성진 전용 51번](../ep03-survivors/cart-witness-four-directions/cart-witness-four-directions-main.png)을 배정하지 않는다. 기존 갈색 조끼·손목 보호대 재사용안 대신 광호 전용 원화를 사용한다.
 
 ## 기존 제작 기록
 

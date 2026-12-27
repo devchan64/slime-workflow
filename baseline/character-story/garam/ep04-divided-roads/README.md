@@ -23,6 +23,8 @@
 | 태수 | SC0173·0188 | [4방향](taesu-four-directions/taesu-four-directions-main.png) · [r2](taesu-four-directions/taesu-four-directions-r2.png) · [기록](taesu-four-directions/manifest.yaml) | 회합에서 원문을 내민 전달자. 뒤로 넘긴 머리, 짧은 수염과 어깨 천이 기준이다. 가방끈은 본인 왼쪽 어깨에서 오른쪽 허리로 이어진다. |
 | 은주 | SC0192·0193 | [4방향](eunju-four-directions/eunju-four-directions-main.png) · [r2](eunju-four-directions/eunju-four-directions-r2.png) · [기록](eunju-four-directions/manifest.yaml) | 바람매듭 문서 인계자. 문서를 받는 인물의 짧은 단발과 자주색 숄을 네 방향에 맞췄다. 긴 치마와 장화는 제안이다. |
 | 경태 | SC0205·0209 | [4방향](gyeongtae-four-directions/gyeongtae-four-directions-main.png) · [r2](gyeongtae-four-directions/gyeongtae-four-directions-r2.png) · [기록](gyeongtae-four-directions/manifest.yaml) | 수레 인수 담당. 바람에 뻗친 머리와 긴 적갈색 어깨 천으로 태수와 구분한다. 후면에서 천을 중앙에 모았다. 정면보다 뒤에서 폭이 좁아 보인다. |
+| 명규 | SC0186·0187 | [4방향](myeonggyu-four-directions/myeonggyu-four-directions-main.png) · [r1](myeonggyu-four-directions/myeonggyu-four-directions-r1.png) · [기록](myeonggyu-four-directions/manifest.yaml) | 구조 표지 담당. 9번의 곱슬 앞머리를 살리고 161 오른쪽의 짧은 묶음머리와 갈색 목도리, 황토 누비조끼, 회녹색 소매를 반영했다. 사선과 측면에서도 손목 감개가 보인다. |
+| 동철 | SC0224·0225 | [4방향](dongcheol-four-directions/dongcheol-four-directions-main.png) · [r3](dongcheol-four-directions/dongcheol-four-directions-r3.png) · [기록](dongcheol-four-directions/manifest.yaml) | 마지막에 나온 인부. 467에서 가슴을 짚은 인부의 이마띠와 469의 앞치마를 반영했다. 어깨 폭과 짧은 수염으로 석원과 구별한다. 등판 교차 끈은 후면에서 확인된다. |
 
 ## 기존 제작 기록
 

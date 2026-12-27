@@ -1,0 +1,55 @@
+version: r2
+status: user_approved
+subject: 광호
+exclusive_to: 광호
+reference_id: cs-garam-ep06-gwangho-four-directions
+approved_on: '2026-12-27'
+path: gwangho-four-directions-r2.png
+sha256: eee0606c89206fe452ea8844feb0e02dff16c02bbe44e7d7f0baba3c5bd9acc0
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5534999b-1fbf-4e85-91ba-494f702f1ab5.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-043-main.webp
+    sha256: 9dbeb8ecfe1d3cb55980a60f01ac563daf0191bd3465b3a737e3bb487072c4cc
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-045-main.webp
+    sha256: 4b2ff5bfafdb4bbae9217af721a090139723a9142f1d451d522d1fcacda9e4bf
+  revisions:
+  - version: r1
+    artifact: exec-74e69dde-760d-4dcc-98c7-d67d7d41f393.png
+    sha256: 0cd88f7c296a86fbd8a974e50f9407491c37bc93e509663c917d86e9f26ed471
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - 9dbeb8ecfe1d3cb55980a60f01ac563daf0191bd3465b3a737e3bb487072c4cc
+    - 4b2ff5bfafdb4bbae9217af721a090139723a9142f1d451d522d1fcacda9e4bf
+  - version: r2
+    artifact: exec-5534999b-1fbf-4e85-91ba-494f702f1ab5.png
+    sha256: eee0606c89206fe452ea8844feb0e02dff16c02bbe44e7d7f0baba3c5bd9acc0
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - 0cd88f7c296a86fbd8a974e50f9407491c37bc93e509663c917d86e9f26ed471
+front_landmarks_y_px:
+  crown: 17
+  chin: 103
+  sole: 578
+estimated_heads: 6.52
+oblique_review: 043에서 뒤를 돌아보는 운송인과 045 왼쪽을 참고했다. 갈색 조끼와 긴 장화, 장갑을 살리고 옆 주머니를 없앴다. 각진 얼굴과 여밈 세 개는 원경을 보완한 제안이다.
+measurement: 머리 윤곽 안쪽에서 두개골 꼭대기, 수염 안쪽 턱과 신발 밑창 위쪽을 추정. 오차에 따라 기준 경계를 넘으면 비율 확정 보류.
+mannequin_id: male-body
+range_heads:
+- 6.23
+- 6.84
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2
