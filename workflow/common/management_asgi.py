@@ -1,4 +1,5 @@
 """추가 TCP 포트 없이 관리 화면과 기존 HTTP 계약을 같은 서버에서 제공한다."""
+from generators.minimax_h3.video_contract import EDIT_VIDEO_FILENAME
 from generators.kimodo.generation_contract import PROPORTION_IMAGES_FIELD, REFERENCE_ANALYSIS_ACTION
 from workflow.common.building_contract import BUILDING_TEXTURE_PATTERN
 from workflow.common.generation_storage import managed_generation_path
@@ -721,7 +722,7 @@ def build_management_application(current_handler_class, current_root_path, curre
                 load_saved_input(JOB_STORAGE, job)
                 import imageio_ffmpeg
                 result = subprocess.run([imageio_ffmpeg.get_ffmpeg_exe(), '-nostdin', '-hide_banner', '-loglevel', 'error',
-                    '-i', str(JOB_STORAGE / job / 'edit-video.mp4'), '-map', '0:v:0', '-an', '-c:v', 'libx264',
+                    '-i', str(JOB_STORAGE / job / EDIT_VIDEO_FILENAME), '-map', '0:v:0', '-an', '-c:v', 'libx264',
                     '-pix_fmt', 'yuv420p', '-movflags', 'frag_keyframe+empty_moov', '-f', 'mp4', 'pipe:1'],
                     stdout=subprocess.PIPE, stderr=subprocess.DEVNULL, timeout=45, check=True)
                 if len(result.stdout) > 32 * 1024 * 1024 or result.stdout[4:8] != b'ftyp':

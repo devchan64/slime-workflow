@@ -1,4 +1,5 @@
 """Ref2VA 작업의 저장 입력을 무결성 확인 후 복원한다."""
+from generators.minimax_h3.video_contract import DIFFUSERS_STEPS, EDIT_VIDEO_FILENAME, inference_steps
 import base64
 import os
 import stat
@@ -17,7 +18,7 @@ def load_saved_input(root, job):
         raise ValueError('작업 폴더를 확인할 수 없습니다.')
     saved = read_bounded_delegation_record(directory / 'request.json')
     verify_saved_video_attachments(directory, saved, ('edit_video',))
-    descriptor = os.open(directory / 'edit-video.mp4', os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
+    descriptor = os.open(directory / EDIT_VIDEO_FILENAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(descriptor, 'rb') as video:
         before = os.fstat(video.fileno())
         if not stat.S_ISREG(before.st_mode) or before.st_size > MAX_VIDEO_BYTES:
@@ -42,8 +43,8 @@ def load_saved_input(root, job):
         request['text_encoder_offload']=saved['text_encoder_offload']
     if 'turbo' in saved:
         request['turbo']=saved['turbo']
-    request['steps'] += 0 if saved.get('step_convention') == 'diffusers' else 1
-    request['step_convention'] = 'diffusers'
+    request['steps'] = inference_steps(saved)
+    request['step_convention'] = DIFFUSERS_STEPS
     request.update(images=images, edit_video=base64.b64encode(content).decode('ascii'))
     validate_request(request)
     return {'id': job, 'request': request}

@@ -4,6 +4,13 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[2]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
+from generators.minimax_h3.video_contract import (
+    BOTH_FRAMES,
+    inference_steps,
+    FIRST_FRAME,
+    LAST_FRAME,
+    NO_MOTION_LORA,
+)
 from generators.common.reference_video_worker import run_reference_video_worker,save_video_outputs
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
@@ -36,7 +43,7 @@ def validate(request):
   with path.open('rb') as f:
    if hashlib.file_digest(f,'sha256').hexdigest()!=digest:raise ValueError(f'파일 해시 불일치: {path}')
  motion,weight=selected_motion_lora(request)
- if motion!='none':
+ if motion!=NO_MOTION_LORA:
   filename,size,digest=MOTION_LORAS[motion];path=ROOT/'.model/minimax-h3-motion-loras'/filename
   if path.is_symlink() or not path.is_file() or path.stat().st_size!=size:raise ValueError('동작 LoRA 파일 준비 오류')
   with path.open('rb') as f:
@@ -95,7 +102,7 @@ def execute(job,attempt,request,metrics):
      if len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0] or getattr(old,'in_features',None)!=a.shape[1] or getattr(old,'out_features',None)!=b.shape[0]:raise ValueError(f'LoRA 차원 불일치: {name}')
      setattr(parent,leaf,LoRALinear(old,a.clone().to('cuda'),b.clone().to('cuda'),alpha/a.shape[0]))
   weapon_count=0;motion,weight=selected_motion_lora(request)
-  if motion!='none':
+  if motion!=NO_MOTION_LORA:
    from core.inference.video_minimax_h3_comfy import h3_comfy_key_map
    path=ROOT/'.model/minimax-h3-motion-loras'/MOTION_LORAS[motion][0]
    with safe_open(str(path),framework='pt',device='cpu') as f:
@@ -113,12 +120,12 @@ def execute(job,attempt,request,metrics):
    if weapon_count!=312:raise ValueError(f'Weapon Combat LoRA 대상 수 불일치: {weapon_count}')
   pipe.update_components(transformer=model)
   write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128,'motion_lora':motion,'motion_lora_weight':weight,'motion_lora_targets':weapon_count,'motion_lora_scale_assumption':'alpha equals rank','unsloth_revision':'e9e031d2fabec27d62269623737fbc0ba611862c','offloading':False,'experimental_resolution':(request['width'],request['height']) not in ((512,768),(768,768),(1024,1024),(1024,768),(1280,1024),(1280,1280))})
-  mode=request.get('mode','first')
+  mode=request.get('mode',FIRST_FRAME)
   def load_reference(index):
    with Image.open(job/f'reference-{index}.png') as im:
     im=im.convert('RGB');im.thumbnail((request['width'],request['height']),Image.Resampling.LANCZOS);out=Image.new('RGB',(request['width'],request['height']),'white');out.paste(im,((out.width-im.width)//2,(out.height-im.height)//2));return out
-  image=load_reference(1) if mode in ('first','first_last') else None
-  last_image=load_reference(2 if mode=='first_last' else 1) if mode in ('last','first_last') else None
+  image=load_reference(1) if mode in (FIRST_FRAME,BOTH_FRAMES) else None
+  last_image=load_reference(2 if mode==BOTH_FRAMES else 1) if mode in (LAST_FRAME,BOTH_FRAMES) else None
   if request['frames'] in (22,39,56,73,90,107):
    # Explicit opt-in experiment: the checkpoint's documented minimum is longer.
    from diffusers.modular_pipelines.minimax_h3.modular_pipeline import MiniMaxH3ModularPipeline
@@ -129,7 +136,7 @@ def execute(job,attempt,request,metrics):
  from diffusers.modular_pipelines.minimax_h3 import encoders as h3_encoders
  original_encode=h3_encoders.encode_vae_condition
  encoded_count=[0]
- labels=(["first", "last"] if mode=='first_last' else [mode])
+ labels=([FIRST_FRAME, LAST_FRAME] if mode==BOTH_FRAMES else [mode])
  def checked_encode(*args,**kwargs):
   index=encoded_count[0]
   latent=original_encode(*args,**kwargs)
@@ -148,13 +155,13 @@ def execute(job,attempt,request,metrics):
  try:
   with torch.no_grad(), trace_transformer(torch,model,attempt,lambda:step[0]+1,retry):
    decode_audio=detach_audio_decoder(pipe)
-   state=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=None)
+   state=pipe(prompt=request['prompt'],image=image,last_image=last_image,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=inference_steps(request),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=None)
  finally:
   hook.remove();pre_hook.remove();h3_encoders.encode_vae_condition=original_encode
  videos=state.get('videos');frames=np.asarray(videos[0])
  if not np.isfinite(frames).all():raise ValueError('영상에 비유한 값이 있습니다.')
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)
- if len(frames)!=request['frames'] or step[0]!=request['steps']-(1 if request.get('step_convention')=='diffusers' else 0):raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
+ if len(frames)!=request['frames'] or step[0] != inference_steps(request) - 1:raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
  metrics.update_generation_stage('saving')
  def add_audio():
   _,decoded=decode_audio(pipe,state)

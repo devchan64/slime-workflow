@@ -1,4 +1,6 @@
 """MiniMax H3 Ref2VA 영상 편집 입력과 저장 사본 계약."""
+from generators.minimax_h3.video_contract import DIFFUSERS_STEPS, EDIT_VIDEO_FILENAME
+from workflow.common.management_commands import GENERATION_COMMAND_NAME
 from workflow.common.generation_storage import resolve_generation_paths
 import base64
 import binascii
@@ -63,7 +65,7 @@ def validate_video_content(data):
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != 'generate':
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != GENERATION_COMMAND_NAME:
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
     if type(request.get('text_encoder_offload',False)) is not bool:
         raise ValueError('텍스트 인코더 해제 설정을 확인하세요.')
@@ -85,16 +87,16 @@ def validate_request(request):
     if type(request['seed']) is not int or not 0 <= request['seed'] <= 2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
     validate_video_content(decode_video_attachment(request['edit_video']))
-    if request.get('step_convention','diffusers') != 'diffusers': raise ValueError('스텝 기준 오류')
+    if request.get('step_convention',DIFFUSERS_STEPS) != DIFFUSERS_STEPS: raise ValueError('스텝 기준 오류')
     from workflow.common.history_summaries import validate_history_tag
     history_tag={'history_tag':validate_history_tag(request['history_tag'])} if 'history_tag' in request else {}
-    return {**request, **history_tag, 'prompt': request['prompt'].strip(), 'step_convention':'diffusers', 'tag': 'minimax-h3-ref2va'}
+    return {**request, **history_tag, 'prompt': request['prompt'].strip(), 'step_convention':DIFFUSERS_STEPS, 'tag': 'minimax-h3-ref2va'}
 
 
 def save_video_input(job_root, request):
     saved = dict(request)
     data = decode_video_attachment(saved.pop('edit_video'))
-    (Path(job_root) / 'edit-video.mp4').write_bytes(data)
-    saved['edit_video_file'] = 'edit-video.mp4'
+    (Path(job_root) / EDIT_VIDEO_FILENAME).write_bytes(data)
+    saved['edit_video_file'] = EDIT_VIDEO_FILENAME
     saved['edit_video_sha256'] = hashlib.sha256(data).hexdigest()
     return saved

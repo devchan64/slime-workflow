@@ -4,6 +4,11 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
+from generators.minimax_h3.video_contract import (
+    inference_steps,
+    EDIT_VIDEO_FILENAME,
+    REFERENCE_TEXT_STAGE,
+)
 from generators.common.reference_video_worker import run_reference_video_worker,save_video_outputs
 from workflow.generators.minimax_h3_ref2va.contracts import JOB_STORAGE, validate_source_fps
 from workflow.common.generation_records import write_record_atomically
@@ -109,8 +114,8 @@ def execute(job,attempt,request,metrics):
  from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3ImageReference, MiniMaxH3VideoReference
  from workflow.common.video_attachment_verification import verify_saved_video_attachments
  verify_saved_video_attachments(job,request,('edit_video',))
- source=job/'edit-video.mp4'
- if not source.is_file() or request.get('edit_video_file')!='edit-video.mp4' or hashlib.sha256(source.read_bytes()).hexdigest()!=request['edit_video_sha256']:raise ValueError('영상 참조 해시 불일치')
+ source=job/EDIT_VIDEO_FILENAME
+ if not source.is_file() or request.get('edit_video_file')!=EDIT_VIDEO_FILENAME or hashlib.sha256(source.read_bytes()).hexdigest()!=request['edit_video_sha256']:raise ValueError('영상 참조 해시 불일치')
  video_reference=MiniMaxH3VideoReference.from_file(str(source))
  validate_source_fps(video_reference.fps)
  if not 22<=len(video_reference.frames)<=345:raise ValueError('영상 참조 프레임 또는 FPS 불일치')
@@ -152,7 +157,7 @@ def execute(job,attempt,request,metrics):
     result=original(self,*args,**kwargs)
     torch.cuda.synchronize()
     print(f'REF2VA_STAGE_DONE {label} seconds={time.monotonic()-started:.2f}',flush=True)
-    if label=='reference_text_encode' and request.get('text_encoder_offload',False):
+    if label==REFERENCE_TEXT_STAGE and request.get('text_encoder_offload',False):
      import weakref
      from workflow.generators.minimax_h3_ref2va.encoder_release import release_text_encoder
      encoder_reference=weakref.ref(encoder)
@@ -162,7 +167,7 @@ def execute(job,attempt,request,metrics):
    except BaseException:
     print(f'REF2VA_STAGE_FAILED {label} seconds={time.monotonic()-started:.2f}',flush=True);raise
   cls.__call__=profiled
- wrap_stage(h3_encoders.MiniMaxH3Ref2VATextEncoderStep,'reference_text_encode')
+ wrap_stage(h3_encoders.MiniMaxH3Ref2VATextEncoderStep,REFERENCE_TEXT_STAGE)
  wrap_stage(h3_encoders.MiniMaxH3Ref2VAReferenceEncoderStep,'reference_vae_encode')
  from workflow.generators.minimax_h3_ref2va import finite_probe
  if request.get("history_tag")==finite_probe.TAG:
@@ -194,13 +199,13 @@ def execute(job,attempt,request,metrics):
  hook=model.register_forward_hook(check_output)
  with torch.no_grad():
   references=[MiniMaxH3ImageReference.from_file(str(job/name)) for name in request.get('references', [])]+[video_reference]
-  result=pipe(prompt=request['prompt'],references=references,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=request['steps']+(0 if request.get('step_convention')=='diffusers' else 1),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos'])
+  result=pipe(prompt=request['prompt'],references=references,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=inference_steps(request),generator=torch.Generator(device='cpu').manual_seed(request['seed']),output_type='np',output=['videos'])
  faulthandler.cancel_dump_traceback_later()
  hook.remove()
  videos=result['videos'];frames=np.asarray(videos[0])
  if not np.isfinite(frames).all():raise ValueError('영상에 비유한 값이 있습니다.')
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)
- if len(frames)!=request['frames'] or step[0]!=request['steps']-(1 if request.get('step_convention')=='diffusers' else 0):raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
+ if len(frames)!=request['frames'] or step[0] != inference_steps(request) - 1:raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
  metrics.update_generation_stage('saving');hashes=save_video_outputs(attempt,frames,24)
  return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'model_id':'MiniMax H3 Ref2VA Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'turbo':request.get('turbo',True),'steps':request['steps'],'quality_status':'사용자 검수 대기'}
 if __name__=='__main__':run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)

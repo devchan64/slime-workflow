@@ -1,4 +1,5 @@
 """MiniMax H3 저장 입력 복원 및 참조 무결성 확인."""
+from generators.minimax_h3.video_contract import DIFFUSERS_STEPS
 import base64
 import json
 from pathlib import Path
@@ -24,6 +25,6 @@ def load_saved_input(root, job):
     request['images']=[base64.b64encode((directory/name).read_bytes()).decode('ascii') for name in saved['references']]
     if 'step_convention' not in request:
         request['steps'] += 1
-        request['step_convention'] = 'diffusers'
+        request['step_convention'] = DIFFUSERS_STEPS
     validate_request(request, allow_legacy=True)
     return {'id':job,'request':request}

@@ -1,4 +1,13 @@
 """MiniMax H3 I2V의 입력 및 준비 상태 계약."""
+from generators.minimax_h3.video_contract import (
+    DIFFUSERS_STEPS,
+    FIRST_FRAME,
+    MOTION_REPAIR_V2_LORA,
+    NO_MOTION_LORA,
+    REFERENCE_COUNTS,
+    WEAPON_COMBAT_LORA,
+)
+from workflow.common.management_commands import GENERATION_COMMAND_NAME
 from workflow.common.generation_storage import resolve_generation_paths
 from pathlib import Path
 import io
@@ -13,17 +22,24 @@ from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE as PYTHON
 RUNTIME = ROOT / '.local/minimax-h3-diffusers'
 REVISION = 'e9e031d2fabec27d62269623737fbc0ba611862c'
 MOTION_LORAS = {
-    'weapon_combat': ('Bunny_weapon_combatV1.safetensors', 155110272, 'd49de2902f3ea5e6889d9489c031ed64694de93d6a77c111d164f83c0dc359df'),
+    WEAPON_COMBAT_LORA: ('Bunny_weapon_combatV1.safetensors', 155110272, 'd49de2902f3ea5e6889d9489c031ed64694de93d6a77c111d164f83c0dc359df'),
     'combat_base_v2': ('H3_Combat_V2.safetensors', 155110280, '5b3edb09e9d6029439badf9bc9db4ba4a355ae679b0810888de82c4793c0bac8'),
-    'motion_repair_v2': ('Motion_Repair_V2.safetensors', 155110272, 'edfa0e2858caeba7be9108883f61da8525d3c58af998c94ac7a449d9603d7574'),
+    MOTION_REPAIR_V2_LORA: ('Motion_Repair_V2.safetensors', 155110272, 'edfa0e2858caeba7be9108883f61da8525d3c58af998c94ac7a449d9603d7574'),
 }
 
 def selected_motion_lora(request):
     if 'weapon_combat_weight' in request and ('motion_lora' in request or 'motion_lora_weight' in request):
         raise ValueError('구형 및 신규 LoRA 설정을 함께 사용할 수 없습니다.')
-    name=request.get('motion_lora', 'weapon_combat' if request.get('weapon_combat_weight', 0) else 'none')
+    name=request.get('motion_lora', WEAPON_COMBAT_LORA if request.get('weapon_combat_weight', 0) else NO_MOTION_LORA)
     weight=request.get('motion_lora_weight', request.get('weapon_combat_weight', 0))
-    if not isinstance(name, str) or name not in ('none', *MOTION_LORAS) or type(weight) not in (int, float) or not 0 <= weight <= 1 or (name == 'none' and weight != 0) or (name != 'none' and weight == 0):
+    if (
+        not isinstance(name, str)
+        or name not in (NO_MOTION_LORA, *MOTION_LORAS)
+        or type(weight) not in (int, float)
+        or not 0 <= weight <= 1
+        or (name == NO_MOTION_LORA and weight != 0)
+        or (name != NO_MOTION_LORA and weight == 0)
+    ):
         raise ValueError('동작 LoRA와 0 초과 1 이하의 강도를 확인하세요.')
     return name, weight
 
@@ -57,12 +73,16 @@ def inspect_runtime():
 SUPPORTED_VIDEO_RESOLUTIONS = frozenset({(1920,1088),(1280,1280),(1280,1024),(1024,1024),(1024,768),(1344,768),(768,1344),(768,1024),(512,768),(768,768)})
 
 def validate_request(request, *, allow_legacy=False):
-    if not isinstance(request,dict) or (not {'action','prompt','images','width','height','frames','steps','seed'} <= set(request) or set(request)-{'action','prompt','images','width','height','frames','steps','seed','mode','turbo','weapon_combat_weight','motion_lora','motion_lora_weight','step_convention','history_tag'}) or request.get('action')!='generate':
+    if (
+        not isinstance(request, dict)
+        or (not {'action', 'prompt', 'images', 'width', 'height', 'frames', 'steps', 'seed'} <= set(request) or set(request) - {'action', 'prompt', 'images', 'width', 'height', 'frames', 'steps', 'seed', 'mode', 'turbo', 'weapon_combat_weight', 'motion_lora', 'motion_lora_weight', 'step_convention', 'history_tag'})
+        or request.get('action') != GENERATION_COMMAND_NAME
+    ):
         raise ValueError('MiniMax H3 요청 필드가 올바르지 않습니다.')
     name,_=selected_motion_lora(request)
-    if name == 'weapon_combat' and not allow_legacy:
+    if name == WEAPON_COMBAT_LORA and not allow_legacy:
         raise ValueError('Weapon Combat LoRA는 실험 결과에 따라 폐기되어 새 작업에 사용할 수 없습니다. 기존 이력은 조회할 수 있습니다.')
-    if name == 'motion_repair_v2' and not allow_legacy:
+    if name == MOTION_REPAIR_V2_LORA and not allow_legacy:
         raise ValueError('Motion Repair는 Ref2VA 영상 편집기에서 사용하세요.')
     if not isinstance(request['prompt'],str) or not request['prompt'].strip() or len(request['prompt'])>8000:
         raise ValueError('동작 프롬프트를 1~8000자로 입력하세요.')
@@ -77,11 +97,10 @@ def validate_request(request, *, allow_legacy=False):
         raise ValueError('Turbo 사용 시 스텝은 4, 5, 7, 8 또는 9여야 합니다.')
     if type(request['seed']) is not int or not 0<=request['seed']<=2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
-    mode=request.get('mode','first')
-    if allow_legacy and request['frames'] in (39,48) and mode!='first':
+    mode=request.get('mode',FIRST_FRAME)
+    if allow_legacy and request['frames'] in (39,48) and mode!=FIRST_FRAME:
         raise ValueError('과거 짧은 영상은 첫 프레임 모드만 지원했습니다.')
-    counts={'text':0,'first':1,'last':1,'first_last':2}
-    if mode not in counts or not isinstance(request['images'],list) or len(request['images'])!=counts[mode]:
+    if mode not in REFERENCE_COUNTS or not isinstance(request['images'],list) or len(request['images'])!=REFERENCE_COUNTS[mode]:
         raise ValueError('생성 모드에 맞는 참조 이미지 수를 확인하세요.')
     for encoded in request['images']:
         with Image.open(io.BytesIO(decode_reference_image(encoded))) as image:
@@ -89,7 +108,7 @@ def validate_request(request, *, allow_legacy=False):
     prompt=request['prompt'].strip()
     if len(prompt)>8000:
         raise ValueError('트리거를 포함한 동작 프롬프트는 8000자 이하여야 합니다.')
-    if request.get('step_convention', 'diffusers') != 'diffusers': raise ValueError('스텝 기준 오류')
+    if request.get('step_convention', DIFFUSERS_STEPS) != DIFFUSERS_STEPS: raise ValueError('스텝 기준 오류')
     from workflow.common.history_summaries import validate_history_tag
     history_tag={'history_tag':validate_history_tag(request['history_tag'])} if 'history_tag' in request else {}
-    return {**request,**history_tag,'prompt':prompt,'step_convention':'diffusers','tag':'minimax-h3-i2v'}
+    return {**request,**history_tag,'prompt':prompt,'step_convention':DIFFUSERS_STEPS,'tag':'minimax-h3-i2v'}

@@ -1,4 +1,5 @@
 """MiniMax H3 I2V를 공용 관리 서비스와 GPU 대기열에 연결한다."""
+from generators.minimax_h3.video_contract import NO_MOTION_LORA
 from generators.minimax_h3.contracts import JOB_STORAGE, PYTHON, ROOT, MOTION_LORAS, inspect_runtime, validate_request, selected_motion_lora
 from workflow.common.gpu_memory_history import prune_deleted_fl2va_observations
 from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
@@ -47,7 +48,7 @@ class MiniMaxH3GenerationManager(SelectiveGenerationCleanup, ReferenceVideoGener
         validate_runtime()
         if saved_request_record is not None:
             motion,_ = selected_motion_lora(saved_request_record)
-            if motion != 'none':
+            if motion != NO_MOTION_LORA:
                 filename,size,_ = MOTION_LORAS[motion]
                 path=ROOT/'.model/minimax-h3-motion-loras'/filename
                 if path.is_symlink() or not path.is_file() or path.stat().st_size != size:
