@@ -1,4 +1,5 @@
 """도시맵 원장의 초안 검증과 조건부 저장."""
+from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_FILENAME
 from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import RegistrationEdit
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
@@ -23,7 +24,7 @@ def read_validated_city_editor_sources(current_database_bundle,current_document_
     current_asset_root,current_asset_records=load_registered_tiles()
     current_source_documents=[]
     current_original_source_bytes={}
-    for current_relative_path in (current_document_path,'sprite-display-properties.yaml'):
+    for current_relative_path in (current_document_path,SPRITE_PROPERTIES_FILENAME):
         current_source_path,current_source_record=resolve_registered_asset('assets/maps/'+current_relative_path,current_asset_root,current_asset_records,'assets/maps')
         current_source_bytes=current_source_path.read_bytes()
         if hashlib.sha256(current_source_bytes).hexdigest()!=current_source_record['sha256']:

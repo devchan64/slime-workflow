@@ -1,4 +1,5 @@
 """전투필드 후보와 세대별 빌보드 속성을 게임 서버 규칙으로 대조한다."""
+from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_PATH
 from hashlib import sha256
 import json
 import os
@@ -29,7 +30,7 @@ def resolve_battlefield_validation_connection():
 def validate_battlefield_candidate_sources(current_asset_root, current_document_record, current_expected_generation,
                                            current_game_origin, current_game_secret):
     """DB·파일·서버가 같은 속성을 읽을 때만 검증 결과를 반환한다."""
-    current_property_path = Path(current_asset_root) / 'assets/maps/sprite-display-properties.yaml'
+    current_property_path = Path(current_asset_root) / SPRITE_PROPERTIES_PATH
     current_property_bytes = current_property_path.read_bytes()
     current_property_document = load_unique_yaml_document(current_property_path)
     if current_property_path.read_bytes() != current_property_bytes:

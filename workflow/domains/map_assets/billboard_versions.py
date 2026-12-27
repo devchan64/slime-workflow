@@ -1,4 +1,6 @@
 """DB 이미지 이력과 공개 빌보드 등록·소비자 참조를 분리한다."""
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
+from workflow.domains.map_assets.source_contract import PREVIOUS_REGISTRATIONS_FIELD, RETIRED_LIFECYCLE_STATUS
 from copy import deepcopy
 from hashlib import sha256
 import re
@@ -19,7 +21,7 @@ def billboard_image_version(source_file_record):
 
 def update_billboard_registration(asset_repository_root, registration_entry, database_image_record, texture_key_name):
     """기존 등록을 한 번씩 평탄하게 보관한다. 같은 발행을 반복해도 이력은 늘지 않는다."""
-    if registration_entry['version'] not in ('main', 'v1') or registration_entry['source'].get('lifecycle_status') == 'retired':
+    if registration_entry['version'] not in ('main', 'v1') or registration_entry['source'].get('lifecycle_status') == RETIRED_LIFECYCLE_STATUS:
         raise ValueError('활성 빌보드 v1 등록 필요 ' + texture_key_name)
     if registration_entry['path'] == database_image_record['path']:
         if (registration_entry['source'].get('billboardImageVersion', 'v1') != database_image_record['version']
@@ -33,14 +35,14 @@ def update_billboard_registration(asset_repository_root, registration_entry, dat
             or sha256(previous_source_path.read_bytes()).hexdigest() != registration_entry['sha256']):
         raise ValueError('이전 빌보드 원본 불일치 ' + texture_key_name)
     source_registration_data = registration_entry['source']
-    previous_registration_list = list(source_registration_data.get('previousRegistrations', []))
+    previous_registration_list = list(source_registration_data.get(PREVIOUS_REGISTRATIONS_FIELD, []))
     previous_registration_copy = dict(registration_entry, source={
-        field: value for field, value in source_registration_data.items() if field != 'previousRegistrations'})
+        field: value for field, value in source_registration_data.items() if field != PREVIOUS_REGISTRATIONS_FIELD})
     previous_registration_list.append(deepcopy(previous_registration_copy))
     registration_entry['source'] = {
-        'repository': 'slime-assets', 'operation': '빌보드 이미지 교체',
+        'repository': ASSET_REPOSITORY_NAME, 'operation': '빌보드 이미지 교체',
         'billboardImageVersion': database_image_record['version'],
-        'billboardTextureKey': texture_key_name, 'previousRegistrations': previous_registration_list,
+        'billboardTextureKey': texture_key_name, PREVIOUS_REGISTRATIONS_FIELD: previous_registration_list,
     }
     registration_entry.update({field:database_image_record[field] for field in ('path','sha256','width','height')})
 
@@ -78,7 +80,7 @@ def prepare_billboard_consumers(asset_repository_root, changed_texture_sources, 
                                  Loader=UniqueConfigLoader)
     scenery_list_data = yaml.load(pending_file_bytes.get(scenery_list_path, original_file_bytes[scenery_list_path]),
                                   Loader=UniqueConfigLoader)
-    if (not isinstance(sprite_lock_data, dict) or sprite_lock_data.get('repository') != 'slime-assets'
+    if (not isinstance(sprite_lock_data, dict) or sprite_lock_data.get('repository') != ASSET_REPOSITORY_NAME
             or sprite_lock_data.get('schema_version') != 1 or not isinstance(sprite_lock_data.get('files'), list)
             or not all(isinstance(entry, dict) for entry in sprite_lock_data['files'])
             or not isinstance(scenery_list_data, dict)):

@@ -1,4 +1,5 @@
 """등록 원본을 백엔드 최초 적재용 전달 계약으로 변환한다."""
+from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_FILENAME, SPRITE_PROPERTIES_PATH
 import hashlib
 from workflow.common.asset_registrations import RegistrationEdit
 from pathlib import Path
@@ -12,7 +13,7 @@ def build_billboard_database_seed(current_asset_root, current_public_asset_prefi
     if not isinstance(current_public_asset_prefix,str) or not current_public_asset_prefix.startswith('/') or current_public_asset_prefix.startswith('//'):
         raise ValueError('정적 에셋 게시 경로는 /로 시작하는 동일 출처 경로여야 합니다.')
     current_catalog_record = load_billboard_catalog(current_asset_root)
-    current_property_records = load_unique_yaml_document(current_asset_root/'assets/maps/sprite-display-properties.yaml')['data']
+    current_property_records = load_unique_yaml_document(current_asset_root/SPRITE_PROPERTIES_PATH)['data']
     validate_sprite_display_properties(current_property_records)
     current_asset_records = []
     # 기존 해시 경로 중에는 DB에서 v1로 적재된 원본도 있다. 경로로 이력 키를 추정하지 않는다.
@@ -49,11 +50,11 @@ def build_map_database_seed(current_asset_root):
     current_map_root=current_asset_root/'assets/maps'
     current_catalog_record=load_billboard_catalog(current_asset_root)
     current_billboard_identifiers={current_asset_record['texture_key'] for current_asset_record in current_catalog_record['billboards']}
-    current_property_records=load_unique_yaml_document(current_map_root/'sprite-display-properties.yaml')['data']
+    current_property_records=load_unique_yaml_document(current_map_root/SPRITE_PROPERTIES_FILENAME)['data']
     validate_sprite_display_properties(current_property_records)
     current_document_records={}
     for current_document_path in sorted(current_map_root.rglob('*.yaml')):
-        if current_document_path.name=='sprite-display-properties.yaml':continue
+        if current_document_path.name==SPRITE_PROPERTIES_FILENAME:continue
         if current_document_path.is_symlink():raise ValueError('맵 시드에 심볼릭 링크를 허용하지 않습니다.')
         current_document_records[current_document_path.relative_to(current_map_root).as_posix()]=load_unique_yaml_document(current_document_path)
     return {'documents':current_document_records,'buildingProperties':{

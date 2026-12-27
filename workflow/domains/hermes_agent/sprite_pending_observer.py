@@ -1,4 +1,5 @@
 """중단된 등록 스프라이트 저장을 변경 없이 확인한다."""
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
 from workflow.domains.character_animation.sprite_backup_contract import BACKUP_PATHS_FILENAME, BEFORE_SAVE_DIRECTORY
 import fcntl
 import hashlib
@@ -12,7 +13,6 @@ import yaml
 
 from workflow.common.asset_registrations import RegistrationEdit
 
-ASSET_REPOSITORY_NAME = 'slime-assets'
 ASSET_PATH_PREFIX = 'assets/'
 OBSERVATION_CLEAR = 'clear'
 OBSERVATION_PENDING = 'pending'

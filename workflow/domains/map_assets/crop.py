@@ -1,4 +1,5 @@
 """투명 여백 크롭과 표시 위치 보존을 한 트랜잭션으로 저장한다."""
+from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_PATH
 from workflow.maintenance.sync_billboard_catalog import load_billboard_catalog, list_billboard_catalog_paths, write_billboard_catalog, prepare_billboard_catalog_files
 from slime_engine.billboard import ANCHOR_MODE, INTERSECTION
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
@@ -110,7 +111,7 @@ def save_billboard_crop(current_request_payload):
     for current_asset_entry in current_registry_document['assets']:
         if current_asset_entry['path'] == current_relative_path:
             current_asset_entry.update(sha256=current_output_hash, width=current_preview_result['after'][0], height=current_preview_result['after'][1])
-        if current_asset_entry['path'] == 'assets/maps/sprite-display-properties.yaml':
+        if current_asset_entry['path'] == SPRITE_PROPERTIES_PATH:
             current_asset_entry['sha256'] = current_new_property_hash
     current_backend_text = current_source_bytes[current_source_paths[3]].decode()
     if current_backend_text.count(current_old_property_hash) != 1:

@@ -1,4 +1,6 @@
 """맵 원본·등록부·백엔드 잠금의 일치 여부를 읽기 전용으로 확인한다."""
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
+from workflow.domains.map_assets.source_contract import MAP_SOURCES_MATCHED, MAP_SOURCES_MISMATCHED
 from workflow.common.asset_registrations import RegistrationEdit
 import hashlib
 import json
@@ -25,7 +27,7 @@ def inspect_hermes_map_sources(current_asset_root, current_backend_lock):
         current_lock_record = yaml.load(current_lock_bytes, Loader=UniqueAssetYamlLoader)
         if (not isinstance(current_lock_record, dict) or set(current_lock_record) != {'schema_version','repository','files'}
                 or type(current_lock_record['schema_version']) is not int or current_lock_record['schema_version'] != 1
-                or current_lock_record['repository'] != 'slime-assets' or not isinstance(current_lock_record['files'], list)
+                or current_lock_record['repository'] != ASSET_REPOSITORY_NAME or not isinstance(current_lock_record['files'], list)
                 or not current_lock_record['files']):
             raise ValueError('잠금 형식 오류')
         current_lock_entries = {}
@@ -46,7 +48,11 @@ def inspect_hermes_map_sources(current_asset_root, current_backend_lock):
             raise ValueError('맵 원본 경로 오류')
         current_source_names = set()
         for current_source_path in current_map_root.rglob('*.yaml'):
-            if current_source_path.is_symlink() or not current_source_path.is_file() or not current_source_path.resolve().is_relative_to(current_map_root.resolve()):
+            if (
+                current_source_path.is_symlink()
+                or not current_source_path.is_file()
+                or not current_source_path.resolve().is_relative_to(current_map_root.resolve())
+            ):
                 raise ValueError('맵 원본 경로 오류')
             current_source_names.add(current_source_path.relative_to(current_asset_root).as_posix())
         current_registry_names = {current_name for current_name in current_registry_records if current_name.startswith('assets/maps/') and current_name.endswith('.yaml')}
@@ -57,14 +63,26 @@ def inspect_hermes_map_sources(current_asset_root, current_backend_lock):
         current_mismatch_names = []
         current_observed_hashes = {}
         for current_relative_name in sorted(current_all_names):
-            if current_relative_name not in current_source_names or current_relative_name not in current_lock_entries or current_relative_name not in current_registry_names:
+            if (
+                current_relative_name not in current_source_names
+                or current_relative_name not in current_lock_entries
+                or current_relative_name not in current_registry_names
+            ):
                 current_mismatch_names.append(current_relative_name)
                 continue
             current_source_digest = hashlib.sha256((current_asset_root / current_relative_name).read_bytes()).hexdigest()
             current_observed_hashes[current_relative_name] = current_source_digest
-            if current_source_digest != current_lock_entries[current_relative_name] or current_source_digest != current_registry_records[current_relative_name]['sha256']:
+            if (
+                current_source_digest != current_lock_entries[current_relative_name]
+                or current_source_digest != current_registry_records[current_relative_name]['sha256']
+            ):
                 current_mismatch_names.append(current_relative_name)
-        if current_registry_path.is_symlink() or current_backend_lock.is_symlink() or current_registry_path.read_bytes()!=current_registry_bytes or current_backend_lock.read_bytes()!=current_lock_bytes:
+        if (
+            current_registry_path.is_symlink()
+            or current_backend_lock.is_symlink()
+            or current_registry_path.read_bytes() != current_registry_bytes
+            or current_backend_lock.read_bytes() != current_lock_bytes
+        ):
             raise ValueError('등록부 또는 잠금이 조회 중 변경됐습니다.')
         current_verified_names=set()
         for current_source_path in current_map_root.rglob('*.yaml'):
@@ -73,7 +91,7 @@ def inspect_hermes_map_sources(current_asset_root, current_backend_lock):
         if current_verified_names!=current_source_names:raise ValueError('맵 원본 목록이 조회 중 변경됐습니다.')
         for current_relative_name,current_source_digest in current_observed_hashes.items():
             if hashlib.sha256((current_asset_root/current_relative_name).read_bytes()).hexdigest()!=current_source_digest:raise ValueError('맵 원본이 조회 중 변경됐습니다.')
-        return {'status':'matched' if not current_mismatch_names else 'mismatch', 'checked_files':len(current_all_names), 'mismatched_files':len(current_mismatch_names),
+        return {'status':MAP_SOURCES_MATCHED if not current_mismatch_names else MAP_SOURCES_MISMATCHED, 'checked_files':len(current_all_names), 'mismatched_files':len(current_mismatch_names),
                 'mismatched_paths':current_mismatch_names[:30], 'paths_truncated':len(current_mismatch_names)>30,
                 'note':'로컬 에셋 저장소와 인접 백엔드 잠금의 조회 시점 비교이며 DB 일치나 실행 중인 백엔드 적용을 확인하지 않습니다.'}
     except (OSError, ValueError, TypeError, KeyError, yaml.YAMLError):
@@ -86,18 +104,32 @@ def read_registered_city_source(current_asset_root,current_backend_lock,current_
         raise ValueError('도시 맵 ID 형식 오류')
     current_asset_root=Path(current_asset_root).resolve()
     current_source_path=current_asset_root/'assets/maps/city_layouts'/(current_city_identifier+'.yaml')
-    if current_source_path.is_symlink() or not current_source_path.is_file() or not current_source_path.resolve().is_relative_to((current_asset_root/'assets/maps').resolve()):
+    if (
+        current_source_path.is_symlink()
+        or not current_source_path.is_file()
+        or not current_source_path.resolve().is_relative_to((current_asset_root / 'assets/maps').resolve())
+    ):
         raise ValueError('도시 맵 원본을 확인할 수 없습니다.')
-    if inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!='matched':
+    if inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!=MAP_SOURCES_MATCHED:
         raise ValueError('맵 원본·등록부·백엔드 잠금을 확인할 수 없습니다.')
     current_source_bytes=current_source_path.read_bytes()
     if len(current_source_bytes)>1_000_000:raise ValueError('도시 맵 원본 크기 초과')
     current_document_value=yaml.load(current_source_bytes,Loader=UniqueAssetYamlLoader)
-    if not isinstance(current_document_value,dict) or set(current_document_value)!={'managementId','data'} or current_document_value.get('managementId')!='config.city-layouts.'+current_city_identifier or not isinstance(current_document_value.get('data'),dict) or current_document_value['data'].get('cityId')!=current_city_identifier:
+    if (
+        not isinstance(current_document_value, dict)
+        or set(current_document_value) != {'managementId', 'data'}
+        or current_document_value.get('managementId') != 'config.city-layouts.' + current_city_identifier
+        or not isinstance(current_document_value.get('data'), dict)
+        or current_document_value['data'].get('cityId') != current_city_identifier
+    ):
         raise ValueError('도시 맵 원본 식별자 오류')
     validate_city_json_structure(current_document_value)
     json.dumps(current_document_value,ensure_ascii=False,allow_nan=False)
-    if current_source_path.is_symlink() or current_source_path.read_bytes()!=current_source_bytes or inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!='matched':
+    if (
+        current_source_path.is_symlink()
+        or current_source_path.read_bytes() != current_source_bytes
+        or inspect_hermes_map_sources(current_asset_root, current_backend_lock).get('status') != MAP_SOURCES_MATCHED
+    ):
         raise ValueError('도시 맵 원본이 조회 중 변경되었습니다.')
     return {'map':current_city_identifier,'document':current_document_value,'source_sha256':hashlib.sha256(current_source_bytes).hexdigest(),'note':'에셋 원본의 조회 시점 자료입니다. DB 세대·리비전과 실행 중인 백엔드 반영은 확인하지 않으며 저장할 수 없습니다.'}
 
@@ -123,24 +155,41 @@ def validate_city_json_structure(current_document_value):
 def inspect_city_source_alignment(current_asset_root,current_backend_lock,current_city_identifier,current_database_document):
     """도시 DB 문서와 등록된 원본이 같은지 읽기 전용으로 확인한다."""
     try:
-        if not isinstance(current_city_identifier,str) or not re.fullmatch(r'[a-z0-9][a-z0-9-]{0,95}',current_city_identifier) or not isinstance(current_database_document,dict):
+        if (
+            not isinstance(current_city_identifier, str)
+            or not re.fullmatch('[a-z0-9][a-z0-9-]{0,95}', current_city_identifier)
+            or not isinstance(current_database_document, dict)
+        ):
             raise ValueError('도시 식별자 또는 DB 문서 오류')
         current_asset_root=Path(current_asset_root).resolve()
         current_source_path=current_asset_root/'assets/maps/city_layouts'/(current_city_identifier+'.yaml')
-        if current_source_path.is_symlink() or not current_source_path.is_file() or not current_source_path.resolve().is_relative_to((current_asset_root/'assets/maps').resolve()):
+        if (
+            current_source_path.is_symlink()
+            or not current_source_path.is_file()
+            or not current_source_path.resolve().is_relative_to((current_asset_root / 'assets/maps').resolve())
+        ):
             raise ValueError('도시 원본 경로 오류')
         current_source_bytes=current_source_path.read_bytes()
         current_source_document=yaml.load(current_source_bytes,Loader=UniqueAssetYamlLoader)
-        if not isinstance(current_source_document,dict) or current_source_document.get('managementId')!='config.city-layouts.'+current_city_identifier or not isinstance(current_source_document.get('data'),dict) or current_source_document['data'].get('cityId')!=current_city_identifier:
+        if (
+            not isinstance(current_source_document, dict)
+            or current_source_document.get('managementId') != 'config.city-layouts.' + current_city_identifier
+            or not isinstance(current_source_document.get('data'), dict)
+            or current_source_document['data'].get('cityId') != current_city_identifier
+        ):
             raise ValueError('도시 원본 식별자 오류')
         current_source_status=inspect_hermes_map_sources(current_asset_root,current_backend_lock)
-        if current_source_status.get('status')!='matched' or current_source_path.is_symlink() or current_source_path.read_bytes()!=current_source_bytes:
+        if (
+            current_source_status.get('status') != MAP_SOURCES_MATCHED
+            or current_source_path.is_symlink()
+            or current_source_path.read_bytes() != current_source_bytes
+        ):
             return {'status':'unavailable','note':'에셋 원본·등록부·잠금의 일치를 확인할 수 없습니다.'}
         validate_city_json_structure(current_source_document)
         validate_city_json_structure(current_database_document)
         current_source_json=json.dumps(current_source_document,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
         current_database_json=json.dumps(current_database_document,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
-        return {'status':'matched' if current_source_json==current_database_json else 'mismatch','note':'조회 시점의 도시 DB 문서와 등록 원본 내용 비교이며 실행 중인 서비스 반영은 확인하지 않습니다.'}
+        return {'status':MAP_SOURCES_MATCHED if current_source_json==current_database_json else MAP_SOURCES_MISMATCHED,'note':'조회 시점의 도시 DB 문서와 등록 원본 내용 비교이며 실행 중인 서비스 반영은 확인하지 않습니다.'}
     except (OSError,ValueError,TypeError,KeyError,yaml.YAMLError):
         return {'status':'unavailable','note':'도시 원본 또는 DB 문서를 확인할 수 없습니다.'}
 
@@ -156,14 +205,18 @@ def inspect_field_source_alignment(current_asset_root,current_backend_lock,curre
         current_source_bytes=[]
         current_source_data=[]
         for current_source_path in current_source_paths:
-            if current_source_path.is_symlink() or not current_source_path.is_file() or not current_source_path.resolve().is_relative_to(current_map_root.resolve()):
+            if (
+                current_source_path.is_symlink()
+                or not current_source_path.is_file()
+                or not current_source_path.resolve().is_relative_to(current_map_root.resolve())
+            ):
                 raise ValueError('야외 맵 원본 경로 오류')
             current_document_bytes=current_source_path.read_bytes()
             current_document_value=yaml.load(current_document_bytes,Loader=UniqueAssetYamlLoader)
             if not isinstance(current_document_value,dict) or 'data' not in current_document_value:raise ValueError('야외 맵 문서 오류')
             current_source_bytes.append(current_document_bytes)
             current_source_data.append(current_document_value['data'])
-        if inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!='matched':
+        if inspect_hermes_map_sources(current_asset_root,current_backend_lock).get('status')!=MAP_SOURCES_MATCHED:
             return {'status':'unavailable','note':'에셋 원본·등록부·잠금의 일치를 확인할 수 없습니다.'}
         if any(current_source_path.is_symlink() or current_source_path.read_bytes()!=current_previous_bytes for current_source_path,current_previous_bytes in zip(current_source_paths,current_source_bytes)):
             raise ValueError('야외 맵 원본이 비교 중 변경되었습니다.')
@@ -171,6 +224,6 @@ def inspect_field_source_alignment(current_asset_root,current_backend_lock,curre
         for current_document_value in (*current_source_data,*current_database_data):validate_city_json_structure(current_document_value)
         current_source_json=json.dumps(current_source_data,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
         current_database_json=json.dumps(current_database_data,ensure_ascii=False,sort_keys=True,separators=(',',':'),allow_nan=False)
-        return {'status':'matched' if current_source_json==current_database_json else 'mismatch','note':'조회 시점의 야외 맵 DB 타일·지형과 등록 원본 비교이며 실행 중인 서비스 반영은 확인하지 않습니다.'}
+        return {'status':MAP_SOURCES_MATCHED if current_source_json==current_database_json else MAP_SOURCES_MISMATCHED,'note':'조회 시점의 야외 맵 DB 타일·지형과 등록 원본 비교이며 실행 중인 서비스 반영은 확인하지 않습니다.'}
     except (OSError,ValueError,TypeError,KeyError,yaml.YAMLError):
         return {'status':'unavailable','note':'야외 맵 원본 또는 DB 문서를 확인할 수 없습니다.'}

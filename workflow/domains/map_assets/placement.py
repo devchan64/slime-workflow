@@ -1,4 +1,5 @@
 """중심 앵커 장식의 접지 영역을 보수적으로 검사한다."""
+from workflow.domains.map_assets.source_contract import RETIRED_LIFECYCLE_STATUS
 from math import isfinite
 
 from slime_engine.battlefield import PlacementIssue, placement_issue
@@ -135,7 +136,7 @@ def validate_registered_scenery_images(current_object_records, current_property_
     current_texture_paths = {}
     current_database_images = {}
     for current_asset_path, current_asset_record in (current_source_catalog[1].items() if current_source_catalog else ()):
-        if (current_asset_record.get('source', {}).get('lifecycle_status') != 'retired'
+        if (current_asset_record.get('source', {}).get('lifecycle_status') != RETIRED_LIFECYCLE_STATUS
                 and (current_asset_record['managementId'].startswith('image.scenery.') or current_asset_path.startswith('assets/billboards/'))):
             current_texture_name = Path(current_asset_path).stem
             if current_texture_name in current_texture_paths:

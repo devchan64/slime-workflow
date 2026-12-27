@@ -1,4 +1,6 @@
 """건물 ID와 표시 속성을 유지하는 PNG 교체."""
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
+from workflow.domains.map_assets.source_contract import LOCK_DIGEST_FIELD, RETIRED_LIFECYCLE_STATUS
 import base64
 import fcntl
 from hashlib import sha256
@@ -48,21 +50,21 @@ def prepare_building_lock(asset_repository_root, relative_image_path, original_i
         raise ValueError('스프라이트 잠금 경로를 확인하세요.')
     original_lock_bytes = sprite_lock_path.read_bytes()
     original_lock_document = yaml.load(original_lock_bytes, Loader=UniqueConfigLoader)
-    if original_lock_document.get('repository') != 'slime-assets' or original_lock_document.get('schema_version') != 1:
+    if original_lock_document.get('repository') != ASSET_REPOSITORY_NAME or original_lock_document.get('schema_version') != 1:
         raise ValueError('스프라이트 잠금 형식 오류')
     matching_lock_rows = [current_lock_row for current_lock_row in original_lock_document['files']
                           if current_lock_row['source_path'] == relative_image_path]
     if not matching_lock_rows:
         return {}
-    if len(matching_lock_rows) != 1 or matching_lock_rows[0]['sha256'] != original_image_hash:
+    if len(matching_lock_rows) != 1 or matching_lock_rows[0][LOCK_DIGEST_FIELD] != original_image_hash:
         raise ValueError('건물 원본과 스프라이트 잠금이 일치하지 않습니다.')
     # 같은 PNG를 다른 ID도 쓸 수 있으므로 대상 행만 갱신한다.
-    matching_lock_rows[0]['sha256'] = candidate_image_hash
+    matching_lock_rows[0][LOCK_DIGEST_FIELD] = candidate_image_hash
     original_lock_text = original_lock_bytes.decode()
     original_lock_tree = yaml.compose(original_lock_text, Loader=UniqueConfigLoader)
     lock_record_nodes = dict((key_node.value, value_node) for key_node, value_node in original_lock_tree.value)['files']
     target_lock_node = lock_record_nodes.value[original_lock_document['files'].index(matching_lock_rows[0])]
-    target_hash_node = next(value_node for key_node,value_node in target_lock_node.value if key_node.value == 'sha256')
+    target_hash_node = next(value_node for key_node,value_node in target_lock_node.value if key_node.value == LOCK_DIGEST_FIELD)
     updated_lock_bytes = (original_lock_text[:target_hash_node.start_mark.index] + candidate_image_hash +
                           original_lock_text[target_hash_node.end_mark.index:]).encode()
     if yaml.load(updated_lock_bytes, Loader=UniqueConfigLoader) != original_lock_document:
@@ -101,7 +103,7 @@ def replace_building_image(current_request_payload, *, preview_only_mode):
                                      if registered_asset_row['path'] == relative_image_path), None)
         original_image_bytes = original_image_path.read_bytes()
         original_image_hash = sha256(original_image_bytes).hexdigest()
-        if (not current_registry_row or current_registry_row['source'].get('lifecycle_status') == 'retired'
+        if (not current_registry_row or current_registry_row['source'].get('lifecycle_status') == RETIRED_LIFECYCLE_STATUS
                 or original_image_hash != current_registry_row['sha256'] or original_image_hash != current_building_row['imageSha256']):
             raise ValueError('등록 정보가 바뀌었습니다. 목록을 다시 읽으세요.')
         if original_image_hash == candidate_image_hash:

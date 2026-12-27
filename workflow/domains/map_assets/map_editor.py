@@ -1,4 +1,5 @@
 """야외 맵의 타일·고도·빌보드 초안 검증과 원본 저장."""
+from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_FILENAME, SPRITE_PROPERTIES_PATH
 from workflow.common.content_storage import (
     SAVE_BLOCKED_DATABASE, SAVE_BLOCKED_INTERRUPTED, uses_content_database,
 )
@@ -55,7 +56,7 @@ def read_map_editor_snapshot(current_map_identifier):
         current_relative_documents=[f'field_tiles/{current_map_identifier}.yaml',f'terrain/maps/{current_map_identifier}.yaml']
         current_registered_sources=[resolve_registered_asset('assets/maps/'+current_relative_path,current_asset_root,current_asset_records,'assets/maps') for current_relative_path in current_relative_documents]
         current_source_paths=[current_source_path for current_source_path,current_source_record in current_registered_sources]
-        current_property_source=resolve_registered_asset('assets/maps/sprite-display-properties.yaml',current_asset_root,current_asset_records,'assets/maps')
+        current_property_source=resolve_registered_asset(SPRITE_PROPERTIES_PATH,current_asset_root,current_asset_records,'assets/maps')
         current_source_bytes={}
         for current_source_path,current_source_record in [*current_registered_sources,current_property_source]:
             current_source_content=current_source_path.read_bytes()
@@ -75,7 +76,7 @@ def read_map_editor_snapshot(current_map_identifier):
     current_relative_paths=[f'assets/maps/field_tiles/{current_map_identifier}.yaml',f'assets/maps/terrain/maps/{current_map_identifier}.yaml']
     from workflow.common.map_asset_sources import UniqueMapSourceLoader
     current_registered_sources=[resolve_registered_asset(current_relative_path,current_asset_root,current_asset_records,'assets/maps') for current_relative_path in current_relative_paths]
-    current_property_source=resolve_registered_asset('assets/maps/sprite-display-properties.yaml',current_asset_root,current_asset_records,'assets/maps')
+    current_property_source=resolve_registered_asset(SPRITE_PROPERTIES_PATH,current_asset_root,current_asset_records,'assets/maps')
     current_source_paths=[current_source_path for current_source_path,current_source_record in current_registered_sources]
     current_source_bytes={}
     for current_source_path,current_source_record in [*current_registered_sources,current_property_source]:
@@ -195,7 +196,7 @@ def validate_map_editor_changes(current_request_payload):
     current_terrain_data['blocked']=[list(current_position) for current_position in sorted(current_blocked_positions,key=lambda current_position:(current_position[1],current_position[0]))]
     current_object_records=current_request_payload['objects']
     if not isinstance(current_object_records,list) or len(current_object_records)>1000:raise ValueError('빌보드 목록 오류')
-    current_property_data=read_map_editor_source_data(current_asset_root,'sprite-display-properties.yaml')
+    current_property_data=read_map_editor_source_data(current_asset_root,SPRITE_PROPERTIES_FILENAME)
     current_allowed_textures=read_map_editor_billboard_identifiers(current_asset_root)
     current_seen_identifiers=set()
     for current_object_record in current_object_records:
@@ -455,5 +456,5 @@ def read_map_editor_source_data(current_asset_root,current_relative_path):
 
 def read_map_editor_billboard_identifiers(current_asset_root):
     if uses_content_database():
-        return {current_asset_identifier for current_asset_identifier,current_property_values in read_map_editor_source_data(current_asset_root,'sprite-display-properties.yaml').items() if 'groundFootprintColumns' in current_property_values}
+        return {current_asset_identifier for current_asset_identifier,current_property_values in read_map_editor_source_data(current_asset_root,SPRITE_PROPERTIES_FILENAME).items() if 'groundFootprintColumns' in current_property_values}
     return {current_record['texture_key'] for current_record in build_catalog_reference(current_asset_root)['billboards']}

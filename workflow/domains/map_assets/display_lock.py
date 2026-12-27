@@ -4,7 +4,10 @@ import yaml
 
 from workflow.common.strict_yaml import UniqueConfigLoader
 
-DISPLAY_PROPERTY_PATH = 'assets/maps/sprite-display-properties.yaml'
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
+from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_PATH
+
+DISPLAY_PROPERTY_PATH = SPRITE_PROPERTIES_PATH
 
 
 def prepare_display_lock(current_asset_root, current_original_files, current_pending_files, current_frontend_root=None):
@@ -21,7 +24,7 @@ def prepare_display_lock(current_asset_root, current_original_files, current_pen
     current_planned_bytes = current_pending_files.get(current_lock_path, current_lock_bytes)
     current_lock_record = yaml.load(current_planned_bytes, Loader=UniqueConfigLoader)
     if (not isinstance(current_lock_record, dict) or set(current_lock_record) != {'files', 'schema_version', 'repository'}
-            or current_lock_record['repository'] != 'slime-assets' or type(current_lock_record['schema_version']) is not int
+            or current_lock_record['repository'] != ASSET_REPOSITORY_NAME or type(current_lock_record['schema_version']) is not int
             or current_lock_record['schema_version'] != 1 or not isinstance(current_lock_record['files'], list)):
         raise ValueError('프런트엔드 스프라이트 잠금 형식 오류')
     current_display_records = [current_file_record for current_file_record in current_lock_record['files']

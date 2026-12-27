@@ -1,4 +1,6 @@
 """개발 DB의 검증된 데이터를 에셋 저장소의 배포 원장으로 반영한다."""
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
+from workflow.domains.map_assets.source_contract import RETIRED_LIFECYCLE_STATUS, SPRITE_PROPERTIES_PATH
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.domains.map_assets.billboard_versions import prepare_billboard_consumers, update_billboard_registration
@@ -65,7 +67,7 @@ def publish_content_asset_ledger(current_asset_root, current_payload_record, *, 
 def _publish_content_asset_ledger(current_asset_root, current_payload_record, *, expected_map_sources=None):
     current_asset_root=Path(current_asset_root).resolve(strict=True)
     validate_public_ledger_payload(current_payload_record)
-    current_property_path=Path('assets/maps/sprite-display-properties.yaml')
+    current_property_path=Path(SPRITE_PROPERTIES_PATH)
     current_registry_path=RegistrationEdit.open(current_asset_root)
     if current_registry_path.is_symlink() or not current_registry_path.resolve().is_relative_to(current_asset_root):
         raise ValueError('에셋 등록부 경로 이탈')
@@ -118,7 +120,7 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
             continue
         current_asset_reference=current_catalog_asset['asset_ref']
         current_registry_entry = versions[current_asset_reference['management_id'], current_asset_reference['version']][0]
-        current_registry_entry.setdefault('source',{})['lifecycle_status']='retired'
+        current_registry_entry.setdefault('source',{})['lifecycle_status']=RETIRED_LIFECYCLE_STATUS
     current_catalog_record['billboards']=[current_catalog_asset for current_catalog_asset in current_catalog_record['billboards']
         if current_catalog_asset['texture_key'] not in current_retired_identifiers]
     current_asset_lookup={current_asset_identifier:current_asset_record for current_asset_identifier,current_asset_record in current_asset_lookup.items()
@@ -170,7 +172,7 @@ def _publish_content_asset_ledger(current_asset_root, current_payload_record, *,
             raise ValueError('백엔드 맵 잠금 조회 중 변경되었습니다.')
         if (not isinstance(current_lock_record,dict) or set(current_lock_record)!={'schema_version','repository','files'}
                 or type(current_lock_record['schema_version']) is not int or current_lock_record['schema_version']!=1
-                or current_lock_record['repository']!='slime-assets' or not isinstance(current_lock_record['files'],list)
+                or current_lock_record['repository']!=ASSET_REPOSITORY_NAME or not isinstance(current_lock_record['files'],list)
                 or not current_lock_record['files']):
             raise ValueError('백엔드 맵 잠금 목록 형식 오류')
         current_lock_entries={}

@@ -1,4 +1,5 @@
 """건물 원본 목록과 공용 앵커를 콘텐츠 API에 연결한다."""
+from workflow.domains.map_assets.source_contract import RETIRED_LIFECYCLE_STATUS, SPRITE_PROPERTIES_FILENAME
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit
 from workflow.common.registration_files import registration_files
 import math
@@ -18,7 +19,7 @@ def load_building_editor_catalog(current_request_payload):
     if current_request_payload!={}:raise ValueError('건물 목록은 입력을 받지 않습니다.')
     current_initial_bundle=execute_content_api_request('GET','/internal/v1/content/review-bundle')
     current_generation_number=current_initial_bundle['generation']
-    current_properties=current_initial_bundle['documents']['sprite-display-properties.yaml']['data']
+    current_properties=current_initial_bundle['documents'][SPRITE_PROPERTIES_FILENAME]['data']
     current_city_identifiers=current_initial_bundle['documents']['city_layouts/index.yaml']['data']['includes']['layouts']
     current_usage_records={}
     for current_city_identifier in current_city_identifiers:
@@ -160,6 +161,6 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
                 raise RuntimeError('건물 이미지와 등록부가 준비되었으나 DB 등록을 확인하지 못했습니다. 같은 이미지와 ID로 다시 시도하세요: '+str(current_lifecycle_error)) from current_lifecycle_error
             raise
         if current_action_name=='retire':
-            current_registry_matches[0].setdefault('source',{})['lifecycle_status']='retired'
+            current_registry_matches[0].setdefault('source',{})['lifecycle_status']=RETIRED_LIFECYCLE_STATUS
             current_registry_path.write_text(yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False))
         return current_result

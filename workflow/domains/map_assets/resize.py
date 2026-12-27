@@ -1,4 +1,5 @@
 """등록된 정적 맵 이미지의 원본 크기 변경과 해시 동기화."""
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
 from workflow.domains.map_assets.database_contract import DATABASE_ROUTES
 from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
@@ -36,7 +37,15 @@ def update_consumer_hashes(current_lock_text, changes):
     for current_key_node,current_value_node in current_root_node.value:
         if not isinstance(current_key_node,yaml.ScalarNode) or current_key_node.value in current_root_fields:raise ValueError('이미지 잠금 중복 키 오류')
         current_root_fields[current_key_node.value]=current_value_node
-    if set(current_root_fields)!={'schema_version','repository','files'} or not isinstance(current_root_fields['schema_version'],yaml.ScalarNode) or current_root_fields['schema_version'].tag!='tag:yaml.org,2002:int' or current_root_fields['schema_version'].value!='1' or not isinstance(current_root_fields['repository'],yaml.ScalarNode) or current_root_fields['repository'].tag!='tag:yaml.org,2002:str' or current_root_fields['repository'].value!='slime-assets':
+    if (
+        set(current_root_fields) != {'schema_version', 'repository', 'files'}
+        or not isinstance(current_root_fields['schema_version'], yaml.ScalarNode)
+        or current_root_fields['schema_version'].tag != 'tag:yaml.org,2002:int'
+        or current_root_fields['schema_version'].value != '1'
+        or not isinstance(current_root_fields['repository'], yaml.ScalarNode)
+        or current_root_fields['repository'].tag != 'tag:yaml.org,2002:str'
+        or current_root_fields['repository'].value != ASSET_REPOSITORY_NAME
+    ):
         raise ValueError('이미지 잠금 스키마 오류')
     current_entries_node=current_root_fields.get('files')
     if not isinstance(current_entries_node,yaml.SequenceNode):raise ValueError('이미지 잠금 목록 오류')

@@ -1,4 +1,5 @@
 """에셋 저장소에서 등록된 맵 타일 원본과 출처를 검증한다."""
+from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
 from workflow.common.asset_registrations import RegistrationEdit
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -11,7 +12,7 @@ from pathlib import Path
 
 import yaml
 
-DEFAULT_ASSET_REPOSITORY = Path(__file__).resolve().parents[3] / 'slime-assets'
+DEFAULT_ASSET_REPOSITORY = Path(__file__).resolve().parents[3] / ASSET_REPOSITORY_NAME
 
 
 class UniqueAssetYamlLoader(getattr(yaml, 'CSafeLoader', yaml.SafeLoader)):
@@ -124,7 +125,7 @@ def resolve_registered_asset(asset_relative_path, asset_repository_path, registe
             registered_tile_records.update(current_latest_records)
         if current_asset_digest != current_asset_record['sha256']:
             raise ValueError(f'맵 타일 원본 해시 불일치: {asset_relative_path}')
-    return source_texture_path, {'repository': 'slime-assets', 'source': asset_relative_path, 'managementId': current_asset_record['managementId'], 'version': current_asset_record['version'], 'sha256': current_asset_digest}
+    return source_texture_path, {'repository': ASSET_REPOSITORY_NAME, 'source': asset_relative_path, 'managementId': current_asset_record['managementId'], 'version': current_asset_record['version'], 'sha256': current_asset_digest}
 
 
 def resolve_registered_tile(asset_relative_path, asset_repository_path, registered_tile_records):

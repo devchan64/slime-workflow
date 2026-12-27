@@ -1,4 +1,5 @@
 """에셋 공통 스프라이트 속성 변경."""
+from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_PATH
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, RegistrationPending, commit_registration, physical_files
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.common.sprite_display_properties import normalize_sprite_property_precision
@@ -42,7 +43,7 @@ def _save_map_sprite_anchor(current_request_payload):
     current_map_path,current_map_provenance=resolve_registered_asset(current_map_relative,current_asset_root,current_asset_records,'assets/maps')
     current_map_document=yaml.load(current_map_path.read_text(), Loader=UniqueAssetYamlLoader)
     from workflow.common.sprite_display_properties import validate_sprite_display_properties, calculate_billboard_blocking_state, calculate_billboard_intersection_properties
-    current_properties_relative = 'assets/maps/sprite-display-properties.yaml'
+    current_properties_relative = SPRITE_PROPERTIES_PATH
     current_properties_path, current_properties_provenance = resolve_registered_asset(current_properties_relative,current_asset_root,current_asset_records,'assets/maps')
     current_properties_document = yaml.load(current_properties_path.read_text(), Loader=UniqueAssetYamlLoader)
     if not isinstance(current_properties_document, dict) or set(current_properties_document) != {'managementId', 'data'} or current_properties_document['managementId'] != current_properties_provenance['managementId']:

@@ -1,4 +1,5 @@
 """기존 에셋 편집 계약을 DB 콘텐츠 API에 연결한다."""
+from workflow.domains.map_assets.source_contract import SPRITE_PROPERTIES_FILENAME
 import hashlib
 import json
 import os
@@ -140,12 +141,12 @@ def inspect_database_billboard_maps(current_asset_records, current_preview_chang
             if battlefield_property_document is None:
                 battlefield_property_document=execute_content_api_request('GET','/internal/v1/content/map-document?path=sprite-display-properties.yaml')
             current_documents_record={
-                'sprite-display-properties.yaml':battlefield_property_document,
+                SPRITE_PROPERTIES_FILENAME:battlefield_property_document,
                 current_relative_path:execute_content_api_request('GET','/internal/v1/content/map-document?'+urlencode({'path':current_relative_path}))}
         else:
             current_bundle_record=execute_content_api_request('GET','/internal/v1/content/review-bundle?'+urlencode({'map':current_map_identifier}))
             current_documents_record=current_bundle_record['documents']
-        current_property_catalog=dict(current_documents_record['sprite-display-properties.yaml']['data'])
+        current_property_catalog=dict(current_documents_record[SPRITE_PROPERTIES_FILENAME]['data'])
         for current_change_record in current_preview_changes:
             if current_property_catalog.get(current_change_record['texture'])!=current_change_record['before']:
                 raise ValueError('에셋 속성이 맵 검수 중 변경되었습니다. 다시 검증하세요.')
