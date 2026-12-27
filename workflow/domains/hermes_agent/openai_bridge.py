@@ -7,23 +7,36 @@ import stat
 import urllib.error
 import urllib.request
 
-MODEL = 'gpt-6.2-sol'
-ENDPOINT = 'https://api.openai.com/v1/chat/completions'
-RESPONSES_ENDPOINT = 'https://api.openai.com/v1/responses'
+from workflow.common.hermes_model_routing import OPENAI_MODELS, SOL_RESPONSES_MODEL
+from workflow.domains.hermes_agent.runtime_integrity import (
+    OFFICIAL_RUNTIME_HOME, OFFICIAL_RUNTIME_MODE, selected_runtime_mode,
+)
+from workflow.domains.hermes_agent.worker_event_contract import (
+    MODEL_REQUEST_START, MODEL_REQUEST_END, MODEL_RESPONSE_RECEIVED,
+)
+
+MODEL = SOL_RESPONSES_MODEL
+OPENAI_SERVICE_ORIGIN = 'https://api.openai.com'
+CHAT_COMPLETION_PATH = '/v1/chat/completions'
+MODEL_RESPONSES_PATH = '/v1/responses'
+ENDPOINT = OPENAI_SERVICE_ORIGIN + CHAT_COMPLETION_PATH
+RESPONSES_ENDPOINT = OPENAI_SERVICE_ORIGIN + MODEL_RESPONSES_PATH
+CHAT_KEY_FILENAME = '.env'
+OPENAI_KEY_VARIABLE = 'OPENAI_API_KEY'
+OPENAI_KEY_PREFIX = 'sk-'
+DEFAULT_REASONING_EFFORT = 'low'
+DISABLED_REASONING_EFFORT = 'none'
 MAX_REQUEST_BYTES = 8 * 1024 * 1024
 
 
 def chat_key_path(workflow_root):
     """대화용 키는 선택한 런타임의 파일 한 곳에서만 읽는다."""
-    mode = os.environ.get('SLIME_HERMES_RUNTIME', 'official')
-    if mode == 'official':
-        return Path.home() / '.hermes/.env'
-    if mode == 'legacy':
-        return workflow_root / '.env'
-    raise ValueError('Hermes 실행 환경은 official 또는 legacy여야 합니다.')
+    if selected_runtime_mode() == OFFICIAL_RUNTIME_MODE:
+        return Path.home() / OFFICIAL_RUNTIME_HOME / CHAT_KEY_FILENAME
+    return workflow_root / CHAT_KEY_FILENAME
 
 
-def read_api_key(path, *, variable='OPENAI_API_KEY'):
+def read_api_key(path, *, variable=OPENAI_KEY_VARIABLE):
     """권한이 제한된 .env에서 지정한 키만 읽고 셸로 실행하지 않는다."""
     descriptor = os.open(Path(path), os.O_RDONLY | os.O_NOFOLLOW)
     try:
@@ -49,7 +62,7 @@ def read_api_key(path, *, variable='OPENAI_API_KEY'):
             if len(parts) != 1:
                 raise ValueError('API 키 설정 형식 오류')
             key = parts[0]
-        if not key or (variable == 'OPENAI_API_KEY' and not key.startswith('sk-')) or not key.isascii() or any(c.isspace() for c in key):
+        if not key or (variable == OPENAI_KEY_VARIABLE and not key.startswith(OPENAI_KEY_PREFIX)) or not key.isascii() or any(c.isspace() for c in key):
             raise ValueError(f'.env에 유효한 {variable}가 없습니다.')
         return key
     finally:
@@ -62,16 +75,15 @@ def prepare_chat_request(body, model=MODEL):
     request = json.loads(body)
     if not isinstance(request, dict) or not isinstance(request.get('messages'), list):
         raise ValueError('OpenAI 대화 요청 형식 오류')
-    from workflow.common.hermes_model_routing import OPENAI_MODELS
     if model not in OPENAI_MODELS.values():
         raise ValueError('지원하지 않는 OpenAI 모델입니다.')
     request['model'] = model
-    if model == 'gpt-6.2-sol':
+    if model == MODEL:
         if 'max_tokens' in request:
             if 'max_completion_tokens' in request:
                 raise ValueError('중복된 출력 한도입니다.')
             request['max_completion_tokens'] = request.pop('max_tokens')
-        request['reasoning_effort'] = 'low'
+        request['reasoning_effort'] = DEFAULT_REASONING_EFFORT
     else:
         # GPT-4 models used by earlier queued work do not accept this field.
         request.pop('reasoning_effort', None)
@@ -81,15 +93,15 @@ def prepare_chat_request(body, model=MODEL):
 def open_chat(body, key_path, *, model=MODEL, opener=urllib.request.urlopen, responses=False):
     """성공 시 응답 스트림을 반환한다. 호출자는 반드시 닫아야 한다."""
     if responses:
-        if model != 'gpt-6.2-sol' or not isinstance(body, bytes) or len(body) > MAX_REQUEST_BYTES:
+        if model != MODEL or not isinstance(body, bytes) or len(body) > MAX_REQUEST_BYTES:
             raise ValueError('Responses 요청 형식 오류')
         record = json.loads(body)
         if not isinstance(record, dict) or 'input' not in record:
             raise ValueError('Responses 입력 형식 오류')
         record['model'] = model
         if record.get('reasoning') is None:
-            record['reasoning'] = {'effort': 'low'}
-        elif not isinstance(record['reasoning'], dict) or record['reasoning'].get('effort') == 'none':
+            record['reasoning'] = {'effort': DEFAULT_REASONING_EFFORT}
+        elif not isinstance(record['reasoning'], dict) or record['reasoning'].get('effort') == DISABLED_REASONING_EFFORT:
             raise ValueError('지원하지 않는 추론 설정입니다.')
         payload = json.dumps(record, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
     else:
@@ -127,7 +139,7 @@ def serve_chat_proxy(listener, resident_directory, key_path, observation=None, m
         def log_message(self, *args):
             pass
         def do_POST(self):
-            if self.path not in ('/v1/chat/completions', '/v1/responses') or (self.path == '/v1/responses' and model != 'gpt-6.2-sol'):
+            if self.path not in (CHAT_COMPLETION_PATH, MODEL_RESPONSES_PATH) or (self.path == MODEL_RESPONSES_PATH and model != MODEL):
                 self.send_error(404)
                 return
             started = False
@@ -140,7 +152,7 @@ def serve_chat_proxy(listener, resident_directory, key_path, observation=None, m
                 if len(body) != size:
                     self.send_error(400)
                     return
-                with open_chat(body, key_path, model=model, responses=self.path == '/v1/responses') as response:
+                with open_chat(body, key_path, model=model, responses=self.path == MODEL_RESPONSES_PATH) as response:
                     self.send_response(200)
                     self.send_header('Content-Type', response.headers.get('Content-Type', 'application/json'))
                     self.send_header('Connection', 'close')
@@ -154,7 +166,7 @@ def serve_chat_proxy(listener, resident_directory, key_path, observation=None, m
                         self.wfile.write(chunk)
                         self.wfile.flush()
                         if observation:
-                            observation.change('response')
+                            observation.change(MODEL_RESPONSE_RECEIVED)
             except (OSError, ValueError, RuntimeError) as error:
                 print(f'OpenAI 중계 실패: {error if isinstance(error, RuntimeError) else type(error).__name__}', flush=True)
                 self.close_connection = True
@@ -196,12 +208,12 @@ def serve_chat_proxy(listener, resident_directory, key_path, observation=None, m
                 return
             client.settimeout(None)
             if observation:
-                observation.change('start')
+                observation.change(MODEL_REQUEST_START)
             try:
                 Handler(client, None, None)
             finally:
                 if observation:
-                    observation.change('end')
+                    observation.change(MODEL_REQUEST_END)
                 client.close()
         except OSError:
             client.close()

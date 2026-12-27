@@ -4,7 +4,8 @@ COMPLEX_MODEL = 'qwen3.8-27b'
 DEFAULT_MODEL = COMPLEX_MODEL
 LEGACY_MODEL = 'qwen3.5-4b'
 OPENAI_MODEL = 'openai-gpt-6.2-sol'
-ACTIVE_OPENAI_MODELS = {OPENAI_MODEL: 'gpt-6.2-sol'}
+SOL_RESPONSES_MODEL = 'gpt-6.2-sol'
+ACTIVE_OPENAI_MODELS = {OPENAI_MODEL: SOL_RESPONSES_MODEL}
 # Previously accepted requests retain their original model for safe recovery.
 OPENAI_MODELS = {**ACTIVE_OPENAI_MODELS, 'openai-gpt-4.1-mini': 'gpt-4.1-mini', 'openai-gpt-4o-mini': 'gpt-4o-mini'}
 MODEL_FLOORS_MIB = {LEGACY_MODEL: 16384, COMPLEX_MODEL: 32768, **{profile: 32768 for profile in OPENAI_MODELS}}

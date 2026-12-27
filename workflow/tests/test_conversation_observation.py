@@ -27,6 +27,18 @@ class ObservationTest(unittest.TestCase):
                 self.assertEqual(actual['executor'],'verified');self.assertEqual(actual['model']['state'],'ready');self.assertIn('last_log_at',actual['model']);self.assertTrue(actual['last_event_at'].startswith('2023-11-14'))
                 mismatch=conversation_observation(job,{'status':'running'},'b'*32)
                 self.assertEqual(mismatch['executor'],'unknown');self.assertNotIn('last_log_at',mismatch['model'])
+    def test_unverified_executor_does_not_publish_request_activity(self):
+        with tempfile.TemporaryDirectory() as directory:
+            job = Path(directory)
+            request = {'resident_id': 'openai', 'context': {'session_id': 'a' * 32}}
+            (job / 'request.json').write_text(json.dumps(request))
+            (job / 'model-observation.json').write_text(json.dumps({'active': 1}))
+            with patch('workflow.domains.hermes_agent.resident_chat_executor.observe_resident_chat_status',
+                       return_value={'status': 'unknown'}):
+                actual = conversation_observation(job, {'status': 'running'}, 'a' * 32)
+            self.assertEqual(actual['executor'], 'unknown')
+            self.assertNotIn('request', actual)
+
     def test_missing_data_does_not_claim_activity(self):
         with tempfile.TemporaryDirectory() as tmp:
             actual=conversation_observation(tmp,{'status':'running'},'a'*32)

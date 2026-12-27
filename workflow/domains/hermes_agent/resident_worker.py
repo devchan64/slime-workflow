@@ -16,6 +16,20 @@ import time
 
 ROOT = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(ROOT))
+from workflow.common.hermes_model_routing import COMPLEX_MODEL
+from workflow.domains.hermes_agent.gpu_handoff_contract import (
+    RESIDENT_LEASE_SOCKET,
+    RESIDENT_MODEL_DRAINING,
+    RESIDENT_MODEL_FAILED,
+    RESIDENT_MODEL_LOADING,
+    RESIDENT_MODEL_READY,
+    RESIDENT_MODEL_STOPPED,
+    RESIDENT_RELEASE_REQUEST,
+    RESIDENT_SOCKET_NAME,
+    RESIDENT_STATUS_FILENAME,
+    WORKER_REQUEST_FILENAME,
+)
+from workflow.domains.hermes_agent.worker_event_contract import WORKER_SERVER_LOG
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.model_prepare_process import hold_hermes_model_usage_guard
 from workflow.domains.hermes_agent import worker
@@ -56,12 +70,12 @@ def _release_requested(path, token):
 
 def _run_proxy(server_process, port, directory, token, offload, dflash=False, *, idle_timeout=None):
     """연결 접수를 중지하고 이미 접수된 연결이 끝난 뒤 반환한다."""
-    state_path = directory / 'resident-status.json'
+    state_path = directory / RESIDENT_STATUS_FILENAME
     lock = threading.Lock()
     state = {'active': 0, 'leases': 0}
 
     def publish(status):
-        write_record_atomically(state_path, {'status': status, 'model': 'qwen3.8-27b',
+        write_record_atomically(state_path, {'status': status, 'model': COMPLEX_MODEL,
             'worker_pid': os.getpid(), 'server_pid': server_process.pid, 'offload': offload, 'dflash': dflash})
 
     def relay(client):
@@ -86,14 +100,14 @@ def _run_proxy(server_process, port, directory, token, offload, dflash=False, *,
     # Linux Unix socket paths are limited to 108 bytes; this process owns its cwd.
     os.chdir(directory)
     with socket.socket(socket.AF_UNIX) as listener, socket.socket(socket.AF_UNIX) as lease_listener:
-        listener.bind('resident-model.sock')
-        os.chmod('resident-model.sock', 0o600)
+        listener.bind(RESIDENT_SOCKET_NAME)
+        os.chmod(RESIDENT_SOCKET_NAME, 0o600)
         listener.listen(8)
-        lease_listener.bind('resident-lease.sock')
-        os.chmod('resident-lease.sock', 0o600)
+        lease_listener.bind(RESIDENT_LEASE_SOCKET)
+        os.chmod(RESIDENT_LEASE_SOCKET, 0o600)
         lease_listener.listen(8)
         draining = False
-        publish('ready')
+        publish(RESIDENT_MODEL_READY)
         last_use = time.monotonic()
         while True:
             if server_process.poll() is not None:
@@ -102,10 +116,10 @@ def _run_proxy(server_process, port, directory, token, offload, dflash=False, *,
                 if state['leases'] or state['active']:
                     last_use = time.monotonic()
             idle = idle_timeout is not None and time.monotonic() - last_use >= idle_timeout
-            if not draining and (idle or _release_requested(directory / 'release.request', token)):
+            if not draining and (idle or _release_requested(directory / RESIDENT_RELEASE_REQUEST, token)):
                 draining = True
                 lease_listener.close()
-                publish('draining')
+                publish(RESIDENT_MODEL_DRAINING)
             if draining:
                 with lock:
                     if not state['active'] and not state['leases']:
@@ -129,12 +143,12 @@ def _run_proxy(server_process, port, directory, token, offload, dflash=False, *,
 
 def run_resident_worker(job_directory):
     directory = Path(job_directory).resolve(strict=True)
-    request_path = directory / 'request.json'
+    request_path = directory / WORKER_REQUEST_FILENAME
     if request_path.is_symlink() or request_path.stat().st_size > 4096:
         raise ValueError('상주 모델 요청 형식 오류')
     request = json.loads(request_path.read_text(encoding='utf-8'))
     token = request.get('release_token') if isinstance(request, dict) else None
-    if (not isinstance(request, dict) or request.get('model_profile') != 'qwen3.8-27b'
+    if (not isinstance(request, dict) or request.get('model_profile') != COMPLEX_MODEL
             or not isinstance(token, str) or not re.fullmatch(r'[a-f0-9]{32}', token)):
         raise ValueError('상주 모델 요청 형식 오류')
     worker.wait_hermes_gpu_reservation(directory)
@@ -161,25 +175,25 @@ def run_resident_worker(job_directory):
         model_server_environment = worker.build_model_server_environment(runtime_library_paths, runtime_temp_directory)
         server = None
         try:
-            write_record_atomically(directory / 'resident-status.json', {'status':'loading', 'model':'qwen3.8-27b', 'worker_pid':os.getpid()})
-            with (directory / 'server.log').open('w', encoding='utf-8') as log:
+            write_record_atomically(directory / RESIDENT_STATUS_FILENAME, {'status':RESIDENT_MODEL_LOADING, 'model':COMPLEX_MODEL, 'worker_pid':os.getpid()})
+            with (directory / WORKER_SERVER_LOG).open('w', encoding='utf-8') as log:
                 server = subprocess.Popen(model_server_arguments, stdout=log, stderr=subprocess.STDOUT, env=model_server_environment)
-                offload = worker.wait_worker_model_ready(server, model_server_port, directory / 'server.log')
+                offload = worker.wait_worker_model_ready(server, model_server_port, directory / WORKER_SERVER_LOG)
                 if owner == DESKTOP_OWNER:
                     _run_proxy(server, model_server_port, directory, token, offload, dflash, idle_timeout=30)
                 else:
                     _run_proxy(server, model_server_port, directory, token, offload, dflash)
             worker.stop_hermes_model_process(server)
             server = None
-            write_record_atomically(directory / 'resident-status.json', {'status':'stopped', 'model':'qwen3.8-27b', 'worker_pid':os.getpid()})
+            write_record_atomically(directory / RESIDENT_STATUS_FILENAME, {'status':RESIDENT_MODEL_STOPPED, 'model':COMPLEX_MODEL, 'worker_pid':os.getpid()})
         except BaseException:
-            write_record_atomically(directory / 'resident-status.json', {'status':'failed', 'model':'qwen3.8-27b', 'worker_pid':os.getpid()})
+            write_record_atomically(directory / RESIDENT_STATUS_FILENAME, {'status':RESIDENT_MODEL_FAILED, 'model':COMPLEX_MODEL, 'worker_pid':os.getpid()})
             raise
         finally:
             if server is not None:
                 worker.stop_hermes_model_process(server)
-            (directory / 'resident-model.sock').unlink(missing_ok=True)
-            (directory / 'resident-lease.sock').unlink(missing_ok=True)
+            (directory / RESIDENT_SOCKET_NAME).unlink(missing_ok=True)
+            (directory / RESIDENT_LEASE_SOCKET).unlink(missing_ok=True)
 
 
 if __name__ == '__main__':

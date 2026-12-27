@@ -24,6 +24,9 @@ from generators.writer_agent.prepare import RUNTIME_INSTALL_ROOT, RUNTIME_SERVER
 from workflow.domains.hermes_agent.gpu_handoff_contract import MODEL_HEALTH_READY_STATUS, WORKER_REQUEST_FILENAME
 from workflow.domains.hermes_agent.worker_event_contract import (
     CODING_CONTEXT_MODE,
+    WORKER_SERVER_LOG,
+    WORKER_EVENTS_FILENAME,
+    MODEL_OBSERVATION_FILENAME,
     CONTEXT_EXCHANGE_DIRECTORY,
     TOOL_USE_EVENT_TYPE,
     WORKER_RESULT_EVENT,
@@ -32,7 +35,7 @@ from workflow.domains.hermes_agent.context_runtime import COMPRESSED_CONTEXT_STA
 from workflow.common.generation_records import write_record_atomically
 from workflow.domains.hermes_agent.process_identity import read_current_process_start_token
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME, WORKER_FAILED_STATE, WORKER_STATUS_FILENAME
-from workflow.common.hermes_model_routing import COMPLEX_MODEL, LEGACY_MODEL, OPENAI_MODELS, saved_model_profile
+from workflow.common.hermes_model_routing import COMPLEX_MODEL, LEGACY_MODEL, OPENAI_MODELS, SOL_RESPONSES_MODEL, saved_model_profile
 from workflow.common.hermes_model_download import HERMES_MODEL_FILENAME, current_hermes_model_directory, verify_hermes_model_integrity
 from workflow.domains.hermes_agent.runtime_integrity import chat_runtime_mounts
 from workflow.domains.hermes_agent.verification import validate_hermes_verification_modules
@@ -192,8 +195,6 @@ SANDBOX_CONTEXT_RUNTIME = '/control/context_runtime.py'
 SANDBOX_CONTEXT_EXCHANGE = '/control/context'
 CONTEXT_ONLY_OPTION = '--context-only'
 CONTEXT_PREPARATION_PHASE = '대화 문맥 준비'
-WORKER_SERVER_LOG = 'server.log'
-WORKER_EVENTS_FILENAME = 'hermes-events.jsonl'
 SANDBOX_TERMINATION_SECONDS = 3
 CONTEXT_RUNTIME_ENVIRONMENT = {
     'PYTHONPATH': '/runtime',
@@ -1053,7 +1054,6 @@ def _validate_worker_model_route(worker_request_record: dict, *, uses_resident_m
 
 
 MODEL_PROXY_SOCKET_NAME = 'model-proxy.sock'
-MODEL_OBSERVATION_FILENAME = 'model-observation.json'
 WORKER_MODEL_PROFILE_KEY = 'model_profile'
 WORKFLOW_ENVIRONMENT_FILENAME = '.env'
 WORKER_CONTROL_SOCKET_BACKLOG = 4
@@ -1068,7 +1068,6 @@ SANDBOX_OBSERVER_PATH = '/control/management-status.py'
 SANDBOX_FORM_PATH = '/control/minimax-form.py'
 SANDBOX_WRITER_PATH = '/control/writer-edit.py'
 SANDBOX_GIT_PATH = '/control/git-workspace.py'
-SOL_RESPONSES_MODEL = 'gpt-6.2-sol'
 SOL_RESPONSES_OPTION = '--sol-responses'
 OPERATIONAL_MODE_OPTION = '--operational'
 
