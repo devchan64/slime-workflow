@@ -7,5 +7,5 @@
 - [마네킨](../../mannequin/neutral-body-four-directions-6.4heads-v1.png)
 - [4방향 전신](character-julian-four-directions-main.png)
 - [기존 정면 초상화](character-julian-face-front-square-main.png)
-- [야외 대기·걷기 공통 PNG](julian-front-right-512x768-main.png) · [출처 및 해시](jiwan-front-right-v1.md)
+- [야외 대기·걷기 공통 PNG](julian-front-right-512x768-main.png) · [출처 및 해시](julian-front-right-main.md)
 - [원장과 측정 기록](manifest.yaml)

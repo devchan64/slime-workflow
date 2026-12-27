@@ -152,7 +152,7 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 이레크 | [공통](npc-regional/irek/irek-front-right-512x768-v1.png) | [기록](npc-regional/irek/irek-front-right-v1.md) |
 | 이솔 | [공통](npc-regional/isol/isol-front-right-512x768-v1.png) | [기록](npc-regional/isol/isol-front-right-v1.md) |
 | 베라 | [공통](npc-regional/vera/vera-front-right-512x768-main.png) | [기록](npc-regional/vera/jiseo-front-right-v1.md) |
-| 줄리안 | [공통](npc-supporting/julian/julian-front-right-512x768-main.png) | [기록](npc-supporting/julian/jiwan-front-right-v1.md) |
+| 줄리안 | [공통](npc-supporting/julian/julian-front-right-512x768-main.png) | [기록](npc-supporting/julian/julian-front-right-main.md) |
 | 테사 | [공통](npc-companions/tesa/tesa-front-right-512x768-v1.png) | [기록](npc-companions/tesa/tesa-front-right-v1.md) |
 | 리네 | [대기 자세](npc-regional/rine/rine-front-right-512x768-main.png) | [기록](npc-regional/rine/harin-front-right-v1.md) |
 | 하제 | [공통](npc-regional/haje/haje-front-right-512x768-v1.png) | [기록](npc-regional/haje/haje-front-right-v1.md) |

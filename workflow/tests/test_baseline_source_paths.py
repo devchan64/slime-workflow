@@ -31,6 +31,13 @@ MINOR_ROOTS = (
     REGIONAL_CONDITIONAL_ROOT,
 )
 SUPPORTING_ROOT = BASELINE_SOURCE_ROOT / 'npc-supporting'
+RETIRED_SUPPORTING_ALIAS = BASELINE_SOURCE_ROOT / 'supporting'
+JULIAN_SOURCE = SUPPORTING_ROOT / 'julian'
+JULIAN_LEGACY_FILES = (
+    'character-jiwan-face-front-square-v1.png',
+    'character-jiwan-four-directions-v1.png',
+    'jiwan-front-right-512x768-v1.png',
+)
 YUNA_ID = 'yuna'
 YUNA_SOURCE = SUPPORTING_ROOT / YUNA_ID
 YUNA_LEGACY_LINKS = KEY_FIGURES_ROOT / YUNA_ID
@@ -58,7 +65,7 @@ SHARED_ARTWORK = 'shared'
 SUPPORTING_MOTION_SOURCES = {
     YUNA_ID: YUNA_SOURCE,
     'mael': SUPPORTING_ROOT / 'mael',
-    'jiwan': SUPPORTING_ROOT / 'julian',
+    'jiwan': JULIAN_SOURCE,
 }
 MINOR_MOTION_SOURCES = {
     'daon': REGIONAL_REGULAR_ROOT / 'daon',
@@ -201,9 +208,13 @@ class BaselineSourcePathTests(unittest.TestCase):
                     self.assertIn(f"| {data['exclusive_to']} |", listing)
                     self.assertNotIn(f"| {data['exclusive_to']} |", index)
 
-    def test_shared_appearances_resolve_in_flat_npc_storage(self):
-        self.assertEqual((BASELINE_SOURCE_ROOT / 'supporting').resolve(strict=True), SUPPORTING_ROOT)
+    def test_supporting_sources_use_current_paths_without_aliases(self):
+        for retired in [RETIRED_SUPPORTING_ALIAS, *(JULIAN_SOURCE / name for name in JULIAN_LEGACY_FILES)]:
+            self.assertFalse(retired.exists() or retired.is_symlink(), retired)
+        for image in JULIAN_SOURCE.glob('*.png'):
+            self.assertFalse(image.is_symlink(), image)
 
+    def test_shared_appearances_resolve_in_flat_npc_storage(self):
         for retired in RETIRED_EXTRAS_ROOTS:
             self.assertFalse(retired.exists() or retired.is_symlink())
 
