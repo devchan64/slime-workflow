@@ -1,0 +1,60 @@
+revision: r1
+species: apple-mimic
+service: minimax-h3-i2v
+sourceFps: 24
+sheetFps: 6
+canvas:
+- 1024
+- 768
+inputs:
+  idle:
+    file: idle-r1.png
+    service: image_gen
+    id: exec-c370fb70-afac-4154-8fb9-62a3085f74e1
+    sha256: b9ce1bb05809ece3524f821054c0ee8e91f5f39f8ae0560a18157823ee642d3e
+    size:
+    - 936
+    - 624
+    offset:
+    - 44
+    - 72
+  battle:
+    file: battle-r1.png
+    service: image_gen
+    id: exec-25bb9649-e634-44f9-94c7-04773121b24b
+    sha256: b0edf8d6990e1e224816ecf53948a4d26d3110149726119acd2044a1d907c296
+    size:
+    - 936
+    - 624
+    offset:
+    - 44
+    - 72
+requests:
+  idle:
+    id: 2026-12-27_15-40-29-813dd421
+    frames: 56
+    first: idle
+    last: idle
+    loop: true
+    tag: 사과미믹·야외 공용·쿼터뷰·r1
+  ready:
+    id: 2026-12-27_15-40-29-73ab04ea
+    frames: 56
+    first: battle
+    last: battle
+    loop: true
+    tag: 사과미믹·전투 준비·측면·r1
+  attack:
+    id: 2026-12-27_15-40-29-1c233a5f
+    frames: 39
+    first: battle
+    last: battle
+    loop: false
+    tag: 사과미믹·공격·측면·r1
+  hurt:
+    id: 2026-12-27_15-40-29-8957402e
+    frames: 39
+    first: battle
+    last: battle
+    loop: false
+    tag: 사과미믹·피격·측면·r1
