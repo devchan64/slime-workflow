@@ -1,3 +1,4 @@
+import { receiptState } from './proposalReceiptStatus.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 import { useEffect, useState } from 'react';
 import { imageProposalRequestId } from './imageProposalReceipt.mjs';
@@ -9,17 +10,17 @@ export function useVideoDelegationReceipt(scope, service) {
   const session = scope?.session,
     job = scope?.job;
   const scopeKey = session && job ? JSON.stringify([session, job, service]) : '';
-  const [value, setValue] = useState({ state: scopeKey ? 'checking' : 'direct', scopeKey });
+  const [value, setValue] = useState({ state: scopeKey ? receiptState.checking : receiptState.direct, scopeKey });
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     if (!scopeKey) {
-      setValue({ state: 'direct', scopeKey });
+      setValue({ state: receiptState.direct, scopeKey });
       return;
     }
     let active = true;
     const controller = new AbortController(),
       timer = setTimeout(() => controller.abort(), 30000);
-    setValue({ state: 'checking', scopeKey });
+    setValue({ state: receiptState.checking, scopeKey });
     (async () => {
       try {
         const id = await imageProposalRequestId(session, job, service);
@@ -35,7 +36,7 @@ export function useVideoDelegationReceipt(scope, service) {
         if (!active) return;
         setValue({ ...classifyVideoReceipt(response, id, service), scopeKey });
       } catch (problem) {
-        if (active) setValue({ state: 'unknown', error: problem.message, scopeKey });
+        if (active) setValue({ state: receiptState.unknown, error: problem.message, scopeKey });
       } finally {
         clearTimeout(timer);
       }
@@ -47,8 +48,8 @@ export function useVideoDelegationReceipt(scope, service) {
     };
   }, [session, job, service, revision, scopeKey]);
   return {
-    ...(value.scopeKey === scopeKey ? value : { state: scopeKey ? 'checking' : 'direct' }),
+    ...(value.scopeKey === scopeKey ? value : { state: scopeKey ? receiptState.checking : receiptState.direct }),
     refresh: () => setRevision((value) => value + 1),
-    unknown: () => setValue({ state: 'unknown', id: value.id, scopeKey }),
+    unknown: () => setValue({ state: receiptState.unknown, id: value.id, scopeKey }),
   };
 }

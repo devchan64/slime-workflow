@@ -11,3 +11,22 @@ export function proposalLedgerNotice(receivedSaveRecord) {
   return receivedSaveRecord?.ledger_status_at_save === PROPOSAL_LEDGER_PENDING
     ? ' · 저장 당시 원장 반영 대기' : '';
 }
+
+// 접수 확인 중이거나 응답이 불확실할 때는 새 요청을 허용하지 않는다.
+export const receiptState = Object.freeze({
+  direct: 'direct',
+  checking: 'checking',
+  editing: 'editing',
+  accepted: 'accepted',
+  unknown: 'unknown',
+  notFound: PROPOSAL_RECEIPT_MISSING,
+});
+
+export const reportState = Object.freeze({
+  waiting: 'waiting',
+  analyzing: 'analyzing',
+  queued: 'report_queued',
+  writing: 'writing',
+  completed: 'completed',
+  failed: 'failed',
+});
