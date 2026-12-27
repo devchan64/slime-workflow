@@ -106,20 +106,12 @@ CLI는 `--lyrics` 또는 `--lyrics-file`을 지원합니다. 예제 조건은 `-
 
 관리화면의 `예제 프롬프트 목록`에서 예제를 선택하면 설명·원문·가사·상한·시드·출처 작업을 조회합니다. `선택한 예제를 폼에 불러오기`는 입력만 변경하며 생성하지 않습니다. `이슬온 BGM`은 작업 `2026-10-24_19-44-27-113c612c`을 바탕으로 계속 반복·종결 금지 지시를 제거하고 부드러운 종지를 요청한 수정 예제(75초 상한, 시드 7)입니다. 수정 입력은 아직 생성 검증 전입니다. 원본은 `generators/music/examples.yaml`이며, 작업 이력을 지워도 조회할 수 있습니다.
 
-## HeartMuLa 보컬곡 → MR 실험
+## 보컬곡에서 MR을 분리한 실험
 
-HeartMuLa 생성 후 GPU 모델을 해제하고 Demucs 4.0.1 `htdemucs`를 CUDA에서 순차 실행한다.
-공용 `music-heartmula generate` 명령과 기존 요청 스키마를 유지하며, 완료 전에 분리 단계까지 수행한다.
-`music.wav`는 보컬 포함 원곡, `mr.wav`는 drums+bass+other의 합, `vocals.wav`는 보컬이다.
-분리 파일은 44.1kHz FLOAT WAV로 저장하고 페이드·자동 음량 조정·종료 토큰 억제를 적용하지 않는다.
-분리 실패는 전체 작업 실패로 기록하되 이미 저장된 원곡은 보존한다.
-공용 결과 조회에서 세 파일을 재생·다운로드하고 CLI status에서도 `audio_stems`를 조회할 수 있다.
-분리 시간과 VRAM은 같은 작업의 공용 heartbeat 측정 범위에 포함한다.
+당시 생성기는 원곡을 만든 뒤 GPU 모델을 해제하고 Demucs 4.0.1의 `htdemucs`를 CUDA에서 실행했다. 분리 시간과 VRAM도 같은 작업에서 측정했다. 분리가 실패해도 저장된 원곡을 보존했다.
 
-Demucs 공식 체크포인트는 `.model/music/music-heartmula/demucs/`에 저장한다.
-`prepare`에서 다운로드 및 고정 SHA-256을 검증하고, `generate`에서는 누락 시 즉시 실패한다.
-코드·가중치 이용 안내: https://github.com/facebookresearch/demucs (MIT).
-분리 결과의 보컬 잔향과 악기 손실은 청취 검수가 필요하며 반주 품질을 보장하지 않는다.
-이슬온 가사 실험 입력과 당시 생성기 변경 기록은 Git 커밋 `b9fca1a0`의 `generators/music/heartmula/`와 `generators/music-heartmula/`에서 확인할 수 있다.
+- `music.wav`는 원곡, `mr.wav`는 드럼·베이스·기타 반주 트랙의 합, `vocals.wav`는 분리한 보컬이다.
+- 분리 파일은 44.1kHz FLOAT WAV로 저장했다. 페이드, 자동 음량 조정, 종료 토큰 억제는 적용하지 않았다. 보컬 잔향과 악기 손실은 청취 검수가 필요하다.
+- 이후 작업에서는 세 WAV를 보존하면서 `music.mp3`, `mr.mp3`, `vocals.mp3`도 320kbps로 인코딩했다. PCM16 범위를 넘는 샘플은 변환 시에만 클리핑했다. 기존 완료 이력은 일괄 변환하지 않았다.
 
-HeartMuLa 신규 생성은 원곡·MR·분리 보컬의 WAV를 보존하면서 `music.mp3`, `mr.mp3`, `vocals.mp3`를 320kbps로 자동 인코딩한다. 결과 조회에서 각 MP3를 다운로드한다. 기존 완료 이력은 자동 변환하지 않는다. MP3 인코딩은 오디오 포맷 변환이며 모델 추론이 아니다. PCM16 변환 범위를 넘는 샘플은 클리핑하며 WAV 원본에는 적용하지 않는다.
+이슬온 가사 실험 입력과 당시 구현은 Git 커밋 `b9fca1a0`에서 확인할 수 있다. [Demucs 코드와 가중치 이용 안내](https://github.com/facebookresearch/demucs)와 [이전 제작 이력 보관 위치](README.md#이전-제작-이력)를 참고한다.

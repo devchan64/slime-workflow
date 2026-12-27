@@ -153,8 +153,9 @@ class MusicGenerationTests(unittest.TestCase):
         from generators.music.worker import execute_music_worker
         from generators.music.service_constants import inspect_retired_audio_rejection
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS
-        retired_service = 'music-heartmula'
-        self.assertNotIn(retired_service, MANAGEMENT_SERVICE_COMMANDS)
+        registered_music = {name for name in MANAGEMENT_SERVICE_COMMANDS if name.startswith('music-')}
+        self.assertEqual(registered_music, {'music-minimax'})
+        retired_service = 'music-unregistered'
         self.assertIsNotNone(inspect_retired_audio_rejection(retired_service, 'generate'))
         with self.assertRaises(ValueError):
             MusicGenerationManager(retired_service)

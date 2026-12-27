@@ -53,8 +53,18 @@ class CatalogTest(unittest.TestCase):
 
     def test_audio_models_have_one_declaration_at_current_path(self):
         catalog = read_catalog()
-        retired = {'heartmula', 'heartcodec-oss', 'heartmula-reference-encoder'}
-        self.assertTrue(retired.isdisjoint(entry['id'] for entry in catalog['components']))
+        audio_bindings = {
+            (component['id'], service)
+            for component in catalog['components']
+            for service in component['services']
+            if service.startswith(('music-', 'sfx-'))
+        }
+        self.assertEqual(audio_bindings, {
+            ('demucs', 'music-minimax'),
+            ('dasheng-audiogen', 'sfx-dasheng-audiogen'),
+            ('dasheng-text-encoder', 'sfx-dasheng-audiogen'),
+            ('dasheng-audio-tokenizer', 'sfx-dasheng-audiogen'),
+        })
         identifier = path = 'dasheng-audiogen'
         repository = 'mispeech/Dasheng-AudioGen'
         matching = [entry for entry in catalog['components'] if entry.get('source') == repository]

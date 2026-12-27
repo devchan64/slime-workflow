@@ -48,11 +48,11 @@
 
 | 사례 | 확인된 현상 | 조치 | 판정 |
 |---|---|---|---|
-| HeartMuLa 코드북 디코더 | 유한한 입력에서 기본 SDPA NaN, 동일 입력의 수학 SDPA 유한 | 해당 디코더만 수학 SDPA, RoPE 초기화와 점수 검사 | 경로 한정 우회 적용, 커널 내부 원인 미확인 |
+| 이전 음악 생성기의 코드북 디코더 | 유한한 입력에서 기본 SDPA NaN, 동일 입력의 수학 SDPA 유한 | 해당 디코더만 수학 SDPA, RoPE 초기화와 점수 검사 | 경로 한정 우회 적용, 커널 내부 원인 미확인 |
 
-## HeartMuLa — 커널 경로 한정 우회
+## 코드북 디코더 — 커널 경로 한정 우회
 
-근거: Git `68a3f7bb` (`fix(music): ROCm 음악 생성과 재생 안정화`), `generators/music/heartmula/runtime.py`, 당시 AGENTS.md 변경.
+근거: Git `68a3f7bb` (`fix(music): ROCm 음악 생성과 재생 안정화`)의 음악 런타임 및 AGENTS.md 변경.
 
 기본 SDPA와 같은 입력의 수학 SDPA 결과가 달랐으므로 코드북 디코더에만 수학 경로를 적용했다. 메타 모델 로딩 이후 비영속 RoPE 버퍼 초기화와 생성 점수 유한값 검사를 보강했다. 할당 옵션을 False로 해도 NaN이 관측됐으므로 메모리 할당 설정을 공통 해결책으로 삼지 않는다. 모든 음악 모델이나 다른 GPU의 검증으로 확대하지 않는다.
 
@@ -60,7 +60,7 @@
 
 2026-11-15 확인. 아래는 외부 사용자의 보고이며, 이 저장소에서 재현하거나 동일 원인임을 확인한 사례가 아니다. CUDA와의 비교 여부도 구분한다.
 
-- **ESMFold2 어텐션** — AMD MI300A, ROCm 6.2, PyTorch 2.5에서 어텐션 이후 NaN이 발생했고, 보고자는 Flash·memory-efficient SDPA를 끄고 수학 SDPA를 사용해 우회했다고 기록했다. ROCm 6.4와 PyTorch 2.9 조합에서도 해결됐다고 보고했다. HeartMuLa의 경로 한정 우회와 유사하지만 동일 커널 결함을 증명하지 않는다. 보고자의 ROCm 한정 주장과 별개로 이 사례집에서 CUDA 동일 입력 비교는 확인하지 않았다. [ESMFold2 이슈 #322](https://github.com/Biohub/esm/issues/322)
+- **ESMFold2 어텐션** — AMD MI300A, ROCm 6.2, PyTorch 2.5에서 어텐션 이후 NaN이 발생했고, 보고자는 Flash·memory-efficient SDPA를 끄고 수학 SDPA를 사용해 우회했다고 기록했다. ROCm 6.4와 PyTorch 2.9 조합에서도 해결됐다고 보고했다. 코드북 디코더의 경로 한정 우회와 유사하지만 동일 커널 결함을 증명하지 않는다. 보고자의 ROCm 한정 주장과 별개로 이 사례집에서 CUDA 동일 입력 비교는 확인하지 않았다. [ESMFold2 이슈 #322](https://github.com/Biohub/esm/issues/322)
 - **긴 시퀀스의 BF16 비전 어텐션** — gfx1100, PyTorch 2.9.1 ROCm 빌드에서 약 14,200~14,688 토큰 이상일 때 NaN과 비결정적 출력이 발생했다는 보고다. 작성자는 NVIDIA GPU가 없어 CUDA 직접 비교를 하지 못했다고 명시했다. 형상과 길이를 재현 조건에 포함할 근거이지 실행 지연을 NaN으로 판정할 근거는 아니다. [ROCm 이슈 #6416](https://github.com/ROCm/legacy-rocm-build/issues/6416)
 - **큰 입력의 VAE 디코더** — RX 7800M, ROCm 환경의 Stable Diffusion 업스케일링에서 큰 입력에 대해 VAE 출력의 NaN·Inf가 보고됐다. MIOpen/HIP 관련성은 작성자의 추정이며 최초 원인과 CUDA 비교는 확정되지 않았다. [ROCm 라이브러리 이슈 #1571](https://github.com/ROCm/rocm-libraries/issues/1571)
 - **동적 VRAM과 앞선 단계의 손상** — ComfyUI의 AMD ROCm 사용자는 검은 이미지의 원인을 처음 VAE로 추정했다가 계측 후 샘플러 출력과 일부 캐시 가중치에 이미 NaN이 있었다고 정정했다. 페이지 재사용 관련 설명은 보고자의 가설이다. [ComfyUI 이슈 #15452](https://github.com/Comfy-Org/ComfyUI/issues/15452)

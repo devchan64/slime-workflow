@@ -224,8 +224,6 @@ DB의 야외필드·도시 인덱스에 등재된 맵은 기존처럼 배치 검
 
 Dasheng 효과음 생성기에서 시드는 0~4,294,967,295 범위의 정수이며 공용 시드 입력의 증감 단위는 1이다. 실제 화면에서 41→42, 양 끝에서 바깥 방향으로 눌렀을 때 기존 값 유지, 1.5 직접 입력 오류를 확인했다. 시드 123으로 생성 요청을 검토하면 확인 영역에 123이 표시됐고 ‘입력 수정’으로 돌아온 뒤에도 123이 유지됐다. 랜덤 시드가 허용 범위에 들었으며 기본값 42를 다시 입력할 수 있었다.
 
-HeartMuLa 음악 생성기에서 최대 출력 시간은 5~300초이며 소수를 허용한다. Chrome에서 5.5초를 직접 입력하고 방향키로 5.5→6.5→5.5초를 확인했다. 4.9초와 300.1초에는 오류가 표시됐고 기본값 300초를 다시 입력할 수 있었다. 이 필드의 1초 증감은 현재 브라우저 관찰값이며 제품 문서에서 요구하는 증감량은 아직 확인되지 않았다. 실제 화면에서 음악 태그와 가사를 입력하고 모델 준비 상태 조회가 끝난 뒤 ‘생성 요청 검토’를 열었다. 5.5초와 최댓값 300초를 각각 확인 화면에서 읽고 ‘입력 수정’으로 돌아왔을 때 같은 값이 유지됐다. 요청 검증은 소수 초를 보존하고 HeartMuLa 런타임은 초에 1,000을 곱해 정수 밀리초 상한으로 전달한다. 5.5초 요청의 상한은 5,500ms이며 이번 검수 범위는 대기열 접수 전까지다.
-
 ## 생성 이력 카드의 펼치기와 키보드 초점
 
 공통 생성 이력 카드가 접힌 동안에도 숨겨진 영역을 유지하고, 펼칠 때 해당 카드의 상세 내용을 불러오도록 수정했다. 실제 Chrome 기본 배율과 200%에서 Enter로 두 작업을 차례로 열었다. 첫 카드를 다시 접어도 두 번째는 펼쳐져 있었고, 첫 버튼에 초점이 남았다. 각 버튼의 연결 대상과 펼침 상태를 DOM에서 확인했다.
@@ -244,7 +242,7 @@ HeartMuLa 음악 생성기에서 최대 출력 시간은 5~300초이며 소수�
 
 ### 실패한 오디오 작업의 재개 검토와 취소
 
-Dasheng 효과음 `2026-11-26_23-33-13-9f035bf3`과 HeartMuLa 음악 `2026-11-22_12-58-02-35df9b85`를 실제 이력에서 열었다. 두 카드 모두 ‘실패’였고 ‘생성 재개 검토’가 활성화돼 있었다. Chrome 기본 배율과 200%에서 Enter로 검토를 열면 해당 작업 ID와 저장 입력으로 GPU 대기열에 등록한다는 설명이 표시됐다. 초점은 확인 영역에 있었으며 재개 확인 버튼은 활성, 중지·삭제·우선 실행 버튼은 비활성이었다.
+Dasheng 효과음 `2026-11-26_23-33-13-9f035bf3`과 음악 작업 `2026-11-22_12-58-02-35df9b85`를 실제 이력에서 열었다. 두 카드 모두 ‘실패’였고 ‘생성 재개 검토’가 활성화돼 있었다. Chrome 기본 배율과 200%에서 Enter로 검토를 열면 해당 작업 ID와 저장 입력으로 GPU 대기열에 등록한다는 설명이 표시됐다. 초점은 확인 영역에 있었으며 재개 확인 버튼은 활성, 중지·삭제·우선 실행 버튼은 비활성이었다.
 
 재개 검토의 ‘취소’를 누르면 같은 카드의 ‘생성 재개 검토’로 초점이 돌아왔다. 이어서 삭제 검토를 열면 같은 작업 ID가 표시됐고, ‘삭제 취소’ 후 초점은 삭제 검토 버튼으로 복귀했다. 두 작업 모두 최종 실행 단계에 들어가지 않았다. 스프라이트 등록 원본의 저장 후 재열기가 남아 있다. 원본 검색에서 에셋 59개와 베이스라인 8개를 대조했다. 표시 이름·경로와 관련 문서에서 원본 변경 검수 전용으로 지정된 시트는 확인하지 못했다. 등록 시트 갱신은 PNG와 좌표맵·등록부·잠금 해시를, 베이스라인 갱신은 PNG와 좌표맵·YAML을 함께 변경한다. 원본 갱신 후 재열기는 변경할 대상이 정해지면 검수한다.
 
@@ -802,7 +800,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | 메뉴 agent-hub, 카탈로그 agent-hub, React | /management/frame/agent-hub/ | /management/frame/agent-hub/ | Agent Hub 협업 메시지 | 18px / 638px / A | 18px / 1089px / A | — / — |
 | 메뉴 sfx-dasheng-audiogen, 카탈로그 sfx-dasheng-audiogen, React | /management/frame/sfx-dasheng-audiogen/ | /management/frame/sfx-dasheng-audiogen/ | Dasheng 효과음 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 dwpose-generator, 카탈로그 dwpose-generator, React | /management/frame/dwpose-generator/ | /management/frame/dwpose-generator/ | DWPose 이미지 추출 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
-| 메뉴 music-heartmula, 카탈로그 music-heartmula, React | /management/frame/music-heartmula/ | /management/frame/music-heartmula/ | HeartMuLa 음악 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 kimodo-generator, 카탈로그 kimodo-generator, React | /management/frame/kimodo-generator/ | /management/frame/kimodo-generator/ | Kimodo 모션 생성기 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 minimax-h3-i2v-generator, 카탈로그 minimax-h3-i2v-generator, React | /management/frame/minimax-h3-i2v-generator/ | /management/frame/minimax-h3-i2v-generator/ | MiniMax H3 FL2VA 영상 생성 · 첫 프레임 모드 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | 메뉴 minimax-h3-ref2va-generator, 카탈로그 minimax-h3-ref2va-generator, React | /management/frame/minimax-h3-ref2va-generator/ | /management/frame/minimax-h3-ref2va-generator/ | MiniMax H3 영상 편집 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
@@ -840,7 +837,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | React | /management/frame/minimax-h3-image-history/ | /management/frame/minimax-h3-image-history/ | MiniMax H3 이미지 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | React | /management/frame/hermes-agent/documents/ | /management/frame/hermes-agent/documents/ | 헤르메스 문서 작업 | 18px / 0px / BUTTON | 18px / 0px / BUTTON | 확인 / 확인 |
 | React | /management/frame/audio-history/ | /management/frame/audio-history/ | 오디오 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
-| React | /management/assistant/heartmula/ | /management/assistant/heartmula/ | HeartMuLa 음악 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | React | /management/assistant/sound-effect/ | /management/assistant/sound-effect/ | Dasheng 효과음 생성 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | React | /management/assistant/dwpose/ | /management/assistant/dwpose/ | DWPose 이미지 추출 | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY | 확인 / 확인 |
 | React | /management/frame/dwpose-history/ | /management/frame/dwpose-history/ | DWPose 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
@@ -859,7 +855,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 | 서비스별 이력 | /management/frame/minimax-h3-video-history/?service=minimax-h3-i2v | /management/frame/minimax-h3-video-history/?service=minimax-h3-i2v | MiniMax 영상 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | 서비스별 이력 | /management/frame/minimax-h3-video-history/?service=minimax-h3-ref2va | /management/frame/minimax-h3-video-history/?service=minimax-h3-ref2va | MiniMax 영상 생성이력 | 18px / 0px / BODY | 18px / 0px / BODY | 확인 / 확인 |
 | 서비스별 이력 | /management/frame/audio-history/?service=sfx-dasheng-audiogen | /management/frame/audio-history/?service=sfx-dasheng-audiogen | 오디오 생성이력 | 18px / 0px / BODY | 18px / 0px / A | 확인 / 확인 |
-| 서비스별 이력 | /management/frame/audio-history/?service=music-heartmula | /management/frame/audio-history/?service=music-heartmula | 오디오 생성이력 | 18px / 0px / A | 18px / 0px / BODY | 확인 / 확인 |
 | 전체 작업 일정 | /management/assistant/?panel=jobs | /management/assistant/?panel=jobs | 헤르메스와 대화 | 17.92px / 0px / BUTTON | 17.92px / 0px / BUTTON | — / — |
 
 ## 대화 패널
@@ -870,7 +865,6 @@ Antigravity의 기존 ‘UI 검수 세션’이 문서 캡처 4장에서 디자�
 |---|---|---|---|
 | sfx-dasheng-audiogen/generator-form | Dasheng 효과음 생성 · 다운로드 진행 상황 · 효과음 생성 입력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | dwpose-generator/generator-form | DWPose 이미지 추출 · 생성 입력과 이력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
-| music-heartmula/generator-form | HeartMuLa 음악 생성 · 다운로드 진행 상황 · 음악 예제 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | kimodo-generator/generator-form | Kimodo 모션 생성기 · 다운로드 진행 상황 · 모션 생성 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | minimax-h3-i2v-generator/generator-form | MiniMax H3 FL2VA 영상 생성 · 첫 프레임 모드 · 생성 입력 · 참조 입력 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
 | minimax-h3-ref2va-generator/generator-form | MiniMax H3 영상 편집 · 영상 편집 입력 · 편집 프롬프트 | 18px / 0px / 패널 안 | 18px / 0px / 패널 안 |
@@ -983,7 +977,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/frame/agent-hub/ | 0 / 0 | — / — | — |
 | /management/frame/sfx-dasheng-audiogen/ | 0 / 0 | 재활성 / 재활성 | — |
 | /management/frame/dwpose-generator/ | 0 / 0 | 재활성 / — | — |
-| /management/frame/music-heartmula/ | 0 / 0 | 재활성 / — | — |
 | /management/frame/kimodo-generator/ | 0 / 0 | — / — | — |
 | /management/frame/minimax-h3-i2v-generator/ | 0 / 0 | 재활성 / 재활성 | — |
 | /management/frame/minimax-h3-ref2va-generator/ | 0 / 0 | 재활성 / — | — |
@@ -1021,7 +1014,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/frame/minimax-h3-image-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/hermes-agent/documents/ | 0 / 0 | — / — | — |
 | /management/frame/audio-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
-| /management/assistant/heartmula/ | 0 / 0 | — / 재활성 | — |
 | /management/assistant/sound-effect/ | 0 / 0 | 재활성 / 재활성 | — |
 | /management/assistant/dwpose/ | 0 / 0 | 재활성 / 재활성 | — |
 | /management/frame/dwpose-history/ | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
@@ -1040,7 +1032,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | /management/frame/minimax-h3-video-history/?service=minimax-h3-i2v | 0 / 0 | 재활성 / — | 확인 / 확인 |
 | /management/frame/minimax-h3-video-history/?service=minimax-h3-ref2va | 0 / 0 | 재활성 / 재활성 | 확인 / 확인 |
 | /management/frame/audio-history/?service=sfx-dasheng-audiogen | 0 / 0 | 재활성 / — | 확인 / 확인 |
-| /management/frame/audio-history/?service=music-heartmula | 0 / 0 | 재활성 / — | 확인 / 확인 |
 | /management/assistant/?panel=jobs | 0 / 0 | — / — | — |
 
 ## 대화 이력 서비스 조회
@@ -1054,7 +1045,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | minimax-h3-i2v | 7건 | 7건 |
 | minimax-h3-image | 10건 | 10건 |
 | minimax-h3-ref2va | 10건 | 10건 |
-| music-heartmula | 10건 | 10건 |
 | music-minimax | 1건 | 1건 |
 | prompt-translation | 10건 | 10건 |
 | sfx-dasheng-audiogen | 8건 | 8건 |
@@ -1107,7 +1097,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 |---|---|---|
 | sfx-dasheng-audiogen/generator-form | 0 / 0 | 확인 / 확인 |
 | dwpose-generator/generator-form | 0 / 0 | 확인 / 확인 |
-| music-heartmula/generator-form | 0 / 0 | 확인 / 확인 |
 | kimodo-generator/generator-form | 0 / 0 | 확인 / 확인 |
 | minimax-h3-i2v-generator/generator-form | 0 / 0 | 확인 / 확인 |
 | minimax-h3-ref2va-generator/generator-form | 0 / 0 | 확인 / 확인 |
@@ -1234,7 +1223,6 @@ Agent Hub의 전체 문서가 기본 배율에서 638px, 200%에서 1089px를 �
 | agent-hub | /?tool=agent-hub&category=writer-agent | 200 | /management/frame/agent-hub/ | 18px / 638px / A | 18px / 1089px / A |
 | sfx-dasheng-audiogen | /?tool=sfx-dasheng-audiogen&category=sound-management | 200 | /management/frame/sfx-dasheng-audiogen/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | dwpose-generator | /?tool=dwpose-generator&category=animation-tool | 200 | /management/frame/dwpose-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
-| music-heartmula | /?tool=music-heartmula&category=sound-management | 200 | /management/frame/music-heartmula/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | kimodo-generator | /?tool=kimodo-generator&category=animation-tool | 200 | /management/frame/kimodo-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | minimax-h3-i2v-generator | /?tool=minimax-h3-i2v-generator&category=animation-tool | 200 | /management/frame/minimax-h3-i2v-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
 | minimax-h3-ref2va-generator | /?tool=minimax-h3-ref2va-generator&category=animation-tool | 200 | /management/frame/minimax-h3-ref2va-generator/ | 18px / 0px / SUMMARY | 18px / 0px / SUMMARY |
@@ -1439,9 +1427,9 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 
 빌보드 카탈로그의 ‘넓은 잎 잡초’를 선택하고 공용 속성을 불러왔다. 변경 전 200%에서 내장 카탈로그와 검색 결과 제목은 각각 24px, 상세 제목은 18.72px였다. 독립 화면에서도 검색 결과·상세 제목이 24px였다. 기본 배율과 200% 재측정에서 독립 화면은 H1(18px) → 검색 결과·상세 H2(16px), 내장 화면은 도구 패널 H2 → 카탈로그 H3 → 검색 결과·상세 H4(각 16px)였다. ‘빌보드 공용 속성’과 ‘빌보드 배치 미리보기’ 범례는 양쪽 모두 16px, 줄 높이 21.6px였다.
 
-대화에서 Dasheng 효과음·HeartMuLa 음악·Kimodo 모션 생성 폼을 열면 화면에서 숨긴 생성기 페이지 제목이 브라우저 접근성 트리에 1단계 제목으로 남았다. 공용 패널 안에서는 해당 중복 제목을 숨기고 패널의 2단계 제목으로 도구를 식별하도록 수정했다. 기본 배율과 200%에서 세 폼 모두 Chrome 접근성 트리에서 생성기 H1이 제외되고 패널 H2가 노출됐다. 각 폼의 ‘생성 입력’ 바로 이동 버튼에서 Enter를 누르면 입력 영역으로 초점이 옮겨갔다. 실제 화면 판독기의 음성 출력은 측정하지 않았다.
+대화에서 Dasheng 효과음·이전 음악 생성기·Kimodo 모션 생성 폼을 열면 화면에서 숨긴 생성기 페이지 제목이 브라우저 접근성 트리에 1단계 제목으로 남았다. 공용 패널 안에서는 해당 중복 제목을 숨기고 패널의 2단계 제목으로 도구를 식별하도록 수정했다. 기본 배율과 200%에서 세 폼 모두 Chrome 접근성 트리에서 생성기 H1이 제외되고 패널 H2가 노출됐다. 각 폼의 ‘생성 입력’ 바로 이동 버튼에서 Enter를 누르면 입력 영역으로 초점이 옮겨갔다. 실제 화면 판독기의 음성 출력은 측정하지 않았다.
 
-도구 목록에서 실제로 ‘생성 폼 열기’를 제공한 22개 항목을 기본 배율과 200%에서 각각 열었다. Qwen 이미지 레이어 분리 폼만 ‘생성 입력’이 고정 문구여서 입력으로 바로 이동할 수 없었다. 대화 패널에 바로 이동 버튼을 적용한 뒤 이미지 설명을 입력하고 입력 카드를 접었다. 두 배율 모두 Enter로 카드를 다시 펼쳐 입력 영역으로 초점이 이동했고 설명이 유지됐다. 전체 22개에서 폼 본문에 보이는 중복 H1과 문서 가로 넘침이 없었다. 200%에서는 22개 모두 Enter로 입력 영역에 도달했다. 기본 배율에서는 HeartMuLa만 최초 확인 시간 동안 준비 중이었고 다시 열었을 때 입력 이동을 확인했다. 생성 요청은 접수하지 않았다.
+도구 목록에서 실제로 ‘생성 폼 열기’를 제공한 22개 항목을 기본 배율과 200%에서 각각 열었다. Qwen 이미지 레이어 분리 폼만 ‘생성 입력’이 고정 문구여서 입력으로 바로 이동할 수 없었다. 대화 패널에 바로 이동 버튼을 적용한 뒤 이미지 설명을 입력하고 입력 카드를 접었다. 두 배율 모두 Enter로 카드를 다시 펼쳐 입력 영역으로 초점이 이동했고 설명이 유지됐다. 전체 22개에서 폼 본문에 보이는 중복 H1과 문서 가로 넘침이 없었다. 200%에서는 22개 모두 Enter로 입력 영역에 도달했다. 기본 배율에서는 이전 음악 생성기만 최초 확인 시간 동안 준비 중이었고 다시 열었을 때 입력 이동을 확인했다. 생성 요청은 접수하지 않았다.
 
 1. 게시 메뉴와 원본 HTML의 연결을 복구한다. 두 UI 문서와 30개 지도에서 선택한 문서·지도가 그대로 열리는지 재검한다.
 2. Agent Hub에서 긴 입력과 조작 행이 창 너비 안에 들어오도록 배치를 수정하고 200%에서 오른쪽 버튼의 초점과 조작을 확인한다.
@@ -1473,7 +1461,6 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 | /management/frame/minimax-h3-video-history/?service=minimax-h3-i2v | 7 / 7 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
 | /management/frame/minimax-h3-video-history/?service=minimax-h3-ref2va | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 확인 / 확인 |
 | /management/frame/audio-history/?service=sfx-dasheng-audiogen | 8 / 8 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
-| /management/frame/audio-history/?service=music-heartmula | 10 / 10 | 8px / 8px | 확인 / 확인 | 확인 / 확인 | 해당 상태 없음 / 해당 상태 없음 |
 
 ## 대화 이력의 카드와 결과
 
@@ -1488,7 +1475,6 @@ Agent Hub는 200%에서 문서 폭이 화면보다 1192 CSS px 넓었다. 메시
 | minimax-h3-i2v | 7 / 7 | 0 / 0 | 확인 / 확인 |
 | minimax-h3-image | 10 / 10 | 0 / 0 | 확인 / 확인 |
 | minimax-h3-ref2va | 10 / 10 | 0 / 0 | 확인 / 확인 |
-| music-heartmula | 10 / 10 | 0 / 0 | 확인 / 확인 |
 | music-minimax | 1 / 1 | 0 / 0 | 확인 / 확인 |
 | prompt-translation | 10 / 10 | 0 / 0 | 해당 조작 없음 / 해당 조작 없음 |
 | sfx-dasheng-audiogen | 8 / 8 | 0 / 0 | 확인 / 확인 |
@@ -1562,7 +1548,6 @@ stonewarm와 소금여울(saltford)에서 빌보드 리소스 로드 실패가 �
 
 | 오디오 서비스 | WAV 오디오 결과 | 오디오 결과 없음 |
 |---|---:|---:|
-| HeartMuLa 음악 | 8 | 2 |
 | MiniMax 음악 | 1 | 0 |
 | Dasheng 효과음 | 4 | 4 |
 
@@ -1572,7 +1557,7 @@ stonewarm와 소금여울(saltford)에서 빌보드 리소스 로드 실패가 �
 
 MiniMax 음악 카드에는 WAV가 표시됐으나 ‘결과 보기’에서 상태 조회가 실패했다. 오디오 원본 상태 조회가 MiniMax 음악을 지원하도록 서비스 목록과 완료된 시도의 `music.wav` 경로 검증을 맞췄다. 작업을 새로 접수하지 않고 저장된 이력으로 재검했다.
 
-기본 배율과 200%에서 HeartMuLa 음악(5.04초), MiniMax 음악(약 4.99초), Dasheng 효과음(9.92초)을 각각 하나씩 열었다. 오디오 컨트롤에서 Enter로 재생하면 재생 시간이 증가했고 다시 Enter로 일시정지됐다. 결과를 닫자 각 카드의 ‘결과 보기’로 초점이 돌아왔다. 음질 평가는 수행하지 않았다.
+기본 배율과 200%에서 이전 음악 생성기(5.04초), MiniMax 음악(약 4.99초), Dasheng 효과음(9.92초)을 각각 하나씩 열었다. 오디오 컨트롤에서 Enter로 재생하면 재생 시간이 증가했고 다시 Enter로 일시정지됐다. 결과를 닫자 각 카드의 ‘결과 보기’로 초점이 돌아왔다. 음질 평가는 수행하지 않았다.
 
 ### 이력 서비스의 현행·보관 표시
 
@@ -1669,7 +1654,7 @@ Antigravity ‘UI 검수 세션’에서 589px의 실제 패널과 HTML 사례�
 | 1 | 이미지 생성·편집 | 10 | MiniMax H3 건물·마네킨·빌보드 가이드·소품·식생·심리스 타일·이미지·캐릭터·표정, Qwen 이미지 레이어 분리 |
 | 2 | 영상 생성·편집 | 2 | MiniMax H3 FL2VA, Ref2VA |
 | 3 | 모션·포즈 | 2 | DWPose 이미지 추출, Kimodo 모션 생성 |
-| 4 | 음악·효과음 | 2 | Dasheng-AudioGen, HeartMuLa |
+| 4 | 음악·효과음 | 2 | Dasheng-AudioGen 외 폐기된 도구 1개 |
 | 5 | 에셋 편집·검수 | 4 | 건물, 공용 빌보드, 발광 이펙트 좌표, 스프라이트 시트 |
 | 6 | 지도 검수 | 2 | 맵 통합 검수, 월드맵 검수 |
 | 7 | 게임 UI | 2 | 디자인 시스템, 전투 레이아웃 |
@@ -1725,7 +1710,6 @@ Qwen 이미지 레이어 분리의 완료 카드(`2026-12-13_15-09-17-f6da41fc`)
 | 모션 · DWPose 이미지 추출 | DWPose 이미지 추출 | 새 창 · 대화 · 패널 | 공통 기준 있음 · 준수 | — |
 | 모션 · Kimodo 모션 생성기 | Kimodo 모션 생성기 | 새 창 · 대화 · 패널 | 공통 기준 있음 · 준수 | — |
 | 소리 · Dasheng-AudioGen 효과음 생성기 | Dasheng 효과음 생성 | 새 창 · 대화 · 패널 | 공통 기준 있음 · 준수 | — |
-| 소리 · HeartMuLa 3B 음악 생성기 | HeartMuLa 음악 생성 | 새 창 · 대화 · 패널 | 공통 기준 있음 · 준수 | — |
 | 에셋 · 건물 에셋 관리 | 건물 에셋 관리 | 새 창 · 대화 | 진입 확인. 최초의 목록 준수 판정 철회 | [건물 목록 재검](#building-list-review) |
 | 에셋 · 공용 빌보드 에셋 관리 | 공용 빌보드 에셋 | 새 창 · 대화 | 공통 기준 있음 · 준수 | — |
 | 에셋 · 발광 이펙트 좌표 검수 | 이펙트 좌표 검수 | 새 창 · 대화 | 공통 기준 있음 · 준수 | — |
@@ -1829,7 +1813,6 @@ Antigravity ‘UI 검수 세션’은 두 배율에서 이름·ID 구분, 선택
 | [Agent Hub 협업 메시지](http://localhost:8770/management/frame/agent-hub/) | 메시지 조회 후 CLI 세션별 스레드와 메시지 건수 확인 | 세션과 메시지가 자체 번호 목록에 혼재. 세션 탐색과 시간순 대화 본문의 구분 검토 |
 | [Dasheng-AudioGen 효과음 생성기](http://localhost:8770/management/frame/sfx-dasheng-audiogen/) | 입력 화면에서 생성 이력으로 이동해 총 8건 · 이번 조회 8건 확인 | 공통 카드·건수와 페이지 이동 행 확인 |
 | [DWPose 이미지 추출](http://localhost:8770/management/frame/dwpose-generator/) | 입력 화면에서 생성 이력으로 이동해 총 9건 · 이번 조회 9건 확인 | 공통 카드·건수와 페이지 이동 행 확인. 두 배율에서 파일 선택 라벨 44px |
-| [HeartMuLa 3B 음악 생성기](http://localhost:8770/management/frame/music-heartmula/) | 입력 화면에서 생성 이력으로 이동해 총 10건 · 이번 조회 10건 확인 | 공통 카드·건수와 페이지 이동 행 확인 |
 | [Kimodo 모션 생성기](http://localhost:8770/management/frame/kimodo-generator/) | 입력 화면에서 생성 이력으로 이동해 총 79건 · 이번 조회 10건 확인 | 공통 카드·건수와 페이지 이동 행 확인 |
 | [MiniMax H3 건물 생성기](http://localhost:8770/management/frame/minimax-h3-building-generator/) | 입력 화면에서 생성 이력으로 이동해 총 36건 · 이번 조회 10건 확인 | 공통 카드·건수와 페이지 이동 행 확인. 200%에서 파일 선택 라벨 40.6px |
 | [MiniMax H3 마네킨 생성기](http://localhost:8770/management/frame/minimax-h3-mannequin-generator/) | 입력 화면에서 생성 이력으로 이동해 총 36건 · 이번 조회 10건 확인 | 공통 카드·건수와 페이지 이동 행 확인. 200%에서 파일 선택 라벨 40.6px |

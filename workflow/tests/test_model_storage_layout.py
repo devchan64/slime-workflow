@@ -173,11 +173,15 @@ class ModelStorageLayoutTest(unittest.TestCase):
                 resolve_hermes_model_directory(root)
 
     def test_retired_music_models_have_no_storage_or_backup_targets(self):
+        from workflow.common.model_catalog import read_catalog
         from workflow.common.model_backup_targets import CATALOG_TARGETS, LEGACY_TARGETS
         from workflow.common.model_storage_layout import resolve_audio_model_directory
         from workflow.common.model_backup_restore import FLATTENED_BACKUP_PREFIXES
         from workflow.common.model_storage_move import LAYOUTS
 
+        # 서비스 연결이 없는 과거 모델도 카탈로그나 복원 대상으로 다시 등록되면 안 된다.
+        retired = {'heartmula', 'heartcodec-oss', 'heartmula-reference-encoder'}
+        self.assertTrue(retired.isdisjoint(entry['id'] for entry in read_catalog()['components']))
         self.assertNotIn(('heartcodec-reference-encoder',), FLATTENED_BACKUP_PREFIXES)
         for name in ('catalog-heartmula', 'catalog-heartcodec-oss', 'catalog-heartcodec-reference-encoder'):
             self.assertNotIn(name, CATALOG_TARGETS)
