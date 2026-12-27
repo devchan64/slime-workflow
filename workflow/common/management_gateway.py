@@ -234,7 +234,9 @@ from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERV
 for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
     if current_service_name != 'writer-agent':
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-observe',)
-for _minimax_video_service in ('minimax-h3-i2v', 'minimax-h3-ref2va'):
+MINIMAX_VIDEO_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va')
+VIDEO_HISTORY_TAG_FIELD = 'history_tag'
+for _minimax_video_service in MINIMAX_VIDEO_SERVICES:
     MANAGEMENT_SERVICE_COMMANDS[_minimax_video_service] += ('prioritize',)
 
 
@@ -1205,6 +1207,8 @@ def _payload_file_help(service_command_name, operation_command_name):
     if service_command_name == MODEL_DOWNLOAD_SERVICE and operation_command_name in MODEL_PAYLOAD_COMMANDS:
         return '모델 이름 또는 작업 ID를 담은 JSON 파일'
     if operation_command_name in GENERATION_INPUT_COMMANDS:
+        if service_command_name in MINIMAX_VIDEO_SERVICES:
+            return GENERATION_PAYLOAD_HELP[service_command_name] + ' (history_tag 필수, 예: 독갓달팽이·걷기·r1)'
         return GENERATION_PAYLOAD_HELP.get(service_command_name)
     if operation_command_name in GUI_PAYLOAD_COMMANDS:
         return 'GUI와 동일한 명령 JSON 입력 파일'
@@ -1422,6 +1426,16 @@ def _build_gateway_payload(service_command_name, command_argument_values):
     return command_payload_value
 
 
+def _require_video_history_tag(payload: dict) -> None:
+    """CLI 신규 접수에서만 이력 태그를 검사한다. UI와 기존 작업 복구는 기존 계약을 유지한다."""
+    from workflow.common.history_summaries import validate_history_tag
+
+    tag = payload.get(VIDEO_HISTORY_TAG_FIELD)
+    if not isinstance(tag, str) or not tag.strip():
+        raise ValueError('영상 생성 JSON에 history_tag를 입력하세요. 예: 독갓달팽이·걷기·r1')
+    payload[VIDEO_HISTORY_TAG_FIELD] = validate_history_tag(tag)
+
+
 def execute_gateway_arguments(service_command_name, command_argument_list):
     """호스트 전용 작업은 로컬에서 끝내고 나머지는 공용 명령 경로로 전송한다."""
     command_argument_values = _parse_gateway_arguments(service_command_name, command_argument_list)
@@ -1436,6 +1450,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         return 0
 
     command_payload_value = _build_gateway_payload(service_command_name, command_argument_values)
+    if service_command_name in MINIMAX_VIDEO_SERVICES and operation_command_name == GENERATION_COMMAND_NAME:
+        _require_video_history_tag(command_payload_value)
     command_response_value = execute_management_command(
         service_command_name, operation_command_name, command_payload_value, server_base_address
     )
