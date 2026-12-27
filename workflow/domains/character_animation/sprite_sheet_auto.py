@@ -1,4 +1,5 @@
 """흰색·투명 배경 시트의 분리된 캐릭터를 크롭 범위로 검출한다."""
+from .sheet_format import SHEET_PNG_FORMAT
 import base64
 from io import BytesIO
 import numpy as np
@@ -28,7 +29,7 @@ def execute_sprite_sheet_automatic(current_payload_record):
     if not 0 < len(current_source_bytes) <= SPRITE_SHEET_IMAGE_LIMIT:
         raise ValueError('원본 PNG는 64MB 이하여야 합니다.')
     with Image.open(BytesIO(current_source_bytes)) as current_source_image:
-        if current_source_image.format != 'PNG' or current_source_image.width*current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image,'n_frames',1)!=1:
+        if current_source_image.format != SHEET_PNG_FORMAT or current_source_image.width*current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image,'n_frames',1)!=1:
             raise ValueError('50,331,648픽셀 이하 단일 PNG가 필요합니다.')
         current_rgba_pixels = np.array(current_source_image.convert('RGBA'))
     current_foreground_mask = (current_rgba_pixels[:,:,3] > 16) & (current_rgba_pixels[:,:,:3].min(axis=2) < AUTO_SHEET_WHITE_THRESHOLD)

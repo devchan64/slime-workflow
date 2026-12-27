@@ -1,4 +1,10 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
+from .sheet_format import (
+    HIT_MARKER,
+    HURT_START_MARKER,
+    PLAYBACK_FPS_FIELD,
+    SHEET_PNG_FORMAT,
+)
 from .sheet_commands import (
     ASSETS_SOURCE,
     BASELINE_SOURCE,
@@ -82,7 +88,7 @@ def read_monster_ready_review_candidate(current_monster_identifier):
         if current_relative_path not in current_registry or sha256(read_asset_bytes(current_reference_path)).hexdigest() != current_digest or current_registry[current_relative_path]['sha256'] != current_digest:
             raise ValueError('공격 기준 시트 또는 앵커가 변경되었습니다. 준비 후보를 다시 정렬하세요.')
     with Image.open(BytesIO(current_image_bytes)) as current_image:
-        if current_image.format != 'PNG' or current_image.width * current_image.height > SPRITE_SHEET_PIXEL_LIMIT or current_animation.get('sheet') != {'width': current_image.width, 'height': current_image.height}:
+        if current_image.format != SHEET_PNG_FORMAT or current_image.width * current_image.height > SPRITE_SHEET_PIXEL_LIMIT or current_animation.get('sheet') != {'width': current_image.width, 'height': current_image.height}:
             raise ValueError('준비 후보 이미지와 좌표가 일치하지 않습니다.')
     if len(current_animation.get('frames', [])) != 8:
         raise ValueError('준비 후보는 8프레임이어야 합니다.')
@@ -116,7 +122,7 @@ def read_monster_hurt_review_candidate(current_monster_identifier):
         if sha256(current_image_bytes).hexdigest() != current_reference.get('sheet_sha256'):
             raise ValueError('후보 이미지 해시가 검수 기록과 다릅니다.')
         with Image.open(BytesIO(current_image_bytes)) as current_image:
-            if current_image.format != 'PNG' or current_image.width * current_image.height > SPRITE_SHEET_PIXEL_LIMIT:
+            if current_image.format != SHEET_PNG_FORMAT or current_image.width * current_image.height > SPRITE_SHEET_PIXEL_LIMIT:
                 raise ValueError('후보 이미지 형식 또는 크기가 올바르지 않습니다.')
             current_sheet = {'width':current_image.width, 'height':current_image.height}
         if current_coordinates.get('sheet') != current_sheet or len(current_coordinates.get('frames', [])) != 8:
@@ -140,12 +146,12 @@ def read_monster_hurt_review_candidate(current_monster_identifier):
 
 def execute_sprite_gif_export(command_payload_value):
     """편집 좌표를 검증하고 공통 앵커에 정렬된 검수용 GIF를 만든다."""
-    if not isinstance(command_payload_value, dict) or set(command_payload_value) not in ({'image','frames','columns','fps'}, {'image','frames','columns','fps','sourceFrames'}):
+    if not isinstance(command_payload_value, dict) or set(command_payload_value) not in ({'image','frames','columns',PLAYBACK_FPS_FIELD}, {'image','frames','columns',PLAYBACK_FPS_FIELD,'sourceFrames'}):
         raise ValueError('GIF 입력 필드가 올바르지 않습니다.')
-    current_fps_value = command_payload_value['fps']
+    current_fps_value = command_payload_value[PLAYBACK_FPS_FIELD]
     if type(current_fps_value) is not int or current_fps_value not in SPRITE_GIF_ALLOWED_FPS:
         raise ValueError('지원하지 않는 검수 FPS입니다.')
-    current_sheet_request = {current_field_name: current_field_value for current_field_name,current_field_value in command_payload_value.items() if current_field_name != 'fps'}
+    current_sheet_request = {current_field_name: current_field_value for current_field_name,current_field_value in command_payload_value.items() if current_field_name != PLAYBACK_FPS_FIELD}
     current_sheet_result = execute_sprite_sheet_export(current_sheet_request)
     current_frame_records = current_sheet_result['coordinates']['frames']
     current_anchor_left = math.ceil(max(0, *(current_frame_record['anchor']['x'] for current_frame_record in current_frame_records)))
@@ -171,10 +177,15 @@ def execute_sprite_gif_export(command_payload_value):
     return {'id': current_sheet_result['id'], 'gif': base64.b64encode(current_gif_bytes).decode(), 'durationMs': current_duration_ms, 'frameCount': len(current_output_frames)}
 
 
+RESIZE_BY_WIDTH = 'width'
+RESIZE_BY_HEIGHT = 'height'
+RESIZE_BY_LONGEST_SIDE = 'longest'
+
+
 def optimize_sprite_sheet(sheet, frames, columns, options):
     """공통 영역과 배율을 이용해 투명 시트를 별도 후보로 축소한다."""
     if (not isinstance(options, dict) or set(options) != {'basis', 'size', 'padding'}
-            or options['basis'] not in ('width', 'height', 'longest')
+            or options['basis'] not in (RESIZE_BY_WIDTH, RESIZE_BY_HEIGHT, RESIZE_BY_LONGEST_SIDE)
             or type(options['size']) is not int or options['size'] not in (128, 256, 384, 512)
             or type(options['padding']) is not int or not 0 <= options['padding'] <= 20):
         raise ValueError('최적화 기준·크기·여백을 확인하세요.')
@@ -197,8 +208,13 @@ def optimize_sprite_sheet(sheet, frames, columns, options):
     left = min(b[0] for b in bounds); top = min(b[1] for b in bounds)
     right = max(b[2] for b in bounds); bottom = max(b[3] for b in bounds)
     width, height = right-left, bottom-top
-    basis = options['basis']; size = options['size']; padding = options['padding']
-    source_dimension = width if basis == 'width' else height if basis == 'height' else max(width, height)
+    size = options['size']
+    padding = options['padding']
+    source_dimension = {
+        RESIZE_BY_WIDTH: width,
+        RESIZE_BY_HEIGHT: height,
+        RESIZE_BY_LONGEST_SIDE: max(width, height),
+    }[options['basis']]
     scale = min(1.0, (size-2*padding)/source_dimension)
     out_width = max(1, math.ceil(width*scale-1e-9)); out_height = max(1, math.ceil(height*scale-1e-9))
     cell_width, cell_height = out_width+2*padding, out_height+2*padding
@@ -217,9 +233,9 @@ def optimize_sprite_sheet(sheet, frames, columns, options):
 
 
 def execute_sprite_sheet_export(command_payload_value, *, mirror_frames=False):
-    if not isinstance(command_payload_value, dict) or not {'image','frames','columns'} <= set(command_payload_value) or set(command_payload_value)-{'image','frames','columns','sourceFrames','alignAnchors','fps','optimize'}:
+    if not isinstance(command_payload_value, dict) or not {'image','frames','columns'} <= set(command_payload_value) or set(command_payload_value)-{'image','frames','columns','sourceFrames','alignAnchors',PLAYBACK_FPS_FIELD,'optimize'}:
         raise ValueError('시트 내보내기 입력 필드가 올바르지 않습니다.')
-    current_playback_fps = command_payload_value.get('fps', 6)
+    current_playback_fps = command_payload_value.get(PLAYBACK_FPS_FIELD, 6)
     if type(current_playback_fps) is not int or current_playback_fps not in SPRITE_GIF_ALLOWED_FPS:
         raise ValueError('지원하지 않는 FPS입니다.')
     current_align_anchors = command_payload_value.get('alignAnchors', False)
@@ -232,7 +248,7 @@ def execute_sprite_sheet_export(command_payload_value, *, mirror_frames=False):
     if not current_image_bytes or len(current_image_bytes) > SPRITE_SHEET_IMAGE_LIMIT:
         raise ValueError('PNG 이미지는 64MB 이하여야 합니다.')
     with Image.open(BytesIO(current_image_bytes)) as current_source_image:
-        if current_source_image.format != 'PNG' or current_source_image.width * current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image, 'n_frames', 1) != 1:
+        if current_source_image.format != SHEET_PNG_FORMAT or current_source_image.width * current_source_image.height > SPRITE_SHEET_PIXEL_LIMIT or getattr(current_source_image, 'n_frames', 1) != 1:
             raise ValueError('단일 프레임 PNG와 50,331,648픽셀 이하 이미지만 지원합니다.')
         current_source_image.load()
         current_source_image = current_source_image.convert('RGBA')
@@ -310,12 +326,12 @@ def execute_sprite_sheet_export(command_payload_value, *, mirror_frames=False):
             box = (x, y, x + width, y + height)
             current_output_image.paste(current_output_image.crop(box).transpose(Image.Transpose.FLIP_LEFT_RIGHT), box)
             frame['anchor']['x'] = width - frame['anchor']['x']
-    current_output_image.save(current_output_stream,format='PNG')
+    current_output_image.save(current_output_stream,format=SHEET_PNG_FORMAT)
     current_output_bytes = current_output_stream.getvalue()
     current_identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid4().hex[:8]
     current_job_directory = SPRITE_SHEET_JOB_ROOT / current_identifier[:19] / current_identifier
     current_job_directory.mkdir(parents=True,exist_ok=False)
-    current_coordinate_map = {'schemaVersion':1,'fps':current_playback_fps,'image':'sprite-sheet.png','sheet':{'width':current_output_image.width,'height':current_output_image.height},'sourceSha256':sha256(current_image_bytes).hexdigest(),'sha256':sha256(current_output_bytes).hexdigest(),'frames':current_output_frames}
+    current_coordinate_map = {'schemaVersion':1,PLAYBACK_FPS_FIELD:current_playback_fps,'image':'sprite-sheet.png','sheet':{'width':current_output_image.width,'height':current_output_image.height},'sourceSha256':sha256(current_image_bytes).hexdigest(),'sha256':sha256(current_output_bytes).hexdigest(),'frames':current_output_frames}
     if mirror_frames:
         current_coordinate_map['mirroredFrames'] = True
     if current_transform is not None: current_coordinate_map['optimization'] = current_transform
@@ -489,7 +505,7 @@ def sprite_sheet_thumbnail(source, path):
             raise ValueError('시트 미리보기 픽셀 한도를 초과했습니다.')
         image.thumbnail((160, 160))
         output = BytesIO()
-        image.save(output, format='PNG')
+        image.save(output, format=SHEET_PNG_FORMAT)
         return output.getvalue()
 
 
@@ -542,12 +558,16 @@ def validate_sprite_frame_markers(markers, animation):
         clip_id, index, kind = marker['clipId'], marker['frameIndex'], marker['type']
         if not isinstance(clip_id, str) or clip_id not in clips or type(index) is not int or index < 0 or index >= len(clips[clip_id]['frames']):
             raise ValueError('마커가 존재하지 않는 클립 프레임을 참조합니다.')
-        if kind not in ('hit', 'hurtStart'): raise ValueError('지원하지 않는 프레임 마커입니다.')
+        if kind not in (HIT_MARKER, HURT_START_MARKER):
+            raise ValueError('지원하지 않는 프레임 마커입니다.')
         key = (clip_id, index, kind)
-        if key in seen: raise ValueError('프레임 마커가 중복되었습니다.')
-        if kind == 'hurtStart' and clip_id in hurt_clips: raise ValueError('피격 시작 마커는 클립당 하나만 허용합니다.')
+        if key in seen:
+            raise ValueError('프레임 마커가 중복되었습니다.')
+        if kind == HURT_START_MARKER:
+            if clip_id in hurt_clips:
+                raise ValueError('피격 시작 마커는 클립당 하나만 허용합니다.')
+            hurt_clips.add(clip_id)
         seen.add(key)
-        if kind == 'hurtStart': hurt_clips.add(clip_id)
 
 
 COMPANION_ID_PATTERN = r'[a-z][a-z0-9_-]{0,63}'
@@ -761,9 +781,9 @@ def baseline_coordinate_update(payload, loaded):
     from copy import deepcopy
     coordinates = deepcopy(loaded['animation'])
     frames = coordinates.get('frames')
-    if (not frames or set(payload) != {'image','frames','columns','sourceFrames','fps'}
+    if (not frames or set(payload) != {'image','frames','columns','sourceFrames',PLAYBACK_FPS_FIELD}
             or type(payload['columns']) is not int or payload['columns'] != loaded['layout']['columns']
-            or type(payload['fps']) is not int or payload['fps'] not in SPRITE_GIF_ALLOWED_FPS
+            or type(payload[PLAYBACK_FPS_FIELD]) is not int or payload[PLAYBACK_FPS_FIELD] not in SPRITE_GIF_ALLOWED_FPS
             or not isinstance(payload['frames'], list) or len(payload['frames']) != len(frames)):
         return None
     keys = ('x','y','width','height')
@@ -778,7 +798,7 @@ def baseline_coordinate_update(payload, loaded):
             raise ValueError('앵커 좌표가 허용 범위를 벗어났습니다.')
         frame['anchor'] = {'x':row['anchorX'], 'y':row['anchorY']}
         frame['source'] = row.copy()
-    coordinates['fps'] = payload['fps']
+    coordinates[PLAYBACK_FPS_FIELD] = payload[PLAYBACK_FPS_FIELD]
     coordinates['sourceSha256'] = coordinates['sha256']
     return coordinates
 
@@ -805,7 +825,7 @@ def update_baseline_sprite_sheet(current_request_record):
             if 'gameBodyHeight' in current_request_record:
                 current_metadata_record['gameBodyHeight'] = current_request_record['gameBodyHeight']
             if isinstance(current_metadata_record.get('animation'), dict):
-                current_metadata_record['animation']['fps'] = coordinates['fps']
+                current_metadata_record['animation'][PLAYBACK_FPS_FIELD] = coordinates[PLAYBACK_FPS_FIELD]
             update_body_reference(current_metadata_record, current_request_record, coordinates['frames'],
                                   current_previous_frames, coordinates['frames'])
             identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid4().hex[:8]
@@ -823,7 +843,7 @@ def update_baseline_sprite_sheet(current_request_record):
         current_coordinate_record=current_export_record['coordinates']
         current_coordinate_record['image']=current_image_path.name
         if isinstance(current_metadata_record.get('animation'), dict):
-            current_metadata_record['animation']['fps']=current_coordinate_record['fps']
+            current_metadata_record['animation'][PLAYBACK_FPS_FIELD]=current_coordinate_record[PLAYBACK_FPS_FIELD]
         if current_previous_frames:
             for current_old_frame,current_new_frame in zip(current_previous_frames,current_coordinate_record['frames']):
                 current_new_frame['frameId']=current_old_frame['frameId']
@@ -874,7 +894,7 @@ def update_front_distance(source, request, optimization):
 def compact_ready_loop(animation, removed_ids):
     """단일 6fps 준비 루프에서 검토한 프레임 ID만 제외하고 누적 시간을 반올림한다."""
     clips = animation['clips']
-    if (animation.get('fps') != 6 or 'sheets' in animation or animation.get('markers')
+    if (animation.get(PLAYBACK_FPS_FIELD) != 6 or 'sheets' in animation or animation.get('markers')
             or len(clips) != 1 or clips[0]['action'] != 'ready' or not clips[0]['loop']
             or clips[0].get('nextClipId')):
         raise ValueError('마커가 없는 단일 6fps 전투 준비 루프만 압축할 수 있습니다.')
@@ -964,7 +984,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
             compact_ready_loop(current_metadata_record, remove_ready_ids)
             current_request_record = {**current_request_record, 'payload': {
                 'image': current_verified_image['image'], 'columns': current_request_record['payload']['columns'],
-                'fps': 6, 'frames': [dict(**f['rect'], anchorX=f['anchor']['x'], anchorY=f['anchor']['y'])
+                PLAYBACK_FPS_FIELD: 6, 'frames': [dict(**f['rect'], anchorX=f['anchor']['x'], anchorY=f['anchor']['y'])
                                      for f in current_metadata_record['frames']]}}
         current_target_frames=select_sprite_texture_frames(current_metadata_record,Path(current_asset_path).name)
         current_previous_frames=json.loads(json.dumps(current_target_frames))
@@ -1437,7 +1457,7 @@ def register_new_companion_sprite(request):
         raise ValueError('검토한 동료 바인딩 오류')
     exported = execute_sprite_sheet_export(request['payload'])
     coords = exported['coordinates']; frames = coords['frames']
-    animation = {'animationId': f'character.{actor}.{action}', 'version': version, 'fps': 6,
+    animation = {'animationId': f'character.{actor}.{action}', 'version': version, PLAYBACK_FPS_FIELD: 6,
                  'sheet': coords['sheet'], 'frames': [{k: frame[k] for k in ('frameId', 'rect', 'anchor')} for frame in frames],
                  'clips': [{'clipId': f'{action}.down_right', 'action': action, 'direction': 'down_right', 'loop': action != 'attack', 'nextClipId': None,
                             'frames': [{'frameId': frame['frameId'], 'durationMs': 166 if i % 3 == 1 else 167} for i, frame in enumerate(frames)]}]}
@@ -1489,7 +1509,7 @@ def register_new_monster_sprite(current_request_record):
     current_logical_paths = [f'{current_logical_directory}/{current_name}' for current_name in current_names]
     current_frame_ids = [current_frame['frameId'] for current_frame in current_output_frames]
     current_frame_durations = [166 if i % 3 == 1 else 167 for i in range(len(current_frame_ids))]
-    current_animation_record = {'animationId': f'monster.{current_monster_name}.{current_action_name}', 'version': current_version_name, 'fps': 6,
+    current_animation_record = {'animationId': f'monster.{current_monster_name}.{current_action_name}', 'version': current_version_name, PLAYBACK_FPS_FIELD: 6,
         'sheet': current_export_result['coordinates']['sheet'],
         'frames': [{key: value for key, value in current_frame.items() if key in ('frameId', 'rect', 'anchor')} for current_frame in current_output_frames],
         'clips': [{'clipId': f'{current_action_name}.down_left', 'action': current_action_name, 'direction': 'down_left',

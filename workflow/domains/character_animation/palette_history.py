@@ -1,4 +1,5 @@
 """스프라이트 팔레트 작업의 원본, 축소 직전 투명 시트와 최종 결과를 함께 보관한다."""
+from .sheet_format import SHEET_PNG_FORMAT
 from .palette_commands import (
     PALETTE_DELETE_COMMAND,
     PALETTE_HISTORY_COMMAND,
@@ -37,13 +38,13 @@ def decode_palette_image(encoded_image_data):
         raise ValueError('PNG 데이터 크기 오류')
     image_file_bytes = base64.b64decode(encoded_image_data, validate=True)
     try:
-        with Image.open(BytesIO(image_file_bytes), formats=['PNG']) as source_image_file:
+        with Image.open(BytesIO(image_file_bytes), formats=[SHEET_PNG_FORMAT]) as source_image_file:
             if (max(source_image_file.size) > 8192 or source_image_file.width * source_image_file.height > 16777216
                     or source_image_file.is_animated):
                 raise ValueError('단일 PNG 시트의 크기를 확인하세요.')
             image_pixel_size = source_image_file.size
             source_image_file.verify()
-        with Image.open(BytesIO(image_file_bytes), formats=['PNG']) as verified_image_file:
+        with Image.open(BytesIO(image_file_bytes), formats=[SHEET_PNG_FORMAT]) as verified_image_file:
             verified_image_file.load()
     except (OSError, SyntaxError, Image.DecompressionBombError) as image_read_error:
         raise ValueError('PNG 파일 오류') from image_read_error
