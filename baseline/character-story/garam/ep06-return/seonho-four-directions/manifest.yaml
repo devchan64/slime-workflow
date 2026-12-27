@@ -1,0 +1,50 @@
+version: main
+status: user_approved
+subject: 선호
+exclusive_to: 선호
+reference_id: cs-garam-ep06-seonho-four-directions
+approved_on: '2026-12-27'
+adopted_from: seonho-four-directions-r1.png
+path: seonho-four-directions-main.png
+sha256: 270f6fd649113e9700e437b88a0802dd41d87bc786216246751dcd439994d34d
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-2d09d66e-92be-48de-9099-8c72bcd47bd4.png
+  inputs:
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-211-main.webp
+    sha256: 1c7a2f68002379c37ffe30ecd1c6003afbe3064dc46b58193dd67ed4745e1d01
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-194-main.webp
+    sha256: 03befb371fb66db4ee054f29b4cba4d61a51e203636ba00eafc3800846e9174e
+  revisions:
+  - version: r1
+    artifact: exec-2d09d66e-92be-48de-9099-8c72bcd47bd4.png
+    sha256: 270f6fd649113e9700e437b88a0802dd41d87bc786216246751dcd439994d34d
+    input_hashes:
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - 1c7a2f68002379c37ffe30ecd1c6003afbe3064dc46b58193dd67ed4745e1d01
+    - 03befb371fb66db4ee054f29b4cba4d61a51e203636ba00eafc3800846e9174e
+front_landmarks_y_px:
+  crown: 18
+  chin: 104
+  sole: 580
+oblique_review: 211 오른쪽의 짧은 머리와 갈색 조끼를 따랐다. 194의 장갑과 긴 장화를 유지하고 가람의 갑옷을 제외했다. 종이와 신호 천은 장면 소품으로 둔다.
+estimated_heads: 6.53
+measurement: 머리·모자 윤곽 안쪽 정수리와 수염 안쪽 턱선, 신발 밑창 위의 발바닥을 추정했다. 경계 오차로 비율 확정 보류.
+mannequin_id: male-body
+range_heads:
+- 6.24
+- 6.85
+estimated_error_px:
+  crown: 2
+  chin: 2
+  sole: 2

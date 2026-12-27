@@ -1,0 +1,58 @@
+version: r2
+status: user_approved
+subject: 건우
+exclusive_to: 건우
+reference_id: cs-garam-ep06-geonwoo-four-directions
+approved_on: '2026-12-27'
+path: geonwoo-four-directions-r2.png
+sha256: f242be03adac4ceab651a48a0512e1e126838ab40cb95f57f287cf5ce7018510
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-698fcc8f-b020-4506-bc1b-8ae41942e7a0.png
+  inputs:
+  - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  - path: baseline/extras/second-recipient-four-directions/second-recipient-four-directions-main.png
+    sha256: 59e15999a282785d27e6cfcc8e73c8a5e01465b3697341cd1ba62fd8bcdd3a29
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-040-main.webp
+    sha256: ce941c22d8a9ca39ec5f5b0db14a355c6c9eca055862615d5955fbb14e9af6d2
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-041-main.webp
+    sha256: 484d761e35b6f0ac409d82d2d203708edb998edb8d50b4f2cda6d5ea42bd9dd3
+  revisions:
+  - version: r1
+    artifact: exec-ac6b9e81-a4d8-4173-b996-a4c567356d58.png
+    sha256: 52d53b1ff7fa6a617c6ccd173ad0be5d8715c780bf5f1229e3b72793bc89302d
+    input_hashes:
+    - c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    - 59e15999a282785d27e6cfcc8e73c8a5e01465b3697341cd1ba62fd8bcdd3a29
+    - ce941c22d8a9ca39ec5f5b0db14a355c6c9eca055862615d5955fbb14e9af6d2
+    - 484d761e35b6f0ac409d82d2d203708edb998edb8d50b4f2cda6d5ea42bd9dd3
+  - version: r2
+    artifact: exec-698fcc8f-b020-4506-bc1b-8ae41942e7a0.png
+    sha256: f242be03adac4ceab651a48a0512e1e126838ab40cb95f57f287cf5ce7018510
+    input_hashes:
+    - c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    - 52d53b1ff7fa6a617c6ccd173ad0be5d8715c780bf5f1229e3b72793bc89302d
+front_landmarks_y_px:
+  crown: 21
+  chin: 108
+  sole: 593
+oblique_review: 55번의 남색 셔츠와 넓은 어깨를 유지했다. 040·041의 회색 모자와 수염, 앞치마를 반영하고 방향별로 달라진 주머니를 없앴다.
+estimated_heads: 6.57
+measurement: 머리·모자 윤곽 안쪽 정수리와 수염 안쪽 턱선, 신발 밑창 위의 발바닥을 추정했다. 경계 오차로 비율 확정 보류.
+mannequin_id: male-sturdy-body
+range_heads:
+- 6.16
+- 7.05
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

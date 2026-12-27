@@ -16,6 +16,10 @@
 | 원재 | SC0380·0389·0391·0396 | [4방향](wonjae-four-directions/wonjae-four-directions-main.png) · [r2](wonjae-four-directions/wonjae-four-directions-r2.png) · [기록](wonjae-four-directions/manifest.yaml) | 두 번째 문 인수 담당. 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 현수와 구별한다. |
 | 현우 | SC0384·0396 | [4방향](hyeonu-four-directions/hyeonu-four-directions-main.png) · [r1](hyeonu-four-directions/hyeonu-four-directions-r1.png) · [기록](hyeonu-four-directions/manifest.yaml) | 낮은 길 인수 담당. 138번의 회색 머리와 갈색 조끼를 유지하고 247 오른쪽처럼 콧수염과 짧은 턱수염을 분리했다. 미소와 넉넉한 바지를 살렸다. |
 | 광호 | SC0350·0351 | [4방향](gwangho-four-directions/gwangho-four-directions-main.png) · [r2](gwangho-four-directions/gwangho-four-directions-r2.png) · [기록](gwangho-four-directions/manifest.yaml) | 운송 담당. 043에서 뒤를 돌아보는 운송인과 045 왼쪽을 참고했다. 갈색 조끼와 긴 장화, 장갑을 살리고 옆 주머니를 없앴다. 각진 얼굴과 여밈 세 개는 원경을 보완한 제안이다. |
+| 건우 | SC0350·0351 | [4방향](geonwoo-four-directions/geonwoo-four-directions-main.png) · [r2](geonwoo-four-directions/geonwoo-four-directions-r2.png) · [기록](geonwoo-four-directions/manifest.yaml) | 적재 담당. 55번의 남색 셔츠와 넓은 어깨를 유지했다. 040·041의 회색 모자와 수염, 앞치마를 반영하고 방향별로 달라진 주머니를 없앴다. |
+| 하진 | SC0362·0373 | [4방향](hajin-four-directions/hajin-four-directions-main.png) · [r1](hajin-four-directions/hajin-four-directions-r1.png) · [기록](hajin-four-directions/manifest.yaml) | 밥그릇을 감싼 사람. 10번의 갈색 망토와 장화를 유지했다. 111 왼쪽 인물의 수척한 얼굴과 낡은 옷자락을 살렸다. 네 방향 모두 오른손으로 지팡이를 짚는다. |
+| 찬호 | SC0346·0353 | [4방향](chanho-four-directions/chanho-four-directions-main.png) · [r5](chanho-four-directions/chanho-four-directions-r5.png) · [기록](chanho-four-directions/manifest.yaml) | 첫 적재지에 남은 작업자. 057 왼쪽 인물의 짧은 갈색 머리와 밝은 소매, 교차 끈을 살렸다. 정면과 표정은 신규 제안이다. 후면의 매듭과 짧은 앞치마로 동철과 구분한다. |
+| 선호 | SC0376·0379·0385 | [4방향](seonho-four-directions/seonho-four-directions-main.png) · [r1](seonho-four-directions/seonho-four-directions-r1.png) · [기록](seonho-four-directions/manifest.yaml) | 높은 곳 관측 담당. 211 오른쪽의 짧은 머리와 갈색 조끼를 따랐다. 194의 장갑과 긴 장화를 유지하고 가람의 갑옷을 제외했다. 종이와 신호 천은 장면 소품으로 둔다. |
 
 ## 배역 분리
 

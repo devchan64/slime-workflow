@@ -218,5 +218,9 @@
 | 민석 | [4방향 전신](../character-story/garam/ep03-survivors/minseok-four-directions/minseok-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/minseok-four-directions/manifest.yaml) |
 | 현우 | [4방향 전신](../character-story/garam/ep06-return/hyeonu-four-directions/hyeonu-four-directions-main.png) · [기록](../character-story/garam/ep06-return/hyeonu-four-directions/manifest.yaml) |
 | 광호 | [4방향 전신](../character-story/garam/ep06-return/gwangho-four-directions/gwangho-four-directions-main.png) · [기록](../character-story/garam/ep06-return/gwangho-four-directions/manifest.yaml) |
+| 건우 | [4방향 전신](../character-story/garam/ep06-return/geonwoo-four-directions/geonwoo-four-directions-main.png) · [기록](../character-story/garam/ep06-return/geonwoo-four-directions/manifest.yaml) |
+| 하진 | [4방향 전신](../character-story/garam/ep06-return/hajin-four-directions/hajin-four-directions-main.png) · [기록](../character-story/garam/ep06-return/hajin-four-directions/manifest.yaml) |
+| 찬호 | [4방향 전신](../character-story/garam/ep06-return/chanho-four-directions/chanho-four-directions-main.png) · [기록](../character-story/garam/ep06-return/chanho-four-directions/manifest.yaml) |
+| 선호 | [4방향 전신](../character-story/garam/ep06-return/seonho-four-directions/seonho-four-directions-main.png) · [기록](../character-story/garam/ep06-return/seonho-four-directions/manifest.yaml) |
 
 제3부의 이전 배치안에서 SC0102·0106의 호위 대역으로 제안한 태경, SC0105 명희의 대역으로 제안한 정임은 재사용 대상에서 제외한다. SC0105에는 명희 전용 원화를 사용한다. 호위 대역은 별도로 선정한다.
