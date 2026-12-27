@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 import argparse
 from datetime import datetime
 import os
-from workflow.common import story_review_log
+from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME
 from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_loopback_request_host
 import base64
 import time
@@ -18,7 +18,7 @@ import urllib.request
 from email.message import Message
 from urllib.parse import urlsplit, parse_qs
 
-from workflow.domains.hermes_agent.independent_commands import INDEPENDENT_RUNTIME_COMMANDS
+from workflow.domains.hermes_agent.command_ids import HERMES_PAYLOAD_COMMAND_NAMES
 from workflow.common.management_transport import MANAGEMENT_COMMAND_PATH, MAXIMUM_GATEWAY_BODY_BYTES
 
 COMMAND_ENVELOPE_FIELDS = frozenset({'service', 'command', 'payload'})
@@ -128,18 +128,6 @@ MANAGEMENT_COMMAND_ROUTES.update({'sheet-update':('POST','/sheet/update'),'sheet
 
 WRITER_PAYLOAD_COMMAND_NAMES = ('writer-design-references', 'writer-story-membership-proposal', 'writer-story-apply', 'writer-story-body-proposal', 'writer-story-scene', 'writer-index-status', 'writer-search-paths', 'writer-material-page', 'writer-detail', 'writer-submit', 'writer-submit-bound', 'writer-apply', 'writer-history', 'writer-history-observe', 'writer-delete', 'writer-cancel')
 TRANSLATION_PAYLOAD_COMMAND_NAMES = ('translation-submit', 'translation-status', 'translation-cancel', 'translation-history', 'translation-rag')
-HERMES_PAYLOAD_COMMAND_NAMES = ('hermes-image-proposal', 'hermes-workflow-list', 'hermes-workflow-catalog', 'hermes-workflow-review', 'hermes-workflow-register', 'hermes-workflow-view', 'hermes-workflow-cancel', 'hermes-workflow-select', 'hermes-workflow-retry', 'hermes-workflow-draft-read', 'hermes-workflow-draft-save', 'hermes-form-list', 'hermes-form-read', 'hermes-form-save', 'hermes-workflow-image-preview', 'hermes-workflow-audio-preview', 'hermes-anchor-history-observe', 'hermes-generator-reservation-recover', 'hermes-generator-reservation-receipt', 'hermes-generator-reservation-inspect', 'hermes-submit', 'hermes-detail', 'hermes-history', 'hermes-diff', 'hermes-cancel', 'hermes-session-archived', 'hermes-session-read', 'hermes-session-list', 'hermes-unified-queue-observe', 'hermes-session-withdraw-unsubmitted', 'hermes-session-view', 'hermes-management-status', 'hermes-priority-preview', 'hermes-priority-submit', 'hermes-priority-receipt', 'hermes-service-receipt', 'hermes-capture-status', 'hermes-capture-proposal', 'hermes-expression-catalog', 'hermes-model-inventory', 'hermes-model-download-status', 'hermes-combat-review', 'hermes-content-database-status', 'hermes-map-database-receipt', 'hermes-kimodo-build-status', 'hermes-model-readiness', 'hermes-model-prepare', 'hermes-model-prepare-status', 'hermes-model-prepare-history', 'hermes-billboard-catalog', 'hermes-billboard-proposal', 'hermes-billboard-load', 'hermes-billboard-preview', 'hermes-billboard-save', 'hermes-billboard-receipt', 'hermes-billboard-history', 'hermes-building-catalog', 'hermes-building-preview', 'hermes-building-save', 'hermes-building-receipt', 'hermes-sprite-pending-status', 'hermes-sprite-clip-playback', 'hermes-sprite-playback', 'hermes-sprite-proposal', 'hermes-sprite-preview', 'hermes-sprite-save', 'hermes-sprite-receipt', 'hermes-sprite-catalog', 'hermes-sprite-detail', 'hermes-effect-catalog', 'hermes-effect-detail', 'hermes-effect-proposal', 'hermes-effect-preview', 'hermes-effect-save', 'hermes-effect-receipt', 'hermes-effect-register-preview', 'hermes-effect-register', 'hermes-effect-register-receipt', 'hermes-waypoint-preview', 'hermes-waypoint-replace', 'hermes-waypoint-receipt', 'hermes-world-map', 'hermes-field-load', 'hermes-field-region', 'hermes-field-preview', 'hermes-field-save', 'hermes-field-receipt', 'hermes-field-history', 'hermes-city-load', 'hermes-city-preview', 'hermes-city-save', 'hermes-city-receipt', 'hermes-city-history', 'hermes-service-registration', 'hermes-delegate-writer', 'hermes-writer-proposal', 'hermes-writer-index-status', 'hermes-writer-search-paths', 'hermes-writer-status', 'hermes-writer-history', 'hermes-writer-cancel', 'hermes-writer-reservation-preview', 'hermes-writer-reservation-recover', 'hermes-writer-reservation-receipt', 'hermes-writer-apply', 'hermes-writer-apply-status', 'hermes-writer-apply-history', 'hermes-delegate-translation', 'hermes-translation-proposal', 'hermes-translation-evidence', 'hermes-translation-status', 'hermes-translation-history', 'hermes-translation-cancel', 'hermes-delegate-video', 'hermes-video-proposal', 'hermes-video-status', 'hermes-video-history', 'hermes-video-cancel', 'hermes-delegate-audio', 'hermes-audio-proposal', 'hermes-audio-status', 'hermes-audio-history', 'hermes-audio-source-history', 'hermes-generator-source-history', 'hermes-audio-cancel', 'hermes-delegate-kimodo', 'hermes-kimodo-proposal', 'hermes-kimodo-keyframes', 'hermes-kimodo-keyframe-preview', 'hermes-kimodo-keyframe-validate', 'hermes-field-proposal', 'hermes-delegation-status', 'hermes-delegation-cancel', 'hermes-delegation-job-status', 'hermes-delegation-history', 'hermes-capabilities')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-relation-list','hermes-relation-approve','hermes-relation-reject','hermes-relation-retry','hermes-design-references', 'hermes-story-membership-proposal','hermes-story-body-proposal', 'hermes-story-apply', 'hermes-story-scene', 'hermes-writer-job-search-paths','hermes-writer-job-review','hermes-writer-job-material',)
-HERMES_PAYLOAD_COMMAND_NAMES += story_review_log.COMMANDS
-HERMES_PAYLOAD_COMMAND_NAMES += INDEPENDENT_RUNTIME_COMMANDS
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-chat-queue-update', 'hermes-live-instruction-recover')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-audio-source-status',)
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-video-source-status','hermes-image-source-status','hermes-kimodo-source-frame',)
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-kimodo-keyframe-source-review','hermes-kimodo-keyframe-save','hermes-kimodo-keyframe-receipt',)
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-city-source',)
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-city-proposal','hermes-building-proposal')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-audio-resume-preview','hermes-audio-resume-submit','hermes-audio-resume-receipt')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-translation-resume-preview','hermes-translation-resume-submit','hermes-translation-resume-receipt')
 from workflow.domains.agent_hub.service import HUB_COMMANDS
 AGENT_HUB_COMMAND_NAMES = tuple('agent-hub-' + name.replace('_', '-') for name in HUB_COMMANDS)
 STORY_WORKSPACE_COMMAND_NAMES = ('dialogue-workspace',)
@@ -149,18 +137,8 @@ MANAGEMENT_COMMAND_ROUTES['dialogue-workspace'] = ('POST', '/dialogue-workspace'
 MANAGEMENT_SERVICE_ROUTES['agent-hub'] = '/agent-hub'
 MANAGEMENT_SERVICE_COMMANDS['agent-hub'] = AGENT_HUB_COMMAND_NAMES
 MANAGEMENT_COMMAND_ROUTES.update({name: ('POST', '/' + name) for name in AGENT_HUB_COMMAND_NAMES})
-MANAGEMENT_SERVICE_ROUTES['hermes-agent'] = '/hermes-agent'
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-model-preparation-proposal',)
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-kimodo-resume-preview','hermes-kimodo-resume-submit','hermes-kimodo-resume-receipt','hermes-kimodo-resume-proposal')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-cleanup-preview',)
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-video-resume-preview','hermes-video-resume-submit','hermes-video-resume-receipt','hermes-video-resume-proposal')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-dflash-status','hermes-resident-dflash','hermes-resident-start','hermes-resident-status','hermes-resident-release','hermes-gpu-handoff-preview','hermes-gpu-handoff-approve','hermes-gpu-handoff-status','hermes-gpu-handoff-list','hermes-gpu-handoff-withdraw','hermes-gpu-handoff-writer-context','hermes-gpu-handoff-recover-release','hermes-gpu-handoff-recover-submission','hermes-gpu-handoff-recover-reload','hermes-gpu-handoff-cancel')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-writer-proposal-submit','hermes-writer-proposal-receipt')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-gpu-handoff-retry-reload',)
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-minimax-submit', 'hermes-minimax-report-status', 'hermes-minimax-report-retry')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-minimax-form-prepare', 'hermes-minimax-form-create', 'hermes-minimax-form-list', 'hermes-minimax-form-read', 'hermes-minimax-form-save', 'hermes-minimax-form-update', 'hermes-minimax-form-submit')
-HERMES_PAYLOAD_COMMAND_NAMES += ('hermes-tool-result', 'hermes-project-chat')
-MANAGEMENT_SERVICE_COMMANDS['hermes-agent'] = HERMES_PAYLOAD_COMMAND_NAMES
+MANAGEMENT_SERVICE_ROUTES[HERMES_SERVICE_NAME] = '/hermes-agent'
+MANAGEMENT_SERVICE_COMMANDS[HERMES_SERVICE_NAME] = HERMES_PAYLOAD_COMMAND_NAMES
 # 로컬 파일을 읽고 유료 요청을 보내므로 HTTP 라우트에 노출하지 않는다.
 MANAGEMENT_SERVICE_COMMANDS['openai-image'] = ('generate', 'status')
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name: ('POST', '/' + current_command_name) for current_command_name in HERMES_PAYLOAD_COMMAND_NAMES})
@@ -295,9 +273,9 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
     """게이트웨이의 명시적 차단 사유만 반환하며 서비스의 실행 가능성을 판정하지 않는다."""
     if service_command_name in AUDIO_SERVICE_NAMES:
         return inspect_retired_audio_rejection(service_command_name, operation_command_name)
-    if service_command_name == 'hermes-agent' and operation_command_name in RETIRED_HERMES_CHAT_COMMANDS:
+    if service_command_name == HERMES_SERVICE_NAME and operation_command_name in RETIRED_HERMES_CHAT_COMMANDS:
         return '기존 SLIME 대화는 종료되었습니다. ws_slime Desktop 공유 대화를 사용하세요.'
-    if service_command_name == 'hermes-agent' and isinstance(operation_command_name, str) and (
+    if service_command_name == HERMES_SERVICE_NAME and isinstance(operation_command_name, str) and (
         operation_command_name == 'hermes-character-source-status'
         or operation_command_name.startswith(('hermes-flux-', 'hermes-delegate-flux-', 'hermes-video-form-'))
     ):
@@ -324,7 +302,7 @@ def inspect_management_policy_rejection(service_command_name, operation_command_
 
 
 def reject_retired_hermes_target(command, payload):
-    reason = inspect_management_policy_rejection('hermes-agent', command)
+    reason = inspect_management_policy_rejection(HERMES_SERVICE_NAME, command)
     if reason:
         raise ValueError(reason)
     target = payload.get('service') if isinstance(payload, dict) else None
@@ -351,7 +329,7 @@ def resolve_management_command(service_command_name, operation_command_name, com
     _validate_management_request(service_command_name, operation_command_name, command_payload_value)
     if service_command_name == GAME_ADMIN_SERVICE:
         validate_review(operation_command_name, command_payload_value)
-    if service_command_name == 'hermes-agent':
+    if service_command_name == HERMES_SERVICE_NAME:
         reject_retired_hermes_target(operation_command_name, command_payload_value)
     if service_command_name in LICENSE_ONLY_SERVICES and ((operation_command_name == 'prepare' and command_payload_value != {'action': 'prepare'}) or (operation_command_name == 'model-status' and command_payload_value)):
         raise ValueError('라이선스 문서 상태 조회에는 입력이 없으며 준비에는 action=prepare만 허용합니다.')
@@ -581,7 +559,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va']='MiniMax H3 Ref2VA · 참�
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · 텍스트 이미지 생성 · 6스텝'
 MANAGEMENT_COMMAND_DESCRIPTIONS['story-editor']='DEV 대사 초안 조회·저장 및 원장 가져오기·리비전 내보내기 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['agent-hub']='에이전트 협업 보드 및 CLI 대화 · --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS['hermes-agent']='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS[HERMES_SERVICE_NAME]='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS['openai-image']='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['writer-agent']='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
 MANAGEMENT_COMMAND_DESCRIPTIONS['prompt-translation']='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'

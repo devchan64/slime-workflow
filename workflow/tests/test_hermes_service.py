@@ -1864,8 +1864,12 @@ class HermesServiceTests(unittest.TestCase):
                         resolve_management_command(name, command, {})
                 with self.assertRaisesRegex(ValueError, '폐기'):
                     resolve_management_command('hermes-agent','hermes-generator-source-history',{'service':name})
-        self.assertTrue(all(cmd.startswith(('sprite-', 'sheet-', 'anchor-'))
-                            for cmd in MANAGEMENT_SERVICE_COMMANDS['character-animation']))
+        animation_command_names = MANAGEMENT_SERVICE_COMMANDS['character-animation']
+        self.assertEqual(
+            {name for name in animation_command_names if not name.startswith(('sprite-', 'sheet-', 'anchor-'))},
+            {'palette-reset-preview', 'palette-reset', 'palette-marker', 'palette-delete',
+             'palette-resize', 'palette-save', 'palette-history', 'palette-load'},
+        )
 
     def test_tool_activity_is_bounded_and_reports_command_exit(self):
         from workflow.domains.hermes_agent.service import read_hermes_tool_activity

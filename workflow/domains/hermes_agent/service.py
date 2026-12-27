@@ -18,6 +18,8 @@ import time
 import uuid
 from zoneinfo import ZoneInfo
 
+from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME
+from workflow.domains.hermes_agent import command_ids
 from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation
 from workflow.common.management_transport import validate_management_http_request, send_management_json_response
@@ -600,7 +602,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.resident_chat_executor import launch_resident_chat
                 launch_resident_chat(hermes_job_path, resident_id, report_session or context['session_id'], log=hermes_log_stream)
             else:
-                launch_gpu_process([sys.executable, str(WORKFLOW_ROOT_DIRECTORY / 'workflow/domains/hermes_agent/worker.py'), str(hermes_job_path)], hermes_job_path, 'hermes-agent', stdout=hermes_log_stream, stderr=subprocess.STDOUT, start_new_session=True, cwd=WORKFLOW_ROOT_DIRECTORY)
+                launch_gpu_process([sys.executable, str(WORKFLOW_ROOT_DIRECTORY / 'workflow/domains/hermes_agent/worker.py'), str(hermes_job_path)], hermes_job_path, HERMES_SERVICE_NAME, stdout=hermes_log_stream, stderr=subprocess.STDOUT, start_new_session=True, cwd=WORKFLOW_ROOT_DIRECTORY)
         return {'id':hermes_job_identifier, 'status':'queued', 'duplicate':False}
 
     def read_context_job(self, job_id):
@@ -852,7 +854,7 @@ class HermesServiceManager:
     def execute_hermes_command(self, hermes_command_name, hermes_payload_record):
         from workflow.common.management_gateway import reject_retired_hermes_target
         reject_retired_hermes_target(hermes_command_name, hermes_payload_record)
-        if hermes_command_name == 'hermes-tool-result':
+        if hermes_command_name == command_ids.TOOL_RESULT_COMMAND:
             if not isinstance(hermes_payload_record, dict) or set(hermes_payload_record) != {'session_id','id','call_id'}:
                 raise ValueError('대화, 작업과 도구 호출 ID가 필요합니다.')
             call_id = hermes_payload_record['call_id']
@@ -882,18 +884,18 @@ class HermesServiceManager:
             if not isinstance(output, str): raise ValueError('도구 결과 원문이 없습니다.')
             if len(output.encode('utf-8')) > 1024*1024: raise ValueError('도구 결과가 1 MiB 조회 제한을 초과합니다.')
             return {'id':job.name, 'call_id':call_id, 'output':output, 'is_error':matches[0].get('is_error') is True}
-        if hermes_command_name in ('hermes-dflash-status','hermes-resident-dflash', 'hermes-resident-start', 'hermes-resident-status', 'hermes-resident-release', 'hermes-gpu-handoff-preview', 'hermes-gpu-handoff-approve', 'hermes-gpu-handoff-status', 'hermes-gpu-handoff-list', 'hermes-gpu-handoff-withdraw', 'hermes-gpu-handoff-writer-context', 'hermes-gpu-handoff-recover-release', 'hermes-gpu-handoff-recover-submission', 'hermes-gpu-handoff-recover-reload', 'hermes-gpu-handoff-retry-reload', 'hermes-gpu-handoff-cancel'):
+        if hermes_command_name in (command_ids.DFLASH_STATUS_COMMAND,command_ids.RESIDENT_DFLASH_COMMAND, command_ids.RESIDENT_START_COMMAND, command_ids.RESIDENT_STATUS_COMMAND, command_ids.RESIDENT_RELEASE_COMMAND, command_ids.GPU_HANDOFF_PREVIEW_COMMAND, command_ids.GPU_HANDOFF_APPROVE_COMMAND, command_ids.GPU_HANDOFF_STATUS_COMMAND, command_ids.GPU_HANDOFF_LIST_COMMAND, command_ids.GPU_HANDOFF_WITHDRAW_COMMAND, command_ids.GPU_HANDOFF_WRITER_CONTEXT_COMMAND, command_ids.GPU_HANDOFF_RECOVER_RELEASE_COMMAND, command_ids.GPU_HANDOFF_RECOVER_SUBMISSION_COMMAND, command_ids.GPU_HANDOFF_RECOVER_RELOAD_COMMAND, command_ids.GPU_HANDOFF_RETRY_RELOAD_COMMAND, command_ids.GPU_HANDOFF_CANCEL_COMMAND):
             if not isinstance(hermes_payload_record, dict):
                 raise ValueError('GPU 양도 입력은 객체여야 합니다.')
             from workflow.domains.hermes_agent.session_store import HermesSessionStore
             sessions = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-            if hermes_command_name == 'hermes-gpu-handoff-writer-context':
+            if hermes_command_name == command_ids.GPU_HANDOFF_WRITER_CONTEXT_COMMAND:
                 if set(hermes_payload_record) != {'session_id'}: raise ValueError('세션이 필요합니다.')
                 sessions.read_session_record(hermes_payload_record['session_id'])
                 from workflow.domains.hermes_agent.gpu_handoff_writer import inspect_writer_workspace
                 workspace = inspect_writer_workspace()
                 return {'session_id':hermes_payload_record['session_id'], 'fingerprint':workspace['fingerprint'], 'document_root':workspace['document_root'], 'state_root':workspace['state_root']}
-            if hermes_command_name == 'hermes-resident-start':
+            if hermes_command_name == command_ids.RESIDENT_START_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id'}: raise ValueError('대화 세션과 요청 ID가 필요합니다.')
                 session_id = hermes_payload_record['session_id']
                 sessions.read_session_record(session_id)
@@ -905,7 +907,7 @@ class HermesServiceManager:
                     if result.get('state') == 'accepted':
                         save_policy(policy_root, session_id, True)
                     return result
-            if hermes_command_name == 'hermes-resident-release':
+            if hermes_command_name == command_ids.RESIDENT_RELEASE_COMMAND:
                 if set(hermes_payload_record) != {'session_id','resident_id','confirmed'} or hermes_payload_record['confirmed'] is not True:
                     raise ValueError('상주 모델 해제에 대한 명시적 확인이 필요합니다.')
                 session_id = hermes_payload_record['session_id']
@@ -918,7 +920,7 @@ class HermesServiceManager:
                     if policy and policy['session_id'] == session_id:
                         save_policy(policy_root, session_id, False)
                     return GpuHandoffStore().run_without_open_session_handoff(session_id, lambda: request_resident_release(hermes_payload_record['resident_id'], session_id))
-            if hermes_command_name == 'hermes-dflash-status':
+            if hermes_command_name == command_ids.DFLASH_STATUS_COMMAND:
                 if set(hermes_payload_record) != {'session_id'}:
                     raise ValueError('대화 세션이 필요합니다.')
                 from workflow.domains.hermes_agent.resident_worker import dflash_model_present
@@ -926,14 +928,14 @@ class HermesServiceManager:
                 record = sessions.read_session_record(session_id)
                 return {'session_id': session_id, 'enabled': record.get('dflash_enabled') is True,
                         'available': dflash_model_present()}
-            if hermes_command_name == 'hermes-resident-dflash':
+            if hermes_command_name == command_ids.RESIDENT_DFLASH_COMMAND:
                 if set(hermes_payload_record) != {'session_id', 'enabled'}:
                     raise ValueError('세션과 DFlash2 설정이 필요합니다.')
                 from workflow.domains.hermes_agent.resident_worker import dflash_arguments
                 if hermes_payload_record['enabled'] is True:
                     dflash_arguments(True)
                 return sessions.set_dflash(**hermes_payload_record)
-            if hermes_command_name == 'hermes-resident-status':
+            if hermes_command_name == command_ids.RESIDENT_STATUS_COMMAND:
                 if set(hermes_payload_record) != {'session_id'}: raise ValueError('대화 세션이 필요합니다.')
                 session_id = hermes_payload_record['session_id']
                 session_record = sessions.read_session_record(session_id)
@@ -941,7 +943,7 @@ class HermesServiceManager:
                 resident_id = find_session_resident(session_id)
                 from workflow.domains.hermes_agent.resident_worker import dflash_model_present
                 return {'dflash_available':dflash_model_present(), 'dflash_enabled':session_record.get('dflash_enabled') is True, 'session_id':session_id, 'resident_id':resident_id, 'resident':inspect_resident(resident_id, session_id) if resident_id else {'state':'not_found'}}
-            if hermes_command_name == 'hermes-gpu-handoff-status':
+            if hermes_command_name == command_ids.GPU_HANDOFF_STATUS_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id'}: raise ValueError('세션과 GPU 양도 요청 ID가 필요합니다.')
                 sessions.read_session_record(hermes_payload_record['session_id'])
                 from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore, summarize_handoff_request
@@ -953,7 +955,7 @@ class HermesServiceManager:
                 if record['session_id'] != hermes_payload_record['session_id']: raise ValueError('GPU 양도 요청의 세션이 일치하지 않습니다.')
                 summary = summarize_handoff_request(record)
                 return {**{key:value for key,value in record.items() if key != 'target_request'}, 'target_summary':summary}
-            if hermes_command_name == 'hermes-gpu-handoff-list':
+            if hermes_command_name == command_ids.GPU_HANDOFF_LIST_COMMAND:
                 if set(hermes_payload_record) not in ({'session_id'}, {'session_id','offset','limit'}): raise ValueError('세션과 선택적인 페이지 정보가 필요합니다.')
                 session_id = hermes_payload_record['session_id']
                 sessions.read_session_record(session_id)
@@ -963,14 +965,14 @@ class HermesServiceManager:
                     return {'session_id':session_id, 'handoffs':store.list_session_records(session_id)}
                 page = store.list_session_records_page(session_id, hermes_payload_record['offset'], hermes_payload_record['limit'])
                 return {'session_id':session_id, 'handoffs':page.pop('records'), **page}
-            if hermes_command_name == 'hermes-gpu-handoff-withdraw':
+            if hermes_command_name == command_ids.GPU_HANDOFF_WITHDRAW_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','service','confirmed'} or hermes_payload_record['confirmed'] is not True:
                     raise ValueError('미접수 GPU 양도 철회 확인 입력 오류')
                 session_id = hermes_payload_record['session_id']
                 sessions.read_session_record(session_id)
                 from workflow.domains.hermes_agent.gpu_handoff_store import GpuHandoffStore
                 return GpuHandoffStore().withdraw_if_unaccepted(hermes_payload_record['request_id'], session_id, hermes_payload_record['service'])
-            if hermes_command_name == 'hermes-gpu-handoff-recover-release':
+            if hermes_command_name == command_ids.GPU_HANDOFF_RECOVER_RELEASE_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 양도 복구 확인 입력 오류')
                 sessions.read_session_record(hermes_payload_record['session_id'])
@@ -979,7 +981,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = recover_release_observation(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
                 return {key:value for key,value in record.items() if key != 'target_request'}
-            if hermes_command_name == 'hermes-gpu-handoff-retry-reload':
+            if hermes_command_name == command_ids.GPU_HANDOFF_RETRY_RELOAD_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 재적재 재시도 확인 입력 오류')
                 sessions.read_session_record(hermes_payload_record['session_id'])
@@ -988,7 +990,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = retry_failed_reload(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
                 return {key:value for key,value in record.items() if key != 'target_request'}
-            if hermes_command_name == 'hermes-gpu-handoff-recover-reload':
+            if hermes_command_name == command_ids.GPU_HANDOFF_RECOVER_RELOAD_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 재적재 복구 확인 입력 오류')
                 sessions.read_session_record(hermes_payload_record['session_id'])
@@ -997,7 +999,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = recover_verified_reload(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
                 return {key:value for key,value in record.items() if key != 'target_request'}
-            if hermes_command_name == 'hermes-gpu-handoff-recover-submission':
+            if hermes_command_name == command_ids.GPU_HANDOFF_RECOVER_SUBMISSION_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 양도 접수 복구 확인 입력 오류')
                 sessions.read_session_record(hermes_payload_record['session_id'])
@@ -1006,7 +1008,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.gpu_handoff_scheduler import HandoffServiceAdapter
                 record = recover_accepted_submission(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
                 return {key:value for key,value in record.items() if key != 'target_request'}
-            if hermes_command_name == 'hermes-gpu-handoff-cancel':
+            if hermes_command_name == command_ids.GPU_HANDOFF_CANCEL_COMMAND:
                 if set(hermes_payload_record) != {'session_id','request_id','expected_revision','confirmed'}:
                     raise ValueError('GPU 양도 중지 확인 입력 오류')
                 sessions.read_session_record(hermes_payload_record['session_id'])
@@ -1016,7 +1018,7 @@ class HermesServiceManager:
                 record = cancel_handoff(GpuHandoffStore(), hermes_payload_record['request_id'], hermes_payload_record['session_id'], hermes_payload_record['expected_revision'], HandoffServiceAdapter(), confirmed=hermes_payload_record['confirmed'])
                 return {key:value for key,value in record.items() if key != 'target_request'}
             from workflow.domains.hermes_agent.gpu_handoff_operations import preview_kimodo_handoff, approve_kimodo_handoff, preview_handoff, approve_handoff
-            if hermes_command_name == 'hermes-gpu-handoff-preview':
+            if hermes_command_name == command_ids.GPU_HANDOFF_PREVIEW_COMMAND:
                 if set(hermes_payload_record) not in ({'session_id','resident_id','request'}, {'session_id','resident_id','request','service'}): raise ValueError('GPU 양도 검토 입력 오류')
                 if 'service' in hermes_payload_record:
                     return preview_handoff(hermes_payload_record['session_id'], hermes_payload_record['resident_id'], hermes_payload_record['service'], hermes_payload_record['request'], session_store=sessions)
@@ -1031,22 +1033,22 @@ class HermesServiceManager:
             return {key:value for key,value in record.items() if key != 'target_request'}
         if not isinstance(hermes_payload_record, dict):
             raise ValueError('입력은 객체여야 합니다.')
-        if hermes_command_name == 'hermes-workflow-list':
+        if hermes_command_name == command_ids.WORKFLOW_LIST_COMMAND:
             from .workflow_commands import execute_workflow_command
             from .session_queue import append_session_image_proposals, append_session_writer_proposals
             result = execute_workflow_command(WORKFLOW_ROOT_DIRECTORY, hermes_command_name, hermes_payload_record)
             result = append_session_image_proposals(result, hermes_payload_record, self.read_hermes_proposal_record, self.hermes_session_root)
             return append_session_writer_proposals(result, hermes_payload_record, self.read_hermes_proposal_record, self.hermes_session_root)
-        if hermes_command_name in ("hermes-workflow-catalog", "hermes-workflow-review", "hermes-workflow-register", "hermes-workflow-view", 'hermes-workflow-cancel', 'hermes-workflow-select', 'hermes-workflow-retry', 'hermes-workflow-draft-read', 'hermes-workflow-draft-save', 'hermes-form-list', 'hermes-form-read', 'hermes-form-save', 'hermes-workflow-image-preview', 'hermes-workflow-audio-preview'):
+        if hermes_command_name in (command_ids.WORKFLOW_CATALOG_COMMAND, command_ids.WORKFLOW_REVIEW_COMMAND, command_ids.WORKFLOW_REGISTER_COMMAND, command_ids.WORKFLOW_VIEW_COMMAND, command_ids.WORKFLOW_CANCEL_COMMAND, command_ids.WORKFLOW_SELECT_COMMAND, command_ids.WORKFLOW_RETRY_COMMAND, command_ids.WORKFLOW_DRAFT_READ_COMMAND, command_ids.WORKFLOW_DRAFT_SAVE_COMMAND, command_ids.FORM_LIST_COMMAND, command_ids.FORM_READ_COMMAND, command_ids.FORM_SAVE_COMMAND, command_ids.WORKFLOW_IMAGE_PREVIEW_COMMAND, command_ids.WORKFLOW_AUDIO_PREVIEW_COMMAND):
             from .workflow_commands import execute_workflow_command
             return execute_workflow_command(WORKFLOW_ROOT_DIRECTORY, hermes_command_name, hermes_payload_record)
-        if hermes_command_name=='hermes-anchor-history-observe':
+        if hermes_command_name==command_ids.ANCHOR_HISTORY_OBSERVE_COMMAND:
             from workflow.domains.hermes_agent.anchor_history_observer import read_hermes_anchor_history
             return read_hermes_anchor_history(hermes_payload_record)
-        if hermes_command_name=='hermes-expression-catalog':
+        if hermes_command_name==command_ids.EXPRESSION_CATALOG_COMMAND:
             from workflow.domains.hermes_agent.expression_observer import read_hermes_expression_catalog
             return read_hermes_expression_catalog(hermes_payload_record)
-        if hermes_command_name == 'hermes-capture-proposal':
+        if hermes_command_name == command_ids.CAPTURE_PROPOSAL_COMMAND:
             if set(hermes_payload_record) != {'id'}:
                 raise ValueError('Hermes 작업 ID만 전달하세요.')
             current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1057,13 +1059,13 @@ class HermesServiceManager:
             from workflow.domains.hermes_agent.capture_delegation import inspect_capture_map_registration
             current_capture_proposal=parse_hermes_capture_proposal(current_job_record.get('final_response'))
             return {'job_id':hermes_payload_record['id'],'proposal':current_capture_proposal,'map_registration':inspect_capture_map_registration(current_capture_proposal)}
-        if hermes_command_name == 'hermes-capture-status':
+        if hermes_command_name == command_ids.CAPTURE_STATUS_COMMAND:
             if set(hermes_payload_record) != {'request_id','service'}:
                 raise ValueError('캡처 접수 ID와 서비스가 필요합니다.')
             from workflow.domains.hermes_agent.capture_status import read_capture_delegation_status
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
             return read_capture_delegation_status(HermesDelegationStore(),hermes_payload_record['request_id'],hermes_payload_record['service'],WORKFLOW_ROOT_DIRECTORY)
-        if hermes_command_name=='hermes-service-receipt':
+        if hermes_command_name==command_ids.SERVICE_RECEIPT_COMMAND:
             if set(hermes_payload_record)!={'request_id','service'}:
                 raise ValueError('접수 ID와 서비스가 필요합니다.')
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore, list_hermes_service_receipt_names
@@ -1071,194 +1073,194 @@ class HermesServiceManager:
                 raise ValueError('지원하는 접수 서비스가 아닙니다.')
             current_receipt_record=HermesDelegationStore().read_service_delegation(hermes_payload_record['request_id'],hermes_payload_record['service'])
             return {**current_receipt_record,'request_id':hermes_payload_record['request_id']}
-        if hermes_command_name == 'hermes-kimodo-build-status':
+        if hermes_command_name == command_ids.KIMODO_BUILD_STATUS_COMMAND:
             if hermes_payload_record:
                 raise ValueError('빌드 상태 조회에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.management_observer import read_hermes_kimodo_build_status
             return read_hermes_kimodo_build_status()
-        if hermes_command_name == 'hermes-service-registration':
+        if hermes_command_name == command_ids.SERVICE_REGISTRATION_COMMAND:
             from workflow.domains.hermes_agent.capabilities import list_management_service_registration, search_management_service_registration
             return search_management_service_registration(hermes_payload_record) if hermes_payload_record else list_management_service_registration()
-        if hermes_command_name=='hermes-sprite-clip-playback':
+        if hermes_command_name==command_ids.SPRITE_CLIP_PLAYBACK_COMMAND:
             if set(hermes_payload_record)!={'draft','token','review_sha256','clip'}:
                 raise ValueError('검토한 초안·토큰·검수 해시·클립 ID가 필요합니다.')
             from workflow.domains.hermes_agent.sprite_operations import render_hermes_sprite_clip_playback
             return render_hermes_sprite_clip_playback(hermes_payload_record['draft'],hermes_payload_record['token'],hermes_payload_record['review_sha256'],hermes_payload_record['clip'])
-        if hermes_command_name=='hermes-sprite-playback':
+        if hermes_command_name==command_ids.SPRITE_PLAYBACK_COMMAND:
             if set(hermes_payload_record)!={'draft','token','review_sha256','fps'}:
                 raise ValueError('검토한 초안·토큰·검수 해시·FPS가 필요합니다.')
             from workflow.domains.hermes_agent.sprite_operations import render_hermes_sprite_anchor_playback
             return render_hermes_sprite_anchor_playback(hermes_payload_record['draft'],hermes_payload_record['token'],hermes_payload_record['review_sha256'],hermes_payload_record['fps'])
-        if hermes_command_name == 'hermes-sprite-pending-status':
+        if hermes_command_name == command_ids.SPRITE_PENDING_STATUS_COMMAND:
             if hermes_payload_record:raise ValueError('스프라이트 저장 상태 조회에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.sprite_pending_observer import inspect_hermes_sprite_pending_status
             return inspect_hermes_sprite_pending_status()
-        if hermes_command_name in ('hermes-sprite-preview','hermes-sprite-save','hermes-sprite-receipt'):
+        if hermes_command_name in (command_ids.SPRITE_PREVIEW_COMMAND,command_ids.SPRITE_SAVE_COMMAND,command_ids.SPRITE_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.sprite_operations import preview_hermes_sprite_anchor_edit, save_hermes_sprite_anchor_once, read_hermes_sprite_anchor_receipt
-            if hermes_command_name=='hermes-sprite-preview' and set(hermes_payload_record)=={'draft'}:
+            if hermes_command_name==command_ids.SPRITE_PREVIEW_COMMAND and set(hermes_payload_record)=={'draft'}:
                 return preview_hermes_sprite_anchor_edit(hermes_payload_record['draft'])
-            if hermes_command_name=='hermes-sprite-save' and set(hermes_payload_record)=={'request_id','draft','token','review_sha256'}:
+            if hermes_command_name==command_ids.SPRITE_SAVE_COMMAND and set(hermes_payload_record)=={'request_id','draft','token','review_sha256'}:
                 return save_hermes_sprite_anchor_once(hermes_payload_record['request_id'],hermes_payload_record['draft'],hermes_payload_record['token'],hermes_payload_record['review_sha256'])
-            if hermes_command_name=='hermes-sprite-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.SPRITE_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_sprite_anchor_receipt(hermes_payload_record['request_id'])
             raise ValueError('스프라이트 편집 요청 필드 오류')
-        if hermes_command_name in ('hermes-sprite-catalog','hermes-sprite-detail'):
+        if hermes_command_name in (command_ids.SPRITE_CATALOG_COMMAND,command_ids.SPRITE_DETAIL_COMMAND):
             from workflow.domains.hermes_agent.sprite_observer import read_hermes_sprite_catalog, read_hermes_sprite_sheet
-            return (read_hermes_sprite_catalog if hermes_command_name=='hermes-sprite-catalog' else read_hermes_sprite_sheet)(hermes_payload_record)
-        if hermes_command_name=='hermes-kimodo-keyframe-validate':
+            return (read_hermes_sprite_catalog if hermes_command_name==command_ids.SPRITE_CATALOG_COMMAND else read_hermes_sprite_sheet)(hermes_payload_record)
+        if hermes_command_name==command_ids.KIMODO_KEYFRAME_VALIDATE_COMMAND:
             from workflow.domains.hermes_agent.keyframe_observer import validate_hermes_kimodo_keyframe_batch
             return validate_hermes_kimodo_keyframe_batch(hermes_payload_record)
-        if hermes_command_name=='hermes-kimodo-source-frame':
+        if hermes_command_name==command_ids.KIMODO_SOURCE_FRAME_COMMAND:
             if set(hermes_payload_record)!={'job_id','attempt_id','frame'}:raise ValueError('Kimodo 작업·시도·프레임이 필요합니다.')
             from workflow.domains.hermes_agent.kimodo_frame_observer import inspect_kimodo_source_frame
             return inspect_kimodo_source_frame(hermes_payload_record['job_id'],hermes_payload_record['attempt_id'],hermes_payload_record['frame'])
-        if hermes_command_name=='hermes-kimodo-keyframe-preview':
+        if hermes_command_name==command_ids.KIMODO_KEYFRAME_PREVIEW_COMMAND:
             from workflow.domains.hermes_agent.keyframe_observer import read_hermes_kimodo_keyframe_preview
             if set(hermes_payload_record)!={'keyframe_id'}:
                 raise ValueError('키프레임 ID만 전달하세요.')
             return read_hermes_kimodo_keyframe_preview(hermes_payload_record['keyframe_id'])
-        if hermes_command_name=='hermes-kimodo-keyframes':
+        if hermes_command_name==command_ids.KIMODO_KEYFRAMES_COMMAND:
             from workflow.domains.hermes_agent.keyframe_observer import read_hermes_kimodo_keyframe_catalog
             return read_hermes_kimodo_keyframe_catalog(hermes_payload_record)
-        if hermes_command_name in ('hermes-effect-register-preview','hermes-effect-register','hermes-effect-register-receipt'):
+        if hermes_command_name in (command_ids.EFFECT_REGISTER_PREVIEW_COMMAND,command_ids.EFFECT_REGISTER_COMMAND,command_ids.EFFECT_REGISTER_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.effect_operations import preview_hermes_effect_registration, register_hermes_effect_once, read_hermes_effect_registration_receipt
-            if hermes_command_name=='hermes-effect-register-preview' and set(hermes_payload_record)=={'draft'}:
+            if hermes_command_name==command_ids.EFFECT_REGISTER_PREVIEW_COMMAND and set(hermes_payload_record)=={'draft'}:
                 return preview_hermes_effect_registration(hermes_payload_record['draft'])
-            if hermes_command_name=='hermes-effect-register' and set(hermes_payload_record)=={'request_id','draft','review_sha256'}:
+            if hermes_command_name==command_ids.EFFECT_REGISTER_COMMAND and set(hermes_payload_record)=={'request_id','draft','review_sha256'}:
                 return register_hermes_effect_once(hermes_payload_record['request_id'],hermes_payload_record['draft'],hermes_payload_record['review_sha256'])
-            if hermes_command_name=='hermes-effect-register-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.EFFECT_REGISTER_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_effect_registration_receipt(hermes_payload_record['request_id'])
             raise ValueError('이펙트 등록 입력 필드 오류')
-        if hermes_command_name in ('hermes-waypoint-preview','hermes-waypoint-replace','hermes-waypoint-receipt'):
+        if hermes_command_name in (command_ids.WAYPOINT_PREVIEW_COMMAND,command_ids.WAYPOINT_REPLACE_COMMAND,command_ids.WAYPOINT_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.effect_operations import preview_hermes_waypoint_replacement, replace_hermes_waypoint_once, read_hermes_waypoint_replacement_receipt
-            if hermes_command_name=='hermes-waypoint-preview' and set(hermes_payload_record)=={'draft'}:
+            if hermes_command_name==command_ids.WAYPOINT_PREVIEW_COMMAND and set(hermes_payload_record)=={'draft'}:
                 return preview_hermes_waypoint_replacement(hermes_payload_record['draft'])
-            if hermes_command_name=='hermes-waypoint-replace' and set(hermes_payload_record)=={'request_id','draft','review_sha256'}:
+            if hermes_command_name==command_ids.WAYPOINT_REPLACE_COMMAND and set(hermes_payload_record)=={'request_id','draft','review_sha256'}:
                 return replace_hermes_waypoint_once(hermes_payload_record['request_id'],hermes_payload_record['draft'],hermes_payload_record['review_sha256'])
-            if hermes_command_name=='hermes-waypoint-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.WAYPOINT_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_waypoint_replacement_receipt(hermes_payload_record['request_id'])
             raise ValueError('웨이포인트 교체 입력 필드 오류')
-        if hermes_command_name in ('hermes-effect-preview','hermes-effect-save','hermes-effect-receipt'):
+        if hermes_command_name in (command_ids.EFFECT_PREVIEW_COMMAND,command_ids.EFFECT_SAVE_COMMAND,command_ids.EFFECT_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.effect_operations import preview_hermes_effect_edit, save_hermes_effect_edit_once, read_hermes_effect_edit_receipt
-            if hermes_command_name=='hermes-effect-preview' and set(hermes_payload_record)=={'draft'}:
+            if hermes_command_name==command_ids.EFFECT_PREVIEW_COMMAND and set(hermes_payload_record)=={'draft'}:
                 return preview_hermes_effect_edit(hermes_payload_record['draft'])
-            if hermes_command_name=='hermes-effect-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.EFFECT_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_effect_edit_receipt(hermes_payload_record['request_id'])
-            if hermes_command_name=='hermes-effect-save' and set(hermes_payload_record)=={'request_id','draft','token'}:
+            if hermes_command_name==command_ids.EFFECT_SAVE_COMMAND and set(hermes_payload_record)=={'request_id','draft','token'}:
                 return save_hermes_effect_edit_once(hermes_payload_record['request_id'],hermes_payload_record['draft'],hermes_payload_record['token'])
             raise ValueError('이펙트 편집 입력 필드 오류')
-        if hermes_command_name in ('hermes-effect-catalog','hermes-effect-detail'):
+        if hermes_command_name in (command_ids.EFFECT_CATALOG_COMMAND,command_ids.EFFECT_DETAIL_COMMAND):
             from workflow.domains.hermes_agent.effect_observer import list_hermes_effect_catalog, read_hermes_effect_detail
-            if hermes_command_name=='hermes-effect-catalog':
+            if hermes_command_name==command_ids.EFFECT_CATALOG_COMMAND:
                 return list_hermes_effect_catalog(hermes_payload_record)
             if set(hermes_payload_record)!={'id'}:
                 raise ValueError('이펙트 ID만 전달하세요.')
             return read_hermes_effect_detail(hermes_payload_record['id'])
-        if hermes_command_name in ('hermes-kimodo-keyframe-source-review','hermes-kimodo-keyframe-save','hermes-kimodo-keyframe-receipt'):
+        if hermes_command_name in (command_ids.KIMODO_KEYFRAME_SOURCE_REVIEW_COMMAND,command_ids.KIMODO_KEYFRAME_SAVE_COMMAND,command_ids.KIMODO_KEYFRAME_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.kimodo_keyframe_operations import preview_hermes_keyframe_source, save_hermes_keyframe_once, read_hermes_keyframe_receipt
-            if hermes_command_name=='hermes-kimodo-keyframe-source-review' and set(hermes_payload_record)=={'job_id','attempt_id','frame','tag'}:
+            if hermes_command_name==command_ids.KIMODO_KEYFRAME_SOURCE_REVIEW_COMMAND and set(hermes_payload_record)=={'job_id','attempt_id','frame','tag'}:
                 return preview_hermes_keyframe_source(hermes_payload_record['job_id'],hermes_payload_record['attempt_id'],hermes_payload_record['frame'],hermes_payload_record['tag'])
-            if hermes_command_name=='hermes-kimodo-keyframe-save' and set(hermes_payload_record)=={'request_id','job_id','attempt_id','frame','tag','review_sha256'}:
+            if hermes_command_name==command_ids.KIMODO_KEYFRAME_SAVE_COMMAND and set(hermes_payload_record)=={'request_id','job_id','attempt_id','frame','tag','review_sha256'}:
                 return save_hermes_keyframe_once(hermes_payload_record['request_id'],{current_key_name:hermes_payload_record[current_key_name] for current_key_name in ('job_id','attempt_id','frame','tag','review_sha256')})
-            if hermes_command_name=='hermes-kimodo-keyframe-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.KIMODO_KEYFRAME_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_keyframe_receipt(hermes_payload_record['request_id'])
             raise ValueError('Kimodo 키프레임 요청 필드 오류')
-        if hermes_command_name in ('hermes-billboard-load','hermes-billboard-preview','hermes-billboard-save','hermes-billboard-receipt','hermes-billboard-history'):
+        if hermes_command_name in (command_ids.BILLBOARD_LOAD_COMMAND,command_ids.BILLBOARD_PREVIEW_COMMAND,command_ids.BILLBOARD_SAVE_COMMAND,command_ids.BILLBOARD_RECEIPT_COMMAND,command_ids.BILLBOARD_HISTORY_COMMAND):
             from workflow.domains.hermes_agent.billboard_operations import load_hermes_billboard_edit, preview_hermes_billboard_edit, save_hermes_billboard_edit_once, read_hermes_billboard_edit_receipt, list_billboard_edit_history
-            if hermes_command_name == 'hermes-billboard-history' and set(hermes_payload_record)=={'texture'}:
+            if hermes_command_name == command_ids.BILLBOARD_HISTORY_COMMAND and set(hermes_payload_record)=={'texture'}:
                 return list_billboard_edit_history(hermes_payload_record['texture'])
-            if hermes_command_name == 'hermes-billboard-load' and set(hermes_payload_record)=={'texture'}:
+            if hermes_command_name == command_ids.BILLBOARD_LOAD_COMMAND and set(hermes_payload_record)=={'texture'}:
                 return load_hermes_billboard_edit(hermes_payload_record['texture'])
-            if hermes_command_name == 'hermes-billboard-preview' and set(hermes_payload_record)=={'draft'}:
+            if hermes_command_name == command_ids.BILLBOARD_PREVIEW_COMMAND and set(hermes_payload_record)=={'draft'}:
                 return preview_hermes_billboard_edit(hermes_payload_record['draft'])
-            if hermes_command_name == 'hermes-billboard-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name == command_ids.BILLBOARD_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_billboard_edit_receipt(hermes_payload_record['request_id'])
-            if hermes_command_name == 'hermes-billboard-save' and set(hermes_payload_record)=={'request_id','draft','token','review_sha256'}:
+            if hermes_command_name == command_ids.BILLBOARD_SAVE_COMMAND and set(hermes_payload_record)=={'request_id','draft','token','review_sha256'}:
                 return save_hermes_billboard_edit_once(hermes_payload_record['request_id'],hermes_payload_record['draft'],hermes_payload_record['token'],hermes_payload_record['review_sha256'])
             raise ValueError('빌보드 편집 요청 필드 오류')
-        if hermes_command_name == 'hermes-city-source':
+        if hermes_command_name == command_ids.CITY_SOURCE_COMMAND:
             if set(hermes_payload_record)!={'map'}:raise ValueError('도시 맵 ID만 전달하세요.')
             from workflow.domains.hermes_agent.city_map_operations import read_hermes_city_source
             return read_hermes_city_source(hermes_payload_record['map'])
-        if hermes_command_name in ('hermes-city-load','hermes-city-preview','hermes-city-save','hermes-city-receipt','hermes-city-history'):
+        if hermes_command_name in (command_ids.CITY_LOAD_COMMAND,command_ids.CITY_PREVIEW_COMMAND,command_ids.CITY_SAVE_COMMAND,command_ids.CITY_RECEIPT_COMMAND,command_ids.CITY_HISTORY_COMMAND):
             from workflow.domains.hermes_agent.city_map_operations import load_hermes_city_map, preview_hermes_city_map, save_hermes_city_map_once, read_hermes_city_receipt, list_hermes_city_receipts
-            if hermes_command_name == 'hermes-city-history':
+            if hermes_command_name == command_ids.CITY_HISTORY_COMMAND:
                 if hermes_payload_record:
                     raise ValueError('도시 맵 이력에는 입력을 전달할 수 없습니다.')
                 return list_hermes_city_receipts()
-            if hermes_command_name == 'hermes-city-receipt':
+            if hermes_command_name == command_ids.CITY_RECEIPT_COMMAND:
                 if set(hermes_payload_record) != {'request_id'}:
                     raise ValueError('접수 ID만 전달하세요.')
                 return read_hermes_city_receipt(hermes_payload_record['request_id'])
-            if hermes_command_name == 'hermes-city-load':
+            if hermes_command_name == command_ids.CITY_LOAD_COMMAND:
                 if set(hermes_payload_record) != {'map'}:
                     raise ValueError('도시 맵 ID만 전달하세요.')
                 return load_hermes_city_map(hermes_payload_record['map'])
-            if hermes_command_name == 'hermes-city-preview':
+            if hermes_command_name == command_ids.CITY_PREVIEW_COMMAND:
                 if set(hermes_payload_record) != {'draft'}:
                     raise ValueError('도시 맵 초안만 전달하세요.')
                 return preview_hermes_city_map(hermes_payload_record['draft'])
             if set(hermes_payload_record) != {'request_id','draft','token'}:
                 raise ValueError('접수 ID와 검토한 도시 맵 초안·토큰이 필요합니다.')
             return save_hermes_city_map_once(hermes_payload_record['request_id'],hermes_payload_record['draft'],hermes_payload_record['token'])
-        if hermes_command_name == 'hermes-field-region':
+        if hermes_command_name == command_ids.FIELD_REGION_COMMAND:
             from workflow.domains.hermes_agent.field_map_operations import read_hermes_field_region
             return read_hermes_field_region(hermes_payload_record)
-        if hermes_command_name in ('hermes-field-receipt','hermes-field-history'):
+        if hermes_command_name in (command_ids.FIELD_RECEIPT_COMMAND,command_ids.FIELD_HISTORY_COMMAND):
             from workflow.domains.hermes_agent.field_map_operations import read_hermes_field_receipt, list_hermes_field_receipts
-            if hermes_command_name == 'hermes-field-history':
+            if hermes_command_name == command_ids.FIELD_HISTORY_COMMAND:
                 if hermes_payload_record:
                     raise ValueError('맵 저장 이력에는 입력을 전달할 수 없습니다.')
                 return list_hermes_field_receipts()
             if set(hermes_payload_record) != {'request_id'}:
                 raise ValueError('접수 ID만 전달하세요.')
             return read_hermes_field_receipt(hermes_payload_record['request_id'])
-        if hermes_command_name in ('hermes-field-load','hermes-field-preview','hermes-field-save'):
+        if hermes_command_name in (command_ids.FIELD_LOAD_COMMAND,command_ids.FIELD_PREVIEW_COMMAND,command_ids.FIELD_SAVE_COMMAND):
             from workflow.domains.hermes_agent.field_map_operations import load_hermes_field_map, preview_hermes_field_map, save_hermes_field_map_once
-            if hermes_command_name == 'hermes-field-load':
+            if hermes_command_name == command_ids.FIELD_LOAD_COMMAND:
                 if set(hermes_payload_record) != {'map'}:
                     raise ValueError('맵 ID만 전달하세요.')
                 return load_hermes_field_map(hermes_payload_record['map'])
-            if hermes_command_name == 'hermes-field-preview':
+            if hermes_command_name == command_ids.FIELD_PREVIEW_COMMAND:
                 if set(hermes_payload_record) != {'draft'}:
                     raise ValueError('맵 초안만 전달하세요.')
                 return preview_hermes_field_map(hermes_payload_record['draft'])
             if set(hermes_payload_record) != {'request_id','draft','token'}:
                 raise ValueError('접수 ID와 검토한 맵 초안·토큰이 필요합니다.')
             return save_hermes_field_map_once(hermes_payload_record['request_id'],hermes_payload_record['draft'],hermes_payload_record['token'])
-        if hermes_command_name == 'hermes-world-map':
+        if hermes_command_name == command_ids.WORLD_MAP_COMMAND:
             if set(hermes_payload_record)-{'map'} or ('map' in hermes_payload_record and not isinstance(hermes_payload_record['map'],str)):
                 raise ValueError('월드맵 조회에는 맵 ID만 전달할 수 있습니다.')
             from workflow.domains.hermes_agent.asset_observer import read_hermes_world_map_catalog
             return read_hermes_world_map_catalog(hermes_payload_record.get('map'))
-        if hermes_command_name in ('hermes-building-preview','hermes-building-save','hermes-building-receipt'):
+        if hermes_command_name in (command_ids.BUILDING_PREVIEW_COMMAND,command_ids.BUILDING_SAVE_COMMAND,command_ids.BUILDING_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.building_operations import preview_hermes_building_anchor, save_hermes_building_anchor, read_hermes_building_receipt
-            if hermes_command_name=='hermes-building-preview' and set(hermes_payload_record)=={'draft'}:
+            if hermes_command_name==command_ids.BUILDING_PREVIEW_COMMAND and set(hermes_payload_record)=={'draft'}:
                 return preview_hermes_building_anchor(hermes_payload_record['draft'])
-            if hermes_command_name=='hermes-building-save' and set(hermes_payload_record)=={'request_id','draft','review_sha256'}:
+            if hermes_command_name==command_ids.BUILDING_SAVE_COMMAND and set(hermes_payload_record)=={'request_id','draft','review_sha256'}:
                 return save_hermes_building_anchor(hermes_payload_record['request_id'],hermes_payload_record['draft'],hermes_payload_record['review_sha256'])
-            if hermes_command_name=='hermes-building-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.BUILDING_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_building_receipt(hermes_payload_record['request_id'])
             raise ValueError('건물 앵커 위임 입력 오류')
-        if hermes_command_name == 'hermes-building-catalog':
+        if hermes_command_name == command_ids.BUILDING_CATALOG_COMMAND:
             from workflow.domains.hermes_agent.asset_observer import read_hermes_building_catalog
             return read_hermes_building_catalog(hermes_payload_record)
-        if hermes_command_name == 'hermes-billboard-catalog':
+        if hermes_command_name == command_ids.BILLBOARD_CATALOG_COMMAND:
             from workflow.domains.hermes_agent.asset_observer import read_hermes_billboard_catalog
             return read_hermes_billboard_catalog(hermes_payload_record)
-        if hermes_command_name == 'hermes-model-prepare-history':
+        if hermes_command_name == command_ids.MODEL_PREPARE_HISTORY_COMMAND:
             if hermes_payload_record:
                 raise ValueError('모델 준비 이력에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.model_preparation_store import HermesModelPreparationStore
             return HermesModelPreparationStore().list_model_preparation_receipts()
-        if hermes_command_name in ('hermes-model-prepare', 'hermes-model-prepare-status'):
+        if hermes_command_name in (command_ids.MODEL_PREPARE_COMMAND, command_ids.MODEL_PREPARE_STATUS_COMMAND):
             if set(hermes_payload_record) != {'request_id', 'service'}:
                 raise ValueError('모델 서비스와 접수 ID만 전달하세요.')
             from workflow.domains.hermes_agent.model_preparation_store import HermesModelPreparationStore
             current_model_store = HermesModelPreparationStore()
             current_service_name = hermes_payload_record['service']
             current_request_identifier = hermes_payload_record['request_id']
-            if hermes_command_name == 'hermes-model-prepare-status':
+            if hermes_command_name == command_ids.MODEL_PREPARE_STATUS_COMMAND:
                 return current_model_store.read_model_preparation_receipt(current_request_identifier, current_service_name)
             import os
             from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
@@ -1293,44 +1295,44 @@ class HermesServiceManager:
                 return current_model_store.execute_model_preparation_once(current_request_identifier, current_service_name, validate_current_model_service, submit_current_model_service)
             except ModelPreparationPreflightBlocked as current_blocked_error:
                 return {'request_id':current_request_identifier, 'service':current_service_name, 'state':'blocked', 'reason':str(current_blocked_error)}
-        if hermes_command_name == 'hermes-model-readiness':
+        if hermes_command_name == command_ids.MODEL_READINESS_COMMAND:
             if set(hermes_payload_record) != {'service'} or not isinstance(hermes_payload_record['service'], str):
                 raise ValueError('모델 서비스 식별자만 전달하세요.')
             from workflow.domains.hermes_agent.management_observer import read_hermes_model_readiness
             return read_hermes_model_readiness(hermes_payload_record['service'])
-        if hermes_command_name == 'hermes-map-database-receipt':
+        if hermes_command_name == command_ids.MAP_DATABASE_RECEIPT_COMMAND:
             if set(hermes_payload_record)!={'database_request_id','request_sha256'}:
                 raise ValueError('DB 맵 변경 요청 ID와 원본 요청 해시가 필요합니다.')
             from workflow.domains.map_assets.database_client import read_content_map_receipt_by_hash
             return read_content_map_receipt_by_hash(hermes_payload_record['database_request_id'],hermes_payload_record['request_sha256'])
-        if hermes_command_name == 'hermes-combat-review':
+        if hermes_command_name == command_ids.COMBAT_REVIEW_COMMAND:
             from workflow.domains.hermes_agent.combat_review import read_local_combat_review
             return read_local_combat_review(hermes_payload_record)
-        if hermes_command_name == 'hermes-content-database-status':
+        if hermes_command_name == command_ids.CONTENT_DATABASE_STATUS_COMMAND:
             if hermes_payload_record:
                 raise ValueError('콘텐츠 DB 상태 조회에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.management_observer import read_hermes_content_database_status
             return read_hermes_content_database_status()
-        if hermes_command_name == 'hermes-model-download-status':
+        if hermes_command_name == command_ids.MODEL_DOWNLOAD_STATUS_COMMAND:
             if hermes_payload_record:raise ValueError('모델 다운로드 상태 조회에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.management_observer import read_hermes_model_download_status
             return read_hermes_model_download_status()
-        if hermes_command_name == 'hermes-model-inventory':
+        if hermes_command_name == command_ids.MODEL_INVENTORY_COMMAND:
             if hermes_payload_record:
                 raise ValueError('모델 보유량 조회에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.management_observer import read_hermes_model_inventory
             return read_hermes_model_inventory()
-        if hermes_command_name == 'hermes-capabilities':
+        if hermes_command_name == command_ids.HERMES_CAPABILITIES_COMMAND:
             if hermes_payload_record:
                 raise ValueError('관리 기능 목록에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.capabilities import list_hermes_capability_catalog
             return list_hermes_capability_catalog()
-        if hermes_command_name == 'hermes-delegation-history':
+        if hermes_command_name == command_ids.DELEGATION_HISTORY_COMMAND:
             if hermes_payload_record:
                 raise ValueError('위임 접수 이력에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
             return HermesDelegationStore().list_delegation_receipts()
-        if hermes_command_name == 'hermes-delegation-job-status':
+        if hermes_command_name == command_ids.DELEGATION_JOB_STATUS_COMMAND:
             if set(hermes_payload_record) != {'request_id'}:
                 raise ValueError('위임 접수 ID만 전달하세요.')
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
@@ -1347,7 +1349,7 @@ class HermesServiceManager:
             from workflow.domains.hermes_agent.failure_observer import observe_hermes_generator_failure
             current_failure_record=observe_hermes_generator_failure(current_job_status.get('status'),current_job_status.get('error'))
             return {'receipt': current_receipt_record, 'job': {**current_job_status,**current_failure_record}}
-        if hermes_command_name == 'hermes-delegation-cancel':
+        if hermes_command_name == command_ids.DELEGATION_CANCEL_COMMAND:
             if set(hermes_payload_record) != {'request_id', 'job_id'}:
                 raise ValueError('위임 접수 ID와 확인한 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
@@ -1363,80 +1365,80 @@ class HermesServiceManager:
                     or ('id' in current_cancel_result and current_cancel_result['id'] != current_receipt_record['job_id'])):
                 raise ValueError('중지 요청 접수 여부를 확인할 수 없습니다. Kimodo 상태를 조회하세요.')
             return {'job_id': current_receipt_record['job_id'], 'cancel_requested': True, 'status': current_cancel_result.get('status', 'unknown')}
-        if hermes_command_name == 'hermes-delegation-status':
+        if hermes_command_name == command_ids.DELEGATION_STATUS_COMMAND:
             if set(hermes_payload_record) != {'request_id'}:
                 raise ValueError('위임 접수 ID만 전달하세요.')
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
             return {**HermesDelegationStore().read_delegation_status(hermes_payload_record['request_id']),'request_id':hermes_payload_record['request_id'],'service':'kimodo'}
-        if hermes_command_name in ('hermes-writer-apply','hermes-writer-apply-status','hermes-writer-apply-history'):
+        if hermes_command_name in (command_ids.WRITER_APPLY_COMMAND,command_ids.WRITER_APPLY_STATUS_COMMAND,command_ids.WRITER_APPLY_HISTORY_COMMAND):
             from workflow.domains.hermes_agent.writer_operations import apply_hermes_writer_proposal_once, read_writer_apply_receipt, list_writer_apply_receipts
-            if hermes_command_name=='hermes-writer-apply-history':
+            if hermes_command_name==command_ids.WRITER_APPLY_HISTORY_COMMAND:
                 if hermes_payload_record:
                     raise ValueError('작가 적용 이력에는 입력을 전달할 수 없습니다.')
                 return list_writer_apply_receipts()
-            if hermes_command_name=='hermes-writer-apply-status':
+            if hermes_command_name==command_ids.WRITER_APPLY_STATUS_COMMAND:
                 if set(hermes_payload_record)!={'request_id'}:
                     raise ValueError('적용 접수 ID만 전달하세요.')
                 return read_writer_apply_receipt(hermes_payload_record['request_id'])
             if set(hermes_payload_record)!={'request_id','writer_request_id','job_id','proposal_hash'}:
                 raise ValueError('적용 접수 ID·작가 위임 ID·작업 ID·제안 해시가 필요합니다.')
             return apply_hermes_writer_proposal_once(hermes_payload_record['request_id'],hermes_payload_record['writer_request_id'],hermes_payload_record['job_id'],hermes_payload_record['proposal_hash'])
-        if hermes_command_name in ('hermes-writer-reservation-recover','hermes-writer-reservation-receipt'):
+        if hermes_command_name in (command_ids.WRITER_RESERVATION_RECOVER_COMMAND,command_ids.WRITER_RESERVATION_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.writer_reservation import recover_writer_reservation_once, read_writer_recovery_receipt
-            if hermes_command_name=='hermes-writer-reservation-recover' and set(hermes_payload_record)=={'request_id','job_id','review_sha256','outside_processes_checked'}:
+            if hermes_command_name==command_ids.WRITER_RESERVATION_RECOVER_COMMAND and set(hermes_payload_record)=={'request_id','job_id','review_sha256','outside_processes_checked'}:
                 return recover_writer_reservation_once(hermes_payload_record['request_id'],hermes_payload_record['job_id'],hermes_payload_record['review_sha256'],hermes_payload_record['outside_processes_checked'])
-            if hermes_command_name=='hermes-writer-reservation-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.WRITER_RESERVATION_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_writer_recovery_receipt(hermes_payload_record['request_id'])
             raise ValueError('작가 예약 정리 입력 필드 오류')
-        if hermes_command_name in ('hermes-generator-reservation-recover','hermes-generator-reservation-receipt'):
+        if hermes_command_name in (command_ids.GENERATOR_RESERVATION_RECOVER_COMMAND,command_ids.GENERATOR_RESERVATION_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.generator_reservation_recovery import recover_generator_reservation_once, read_generator_recovery_receipt
-            if hermes_command_name=='hermes-generator-reservation-recover' and set(hermes_payload_record)=={'request_id','service','job_id','review_sha256','outside_processes_checked'}:
+            if hermes_command_name==command_ids.GENERATOR_RESERVATION_RECOVER_COMMAND and set(hermes_payload_record)=={'request_id','service','job_id','review_sha256','outside_processes_checked'}:
                 return recover_generator_reservation_once(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'],hermes_payload_record['review_sha256'],hermes_payload_record['outside_processes_checked'])
-            if hermes_command_name=='hermes-generator-reservation-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.GENERATOR_RESERVATION_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_generator_recovery_receipt(hermes_payload_record['request_id'])
             raise ValueError('생성기 예약 정리 입력 필드 오류')
-        if hermes_command_name=='hermes-generator-reservation-inspect':
+        if hermes_command_name==command_ids.GENERATOR_RESERVATION_INSPECT_COMMAND:
             if set(hermes_payload_record)!={'service','job_id'}:raise ValueError('서비스와 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.reservation_observer import inspect_generator_reservation_identity
             return inspect_generator_reservation_identity(hermes_payload_record['service'],hermes_payload_record['job_id'])
-        if hermes_command_name=='hermes-writer-reservation-preview':
+        if hermes_command_name==command_ids.WRITER_RESERVATION_PREVIEW_COMMAND:
             if set(hermes_payload_record)!={'job_id'}:raise ValueError('작가 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.writer_reservation import preview_writer_reservation_recovery
             return preview_writer_reservation_recovery(hermes_payload_record['job_id'])
-        if hermes_command_name=='hermes-writer-cancel':
+        if hermes_command_name==command_ids.WRITER_CANCEL_COMMAND:
             if set(hermes_payload_record)!={'request_id','job_id'}:raise ValueError('작가 접수 ID와 확인한 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.writer_operations import cancel_hermes_writer_request
             return cancel_hermes_writer_request(hermes_payload_record['request_id'],hermes_payload_record['job_id'])
         from workflow.common import story_review_log
         if hermes_command_name in story_review_log.COMMANDS:
             return story_review_log.review_command(hermes_command_name, hermes_payload_record)
-        if hermes_command_name == 'hermes-writer-search-paths':
+        if hermes_command_name == command_ids.WRITER_SEARCH_PATHS_COMMAND:
             if set(hermes_payload_record) != {'request_id'}:raise ValueError('작가 위임 접수 ID만 전달하세요.')
             from workflow.domains.hermes_agent.writer_operations import read_hermes_writer_search_paths
             return read_hermes_writer_search_paths(hermes_payload_record['request_id'])
-        if hermes_command_name in ('hermes-relation-list','hermes-relation-approve','hermes-relation-reject','hermes-relation-retry','hermes-design-references','hermes-story-membership-proposal','hermes-story-scene', 'hermes-story-body-proposal', 'hermes-story-apply'):
+        if hermes_command_name in (command_ids.RELATION_LIST_COMMAND,command_ids.RELATION_APPROVE_COMMAND,command_ids.RELATION_REJECT_COMMAND,command_ids.RELATION_RETRY_COMMAND,command_ids.DESIGN_REFERENCES_COMMAND,command_ids.STORY_MEMBERSHIP_PROPOSAL_COMMAND,command_ids.STORY_SCENE_COMMAND, command_ids.STORY_BODY_PROPOSAL_COMMAND, command_ids.STORY_APPLY_COMMAND):
             if self.document_service is None:
                 from .documents.management import HermesDocumentManager
                 from .documents.documents import DEFAULT_WORKSPACE_CONFIG
                 self.document_service = HermesDocumentManager(os.environ.get('SLIME_WRITER_WORKSPACE_CONFIG') or DEFAULT_WORKSPACE_CONFIG)
             return self.document_service.execute_document_command(hermes_command_name.removeprefix('hermes-'), hermes_payload_record)
-        if hermes_command_name == 'hermes-writer-job-material':
+        if hermes_command_name == command_ids.WRITER_JOB_MATERIAL_COMMAND:
             from workflow.domains.hermes_agent.writer_operations import read_writer_job_material_page
             return read_writer_job_material_page(hermes_payload_record)
-        if hermes_command_name == 'hermes-writer-job-review':
+        if hermes_command_name == command_ids.WRITER_JOB_REVIEW_COMMAND:
             if set(hermes_payload_record) != {'job_id'}:raise ValueError('작가 작업 ID만 전달하세요.')
             from workflow.domains.hermes_agent.writer_operations import read_writer_job_review
             return {'job_id':hermes_payload_record['job_id'],'job':read_writer_job_review(hermes_payload_record['job_id'])}
-        if hermes_command_name == 'hermes-writer-job-search-paths':
+        if hermes_command_name == command_ids.WRITER_JOB_SEARCH_PATHS_COMMAND:
             if set(hermes_payload_record) != {'job_id'}:raise ValueError('작가 작업 ID만 전달하세요.')
             from workflow.domains.hermes_agent.writer_operations import read_writer_job_search_paths
             return read_writer_job_search_paths(hermes_payload_record['job_id'])
-        if hermes_command_name == 'hermes-writer-index-status':
+        if hermes_command_name == command_ids.WRITER_INDEX_STATUS_COMMAND:
             from workflow.domains.hermes_agent.writer_operations import read_hermes_writer_index_status
             if hermes_payload_record:
                 raise ValueError('작가 색인 상태 조회에는 입력을 전달할 수 없습니다.')
             return read_hermes_writer_index_status()
-        if hermes_command_name in ('hermes-writer-proposal-submit','hermes-writer-proposal-receipt'):
+        if hermes_command_name in (command_ids.WRITER_PROPOSAL_SUBMIT_COMMAND,command_ids.WRITER_PROPOSAL_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.session_store import HermesSessionStore
             from workflow.domains.hermes_agent.gpu_handoff_kimodo import _derived_id
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
@@ -1446,7 +1448,7 @@ class HermesServiceManager:
             sessions=HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
             session_record=sessions.read_session_record(session_id)
             from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier
-            if not validate_service_job_identifier('hermes-agent',job_id):raise ValueError('작가 제안 작업 ID 오류')
+            if not validate_service_job_identifier(HERMES_SERVICE_NAME,job_id):raise ValueError('작가 제안 작업 ID 오류')
             expected_id='writer_'+hashlib.sha256(json.dumps([session_id,job_id],ensure_ascii=False,separators=(',',':')).encode()).hexdigest()
             if request_id!=expected_id or sum(message.get('job_id')==job_id for message in session_record['messages'] if isinstance(message,dict))!=1:raise ValueError('작가 제안과 접수 ID가 일치하지 않습니다.')
             if hermes_command_name.endswith('receipt'):
@@ -1466,52 +1468,52 @@ class HermesServiceManager:
             def ensure_no_resident():
                 if find_session_resident(session_id):raise ValueError('상주 모델 상태가 변경되었습니다. GPU 양도를 다시 검토하세요.')
             return submit_bound_writer_once(request_id,session_id,hermes_payload_record['request'],preflight=ensure_no_resident)
-        if hermes_command_name in ('hermes-delegate-writer','hermes-writer-status','hermes-writer-history'):
+        if hermes_command_name in (command_ids.DELEGATE_WRITER_COMMAND,command_ids.WRITER_STATUS_COMMAND,command_ids.WRITER_HISTORY_COMMAND):
             from workflow.domains.hermes_agent.writer_operations import submit_hermes_writer_request, read_hermes_writer_status
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-            if hermes_command_name == 'hermes-writer-history':
+            if hermes_command_name == command_ids.WRITER_HISTORY_COMMAND:
                 if hermes_payload_record:
                     raise ValueError('작가 위임 이력에는 입력을 전달할 수 없습니다.')
                 return HermesDelegationStore().list_service_delegations('writer-agent')
-            if hermes_command_name == 'hermes-delegate-writer':
+            if hermes_command_name == command_ids.DELEGATE_WRITER_COMMAND:
                 if set(hermes_payload_record) != {'request_id','request'}:
                     raise ValueError('작가 위임 접수 ID와 요청이 필요합니다.')
                 return submit_hermes_writer_request(hermes_payload_record['request_id'],hermes_payload_record['request'])
             if set(hermes_payload_record) != {'request_id'}:
                 raise ValueError('작가 위임 접수 ID만 전달하세요.')
             return read_hermes_writer_status(hermes_payload_record['request_id'])
-        if hermes_command_name == 'hermes-translation-evidence':
+        if hermes_command_name == command_ids.TRANSLATION_EVIDENCE_COMMAND:
             from workflow.domains.hermes_agent.translation_operations import search_hermes_translation_evidence
             if set(hermes_payload_record)!={'text'}:
                 raise ValueError('번역 근거 검색에는 원문이 필요합니다.')
             return search_hermes_translation_evidence(hermes_payload_record['text'])
-        if hermes_command_name in ('hermes-delegate-translation','hermes-translation-status','hermes-translation-history','hermes-translation-cancel'):
+        if hermes_command_name in (command_ids.DELEGATE_TRANSLATION_COMMAND,command_ids.TRANSLATION_STATUS_COMMAND,command_ids.TRANSLATION_HISTORY_COMMAND,command_ids.TRANSLATION_CANCEL_COMMAND):
             from workflow.domains.hermes_agent.translation_operations import submit_hermes_translation_request, read_hermes_translation_status, cancel_hermes_translation_request
             from workflow.domains.hermes_agent.delegation_store import HermesDelegationStore
-            if hermes_command_name == 'hermes-translation-history':
+            if hermes_command_name == command_ids.TRANSLATION_HISTORY_COMMAND:
                 if hermes_payload_record:
                     raise ValueError('번역 이력에는 입력을 전달할 수 없습니다.')
                 return HermesDelegationStore().list_service_delegations('prompt-translation')
-            if hermes_command_name == 'hermes-delegate-translation':
+            if hermes_command_name == command_ids.DELEGATE_TRANSLATION_COMMAND:
                 if set(hermes_payload_record) != {'request_id','request'}:
                     raise ValueError('번역 접수 ID와 요청이 필요합니다.')
                 return submit_hermes_translation_request(hermes_payload_record['request_id'],hermes_payload_record['request'])
-            if hermes_command_name == 'hermes-translation-status':
+            if hermes_command_name == command_ids.TRANSLATION_STATUS_COMMAND:
                 if set(hermes_payload_record) != {'request_id'}:
                     raise ValueError('번역 접수 ID만 전달하세요.')
                 return read_hermes_translation_status(hermes_payload_record['request_id'])
             if set(hermes_payload_record) != {'request_id','job_id'}:
                 raise ValueError('번역 접수 ID와 확인한 작업 ID가 필요합니다.')
             return cancel_hermes_translation_request(hermes_payload_record['request_id'],hermes_payload_record['job_id'])
-        if hermes_command_name=='hermes-image-source-status':
+        if hermes_command_name==command_ids.IMAGE_SOURCE_STATUS_COMMAND:
             if set(hermes_payload_record)!={'service','job_id'}:raise ValueError('이미지 서비스와 원본 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.image_source_operations import read_hermes_image_source_job
             return {'service':hermes_payload_record['service'],'job_id':hermes_payload_record['job_id'],'job':read_hermes_image_source_job(hermes_payload_record['service'],hermes_payload_record['job_id'])}
-        if hermes_command_name=='hermes-video-source-status':
+        if hermes_command_name==command_ids.VIDEO_SOURCE_STATUS_COMMAND:
             if set(hermes_payload_record)!={'service','job_id'}:raise ValueError('영상 서비스와 원본 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.video_operations import read_hermes_video_source_job
             return {'service':hermes_payload_record['service'],'job_id':hermes_payload_record['job_id'],'job':read_hermes_video_source_job(hermes_payload_record['service'],hermes_payload_record['job_id'])}
-        if hermes_command_name in ('hermes-minimax-form-prepare', 'hermes-minimax-form-create', 'hermes-minimax-form-list', 'hermes-minimax-form-read', 'hermes-minimax-form-save', 'hermes-minimax-form-update', 'hermes-minimax-form-submit'):
+        if hermes_command_name in (command_ids.MINIMAX_FORM_PREPARE_COMMAND, command_ids.MINIMAX_FORM_CREATE_COMMAND, command_ids.MINIMAX_FORM_LIST_COMMAND, command_ids.MINIMAX_FORM_READ_COMMAND, command_ids.MINIMAX_FORM_SAVE_COMMAND, command_ids.MINIMAX_FORM_UPDATE_COMMAND, command_ids.MINIMAX_FORM_SUBMIT_COMMAND):
             from workflow.domains.hermes_agent.minimax_form_commands import execute_minimax_form_command
             from workflow.domains.hermes_agent.session_store import HermesSessionStore
             from workflow.common.management_environment import DEFAULT_GATEWAY_ADDRESS, validate_gateway_address
@@ -1521,17 +1523,17 @@ class HermesServiceManager:
             address = validate_gateway_address(os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
             return execute_minimax_form_command(hermes_command_name, hermes_payload_record, sessions=sessions,
                 read_job=self.read_context_job, resolve_job_path=self.resolve_hermes_job_path, dispatch=lambda service, command, request: execute_management_command(service, command, request, address))
-        if hermes_command_name == 'hermes-minimax-report-retry':
+        if hermes_command_name == command_ids.MINIMAX_REPORT_RETRY_COMMAND:
             from workflow.domains.hermes_agent.minimax_submission import retry_report
             from workflow.domains.hermes_agent.session_store import HermesSessionStore
             sessions = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
             return retry_report(hermes_payload_record, sessions=sessions)
-        if hermes_command_name == 'hermes-minimax-report-status':
+        if hermes_command_name == command_ids.MINIMAX_REPORT_STATUS_COMMAND:
             from workflow.domains.hermes_agent.minimax_submission import read_report_status
             from workflow.domains.hermes_agent.session_store import HermesSessionStore
             sessions = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
             return read_report_status(hermes_payload_record, sessions=sessions)
-        if hermes_command_name == 'hermes-minimax-submit':
+        if hermes_command_name == command_ids.MINIMAX_SUBMIT_COMMAND:
             import os as minimax_os
             from workflow.domains.hermes_agent.minimax_submission import submit_from_proposal
             from workflow.domains.hermes_agent.session_store import HermesSessionStore
@@ -1541,60 +1543,60 @@ class HermesServiceManager:
             address = validate_gateway_address(minimax_os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL', DEFAULT_GATEWAY_ADDRESS))
             return submit_from_proposal(hermes_payload_record, sessions=sessions, read_job=self.read_context_job,
                                         dispatch=lambda service, command, request: execute_management_command(service, command, request, address))
-        if hermes_command_name in ('hermes-delegate-video','hermes-video-status','hermes-video-history','hermes-video-cancel'):
+        if hermes_command_name in (command_ids.DELEGATE_VIDEO_COMMAND,command_ids.VIDEO_STATUS_COMMAND,command_ids.VIDEO_HISTORY_COMMAND,command_ids.VIDEO_CANCEL_COMMAND):
             from workflow.domains.hermes_agent.video_operations import submit_hermes_video_request, read_hermes_video_status, list_hermes_video_receipts, cancel_hermes_video_request
-            if hermes_command_name=='hermes-video-history':
+            if hermes_command_name==command_ids.VIDEO_HISTORY_COMMAND:
                 if set(hermes_payload_record)!={'service'}:
                     raise ValueError('동작·영상 서비스만 전달하세요.')
                 return list_hermes_video_receipts(hermes_payload_record['service'])
-            if hermes_command_name=='hermes-delegate-video':
+            if hermes_command_name==command_ids.DELEGATE_VIDEO_COMMAND:
                 if set(hermes_payload_record)!={'request_id','service','request'}:
                     raise ValueError('접수 ID·동작 서비스·요청이 필요합니다.')
                 return submit_hermes_video_request(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['request'])
-            if hermes_command_name=='hermes-video-status':
+            if hermes_command_name==command_ids.VIDEO_STATUS_COMMAND:
                 if set(hermes_payload_record)!={'request_id','service'}:
                     raise ValueError('접수 ID와 동작 서비스가 필요합니다.')
                 return read_hermes_video_status(hermes_payload_record['request_id'],hermes_payload_record['service'])
             if set(hermes_payload_record)!={'request_id','service','job_id'}:
                 raise ValueError('접수 ID·동작 서비스·작업 ID가 필요합니다.')
             return cancel_hermes_video_request(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'])
-        if hermes_command_name=='hermes-cleanup-preview':
+        if hermes_command_name==command_ids.CLEANUP_PREVIEW_COMMAND:
             if set(hermes_payload_record)!={'service'}:raise ValueError('정리 미리보기 서비스만 전달하세요.')
             from workflow.domains.hermes_agent.cleanup_preview_observer import read_hermes_cleanup_preview
             return read_hermes_cleanup_preview(hermes_payload_record['service'])
-        if hermes_command_name=='hermes-generator-source-history':
+        if hermes_command_name==command_ids.GENERATOR_SOURCE_HISTORY_COMMAND:
             if 'service' not in hermes_payload_record or set(hermes_payload_record)-{'service','offset','limit','snapshot','query'}:
                 raise ValueError('생성기 서비스와 이력 페이지 입력을 확인하세요.')
             from workflow.domains.hermes_agent.audio_operations import read_hermes_generator_source_history
             return read_hermes_generator_source_history(hermes_payload_record['service'],{key:value for key,value in hermes_payload_record.items() if key!='service'})
-        if hermes_command_name=='hermes-audio-source-status':
+        if hermes_command_name==command_ids.AUDIO_SOURCE_STATUS_COMMAND:
             if set(hermes_payload_record)!={'service','job_id'}:
                 raise ValueError('오디오 서비스와 원본 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.audio_operations import read_hermes_audio_source_job
             return {'service':hermes_payload_record['service'],'job_id':hermes_payload_record['job_id'],'job':read_hermes_audio_source_job(hermes_payload_record['service'],hermes_payload_record['job_id'])}
-        if hermes_command_name=='hermes-audio-source-history':
+        if hermes_command_name==command_ids.AUDIO_SOURCE_HISTORY_COMMAND:
             if 'service' not in hermes_payload_record or set(hermes_payload_record)-{'service','offset','limit','snapshot','query'}:
                 raise ValueError('오디오 서비스와 이력 페이지 입력을 확인하세요.')
             from workflow.domains.hermes_agent.audio_operations import read_hermes_audio_source_history
             return read_hermes_audio_source_history(hermes_payload_record['service'],{key:value for key,value in hermes_payload_record.items() if key!='service'})
-        if hermes_command_name in ('hermes-delegate-audio','hermes-audio-status','hermes-audio-history','hermes-audio-cancel'):
+        if hermes_command_name in (command_ids.DELEGATE_AUDIO_COMMAND,command_ids.AUDIO_STATUS_COMMAND,command_ids.AUDIO_HISTORY_COMMAND,command_ids.AUDIO_CANCEL_COMMAND):
             from workflow.domains.hermes_agent.audio_operations import submit_hermes_audio_request, read_hermes_audio_status, list_hermes_audio_receipts, cancel_hermes_audio_request
-            if hermes_command_name=='hermes-audio-history':
+            if hermes_command_name==command_ids.AUDIO_HISTORY_COMMAND:
                 if set(hermes_payload_record)!={'service'}:
                     raise ValueError('오디오 서비스만 전달하세요.')
                 return list_hermes_audio_receipts(hermes_payload_record['service'])
-            if hermes_command_name=='hermes-delegate-audio':
+            if hermes_command_name==command_ids.DELEGATE_AUDIO_COMMAND:
                 if set(hermes_payload_record)!={'request_id','service','request'}:
                     raise ValueError('접수 ID·오디오 서비스·요청이 필요합니다.')
                 return submit_hermes_audio_request(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['request'])
-            if hermes_command_name=='hermes-audio-status':
+            if hermes_command_name==command_ids.AUDIO_STATUS_COMMAND:
                 if set(hermes_payload_record)!={'request_id','service'}:
                     raise ValueError('접수 ID와 오디오 서비스가 필요합니다.')
                 return read_hermes_audio_status(hermes_payload_record['request_id'],hermes_payload_record['service'])
             if set(hermes_payload_record)!={'request_id','service','job_id'}:
                 raise ValueError('접수 ID·오디오 서비스·작업 ID가 필요합니다.')
             return cancel_hermes_audio_request(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'])
-        if hermes_command_name == 'hermes-delegate-kimodo':
+        if hermes_command_name == command_ids.DELEGATE_KIMODO_COMMAND:
             if set(hermes_payload_record) != {'request_id', 'request'} or not isinstance(hermes_payload_record['request'], dict):
                 raise ValueError('위임 접수 식별자와 Kimodo 요청 객체가 필요합니다.')
             from generators.kimodo.contracts import validate_kimodo_request
@@ -1609,48 +1611,48 @@ class HermesServiceManager:
                 hermes_payload_record['request_id'], {'service': 'kimodo', 'request': current_request_value},
                 lambda current_delegation_record: execute_management_command('kimodo', 'generate', current_delegation_record['request'], current_gateway_address),
                 lambda current_delegation_record: validate_kimodo_request(current_delegation_record['request']))
-        if hermes_command_name in ('hermes-kimodo-resume-submit','hermes-kimodo-resume-receipt'):
+        if hermes_command_name in (command_ids.KIMODO_RESUME_SUBMIT_COMMAND,command_ids.KIMODO_RESUME_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.kimodo_resume_operations import submit_hermes_kimodo_resume_once,read_hermes_kimodo_resume_receipt
-            if hermes_command_name=='hermes-kimodo-resume-receipt' and set(hermes_payload_record)=={'request_id'}:return read_hermes_kimodo_resume_receipt(hermes_payload_record['request_id'])
-            if hermes_command_name=='hermes-kimodo-resume-submit' and set(hermes_payload_record)=={'request_id','job_id','expected_resume_fingerprint'}:return submit_hermes_kimodo_resume_once(hermes_payload_record['request_id'],hermes_payload_record['job_id'],hermes_payload_record['expected_resume_fingerprint'])
+            if hermes_command_name==command_ids.KIMODO_RESUME_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:return read_hermes_kimodo_resume_receipt(hermes_payload_record['request_id'])
+            if hermes_command_name==command_ids.KIMODO_RESUME_SUBMIT_COMMAND and set(hermes_payload_record)=={'request_id','job_id','expected_resume_fingerprint'}:return submit_hermes_kimodo_resume_once(hermes_payload_record['request_id'],hermes_payload_record['job_id'],hermes_payload_record['expected_resume_fingerprint'])
             raise ValueError('Kimodo 재개 입력 필드 오류')
-        if hermes_command_name in ('hermes-video-resume-preview','hermes-video-resume-submit','hermes-video-resume-receipt'):
+        if hermes_command_name in (command_ids.VIDEO_RESUME_PREVIEW_COMMAND,command_ids.VIDEO_RESUME_SUBMIT_COMMAND,command_ids.VIDEO_RESUME_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.video_resume_operations import preview_hermes_video_resume, submit_hermes_video_resume_once, read_hermes_video_resume_receipt
-            if hermes_command_name=='hermes-video-resume-preview' and set(hermes_payload_record)=={'service','job_id'}:return preview_hermes_video_resume(hermes_payload_record['service'],hermes_payload_record['job_id'])
-            if hermes_command_name=='hermes-video-resume-receipt' and set(hermes_payload_record)=={'request_id'}:return read_hermes_video_resume_receipt(hermes_payload_record['request_id'])
-            if hermes_command_name=='hermes-video-resume-submit' and set(hermes_payload_record)=={'request_id','service','job_id','expected_resume_fingerprint'}:return submit_hermes_video_resume_once(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'],hermes_payload_record['expected_resume_fingerprint'])
+            if hermes_command_name==command_ids.VIDEO_RESUME_PREVIEW_COMMAND and set(hermes_payload_record)=={'service','job_id'}:return preview_hermes_video_resume(hermes_payload_record['service'],hermes_payload_record['job_id'])
+            if hermes_command_name==command_ids.VIDEO_RESUME_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:return read_hermes_video_resume_receipt(hermes_payload_record['request_id'])
+            if hermes_command_name==command_ids.VIDEO_RESUME_SUBMIT_COMMAND and set(hermes_payload_record)=={'request_id','service','job_id','expected_resume_fingerprint'}:return submit_hermes_video_resume_once(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'],hermes_payload_record['expected_resume_fingerprint'])
             raise ValueError('영상 재개 입력 필드 오류')
-        if hermes_command_name=='hermes-kimodo-resume-preview':
+        if hermes_command_name==command_ids.KIMODO_RESUME_PREVIEW_COMMAND:
             if set(hermes_payload_record)!={'job_id'}:raise ValueError('Kimodo 작업 ID만 전달하세요.')
             from workflow.domains.hermes_agent.kimodo_resume_operations import preview_hermes_kimodo_resume
             return preview_hermes_kimodo_resume(hermes_payload_record['job_id'])
-        if hermes_command_name in ('hermes-translation-resume-preview','hermes-translation-resume-submit','hermes-translation-resume-receipt'):
+        if hermes_command_name in (command_ids.TRANSLATION_RESUME_PREVIEW_COMMAND,command_ids.TRANSLATION_RESUME_SUBMIT_COMMAND,command_ids.TRANSLATION_RESUME_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.translation_resume_operations import preview_hermes_translation_resume,submit_hermes_translation_resume_once,read_hermes_translation_resume_receipt
-            if hermes_command_name=='hermes-translation-resume-preview' and set(hermes_payload_record)=={'job_id'}:
+            if hermes_command_name==command_ids.TRANSLATION_RESUME_PREVIEW_COMMAND and set(hermes_payload_record)=={'job_id'}:
                 return preview_hermes_translation_resume(hermes_payload_record['job_id'])
-            if hermes_command_name=='hermes-translation-resume-submit' and set(hermes_payload_record)=={'request_id','job_id','expected_resume_fingerprint'}:
+            if hermes_command_name==command_ids.TRANSLATION_RESUME_SUBMIT_COMMAND and set(hermes_payload_record)=={'request_id','job_id','expected_resume_fingerprint'}:
                 return submit_hermes_translation_resume_once(hermes_payload_record['request_id'],hermes_payload_record['job_id'],hermes_payload_record['expected_resume_fingerprint'])
-            if hermes_command_name=='hermes-translation-resume-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.TRANSLATION_RESUME_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_translation_resume_receipt(hermes_payload_record['request_id'])
             raise ValueError('번역 재개 요청 필드 오류')
-        if hermes_command_name in ('hermes-audio-resume-preview','hermes-audio-resume-submit','hermes-audio-resume-receipt'):
+        if hermes_command_name in (command_ids.AUDIO_RESUME_PREVIEW_COMMAND,command_ids.AUDIO_RESUME_SUBMIT_COMMAND,command_ids.AUDIO_RESUME_RECEIPT_COMMAND):
             from workflow.domains.hermes_agent.audio_resume_operations import preview_hermes_audio_resume, submit_hermes_audio_resume_once, read_hermes_audio_resume_receipt
-            if hermes_command_name=='hermes-audio-resume-preview' and set(hermes_payload_record)=={'service','job_id'}:
+            if hermes_command_name==command_ids.AUDIO_RESUME_PREVIEW_COMMAND and set(hermes_payload_record)=={'service','job_id'}:
                 return preview_hermes_audio_resume(hermes_payload_record['service'],hermes_payload_record['job_id'])
-            if hermes_command_name=='hermes-audio-resume-submit' and set(hermes_payload_record)=={'request_id','service','job_id','expected_resume_fingerprint'}:
+            if hermes_command_name==command_ids.AUDIO_RESUME_SUBMIT_COMMAND and set(hermes_payload_record)=={'request_id','service','job_id','expected_resume_fingerprint'}:
                 return submit_hermes_audio_resume_once(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['job_id'],hermes_payload_record['expected_resume_fingerprint'])
-            if hermes_command_name=='hermes-audio-resume-receipt' and set(hermes_payload_record)=={'request_id'}:
+            if hermes_command_name==command_ids.AUDIO_RESUME_RECEIPT_COMMAND and set(hermes_payload_record)=={'request_id'}:
                 return read_hermes_audio_resume_receipt(hermes_payload_record['request_id'])
             raise ValueError('음악 재개 요청 필드 오류')
-        if hermes_command_name == 'hermes-priority-receipt':
+        if hermes_command_name == command_ids.PRIORITY_RECEIPT_COMMAND:
             if set(hermes_payload_record) != {'request_id'}:raise ValueError('접수 ID만 전달하세요.')
             from workflow.domains.hermes_agent.priority_operations import read_hermes_priority_receipt
             return read_hermes_priority_receipt(hermes_payload_record['request_id'])
-        if hermes_command_name == 'hermes-priority-submit':
+        if hermes_command_name == command_ids.PRIORITY_SUBMIT_COMMAND:
             if set(hermes_payload_record) != {'request_id','service','id','ticket_revision'}:raise ValueError('접수 ID·서비스·작업 ID·티켓 확인값이 필요합니다.')
             from workflow.domains.hermes_agent.priority_operations import submit_hermes_priority_once
             return submit_hermes_priority_once(hermes_payload_record['request_id'],hermes_payload_record['service'],hermes_payload_record['id'],hermes_payload_record['ticket_revision'])
-        if hermes_command_name == 'hermes-priority-preview':
+        if hermes_command_name == command_ids.PRIORITY_PREVIEW_COMMAND:
             if set(hermes_payload_record) != {'service','id'}:
                 raise ValueError('서비스와 대기 작업 ID가 필요합니다.')
             from workflow.domains.hermes_agent.priority_observer import preview_hermes_queue_priority
@@ -1670,17 +1672,17 @@ class HermesServiceManager:
                 raise ValueError('독립 실행 준비 상태 조회에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.independent_prepare import gateway_runtime_source, inspect_independent_runtime
             return inspect_independent_runtime(gateway_runtime_source(WORKFLOW_ROOT_DIRECTORY))
-        if hermes_command_name == 'hermes-management-status':
+        if hermes_command_name == command_ids.MANAGEMENT_STATUS_COMMAND:
             if hermes_payload_record:
                 raise ValueError('관리 상태 조회에는 입력을 전달할 수 없습니다.')
             from workflow.domains.hermes_agent.management_observer import read_hermes_management_snapshot
             return read_hermes_management_snapshot()
-        if hermes_command_name in ('hermes-session-archived', 'hermes-session-read', 'hermes-session-list'):
+        if hermes_command_name in (command_ids.SESSION_ARCHIVED_COMMAND, command_ids.SESSION_READ_COMMAND, command_ids.SESSION_LIST_COMMAND):
             from workflow.domains.hermes_agent.session_store import HermesSessionStore, HERMES_SESSION_ID_PATTERN
             hermes_session_store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
-            if hermes_command_name == 'hermes-session-archived':
+            if hermes_command_name == command_ids.SESSION_ARCHIVED_COMMAND:
                 return hermes_session_store.list_session_records(hermes_payload_record, archived=True)
-            if hermes_command_name == 'hermes-session-list':
+            if hermes_command_name == command_ids.SESSION_LIST_COMMAND:
                 return hermes_session_store.list_session_records(hermes_payload_record)
             if set(hermes_payload_record) != {'session_id'}:
                 raise ValueError('세션 ID만 전달하세요.')
@@ -1688,21 +1690,21 @@ class HermesServiceManager:
                 raise ValueError('세션 ID 형식 오류')
             return hermes_session_store.read_session_record(hermes_payload_record['session_id'])
         with self.hold_hermes_service_lock():
-            if hermes_command_name=='hermes-video-resume-proposal':
+            if hermes_command_name==command_ids.VIDEO_RESUME_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
                 if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated') is not False:raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_video_resume_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_video_resume_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name=='hermes-kimodo-resume-proposal':
+            if hermes_command_name==command_ids.KIMODO_RESUME_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
                 if current_job_record['status'].get('status')!='completed' or current_job_record.get('final_response_truncated') is not False:raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_kimodo_resume_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_kimodo_resume_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-model-preparation-proposal':
+            if hermes_command_name == command_ids.MODEL_PREPARATION_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1711,7 +1713,7 @@ class HermesServiceManager:
                     raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_model_preparation_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_model_preparation_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-writer-proposal':
+            if hermes_command_name == command_ids.WRITER_PROPOSAL_COMMAND:
                 if set(hermes_payload_record) != {'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1720,7 +1722,7 @@ class HermesServiceManager:
                     raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_writer_proposal
                 return {'job_id': hermes_payload_record['id'], 'proposal': parse_hermes_writer_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-video-proposal':
+            if hermes_command_name == command_ids.VIDEO_PROPOSAL_COMMAND:
                 if set(hermes_payload_record) != {'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1734,7 +1736,7 @@ class HermesServiceManager:
                 proposal = parse_hermes_video_proposal(current_job_record.get('final_response'))
                 proposal = select_video_proposal(proposal, current_job_record['request'])
                 return {'job_id':hermes_payload_record['id'],'proposal':proposal}
-            if hermes_command_name == 'hermes-audio-proposal':
+            if hermes_command_name == command_ids.AUDIO_PROPOSAL_COMMAND:
                 if set(hermes_payload_record) != {'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1745,7 +1747,7 @@ class HermesServiceManager:
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_audio_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_audio_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-translation-proposal':
+            if hermes_command_name == command_ids.TRANSLATION_PROPOSAL_COMMAND:
                 if set(hermes_payload_record) != {'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1756,7 +1758,7 @@ class HermesServiceManager:
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_translation_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_translation_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-sprite-proposal':
+            if hermes_command_name == command_ids.SPRITE_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1765,7 +1767,7 @@ class HermesServiceManager:
                     raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_sprite_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_sprite_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-effect-proposal':
+            if hermes_command_name == command_ids.EFFECT_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1774,7 +1776,7 @@ class HermesServiceManager:
                     raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_effect_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_effect_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-billboard-proposal':
+            if hermes_command_name == command_ids.BILLBOARD_PROPOSAL_COMMAND:
                 if set(hermes_payload_record) != {'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1783,7 +1785,7 @@ class HermesServiceManager:
                     raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_billboard_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_billboard_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-building-proposal':
+            if hermes_command_name == command_ids.BUILDING_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
@@ -1791,7 +1793,7 @@ class HermesServiceManager:
                     raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_building_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_building_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-city-proposal':
+            if hermes_command_name == command_ids.CITY_PROPOSAL_COMMAND:
                 if set(hermes_payload_record)!={'id'}:raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path=self.resolve_hermes_job_path(hermes_payload_record['id'])
                 current_job_record=self.read_hermes_job_record(current_job_path)
@@ -1799,7 +1801,7 @@ class HermesServiceManager:
                     raise ValueError('완료되고 잘리지 않은 Hermes 답변이 필요합니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_city_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_city_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-field-proposal':
+            if hermes_command_name == command_ids.FIELD_PROPOSAL_COMMAND:
                 if set(hermes_payload_record) != {'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1810,7 +1812,7 @@ class HermesServiceManager:
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_field_proposal
                 return {'job_id':hermes_payload_record['id'],'proposal':parse_hermes_field_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-image-proposal':
+            if hermes_command_name == command_ids.IMAGE_PROPOSAL_COMMAND:
                 if set(hermes_payload_record) != {'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1823,7 +1825,7 @@ class HermesServiceManager:
                 from workflow.domains.hermes_agent.image_selection import select_image_proposal
                 proposal = parse_hermes_image_proposal(current_job_record.get('final_response'))
                 return {'job_id':hermes_payload_record['id'], 'proposal':select_image_proposal(proposal, current_job_record['request'])}
-            if hermes_command_name == 'hermes-kimodo-proposal':
+            if hermes_command_name == command_ids.KIMODO_PROPOSAL_COMMAND:
                 if set(hermes_payload_record) != {'id'}:
                     raise ValueError('Hermes 작업 ID만 전달하세요.')
                 current_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
@@ -1834,7 +1836,7 @@ class HermesServiceManager:
                     raise ValueError('최종 답변이 잘려 제안을 확인할 수 없습니다.')
                 from workflow.domains.hermes_agent.delegation_proposal import parse_hermes_kimodo_proposal
                 return {'job_id': hermes_payload_record['id'], 'proposal': parse_hermes_kimodo_proposal(current_job_record.get('final_response'))}
-            if hermes_command_name == 'hermes-live-instruction-recover':
+            if hermes_command_name == command_ids.LIVE_INSTRUCTION_RECOVER_COMMAND:
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
                 from workflow.domains.hermes_agent.chat_queue_store import enqueue
                 from workflow.domains.hermes_agent.live_instruction_operations import recovery_id
@@ -1846,7 +1848,7 @@ class HermesServiceManager:
                 if not row or row.get('state') != 'undelivered':
                     raise ValueError('미전달이 확인된 지시만 복구할 수 있습니다.')
                 return enqueue(store, hermes_payload_record['session_id'], recovery_id(row['request_id']), row['text'])
-            if hermes_command_name == 'hermes-session-view':
+            if hermes_command_name == command_ids.SESSION_VIEW_COMMAND:
                 result = self.read_hermes_session_view_locked(hermes_payload_record)
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
@@ -1876,7 +1878,7 @@ class HermesServiceManager:
                         result['chat_active'] = {'job_id': job_id, 'prompt': message.get('text', ''), 'status': state, 'control_ready': control_ready}
                     break
                 return result
-            if hermes_command_name == 'hermes-chat-queue-update':
+            if hermes_command_name == command_ids.CHAT_QUEUE_UPDATE_COMMAND:
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
                 from workflow.domains.hermes_agent.chat_queue_store import update
                 if set(hermes_payload_record) != {'session_id','request_id','revision','cancel'} or hermes_payload_record['cancel'] is not True:
@@ -1901,22 +1903,22 @@ class HermesServiceManager:
                                 continue
                     retire_chat_queue_intent(gpu_job_queue.GPU_QUEUE_DIRECTORY, hermes_payload_record['session_id'], updated_queue_record['request_id'], updated_queue_record['queue_order_ns'])
                 return updated_queue_record
-            if hermes_command_name == 'hermes-submit':
+            if hermes_command_name == command_ids.HERMES_SUBMIT_COMMAND:
                 return self.submit_hermes_job_locked(hermes_payload_record)
-            if hermes_command_name == 'hermes-session-withdraw-unsubmitted':
+            if hermes_command_name == command_ids.SESSION_WITHDRAW_UNSUBMITTED_COMMAND:
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
                 if set(hermes_payload_record) != {'session_id', 'request_id'}:
                     raise ValueError('철회할 세션 ID와 요청 ID가 필요합니다.')
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
                 return store.withdraw_unsubmitted_request(**hermes_payload_record)
-            if hermes_command_name == 'hermes-unified-queue-observe':
+            if hermes_command_name == command_ids.UNIFIED_QUEUE_OBSERVE_COMMAND:
                 from workflow.domains.hermes_agent.session_store import HermesSessionStore
                 from workflow.domains.hermes_agent.unified_queue import observe_unified_queue
                 if set(hermes_payload_record) != {'session_id'}:
                     raise ValueError('대화 세션 ID만 전달하세요.')
                 store = HermesSessionStore(self.hermes_session_root) if self.hermes_session_root is not None else HermesSessionStore()
                 return observe_unified_queue(store, hermes_payload_record['session_id'])
-            if hermes_command_name == 'hermes-history':
+            if hermes_command_name == command_ids.HERMES_HISTORY_COMMAND:
                 if set(hermes_payload_record)-{'offset','limit','snapshot','query','status'}:
                     raise ValueError('이력 조회 필드 오류')
                 current_history_paths = self.list_hermes_job_paths()
@@ -1969,7 +1971,7 @@ class HermesServiceManager:
                     return {'records':hermes_history_records}
                 current_next_offset=current_history_offset+len(hermes_history_records)
                 return {'records':hermes_history_records,'offset':current_history_offset,'next_offset':current_next_offset if current_next_offset<len(current_history_paths) else None,'total':len(current_history_paths),'snapshot':current_history_digest}
-            if hermes_command_name == 'hermes-diff':
+            if hermes_command_name == command_ids.HERMES_DIFF_COMMAND:
                 if set(hermes_payload_record) != {'id', 'offset', 'limit'}:
                     raise ValueError('작업 ID와 diff 시작 위치·크기를 전달하세요.')
                 hermes_chunk_offset = hermes_payload_record['offset']
@@ -1995,9 +1997,9 @@ class HermesServiceManager:
             if set(hermes_payload_record) != {'id'}:
                 raise ValueError('작업 ID만 전달하세요.')
             hermes_job_path = self.resolve_hermes_job_path(hermes_payload_record['id'])
-            if hermes_command_name == 'hermes-detail':
+            if hermes_command_name == command_ids.HERMES_DETAIL_COMMAND:
                 return self.read_hermes_job_record(hermes_job_path)
-            if hermes_command_name == 'hermes-cancel':
+            if hermes_command_name == command_ids.HERMES_CANCEL_COMMAND:
                 current_cancel_response=cancel_gpu_generation(hermes_job_path)
                 return {**current_cancel_response,'id':hermes_job_path.name}
             raise ValueError('지원하지 않는 Hermes 명령입니다.')
@@ -2007,9 +2009,9 @@ class HermesServiceManager:
         try:
             validate_management_http_request(hermes_http_handler)
             hermes_command_match = identify_management_command(hermes_http_handler.path, hermes_http_handler.command, getattr(hermes_http_handler, 'management_command_payload', {}))
-            if not hermes_command_match or hermes_command_match[0] != 'hermes-agent':
+            if not hermes_command_match or hermes_command_match[0] != HERMES_SERVICE_NAME:
                 raise ValueError('지원하지 않는 Hermes 요청입니다.')
-            if hermes_command_match[1] == 'hermes-project-chat':
+            if hermes_command_match[1] == command_ids.PROJECT_CHAT_COMMAND:
                 from workflow.domains.hermes_agent.project_chat import require_owner, execute_project_chat
                 require_owner(hermes_http_handler)
                 hermes_response_record = execute_project_chat(hermes_command_match[2])

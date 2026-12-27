@@ -365,10 +365,18 @@ class HermesMcpTests(unittest.TestCase):
                     continue
                 if current_node_value.func.id not in ('run_hermes_mcp_command','call_hermes_management_gateway','execute_hermes_cancellation_command'):
                     continue
-                if not current_node_value.args or not isinstance(current_node_value.args[0],ast.Constant):
-                    continue
-                current_command_name=current_node_value.args[0].value
-                if isinstance(current_command_name,str):current_command_names.add(current_command_name)
+                command_expression_node = current_node_value.args[0]
+                if isinstance(command_expression_node, ast.Constant):
+                    current_command_name = command_expression_node.value
+                else:
+                    # 실행 코드를 평가하지 않고 어댑터가 가져온 명령 정의만 조회한다.
+                    self.assertIsInstance(command_expression_node, ast.Attribute)
+                    command_module_name = command_expression_node.value.id
+                    self.assertIn(command_module_name, ('command_ids', 'story_review_log'))
+                    command_definition_module = getattr(hermes_module_value, command_module_name)
+                    current_command_name = getattr(command_definition_module, command_expression_node.attr)
+                self.assertIsInstance(current_command_name, str)
+                current_command_names.add(current_command_name)
         current_catalog_names={current_record['command'] for current_record in HERMES_CAPABILITY_RECORDS if 'mcp' in current_record['interfaces']}
         self.assertSetEqual(current_command_names,current_catalog_names)
 
