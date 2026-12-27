@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 수레 위 운송인
+subject: 성진 · 수레 위 운송인
+exclusive_to: 성진
 path: cart-witness-four-directions-main.png
 sha256: d6d316daabf31036635639ed1c4334f695810b4862f1400a4b0a008d1cc66d99
 dimensions_px:

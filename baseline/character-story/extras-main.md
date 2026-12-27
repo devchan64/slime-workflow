@@ -71,7 +71,6 @@
 | [운송인 / 회색 머리·녹색 허리띠](../extras/barrel-worker-four-directions/barrel-worker-four-directions-main.png) | 운반 | 통 운반 일꾼 |  |
 | [운송인 / 붉은 조끼·남색 바지](../extras/carrier-four-directions/carrier-four-directions-main.png) | 운반 | 운송인 |  |
 | [운송인 / 흰 두건·황토 앞치마](../extras/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 운반 | 흰 두건 수레 인부 |  |
-| [운송인 / 갈색 조끼·손목 보호대](../extras/cart-witness-four-directions/cart-witness-four-directions-main.png) | 운반 | 수레 위 운송인 |  |
 | [운송인 / 베이지 모자·회색 셔츠](../extras/coast-cart-worker-four-directions/coast-cart-worker-four-directions-main.png) | 운반 | 베이지 모자 수레 인부 |  |
 | [운송인 / 멜빵·녹색 바지](../extras/gate-handcart-worker-four-directions/gate-handcart-worker-four-directions-main.png) | 운반 | 멜빵 손수레 인부 |  |
 | [운송인 / 콧수염·갈색 앞치마](../extras/gate-worker-four-directions/gate-worker-four-directions-main.png) | 운반 | 콧수염 문간 인부 |  |

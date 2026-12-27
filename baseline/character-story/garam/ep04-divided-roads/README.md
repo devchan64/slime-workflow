@@ -7,13 +7,15 @@
 다른 배역에 재사용하지 않는다. 기존 공용 원화는 해당 인물의 기준에서 제외한다.
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
-|---|---|---|---|
+|---|---|---|---|---|
 | 윤호 | SC0171·0172 | [4방향](yunho-four-directions/yunho-four-directions-main.png) · [r3](yunho-four-directions/yunho-four-directions-r3.png) · [기록](yunho-four-directions/manifest.yaml) | 붉은 숄과 짧은 수염, 해진 옷과 사선 가죽끈으로 구분한다. |
 | 석환 | SC0177·0191 | [4방향](seokhwan-four-directions/seokhwan-four-directions-main.png) · [r1](seokhwan-four-directions/seokhwan-four-directions-r1.png) · [기록](seokhwan-four-directions/manifest.yaml) | 흰 상투와 긴 수염, 해진 숄을 유지한다. 양말 차림은 수레 장면 기준이다. |
 | 효진 | SC0200·0201 | [4방향](hyojin-four-directions/hyojin-four-directions-main.png) · [r1](hyojin-four-directions/hyojin-four-directions-r1.png) · [기록](hyojin-four-directions/manifest.yaml) | 푸른 두건과 적갈색 땋은 머리, 단추 달린 조끼가 기준이다. SC0210은 회상이다. |
 | 병호 | SC0214·0221·0237 | [4방향](byeongho-four-directions/byeongho-four-directions-main.png) · [r2](byeongho-four-directions/byeongho-four-directions-r2.png) · [기록](byeongho-four-directions/manifest.yaml) | 119번을 바탕으로 짧은 수염과 앞치마 어깨 버클, 왼쪽 공구 주머니를 적용했다. |
 | 다솔 | SC0238·0240 | [4방향](dasol-four-directions/dasol-four-directions-main.png) · [r1](dasol-four-directions/dasol-four-directions-r1.png) · [기록](dasol-four-directions/manifest.yaml) | 긴 땋은 머리와 밝은 리본, 붉은 목도리로 선아와 구별한다. |
 | 인경 | SC0244·0245·0247 | [4방향](ingyeong-four-directions/ingyeong-four-directions-main.png) · [r1](ingyeong-four-directions/ingyeong-four-directions-r1.png) · [기록](ingyeong-four-directions/manifest.yaml) | 올린 머리와 녹색 어깨 천, 장갑과 구호 가방이 기준이다. 선아와 분리한다. |
+| 석준 | SC0185·0189 | [4방향](seokjun-four-directions/seokjun-four-directions-main.png) · [r1](seokjun-four-directions/seokjun-four-directions-r1.png) · [기록](seokjun-four-directions/manifest.yaml) | 83번 보정. 검은 머리와 붉은 목도리, 침낭을 멘 전달자다. 158의 회색 머리 담당과 구별한다. |
+| 광수 | SC0215·0216 | [4방향](gwangsu-four-directions/gwangsu-four-directions-main.png) · [r2](gwangsu-four-directions/gwangsu-four-directions-r2.png) · [기록](gwangsu-four-directions/manifest.yaml) | 112번 보정. 밝은 머리띠와 붉은 앞치마, 허리끈이 기준이다. 대패는 장면 소품이다. |
 
 ## 기존 제작 기록
 

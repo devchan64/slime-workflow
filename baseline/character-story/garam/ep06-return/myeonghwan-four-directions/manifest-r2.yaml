@@ -1,0 +1,55 @@
+version: r2
+status: user_approved
+subject: 명환
+exclusive_to: 명환
+reference_id: cs-garam-ep06-myeonghwan-four-directions
+approved_on: '2026-12-27'
+path: myeonghwan-four-directions-r2.png
+sha256: d82b4302a03caf231f5b0e5d79cfc676fabb00f4d5474b027c12d27df01eefef
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-43870730-600c-4907-992c-a94c982825a0.png
+  inputs:
+  - path: baseline/extras/cap-resident-four-directions/cap-resident-four-directions-main.png
+    sha256: 82a441d37f3b3ff7e0f21333cf407348af130fdb528b1e9f6fc878fdc9b10212
+  - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-360-main.webp
+    sha256: d461f118735d75a90dcf7437fd14dda667c642b875d37efc37569e884d669232
+  - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-383-main.webp
+    sha256: 04762d9291e242d2b07129906bf3083dd301a97d09f54aeb4bf93d59201652cb
+  revisions:
+  - version: r1
+    artifact: exec-15bd39dd-3ffe-4858-b050-2cee819ec199.png
+    sha256: 6dc0a6ca66d785968036898b7737d3a5103736414bb0d94de68cee04c5403799
+    input_hashes:
+    - 82a441d37f3b3ff7e0f21333cf407348af130fdb528b1e9f6fc878fdc9b10212
+    - c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    - d461f118735d75a90dcf7437fd14dda667c642b875d37efc37569e884d669232
+    - 04762d9291e242d2b07129906bf3083dd301a97d09f54aeb4bf93d59201652cb
+  - version: r2
+    artifact: exec-43870730-600c-4907-992c-a94c982825a0.png
+    sha256: d82b4302a03caf231f5b0e5d79cfc676fabb00f4d5474b027c12d27df01eefef
+    input_hashes:
+    - 6dc0a6ca66d785968036898b7737d3a5103736414bb0d94de68cee04c5403799
+front_landmarks_y_px:
+  crown: 24
+  chin: 111
+  sole: 585
+estimated_heads: 6.45
+oblique_review: 앞치마 주머니를 없애 방향별 차이를 정리했다. 모자 아래 정수리는 추정했다.
+range_heads:
+- 6.04
+- 6.91
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

@@ -172,5 +172,12 @@
 | 병호 | [4방향 전신](../character-story/garam/ep04-divided-roads/byeongho-four-directions/byeongho-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/byeongho-four-directions/manifest.yaml) |
 | 다솔 | [4방향 전신](../character-story/garam/ep04-divided-roads/dasol-four-directions/dasol-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/dasol-four-directions/manifest.yaml) |
 | 인경 | [4방향 전신](../character-story/garam/ep04-divided-roads/ingyeong-four-directions/ingyeong-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/ingyeong-four-directions/manifest.yaml) |
+| 성진 | [51번 수레 위 운송인](../character-story/garam/ep03-survivors/cart-witness-four-directions/cart-witness-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/cart-witness-four-directions/manifest.yaml) |
+| 은실 | [4방향 전신](../character-story/garam/ep03-survivors/eunsil-four-directions/eunsil-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/eunsil-four-directions/manifest.yaml) |
+| 만석 | [4방향 전신](../character-story/garam/ep03-survivors/manseok-four-directions/manseok-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/manseok-four-directions/manifest.yaml) |
+| 석준 | [4방향 전신](../character-story/garam/ep04-divided-roads/seokjun-four-directions/seokjun-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/seokjun-four-directions/manifest.yaml) |
+| 광수 | [4방향 전신](../character-story/garam/ep04-divided-roads/gwangsu-four-directions/gwangsu-four-directions-main.png) · [기록](../character-story/garam/ep04-divided-roads/gwangsu-four-directions/manifest.yaml) |
+| 영식 | [4방향 전신](../character-story/garam/ep05-manifestation/yeongsik-four-directions/yeongsik-four-directions-main.png) · [기록](../character-story/garam/ep05-manifestation/yeongsik-four-directions/manifest.yaml) |
+| 명환 | [4방향 전신](../character-story/garam/ep06-return/myeonghwan-four-directions/myeonghwan-four-directions-main.png) · [기록](../character-story/garam/ep06-return/myeonghwan-four-directions/manifest.yaml) |
 
 제3부의 이전 배치안에서 SC0102·0106의 호위 대역으로 제안한 태경, SC0105 명희의 대역으로 제안한 정임은 재사용 대상에서 제외한다. SC0105에는 명희 전용 원화를 사용한다. 호위 대역은 별도로 선정한다.

@@ -1,6 +1,6 @@
 # EP03 인물 베이스라인
 
-[공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 전용 표시는 현재 배정이며 배역명과 번호는 제작 당시 기록이다. 공용에서 이관한 전용 폴더의 공용에서 이관한 원화의 이전 경로는 `baseline/extras/<외형 ID>/`다. 검수본의 입력 경로는 제작 당시 기록으로 보존한다.
+[공용 관리명과 용도별 목록](../../extras-main.md)에서 재사용할 외형을 찾는다. 전용 표시는 현재 배정이며 배역명과 번호는 제작 당시 기록이다. 공용에서 이관한 원화의 이전 경로는 `baseline/extras/<외형 ID>/`다. 검수본의 입력 경로는 제작 당시 기록으로 보존한다.
 
 상철은 SC0131·0132·0135·0137에서 [106번 남색 조끼 원화](mill-navy-elder-four-directions/mill-navy-elder-four-directions-main.png)를 사용한다. 477·478·510의 흰 옆머리와 턱수염, 남색 조끼의 가로 여밈을 유지한다. 동규는 SC0126·0131·0132에서 [31번 흰 수염과 가죽 앞치마 원화](mill-foreman-four-directions/mill-foreman-four-directions-main.png)를 전용으로 사용한다. 아래 31번의 장면 번호는 초기 작업조 배치 기록이다. 29번 정비팀원은 동규에게 배정하지 않고 공용으로 유지한다.
 
@@ -11,10 +11,13 @@
 다른 배역에 재사용하지 않는다. 기존 공용 원화는 해당 인물의 기준에서 제외한다.
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
-|---|---|---|---|
+|---|---|---|---|---|---|
 | 일남 | SC0129·0130·0141 | [4방향](ilnam-four-directions/ilnam-four-directions-main.png) · [r1](ilnam-four-directions/ilnam-four-directions-r1.png) · [기록](ilnam-four-directions/manifest.yaml) | 30번 농작업자의 체형과 얼굴을 유지하고 밀짚모자와 조끼를 적용했다. |
 | 지후 | SC0107·0108 | [4방향](jihu-four-directions/jihu-four-directions-main.png) · [r3](jihu-four-directions/jihu-four-directions-r3.png) · [기록](jihu-four-directions/manifest.yaml) | 목에 건 갈색 주머니와 진청색 소매를 유지한다. 정면 얼굴은 이번 원화에서 확정했다. |
 | 명희 | SC0105 | [4방향](myeonghui-four-directions/myeonghui-four-directions-main.png) · [r1](myeonghui-four-directions/myeonghui-four-directions-r1.png) · [기록](myeonghui-four-directions/manifest.yaml) | 78번을 바탕으로 낮은 쪽머리와 회보라색 숄, 둥근 금색 브로치를 적용했다. SC0113은 회상이다. |
+| 성진 | SC0157·0161 | [51번 4방향](cart-witness-four-directions/cart-witness-four-directions-main.png) · [기록](cart-witness-four-directions/manifest.yaml) | 662에서 손을 턱 높이로 드는 수레 위 운송인이다. 56번과 다음 수레의 마부는 성진에게 배정하지 않는다. |
+| 은실 | SC0076·0078·0098 | [4방향](eunsil-four-directions/eunsil-four-directions-main.png) · [r2](eunsil-four-directions/eunsil-four-directions-r2.png) · [기록](eunsil-four-directions/manifest.yaml) | 84번 보정. 붉은 치마와 밝은 앞치마, 오른손목 바늘꽂이를 유지한다. |
+| 만석 | SC0086·0087·0090·0099 | [4방향](manseok-four-directions/manseok-four-directions-main.png) · [r1](manseok-four-directions/manseok-four-directions-r1.png) · [기록](manseok-four-directions/manifest.yaml) | 104번 보정. 붉은 두건과 검은 수염, 가죽 앞치마와 장갑으로 두진과 구별한다. |
 
 ## 기존 제작 기록
 
@@ -226,7 +229,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
-| 51 | SC0157 | [수레 위 운송인 r1 채택](../../../extras/cart-witness-four-directions/cart-witness-four-directions-main.png) | 6.4 |
+| 51 | SC0157 | [성진 전용 · 수레 위 운송인 r1 채택](cart-witness-four-directions/cart-witness-four-directions-main.png) | 6.4 |
 | 52 | SC0158 | [옆길 짐꾼 r1](../../../extras/side-road-porter-four-directions/side-road-porter-four-directions-r1.png) | 7.0 |
 | 52 | SC0158 | [옆길 짐꾼 r2 채택](../../../extras/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | 6.6 |
 | 53 | SC0158·0159 | [녹색 조끼 인수 담당 r1 채택](../../../extras/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 6.5 |

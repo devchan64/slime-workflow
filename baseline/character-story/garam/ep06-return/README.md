@@ -7,8 +7,13 @@
 다른 배역에 재사용하지 않는다. 기존 공용 원화는 해당 인물의 기준에서 제외한다.
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
-|---|---|---|
+|---|---|---|---|
 | 민규 | SC0363·0364·0370·0374 | [4방향](mingyu-four-directions/mingyu-four-directions-main.png) · [r3](mingyu-four-directions/mingyu-four-directions-r3.png) · [기록](mingyu-four-directions/manifest.yaml) | 116·120의 회색 관자놀이와 황토색 조끼를 유지하고 하체는 갈색 바지와 가죽 신발로 정했다. |
+| 명환 | SC0400·0401·0405·0406 | [4방향](myeonghwan-four-directions/myeonghwan-four-directions-main.png) · [r2](myeonghwan-four-directions/myeonghwan-four-directions-r2.png) · [기록](myeonghwan-four-directions/manifest.yaml) | 14번 보정. 6부의 갈색 납작모자와 녹색 셔츠를 기준으로 한다. 기록판은 장면 소품이다. |
+
+## 배역 분리
+
+SC0350·0351의 갈색 조끼 운송 담당 광호에게는 [성진 전용 51번](../ep03-survivors/cart-witness-four-directions/cart-witness-four-directions-main.png)을 배정하지 않는다. 이전 갈색 조끼·손목 보호대 재사용안은 제외하고 별도 원화 선정 전까지 기존 삽화를 유지한다.
 
 ## 기존 제작 기록
 

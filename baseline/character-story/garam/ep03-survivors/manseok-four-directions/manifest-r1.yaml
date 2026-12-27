@@ -1,0 +1,50 @@
+version: r1
+status: user_approved
+subject: 만석
+exclusive_to: 만석
+reference_id: cs-garam-ep03-manseok-four-directions
+approved_on: '2026-12-27'
+path: manseok-four-directions-r1.png
+sha256: 4932799c1f6777e9b5e2274c63bffe92b84d6b667fdd884d3d8bea650df06e09
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-5da57b92-fd83-4dce-a3d0-c8762f3dd067.png
+  inputs:
+  - path: baseline/extras/mill-flat-cap-four-directions/mill-flat-cap-four-directions-main.png
+    sha256: 4695c7ac59f0d0c5cfbe134301efacf110943c9f226938a29cd5584e07bd995f
+  - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-117-main.webp
+    sha256: cc680a589222635e35e17aec60fc5630e3dd8a2c0b60e5918580c4ed2647691a
+  - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-212-main.webp
+    sha256: da148bdcc5d3b86b1174fa30cc3f897fe41ce00d85e4e7d59fb266198530a046
+  revisions:
+  - version: r1
+    artifact: exec-5da57b92-fd83-4dce-a3d0-c8762f3dd067.png
+    sha256: 4932799c1f6777e9b5e2274c63bffe92b84d6b667fdd884d3d8bea650df06e09
+    input_hashes:
+    - 4695c7ac59f0d0c5cfbe134301efacf110943c9f226938a29cd5584e07bd995f
+    - c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    - cc680a589222635e35e17aec60fc5630e3dd8a2c0b60e5918580c4ed2647691a
+    - da148bdcc5d3b86b1174fa30cc3f897fe41ce00d85e4e7d59fb266198530a046
+front_landmarks_y_px:
+  crown: 15
+  chin: 105
+  sole: 594
+estimated_heads: 6.43
+oblique_review: 양손 장갑과 앞치마의 등 교차 끈을 확인했다. 두건과 수염에 가려진 정수리와 턱은 추정했다.
+range_heads:
+- 6.04
+- 6.88
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2
