@@ -119,7 +119,7 @@ test('이력 페이지 응답이 손상되면 기존 선택과 목록을 유지�
  const method=source.slice(source.indexOf('  async function list('),source.indexOf('  function deleted('));
  const previous={records:[{id:'old',recorded_status:'completed'}],total:1,offset:0,next_offset:null,snapshot:'a'.repeat(64)};
  let selected={id:'old'},page=previous,job={id:'old',request:{}};
- const context=vm.createContext({managementRequestPaths,...managementRequestIds, AbortController,untilAborted,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,page,selected,pageSize:10,resultId:'',externalResultId:'',expanded:null,service:'service',listRequest:{current:null},cancelLookup:()=>{},setTimeout:()=>1,clearTimeout:()=>{},managementCommand:async()=>({records:[{id:'bad',recorded_status:'completed'}],total:3,offset:0,next_offset:null,snapshot:'a'.repeat(64)}),setSelected:fn=>selected=fn(selected),setJob:fn=>job=fn(job),setPage:value=>page=value,setFilter:()=>{},setPageSize:()=>{},setResultLookup:()=>{}});
+ const context=vm.createContext({marker:null,managementRequestPaths,...managementRequestIds, AbortController,untilAborted,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,page,selected,pageSize:10,resultId:'',externalResultId:'',expanded:null,service:'service',listRequest:{current:null},cancelLookup:()=>{},setTimeout:()=>1,clearTimeout:()=>{},managementCommand:async()=>({records:[{id:'bad',recorded_status:'completed'}],total:3,offset:0,next_offset:null,snapshot:'a'.repeat(64)}),setSelected:fn=>selected=fn(selected),setJob:fn=>job=fn(job),setPage:value=>page=value,setFilter:()=>{},setPageSize:()=>{},setResultLookup:()=>{}});
  vm.runInContext(method,context);await assert.rejects(context.list(0,''),/이전 이력과 선택을 유지/);
  assert.equal(page,previous);assert.equal(selected.id,'old');assert.equal(job.id,'old');
  context.selected=null;await assert.rejects(context.list(0,''),/이전 이력을 유지합니다/);
@@ -130,8 +130,22 @@ test('이력 목록은 동시 조회 충돌 후 다시 조회한다',async()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
  const method=source.slice(source.indexOf('  async function list('),source.indexOf('  function deleted('));
  const response={records:[],total:0,offset:0,next_offset:null,snapshot:'a'.repeat(64)};let calls=0,page=null;
- const context=vm.createContext({managementRequestPaths,...managementRequestIds, AbortController,historyObserveRetry:(read,signal)=>historyObserveRetry(read,signal,async()=>{}),validGeneratorHistoryPage,requestErrorMessage,page,selected:null,pageSize:10,resultId:'',externalResultId:'',expanded:null,service:'service',listRequest:{current:null},cancelLookup:()=>{},setTimeout:()=>1,clearTimeout:()=>{},managementCommand:async()=>{if(++calls===1)throw Error('이 작업 저장소의 이력 조회가 이미 진행 중입니다.');return response;},setSelected:()=>{},setJob:()=>{},setPage:value=>page=value,setFilter:()=>{},setPageSize:()=>{},setResultLookup:()=>{}});
- vm.runInContext(method,context);await context.list(0,'');assert.equal(calls,2);assert.equal(page,response);
+ const context=vm.createContext({marker:null,managementRequestPaths,...managementRequestIds, AbortController,historyObserveRetry:(read,signal)=>historyObserveRetry(read,signal,async()=>{}),validGeneratorHistoryPage,requestErrorMessage,page,selected:null,pageSize:10,resultId:'',externalResultId:'',expanded:null,service:'service',listRequest:{current:null},cancelLookup:()=>{},setTimeout:()=>1,clearTimeout:()=>{},managementCommand:async()=>{if(++calls===1)throw Error('이 작업 저장소의 이력 조회가 이미 진행 중입니다.');return response;},setSelected:()=>{},setJob:()=>{},setPage:value=>page=value,setFilter:()=>{},setPageSize:()=>{},setResultLookup:()=>{}});
+ vm.runInContext(method,context);await context.list(0,'');assert.equal(calls,2);assert.deepEqual({...page},{...response,marker:null});
+
+ // 재조회는 현재 마커 조건을 요청과 화면 상태 양쪽에 유지한다.
+ for (const marker of [true, false]) {
+   context.marker = marker;
+   context.managementCommand = async (service, command, payload) => {
+     assert.deepEqual({...payload}, {
+       limit: 10, offset: 0, query: '',
+       ...(marker ? {marked_only: true} : {unmarked_only: true}),
+     });
+     return response;
+   };
+   await context.list(0, '');
+   assert.deepEqual({...page}, {...response, marker});
+ }
 });
 
 test('이력 밖 결과 재조회는 초점이 결과 안에 있을 때만 복구를 예약한다',()=>{
@@ -263,7 +277,7 @@ test('결과 자동 조회 중과 실패 시 범위 밖으로 단정하지 않�
   const start=source.indexOf('  const currentLookup='),end=source.indexOf('  async function showInput',start);
   const code=source.slice(start,end)+'\nthis.summary=historySummary;';
   for(const [lookup,expected] of [[{id:'job',loading:true},'조회 중'],[{id:'job',error:'오류'},'확인 필요'],[{id:'job'},'선택 결과 범위 밖']]){
-    const context=vm.createContext({managementRequestPaths,...managementRequestIds, resultId:'job',resultLookup:lookup,busy:false,error:'',summaryNotice:'',externalResultId:'',openResult:()=>{},expanded:null,page:{records:[],total:0},query:'',filter:''});
+    const context=vm.createContext({filteredByMarker:false,managementRequestPaths,...managementRequestIds, resultId:'job',resultLookup:lookup,busy:false,error:'',summaryNotice:'',externalResultId:'',openResult:()=>{},expanded:null,page:{records:[],total:0},query:'',filter:''});
     vm.runInContext(code,context);assert.ok(context.summary.includes(expected));assert.equal(context.summary.includes('선택 결과 범위 밖'),expected==='선택 결과 범위 밖');
   }
 });
@@ -275,7 +289,7 @@ test('검색 범위를 변경하면 선택 결과를 추적하고 카드가 돌�
  const original={id:'selected',recorded_status:'queued'},latest={...original,recorded_status:'completed'};
  let selected=original,job={id:original.id},closed=false;
  const context=vm.createContext({managementRequestPaths,...managementRequestIds,
-   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,query:'',filter:'',page:{},pageSize:10,
+   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,marker:null,query:'',filter:'',page:{},pageSize:10,
    resultId:original.id,service:'service',listRequest:{current:null},cancelLookup:()=>{},setTimeout:()=>1,clearTimeout:()=>{},
    perform:fn=>fn(),onCloseResult:()=>closed=true,
    managementCommand:async(service,command,{query})=>({records:query?[]:[latest],total:query?0:1,offset:0,next_offset:null,snapshot:'a'.repeat(64)}),
@@ -298,7 +312,7 @@ test('생성 이력 새로고침은 상세와 입력을 닫고 목록만 갱신�
  const original={id:'selected',recorded_status:'queued'},latest={...original,recorded_status:'completed'};
  let selected=original,job={id:original.id},closed=false,lookup='old',inputCancelled=false;
  const context=vm.createContext({managementRequestPaths,...managementRequestIds,
-   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,query:'',filter:'',page:{records:[original]},pageSize:10,
+   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,marker:null,query:'',filter:'',page:{records:[original]},pageSize:10,
    resultId:original.id,service:'service',pending:{current:false},listRequest:{current:null},cancelLookup:()=>{},cancelInput:()=>inputCancelled=true,setTimeout:()=>1,clearTimeout:()=>{},
    perform:fn=>fn(),onCloseResult:()=>closed=true,
    managementCommand:async()=>({records:[latest],total:1,offset:0,next_offset:null,snapshot:'a'.repeat(64)}),
@@ -317,7 +331,7 @@ test('이력 새로고침이 실패해도 닫힌 상세는 다시 열리지 않�
    +source.slice(source.indexOf('  function submitHistoryQuery('),source.indexOf('  function toggleHistory('));
  const original={id:'selected',recorded_status:'queued'};let selected=original,job={id:original.id},closed=false;
  const context=vm.createContext({managementRequestPaths,...managementRequestIds,
-   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,query:'',filter:'',page:{records:[original]},pageSize:10,
+   AbortController,historyObserveRetry,validGeneratorHistoryPage,requestErrorMessage,marker:null,query:'',filter:'',page:{records:[original]},pageSize:10,
    resultId:original.id,selected:original,service:'service',pending:{current:false},listRequest:{current:null},cancelLookup:()=>{},cancelInput:()=>{},setTimeout:()=>1,clearTimeout:()=>{},
    perform:fn=>fn(),onCloseResult:()=>closed=true,managementCommand:async()=>{throw new Error('연결 오류')},
    setSelected:fn=>selected=typeof fn==='function'?fn(selected):fn,setJob:fn=>job=typeof fn==='function'?fn(job):fn,
