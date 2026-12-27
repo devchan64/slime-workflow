@@ -6,15 +6,15 @@ exclusive_to: 시그나
 height_cm: 165
 four_directions_reference:
   path: signa-four-directions-main.png
-  adopted_from: signa-four-directions-r1.png
-  sha256: 736b229b4daefc5ca92284c201fef6fcaf84124d752f63cab393f0668870e56e
+  adopted_from: signa-four-directions-r3.png
+  sha256: 556fccd4e7a81fc0e4a20889b2e001d68c3172f115612d421f6e5875a3b00e3c
   width: 1254
   height: 1254
 body_front_reference:
   source: four_directions_reference
   panel: top_left
   crop_xywh_px: [0, 0, 627, 627]
-  crown_y: 22
-  chin_y: 106
+  crown_y: 23
+  chin_y: 108
   sole_y: 598
-  estimated_heads: 6.86
+  estimated_heads: 6.76
