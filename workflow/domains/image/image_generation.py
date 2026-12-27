@@ -2,6 +2,14 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+from workflow.common.gpu_job_contract import (
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_QUEUED_STATE,
+    WORKER_RUNNING_STATE,
+    WORKER_STATUS_FILENAME,
+)
+from workflow.domains.image.reference_contract import REFERENCE_IMAGES_FIELD
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from urllib.parse import urlsplit
@@ -15,6 +23,10 @@ from workflow.common.generation_records import load_generation_history_records, 
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation, resume_gpu_generation
 
 WORKFLOW_ROOT_PATH = Path(__file__).resolve().parents[3]
+STARTING_STAGE = 'starting'
+SAVING_STAGE = 'saving'
+INFERENCE_STAGE = 'inference'
+LOADING_STAGES = ('load', 'loading', 'download-model')
 IMAGE_REQUEST_LIMIT = 32768
 MANAGER_HISTORY_ROOT = WORKFLOW_ROOT_PATH / ".tmp/manager-current"
 MANAGER_HISTORY_LOCK = threading.Lock()
@@ -32,34 +44,43 @@ def parse_unique_request(current_pair_values):
 
 
 def summarize_generation_progress(current_log_text, current_job_status):
-    if current_job_status == 'queued':
-        return {'stage': 'queued', 'step': 0, 'total': None, 'percent': None}
+    if current_job_status == WORKER_QUEUED_STATE:
+        return {'stage': WORKER_QUEUED_STATE, 'step': 0, 'total': None, 'percent': None}
     current_step_events = list(re.finditer(
         r"step=(\d+)/(\d+)|['\"]step['\"]\s*:\s*(\d+)\s*,\s*['\"]total['\"]\s*:\s*(\d+)",
         current_log_text,
     ))
-    current_step_matches = [
-        (current_match_value.group(1) or current_match_value.group(3),
-         current_match_value.group(2) or current_match_value.group(4))
-        for current_match_value in current_step_events
-    ]
     current_stage_events = list(re.finditer(r'''["']?stage["']?\s*[:=]\s*["']?([a-z-]+)''', current_log_text))
-    current_stage_value = current_stage_events[-1].group(1) if current_stage_events else 'starting'
-    if current_job_status == 'running' and current_step_events and current_stage_events and current_stage_events[-1].start() > current_step_events[-1].start():
-        current_step_matches = []
-    if current_job_status == 'running' and current_step_events and current_stage_events and current_stage_value in ('load', 'loading', 'download-model'):
-        current_stage_position = current_stage_events[-1].start()
-        current_step_position = current_step_events[-1].start()
-        if '\n' not in current_log_text[current_stage_position:current_step_position]:
-            current_step_matches = []
-    if current_step_matches:
-        current_step_value, total_step_count = map(int,current_step_matches[-1])
-        if current_job_status == 'completed':
-            return {'stage': 'completed', 'step': total_step_count, 'total': total_step_count, 'percent': 100}
-        if current_job_status == 'running' and total_step_count and current_step_value == total_step_count:
-            return {'stage': 'saving', 'step': 0, 'total': None, 'percent': None}
-        return {'stage':current_job_status if current_job_status!='running' else ('saving' if current_step_value==total_step_count else 'inference'), 'step':current_step_value,'total':total_step_count,'percent':round(current_step_value*100/total_step_count) if total_step_count else None}
-    return {'stage':current_job_status if current_job_status!='running' else current_stage_value,'step':0,'total':None,'percent':100 if current_job_status=='completed' else None}
+    current_stage_value = current_stage_events[-1].group(1) if current_stage_events else STARTING_STAGE
+    running = current_job_status == WORKER_RUNNING_STATE
+    step_event = current_step_events[-1] if current_step_events else None
+    if running and step_event and current_stage_events:
+        # 새 단계 직전의 진행률과 모델 로드 행의 카운터는 추론 진행률에서 제외한다.
+        stage_start = current_stage_events[-1].start()
+        step_start = step_event.start()
+        if stage_start > step_start or (
+            current_stage_value in LOADING_STAGES and '\n' not in current_log_text[stage_start:step_start]
+        ):
+            step_event = None
+
+    if not step_event:
+        return {
+            'stage': current_stage_value if running else current_job_status,
+            'step': 0, 'total': None,
+            'percent': 100 if current_job_status == WORKER_COMPLETED_STATE else None,
+        }
+
+    step = int(step_event.group(1) or step_event.group(3))
+    total = int(step_event.group(2) or step_event.group(4))
+    if current_job_status == WORKER_COMPLETED_STATE:
+        return {'stage': WORKER_COMPLETED_STATE, 'step': total, 'total': total, 'percent': 100}
+    if running and total and step == total:
+        return {'stage': SAVING_STAGE, 'step': 0, 'total': None, 'percent': None}
+    stage = current_job_status
+    if running:
+        stage = SAVING_STAGE if step == total else INFERENCE_STAGE
+    return {'stage': stage, 'step': step, 'total': total, 'percent': round(step * 100 / total) if total else None}
+
 
 
 class ImageGenerationManager:
@@ -74,21 +95,21 @@ class ImageGenerationManager:
 
     def read_generation_status_record(self, current_job_root, fallback_status_record=None, include_log_value=False):
         """작업 로그 끝부분에서 확인 가능한 진행 정보만 상태에 보강한다."""
-        current_status_path=current_job_root/'status.json'
+        current_status_path=current_job_root/WORKER_STATUS_FILENAME
         current_status_record=json.loads(current_status_path.read_text()) if current_status_path.exists() else (fallback_status_record or {'status':'missing'})
         current_log_path=current_job_root/'worker.log'
-        if current_log_path.exists() and (include_log_value or current_status_record['status'] in ('queued','running')):
+        if current_log_path.exists() and (include_log_value or current_status_record['status'] in (WORKER_QUEUED_STATE,WORKER_RUNNING_STATE)):
             with current_log_path.open('rb') as current_log_handle:
                 current_log_handle.seek(max(0,current_log_path.stat().st_size-12000))
                 current_status_record['log']=current_log_handle.read().decode(errors='replace')
         current_progress_record=summarize_generation_progress(current_status_record.get('log',''),current_status_record['status'])
-        if current_status_record['status']=='queued' and isinstance(current_status_record.get('queue_position'),int):
+        if current_status_record['status']==WORKER_QUEUED_STATE and isinstance(current_status_record.get('queue_position'),int):
             current_progress_record['queue_position']=current_status_record['queue_position']
         current_status_record['progress']=current_progress_record
         current_status_record['log_updated_at']=current_log_path.stat().st_mtime if current_log_path.exists() else None
         from workflow.common.queue_generation_telemetry import read_queue_generation_metrics
         current_queue_metrics=read_queue_generation_metrics(current_job_root)
-        if current_queue_metrics and current_status_record['status']!='queued':
+        if current_queue_metrics and current_status_record['status']!=WORKER_QUEUED_STATE:
             current_status_record.update(metrics=current_queue_metrics,estimate=current_queue_metrics['estimate'])
         return current_status_record
 
@@ -277,21 +298,21 @@ class ImageGenerationManager:
                     current_job_identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid.uuid4().hex[:8]
                     current_job_root = self.job_storage_root / current_job_identifier
                     current_job_root.mkdir(parents=True,exist_ok=False)
-                    if self.reference_upload_enabled or current_request_record.get('images'):
+                    if self.reference_upload_enabled or current_request_record.get(REFERENCE_IMAGES_FIELD):
                         from workflow.domains.image.three_reference_generation import save_three_reference_inputs
                         reference_request_record=save_three_reference_inputs(current_job_root,current_request_record)
-                        current_request_record={**{key:value for key,value in current_request_record.items() if key!='images'},**reference_request_record}
+                        current_request_record={**{key:value for key,value in current_request_record.items() if key!=REFERENCE_IMAGES_FIELD},**reference_request_record}
                     else:
-                        current_request_record.pop('images',None)
+                        current_request_record.pop(REFERENCE_IMAGES_FIELD,None)
                     current_request_record=self.save_generation_attachments(current_job_root,current_request_record)
                     (current_job_root/'request.json').write_text(json.dumps(current_request_record,ensure_ascii=False))
                     if minimax_origin is not None:
                         from workflow.domains.hermes_agent.minimax_report_lifecycle import register_minimax_report
                         register_minimax_report(current_job_root, generation_service, minimax_origin, minimax_digest)
-                    (current_job_root/'status.json').write_text('{"status":"running"}')
+                    (current_job_root/WORKER_STATUS_FILENAME).write_text(json.dumps({'status': WORKER_RUNNING_STATE}, separators=(',', ':')))
                     with MANAGER_HISTORY_LOCK:
                         self.history_storage_path().mkdir(parents=True,exist_ok=True)
-                        write_record_atomically(self.history_storage_path()/(current_job_identifier+'.json'), {'id':current_job_identifier,'created_at':datetime.now(ZoneInfo('Asia/Seoul')).isoformat(),'request':current_request_record,'status':{'status':'running'},'job_path':str(current_job_root)})
+                        write_record_atomically(self.history_storage_path()/(current_job_identifier+'.json'), {'id':current_job_identifier,'created_at':datetime.now(ZoneInfo('Asia/Seoul')).isoformat(),'request':current_request_record,'status':{'status':WORKER_RUNNING_STATE},'job_path':str(current_job_root)})
                     with (current_job_root/'worker.log').open('w') as current_log_handle:
                         self.current_worker_process = self.launch_generation_worker(current_job_root,current_request_record,current_log_handle)
                     self.current_job_identifier = current_job_identifier
@@ -303,20 +324,20 @@ class ImageGenerationManager:
                             current_history_path = self.history_storage_path() / (current_job_identifier + '.json')
                             if not current_job_root.exists() and not current_history_path.exists():
                                 return
-                            current_status_record = json.loads((current_job_root/'status.json').read_text())
-                            if current_status_record['status'] in ('running','queued'):
-                                (current_job_root/'status.json').write_text(json.dumps({'status':'failed','error':f'작업자 종료 코드 {current_exit_code}. 로그를 확인하세요.'},ensure_ascii=False))
+                            current_status_record = json.loads((current_job_root/WORKER_STATUS_FILENAME).read_text())
+                            if current_status_record['status'] in (WORKER_RUNNING_STATE,WORKER_QUEUED_STATE):
+                                (current_job_root/WORKER_STATUS_FILENAME).write_text(json.dumps({'status':WORKER_FAILED_STATE,'error':f'작업자 종료 코드 {current_exit_code}. 로그를 확인하세요.'},ensure_ascii=False))
                             with MANAGER_HISTORY_LOCK:
                                 current_history_path=self.history_storage_path()/(current_job_identifier+'.json')
                                 if current_history_path.exists():
                                     current_history_record=json.loads(current_history_path.read_text())
-                                    current_history_record['status']=json.loads((current_job_root/'status.json').read_text())
+                                    current_history_record['status']=json.loads((current_job_root/WORKER_STATUS_FILENAME).read_text())
                                     write_record_atomically(current_history_path, current_history_record)
                     threading.Thread(target=watch_worker_exit,daemon=True).start()
-                current_status_record=json.loads((current_job_root/'status.json').read_text())
+                current_status_record=json.loads((current_job_root/WORKER_STATUS_FILENAME).read_text())
                 send_response_data(202,{'id':current_job_identifier,'status':current_status_record['status']})
             elif current_url_path == self.route_prefix_value+'/active':
-                active_history_records=[record_value for record_value in self.list_generation_history() if record_value.get('status',{}).get('status') in ('queued','running')]
+                active_history_records=[record_value for record_value in self.list_generation_history() if record_value.get('status',{}).get('status') in (WORKER_QUEUED_STATE,WORKER_RUNNING_STATE)]
                 send_response_data(200,{'running':bool(active_history_records),'id':active_history_records[0]['id'] if active_history_records else None})
             elif current_url_path == self.route_prefix_value+'/history/reset-preview':
                 send_response_data(200,self.preview_generation_cleanup())

@@ -2,6 +2,8 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[3]))
+from workflow.common.management_commands import GENERATION_COMMAND_NAME
+from workflow.domains.image.reference_contract import REFERENCE_IMAGES_FIELD
 import base64
 import binascii
 import hashlib
@@ -10,32 +12,45 @@ import os
 import stat
 from PIL import Image
 
+REFERENCE_FORMAT = 'PNG'
+RGB_MODE = 'RGB'
+RGBA_MODE = 'RGBA'
 REFERENCE_IMAGE_LIMIT = 3_000_000
 
 
-
-
 def validate_three_reference_request(current_request_record, allowed_inference_steps=(4, 30), maximum_reference_count=3, minimum_output_size=512, maximum_output_size=1664):
-    if isinstance(current_request_record,dict) and current_request_record.get('action')=='generate':
+    if isinstance(current_request_record,dict) and current_request_record.get('action')==GENERATION_COMMAND_NAME:
         current_request_record=dict(current_request_record)
         current_request_record.setdefault('seed',10107)
         if type(current_request_record['seed']) is not int or not 0 <= current_request_record['seed'] <= 4294967295:
             raise ValueError('seed는 0~4294967295 범위의 정수여야 합니다.')
-    if not isinstance(current_request_record,dict) or set(current_request_record)-{'action','prompt','images','steps','width','height','seed','tag'} or not {'action','prompt','images','steps','width','height','seed'} <= set(current_request_record) or current_request_record['action']!='generate':
+    if (
+        not isinstance(current_request_record, dict)
+        or set(current_request_record) - {'action', 'prompt', REFERENCE_IMAGES_FIELD, 'steps', 'width', 'height', 'seed', 'tag'}
+        or not {'action', 'prompt', REFERENCE_IMAGES_FIELD, 'steps', 'width', 'height', 'seed'} <= set(current_request_record)
+        or current_request_record['action'] != GENERATION_COMMAND_NAME
+    ):
         raise ValueError('3참조 요청 필드 오류')
     from workflow.common.generation_records import validate_history_tag
     current_request_record['tag']=validate_history_tag(current_request_record.get('tag',''))
     if not isinstance(current_request_record['prompt'],str) or not 1<=len(current_request_record['prompt'].strip())<=8000:
         raise ValueError('프롬프트는 1~8000자여야 합니다.')
-    if not isinstance(current_request_record['images'],list) or not 0 <= len(current_request_record['images']) <= maximum_reference_count:
+    if (
+        not isinstance(current_request_record[REFERENCE_IMAGES_FIELD], list)
+        or not 0 <= len(current_request_record[REFERENCE_IMAGES_FIELD]) <= maximum_reference_count
+    ):
         raise ValueError(f'텍스트 생성은 참조 0장, 참조 생성은 1~{maximum_reference_count}장이 필요합니다.')
     for current_size_key in ('width','height'):
         current_size_value=current_request_record[current_size_key]
-        if type(current_size_value) is not int or not minimum_output_size <= current_size_value <= maximum_output_size or current_size_value % 16:
+        if (
+            type(current_size_value) is not int
+            or not minimum_output_size <= current_size_value <= maximum_output_size
+            or current_size_value % 16
+        ):
             raise ValueError(f'출력 크기는 {minimum_output_size}~{maximum_output_size} 범위의 16 배수여야 합니다.')
     if type(current_request_record['steps']) is not int or current_request_record['steps'] not in allowed_inference_steps:
         raise ValueError(f'허용 생성 스텝: {allowed_inference_steps}')
-    for current_image_text in current_request_record['images']:
+    for current_image_text in current_request_record[REFERENCE_IMAGES_FIELD]:
         decode_reference_image(current_image_text)
     return current_request_record
 
@@ -46,15 +61,15 @@ def decode_reference_image(current_image_text, composite_transparent_background=
     try:
         current_image_bytes=base64.b64decode(current_image_text,validate=True)
         with Image.open(io.BytesIO(current_image_bytes)) as current_image_value:
-            if current_image_value.format!='PNG' or current_image_value.mode not in ('RGB','RGBA'):
+            if current_image_value.format!=REFERENCE_FORMAT or current_image_value.mode not in (RGB_MODE,RGBA_MODE):
                 raise ValueError('참조는 RGB/RGBA PNG여야 합니다.')
             current_image_value.load()
-            if current_image_value.mode=='RGBA' and current_image_value.getextrema()[3]!=(255,255):
+            if current_image_value.mode==RGBA_MODE and current_image_value.getextrema()[3]!=(255,255):
                 if not composite_transparent_background:
                     raise ValueError('투명 이미지는 배경을 합성한 뒤 입력하세요.')
-                reference_background_image = Image.new('RGBA', current_image_value.size, (255, 255, 255, 255))
+                reference_background_image = Image.new(RGBA_MODE, current_image_value.size, (255, 255, 255, 255))
                 reference_output_buffer = io.BytesIO()
-                Image.alpha_composite(reference_background_image, current_image_value).convert('RGB').save(reference_output_buffer, format='PNG')
+                Image.alpha_composite(reference_background_image, current_image_value).convert(RGB_MODE).save(reference_output_buffer, format=REFERENCE_FORMAT)
                 current_image_bytes = reference_output_buffer.getvalue()
                 if len(current_image_bytes) > REFERENCE_IMAGE_LIMIT:
                     raise ValueError('배경 합성 후 참조 이미지 크기 제한 초과')
@@ -65,7 +80,7 @@ def decode_reference_image(current_image_text, composite_transparent_background=
 
 def save_three_reference_inputs(current_job_root,current_request_record):
     reference_snapshot_records=[]
-    for current_image_index,current_image_text in enumerate(current_request_record['images'],1):
+    for current_image_index,current_image_text in enumerate(current_request_record[REFERENCE_IMAGES_FIELD],1):
         reference_snapshot_path=current_job_root/f'reference-{current_image_index}.png'
         reference_snapshot_bytes=decode_reference_image(current_image_text)
         with reference_snapshot_path.open('xb') as reference_output_stream:
@@ -73,7 +88,7 @@ def save_three_reference_inputs(current_job_root,current_request_record):
         reference_snapshot_records.append({'path':reference_snapshot_path.name,'sha256':hashlib.sha256(reference_snapshot_bytes).hexdigest(),'bytes':len(reference_snapshot_bytes),'order':current_image_index})
     # 도메인별 영상 생성기는 프레임 수처럼 공통 이미지 요청에 없는 설정을
     # 함께 기록한다. images만 작업 폴더의 불변 사본 정보로 치환한다.
-    return {**{current_key_name: current_key_value for current_key_name, current_key_value in current_request_record.items() if current_key_name != 'images'}, 'reference_snapshots':reference_snapshot_records,'references':[f'reference-{current_image_index}.png' for current_image_index in range(1,len(current_request_record['images'])+1)]}
+    return {**{current_key_name: current_key_value for current_key_name, current_key_value in current_request_record.items() if current_key_name != REFERENCE_IMAGES_FIELD}, 'reference_snapshots':reference_snapshot_records,'references':[f'reference-{current_image_index}.png' for current_image_index in range(1,len(current_request_record[REFERENCE_IMAGES_FIELD])+1)]}
 
 
 
