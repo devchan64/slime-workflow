@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-2e4f8e41-cbcf-4bc4-9402-670075137290.png
   inputs:
-  - path: baseline/npc-extras/meal-four-directions/meal-four-directions-main.png
+  - path: baseline/npc-extras-worker/meal-four-directions/meal-four-directions-main.png
     sha256: e48920dc0e0f3ead006599530b74d8f2e20159b231978ac76d03356f986ce6d9
   - path: baseline/mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
     sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106

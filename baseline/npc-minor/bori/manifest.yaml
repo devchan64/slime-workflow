@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-2ed41494-f1f9-4339-8062-72959d8b1598.png
   inputs:
-  - path: baseline/npc-extras/grain-porter-four-directions/grain-porter-four-directions-main.png
+  - path: baseline/npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png
     sha256: 939477a4486ccd187c601bbc11cb0345d43650a348dbcdc4791567bfcb2b2317
   - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20

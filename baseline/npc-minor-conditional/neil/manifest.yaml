@@ -21,7 +21,7 @@ source:
   inputs:
   - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
-  - path: baseline/npc-extras/second-recipient-four-directions/second-recipient-four-directions-main.png
+  - path: baseline/npc-extras-staff/second-recipient-four-directions/second-recipient-four-directions-main.png
     sha256: 59e15999a282785d27e6cfcc8e73c8a5e01465b3697341cd1ba62fd8bcdd3a29
   - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-040-main.webp
     sha256: ce941c22d8a9ca39ec5f5b0db14a355c6c9eca055862615d5955fbb14e9af6d2

@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-43870730-600c-4907-992c-a94c982825a0.png
   inputs:
-  - path: baseline/npc-extras/cap-resident-four-directions/cap-resident-four-directions-main.png
+  - path: baseline/npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png
     sha256: 82a441d37f3b3ff7e0f21333cf407348af130fdb528b1e9f6fc878fdc9b10212
   - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20

@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-24fa7d7b-1a27-4d95-bc5a-9a869024a781.png
   inputs:
-  - path: baseline/npc-extras/salt-recorder-four-directions/salt-recorder-four-directions-main.png
+  - path: baseline/npc-extras-staff/salt-recorder-four-directions/salt-recorder-four-directions-main.png
     sha256: 8108951bd0627e48eb48e763aab49b9b0e8f182c83443c4b5ebb6635ac88484b
   - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20

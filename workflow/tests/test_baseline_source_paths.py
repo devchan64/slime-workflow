@@ -18,7 +18,17 @@ NPC_DOMAIN_ROOTS = (
 )
 NAMED_MINOR_ROOT = BASELINE_SOURCE_ROOT / 'npc-minor'
 SUPPORTING_ROOT = BASELINE_SOURCE_ROOT / 'npc-supporting'
-EXTRAS_ROOT = BASELINE_SOURCE_ROOT / 'npc-extras'
+EXTRAS_CATALOG = BASELINE_SOURCE_ROOT / 'character-story' / 'extras-main.md'
+EXTRAS_BY_ROLE = {
+    '주민': BASELINE_SOURCE_ROOT / 'npc-extras-villager',
+    '여행자': BASELINE_SOURCE_ROOT / 'npc-extras-traveler',
+    '운송인': BASELINE_SOURCE_ROOT / 'npc-extras-carrier',
+    '일꾼': BASELINE_SOURCE_ROOT / 'npc-extras-worker',
+    '담당자': BASELINE_SOURCE_ROOT / 'npc-extras-staff',
+    '경비': BASELINE_SOURCE_ROOT / 'npc-extras-guard',
+    '무장조': BASELINE_SOURCE_ROOT / 'npc-extras-fighter',
+}
+RETIRED_EXTRAS_ROOTS = (BASELINE_SOURCE_ROOT / 'extras', BASELINE_SOURCE_ROOT / 'npc-extras')
 EXCLUSIVE_ROOTS = (
     SUPPORTING_ROOT,
     NAMED_MINOR_ROOT,
@@ -82,7 +92,7 @@ class BaselineSourcePathTests(unittest.TestCase):
                     # 이든의 4방향 전신만 공용이다. 초상화와 동작 입력은 인물 폴더에 둔다.
                     if (character_id == SHARED_MINOR_ACTOR
                             and current_reference_data is current_manifest_data['four_directions_reference']):
-                        self.assertEqual(current_image_path.parent.parent, EXTRAS_ROOT)
+                        self.assertIn(current_image_path.parent.parent, EXTRAS_BY_ROLE.values())
                         shared_record = current_image_path.parent / 'manifest.yaml'
                         shared = yaml.safe_load(shared_record.read_text(encoding='utf-8'))
                         self.assertEqual(shared['path'], current_image_path.name)
@@ -121,19 +131,36 @@ class BaselineSourcePathTests(unittest.TestCase):
 
     def test_shared_appearances_resolve_in_flat_npc_storage(self):
         for legacy, target in (
-            ('extras', EXTRAS_ROOT), ('supporting', SUPPORTING_ROOT), ('named-minor', NAMED_MINOR_ROOT)
+            ('supporting', SUPPORTING_ROOT), ('named-minor', NAMED_MINOR_ROOT)
         ):
             self.assertEqual((BASELINE_SOURCE_ROOT / legacy).resolve(strict=True), target)
 
-        records = list(EXTRAS_ROOT.glob('*/manifest.yaml'))
-        self.assertTrue(records)
-        for record in records:
-            with self.subTest(appearance=record.parent.name):
-                data = yaml.safe_load(record.read_text(encoding='utf-8'))
-                self.assertNotIn('exclusive_to', data)
-                image = (record.parent / data['path']).resolve(strict=True)
-                self.assertTrue(image.is_relative_to(record.parent))
-                self.assertEqual(sha256(image.read_bytes()).hexdigest(), data['sha256'])
+        for retired in RETIRED_EXTRAS_ROOTS:
+            self.assertFalse(retired.exists() or retired.is_symlink())
+
+        catalog = EXTRAS_CATALOG.read_text(encoding='utf-8')
+        appearances = set()
+        for role, root in EXTRAS_BY_ROLE.items():
+            self.assertFalse(root.is_symlink())
+            role_section = catalog.split(f'## {role}\n', 1)[1].split('\n## ', 1)[0]
+            directories = [entry for entry in root.iterdir() if entry.is_dir()]
+            self.assertTrue(directories, root)
+            for directory in directories:
+                self.assertNotIn(directory.name, appearances)
+                appearances.add(directory.name)
+                self.assertFalse(directory.is_symlink())
+                self.assert_shared_appearance(directory, role_section)
+
+    def assert_shared_appearance(self, directory, role_section):
+        record = directory / 'manifest.yaml'
+        with self.subTest(appearance=record.parent.name):
+            data = yaml.safe_load(record.read_text(encoding='utf-8'))
+            self.assertNotIn('exclusive_to', data)
+            image = (record.parent / data['path']).resolve(strict=True)
+            self.assertTrue(image.is_relative_to(record.parent))
+            self.assertEqual(sha256(image.read_bytes()).hexdigest(), data['sha256'])
+            link = image.relative_to(BASELINE_SOURCE_ROOT).as_posix()
+            self.assertEqual(role_section.count(f'](../{link})'), 1)
 
     def test_default_player_sheet_paths(self):
         player_ledger_path = WORKFLOW_REPOSITORY_ROOT / 'ledger/baselines/player-garam.yaml'

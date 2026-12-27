@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-b1526d80-88b4-4069-9ba0-4cd1f1d6d07c.png
   inputs:
-  - path: baseline/npc-extras/gate-worker-four-directions/gate-worker-four-directions-main.png
+  - path: baseline/npc-extras-carrier/gate-worker-four-directions/gate-worker-four-directions-main.png
     sha256: 9e2fa54a0dff61a6694da19ef99b923a6cface70ff291472647297ca6a6f6fc0
   - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20

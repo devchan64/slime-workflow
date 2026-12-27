@@ -21,7 +21,7 @@ source:
   inputs:
   - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
-  - path: baseline/npc-extras/table-grey-beard-four-directions/table-grey-beard-four-directions-main.png
+  - path: baseline/npc-extras-villager/table-grey-beard-four-directions/table-grey-beard-four-directions-main.png
     sha256: 6c5f96c667afc1294ca9b59d238972ca530750900d66dc8f84859577c772ce45
   - path: slime-assets/assets/story/illustrations/garam/ep06-return/cs-garam-ep06-art-247-main.webp
     sha256: a3fdac0f6eea9a3eb8787ef7ffe3d8de76d366d7f0a46b3d1a32430dbb71fbf8

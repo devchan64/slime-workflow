@@ -63,7 +63,7 @@ description: 캐릭터 스토리 대본·대사·지문과 연출 지시를 작�
 
 읽을 필요가 없는 삽화 속 글씨는 [필기 획 기준](../../../../../docs/story-image-review.md#글씨처럼-보이는-획)에 따라 글씨처럼 보이는 자연스러운 획으로 표현하고 위치와 분량을 지정한다.
 
-공용 엑스트라는 `baseline/character-story/extras-main.md`에서 유형과 용도로 찾고 `baseline/character-story/README.md`의 지역별 복색과 재사용 기준을 따른다. 공용 외형은 `baseline/npc-extras/<외형 ID>/manifest.yaml`, 조연은 오픈월드와 다른 캐릭터 스토리에서도 `baseline/npc-supporting/<경로명>/manifest.yaml`에서 채택본과 해시를 확인한다. 지역을 이동하는 동일인은 복색을 유지한다.
+공용 엑스트라는 `baseline/character-story/extras-main.md`에서 유형과 용도로 찾고 `baseline/character-story/README.md`의 지역별 복색과 재사용 기준을 따른다. 공용 외형은 `baseline/npc-extras-<유형>/<외형 ID>/manifest.yaml`, 조연은 오픈월드와 다른 캐릭터 스토리에서도 `baseline/npc-supporting/<경로명>/manifest.yaml`에서 채택본과 해시를 확인한다. 지역을 이동하는 동일인은 복색을 유지한다.
 
 같은 엑스트라가 여러 화면에 등장하면 대본과 편성표에 공통 참조 ID를 기록한다. 프롤로그 저장고 포로는 `cs-garam-ep00-prisoner`로 묶는다. 057의 맨손, 059의 응답, 060의 신발, 062의 부축, 065의 신호, 067의 맞잡은 손과 068의 인계 장면을 같은 인물로 대조한다. 058에서 얼굴을 먼저 보여 주지 않는다.
 

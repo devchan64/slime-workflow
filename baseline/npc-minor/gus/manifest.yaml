@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-54a459f1-bdd0-4bd7-93a1-5ec678c7fb82.png
   inputs:
-  - path: baseline/npc-extras/driver-four-directions/driver-four-directions-main.png
+  - path: baseline/npc-extras-carrier/driver-four-directions/driver-four-directions-main.png
     sha256: 17414e111fc2ddb94c5a052fc2d5447665c28f2fe3c0f7eb5ae7100ef6d936a2
   - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20

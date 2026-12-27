@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-f6b611d2-5b11-41fa-9987-12d9008db0c5.png
   inputs:
-  - path: baseline/npc-extras/bedroll-traveler-four-directions/bedroll-traveler-four-directions-main.png
+  - path: baseline/npc-extras-traveler/bedroll-traveler-four-directions/bedroll-traveler-four-directions-main.png
     sha256: 819d93e6ade054c0333d4535f3e365f0703d362814a1872ed6acf349b7a665fb
   - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
     sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a

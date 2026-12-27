@@ -72,7 +72,7 @@
 
 ### 참조 이미지 선택
 
-조연과 실명 단역의 전용 원화는 [등급별 목록](../baseline/README.md#실명-인물과-엑스트라)에 연결된 각 원본의 `manifest.yaml`, [공용 엑스트라](../baseline/npc-extras/README.md)는 `baseline/npc-extras/<외형 ID>/manifest.yaml`에서 채택본을 확인한다. 작업 목적에 따라 생성 입력을 선택한다.
+조연과 실명 단역의 전용 원화는 [등급별 목록](../baseline/README.md#실명-인물과-엑스트라)에 연결된 각 원본의 `manifest.yaml`, [공용 엑스트라](../baseline/npc-extras-main.md)는 `baseline/npc-extras-<유형>/<외형 ID>/manifest.yaml`에서 채택본을 확인한다. 작업 목적에 따라 생성 입력을 선택한다.
 
 | 작업 | 생성 도구에 직접 넣을 이미지 |
 |---|---|

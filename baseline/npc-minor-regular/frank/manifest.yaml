@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-06b2a0b5-a0fc-4cb5-827a-9e7a013731a2.png
   inputs:
-  - path: baseline/npc-extras/field-farmer-four-directions/field-farmer-four-directions-main.png
+  - path: baseline/npc-extras-worker/field-farmer-four-directions/field-farmer-four-directions-main.png
     sha256: 81bd4190972ea9671673bbf3284865f245444943360f8f6762b200ef729f1f5b
   - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-455-main.webp
     sha256: de2c8476f9be551bac67573939f6a8359b52c4bb24d7a0b4ccbc798b97b0d885

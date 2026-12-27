@@ -1,0 +1,56 @@
+version: main
+status: user_approved
+subject: 일꾼 / 밝은 머리띠·붉은 앞치마
+artwork_type: shared
+reference_id: cs-garam-ep04-gwangsu-four-directions
+approved_on: '2026-12-27'
+adopted_from: gwangsu-four-directions-r2.png
+path: extra-worker-red-apron-light-band-four-directions-main.png
+sha256: 130f91956bf822198f7244d4c61b0308ebefab8d64554ad5527644cadded8ea9
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-ff704cc2-0f47-4732-9c37-28b38498c996.png
+  inputs:
+  - path: baseline/npc-extras-fighter/gate-brown-headband-four-directions/gate-brown-headband-four-directions-main.png
+    sha256: 9b944746331152c837a4386a3251d1d320d319ecfe5fe2ee7f5ee229883a6756
+  - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-388-main.webp
+    sha256: 693b05752f72ea65fab640f5f68d1561cdcaf7b318805cd24de7eb5739ce270c
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-394-main.webp
+    sha256: 8fe251291c565319b34e8f30a2f4ee7127fdd1689acbaa78b0d053701a4a08c8
+  revisions:
+  - version: r1
+    artifact: exec-5e133020-6906-4562-be0d-3ce68ce41dce.png
+    sha256: 8c49a91efec58067b6f4c0345aac61e93de28c9cd9d5a43e1290542c6bda3d3b
+    input_hashes:
+    - 9b944746331152c837a4386a3251d1d320d319ecfe5fe2ee7f5ee229883a6756
+    - 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    - 693b05752f72ea65fab640f5f68d1561cdcaf7b318805cd24de7eb5739ce270c
+    - 8fe251291c565319b34e8f30a2f4ee7127fdd1689acbaa78b0d053701a4a08c8
+  - version: r2
+    artifact: exec-ff704cc2-0f47-4732-9c37-28b38498c996.png
+    sha256: 130f91956bf822198f7244d4c61b0308ebefab8d64554ad5527644cadded8ea9
+    input_hashes:
+    - 8c49a91efec58067b6f4c0345aac61e93de28c9cd9d5a43e1290542c6bda3d3b
+front_landmarks_y_px:
+  crown: 30
+  chin: 117
+  sole: 583
+estimated_heads: 6.36
+oblique_review: 나무망치는 본인 왼쪽에 걸려 오른쪽 측면에서 가려진다.
+range_heads:
+- 5.96
+- 6.81
+estimated_error_px:
+  crown: 3
+  chin: 3
+  sole: 2

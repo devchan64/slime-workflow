@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-537ad67f-b13b-4196-b380-0df9339bb116.png
   inputs:
-  - path: baseline/npc-minor-regular/ivan/grain-store-worker-four-directions-main.png
+  - path: baseline/npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png
     sha256: 98b40a1abfef656cd8e84dcefe6e78dade085a5e0f5fadc35a95e5780dbd6aa1
   - path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20

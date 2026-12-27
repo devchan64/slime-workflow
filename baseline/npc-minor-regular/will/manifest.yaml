@@ -21,7 +21,7 @@ source:
   inputs:
   - path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
     sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
-  - path: baseline/npc-extras/messenger-four-directions/messenger-four-directions-main.png
+  - path: baseline/npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png
     sha256: 2ecedec5d7b1f1708ad43f4ea62f1f57fc10a01d4d17d5a02035775c3f2da3e3
   - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-161-main.webp
     sha256: 8d04284143a738fed86c304ed4351f4e966ff69ea6dc2b577f6587aeef37f414

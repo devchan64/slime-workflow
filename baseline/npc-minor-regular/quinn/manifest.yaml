@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-670e9e3c-843b-4d33-80a6-51e1565a5acf.png
   inputs:
-  - path: baseline/npc-extras/messenger-four-directions/messenger-four-directions-main.png
+  - path: baseline/npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png
     sha256: 2ecedec5d7b1f1708ad43f4ea62f1f57fc10a01d4d17d5a02035775c3f2da3e3
   - path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
     sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a

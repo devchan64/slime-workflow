@@ -8,7 +8,6 @@
 
 | 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 폴 | SC0310·0311 | [4방향](../../../npc-minor-conditional/paul/paul-four-directions-main.png) · [r2](../../../npc-minor-conditional/paul/deokjin-four-directions-r2.png) · [기록](../../../npc-minor-conditional/paul/manifest.yaml) | 409·422에서 길을 가리키는 사냥꾼을 기준으로 삼았다. 화살통은 본인의 오른쪽 어깨 뒤에 둔다. |
 | 길버트 | SC0336·0338·0339 | [4방향](../../../npc-minor/gilbert/gilbert-four-directions-main.png) · [r1](../../../npc-minor/gilbert/yeongsik-four-directions-r1.png) · [기록](../../../npc-minor/gilbert/manifest.yaml) | 80번 보정. 짧은 회색 머리와 콧수염, 적갈색 앞치마를 유지한다. |
 | 하비 | SC0258·0260 | [4방향](../../../npc-minor/harvey/harvey-four-directions-main.png) · [r2](../../../npc-minor/harvey/myeongsu-four-directions-r2.png) · [기록](../../../npc-minor/harvey/manifest.yaml) | 수문 지상 귀환 확인 담당. 청회색 셔츠와 긴 가죽 앞치마로 길버트와 구별했다. 주머니는 본인 오른쪽, 천은 왼쪽이다. 수염 안쪽 턱 위치는 추정했다. |
 | 제이크 | SC0299·0303 | [4방향](../../../npc-minor/jake/jake-four-directions-main.png) · [r1](../../../npc-minor/jake/gitae-four-directions-r1.png) · [기록](../../../npc-minor/jake/manifest.yaml) | 현지 호위. 은색 갑옷과 짙은 붉은 망토를 유지했다. 브로치와 검은 본인 왼쪽에 있다. 투구 안 정수리는 추정했다. |
@@ -27,7 +26,7 @@ SC0273 시험 운송에 참여한 주민 운송인에게는 [엘리엇 전용 51
 
 [전용 원화](../../../npc-main.md#가람편-실명-전용-원화) · [공용 목록](../../extras-main.md) · [관리 정책](../../README.md)
 
-전용 표시가 있는 원화는 해당 인물에게만 배정한다. 이전 경로는 `baseline/extras/<외형 ID>/`이며 검수본의 입력 기록은 제작 당시 경로를 유지한다.
+전용 표시가 있는 원화는 해당 인물에게만 배정한다. 공용 원화는 유형별 경로에서 찾고 검수본의 입력 기록은 제작 당시 경로를 유지한다.
 
 흰 배경 정면·오른쪽 사선·오른쪽 측면·후면을 확인했다. 정면 등신은 머리카락·모자·신발을 제외한 추정치다. 정수리와 턱끝, 발바닥의 추정 오차를 반영하고 소수 첫째 자리에서 6.3~6.7인지 판정했다. 인물별 좌표와 생성 입력은 각 기록을 참조한다. 원화 채택 범위에 영상과 장면 배치는 포함하지 않는다.
 
@@ -39,5 +38,6 @@ SC0273 시험 운송에 참여한 주민 운송인에게는 [엘리엇 전용 51
 
 | 인물 | 장면 | 공통 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 바트 | SC0310·0311 | [4방향](../../../npc-extras/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) · [r1](../../../npc-extras/extra-carrier-gray-mustache-four-directions/bokman-four-directions-r1.png) · [기록](../../../npc-extras/extra-carrier-gray-mustache-four-directions/manifest.yaml) | 빗을 잃은 운송인. 넘긴 회색 머리와 콧수염, 나무 단추 세 개가 달린 붉은 상의를 살렸다. 자루는 장면 소품으로 분리했다. |
-| 렌 | SC0317·0320 | [4방향](../../../npc-extras/extra-staff-wide-hat-strap-four-directions/extra-staff-wide-hat-strap-four-directions-main.png) · [r2](../../../npc-extras/extra-staff-wide-hat-strap-four-directions/jinuk-four-directions-r2.png) · [기록](../../../npc-extras/extra-staff-wide-hat-strap-four-directions/manifest.yaml) | 관측팀 대원. 넓은 챙모자와 웃는 표정을 유지했다. 가방끈을 왼쪽 어깨에서 오른쪽 허리로 한 줄만 연결했다. 모자 아래 정수리는 추정했다. |
+| 폴 | SC0310·0311 | [4방향](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/extra-fighter-right-quiver-four-directions-main.png) · [r2](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/deokjin-four-directions-r2.png) · [기록](../../../npc-extras-fighter/extra-fighter-right-quiver-four-directions/manifest.yaml) | 409·422에서 길을 가리키는 사냥꾼을 기준으로 삼았다. 화살통은 본인의 오른쪽 어깨 뒤에 둔다. |
+| 바트 | SC0310·0311 | [4방향](../../../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) · [r1](../../../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/bokman-four-directions-r1.png) · [기록](../../../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/manifest.yaml) | 빗을 잃은 운송인. 넘긴 회색 머리와 콧수염, 나무 단추 세 개가 달린 붉은 상의를 살렸다. 자루는 장면 소품으로 분리했다. |
+| 렌 | SC0317·0320 | [4방향](../../../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/extra-staff-wide-hat-strap-four-directions-main.png) · [r2](../../../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/jinuk-four-directions-r2.png) · [기록](../../../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/manifest.yaml) | 관측팀 대원. 넓은 챙모자와 웃는 표정을 유지했다. 가방끈을 왼쪽 어깨에서 오른쪽 허리로 한 줄만 연결했다. 모자 아래 정수리는 추정했다. |

@@ -169,7 +169,7 @@ people:
   eden:
     name: 이든
     view: front
-    source: npc-extras/extra-villager-curly-navy-four-directions/extra-villager-curly-navy-four-directions-main.png
+    source: npc-extras-villager/extra-villager-curly-navy-four-directions/extra-villager-curly-navy-four-directions-main.png
     sha256: 26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c
     crown_y: 29
     chin_y: 118

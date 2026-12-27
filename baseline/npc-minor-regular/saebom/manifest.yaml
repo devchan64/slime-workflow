@@ -19,7 +19,7 @@ source:
   generator: ImageGen
   artifact: exec-42d7456c-dc6a-4ccf-a124-a1828d2bbe20.png
   inputs:
-  - path: baseline/npc-extras/braided-sack-resident-four-directions/braided-sack-resident-four-directions-main.png
+  - path: baseline/npc-extras-traveler/braided-sack-resident-four-directions/braided-sack-resident-four-directions-main.png
     sha256: a48f137cd68d260e50d43dcfa659ca0387fa325cd91ad6d90353183a6ab0d50d
   - path: baseline/mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
     sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
