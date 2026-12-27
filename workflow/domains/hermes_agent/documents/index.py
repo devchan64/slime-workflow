@@ -1,5 +1,5 @@
 """문단 벡터·원문 해시·참조 그래프를 원자적으로 학습하고 혼합 검색한다."""
-from .document_fields import DOCUMENT_ROOT_FIELD
+from .document_fields import CHUNK_VECTOR_FIELD, DOCUMENT_ROOT_FIELD, DOCUMENT_TEXT_FIELD
 from contextlib import closing
 from hashlib import sha256
 from pathlib import Path
@@ -27,6 +27,12 @@ def normalize_embedding_vector(current_vector_values):
 def tokenize_search_terms(current_query_text):
     return set(re.findall(r'[가-힣a-z0-9]{2,}',current_query_text.lower()))
 
+def serialize_document_metadata(document):
+    """문서 본문은 문단 단위로 저장하므로 문서 메타데이터에서 제외한다."""
+    metadata = {key: value for key, value in document.items() if key != DOCUMENT_TEXT_FIELD}
+    return json.dumps(metadata, ensure_ascii=False)
+
+
 def learn_document_index(current_config_values,current_embedding_function,current_progress_function):
     current_document_entries=scan_workspace_documents(current_config_values)
     current_snapshot_hashes=snapshot_document_hashes(current_document_entries)
@@ -47,7 +53,14 @@ def learn_document_index(current_config_values,current_embedding_function,curren
             current_database_handle.executescript('CREATE TABLE metadata(key TEXT PRIMARY KEY,value TEXT NOT NULL);CREATE TABLE documents(path TEXT PRIMARY KEY,hash TEXT NOT NULL,record TEXT NOT NULL);CREATE TABLE chunks(id TEXT PRIMARY KEY,path TEXT NOT NULL,text_hash TEXT NOT NULL,record TEXT NOT NULL,vector BLOB NOT NULL);CREATE INDEX chunk_document_path ON chunks(path);')
             current_database_handle.executemany('INSERT INTO metadata VALUES (?,?)',[('version',INDEX_SCHEMA_VERSION),('root',current_config_values[DOCUMENT_ROOT_FIELD]),('config',json.dumps(current_config_values,sort_keys=True))])
             for current_document_number,(current_document_path,current_document_entry) in enumerate(current_document_entries.items(),1):
-                current_database_handle.execute('INSERT INTO documents VALUES (?,?,?)',(current_document_path,current_document_entry['hash'],json.dumps({current_field_key:current_field_value for current_field_key,current_field_value in current_document_entry.items() if current_field_key!='text'},ensure_ascii=False)))
+                current_database_handle.execute(
+                    'INSERT INTO documents VALUES (?,?,?)',
+                    (
+                        current_document_path,
+                        current_document_entry['hash'],
+                        serialize_document_metadata(current_document_entry),
+                    ),
+                )
                 for current_chunk_entry in chunk_document_blocks(current_document_entry):
                     current_embedding_text=current_document_entry['title']+'\n'+current_chunk_entry['heading']+'\n'+current_chunk_entry['text']
                     current_embedding_hash=sha256(current_embedding_text.encode()).hexdigest()
@@ -80,7 +93,7 @@ def load_current_index(current_config_values):
         current_chunk_entries=[]
         for current_chunk_json,current_vector_blob in current_database_handle.execute('SELECT record,vector FROM chunks ORDER BY path,id'):
             current_chunk_entry=json.loads(current_chunk_json)
-            current_chunk_entry['vector']=normalize_embedding_vector(list(struct.unpack('<'+'f'*EMBEDDING_VECTOR_DIMENSIONS,current_vector_blob)))
+            current_chunk_entry[CHUNK_VECTOR_FIELD]=normalize_embedding_vector(list(struct.unpack('<'+'f'*EMBEDDING_VECTOR_DIMENSIONS,current_vector_blob)))
             current_chunk_entries.append(current_chunk_entry)
     return current_document_entries,current_chunk_entries
 
@@ -89,7 +102,7 @@ def rank_document_chunks(current_chunk_entries,current_query_text,current_query_
     current_query_terms=tokenize_search_terms(current_query_text)
     current_ranked_entries=[]
     for current_chunk_entry in current_chunk_entries:
-        current_similarity_score=sum(current_query_value*current_chunk_value for current_query_value,current_chunk_value in zip(current_normalized_query,current_chunk_entry['vector']))
+        current_similarity_score=sum(current_query_value*current_chunk_value for current_query_value,current_chunk_value in zip(current_normalized_query,current_chunk_entry[CHUNK_VECTOR_FIELD]))
         current_chunk_terms=tokenize_search_terms(current_chunk_entry['path']+' '+current_chunk_entry['heading']+' '+current_chunk_entry['text'])
         current_lexical_score=len(current_query_terms&current_chunk_terms)/max(1,len(current_query_terms))
         current_ranked_entries.append({**current_chunk_entry,'score':round(current_similarity_score*.8+current_lexical_score*.2,6)})
@@ -119,7 +132,7 @@ def find_duplicate_candidates(current_document_entries,current_chunk_entries,cur
             if current_term_overlap<.35:continue
             current_compared_pairs+=1
             current_exact_match=re.sub(r'\s+',' ',current_left_entry['text']).strip()==re.sub(r'\s+',' ',current_right_entry['text']).strip()
-            current_similarity_score=1.0 if current_exact_match else sum(current_left_value*current_right_value for current_left_value,current_right_value in zip(current_left_entry['vector'],current_right_entry['vector']))
+            current_similarity_score=1.0 if current_exact_match else sum(current_left_value*current_right_value for current_left_value,current_right_value in zip(current_left_entry[CHUNK_VECTOR_FIELD],current_right_entry[CHUNK_VECTOR_FIELD]))
             if current_similarity_score<DUPLICATE_SIMILARITY_THRESHOLD:continue
             current_left_score=calculate_dependency_score(current_left_entry,current_document_entries[current_left_entry['path']])
             current_right_score=calculate_dependency_score(current_right_entry,current_document_entries[current_right_entry['path']])

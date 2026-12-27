@@ -1,5 +1,5 @@
 """RAG 근거로 추가 위치를 제안하고 약한 의존 위치의 중복 문단만 정리한다."""
-from .document_fields import DOCUMENT_ROOT_FIELD
+from .document_fields import CHUNK_VECTOR_FIELD, DOCUMENT_ROOT_FIELD
 from .job_contract import (
     APPLICATION_APPLIED_STATUS,
     APPLICATION_APPLYING_STATUS,
@@ -120,7 +120,9 @@ def apply_writer_review(current_proposal_values,current_review_values):
     return current_proposal_values
 
 def public_chunk_record(current_chunk_entry):
-    return {current_field_name:current_field_value for current_field_name,current_field_value in current_chunk_entry.items() if current_field_name!='vector'}
+    """검색용 벡터는 원본에 남기고 호출자에게 전달할 문단만 복사한다."""
+    return {key: value for key, value in current_chunk_entry.items() if key != CHUNK_VECTOR_FIELD}
+
 
 def collect_writing_context(current_document_entries,current_chunk_entries,current_ranked_entries):
     current_candidate_entries=[]

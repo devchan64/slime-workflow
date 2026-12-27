@@ -2,6 +2,7 @@
 from .document_fields import (
     DESIGN_DATA_ROOT_FIELD,
     DOCUMENT_ROOT_FIELD,
+    DOCUMENT_TEXT_FIELD,
     LORE_DOCUMENT_ROOT_FIELD,
     MARKDOWN_SUFFIX,
     STORY_DOCUMENT_ROOT_FIELD,
@@ -314,7 +315,7 @@ def scan_workspace_documents(current_config_values, *, include_story_archive=Fal
             relative_target = document_link(current_config_values, current_relative_path, current_link_target)
             if relative_target and (include_story_archive or not is_story_archive(relative_target)):
                 current_link_paths.append(relative_target)
-        current_document_entries[current_relative_path]={'path':current_relative_path,'hash':calculate_content_hash(current_source_bytes),'title':current_title_match.group(1) if current_title_match else current_document_path.stem,'text':current_source_text,'links':sorted(set(current_link_paths)),'writable':allow_document_write(current_config_values,current_relative_path),'incoming':0}
+        current_document_entries[current_relative_path]={'path':current_relative_path,'hash':calculate_content_hash(current_source_bytes),'title':current_title_match.group(1) if current_title_match else current_document_path.stem,DOCUMENT_TEXT_FIELD:current_source_text,'links':sorted(set(current_link_paths)),'writable':allow_document_write(current_config_values,current_relative_path),'incoming':0}
     if not current_document_entries:raise ValueError('학습할 Markdown·YAML 문서가 없습니다.')
     for current_document_entry in current_document_entries.values():
         for current_link_path in current_document_entry['links']:
@@ -323,7 +324,7 @@ def scan_workspace_documents(current_config_values, *, include_story_archive=Fal
 
 def chunk_document_blocks(current_document_entry):
     """문단을 보존하고 긴 블록은 검색 청크만 분리한다. 삭제 후보는 일반 산문만 허용한다."""
-    current_source_text=current_document_entry['text']
+    current_source_text=current_document_entry[DOCUMENT_TEXT_FIELD]
     current_block_ranges=[]
     current_block_start=0
     current_line_offset=0
