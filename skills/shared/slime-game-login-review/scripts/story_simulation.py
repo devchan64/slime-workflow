@@ -12,7 +12,12 @@ from unittest.mock import patch
 import yaml
 from slime_engine import spawn
 from app import postgres_game_story as story, story_companions as party, story_journey, story_playback
+from app import escort_ai, postgres_game_combat as combat, story_duel
 from app.battle_commands import Action
+from app.domain.battle_footprint import ID, UNITS
+from app.domain.battle_skills import EFFECT, PROTECT, RALLY, SWAP
+from app.domain.game_states import ACTION_ATTACK, ACTION_SKILL, ENEMY_SIDE
+from app.postgres_game_tactics import SKILL_ACTIONS
 from app.domain.game_states import BATTLE_LOSS, BATTLE_WIN
 from app.domain.vitality import starting_health
 from app.map_asset_source import open_verified_map_read_snapshot
@@ -34,6 +39,15 @@ LIMIT = "LIMIT"
 MAX_TURNS = 30
 MAX_ACTIONS = 500
 STAT_MIN = {"hp": 1, "attack": 0, "defense": 0}
+STORY_COMPANION_KEY = "storyCompanion"
+ESCORT_SKILL_EFFECTS = (PROTECT, RALLY, SWAP)
+EARLY_TURN_LIMIT = 2
+RECORD_ACTION_METHOD = "record_action"
+ACTION_IDENTIFIER_ARGUMENT = "action_id"
+INTENDED_TARGET_ARGUMENT = "intended"
+COMPANION_EVENT_LIST = "companionEvents"
+FIRST_SUPPORT_TURN = "firstLeaderSupport"
+FIRST_ATTACK_TURN = "firstMireAttack"
 Stage = tuple[str, str]
 
 
@@ -101,18 +115,67 @@ def apply_candidate(original: dict, changes: list) -> dict:
     return candidate
 
 
+def observe_companion_actions(event_list: list):
+    """서버가 확정한 행동만 모은다. 관전 기록의 최근 50건 제한과 무관하게 첫 행동을 보존한다."""
+    record_server_action = combat.record_action
+
+    def record_observed_action(battle, actor, action, target=None, **kwargs):
+        result = record_server_action(battle, actor, action, target, **kwargs)
+        units = battle[UNITS]
+        acting_unit = units[actor]
+        companion = acting_unit.get(STORY_COMPANION_KEY)
+        recipient = units[target] if target is not None else None
+        intended = kwargs.get(INTENDED_TARGET_ARGUMENT)
+        if recipient is not None and intended is not None and recipient is not intended:
+            event_list.append(dict(turn=battle[combat.TURN_ID], interceptor=recipient[ID], intended=intended[ID]))
+        if companion and action in (ACTION_ATTACK, ACTION_SKILL, escort_ai.GUARD):
+            skill_id = kwargs.get(ACTION_IDENTIFIER_ARGUMENT)
+            effect = acting_unit.get(SKILL_ACTIONS, {}).get(skill_id, {}).get(EFFECT)
+            event_list.append(dict(turn=battle[combat.TURN_ID], companion=companion, action=action,
+                                   target=recipient[ID] if recipient else None, leader=target == 0,
+                                   skill=skill_id, effect=effect, damage=kwargs.get("damage")))
+        return result
+
+    return record_observed_action
+
+
+def summarize_stage_roles(trials, stage_index: int) -> dict:
+    """연전에서 실제 도달한 단계만 센다. 첫 행동 평균은 해당 행동이 발생한 전투에 한정한다."""
+    reached = [trial[stage_index] for trial in trials if len(trial) > stage_index]
+    completed = [stage for stage in reached if stage["outcome"] != LIMIT]
+    first_turns = {FIRST_SUPPORT_TURN: [], FIRST_ATTACK_TURN: []}
+    for stage in completed:
+        first = {}
+        for event in stage[COMPANION_EVENT_LIST]:
+            if (event.get("companion") == party.RAON and event["action"] == ACTION_SKILL
+                    and event["effect"] in ESCORT_SKILL_EFFECTS and event["leader"]):
+                first.setdefault(FIRST_SUPPORT_TURN, event["turn"])
+            if event.get("companion") == party.MIRE and event["action"] == ACTION_ATTACK:
+                first.setdefault(FIRST_ATTACK_TURN, event["turn"])
+        for metric, turn_number in first.items():
+            first_turns[metric].append(turn_number)
+    return dict(reached=len(reached), completed=len(completed),
+                knockedOut=sum(stage["knockedOut"] for stage in completed),
+                **{key: dict(occurred=len(values), byTurn2=sum(t <= EARLY_TURN_LIMIT for t in values),
+                             meanTurn=mean(values) if values else None) for key, values in first_turns.items()})
+
+
 def fight(fields, key: Stage, encounter: dict, player_data: dict, seed: int) -> dict:
     data = deepcopy(player_data)
     capture = BattleCapture()
     field = fields[encounter["mapId"]]
-    with patch.object(spawn, "BATTLE_POSITION_RANDOMIZER", random.Random(seed)):
+    companion_events = []
+    with (patch.object(spawn, "BATTLE_POSITION_RANDOMIZER", random.Random(seed)),
+          patch.object(combat, RECORD_ACTION_METHOD, observe_companion_actions(companion_events))):
         story.begin_battle(capture, dict(PLAYER, data=data), field, key[0],
                            SimpleNamespace(**REPLAY), deepcopy(encounter), 0, fields)
         battle = capture.battle
         for offset, name in enumerate(RANDOM_KEYS):
             if name in battle:
                 battle[name]["seed"] = f"{seed * 2 + offset:064x}"
-        units = battle["units"]
+        units = battle[UNITS]
+        enemies = [unit for unit in units if unit["side"] == ENEMY_SIDE]
+        fixtures = sum(bool(unit.get(story_duel.WARD) and not unit.get(story_duel.SWARM)) for unit in enemies)
         for _ in range(MAX_ACTIONS):
             number = battle["turnId"]
             action = Action(battleId=battle["id"], turnId=number, endTurn=False, **player_auto_step(battle))
@@ -122,6 +185,7 @@ def fight(fields, key: Stage, encounter: dict, player_data: dict, seed: int) -> 
     if outcome and outcome not in (BATTLE_WIN, BATTLE_LOSS):
         raise ValueError(f"알 수 없는 전투 결과 {outcome}")
     return dict(seed=seed, outcome=outcome or LIMIT, turns=number, hp=units[0]["hp"],
+                companionEvents=companion_events, enemies=len(enemies), stationaryWards=fixtures,
                 knockedOut=sum(u["hp"] == 0 for u in units[1:] if u["side"] == party.ALLY))
 
 
@@ -157,7 +221,8 @@ def compare(fields, catalogs, route, percent, pool, seeds, sword):
     results = []
     for catalog in catalogs:
         trials = [trial(fields, catalog, route, data, seed) for seed in seeds]
-        results.append(dict(summary=summarize(trials), trials=trials))
+        results.append(dict(summary=summarize(trials), trials=trials,
+                            stageRoles=[summarize_stage_roles(trials, index) for index in range(len(route))]))
     return dict(route=route, percent=percent, recommended=target, power=power, actualPercent=100 * power / target,
                 player=data, baseline=results[0], candidate=results[1] if len(results) > 1 else None)
 

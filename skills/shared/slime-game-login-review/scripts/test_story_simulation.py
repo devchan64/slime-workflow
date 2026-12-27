@@ -43,3 +43,17 @@ class SimulationTests(unittest.TestCase):
     def test_unexpected_write_rejected(self):
         with self.assertRaises(RuntimeError):
             sim.BattleCapture().execute("UPDATE game.players", [])
+
+    def test_stage_roles_only_count_completed_visits(self):
+        guard = dict(companion="raon", action="GUARD", leader=False, turn=1)
+        ally = dict(guard, action="SKILL", effect="rally_guard")
+        support = dict(ally, leader=True, turn=2)
+        attack = dict(companion="mire", action="ATTACK", turn=3)
+        events = [guard, ally, dict(interceptor="raon", intended="hero"), support, support, attack]
+        complete = dict(outcome="WIN", knockedOut=1, companionEvents=events)
+        routes = [[complete], [complete, complete], [complete, dict(outcome="LIMIT")]]
+        stage = sim.summarize_stage_roles(routes, 1)
+        self.assertEqual((stage["reached"], stage["completed"], stage["knockedOut"]), (2, 1, 1))
+        self.assertEqual(stage["firstLeaderSupport"], dict(occurred=1, byTurn2=1, meanTurn=2))
+        self.assertEqual(stage["firstMireAttack"], dict(occurred=1, byTurn2=0, meanTurn=3))
+        self.assertIsNone(sim.summarize_stage_roles(routes, 2)["firstMireAttack"]["meanTurn"])
