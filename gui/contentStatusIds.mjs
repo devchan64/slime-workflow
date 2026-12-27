@@ -5,3 +5,5 @@ export const mapSaveState = Object.freeze({clear: 'clear', busy: 'busy', pending
 
 // 저장 모드와 달리 차단 사유는 제안과 초안 모두에 적용된다.
 export const mapSaveBlock = Object.freeze({database: 'database', interrupted: 'interrupted'});
+
+export const snapshotState = Object.freeze({pending:'pending', running:'running', completed:'completed', failed:'failed'});

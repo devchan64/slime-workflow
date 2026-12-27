@@ -1,3 +1,8 @@
+// 대상 영역은 인덱스가 없고 프레임은 0부터 시작한다. 오류 표시와 입력란이 같은 그룹을 사용한다.
+export function rectangleGroup(index) {
+  return index === undefined ? "target" : `frame:${index}`;
+}
+
 export function effectAlignmentBoundsIssue(alignment){
   const validate=(row,label)=>{
     if(!Array.isArray(row) || row.length!==4)return {message:`${label}: 좌표 4개가 필요합니다.`};
@@ -9,11 +14,11 @@ export function effectAlignmentBoundsIssue(alignment){
     return "";
   };
   const targetError=validate(alignment?.target,"대상 영역");
-  if(targetError)return {group:"target",...targetError};
+  if(targetError)return {group:rectangleGroup(),...targetError};
   if(!Array.isArray(alignment.frames) || alignment.frames.length!==8)return {group:null,message:"프레임 영역은 8개가 필요합니다."};
   for(let index=0;index<alignment.frames.length;index++){
     const error=validate(alignment.frames[index],`프레임 ${index+1}`);
-    if(error)return {group:`frame:${index}`,...error};
+    if(error)return {group:rectangleGroup(index),...error};
   }
   return null;
 }

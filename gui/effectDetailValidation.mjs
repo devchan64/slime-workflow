@@ -1,3 +1,4 @@
+import {WAYPOINT_RENDERER} from './effectIds.mjs';
 export function validEffectDetail(value, id) {
   const document = value?.document;
   if (
@@ -14,7 +15,7 @@ export function validEffectDetail(value, id) {
     (value.hostImage != null && typeof value.hostImage !== 'string')
   )
     return false;
-  if (document.renderer === 'waypoint-animation') return true;
+  if (document.renderer === WAYPOINT_RENDERER) return true;
   const alignment = document.alignment;
   const rectangle = (row) => Array.isArray(row) && row.length === 4 && row.every(Number.isFinite);
   return Boolean(

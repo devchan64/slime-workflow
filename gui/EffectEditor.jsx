@@ -1,3 +1,4 @@
+import {effectScope, WAYPOINT_RENDERER, REPLACEMENT_COMPLETED} from './effectIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import RatioField from "./RatioField.jsx";
 import SnapshotStatus from "./SnapshotStatus.jsx";
@@ -7,7 +8,7 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import {validEffectDetail,validWaypointFrames} from "./effectDetailValidation.mjs";
 import {restoreLostFocus} from "./restoreLostFocus.mjs";
-import {checkAlignmentForSave} from "./effectAlignmentBounds.mjs";
+import {checkAlignmentForSave, rectangleGroup} from "./effectAlignmentBounds.mjs";
 import GeneratorSectionCard from "./GeneratorSectionCard.jsx";
 import RecoverableImage from "./RecoverableImage.jsx";
 import {validEffectList} from "./effectListValidation.mjs";
@@ -166,7 +167,7 @@ export function WaypointReplacement({detail,onSaved,onDirtyChange,onBusyChange,o
         request_id:pending.requestId,draft:pending.draft,review_sha256:pending.result.review_sha256
       },{signal:controller.signal}),controller.signal);
       if(submitting.current!==controller)return;
-      if(result.state!=="completed" || result.id!==pending.draft.effect.id)throw new Error("교체 결과 확인 필요 · 접수 "+pending.requestId);
+      if(result.state!==REPLACEMENT_COMPLETED || result.id!==pending.draft.effect.id)throw new Error("교체 결과 확인 필요 · 접수 "+pending.requestId);
       onSaved(result.id);
     }catch(problem){if(submitting.current===controller && (!controller.signal.aborted || timedOut)){onUncertain?.(pending.draft.effect.id,pending.requestId);setError("교체 결과를 확인하지 못했습니다. 원본과 접수 기록을 확인하세요 · 접수 "+pending.requestId+" · "+(timedOut ? "응답 시간이 초과됐습니다." : requestErrorMessage(problem)));}}
     finally{clearTimeout(timeout);if(submitting.current===controller){submitting.current=null;setBusy(false);}}
@@ -195,11 +196,14 @@ export function Alignment({detail,onDirtyChange,onBusyChange,onUncertain,onSaved
   useEffect(()=>()=>{const request=submitting.current;submitting.current=null;request?.abort();},[]);
   useEffect(()=>{if(!busy && message && restoreSaveFocus.current){restoreSaveFocus.current=false;restoreLostFocus(document,messageRef.current);}},[busy,message]);
   useEffect(()=>{if(inputError && restoreInputFocus.current){restoreInputFocus.current=false;if(document.activeElement===saveButton.current || document.activeElement===document.body)inputErrorRef.current?.focus();}},[inputError]);
-  function rectangle(key,index){
-    const row=key==="target"?values.target:values.frames[index];
-    const group=key==="target" ? "target" : `frame:${index}`;
+  function rectangle(index){
+    const isTarget = index === undefined;
+    const row = isTarget ? values.target : values.frames[index];
+    const group = rectangleGroup(index);
     return <AlignmentRectangleInputs row={row} group={group} helpId={coordinatesHelpId} error={inputError} errorId={inputErrorId} onChange={next=>{
-      const updated={...values,[key]:key==="target"?next:values.frames.map((v,j)=>index===j?next:v)};
+      const updated = isTarget
+        ? {...values, target:next}
+        : {...values, frames:values.frames.map((frame, i) => i === index ? next : frame)};
       if(!saveError)setMessage("");
       if(inputError)setInputError(checkAlignmentForSave(updated).issue);
       setValues(updated);
@@ -237,11 +241,11 @@ export function Alignment({detail,onDirtyChange,onBusyChange,onUncertain,onSaved
   return <form className="effect-alignment-form" onSubmit={save}><fieldset disabled={busy} aria-busy={busy} aria-describedby={[inputError && inputErrorId,busy && busyHelpId].filter(Boolean).join(" ") || undefined}><legend>공용 이펙트 정렬</legend>
     <p id={coordinatesHelpId}>좌표는 비율로 입력합니다. 왼쪽은 오른쪽보다, 위쪽은 아래쪽보다 작아야 합니다.</p>
     {inputError && <p ref={inputErrorRef} tabIndex={-1} id={inputErrorId} role="alert">{inputError.message}</p>}
-    <fieldset className="effect-rectangle"><legend>대상 영역</legend>{rectangle("target")}</fieldset>
+    <fieldset className="effect-rectangle"><legend>대상 영역</legend>{rectangle()}</fieldset>
     <RatioField label="불투명도" value={values.alpha} onChange={changeAlpha} invalid={alphaInvalid} description={alphaInvalid ? alphaErrorId : undefined}>
       {alphaInvalid && <small id={alphaErrorId}>0~1 사이로 입력하세요.</small>}
     </RatioField>
-    {values.frames.map((_,index)=><fieldset className="effect-rectangle" key={index}><legend>{index+1}번 프레임</legend>{rectangle("frames",index)}</fieldset>)}
+    {values.frames.map((_,index)=><fieldset className="effect-rectangle" key={index}><legend>{index+1}번 프레임</legend>{rectangle(index)}</fieldset>)}
     <AlignmentPreview detail={detail} values={values}/><button ref={saveButton} type="submit">정렬 저장</button></fieldset>{busy && <p id={busyHelpId} role="status">이펙트 정렬을 저장 중입니다. 완료될 때까지 기다리세요.</p>}{message && <p ref={messageRef} tabIndex={-1} role={saveError ? "alert" : "status"}>{message}</p>}</form>;
 }
 
@@ -262,7 +266,7 @@ export default function EffectEditor(){
   useEffect(()=>{
     if(busy || !restorePickerFocus.current)return;
     const target=restorePickerFocus.current;restorePickerFocus.current="";
-    const element=error ? errorRef.current : target==="detail" && detail ? detailHeading.current : selectRef.current?.disabled ? reloadRef.current : selectRef.current;
+    const element=error ? errorRef.current : target===effectScope.detail && detail ? detailHeading.current : selectRef.current?.disabled ? reloadRef.current : selectRef.current;
     restoreLostFocus(document,element);
   },[busy,error,detail,dirty,editorBusy]);
   useEffect(()=>()=>{const request=detailRequest.current;detailRequest.current=null;request?.abort();},[]);
@@ -272,12 +276,12 @@ export default function EffectEditor(){
     untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.effectList,{},{signal:controller.signal}),controller.signal).then(result=>{
       if(!validEffectList(result))throw new Error("이펙트 목록 응답을 확인할 수 없습니다.");
       if(active){if(detail && !result.effects.some(item=>item.id===detail.document.id)){restoreStaleFocus.current=Boolean(detailFields.current?.contains(document.activeElement));setDetailStale(true);}setEffects(result.effects);setListCheckedAt(new Date());select(old=>old || result.effects[0]?.id || "");}
-    }).catch(problem=>{if(active){setErrorScope("list");setError(problem?.name==="AbortError" ? "이펙트 목록 조회 시간이 초과됐습니다. 목록을 새로고침하세요." : problem instanceof TypeError ? "이펙트 목록 서버에 연결하지 못했습니다. 목록을 새로고침하세요." : problem?.message ? requestErrorMessage(problem) : "이펙트 목록을 불러오지 못했습니다. 목록을 새로고침하세요.");}}).finally(()=>{clearTimeout(timeout);if(active){listPending.current=false;setBusy(false);}});
+    }).catch(problem=>{if(active){setErrorScope(effectScope.list);setError(problem?.name==="AbortError" ? "이펙트 목록 조회 시간이 초과됐습니다. 목록을 새로고침하세요." : problem instanceof TypeError ? "이펙트 목록 서버에 연결하지 못했습니다. 목록을 새로고침하세요." : problem?.message ? requestErrorMessage(problem) : "이펙트 목록을 불러오지 못했습니다. 목록을 새로고침하세요.");}}).finally(()=>{clearTimeout(timeout);if(active){listPending.current=false;setBusy(false);}});
     return ()=>{active=false;clearTimeout(timeout);controller.abort();};
   },[revision]);
   async function load(){
     if(busy || listPending.current || editorBusy || dirty || detailRequest.current || !effects.some(item=>item.id===selected))return;
-    if(document.activeElement===loadRef.current)restorePickerFocus.current="detail";
+    if(document.activeElement===loadRef.current)restorePickerFocus.current=effectScope.detail;
     setBusy(true);setDetailLoading(true);setError("");setErrorScope("");
     const controller=new AbortController();detailRequest.current=controller;
     const timeout=setTimeout(()=>controller.abort(),30000);
@@ -285,7 +289,7 @@ export default function EffectEditor(){
       const result=await untilAborted(managementCommand(managementServiceIds.mapAssets,managementCommandIds.effectLoad,{id:selected},{signal:controller.signal}),controller.signal);
       if(!validEffectDetail(result,selected))throw new Error("선택한 이펙트의 상세 응답을 확인할 수 없습니다.");
       if(detailRequest.current===controller){setDetail(result);setDetailStale(false);setEditorVersion(value=>value+1);}
-    }catch(problem){if(detailRequest.current===controller){if(detail)setDetailStale(true);setErrorScope("detail");setError(problem?.name==="AbortError" ? "이펙트 조회 시간이 초과됐습니다. 다시 불러오세요." : problem instanceof TypeError ? "이펙트 서버에 연결하지 못했습니다. 다시 불러오세요." : problem?.message ? requestErrorMessage(problem) : "이펙트 상세를 불러오지 못했습니다. 다시 불러오세요.");}}
+    }catch(problem){if(detailRequest.current===controller){if(detail)setDetailStale(true);setErrorScope(effectScope.detail);setError(problem?.name==="AbortError" ? "이펙트 조회 시간이 초과됐습니다. 다시 불러오세요." : problem instanceof TypeError ? "이펙트 서버에 연결하지 못했습니다. 다시 불러오세요." : problem?.message ? requestErrorMessage(problem) : "이펙트 상세를 불러오지 못했습니다. 다시 불러오세요.");}}
     finally{clearTimeout(timeout);if(detailRequest.current===controller){detailRequest.current=null;setDetailLoading(false);setBusy(false);}}
   }
   const choices=choiceLabels(effects.map(item=>[item.name,item.id]));
@@ -296,25 +300,25 @@ export default function EffectEditor(){
       {selected && !effects.some(item=>item.id===selected) && <option value={selected}>{selected} · 현재 목록에 없음</option>}
       {!effects.length && <option value="">{busy ? "목록 조회 중…" : error ? "이펙트 목록 조회 실패" : "선택할 이펙트가 없습니다"}</option>}
       {choices.map(([id,label])=><option key={id} value={id}>{label}</option>)}</select>
-    <button ref={reloadRef} type="button" onClick={()=>{if(listPending.current || detailRequest.current || busy || editorBusy)return;listPending.current=true;setBusy(true);if(document.activeElement===reloadRef.current)restorePickerFocus.current="list";reload(n=>n+1);}}>목록 새로고침</button><button ref={loadRef} type="button" disabled={dirty || !effects.some(item=>item.id===selected)} aria-describedby={dirty ? dirtyHelpId : !effects.some(item=>item.id===selected) ? selectionHelpId : undefined} onClick={load}>선택 이펙트 불러오기</button>{!dirty && !effects.some(item=>item.id===selected) && <p id={selectionHelpId}>{!busy && !error && listCheckedAt && !effects.length ? "선택할 이펙트가 없습니다. 이펙트가 추가되면 목록을 새로고침하세요." : "목록을 불러온 뒤 이펙트를 선택하세요."}</p>}</fieldset>
+    <button ref={reloadRef} type="button" onClick={()=>{if(listPending.current || detailRequest.current || busy || editorBusy)return;listPending.current=true;setBusy(true);if(document.activeElement===reloadRef.current)restorePickerFocus.current=effectScope.list;reload(n=>n+1);}}>목록 새로고침</button><button ref={loadRef} type="button" disabled={dirty || !effects.some(item=>item.id===selected)} aria-describedby={dirty ? dirtyHelpId : !effects.some(item=>item.id===selected) ? selectionHelpId : undefined} onClick={load}>선택 이펙트 불러오기</button>{!dirty && !effects.some(item=>item.id===selected) && <p id={selectionHelpId}>{!busy && !error && listCheckedAt && !effects.length ? "선택할 이펙트가 없습니다. 이펙트가 추가되면 목록을 새로고침하세요." : "목록을 불러온 뒤 이펙트를 선택하세요."}</p>}</fieldset>
     {(busy || editorBusy) && <p id={pickerBusyId} role="status">{busy ? detailLoading ? "이펙트 상세를 불러오는 중입니다." : "이펙트 목록을 불러오는 중입니다." : "이펙트 편집 요청을 처리하고 있습니다. 완료 후 선택할 수 있습니다."}</p>}
     {listCheckedAt && <p>목록 마지막 조회 성공 · {listCheckedAt.toLocaleString("ko-KR")}</p>}
     {busy && !detailLoading && listCheckedAt && <p role="status">이전 조회의 {effects.length ? "목록" : "빈 목록"}{detail ? "과 열려 있는 상세를 표시합니다." : "을 유지합니다."}</p>}
     {error && <p ref={errorRef} tabIndex={-1} role="alert">{error}</p>}
-    {errorScope==="list" && error && listCheckedAt && <p role="status">이전 조회의 {effects.length ? "목록" : "빈 목록"}{detail ? "과 열려 있는 상세를" : "을"} 유지합니다.</p>}
+    {errorScope===effectScope.list && error && listCheckedAt && <p role="status">이전 조회의 {effects.length ? "목록" : "빈 목록"}{detail ? "과 열려 있는 상세를" : "을"} 유지합니다.</p>}
     {(detailStale || detailMissing) && detail && <p ref={staleDetailRef} tabIndex={-1} id={staleDetailId} role="status">{detail.document.name}의 이전 상세를 유지합니다. {detailMissing ? "현재 목록에 없는 이펙트는 편집할 수 없습니다. 다른 이펙트를 선택하거나 목록을 다시 확인하세요." : "최신 상세를 다시 불러온 뒤 편집할 수 있습니다."}{dirty && " 편집 내용을 확인하고 취소한 뒤 다시 불러오거나 다른 이펙트를 선택하세요."}</p>}
     {selected && !busy && !error && !effects.some(item=>item.id===selected) && <p role="status">선택한 이펙트가 현재 목록에 없습니다. 다른 이펙트를 선택할 수 있습니다.</p>}
     {notice && <p role="status">{notice}</p>}
     {uncertainReplacements.map(item=><div key={item.requestId}><p role="status">{item.id} 교체 결과를 확인하지 못했습니다. 원본과 접수 기록을 확인하세요 · 접수 {item.requestId}</p><button type="button" onClick={event=>{if(document.activeElement===event.currentTarget)pageHeading.current?.focus();setUncertainReplacements(items=>items.filter(entry=>entry.requestId!==item.requestId));}}>확인 안내 닫기 · {item.requestId}</button></div>)}
     {uncertainAlignments.map(item=><div key={item.requestId}><p role="status">{item.id} 정렬 저장 결과를 확인하지 못했습니다. 원본과 이력을 확인하세요 · 요청 ID {item.requestId}</p><button type="button" onClick={event=>{if(document.activeElement===event.currentTarget)pageHeading.current?.focus();setUncertainAlignments(items=>items.filter(entry=>entry.requestId!==item.requestId));}}>저장 확인 안내 닫기 · {item.requestId}</button></div>)}
     {detailLoading && detail && <p role="status">상세를 다시 읽는 중입니다. 아래는 마지막 조회 결과입니다.</p>}
-    {dirty && <p id={dirtyHelpId} role="status">저장하지 않은 편집이 있습니다. 다른 이펙트를 선택하려면 저장하거나 편집을 취소하세요. <button type="button" disabled={editorBusy} onClick={event=>{if(document.activeElement===event.currentTarget)restorePickerFocus.current="list";setDirty(false);setEditorVersion(n=>n+1);}}>편집 취소</button></p>}
+    {dirty && <p id={dirtyHelpId} role="status">저장하지 않은 편집이 있습니다. 다른 이펙트를 선택하려면 저장하거나 편집을 취소하세요. <button type="button" disabled={editorBusy} onClick={event=>{if(document.activeElement===event.currentTarget)restorePickerFocus.current=effectScope.list;setDirty(false);setEditorVersion(n=>n+1);}}>편집 취소</button></p>}
     {detail && <section><h2 ref={detailHeading} tabIndex={-1}>{detail.document.name}</h2><p>{detail.document.renderer} · {detail.document.frames}프레임</p><fieldset ref={detailFields} disabled={detailLoading || detailStale || detailMissing} aria-describedby={detailStale || detailMissing ? staleDetailId : undefined} style={{border:0,padding:0,margin:0}} aria-label="이펙트 상세와 편집">
       <GeneratorSectionCard key={detail.document.id} title="원본 이미지" summary={detail.hostImage ? "이펙트 시트 · 빌보드" : "이펙트 시트"}>
       <RecoverableImage src={detail.sheetImage} name="이펙트 시트" maxHeight="none"/>
       {detail.hostImage && <RecoverableImage src={detail.hostImage} name="빌보드" maxHeight="none"/>}
       </GeneratorSectionCard>
-      {detail.document.renderer==="waypoint-animation"?<><WaypointPreview detail={detail}/><WaypointReplacement key={editorVersion} detail={detail} onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainReplacements(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])} onSaved={id=>{if(document.activeElement===document.body)restorePickerFocus.current="list";setDirty(false);setEditorBusy(false);setBusy(true);setNotice("웨이포인트 교체 완료 · "+id);select(id);setDetail(null);reload(n=>n+1);}}/></>:<Alignment key={editorVersion} detail={detail}
+      {detail.document.renderer===WAYPOINT_RENDERER?<><WaypointPreview detail={detail}/><WaypointReplacement key={editorVersion} detail={detail} onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainReplacements(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])} onSaved={id=>{if(document.activeElement===document.body)restorePickerFocus.current=effectScope.list;setDirty(false);setEditorBusy(false);setBusy(true);setNotice("웨이포인트 교체 완료 · "+id);select(id);setDetail(null);reload(n=>n+1);}}/></>:<Alignment key={editorVersion} detail={detail}
         onSaved={(alignment,revision)=>setDetail(current=>({...current,revision,document:{...current.document,alignment}}))}
         onDirtyChange={setDirty} onBusyChange={setEditorBusy} onUncertain={(id,requestId)=>setUncertainAlignments(items=>items.some(item=>item.requestId===requestId) ? items : [...items,{id,requestId}])}/>}
     </fieldset></section>}

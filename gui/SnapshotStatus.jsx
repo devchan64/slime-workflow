@@ -1,3 +1,4 @@
+import {snapshotState} from './contentStatusIds.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 import React, { useEffect, useState } from 'react';
 import { managementCommand, untilAborted } from './managementCommand.js';
@@ -39,13 +40,13 @@ export default function SnapshotStatus() {
           latestSnapshot != null &&
           (typeof latestSnapshot !== 'object' ||
             Array.isArray(latestSnapshot) ||
-            !['pending', 'running', 'completed', 'failed'].includes(latestSnapshot.state) ||
+            !Object.values(snapshotState).includes(latestSnapshot.state) ||
             !Number.isSafeInteger(latestSnapshot.generation) ||
             latestSnapshot.generation < 0 ||
             typeof latestSnapshot.leaseExpired !== 'boolean')
         )
           throw new Error('원장 처리 상태 응답을 확인할 수 없습니다.');
-        const failed = latestSnapshot?.state === 'failed' || latestSnapshot?.leaseExpired;
+        const failed = latestSnapshot?.state === snapshotState.failed || latestSnapshot?.leaseExpired;
         const state = pending ? (failed ? '재시도 필요' : '대기') : '완료';
         const parts = [`에셋 원장 동기화 ${state}`, `DB ${generation} / 원장 반영 ${snapshotGeneration}`];
         if (pending && failed) parts.push(latestSnapshot.error || '작업자 응답 기한 만료');

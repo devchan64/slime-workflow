@@ -1,3 +1,4 @@
+import {snapshotState} from './contentStatusIds.mjs';
 import {requestErrorMessage} from "./requestError.mjs";
 
 export function validEffectSaveResponse(result){
@@ -9,5 +10,5 @@ export function effectSaveFailure(problem,dispatched){
 }
 
 export function effectSaveNotice(result){
-  return "이펙트 정렬을 저장했습니다. · "+(result.snapshot==="pending" ? "저장 당시 원장 반영 대기" : "원장 반영 상태는 아래에서 확인하세요.");
+  return "이펙트 정렬을 저장했습니다. · "+(result.snapshot===snapshotState.pending ? "저장 당시 원장 반영 대기" : "원장 반영 상태는 아래에서 확인하세요.");
 }
