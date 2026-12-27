@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../grain-porter-four-directions/manifest.yaml
+superseded_by: ../cart-laborer-four-directions/manifest.yaml
 subject: 베이지 모자 수레 인부
 path: coast-cart-worker-four-directions-main.png
 sha256: 67b37f45cff20c8861929014f47edfc0a78ac3b0e450f6b20fa82f755aab661a

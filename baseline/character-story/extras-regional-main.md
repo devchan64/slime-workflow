@@ -2,13 +2,13 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r15.md) · [유형별 검수안](extras-groups-r15.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r17.md) · [유형별 검수안](extras-groups-r17.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
-## 대표본으로 통합한 92종
+## 대표본으로 통합한 96종
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 67종과 역할 원화 2종을 합쳐 69종이다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 제작 이력 1종은 집계에서 제외한다. 공용 62종과 역할 원화 2종을 합쳐 64종이다. 대본의 직무·이름·번호에는 변화가 없다.
 
 ### 1차 통합 8쌍
 
@@ -201,6 +201,24 @@
 
 SC0130 s13·s17의 해진 밀짚모자는 프랭크의 식별 단서다. 제작 103(80번)은 익명 배정이 없어 유지한다. 프랭크는 전용 원화, SC0150 작업자56은 83번을 유지한다.
 
+### 15차 교체 3종과 제작 이력 전환 1종
+
+| 이전 원화 | 현재 배정 | 장면별 적용 |
+|---|---|---|
+| 67 [운송인 / 베이지 상의·종아리 각반](../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | 65 [운송인 / 흰 머리띠·짚신](../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | SC0158 짐꾼62는 s11~16 왼발만 맨발로, s19에는 양발에 짚신을 신는다. 뒷사람63은 66번 유지. SC0121·0163 대기 주민도 65번을 쓴다. 제작 122 배경 인부는 57번으로 옮긴다. |
+| 150 [경비 / 상투·갈색 어깨망토](../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-main.png) | 151 [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) · 146 [경비 / 투구·콧수염](../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | SC0353 협력호위181과 SC0158 일반 호위는 151번을 쓴다. SC0351 현장호위180과는 별개다. SC0163 통로 창병 셋은 146번에 창을 든다. |
+| 61 [운송인 / 회색 셔츠·넓은 어깨](../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png) | 47 [여행자 / 붉은 상의·녹색 허리띠](../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) · 57 [운송인 / 흰 두건·황토 앞치마](../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | SC0120·0121 구출 인원은 47번, SC0161 수레 인부는 57번이다. 마부66은 53번을 유지한다. 제작 28은 보리의 제작 이력으로만 보존한다. |
+
+**80번 [일꾼 / 해진 밀짚모자·녹색 조끼](../npc-extras-worker/frayed-hat-farmer-four-directions/frayed-hat-farmer-four-directions-main.png)**는 제작 103의 이력으로 보존한다. 상태는 `archived`이며 공용 대표본을 지정하지 않는다. SC0129 s06과 SC0130 s13·s17에서 해진 챙으로 [프랭크](../npc-minor-regular/frank/frank-four-directions-main.png)를 식별하고 SC0153 s07에서 다시 떠올린다.
+
+SC0150 s13 작업자56은 밀짚모자를 쓰지만 s17에서 처음 만난 사이라고 밝힌다. 녹색 조끼로 구별해도 해진 챙으로 오인할 수 있어 [일꾼 / 밀짚모자·갈색 조끼](../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png)를 유지한다. SC0124 배경 주민의 삿갓도 그대로 둔다. 프랭크와 연결되지 않는 다른 지역의 익명 농부가 필요할 때만 80번 재사용을 검토한다.
+
+### 16차 미배정 원화 검수
+
+익명 화자 배정이 없던 10종 중 20·34·36·37·52·100·101·102·109번은 [실명 단역](../npc-minor-main.md)이 사용한다. 나머지 46번 [여행자 / 장밋빛 원피스·침구 배낭](../npc-extras-traveler/rose-traveler-four-directions/rose-traveler-four-directions-main.png)는 공용 배정에서 폐기하고 원본과 제작 이력만 보존한다.
+
+SC0155 제작 86과 SC0163 제작 131은 각각 별개의 배경 인물이다. 두 장면의 대본에서 장밋빛 원피스나 성별이 식별 단서로 쓰이지 않아 배낭과 침구 운반을 표현하는 48번 [여행자 / 녹색 보따리·갈색 옷](../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png)로 교체한다. SC0154와 인접하지만 동일 인물로 연결하지 않는다.
+
 ## 동일 복색의 보조본을 유지하는 1쌍
 
 익명 배역은 지역 복색과 역할에 맞는 공용 대표본을 우선 재사용한다. 동시 등장이나 짧은 장면 간격만으로 보조 원화를 새로 만들지 않는다. 대사나 행동의 주체를 구별해야 할 때 기존 원화로 먼저 배정하고, 실제 연출에서 혼동이 남는 경우에만 보조 원화 제작을 추후 검토한다.
@@ -209,7 +227,7 @@ SC0158에서 짚신을 돌려주는 사람과 받는 사람을 구별하기 위�
 
 | 지역·용도 | 대표본 | 보조본 | 근거 |
 |---|---|---|
-| 소금여울 하역 | [운송인 / 베이지 상의·종아리 각반](../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | SC0158 짐꾼62와 뒷사람63이 짚신을 주고받는다. |
+| 소금여울 하역 | [운송인 / 흰 머리띠·짚신](../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | SC0158 짐꾼62와 뒷사람63이 짚신을 주고받는다. |
 
 ## 대본 추가 검토
 

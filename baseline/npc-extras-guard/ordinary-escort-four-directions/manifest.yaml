@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../quilted-escort-four-directions/manifest.yaml
 subject: 상투 일반 호위
 path: ordinary-escort-four-directions-main.png
 sha256: b0d0bc232f0e98a674b7e654cb02100b30e77a70eefec0f69ad1bf8c0a9a2703

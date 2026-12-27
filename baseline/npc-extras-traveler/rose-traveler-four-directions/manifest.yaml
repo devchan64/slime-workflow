@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../green-bundle-returnee-four-directions/manifest.yaml
 subject: 장밋빛 원피스 여행자
 path: rose-traveler-four-directions-main.png
 sha256: 7bf9a6a82512e11e84aad9ceb4edd596423dc9c070382a68ef6599cc116122d5

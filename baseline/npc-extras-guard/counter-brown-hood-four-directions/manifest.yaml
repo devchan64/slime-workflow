@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../ordinary-escort-four-directions/manifest.yaml
+superseded_by: ../gate-moustache-sentry-four-directions/manifest.yaml
 subject: 갈색 후드 창병
 path: counter-brown-hood-four-directions-main.png
 sha256: a4f72781a4702f92534e695073f10af565488dcae09807596cfa65dc1ea41f58

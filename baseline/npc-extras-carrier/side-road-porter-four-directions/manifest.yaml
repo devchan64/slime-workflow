@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../sandal-recipient-four-directions/manifest.yaml
 subject: 옆길 짐꾼
 path: side-road-porter-four-directions-main.png
 sha256: a41464d13bc0207adcea1adef7f3b47e8deb5fb4d596e0f1a2348640466aedaf

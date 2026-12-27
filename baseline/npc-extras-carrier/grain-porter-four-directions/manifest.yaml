@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-traveler/bowl-returnee-four-directions/manifest.yaml
 subject: 곡온벌 운송인
 path: grain-porter-four-directions-main.png
 sha256: 939477a4486ccd187c601bbc11cb0345d43650a348dbcdc4791567bfcb2b2317
