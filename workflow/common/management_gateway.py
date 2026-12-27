@@ -2,6 +2,16 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from workflow.domains.character_animation.palette_commands import (
+    PALETTE_MARKER_COMMAND,
+    PALETTE_DELETE_COMMAND,
+    PALETTE_RESIZE_COMMAND,
+    PALETTE_SAVE_COMMAND,
+    PALETTE_HISTORY_COMMAND,
+    PALETTE_LOAD_COMMAND,
+    SPRITE_PALETTE_COMMANDS,
+    SPRITE_PALETTE_HELP,
+)
 from workflow.domains.character_animation.anchor_contract import (
     ANCHOR_COMMANDS, ANCHOR_HISTORY_COMMAND, ANCHOR_HISTORY_COMMANDS, ANCHOR_HISTORY_RESET_COMMAND,
     ANCHOR_LOAD_COMMAND, ANCHOR_SAVE_COMMAND,
@@ -86,12 +96,6 @@ BACKUP_VERIFY_STATUS_COMMAND = 'backup-verify-status'
 BACKUP_VERIFY_HISTORY_COMMAND = 'backup-verify-history'
 RETIRED_CHARACTER_STATUS_COMMAND = 'hermes-character-source-status'
 RETIRED_DATABASE_RESTORE = 'database-restore'
-PALETTE_SAVE_COMMAND = 'palette-save'
-PALETTE_MARKER_COMMAND = 'palette-marker'
-PALETTE_DELETE_COMMAND = 'palette-delete'
-PALETTE_HISTORY_COMMAND = 'palette-history'
-PALETTE_LOAD_COMMAND = 'palette-load'
-PALETTE_RESIZE_COMMAND = 'palette-resize'
 
 GATEWAY_MODEL_TOOL = 'model'
 GATEWAY_HELP_TOOL = 'help'
@@ -225,17 +229,6 @@ MANAGEMENT_COMMAND_ROUTES['keyframe-retire'] = ('POST','/keyframes/retire')
 MANAGEMENT_COMMAND_ROUTES['sheet-auto'] = ('POST', '/sheet/auto')
 MANAGEMENT_COMMAND_ROUTES['sheet-export'] = ('POST', '/sheet/export')
 MANAGEMENT_COMMAND_ROUTES['sheet-gif'] = ('POST', '/sheet/gif')
-SPRITE_PALETTE_HELP = {
-    'palette-reset-preview': '팔레트 전체 이력 삭제 대상 및 제외 건수 조회',
-    'palette-reset': '조회한 팔레트 이력 전체 영구 삭제 (action=reset, expected_jobs 필요)',
-    PALETTE_MARKER_COMMAND: '선택한 팔레트 이력의 별표 설정 또는 해제',
-    PALETTE_DELETE_COMMAND: '선택한 팔레트 이력 한 건을 영구 삭제',
-    PALETTE_RESIZE_COMMAND: '이력 id 또는 투명 png와 목표 프레임 width·height, optimize·cleanup JSON',
-    PALETTE_SAVE_COMMAND: '원본 source, 축소 전 before, 결과 result의 PNG Base64와 settings를 담은 JSON',
-    PALETTE_HISTORY_COMMAND: '스프라이트 팔레트 생성 이력 조회용 빈 JSON 객체 {}',
-    PALETTE_LOAD_COMMAND: '이력 id와 image(source, before, result 중 하나)를 담은 JSON',
-}
-SPRITE_PALETTE_COMMANDS = tuple(SPRITE_PALETTE_HELP)
 MANAGEMENT_SERVICE_COMMANDS[CHARACTER_ANIMATION_SERVICE] += SPRITE_PALETTE_COMMANDS
 for palette_command_name in SPRITE_PALETTE_COMMANDS:
     MANAGEMENT_COMMAND_ROUTES[palette_command_name] = ('POST', '/' + palette_command_name.replace('-', '/'))

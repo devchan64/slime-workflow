@@ -1,4 +1,15 @@
 """스프라이트 팔레트 작업의 원본, 축소 직전 투명 시트와 최종 결과를 함께 보관한다."""
+from .palette_commands import (
+    PALETTE_DELETE_COMMAND,
+    PALETTE_HISTORY_COMMAND,
+    PALETTE_LOAD_COMMAND,
+    PALETTE_MARKER_COMMAND,
+    PALETTE_RESET_ACTION,
+    PALETTE_RESET_COMMAND,
+    PALETTE_RESET_PREVIEW_COMMAND,
+    PALETTE_RESIZE_COMMAND,
+    PALETTE_SAVE_COMMAND,
+)
 import base64
 from datetime import datetime
 from io import BytesIO
@@ -13,6 +24,9 @@ from PIL import Image
 
 from workflow.common.generation_records import write_record_atomically
 
+PALETTE_RESULT_FILENAME = 'result.json'
+PALETTE_IMAGE_SUFFIX = '.png'
+PALETTE_CLEARED_STATUS = 'cleared'
 PALETTE_HISTORY_ROOT = Path(__file__).resolve().parents[3] / '.local/generation-history/sprite-palette-tool'
 PALETTE_IMAGE_NAMES = ('source', 'before', 'result')
 PALETTE_RECORD_PATTERN = re.compile(r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}')
@@ -67,7 +81,7 @@ def save_palette_record(command_payload_value):
         image_size_values = {}
         for image_field_name in PALETTE_IMAGE_NAMES:
             image_file_bytes, image_size_values[image_field_name] = decode_palette_image(command_payload_value[image_field_name])
-            (staging_record_path / (image_field_name + '.png')).write_bytes(image_file_bytes)
+            (staging_record_path / (image_field_name + PALETTE_IMAGE_SUFFIX)).write_bytes(image_file_bytes)
         original_sheet_size = image_size_values['source']
         if (column_count_value * row_count_value > 256 or original_sheet_size[0] % column_count_value
                 or original_sheet_size[1] % row_count_value or image_size_values['before'] != original_sheet_size
@@ -75,7 +89,7 @@ def save_palette_record(command_payload_value):
                 or all(target > original for target, original in zip(target_pixel_size, original_sheet_size))):
             raise ValueError('원본과 축소 전후 시트 크기 또는 프레임 배치 오류')
         history_record_data = dict(id=history_record_id, original=original_sheet_size, settings=sheet_output_settings)
-        write_record_atomically(staging_record_path / 'result.json', history_record_data)
+        write_record_atomically(staging_record_path / PALETTE_RESULT_FILENAME, history_record_data)
         staging_record_path.rename(PALETTE_HISTORY_ROOT / history_record_id)
     return history_record_data
 
@@ -84,7 +98,7 @@ def read_palette_record(history_record_id):
     if not isinstance(history_record_id, str) or not PALETTE_RECORD_PATTERN.fullmatch(history_record_id):
         raise ValueError('이력 ID 오류')
     history_record_path = PALETTE_HISTORY_ROOT / history_record_id
-    record_metadata_file = history_record_path / 'result.json'
+    record_metadata_file = history_record_path / PALETTE_RESULT_FILENAME
     if history_record_path.is_symlink() or record_metadata_file.is_symlink() or not record_metadata_file.is_file():
         raise ValueError('이력을 찾을 수 없습니다.')
     return json.loads(record_metadata_file.read_text(encoding='utf-8'))
@@ -94,7 +108,7 @@ def inspect_palette_deletion(record_id):
     record = read_palette_record(record_id)
     if not isinstance(record, dict) or record.get('id') != record_id or not isinstance(record.get('settings'), dict):
         raise ValueError('이력 ID 또는 설정 오류')
-    expected = {'result.json', *(name + '.png' for name in PALETTE_IMAGE_NAMES)}
+    expected = {PALETTE_RESULT_FILENAME, *(name + PALETTE_IMAGE_SUFFIX for name in PALETTE_IMAGE_NAMES)}
     files = {}
     for path in sorted((PALETTE_HISTORY_ROOT / record_id).iterdir()):
         if path.name not in expected or path.is_symlink() or not path.is_file():
@@ -107,8 +121,8 @@ def inspect_palette_deletion(record_id):
 def delete_palette_files(job):
     directory = PALETTE_HISTORY_ROOT / job['id']
     for name in PALETTE_IMAGE_NAMES:
-        (directory / (name + '.png')).unlink(missing_ok=True)
-    (directory / 'result.json').unlink()
+        (directory / (name + PALETTE_IMAGE_SUFFIX)).unlink(missing_ok=True)
+    (directory / PALETTE_RESULT_FILENAME).unlink()
     directory.rmdir()
 
 
@@ -133,10 +147,26 @@ def palette_reset_preview():
                 notice=notice)
 
 
+def reset_confirmed_palette_history(command_payload_value):
+    """목록 전체를 먼저 대조하고 각 삭제 직전에 다시 검증한다. 중간 실패 시 이미 삭제한 파일은 복원되지 않는다."""
+    if set(command_payload_value) != {'action', 'expected_jobs'} or command_payload_value['action'] != PALETTE_RESET_ACTION:
+        raise ValueError('전체 삭제 대상과 확인이 필요합니다.')
+    preview = palette_reset_preview()
+    jobs = preview['jobs']
+    if not jobs or jobs != command_payload_value['expected_jobs']:
+        raise ValueError('삭제 대상이 변경되었거나 없습니다. 다시 조회하세요.')
+    for job in jobs:
+        if inspect_palette_deletion(job['id']) != job:
+            raise ValueError('이력이 변경되었습니다. 삭제 결과를 다시 확인하세요.')
+        delete_palette_files(job)
+    return dict(status=PALETTE_CLEARED_STATUS, deleted_jobs=len(jobs), skipped_jobs=preview['blocked_jobs'],
+                deleted_bytes=sum(size for job in jobs for size, _ in job['files'].values()))
+
+
 def execute_palette_command(operation_command_name, command_payload_value):
     if not isinstance(command_payload_value, dict) or PALETTE_HISTORY_ROOT.is_symlink():
         raise ValueError('팔레트 이력 요청 오류')
-    if operation_command_name == 'palette-marker':
+    if operation_command_name == PALETTE_MARKER_COMMAND:
         if set(command_payload_value) != {'id', 'marked'} or type(command_payload_value['marked']) is not bool:
             raise ValueError('생성 이력 ID와 마커 상태가 필요합니다.')
         history_record_id = command_payload_value['id']
@@ -144,35 +174,24 @@ def execute_palette_command(operation_command_name, command_payload_value):
         if history_record_data.get('id') != history_record_id:
             raise ValueError('이력 ID 불일치')
         history_record_data['marked'] = command_payload_value['marked']
-        write_record_atomically(PALETTE_HISTORY_ROOT / history_record_id / 'result.json', history_record_data)
+        write_record_atomically(PALETTE_HISTORY_ROOT / history_record_id / PALETTE_RESULT_FILENAME, history_record_data)
         return {'id': history_record_id, 'marked': history_record_data['marked']}
-    if operation_command_name == 'palette-delete':
+    if operation_command_name == PALETTE_DELETE_COMMAND:
         if set(command_payload_value) != {'id', 'confirm'} or command_payload_value['confirm'] is not True:
             raise ValueError('삭제할 이력 ID와 확인이 필요합니다.')
         history_record_id = command_payload_value['id']
         delete_palette_files(inspect_palette_deletion(history_record_id))
         return {'deleted': history_record_id}
-    if operation_command_name == 'palette-reset-preview' and not command_payload_value:
+    if operation_command_name == PALETTE_RESET_PREVIEW_COMMAND and not command_payload_value:
         return palette_reset_preview()
-    if operation_command_name == 'palette-reset':
-        if set(command_payload_value) != {'action', 'expected_jobs'} or command_payload_value['action'] != 'reset':
-            raise ValueError('전체 삭제 대상과 확인이 필요합니다.')
-        preview = palette_reset_preview()
-        jobs = preview['jobs']
-        if not jobs or jobs != command_payload_value['expected_jobs']:
-            raise ValueError('삭제 대상이 변경되었거나 없습니다. 다시 조회하세요.')
-        for job in jobs:
-            if inspect_palette_deletion(job['id']) != job:
-                raise ValueError('이력이 변경되었습니다. 삭제 결과를 다시 확인하세요.')
-            delete_palette_files(job)
-        return dict(status='cleared', deleted_jobs=len(jobs), skipped_jobs=preview['blocked_jobs'],
-                    deleted_bytes=sum(size for job in jobs for size, _ in job['files'].values()))
-    if operation_command_name == 'palette-resize':
+    if operation_command_name == PALETTE_RESET_COMMAND:
+        return reset_confirmed_palette_history(command_payload_value)
+    if operation_command_name == PALETTE_RESIZE_COMMAND:
         from .palette_resize import resize_palette_history
         return resize_palette_history(command_payload_value)
-    if operation_command_name == 'palette-save':
+    if operation_command_name == PALETTE_SAVE_COMMAND:
         return save_palette_record(command_payload_value)
-    if operation_command_name == 'palette-history' and set(command_payload_value) <= {'offset', 'limit'}:
+    if operation_command_name == PALETTE_HISTORY_COMMAND and set(command_payload_value) <= {'offset', 'limit'}:
         offset = command_payload_value.get('offset', 0)
         limit = command_payload_value.get('limit', 20)
         if type(offset) is not int or offset < 0 or type(limit) is not int or not 1 <= limit <= 100:
@@ -188,13 +207,13 @@ def execute_palette_command(operation_command_name, command_payload_value):
         if command_payload_value:
             return {'items': history_record_list[offset:offset+limit], 'total': len(history_record_list)}
         return {'items': history_record_list}
-    if operation_command_name == 'palette-load' and set(command_payload_value) == {'id', 'image'}:
+    if operation_command_name == PALETTE_LOAD_COMMAND and set(command_payload_value) == {'id', 'image'}:
         history_record_id = command_payload_value['id']
         image_field_name = command_payload_value['image']
         if image_field_name not in PALETTE_IMAGE_NAMES:
             raise ValueError('이미지 종류 오류')
         history_record_data = read_palette_record(history_record_id)
-        history_image_path = PALETTE_HISTORY_ROOT / history_record_id / (image_field_name + '.png')
+        history_image_path = PALETTE_HISTORY_ROOT / history_record_id / (image_field_name + PALETTE_IMAGE_SUFFIX)
         if history_image_path.is_symlink() or not history_image_path.is_file():
             raise ValueError('시트 파일을 찾을 수 없습니다.')
         return dict(record=history_record_data, png=base64.b64encode(history_image_path.read_bytes()).decode('ascii'))

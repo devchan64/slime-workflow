@@ -2,11 +2,12 @@
 
 
 from .anchor_contract import ANCHOR_COMMANDS
+from .palette_commands import SPRITE_PALETTE_COMMANDS
 from .sprite_commands import SPRITE_DOCUMENT_COMMANDS
 
 
 def execute_animation_command(operation_command_name,command_payload_value):
-    if operation_command_name in ('palette-reset-preview', 'palette-reset', 'palette-marker', 'palette-delete', 'palette-save', 'palette-history', 'palette-load', 'palette-resize'):
+    if operation_command_name in SPRITE_PALETTE_COMMANDS:
         from .palette_history import execute_palette_command
         return execute_palette_command(operation_command_name, command_payload_value)
     if operation_command_name == 'sheet-register':
