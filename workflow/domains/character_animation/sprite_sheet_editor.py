@@ -1,4 +1,5 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
+from workflow.domains.character_animation.sprite_backup_contract import BACKUP_PATHS_FILENAME, BEFORE_SAVE_DIRECTORY
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 from workflow.common.animation_revisions import allocate_animation_revision
 from . import card_preview
@@ -790,7 +791,7 @@ def update_baseline_sprite_sheet(current_request_record):
             update_body_reference(current_metadata_record, current_request_record, coordinates['frames'],
                                   current_previous_frames, coordinates['frames'])
             identifier = datetime.now(ZoneInfo('Asia/Seoul')).strftime('%Y-%m-%d_%H-%M-%S')+'-'+uuid4().hex[:8]
-            backup = SPRITE_SHEET_JOB_ROOT / identifier[:19] / identifier / 'before'
+            backup = SPRITE_SHEET_JOB_ROOT / identifier[:19] / identifier / BEFORE_SAVE_DIRECTORY
             backup.mkdir(parents=True)
             write_record_atomically(backup/'coordinates.json', current_loaded_record['animation'])
             saved_path = save_main_baseline(SPRITE_BASELINE_ROOT, current_request_record['path'], current_metadata_record,
@@ -821,11 +822,11 @@ def update_baseline_sprite_sheet(current_request_record):
             current_layout_record['frame_width']=current_frame_records[0]['rect']['width']
         current_pending_files={current_image_path:base64.b64decode(current_export_record['image'])}
         current_previous_files={current_file_path:current_file_path.read_bytes() if current_file_path.exists() else None for current_file_path in current_pending_files}
-        current_backup_root=SPRITE_SHEET_JOB_ROOT/current_export_record['id'][:19]/current_export_record['id']/'before'
+        current_backup_root=SPRITE_SHEET_JOB_ROOT/current_export_record['id'][:19]/current_export_record['id']/BEFORE_SAVE_DIRECTORY
         current_backup_root.mkdir()
         for current_file_index,(current_file_path,current_file_bytes) in enumerate(current_previous_files.items()):
             if current_file_bytes is not None:(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
-        write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
+        write_record_atomically(current_backup_root/BACKUP_PATHS_FILENAME,[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
         try:
             for current_file_path,current_file_bytes in current_pending_files.items():current_file_path.write_bytes(current_file_bytes)
             saved_path = save_main_baseline(SPRITE_BASELINE_ROOT,current_request_record['path'],current_metadata_record,current_coordinate_record,current_request_record['metadataSha256'])
@@ -1094,10 +1095,10 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
         current_pending_files[current_registry_path]=yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False).encode()
         current_pending_files[current_lock_path]=yaml.safe_dump(current_lock_document,allow_unicode=True,sort_keys=False).encode()
         current_previous_files={current_file_path:read_asset_bytes(current_file_path) for current_file_path in current_pending_files}
-        current_backup_root=SPRITE_SHEET_JOB_ROOT/current_export_record['id'][:19]/current_export_record['id']/'before'
+        current_backup_root=SPRITE_SHEET_JOB_ROOT/current_export_record['id'][:19]/current_export_record['id']/BEFORE_SAVE_DIRECTORY
         current_backup_root.mkdir()
         for current_file_index,(current_file_path,current_file_bytes) in enumerate(physical_files(current_previous_files).items()):(current_backup_root/str(current_file_index)).write_bytes(current_file_bytes)
-        write_record_atomically(current_backup_root/'paths.json',[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
+        write_record_atomically(current_backup_root/BACKUP_PATHS_FILENAME,[str(current_file_path) for current_file_path in current_previous_files if not isinstance(current_file_path, RegistrationEdit)])
         write_sprite_asset_transaction(current_pending_files,current_previous_files,current_transaction_marker=current_asset_root/'.local/content-ledger/sprite-update-pending.json',current_backup_root=current_backup_root,current_delivery_source=current_delivery_source)
         card_preview.describe(current_asset_root, current_asset_path, sha256(current_pending_files[current_asset_root/current_asset_path]).hexdigest(), current_metadata_record, warm=True)
         return {'id':current_export_record['id'],'path':current_asset_path,'metadata':current_metadata_paths[0],
