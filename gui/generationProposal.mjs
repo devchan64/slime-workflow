@@ -1,3 +1,4 @@
+import { proposalKind, proposalQuery, writerMode } from './generationProposalIds.mjs';
 import {
   hasUniqueSessionProposal,
   proposalPageRequest,
@@ -7,18 +8,18 @@ import { managementCommandIds, managementServiceIds } from './managementIds.mjs'
 import { untilAborted } from './managementCommand.js';
 
 const generationProposalTypes = new Map([
-  ['audio', { marker: 'AUDIO', command: managementCommandIds.hermesAudioProposal }],
-  ['video', { marker: 'VIDEO', command: managementCommandIds.hermesVideoProposal }],
-  ['writer', { marker: 'WRITER', command: managementCommandIds.hermesWriterProposal }],
+  [proposalKind.audio, { marker: 'AUDIO', command: managementCommandIds.hermesAudioProposal }],
+  [proposalKind.video, { marker: 'VIDEO', command: managementCommandIds.hermesVideoProposal }],
+  [proposalKind.writer, { marker: 'WRITER', command: managementCommandIds.hermesWriterProposal }],
 ]);
 
 export function generationProposalScope(search, session, kind) {
   const query = new URLSearchParams(search),
-    job = query.get('proposal_job');
+    job = query.get(proposalQuery.proposalJob);
   if (!job) return null;
-  const offset = query.get('proposal_offset');
+  const offset = query.get(proposalQuery.proposalOffset);
   if (!/^\d+$/.test(offset || '')) throw new Error('대화 이력 정보를 확인할 수 없습니다.');
-  return { session, job, snapshot: query.get('proposal_snapshot'), offset: Number(offset), kind };
+  return { session, job, snapshot: query.get(proposalQuery.proposalSnapshot), offset: Number(offset), kind };
 }
 export async function writerProposalId(session, job) {
   if (
@@ -92,14 +93,14 @@ export async function readGenerationProposal(
       throw new Error('제안을 확인할 수 없습니다.');
     const p = response.proposal;
     if (
-      kind === 'audio' &&
+      kind === proposalKind.audio &&
       (p.service !== managementServiceIds.sfxDashengAudiogen ||
         !p.request ||
         typeof p.request.prompt !== 'string')
     )
       throw new Error('오디오 제안을 확인할 수 없습니다.');
     if (
-      kind === 'video' &&
+      kind === proposalKind.video &&
       (![
         managementServiceIds.dwpose,
         managementServiceIds.minimaxH3I2v,
@@ -110,10 +111,10 @@ export async function readGenerationProposal(
     )
       throw new Error('영상 제안을 확인할 수 없습니다.');
     if (
-      kind === 'writer' &&
+      kind === proposalKind.writer &&
       (typeof p.mode !== 'string' ||
         typeof p.prompt !== 'string' ||
-        (p.mode === 'edit' && typeof p.target_path !== 'string'))
+        (p.mode === writerMode.edit && typeof p.target_path !== 'string'))
     )
       throw new Error('작가 제안을 확인할 수 없습니다.');
     return p;
@@ -131,7 +132,7 @@ export function audioProposalInputs(defaults, proposal, service) {
     typeof defaults !== 'object' ||
     proposal?.service !== service ||
     !proposal.request ||
-    proposal.request.action !== 'generate'
+    proposal.request.action !== managementCommandIds.generate
   )
     throw new Error('제안한 생성기와 현재 도구가 다릅니다.');
   const fields =

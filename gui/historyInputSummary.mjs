@@ -1,3 +1,4 @@
+import { imageSampler, videoInputField } from './generationProposalIds.mjs';
 import { managementServiceIds } from './managementIds.mjs';
 
 const musicHistoryServices = new Set([
@@ -64,7 +65,7 @@ export function historyInputSummary(request, service = '') {
     result.push(`${request.steps}스텝`);
   if (service === managementServiceIds.minimaxH3Image)
     result.push(
-      request.sampler === 'euler' ? 'Euler' : request.sampler === 'lcm' ? 'LCM · 실험' : '샘플러 확인 필요',
+      request.sampler === imageSampler.euler ? 'Euler' : request.sampler === imageSampler.lcm ? 'LCM · 실험' : '샘플러 확인 필요',
     );
   if (service !== managementServiceIds.dwpose && Number.isInteger(request.seed) && request.seed >= 0)
     result.push(`시드 ${request.seed}`);
@@ -79,7 +80,7 @@ export function historyInputDetails(request) {
   return JSON.stringify(
     request,
     (key, value) => {
-      if (key === 'images' && Array.isArray(value))
+      if (key === videoInputField.images && Array.isArray(value))
         return value.map((item) =>
           typeof item === 'string' &&
           (item.startsWith('data:') || /^(?:iVBORw0KGgo|\/9j\/|R0lGOD|UklGR|Qk0)/.test(item))
@@ -87,7 +88,7 @@ export function historyInputDetails(request) {
             : item,
         );
       if (
-        key === 'edit_video' &&
+        key === videoInputField.editVideo &&
         typeof value === 'string' &&
         value.length > 100 &&
         /^[A-Za-z0-9+/=]+$/.test(value)
@@ -141,7 +142,7 @@ export function historyInputAdditionalSettings(request, service = '') {
     request.images.every((value) => Boolean(historyImageSource(value)))
   )
     delete rest.images;
-  for (const key of ['edit_video']) {
+  for (const key of [videoInputField.editVideo]) {
     if (historyVideoSource(request[key])) delete rest[key];
   }
   if (typeof request.tag === 'string' && request.tag.trim()) delete rest.tag;
@@ -168,7 +169,7 @@ export function historyInputAdditionalSettings(request, service = '') {
     delete rest.seed;
   if (typeof request.pose_include_hands === 'boolean') delete rest.pose_include_hands;
   if (typeof request.pose_include_face === 'boolean') delete rest.pose_include_face;
-  if (service === managementServiceIds.minimaxH3Image && ['euler', 'lcm'].includes(request.sampler))
+  if (service === managementServiceIds.minimaxH3Image && [imageSampler.euler, imageSampler.lcm].includes(request.sampler))
     delete rest.sampler;
   return rest;
 }

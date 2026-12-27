@@ -1,3 +1,4 @@
+import { videoFrameMode } from './generationProposalIds.mjs';
 const labels = ['integrated_multimodal_description', 'overall_soundscape', 'non_diegetic_music'];
 const alignmentLine =
   /^How the reference pictures align with the target video: Picture 1 is the first frame at 0\.00 seconds; Picture 2 is the final frame at [\d.]+ seconds\.\n\n|^For the target video, Picture 1 is the first frame at 0\.00 seconds\.\n\n|^For the target video, Picture 1 is the final frame at [\d.]+ seconds\.\n\n/;
@@ -37,11 +38,11 @@ export function addMinimaxFrameAlignment(prompt, mode, frames) {
     return prompt;
   const time = ((frames - 1) / 24).toFixed(2);
   const instruction =
-    mode === 'first'
+    mode === videoFrameMode.first
       ? 'For the target video, Picture 1 is the first frame at 0.00 seconds.'
-      : mode === 'last'
+      : mode === videoFrameMode.last
         ? `For the target video, Picture 1 is the final frame at ${time} seconds.`
-        : mode === 'first_last'
+        : mode === videoFrameMode.firstLast
           ? `How the reference pictures align with the target video: Picture 1 is the first frame at 0.00 seconds; Picture 2 is the final frame at ${time} seconds.`
           : '';
   return `${trigger ? 'BUNNY\n\n' : ''}${instruction ? instruction + '\n\n' : ''}${body}`;
