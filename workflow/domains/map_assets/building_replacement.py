@@ -1,4 +1,5 @@
 """건물 ID와 표시 속성을 유지하는 PNG 교체."""
+from workflow.common.building_contract import TOWN_BUILDING_PATTERN
 from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
 from workflow.domains.map_assets.source_contract import LOCK_DIGEST_FIELD, RETIRED_LIFECYCLE_STATUS
 import base64
@@ -79,7 +80,7 @@ def replace_building_image(current_request_payload, *, preview_only_mode):
     if not isinstance(current_request_payload, dict) or set(current_request_payload) != required_request_keys:
         raise ValueError('건물 교체 입력 필드를 확인하세요.')
     current_building_id = current_request_payload['texture']
-    if not isinstance(current_building_id, str) or not re.fullmatch(r'town-[a-z0-9-]+-v[1-9][0-9]*', current_building_id):
+    if not isinstance(current_building_id, str) or not re.fullmatch(TOWN_BUILDING_PATTERN, current_building_id):
         raise ValueError('도시 건물만 교체할 수 있습니다. 공용 결계탑은 제외됩니다.')
     candidate_image_bytes, (candidate_image_width, candidate_image_height) = decode_building_png(current_request_payload['imageBase64'])
     candidate_image_hash = sha256(candidate_image_bytes).hexdigest()

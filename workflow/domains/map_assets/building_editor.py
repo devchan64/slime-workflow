@@ -1,4 +1,13 @@
 """건물 원본 목록과 공용 앵커를 콘텐츠 API에 연결한다."""
+from workflow.common.building_contract import (
+    BUILDING_IMAGE_FORMAT,
+    BUILDING_PATH_PATTERN,
+    BUILDING_TEXTURE_PATTERN,
+    REGISTER_BUILDING,
+    RETIRE_BUILDING,
+    WARD_TOWER_KIND,
+    WARD_TOWER_TEXTURE,
+)
 from workflow.domains.map_assets.source_contract import RETIRED_LIFECYCLE_STATUS, SPRITE_PROPERTIES_FILENAME
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit
 from workflow.common.registration_files import registration_files
@@ -34,12 +43,12 @@ def load_building_editor_catalog(current_request_payload):
         if current_field_bundle['generation']!=current_generation_number:raise ValueError('조회 중 콘텐츠가 변경되었습니다. 다시 불러오세요.')
         current_field_document=current_field_bundle['documents']['field_tiles/'+current_field_identifier+'.yaml']['data']
         for current_field_object in current_field_document.get('objects',[]):
-            if current_field_object.get('kind')=='ward-tower':
-                current_usage_records.setdefault('ward-tower-v1',[]).append({'map':current_field_identifier,'name':'결계탑','width':1,'height':1,'facing':'front','contentWidth':1,'tower':True})
+            if current_field_object.get('kind')==WARD_TOWER_KIND:
+                current_usage_records.setdefault(WARD_TOWER_TEXTURE,[]).append({'map':current_field_identifier,'name':'결계탑','width':1,'height':1,'facing':'front','contentWidth':1,'tower':True})
     current_asset_root,current_registry_records=load_registered_tiles()
     current_catalog_rows=[]
     for current_path,current_registry_record in sorted(current_registry_records.items()):
-        if not re.fullmatch(r'assets/buildings/(?:town-[a-z0-9-]+-v[1-9][0-9]*|ward-tower-v1)\.png',current_path):continue
+        if not re.fullmatch(BUILDING_PATH_PATTERN,current_path):continue
         current_identifier=Path(current_path).stem
         if current_identifier not in current_properties:continue
         current_property_values=current_properties[current_identifier]
@@ -62,7 +71,7 @@ def validate_anchor_precision(properties, expected=None):
 def validate_building_editor_anchor(current_request_payload):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'texture','generation','expected','properties'}:raise ValueError('건물 ID·세대·기존 앵커·새 앵커가 필요합니다.')
     current_identifier=current_request_payload['texture']
-    if not isinstance(current_identifier,str) or not re.fullmatch(r'(?:town-[a-z0-9-]+-v[1-9][0-9]*|ward-tower-v1)',current_identifier):raise ValueError('건물 ID 오류')
+    if not isinstance(current_identifier,str) or not re.fullmatch(BUILDING_TEXTURE_PATTERN,current_identifier):raise ValueError('건물 ID 오류')
     for current_name in ('expected','properties'):
         current_value=current_request_payload[current_name]
         validate_sprite_display_properties({current_identifier:current_value})
@@ -72,7 +81,7 @@ def validate_building_editor_anchor(current_request_payload):
         if any(type(current_value[k]) not in (int,float) or not math.isfinite(current_value[k]) or not 0<=current_value[k]<=16 for k in ('anchorX','anchorY')):raise ValueError('앵커는 0~16 범위여야 합니다.')
         if any(type(current_value[k]) is not int or not -2048<=current_value[k]<=2048 for k in ('displayWidthAdjustment','displayHeightAdjustment') if k in current_value):raise ValueError('크기 보정은 -2048~2048 정수여야 합니다.')
     validate_anchor_precision(current_request_payload['properties'], current_request_payload['expected'])
-    if current_identifier == 'ward-tower-v1' and any(current_request_payload['properties'].get(current_field_name,0) < -138 for current_field_name in ('displayWidthAdjustment','displayHeightAdjustment')):raise ValueError('결계탑 크기 보정은 -138px 이상이어야 합니다.')
+    if current_identifier == WARD_TOWER_TEXTURE and any(current_request_payload['properties'].get(current_field_name,0) < -138 for current_field_name in ('displayWidthAdjustment','displayHeightAdjustment')):raise ValueError('결계탑 크기 보정은 -138px 이상이어야 합니다.')
     if type(current_request_payload['generation']) is not int:raise ValueError('세대 오류')
     return current_request_payload
 
@@ -105,12 +114,19 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
     from PIL import Image
     from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_document
 
-    if isinstance(current_request_payload,dict) and current_request_payload.get('texture')=='ward-tower-v1':raise ValueError('결계탑은 공용 에셋이므로 등록·삭제할 수 없습니다. 앵커·크기를 편집하세요.')
-    current_required_fields={'texture','generation','requestId'} | ({'imageBase64','properties'} if current_action_name=='register' else set())
-    if current_action_name not in ('register','retire') or not isinstance(current_request_payload,dict) or set(current_request_payload)!=current_required_fields:
+    if isinstance(current_request_payload,dict) and current_request_payload.get('texture') == WARD_TOWER_TEXTURE:
+        raise ValueError('결계탑은 공용 에셋이므로 등록·삭제할 수 없습니다. 앵커·크기를 편집하세요.')
+    current_required_fields = {'texture', 'generation', 'requestId'}
+    if current_action_name == REGISTER_BUILDING:
+        current_required_fields.update({'imageBase64', 'properties'})
+    if (
+        current_action_name not in (REGISTER_BUILDING, RETIRE_BUILDING)
+        or not isinstance(current_request_payload, dict)
+        or set(current_request_payload) != current_required_fields
+    ):
         raise ValueError('건물 명령 입력 오류')
     current_identifier=current_request_payload['texture']
-    if not isinstance(current_identifier,str) or not re.fullmatch(r'(?:town-[a-z0-9-]+-v[1-9][0-9]*|ward-tower-v1)',current_identifier):raise ValueError('건물 ID 오류')
+    if not isinstance(current_identifier,str) or not re.fullmatch(BUILDING_TEXTURE_PATTERN,current_identifier):raise ValueError('건물 ID 오류')
     if type(current_request_payload['generation']) is not int or current_request_payload['generation']<0:raise ValueError('건물 세대 오류')
     current_request_identifier=current_request_payload['requestId']
     if not isinstance(current_request_identifier,str) or not re.fullmatch(r'[a-zA-Z0-9-]{1,128}',current_request_identifier):raise ValueError('요청 ID 오류')
@@ -127,7 +143,7 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
         current_registry_document=load_unique_yaml_document(current_registry_path)
         current_registry_matches=[current_entry for current_entry in current_registry_document['assets'] if current_entry['path']==current_image_relative]
         current_backend_payload={'requestId':current_request_identifier,'expectedGeneration':current_request_payload['generation']}
-        if current_action_name=='register':
+        if current_action_name == REGISTER_BUILDING:
             current_property_values=current_request_payload['properties']
             if not isinstance(current_property_values,dict) or set(current_property_values)!={'anchorX','anchorY'} or any(type(v) not in (int,float) or not math.isfinite(v) or not 0<=v<=16 for v in current_property_values.values()):raise ValueError('앵커는 0~16 범위여야 합니다.')
             validate_anchor_precision(current_property_values)
@@ -135,7 +151,13 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
             except (binascii.Error,TypeError,ValueError) as current_error:raise ValueError('PNG 입력 형식 오류') from current_error
             if not 0<len(current_image_bytes)<=16*1024*1024:raise ValueError('PNG 크기 제한 초과')
             with Image.open(io.BytesIO(current_image_bytes)) as current_image_value:
-                if current_image_value.format!='PNG' or max(current_image_value.size)>512 or min(current_image_value.size)<1 or 'A' not in current_image_value.getbands():raise ValueError('512px 이하의 투명 PNG가 필요합니다.')
+                if (
+                    current_image_value.format != BUILDING_IMAGE_FORMAT
+                    or max(current_image_value.size) > 512
+                    or min(current_image_value.size) < 1
+                    or 'A' not in current_image_value.getbands()
+                ):
+                    raise ValueError('512px 이하의 투명 PNG가 필요합니다.')
                 current_image_value.load()
                 if current_image_value.getchannel('A').getextrema()!=(0,255):raise ValueError('투명 배경과 불투명 건물이 필요합니다.')
                 current_image_size=current_image_value.size
@@ -157,10 +179,10 @@ def execute_building_lifecycle(current_request_payload, current_action_name):
         try:
             current_result=execute_content_api_request('POST','/internal/v1/content/buildings/'+quote(current_identifier,safe='')+'/lifecycle/'+current_action_name,current_backend_payload)
         except Exception as current_lifecycle_error:
-            if current_action_name=='register':
+            if current_action_name == REGISTER_BUILDING:
                 raise RuntimeError('건물 이미지와 등록부가 준비되었으나 DB 등록을 확인하지 못했습니다. 같은 이미지와 ID로 다시 시도하세요: '+str(current_lifecycle_error)) from current_lifecycle_error
             raise
-        if current_action_name=='retire':
+        if current_action_name == RETIRE_BUILDING:
             current_registry_matches[0].setdefault('source',{})['lifecycle_status']=RETIRED_LIFECYCLE_STATUS
             current_registry_path.write_text(yaml.safe_dump(current_registry_document,allow_unicode=True,sort_keys=False))
         return current_result

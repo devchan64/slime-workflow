@@ -1,4 +1,5 @@
 """추가 TCP 포트 없이 관리 화면과 기존 HTTP 계약을 같은 서버에서 제공한다."""
+from workflow.common.building_contract import BUILDING_TEXTURE_PATTERN
 from workflow.common.generation_storage import managed_generation_path
 import asyncio
 import importlib
@@ -699,7 +700,7 @@ def build_management_application(current_handler_class, current_root_path, curre
     def building_image(texture: str, sha256: str = ''):
         import re
         from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
-        if not re.fullmatch(r'town-[a-z0-9-]+-v[1-9][0-9]*|ward-tower-v1', texture):
+        if not re.fullmatch(BUILDING_TEXTURE_PATTERN, texture):
             return Response(status_code=404)
         root, records = load_registered_tiles()
         relative = 'assets/buildings/' + texture + '.png'

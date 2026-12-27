@@ -1,4 +1,5 @@
 """등록된 정적 맵 이미지의 원본 크기 변경과 해시 동기화."""
+from workflow.common.building_contract import REGISTER_BUILDING, RETIRE_BUILDING
 from workflow.common.asset_contract import ASSET_REPOSITORY_NAME
 from workflow.domains.map_assets.database_contract import DATABASE_ROUTES
 from workflow.common.content_storage import uses_content_database
@@ -228,7 +229,12 @@ def handle_map_resize_request(current_http_handler):
             current_editor_handlers={'/map-assets/editor-register':register_billboard_asset,'/map-assets/editor-crop-preview':preview_billboard_crop,'/map-assets/editor-crop':save_billboard_crop,'/map-assets/editor-list':load_editor_catalog,'/map-assets/editor-preview':preview_editor_changes,'/map-assets/editor-save':save_editor_changes,'/map-assets/editor-retire-preview':preview_billboard_retirement,'/map-assets/editor-retire':execute_billboard_retirement}
             current_editor_handlers['/map-assets/editor-save-reviewed']=lambda current_payload_record:save_reviewed_billboard_changes(current_payload_record,preview_editor_changes,save_editor_changes)
             from workflow.domains.map_assets.building_editor import load_building_editor_catalog, save_building_editor_anchor, execute_building_lifecycle
-            current_editor_handlers.update({'/map-assets/editor-building-list':load_building_editor_catalog,'/map-assets/editor-building-save':save_building_editor_anchor,'/map-assets/editor-building-register':lambda payload:execute_building_lifecycle(payload,'register'),'/map-assets/editor-building-retire':lambda payload:execute_building_lifecycle(payload,'retire')})
+            current_editor_handlers.update({
+                '/map-assets/editor-building-list': load_building_editor_catalog,
+                '/map-assets/editor-building-save': save_building_editor_anchor,
+                '/map-assets/editor-building-register': lambda payload: execute_building_lifecycle(payload, REGISTER_BUILDING),
+                '/map-assets/editor-building-retire': lambda payload: execute_building_lifecycle(payload, RETIRE_BUILDING),
+            })
             from workflow.domains.map_assets.building_replacement import replace_building_image
             current_editor_handlers['/map-assets/editor-building-replace-preview'] = lambda current_request_data: replace_building_image(current_request_data, preview_only_mode=True)
             current_editor_handlers['/map-assets/editor-building-replace'] = lambda current_request_data: replace_building_image(current_request_data, preview_only_mode=False)

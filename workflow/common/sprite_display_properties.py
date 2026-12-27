@@ -1,4 +1,5 @@
 """에셋별 공통 앵커·접지 크기·표시 높이 계약."""
+from workflow.common.building_contract import WARD_TOWER_KIND, WARD_TOWER_TEXTURE
 from decimal import Decimal, ROUND_HALF_UP
 import math
 import re
@@ -101,8 +102,8 @@ def validate_sprite_display_properties(current_property_catalog):
 def apply_sprite_display_properties(current_map_data, current_property_catalog):
     """맵 원본의 표시 속성 재정의를 거절하고 에셋 공용값만 해석한다."""
     for current_object_record in current_map_data.get('objects', []):
-        if current_object_record.get('kind') == 'ward-tower':
-            current_tower_properties = current_property_catalog.get('ward-tower-v1')
+        if current_object_record.get('kind') == WARD_TOWER_KIND:
+            current_tower_properties = current_property_catalog.get(WARD_TOWER_TEXTURE)
             if current_tower_properties is not None:
                 current_object_record.update(current_tower_properties)
             continue
