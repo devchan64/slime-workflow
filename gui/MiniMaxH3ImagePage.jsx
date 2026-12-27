@@ -1,3 +1,5 @@
+import { generationQuery, generationView, imageSampler, mannequinStage } from './generationProposalIds.mjs';
+import { receiptState } from './proposalReceiptStatus.mjs';
 import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useCallback, useEffect, useId, useRef, useState} from "react";
@@ -27,14 +29,14 @@ import {MiniMaxPageNavigation} from "./MiniMaxPageNavigation.jsx";
 import {filterBuildingGuides} from "./buildingGuides.mjs";
 import {mannequinBodyCommon,mannequinBodyOptions,composeMannequinBodyPrompt} from "./mannequinBodyPrompt.mjs";
 
-const service = "minimax-h3-image";
+const service = managementServiceIds.minimaxH3Image;
 export function minimaxImageReasons({model,prompt,seed}) {
   return [!model?.generation_ready && "모델 준비 상태를 확인하세요.",!prompt.trim() && "프롬프트를 입력하세요.",(!Number.isInteger(seed) || seed<0 || seed>4294967295) && "시드는 0부터 4294967295까지의 정수로 입력하세요."];
 }
 function imageBase64(file){return new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve(String(reader.result).split(',')[1]);reader.onerror=()=>reject(new Error('참조 이미지를 읽을 수 없습니다.'));reader.readAsDataURL(file);});}
 export default function MiniMaxH3ImagePage(props={}) {
   const q=new URLSearchParams(location.search);
-  if(!props.embedded && (q.get('view')==='history' || q.has('job')))return <MiniMaxImageHistoryPage building={props.building} mannequin={props.mannequin} profile={props.profile}/>;
+  if(!props.embedded && (q.get(generationQuery.view)===generationView.history || q.has(generationQuery.job)))return <MiniMaxImageHistoryPage building={props.building} mannequin={props.mannequin} profile={props.profile}/>;
   return <MiniMaxH3ImageForm {...props}/>;
 }
 function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialInputs=null,proposalScope=null,reportReceipt=null,building=false,mannequin=false,profile=""}={}) {
@@ -43,7 +45,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   const separatePages=!embedded;
   const navigationPending=useRef(false);
   async function navigatePage(next,id){
-    if(separatePages && next==='history'){
+    if(separatePages && next===generationView.history){
       if(navigationPending.current)return;
       if(checkingSlots.current.size){setError('참조 이미지 확인이 끝난 뒤 이력을 열어 주세요.');return;}
       navigationPending.current=true;const version=inputRevision.current;
@@ -62,7 +64,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   const scaleHintId=useId(),inputLockId=useId(),secondReferenceId=useId(),samplerHintId=useId();
   const [prompt,setPrompt]=useState(initialInputs?.prompt || (building ? "첫 번째 참조 <Picture 1>을 같은 프레이밍의 건물 구조 원본으로 사용한다. 캔버스에서 왼쪽·앞쪽·오른쪽 벽의 접지 모서리 세 곳을 참조와 같은 위치에 고정한다. 참조의 여백과 건물 크기, 벽의 수직선, 지붕 형태와 용마루 방향, 문의 벽면과 위치를 유지한다. 재질과 장식은 이 구조에 맞춰 그리며 부속물은 바닥 점유를 넓히지 않는다. 건물 전체가 보이는 직교 아이소메트릭 스프라이트 하나, 왼쪽 위 조명, 단색 배경. 가이드 선과 지형은 생략한다. 건물 디자인: " : preset?.prompt || "")), [seed,setSeed]=useState(initialInputs?.seed ?? 42), [model,setModel]=useState(null), [modelError,setModelError]=useState("");
   const [size,setSize]=useState(initialInputs?.width===1216 && initialInputs?.height===1216 ? 1216 : initialInputs?.width===1536 && initialInputs?.height===1536 ? 1536 : initialInputs?.width===832 && initialInputs?.height===480 ? 832 : initialInputs?.width===512 && initialInputs?.height===512 ? 512 : 1024);
-  const [downscale,setDownscale]=useState(false), [sampler,setSampler]=useState("lcm");
+  const [downscale,setDownscale]=useState(false), [sampler,setSampler]=useState(imageSampler.lcm);
   const [notice,setNotice]=useState("");
   const [bodyOption,setBodyOption]=useState(mannequinBodyOptions.neutral);
   const [stages,setStages]=useState([]),[stage,setStage]=useState(""),[stageError,setStageError]=useState("");
@@ -111,7 +113,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   const [pending,setPending]=useState(null), [preview,setPreview]=useState(""), [busyMessage,setBusyMessage]=useState(""), [error,setError]=useState("");
   const busy=Boolean(busyMessage);
   const [job,setJob]=useState(()=>{
-    const linked=new URLSearchParams(window.location.search).get("job");
+    const linked=new URLSearchParams(window.location.search).get(generationQuery.job);
     return !embedded && validGenerationJobId(linked) ? linked : "";
   }), [revision,setRevision]=useState(0);
   const acceptedRef = useRef(null);
@@ -121,25 +123,25 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   const localReceipt=useMinimaxReportReceipt(reportReceipt ? null : proposalScope,service);
   const receipt=reportReceipt || localReceipt;
   interaction.current={busy,pending,receiptState:receipt.state};
-  useEffect(()=>{if(receipt.state==="accepted" && receipt.job)setJob(receipt.job);},[receipt.state,receipt.job]);
+  useEffect(()=>{if(receipt.state===receiptState.accepted && receipt.job)setJob(receipt.job);},[receipt.state,receipt.job]);
   const invalidSeed=!Number.isInteger(seed) || seed<0 || seed>4294967295;
-  const reasons=[...minimaxImageReasons({model,prompt,seed}),checking.some(Boolean) && "참조 이미지 확인이 끝날 때까지 기다리세요.",building && !references[0] && "건물 배치 가이드 또는 첫 번째 참조 이미지를 선택하세요.",preset?.reference && !references[0] && preset.reference+"를 첫 번째 참조에 넣으세요.",proposalScope && receipt.state!=="editing" && "대화 접수 상태를 확인하세요."];
+  const reasons=[...minimaxImageReasons({model,prompt,seed}),checking.some(Boolean) && "참조 이미지 확인이 끝날 때까지 기다리세요.",building && !references[0] && "건물 배치 가이드 또는 첫 번째 참조 이미지를 선택하세요.",preset?.reference && !references[0] && preset.reference+"를 첫 번째 참조에 넣으세요.",proposalScope && receipt.state!==receiptState.editing && "대화 접수 상태를 확인하세요."];
   const sending=useRef(false),promptRef=useRef(null),reviewRef=useRef(null),formRef=useRef(null),historyRef=useRef(null),resultRef=useRef(null),previewRequest=useRef(null),submissionRequest=useRef(null),modelStatus=useRef(null),previewFocus=useRef(null),guideApplyFocus=useRef(null),guideRequest=useRef(null);
   const updateModel=useCallback(value=>{modelStatus.current=value;setModel(value);},[]);
   useEffect(()=>()=>{const preview=previewRequest.current,submission=submissionRequest.current,guide=guideRequest.current;previewRequest.current=null;submissionRequest.current=null;guideRequest.current=null;preview?.abort();submission?.abort();guide?.abort();},[]);
   useEffect(()=>{if(pending && previewFocus.current && (document.activeElement===previewFocus.current || document.activeElement===document.body))reviewRef.current?.focus();},[pending]);
   useEffect(()=>{if(!busy && previewFocus.current){if(error)restoreLostFocus(document,previewFocus.current);previewFocus.current=null;}},[busy,error]);
   useEffect(()=>{if(!busy && guideApplyFocus.current){restoreLostFocus(document,visibleFocusTarget(guideApplyFocus.current));guideApplyFocus.current=null;}},[busy]);
-  useEffect(()=>{if(embedded)return;const parameters=new URLSearchParams(location.search);if(!parameters.has('restore'))return;const id=parameters.get('restore');if(!validGenerationJobId(id)){const url=new URL(location.href);url.searchParams.delete('restore');history.replaceState(history.state,'',url);setError('저장 입력의 작업 ID를 확인할 수 없습니다.');return;}const controller=new AbortController();readSavedInput(id,{signal:controller.signal}).then(record=>{if(!controller.signal.aborted){restoreSavedInput(record.request,record);const url=new URL(location.href);url.searchParams.delete('restore');history.replaceState(history.state,'',url);}}).catch(problem=>{if(!controller.signal.aborted)setError(problem.message || '저장 입력을 적용하지 못했습니다.');});return ()=>controller.abort();},[embedded]);
-  useEffect(()=>{if(embedded || new URLSearchParams(location.search).has('restore'))return;const key='minimax-image-draft-'+(building?'building':mannequin?'mannequin':profile || 'general');try{const raw=sessionStorage.getItem(key);if(!raw)return;const draft=JSON.parse(raw);if(typeof draft.prompt!=='string' || !Array.isArray(draft.images) || draft.images.length!==2)throw Error();const files=draft.images.map((value,index)=>{if(!value)return null;return new File([Uint8Array.from(atob(value),c=>c.charCodeAt(0))],`reference-${index+1}.png`,{type:'image/png'});});setPrompt(draft.prompt);if(typeof draft.bodyOption==='string')setBodyOption(draft.bodyOption);setSeed(draft.seed);setSize(draft.size);setDownscale(draft.downscale);setSampler(draft.sampler);setReferences(files);setReferenceReset(n=>n+1);setNotice('이력으로 이동하기 전 입력을 복원했습니다.');sessionStorage.removeItem(key);}catch{setError('이전 입력을 복원하지 못했습니다.');}},[embedded,building,mannequin,profile]);
+  useEffect(()=>{if(embedded)return;const parameters=new URLSearchParams(location.search);if(!parameters.has(generationQuery.restore))return;const id=parameters.get(generationQuery.restore);if(!validGenerationJobId(id)){const url=new URL(location.href);url.searchParams.delete(generationQuery.restore);history.replaceState(history.state,'',url);setError('저장 입력의 작업 ID를 확인할 수 없습니다.');return;}const controller=new AbortController();readSavedInput(id,{signal:controller.signal}).then(record=>{if(!controller.signal.aborted){restoreSavedInput(record.request,record);const url=new URL(location.href);url.searchParams.delete(generationQuery.restore);history.replaceState(history.state,'',url);}}).catch(problem=>{if(!controller.signal.aborted)setError(problem.message || '저장 입력을 적용하지 못했습니다.');});return ()=>controller.abort();},[embedded]);
+  useEffect(()=>{if(embedded || new URLSearchParams(location.search).has(generationQuery.restore))return;const key='minimax-image-draft-'+(building?'building':mannequin?'mannequin':profile || 'general');try{const raw=sessionStorage.getItem(key);if(!raw)return;const draft=JSON.parse(raw);if(typeof draft.prompt!=='string' || !Array.isArray(draft.images) || draft.images.length!==2)throw Error();const files=draft.images.map((value,index)=>{if(!value)return null;return new File([Uint8Array.from(atob(value),c=>c.charCodeAt(0))],`reference-${index+1}.png`,{type:'image/png'});});setPrompt(draft.prompt);if(typeof draft.bodyOption==='string')setBodyOption(draft.bodyOption);setSeed(draft.seed);setSize(draft.size);setDownscale(draft.downscale);setSampler(draft.sampler);setReferences(files);setReferenceReset(n=>n+1);setNotice('이력으로 이동하기 전 입력을 복원했습니다.');sessionStorage.removeItem(key);}catch{setError('이전 입력을 복원하지 못했습니다.');}},[embedded,building,mannequin,profile]);
   async function review(event){
     event.preventDefault();
-    if((proposalScope && receipt.state!=="editing") || sending.current || busy || pending || checking.some(Boolean) || ((building || preset?.reference) && !references[0]) || !model?.generation_ready || !prompt.trim() || !Number.isInteger(seed) || seed<0 || seed>4294967295)return;
+    if((proposalScope && receipt.state!==receiptState.editing) || sending.current || busy || pending || checking.some(Boolean) || ((building || preset?.reference) && !references[0]) || !model?.generation_ready || !prompt.trim() || !Number.isInteger(seed) || seed<0 || seed>4294967295)return;
     inputRevision.current++;
     const focused=document.activeElement;previewFocus.current=focused;
     sending.current=true;setBusyMessage("최종 프롬프트를 확인하고 있습니다.");setError("");
     const height=size===832?480:size;
-    const request={action:"generate",prompt:prompt.trim(),images:[],width:downscale?size*2:size,height:downscale?height*2:height,steps:6,seed,...(!proposalScope?{sampler}:{}),...(downscale?{output_size:{width:size,height}}:{})};
+    const request={action:managementCommandIds.generate,prompt:prompt.trim(),images:[],width:downscale?size*2:size,height:downscale?height*2:height,steps:6,seed,...(!proposalScope?{sampler}:{}),...(downscale?{output_size:{width:size,height}}:{})};
     const controller=new AbortController();previewRequest.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
     try{
@@ -169,7 +171,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       if(record?.id!==id || !request || typeof request!=='object' || Array.isArray(request) || !Array.isArray(request.images) || request.images.length>2 || request.images.some(image=>typeof image!=='string'))throw new Error('선택한 작업의 저장 입력을 확인할 수 없습니다.');
       const output=request?.output_size || {width:request?.width,height:request?.height},scaled=request?.output_size!=null;
       const supported=(output.width===832 && output.height===480)||(output.width===512 && output.height===512)||(output.width===1024 && output.height===1024)||(output.width===1536 && output.height===1536 && !scaled)||(output.width===1216 && output.height===1216 && !scaled);
-      if(request.action!=='generate' || typeof request.prompt!=='string' || !request.prompt.trim() || request.prompt.length>8000 || !Number.isInteger(request.seed) || request.seed<0 || request.seed>4294967295 || request.steps!==6 || !['euler','lcm'].includes(request.sampler ?? 'euler') || !supported || request.width!==output.width*(scaled?2:1) || request.height!==output.height*(scaled?2:1))throw new Error('현재 화면에서 지원하지 않는 저장 설정이 있어 적용하지 않았습니다.');
+      if(request.action!==managementCommandIds.generate || typeof request.prompt!=='string' || !request.prompt.trim() || request.prompt.length>8000 || !Number.isInteger(request.seed) || request.seed<0 || request.seed>4294967295 || request.steps!==6 || ![imageSampler.euler,imageSampler.lcm].includes(request.sampler ?? imageSampler.euler) || !supported || request.width!==output.width*(scaled?2:1) || request.height!==output.height*(scaled?2:1))throw new Error('현재 화면에서 지원하지 않는 저장 설정이 있어 적용하지 않았습니다.');
       const files=request.images.map((image,index)=>{let bytes;try{bytes=Uint8Array.from(atob(image),character=>character.charCodeAt(0));}catch{throw new Error('저장된 참조 이미지를 확인할 수 없습니다.');}if(!bytes.length)throw new Error('저장된 참조 이미지를 확인할 수 없습니다.');return new File([bytes],`reference-${index+1}.png`,{type:'image/png'});});
       return {id,request,files,revisionAtStart,checkingAtStart,focusAtStart,output,scaled};
     }catch(problem){if(timedOut)throw new Error('저장 입력 조회 시간이 초과됐습니다. 다시 시도하세요.');throw problem;}
@@ -177,10 +179,10 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
   }
   function restoreSavedInput(request,record){
     const current=interaction.current;
-    if(record.checkingAtStart || checkingSlots.current.size || inputRevision.current!==record.revisionAtStart || current.busy || current.pending || sending.current || (proposalScope && current.receiptState!=='editing'))throw new Error('입력 확인 중이거나 조회 중 입력 또는 생성 상태가 바뀌어 적용하지 않았습니다. 확인 후 다시 시도하세요.');
-    if(proposalScope && (record.scaled || (request.sampler ?? 'euler')!=='lcm'))throw new Error('이 대화 제안에는 LCM 샘플러와 축소 없는 입력만 적용할 수 있습니다. 다른 이력을 선택하세요.');
+    if(record.checkingAtStart || checkingSlots.current.size || inputRevision.current!==record.revisionAtStart || current.busy || current.pending || sending.current || (proposalScope && current.receiptState!==receiptState.editing))throw new Error('입력 확인 중이거나 조회 중 입력 또는 생성 상태가 바뀌어 적용하지 않았습니다. 확인 후 다시 시도하세요.');
+    if(proposalScope && (record.scaled || (request.sampler ?? imageSampler.euler)!==imageSampler.lcm))throw new Error('이 대화 제안에는 LCM 샘플러와 축소 없는 입력만 적용할 수 있습니다. 다른 이력을 선택하세요.');
 
-    const revision=++inputRevision.current;setPrompt(request.prompt);setSeed(request.seed);setSize(record.output.width);setDownscale(record.scaled);setSampler(request.sampler ?? "euler");setReferences([record.files[0] || null,record.files[1] || null]);setReferenceReset(value=>value+1);setError('');setNotice(record.id+'의 입력을 적용했습니다.');
+    const revision=++inputRevision.current;setPrompt(request.prompt);setSeed(request.seed);setSize(record.output.width);setDownscale(record.scaled);setSampler(request.sampler ?? imageSampler.euler);setReferences([record.files[0] || null,record.files[1] || null]);setReferenceReset(value=>value+1);setError('');setNotice(record.id+'의 입력을 적용했습니다.');
     const card=formRef.current?.closest('details');if(card)card.open=true;
     requestAnimationFrame(()=>{if(inputRevision.current===revision && !interaction.current.busy && !interaction.current.pending && (document.activeElement===document.body || document.activeElement===record.focusAtStart))visibleFocusTarget(formRef.current)?.focus();});
   }
@@ -189,9 +191,9 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     setPending(null);setPreview("");setError("");
     if(restore)requestAnimationFrame(()=>restoreLostFocus(document,visibleFocusTarget(promptRef.current)));
   }
-  useEffect(()=>{if(embedded)return;const syncJob=()=>{const id=new URLSearchParams(location.search).get("job");setJob(id || "");};window.addEventListener("popstate",syncJob);return ()=>window.removeEventListener("popstate",syncJob);},[embedded]);
+  useEffect(()=>{if(embedded)return;const syncJob=()=>{const id=new URLSearchParams(location.search).get(generationQuery.job);setJob(id || "");};window.addEventListener("popstate",syncJob);return ()=>window.removeEventListener("popstate",syncJob);},[embedded]);
   async function submit(){
-    if(!pending || sending.current || !modelStatus.current?.generation_ready || (proposalScope && receipt.state!=="editing"))return;
+    if(!pending || sending.current || !modelStatus.current?.generation_ready || (proposalScope && receipt.state!==receiptState.editing))return;
     sending.current=true;setBusyMessage("생성 요청을 접수하고 있습니다.");setError("");
     const controller=new AbortController();submissionRequest.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
@@ -199,7 +201,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       if(proposalScope)await untilAborted(verifyImageProposal(managementCommand,proposalScope,proposalScope.proposal),controller.signal);
       const result=await untilAborted(proposalScope ? managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesMinimaxSubmit,{session_id:proposalScope.session,proposal_job_id:proposalScope.job,request_id:receipt.id,service,request:pending},{signal:controller.signal}) : managementCommand(service,managementCommandIds.generate,pending,{signal:controller.signal}),controller.signal);
       if(submissionRequest.current!==controller)return;
-      const resultId=proposalScope ? (result?.state==="accepted" ? result.job_id : null) : result?.id;
+      const resultId=proposalScope ? (result?.state===receiptState.accepted ? result.job_id : null) : result?.id;
       if(!validGenerationJobId(resultId))throw new Error("접수 ID를 확인할 수 없습니다.");
       if(proposalScope)receipt.refresh();
       setJob(resultId);setRevision(n=>n+1);setPending(null);
@@ -221,13 +223,13 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     <div><GeneratorSectionCard title="생성 입력" summary={[checking.some(Boolean) && "참조 이미지 확인 중",referenceErrors.some(Boolean) && "참조 이미지 확인 실패",previewErrors.some(Boolean) && "참조 미리보기 실패"].filter(Boolean).join(" · ") || "프롬프트와 시드"} defaultOpen className="media-generator-input-card"><form ref={formRef} tabIndex={-1} aria-label="생성 입력" onChangeCapture={()=>{inputRevision.current++;setNotice("");}} onSubmit={review}><fieldset disabled={busy || !!pending} aria-describedby={busy || pending ? inputLockId : undefined}><legend className="generator-visually-hidden">생성 입력</legend>
       {building && <section className="building-guides"><h2 ref={guideHeadingRef} tabIndex={-1}>건물 배치 가이드</h2>{guideLoading && <p role="status">건물 가이드 목록을 불러오는 중입니다.</p>}{guideListError && <div role="alert"><p>{guideListError} 직접 참조 PNG를 선택할 수도 있습니다.</p><button type="button" onClick={event=>{if(document.activeElement===event.currentTarget)guideHeadingRef.current?.focus();setGuideAttempt(value=>value+1);}}>가이드 목록 다시 불러오기</button></div>}{!guideLoading && !guideListError && <CardGallery items={guides} selected={guide} onSelect={setGuide} label="가이드" matches={(item,query)=>filterBuildingGuides([item],query).length>0} imageUrl={item=>"/management/assistant/minimax-building-guide/"+encodeURIComponent(item.id)+"?thumbnail=true"}/>}<ActionButton type="button" reasons={[!guide && "가이드를 선택하세요.",checking.some(Boolean) && "참조 이미지 확인이 끝날 때까지 기다리세요."]} onClick={applyBuildingGuide}>선택한 가이드를 첫 참조에 적용</ActionButton>{guideError && <p role="alert">{guideError}</p>}</section>}
       {mannequin && <section><label>마네킨 제작 단계 <select value={stage} onChange={event=>setStage(event.target.value)}>{stages.map(item=><option key={item.id} value={item.id}>{item.label}</option>)}</select></label><ActionButton type="button" reasons={[!stage && "제작 단계 목록을 확인하세요.",checking.some(Boolean) && "참조 이미지 확인이 끝날 때까지 기다리세요."]} onClick={applyStage}>선택한 단계와 프롬프트 예시 불러오기</ActionButton>{stageError && <p role="alert">{stageError}</p>}</section>}
-      {mannequin && stage==='jointed' && <section aria-label="관절 신체 프롬프트 구성"><h2>관절 신체 프롬프트 구성</h2><p>먼저 제작 단계를 불러와 참조 이미지를 적용하세요. 아래 구성은 적용 버튼을 누를 때만 생성 입력을 교체합니다.</p><h3>공통 프롬프트</h3><pre className="generation-review-text">{mannequinBodyCommon}</pre><PromptWordCount text={mannequinBodyCommon} label="공통 프롬프트"/><label>체형 예시<select defaultValue="" onChange={event=>{if(event.target.value)setBodyOption(mannequinBodyOptions[event.target.value]);event.target.value='';}}><option value="">선택해 옵션 문구 교체</option><option value="neutral">중성형 · 비율 유지</option><option value="female">여성형</option><option value="male">남성형</option></select></label><label>옵션 프롬프트<textarea maxLength={7000} value={bodyOption} onChange={event=>setBodyOption(event.target.value)}/></label><PromptWordCount text={bodyOption} label="옵션 프롬프트"/><h3>결합 프롬프트 미리보기</h3><pre className="generation-review-text">{composeMannequinBodyPrompt(bodyOption)}</pre><PromptWordCount text={composeMannequinBodyPrompt(bodyOption)} label="결합 프롬프트"/><p>공용 화풍은 생성 요청 검토 시 서비스에서 별도로 결합합니다.</p><ActionButton type="button" reasons={[composeMannequinBodyPrompt(bodyOption).length>8000 && "결합 프롬프트는 8,000자 이하여야 합니다."]} onClick={()=>{setPrompt(composeMannequinBodyPrompt(bodyOption));setNotice('공통·옵션 프롬프트를 생성 입력에 적용했습니다. 참조 이미지와 최종 프롬프트를 확인하세요.');}}>공통·옵션 프롬프트 적용</ActionButton></section>}
+      {mannequin && stage===mannequinStage.jointed && <section aria-label="관절 신체 프롬프트 구성"><h2>관절 신체 프롬프트 구성</h2><p>먼저 제작 단계를 불러와 참조 이미지를 적용하세요. 아래 구성은 적용 버튼을 누를 때만 생성 입력을 교체합니다.</p><h3>공통 프롬프트</h3><pre className="generation-review-text">{mannequinBodyCommon}</pre><PromptWordCount text={mannequinBodyCommon} label="공통 프롬프트"/><label>체형 예시<select defaultValue="" onChange={event=>{if(event.target.value)setBodyOption(mannequinBodyOptions[event.target.value]);event.target.value='';}}><option value="">선택해 옵션 문구 교체</option><option value="neutral">중성형 · 비율 유지</option><option value="female">여성형</option><option value="male">남성형</option></select></label><label>옵션 프롬프트<textarea maxLength={7000} value={bodyOption} onChange={event=>setBodyOption(event.target.value)}/></label><PromptWordCount text={bodyOption} label="옵션 프롬프트"/><h3>결합 프롬프트 미리보기</h3><pre className="generation-review-text">{composeMannequinBodyPrompt(bodyOption)}</pre><PromptWordCount text={composeMannequinBodyPrompt(bodyOption)} label="결합 프롬프트"/><p>공용 화풍은 생성 요청 검토 시 서비스에서 별도로 결합합니다.</p><ActionButton type="button" reasons={[composeMannequinBodyPrompt(bodyOption).length>8000 && "결합 프롬프트는 8,000자 이하여야 합니다."]} onClick={()=>{setPrompt(composeMannequinBodyPrompt(bodyOption));setNotice('공통·옵션 프롬프트를 생성 입력에 적용했습니다. 참조 이미지와 최종 프롬프트를 확인하세요.');}}>공통·옵션 프롬프트 적용</ActionButton></section>}
       <label>{building ? "건물 디자인 및 프롬프트" : "프롬프트 (필수)"}<textarea ref={promptRef} required maxLength={8000} value={prompt} onChange={event=>setPrompt(event.target.value)}/></label>
       <PromptWordCount text={prompt}/>
       <SeedInput value={seed} max={4294967295} error={invalidSeed ? "0부터 4,294,967,295까지의 정수로 입력하세요." : ""} onChange={value=>{inputRevision.current++;setNotice("");setSeed(value===""?"":Number(value));}}/>
       <label>이미지 크기<select value={size} onChange={event=>{inputRevision.current++;setNotice("");setSize(Number(event.target.value));if(Number(event.target.value)>1024)setDownscale(false);}}><option value={832}>832×480</option><option value={512}>512×512</option><option value={1024}>1024×1024</option><option value={1216}>1216×1216</option><option value={1536}>1536×1536</option></select></label>
-      {!proposalScope && <label>샘플러<select aria-describedby={sampler==="lcm" ? samplerHintId : undefined} value={sampler} onChange={event=>{inputRevision.current++;setNotice("");setSampler(event.target.value);}}><option value="lcm">LCM · 기본 · 실험</option><option value="euler">Euler</option></select></label>}
-      {!proposalScope && sampler==="lcm" && <p id={samplerHintId}>LCM은 실험 기능입니다. 시드에 따른 재현성과 화풍·캐릭터 유지 품질은 검수 중입니다.</p>}
+      {!proposalScope && <label>샘플러<select aria-describedby={sampler===imageSampler.lcm ? samplerHintId : undefined} value={sampler} onChange={event=>{inputRevision.current++;setNotice("");setSampler(event.target.value);}}><option value={imageSampler.lcm}>LCM · 기본 · 실험</option><option value={imageSampler.euler}>Euler</option></select></label>}
+      {!proposalScope && sampler===imageSampler.lcm && <p id={samplerHintId}>LCM은 실험 기능입니다. 시드에 따른 재현성과 화풍·캐릭터 유지 품질은 검수 중입니다.</p>}
       {!proposalScope && <label><input type="checkbox" disabled={size>1024} aria-describedby={size>1024 ? scaleHintId : undefined} checked={downscale} onChange={event=>{inputRevision.current++;setNotice("");setDownscale(event.target.checked);}}/> 2배 크기로 생성 후 축소</label>}
       {size>1024 && !proposalScope && <p id={scaleHintId}>{size}×{size}은 2배 생성 시 크기 제한을 초과하므로 축소 옵션을 사용할 수 없습니다. 실제 생성과 GPU 메모리 사용량은 미검증입니다.</p>}
       {downscale && <p>생성 {size*2}×{(size===832?480:size)*2} · 최종 {size}×{size===832?480:size} · OpenCV 영역 보간</p>}
@@ -235,9 +237,9 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
       <p>직접 생성 · 6스텝 · INT8{size===512 && " · 512×512 실제 생성 미검증"}</p>
       <ActionButton variant="primary" type="submit" reasons={reasons}>생성 요청 검토</ActionButton>
     </fieldset>{(busy || pending) && <p id={inputLockId} role="status">{busyMessage || "입력을 수정하려면 아래 검토에서 입력 수정을 선택하세요."}</p>}</form></GeneratorSectionCard>
-    {pending && <section ref={reviewRef} tabIndex={-1} className="generator-request-review minimax-image-review" aria-label="생성 요청 확인"><h2>공용 화풍 적용 프롬프트</h2><GpuQueueSummary/><pre className="generation-review-text" tabIndex={0} aria-label="검토할 프롬프트">{preview}</pre><PromptWordCount text={preview} label="최종 프롬프트"/><p>생성 {pending.width}×{pending.height}{pending.output_size && ` · 최종 ${pending.output_size.width}×${pending.output_size.height} (OpenCV)`} · 6스텝 · {(pending.sampler ?? "lcm") === "lcm" ? "LCM · 기본 · 실험" : "Euler"} · 시드 {pending.seed} · 참조 {pending.images.length}장</p>{separatePages && <a href={historyLink()} target="_blank" rel="noopener">생성 이력 확인 (새 탭)</a>}
+    {pending && <section ref={reviewRef} tabIndex={-1} className="generator-request-review minimax-image-review" aria-label="생성 요청 확인"><h2>공용 화풍 적용 프롬프트</h2><GpuQueueSummary/><pre className="generation-review-text" tabIndex={0} aria-label="검토할 프롬프트">{preview}</pre><PromptWordCount text={preview} label="최종 프롬프트"/><p>생성 {pending.width}×{pending.height}{pending.output_size && ` · 최종 ${pending.output_size.width}×${pending.output_size.height} (OpenCV)`} · 6스텝 · {(pending.sampler ?? imageSampler.lcm) === imageSampler.lcm ? "LCM · 기본 · 실험" : "Euler"} · 시드 {pending.seed} · 참조 {pending.images.length}장</p>{separatePages && <a href={historyLink()} target="_blank" rel="noopener">생성 이력 확인 (새 탭)</a>}
       {error && <p role="alert">{error}</p>}
-      <GenerationReviewActions busy={busy} disabledReason={error ? "접수 내역을 확인한 뒤 입력 수정에서 다시 검토하세요." : !model?.generation_ready ? "모델 준비 상태를 확인하세요." : proposalScope && receipt.state!=="editing" ? "대화 접수 상태를 확인하세요." : ""} onCancel={closeReview} onConfirm={submit}/></section>}
+      <GenerationReviewActions busy={busy} disabledReason={error ? "접수 내역을 확인한 뒤 입력 수정에서 다시 검토하세요." : !model?.generation_ready ? "모델 준비 상태를 확인하세요." : proposalScope && receipt.state!==receiptState.editing ? "대화 접수 상태를 확인하세요." : ""} onCancel={closeReview} onConfirm={submit}/></section>}
     </div>
     {!separatePages && <MiniMaxImageHistory job={job} setJob={setJob} revision={revision} setRevision={setRevision} readJob={readSavedInput} restore={restoreSavedInput} historyRef={historyRef} resultRef={resultRef} building={building} profile={profile}/>}
   </article>;
