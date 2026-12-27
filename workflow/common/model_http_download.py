@@ -1,5 +1,5 @@
 """고정 SHA-256 다운로드의 중단 복구와 공용 상태 기록."""
-from workflow.common.model_download_contract import PARTIAL_VERIFICATION_STAGE
+from workflow.common.model_download_contract import PARTIAL_VERIFICATION_STAGE, TRANSFER_STAGE
 import hashlib
 import os
 import re
@@ -78,7 +78,7 @@ def download_verified_http(current_download_url, current_target_path, expected_s
             if expected_total_bytes is not None and current_total_bytes is not None and current_total_bytes != expected_total_bytes:
                 raise ValueError('서버 모델 크기가 예상 크기와 일치하지 않습니다.')
             current_received_bytes = current_resume_offset
-            current_record_value.update(stage='다운로드', bytes=current_received_bytes, total_bytes=current_total_bytes, resumed_bytes=current_resume_offset)
+            current_record_value.update(stage=TRANSFER_STAGE, bytes=current_received_bytes, total_bytes=current_total_bytes, resumed_bytes=current_resume_offset)
             with current_partial_path.open(current_file_mode) as current_file_stream:
                 while current_download_chunk := current_http_response.read(1024 * 1024):
                     current_file_stream.write(current_download_chunk)
@@ -231,7 +231,7 @@ def download_verified_curl(current_download_url, current_target_path, expected_s
                     outcome=lambda reason: current_download_record.update(backup_warning=reason)):
                 current_download_record.update(stage='백업 SHA-256 검증 완료', bytes=expected_total_bytes, total_bytes=expected_total_bytes)
                 return
-        current_download_record.update(stage='다운로드', bytes=current_resume_bytes, total_bytes=expected_total_bytes, resumed_bytes=current_resume_bytes)
+        current_download_record.update(stage=TRANSFER_STAGE, bytes=current_resume_bytes, total_bytes=expected_total_bytes, resumed_bytes=current_resume_bytes)
         current_stop_event = threading.Event()
         def report_curl_download_progress():
             while not current_stop_event.wait(1):
