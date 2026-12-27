@@ -42,6 +42,36 @@ def check_text(text, tools, bridge):
     return problems
 
 
+STATUS_CLIENT_MODULE = 'management_status_client'
+
+
+def shared_bridge_commands(client: ast.Module, server: ast.Module) -> set[str]:
+    """검사 대상 스냅샷을 실행하지 않고 바이트 리터럴과 공유 상수의 encode 호출을 대조한다."""
+    literals = {node.value for node in ast.walk(client)
+                if isinstance(node, ast.Constant) and isinstance(node.value, str)}
+    accepted = {node.value.decode().strip() for node in ast.walk(server)
+                if isinstance(node, ast.Constant) and isinstance(node.value, bytes) and node.value.isascii()}
+    constants = {
+        target.id: node.value.value
+        for node in client.body if isinstance(node, ast.Assign)
+        if isinstance(node.value, ast.Constant) and isinstance(node.value.value, str)
+        for target in node.targets if isinstance(target, ast.Name)
+    }
+    imported = {
+        alias.asname or alias.name: constants[alias.name]
+        for node in server.body if isinstance(node, ast.ImportFrom)
+        if node.level == 1 and node.module == STATUS_CLIENT_MODULE
+        for alias in node.names if alias.name in constants
+    }
+    for call in ast.walk(server):
+        if not isinstance(call, ast.Call) or not isinstance(call.func, ast.Attribute):
+            continue
+        receiver = call.func.value
+        if call.func.attr == 'encode' and isinstance(receiver, ast.Name) and receiver.id in imported:
+            accepted.add(imported[receiver.id])
+    return literals & accepted
+
+
 def check_skills(workspace=DEFAULT_WORKSPACE):
     root = Path(workspace) / SKILL_ROOT
     official = root.parent / 'official_skills'
@@ -61,10 +91,8 @@ def check_skills(workspace=DEFAULT_WORKSPACE):
         if coverage[key]:
             problems.append(f'MCP {key} {coverage[key]}')
     client = ast.parse((root.parent / 'management_status_client.py').read_text())
-    bridge = {n.value for n in ast.walk(client) if isinstance(n, ast.Constant) and isinstance(n.value, str)}
     server = ast.parse((root.parent / 'management_bridge.py').read_text())
-    bridge &= {n.value.decode().strip() for n in ast.walk(server)
-               if isinstance(n, ast.Constant) and isinstance(n.value, bytes) and n.value.isascii()}
+    bridge = shared_bridge_commands(client, server)
     paths = [*root.rglob('*.md'), *official.rglob('*.md'), root/'registry.json', root.parent/'worker.py', root.parent/'workflow_skills.py']
     for path in paths:
         content = path.read_text()

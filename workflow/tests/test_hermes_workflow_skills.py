@@ -89,6 +89,18 @@ class WorkflowSkillTests(unittest.TestCase):
         self.assertIn('history-operations', selected)
         self.assertNotIn('map-asset-review', selected)
 
+    def test_bridge_requires_shared_command_to_be_encoded(self):
+        import ast
+        from workflow.maintenance.check_hermes_skills import shared_bridge_commands
+
+        client = ast.parse("ACTIVE = 'active'\nUNUSED = 'unused'\nLEGACY = 'legacy'")
+        server = ast.parse(
+            "from .management_status_client import ACTIVE as command, UNUSED\n"
+            "request = command.encode() + b'\\n'\n"
+            "legacy = b'legacy\\n'"
+        )
+        self.assertEqual(shared_bridge_commands(client, server), {'active', 'legacy'})
+
     def test_skill_contracts(self):
         from workflow.maintenance.check_hermes_skills import check_skills, check_text
         self.assertEqual(check_skills(), [])
