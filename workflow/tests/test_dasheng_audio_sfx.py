@@ -202,7 +202,8 @@ class DashengAudioEffectsTests(unittest.TestCase):
         self.assertEqual(current_request_record['prompt_sha256'], hashlib.sha256(b'<|caption|> Wet  impact.').hexdigest())
         self.assertEqual(verify_music_request('sfx-dasheng-audiogen', current_request_record), current_request_record)
         self.assertEqual(load_music_defaults()['duration_seconds'], 30)
-        self.assertEqual(load_music_defaults('sfx-dasheng-audiogen')['duration_seconds'], None)
+        self.assertEqual(load_music_defaults('music-minimax')['duration_seconds'], 360)
+        self.assertIsNone(load_music_defaults('sfx-dasheng-audiogen')['duration_seconds'])
         current_request_record['final_prompt'] += ' tampered'
         with self.assertRaises(ValueError):
             verify_music_request('sfx-dasheng-audiogen', current_request_record)

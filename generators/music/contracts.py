@@ -63,14 +63,15 @@ def resolve_audio_minimum(current_service_name):
 
 
 def load_music_defaults(current_service_name=None):
+    """서비스 미지정 시 원본 기본 길이를 유지하고 MiniMax 요청에만 실행 상한을 적용한다."""
     current_default_record = yaml.load(resolve_audio_defaults(current_service_name).read_text(), Loader=MusicDefaultsLoader)
     if not isinstance(current_default_record,dict) or set(current_default_record) != {'version','prompt','duration_seconds','seed','loop_request','instrumental_suffix','loop_suffix','profiles'} or type(current_default_record['version']) is not int or current_default_record['version'] != 1:
         raise ValueError('음악 기본 설정 스키마 오류')
     if not isinstance(current_default_record['profiles'],dict) or set(current_default_record['profiles']) != ({SOUND_EFFECT_SERVICE} if current_service_name == SOUND_EFFECT_SERVICE else {current_service_name} if current_service_name in (HEARTMULA_MUSIC_SERVICE,) else {MINIMAX_MUSIC_SERVICE,ACE_STEP_SERVICE}):
         raise ValueError('음악 모델 설정 목록 오류')
-    for current_service_name, current_profile_record in current_default_record['profiles'].items():
+    for profile_name, current_profile_record in current_default_record['profiles'].items():
         if set(current_profile_record) != MUSIC_PROFILE_FIELDS:
-            raise ValueError(f'모델 설정 필드 오류: {current_service_name}')
+            raise ValueError(f'모델 설정 필드 오류: {profile_name}')
         for current_field_name in MUSIC_PROFILE_FIELDS - {'max_duration_seconds','sample_rate','steps'}:
             if not isinstance(current_profile_record[current_field_name], str) or not current_profile_record[current_field_name]:
                 raise ValueError(f'모델 문자열 설정 오류: {current_field_name}')
