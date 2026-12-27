@@ -92,6 +92,8 @@ def _gateway_request_limits(service: str, command: str) -> tuple[int, int]:
 
 
 def send_gateway_command(service, command, payload, writer_token=None):
+    if service == HERMES_SERVICE_NAME and command == command_ids.REPORT_ANSWER_COMMAND:
+        raise ValueError("검수 답변은 사용자가 리포트 페이지에서 직접 확정하세요.")
     hermes_gateway_address = validate_gateway_address(os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY, DEFAULT_GATEWAY_ADDRESS))
     hermes_request_bytes = json.dumps({'service':service, 'command':command, 'payload':payload}, ensure_ascii=False, allow_nan=False).encode('utf-8')
     hermes_http_request = urllib.request.Request(hermes_gateway_address + MANAGEMENT_COMMAND_PATH, data=hermes_request_bytes, headers={'Content-Type':'application/json', 'Origin':hermes_gateway_address}, method='POST')
@@ -118,6 +120,36 @@ def send_gateway_command(service, command, payload, writer_token=None):
     if command == WORKER_LOGS_COMMAND and 'application/json' not in hermes_http_response.headers.get('Content-Type', ''):
         return hermes_response_bytes.decode()
     return json.loads(hermes_response_bytes)
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def create_review_report(report_id: str, title: str, html: str, items: list[dict[str, str]]) -> dict:
+    """리포트 등록. items는 id, question 객체 목록. html은 정적 본문. 기존 ID는 변경할 수 없다."""
+    return run_hermes_mcp_command(command_ids.REPORT_CREATE_COMMAND, {'report_id': report_id, 'title': title, 'html': html, 'items': items})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def list_review_reports() -> dict:
+    """리포트 목록. 최근 등록 순으로 조회한다."""
+    return run_hermes_mcp_command(command_ids.REPORT_LIST_COMMAND, {})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def get_review_report(report_id: str) -> dict:
+    """리포트 조회. approved 항목만 claim 후 처리한다."""
+    return run_hermes_mcp_command(command_ids.REPORT_GET_COMMAND, {'report_id': report_id})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def claim_review_report(report_id: str, item_id: str) -> dict:
+    """승인 항목 처리 시작. approved 항목만 한 번 시작한다. 반환한 claim_id를 보관한다."""
+    return run_hermes_mcp_command(command_ids.REPORT_CLAIM_COMMAND, {'report_id': report_id, 'item_id': item_id})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def finish_review_report(report_id: str, item_id: str, claim_id: str, result: str) -> dict:
+    """처리 결과 기록. 검증한 결과를 기록한다. 실패하면 처리 중으로 유지하고 복구한다."""
+    return run_hermes_mcp_command(command_ids.REPORT_FINISH_COMMAND, {'report_id': report_id, 'item_id': item_id, 'claim_id': claim_id, 'result': result})
 
 
 def run_hermes_mcp_command(hermes_command_name, hermes_payload_record):

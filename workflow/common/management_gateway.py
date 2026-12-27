@@ -104,7 +104,7 @@ import urllib.request
 from email.message import Message
 from urllib.parse import urlsplit, parse_qs
 
-from workflow.domains.hermes_agent.command_ids import HERMES_PAYLOAD_COMMAND_NAMES
+from workflow.domains.hermes_agent.command_ids import HERMES_PAYLOAD_COMMAND_NAMES, REPORT_ANSWER_COMMAND
 from workflow.common.management_transport import MANAGEMENT_COMMAND_PATH, MAXIMUM_GATEWAY_BODY_BYTES
 
 COMMAND_ENVELOPE_FIELDS = frozenset({'service', 'command', 'payload'})
@@ -723,7 +723,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va']='MiniMax H3 Ref2VA · 참�
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · 텍스트 이미지 생성 · 6스텝'
 MANAGEMENT_COMMAND_DESCRIPTIONS['story-editor']='DEV 대사 초안 조회·저장 및 원장 가져오기·리비전 내보내기 · --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS[AGENT_HUB_SERVICE]='에이전트 협업 보드 및 CLI 대화 · --payload-file'
-MANAGEMENT_COMMAND_DESCRIPTIONS[HERMES_SERVICE_NAME]='격리 Hermes 작업 접수·상태·이력·취소 --payload-file'
+MANAGEMENT_COMMAND_DESCRIPTIONS[HERMES_SERVICE_NAME]='격리 Hermes 작업 접수·상태·이력·취소 및 리포트 검수 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS[HOST_IMAGE_SERVICE]='OpenAI 이미지 1장: 호스트 전용, 기본 무전송 사전 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS[WRITER_AGENT_SERVICE]='작가 문서 학습·제안·조회·해시 확인 적용 · --payload-file · 기존 문서/기록 경로 유지'
 MANAGEMENT_COMMAND_DESCRIPTIONS[PROMPT_TRANSLATION_SERVICE]='한국어 프롬프트 번역 · 요청·상태·취소·이력 --payload-file'
@@ -1294,6 +1294,12 @@ GUI_PAYLOAD_COMMANDS = frozenset(
 
 def _payload_file_help(service_command_name, operation_command_name):
     """JSON 파일을 그대로 전송할 명령만 도움말을 반환한다. 이미지 전용 옵션은 별도로 처리한다."""
+    if operation_command_name == REPORT_ANSWER_COMMAND:
+        return "사용자 전용입니다. 리포트 페이지에서 직접 답변하세요."
+    if service_command_name == HERMES_SERVICE_NAME:
+        from workflow.domains.hermes_agent.report_review import FIELDS
+        if operation_command_name in FIELDS:
+            return "검수 JSON 파일 · " + (", ".join(sorted(FIELDS[operation_command_name])) or "{}")
     if service_command_name == MODEL_DOWNLOAD_SERVICE and operation_command_name in MODEL_PAYLOAD_COMMANDS:
         return '모델 이름 또는 작업 ID를 담은 JSON 파일'
     if operation_command_name in GENERATION_INPUT_COMMANDS:
@@ -1539,6 +1545,8 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
 
     server_base_address = _validate_cli_server_address(command_argument_values.server_url)
     operation_command_name = command_argument_values.command
+    if operation_command_name == REPORT_ANSWER_COMMAND:
+        raise ValueError("검수 답변은 사용자가 리포트 페이지에서 직접 확정하세요.")
     if service_command_name == MINIMAX_IMAGE_SERVICE and operation_command_name == BUILDING_GUIDES_COMMAND:
         from workflow.common.minimax_image_client import building_guides
         print(json.dumps(building_guides(), ensure_ascii=False, indent=2))

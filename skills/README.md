@@ -94,3 +94,7 @@ python3 -m unittest -b workflow.tests.test_skill_registration   # 등록 도구�
 [로그인 검수 스킬](shared/slime-game-login-review/SKILL.md#로컬-검수-계정-운용)에 따라 승인된 로컬 게임 검수에서 전용 테스트 계정을 바꿔 쓰고 패배 가능성이 있는 전투도 진행할 수 있다. 필요한 경우 게임 내 관리자 메뉴에서 HP와 스토리 단계를 조정한다. 사용자 전용 계정과 보존 요청을 받은 전투는 유지한다.
 
 서버 장애로 접속이 끊기면 준비 상태를 확인한 뒤 재접속한다. 검수 기록에는 계정별 역할, 조정 전후 값, 복구 여부, 남은 전투 상태와 실제 화면에서 확인한 범위를 적는다. 브라우저 검수 사전 승인과 개인·운영 계정 보호 규칙은 유지한다.
+
+## 리포트 검수
+
+[slime-report-review](shared/slime-report-review/SKILL.md)는 항목별 승인 요청과 승인된 작업의 착수·완료 기록에 사용한다.

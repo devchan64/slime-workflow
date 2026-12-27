@@ -1175,3 +1175,7 @@ MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달�
 최초 설치 후 새 실행기로 개발 서버와 로컬 인증 서버를 시작한다. 재기동 시 각 실행기가 자기 저장소의 `.local/review-restart.request` 작업 ID를 확인하고 처리 후 응답한다. DB, Redis, 게이트웨이는 유지한다. 접속 중인 다른 검수자에게도 영향이 있다. MCP가 이전 명령 목록을 캐시했다면 새 MCP 세션에서 확인한다.
 
 결과의 id로 `.local/game-admin/history.jsonl`의 시작·종료 기록을 대조한다. 프리셋 도중 실패하면 앞선 명령이 반영됐을 수 있다. 재시도 전에 현재 상태와 requests를 조회한다. 스토리 복구는 맵·좌표·HP·재화·전투 결과를 되돌리지 않는다.
+
+## 리포트 검수
+
+[HTML 리포트 검수와 MCP·CLI 계약](report-review-main.md)에서 항목별 승인과 처리 결과 기록 절차를 확인한다.

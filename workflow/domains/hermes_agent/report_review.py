@@ -1,0 +1,130 @@
+"""검수 요청은 불변이며 각 항목의 확정·착수·완료를 한 트랜잭션에서 검사한다."""
+from collections import Counter
+from contextlib import closing
+from datetime import datetime, timezone
+import json
+from pathlib import Path
+import re
+import sqlite3
+from uuid import uuid4
+
+from . import command_ids as commands
+
+DATABASE = Path(__file__).resolve().parents[4] / '.qa' / 'reports' / 'reviews.sqlite3'
+PAGE = '/management/frame/hermes-agent/?page=reports&report='
+IDENTIFIER = re.compile(r'[a-zA-Z0-9_-]{1,80}')
+PENDING, APPROVED, REJECTED = 'pending', 'approved', 'rejected'
+PROCESSING, DONE = 'processing', 'done'
+FIELDS = {
+    commands.REPORT_LIST_COMMAND: set(),
+    commands.REPORT_GET_COMMAND: {'report_id'},
+    commands.REPORT_CREATE_COMMAND: {'report_id', 'title', 'html', 'items'},
+    commands.REPORT_ANSWER_COMMAND: {'report_id', 'answers'},
+    commands.REPORT_CLAIM_COMMAND: {'report_id', 'item_id'},
+    commands.REPORT_FINISH_COMMAND: {'report_id', 'item_id', 'claim_id', 'result'},
+}
+
+
+def validate_text(value, limit):
+    if not isinstance(value, str) or not value.strip() or len(value.encode()) > limit:
+        raise ValueError(f'빈 문자열 또는 {limit}바이트 초과 입력입니다.')
+
+
+def validate_id(value):
+    if not isinstance(value, str) or not IDENTIFIER.fullmatch(value):
+        raise ValueError('ID는 영문, 숫자, 밑줄, 하이픈 1~80자로 지정하세요.')
+
+
+def validate_rows(rows, fields):
+    if not isinstance(rows, list) or not 1 <= len(rows) <= 100:
+        raise ValueError('항목은 1~100개여야 합니다.')
+    seen = set()
+    for row in rows:
+        if not isinstance(row, dict) or set(row) != fields:
+            raise ValueError(f'항목 필드를 확인하세요. {sorted(fields)}')
+        validate_id(row['id'])
+        if row['id'] in seen:
+            raise ValueError('항목 ID가 중복됩니다.')
+        seen.add(row['id'])
+
+
+def create_report(payload, now):
+    validate_text(payload['title'], 300)
+    validate_text(payload['html'], 200_000)
+    validate_rows(payload['items'], {'id', 'question'})
+    for item in payload['items']:
+        validate_text(item['question'], 1200)
+    return {**payload, 'created_at': now, 'path': PAGE + payload['report_id'],
+            'items': [{**item, 'status': PENDING} for item in payload['items']]}
+
+
+def transition(report, command, payload, now):
+    items = {item['id']: item for item in report['items']}
+    if command == commands.REPORT_ANSWER_COMMAND:
+        validate_rows(payload['answers'], {'id', 'decision'})
+        for answer in payload['answers']:
+            item = items.get(answer['id'])
+            if not item or item['status'] != PENDING or answer['decision'] not in (APPROVED, REJECTED):
+                raise ValueError('미응답 항목만 승인 또는 반려할 수 있습니다. 새로고침하세요.')
+            item.update(status=answer['decision'], answered_at=now)
+        return
+
+    validate_id(payload['item_id'])
+    item = items.get(payload['item_id'])
+    if command == commands.REPORT_CLAIM_COMMAND:
+        if not item or item['status'] != APPROVED:
+            raise ValueError('처리 전 승인 항목만 시작할 수 있습니다.')
+        item.update(status=PROCESSING, started_at=now, claim_id=uuid4().hex)
+        return
+    if not item or item['status'] != PROCESSING or item['claim_id'] != payload['claim_id']:
+        raise ValueError('처리 중인 항목과 착수 ID를 확인하세요.')
+    validate_text(payload['result'], 2000)
+    item.update(status=DONE, result=payload['result'], finished_at=now)
+
+
+def report_summary(report):
+    """답변 후 착수·완료된 항목도 승인으로 집계한다. 목록에는 본문과 착수 ID를 노출하지 않는다."""
+    counts = Counter(item['status'] for item in report['items'])
+    return {
+        'report_id': report['report_id'], 'title': report['title'],
+        'created_at': report['created_at'], 'path': report['path'],
+        'progress': {
+            'total': len(report['items']),
+            'approved': counts[APPROVED] + counts[PROCESSING] + counts[DONE],
+            'rejected': counts[REJECTED],
+            'processing': counts[PROCESSING],
+            'done': counts[DONE],
+        },
+    }
+
+
+def execute_review(command, payload, database=DATABASE):
+    """같은 ID로 본문을 교체할 수 없다. 묶음 중 한 건이라도 실패하면 전부 롤백한다."""
+    if not isinstance(payload, dict) or set(payload) != FIELDS[command]:
+        raise ValueError('리포트 요청 필드를 확인하세요.')
+    database.parent.mkdir(parents=True, exist_ok=True)
+    with closing(sqlite3.connect(database)) as db, db:
+        db.execute('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, body TEXT NOT NULL)')
+        if command == commands.REPORT_LIST_COMMAND:
+            rows = db.execute("SELECT body FROM reports ORDER BY rowid DESC")
+            return {'reports': [report_summary(json.loads(body)) for body, in rows]}
+
+        key = payload['report_id']
+        validate_id(key)
+        if command != commands.REPORT_GET_COMMAND:
+            db.execute('BEGIN IMMEDIATE')
+        row = db.execute('SELECT body FROM reports WHERE id=?', (key,)).fetchone()
+        now = datetime.now(timezone.utc).isoformat()
+        if command == commands.REPORT_CREATE_COMMAND:
+            if row:
+                raise ValueError('이미 등록된 리포트입니다. 변경본은 새 리비전으로 등록하세요.')
+            report = create_report(payload, now)
+            db.execute('INSERT INTO reports VALUES (?,?)', (key, json.dumps(report, ensure_ascii=False)))
+        else:
+            if not row:
+                raise ValueError('등록되지 않은 리포트입니다.')
+            report = json.loads(row[0])
+            if command != commands.REPORT_GET_COMMAND:
+                transition(report, command, payload, now)
+                db.execute('UPDATE reports SET body=? WHERE id=?', (json.dumps(report, ensure_ascii=False), key))
+    return report

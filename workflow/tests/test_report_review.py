@@ -1,0 +1,82 @@
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import patch
+
+from workflow.common.management_gateway import execute_gateway_arguments, resolve_management_command
+from workflow.domains.hermes_agent import report_review as review
+from workflow.domains.hermes_agent.service import HermesServiceManager
+
+
+class ReportReviewTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.database = Path(temp.name) / 'reviews.sqlite3'
+        self.request = dict(report_id='demo-r1', title='검수', html='<p>본문</p>',
+                            items=[dict(id=key, question=key+' 변경') for key in 'abc'])
+        self.call('create', **self.request)
+
+    def call(self, action, **payload):
+        return review.execute_review('hermes-report-' + action, payload, self.database)
+
+    def test_shared_cli_and_gui(self):
+        command = 'hermes-report-get'
+        payload = dict(report_id='demo-r1')
+        self.assertEqual(resolve_management_command('hermes-agent', command, payload),
+                         ('POST', '/hermes-agent/' + command))
+        with patch.object(review, 'execute_review', wraps=review.execute_review) as adapter:
+            original = adapter._mock_wraps
+            adapter.side_effect = lambda cmd, data: original(cmd, data, self.database)
+            record = HermesServiceManager.execute_hermes_command(None, command, payload)
+        self.assertEqual(record['html'], self.request['html'])
+        self.assertEqual(self.call('list')['reports'][0]['path'], record['path'])
+        with self.assertRaisesRegex(ValueError, '리포트 페이지'):
+            execute_gateway_arguments('hermes-agent', ['hermes-report-answer', '--payload-file', 'unused'])
+
+    def test_atomic_decisions_and_exclusive_claim(self):
+        key = dict(report_id='demo-r1')
+        approved = dict(id='a', decision='approved')
+        with self.assertRaises(ValueError):
+            self.call('answer', **key, answers=[approved, dict(id='unknown', decision='approved')])
+        self.assertEqual(self.call('get', **key)['items'][0]['status'], 'pending')
+        self.call('answer', **key, answers=[approved, dict(id='b', decision='rejected')])
+        with self.assertRaises(ValueError):
+            self.call('answer', **key, answers=[approved])
+        for item in 'bc':
+            with self.assertRaises(ValueError):
+                self.call('claim', **key, item_id=item)
+        with ThreadPoolExecutor(2) as pool:
+            attempts = [pool.submit(self.call, 'claim', **key, item_id='a') for _ in range(2)]
+        self.assertEqual(sum(isinstance(f.exception(), ValueError) for f in attempts), 1)
+        claim = self.call('get', **key)['items'][0]['claim_id']
+        with self.assertRaises(ValueError):
+            self.call('finish', **key, item_id='a', claim_id='wrong', result='완료')
+        self.call('finish', **key, item_id='a', claim_id=claim, result='검증 완료')
+        items = self.call('get', **key)['items']
+        self.assertEqual([item['status'] for item in items], ['done', 'rejected', 'pending'])
+        self.assertEqual(items[0]['result'], '검증 완료')
+
+    def test_list_counts_decisions_after_processing(self):
+        def summary():
+            row = self.call('list')['reports'][0]
+            self.assertTrue({'html', 'items', 'claim_id'}.isdisjoint(row))
+            return row['progress']
+
+        key = dict(report_id='demo-r1')
+        self.assertEqual(summary(), dict(total=3, approved=0, rejected=0, processing=0, done=0))
+        self.call('answer', **key, answers=[dict(id='a', decision='approved'), dict(id='b', decision='rejected')])
+        self.assertEqual(summary(), dict(total=3, approved=1, rejected=1, processing=0, done=0))
+        claim = self.call('claim', **key, item_id='a')['items'][0]['claim_id']
+        self.assertEqual(summary(), dict(total=3, approved=1, rejected=1, processing=1, done=0))
+        self.call('finish', **key, item_id='a', claim_id=claim, result='완료')
+        self.call('answer', **key, answers=[dict(id='c', decision='rejected')])
+        self.assertEqual(summary(), dict(total=3, approved=1, rejected=2, processing=0, done=1))
+
+    def test_immutable_request(self):
+        for changes in ({}, dict(report_id='../escape'), dict(report_id='new', items=[]),
+                        dict(report_id='new', items=self.request['items'] * 2),
+                        dict(report_id='new', items=[dict(id='x', question='?', status='approved')])):
+            with self.assertRaises(ValueError):
+                self.call('create', **(self.request | changes))

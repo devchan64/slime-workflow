@@ -1,3 +1,4 @@
+import ReportReview from "./ui/ReportReview.jsx";
 import {COMMAND_DRAFT_STORAGE_KEY, chatQuery, PROJECT_ID} from './projectChatNavigation.mjs';
 import {lookupId, lookupQuery} from "./managementLookupPages.mjs";
 import GameAdmin from "./ui/game_admin/GameAdmin.jsx";
@@ -17,7 +18,7 @@ export default function ManagementLookupPage({page}) {
     () => new URLSearchParams(location.search).get("search") || ""
   );
   const projectConversationUrl = new URL(PROJECT_CONVERSATION_PATH, location.origin);
-  const showLookupSearch = page.id !== lookupId.content && page.id !== lookupId.combat;
+  const showLookupSearch = page.id !== lookupId.content && page.id !== lookupId.combat && page.id !== lookupId.reports;
   usePageTitle(page.label, false);
 
   // 기존 초안을 보존한다. 저장에 실패하면 현재 화면에 머물고, 명령은 여기서 실행하지 않는다.
@@ -30,8 +31,9 @@ export default function ManagementLookupPage({page}) {
   }
 
   return <article className="generator-page-common management-lookup-page">
-    <a href={projectConversationUrl.href}>헤르메스 대화로 돌아가기</a>
+    {page.id !== lookupId.reports && <a href={projectConversationUrl.href}>헤르메스 대화로 돌아가기</a>}
     <h1>{page.label}</h1>
+    {page.id===lookupId.reports && <ReportReview/>}
     {showLookupSearch && <label>{page.id===lookupId.services ? "서비스 검색" : "명령 검색"}
       <input type="search" maxLength={100} value={lookupSearchText} onChange={searchInputEvent => setLookupSearchText(searchInputEvent.target.value)}/>
     </label>}

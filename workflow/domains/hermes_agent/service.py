@@ -1396,6 +1396,9 @@ class HermesServiceManager:
                 raise ValueError('DB 맵 변경 요청 ID와 원본 요청 해시가 필요합니다.')
             from workflow.domains.map_assets.database_client import read_content_map_receipt_by_hash
             return read_content_map_receipt_by_hash(hermes_payload_record['database_request_id'],hermes_payload_record['request_sha256'])
+        if hermes_command_name in command_ids.REPORT_COMMANDS:
+            from workflow.domains.hermes_agent.report_review import execute_review
+            return execute_review(hermes_command_name, hermes_payload_record)
         if hermes_command_name == command_ids.COMBAT_REVIEW_COMMAND:
             from workflow.domains.hermes_agent.combat_review import read_local_combat_review
             return read_local_combat_review(hermes_payload_record)
