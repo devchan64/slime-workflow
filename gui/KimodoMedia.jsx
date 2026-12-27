@@ -1,6 +1,10 @@
+import {generationStatus} from './generationIds.mjs';
 import React,{useEffect,useRef,useState} from "react";
 import ResultTable from "./ResultTable.jsx";
 import {imageRetryUrl} from "./imageRetryUrl.mjs";
+
+const VALID_FACE_DEPTH = 'valid';
+const POSE_WARNING = 'warning';
 
 function KimodoVideo({src}){
   const [error,setError]=useState(false),[revision,retry]=useState(0);
@@ -12,7 +16,7 @@ function KimodoVideo({src}){
 
 export function FaceDepthSummary({summary}){
   if(!summary)return null;
-  if(summary.status!=="valid" || !Array.isArray(summary.rows))return <p role="status">얼굴 앵커 깊이 기록 사용 불가 · {summary.message || "기록을 확인할 수 없습니다."}</p>;
+  if(summary.status!==VALID_FACE_DEPTH || !Array.isArray(summary.rows))return <p role="status">얼굴 앵커 깊이 기록 사용 불가 · {summary.message || "기록을 확인할 수 없습니다."}</p>;
   const format=value=>typeof value==="number" && Number.isFinite(value) ? value.toFixed(4) : "미측정";
   return <details><summary>얼굴 앵커 깊이 요약</summary><p>{summary.message}</p><p>단위: {summary.unit}</p>
     <ResultTable table={{title:"얼굴 앵커 깊이",columns:["방향","관절","측정 프레임","중앙값","최솟값","최댓값"],rows:summary.rows.map(row=>[row.direction,row.label,`${row.measured} / ${row.total}`,format(row.median_gap),format(row.min_gap),format(row.max_gap)])}}/>
@@ -42,8 +46,8 @@ function KimodoMediaForAttempt({id,job}){
   useEffect(()=>{if(selected!==currentVideo){select(currentVideo);setSelectionNotice("선택한 영상이 현재 결과에 없어 원본 모션을 표시합니다.");}},[selected,currentVideo]);
   const warnings=Array.isArray(job.quality_warnings) ? job.quality_warnings.filter(value=>typeof value==="string" && value.trim()) : [];
   return <section className="kimodo-media" aria-label="Kimodo 결과 파일">
-    {job.direct_pose_status && <p>직접 포즈: {job.direct_pose_status==="completed" ? "생성 완료" : "확인 불가"} · SOMA 관절 투영 결과</p>}
-    {job.dwpose_status && <p>DWPose: {job.dwpose_status==="completed" ? "생성 완료" : job.dwpose_status==="warning" ? "생성 오류" : "확인 불가"}{typeof job.dwpose_error==="string" && job.dwpose_error && " · "+job.dwpose_error}</p>}
+    {job.direct_pose_status && <p>직접 포즈: {job.direct_pose_status===generationStatus.completed ? "생성 완료" : "확인 불가"} · SOMA 관절 투영 결과</p>}
+    {job.dwpose_status && <p>DWPose: {job.dwpose_status===generationStatus.completed ? "생성 완료" : job.dwpose_status===POSE_WARNING ? "생성 오류" : "확인 불가"}{typeof job.dwpose_error==="string" && job.dwpose_error && " · "+job.dwpose_error}</p>}
     <p>원본 모션은 동작 확인용입니다. 포즈 영상은 대상 생성기의 프레임 속도를 확인해 사용하세요.</p>
     {warnings.length>0 && <div><p role="status">포즈 품질 경고 · {warnings.length}건</p><details><summary>경고 상세 보기</summary><ul>{warnings.map((warning,index)=><li key={index}>{warning}</li>)}</ul></details></div>}
     <FaceDepthSummary summary={job.face_anchor_depth_summary}/>

@@ -4,13 +4,17 @@ import {
   matchesProposalMarker,
 } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
+
+const EXAMPLE_KEY = 'example_id';
+const GENERATION_KEYS = 'frames,prompt,seed,steps';
+
 function validProposal(value) {
   if (!value || typeof value !== 'object' || Array.isArray(value)) return false;
   const keys = Object.keys(value).sort();
-  if (keys.length === 1 && keys[0] === 'example_id')
+  if (keys.length === 1 && keys[0] === EXAMPLE_KEY)
     return typeof value.example_id === 'string' && Boolean(value.example_id.trim());
   return (
-    keys.join(',') === 'frames,prompt,seed,steps' &&
+    keys.join(',') === GENERATION_KEYS &&
     typeof value.prompt === 'string' &&
     Boolean(value.prompt.trim()) &&
     value.prompt.length <= 2000 &&

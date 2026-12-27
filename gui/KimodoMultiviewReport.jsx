@@ -1,3 +1,4 @@
+import {viewFile} from './kimodoReviewFields.mjs';
 import {managementRequestPaths} from './managementPaths.mjs';
 import React,{useEffect,useId,useRef,useState} from "react";
 import readReference from "./readReference.js";
@@ -46,7 +47,7 @@ export default function KimodoMultiviewReport(){
     try{
       const inputs={};
       for(const [key,file] of Object.entries(files)){
-        if(file)inputs[key]=await untilAborted(key==="image"?readReference(file):file.text(),controller.signal);
+        if(file)inputs[key]=await untilAborted(key===viewFile.image?readReference(file):file.text(),controller.signal);
       }
       const response=await untilAborted(fetch(managementRequestPaths.kimodoMultiviewReport,{method:"POST",
         headers:{"Content-Type":"application/json"},body:JSON.stringify(inputs),signal:controller.signal}),controller.signal);
@@ -62,14 +63,14 @@ export default function KimodoMultiviewReport(){
   return <details className="kimodo-multiview"><summary>다중 시점 관절 검수{busy ? " · 조회 중" : error ? " · 오류 확인 필요" : weightsDirty ? " · 가중치 편집 중" : report ? ` · ${report.views.length}방향 보고서` : ""}</summary>
     {weightsDirty && <p id={helpId+"-locked"} ref={dirtyNoticeRef} tabIndex={-1} role="status" className="kimodo-multiview-focus">가중치 편집을 취소한 뒤 입력을 바꾸거나 보고서를 다시 조회할 수 있습니다. 필요한 경우 먼저 검증된 파일을 다운로드하세요.</p>}
     <form className="kimodo-multiview-form" onSubmit={load}><fieldset disabled={busy || weightsDirty} aria-describedby={[weightsDirty && helpId+"-locked",busy && helpId+"-busy"].filter(Boolean).join(" ") || undefined}><legend>검수 입력 파일</legend>
-      {[["observations","참조 관절 JSON"],["skeleton","3D 골격 JSON"],["heldout","제외 관측 검증 JSON (선택)"]].map(([key,label])=>
-        <div key={key}><label>{label} <input ref={node=>{fileRefs.current[key]=node;}} type="file" accept=".json,application/json" required={key!=="heldout" && !files[key]} aria-describedby={files[key] ? helpId+"-"+key : undefined}
+      {[[viewFile.observations,"참조 관절 JSON"],[viewFile.skeleton,"3D 골격 JSON"],[viewFile.heldout,"제외 관측 검증 JSON (선택)"]].map(([key,label])=>
+        <div key={key}><label>{label} <input ref={node=>{fileRefs.current[key]=node;}} type="file" accept=".json,application/json" required={key!==viewFile.heldout && !files[key]} aria-describedby={files[key] ? helpId+"-"+key : undefined}
           onChange={e=>{changeFile(key,e.target.files[0]);e.target.value="";}}/></label>{files[key] && <small id={helpId+"-"+key} className="reference-image-name">선택한 파일 · {files[key].name}</small>}
-          {key==="heldout" && files[key] && <button type="button" onClick={event=>removeFile(key,event.currentTarget)}>제외 관측 파일 제거</button>}</div>)}
+          {key===viewFile.heldout && files[key] && <button type="button" onClick={event=>removeFile(key,event.currentTarget)}>제외 관측 파일 제거</button>}</div>)}
       <div><label>원본 참조 이미지 (선택) <input ref={node=>{fileRefs.current.image=node;}} type="file" accept="image/png" aria-describedby={[helpId+"-image-help",files.image && helpId+"-image"].filter(Boolean).join(" ")}
-        onChange={e=>{changeFile("image",e.target.files[0]);e.target.value="";}}/></label>{files.image && <small id={helpId+"-image"} className="reference-image-name">선택한 파일 · {files.image.name}</small>}
+        onChange={e=>{changeFile(viewFile.image,e.target.files[0]);e.target.value="";}}/></label>{files.image && <small id={helpId+"-image"} className="reference-image-name">선택한 파일 · {files.image.name}</small>}
         <p id={helpId+"-image-help"}>관절 가중치를 편집하려면 두 JSON에 대응하는 원본 PNG를 함께 선택하세요.</p>
-        {files.image && <button type="button" onClick={event=>removeFile("image",event.currentTarget)}>참조 이미지 제거</button>}</div>
+        {files.image && <button type="button" onClick={event=>removeFile(viewFile.image,event.currentTarget)}>참조 이미지 제거</button>}</div>
       <button ref={submitRef}>관절 오차 조회</button>
     </fieldset></form>
     {error && <p role="alert">{error}</p>}
