@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 방앗간 남색 조끼 노인
+subject: 상철 · 방앗간 남색 조끼 노인
+exclusive_to: 상철
 path: mill-navy-elder-four-directions-main.png
 sha256: 03794299b2f3f471def77343c20010744b10e77783dabc78e2390ee94d222ddd
 dimensions_px:

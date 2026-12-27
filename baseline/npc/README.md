@@ -1,5 +1,7 @@
 # NPC 신체 비율 검수
 
+문서 버전: main
+
 여기는 고유 조연의 제작 기준을 관리한다. 공용 배경 인물은 [엑스트라 전용 경로](../extras/README.md)에서 찾는다.
 
 가람 대비 키는 캐릭터 원장에서 관리한다. 화풍 차이로 [비교 시트](../height-comparison/)에서 제외해도 NPC 채택 기록은 유지한다.
@@ -126,3 +128,29 @@
 | 테사 | [공통](tesa/tesa-front-right-512x768-v1.png) | [기록](tesa/tesa-front-right-v1.md) |
 | 하린 | [대기 자세](harin/harin-front-right-512x768-v1.png) | [기록](harin/harin-front-right-v1.md) |
 | 하제 | [공통](haje/haje-front-right-512x768-v1.png) | [기록](haje/haje-front-right-v1.md) |
+
+## 가람편 실명 전용 원화
+
+같은 인물의 재등장에만 사용한다. 기존 배역명과 참조 ID는 제작 이력과 대본 연결에 유지한다. 규환은 투항 자세만 채택했다.
+
+| 인물 | 원화와 제작 기록 |
+|---|---|
+| 다미 | [다미](dami/character-dami-four-directions-v1.png) · [기록](dami/manifest.yaml) |
+| 이든 | [이든](eden/character-eden-four-directions-v1.png) · [기록](eden/manifest.yaml) |
+| 태경 | [고립된 호위대원](../character-story/garam/ep02-revenge/escort-four-directions/escort-four-directions-main.png) · [기록](../character-story/garam/ep02-revenge/escort-four-directions/manifest.yaml) · [호위대원 야외](../character-story/garam/ep02-revenge/escort-field/escort-field-main.png) · [기록](../character-story/garam/ep02-revenge/escort-field/manifest.yaml) |
+| 은찬 | [부상 포로](../character-story/garam/ep02-revenge/injured-captive-four-directions/injured-captive-four-directions-main.png) · [기록](../character-story/garam/ep02-revenge/injured-captive-four-directions/manifest.yaml) · [부상 포로 야외](../character-story/garam/ep02-revenge/injured-captive-field/injured-captive-field-main.png) · [기록](../character-story/garam/ep02-revenge/injured-captive-field/manifest.yaml) |
+| 다연 | [포로 · 땋은 머리](../character-story/garam/ep02-revenge/captive-braid-four-directions/captive-braid-four-directions-main.png) · [기록](../character-story/garam/ep02-revenge/captive-braid-four-directions/manifest.yaml) |
+| 연희 | [포로 · 흰 귀밑머리](../character-story/garam/ep02-revenge/captive-temple-four-directions/captive-temple-four-directions-main.png) · [기록](../character-story/garam/ep02-revenge/captive-temple-four-directions/manifest.yaml) |
+| 규환 | [무장 해제 경비](../character-story/garam/ep02-revenge/guard-surrender/guard-surrender-main.png) · [기록](../character-story/garam/ep02-revenge/guard-surrender/manifest.yaml) |
+| 정임 | [귀환 여성](../character-story/garam/ep02-revenge/returnee-four-directions/returnee-four-directions-main.png) · [기록](../character-story/garam/ep02-revenge/returnee-four-directions/manifest.yaml) |
+| 혜진 | [주민2 · 동생](../character-story/garam/ep03-survivors/resident-sister-four-directions/resident-sister-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/resident-sister-four-directions/manifest.yaml) |
+| 혜원 | [언니](../character-story/garam/ep03-survivors/elder-sister-four-directions/elder-sister-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/elder-sister-four-directions/manifest.yaml) |
+| 석진 | [결계탑 인계 담당](../character-story/garam/ep03-survivors/tower-clerk-four-directions/tower-clerk-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/tower-clerk-four-directions/manifest.yaml) |
+| 상철 | [106 · 방앗간 남색 조끼 노인](../character-story/garam/ep03-survivors/mill-navy-elder-four-directions/mill-navy-elder-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/mill-navy-elder-four-directions/manifest.yaml) |
+| 경수 | [녹색 두건 일꾼](../character-story/garam/ep03-survivors/green-kerchief-four-directions/green-kerchief-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/green-kerchief-four-directions/manifest.yaml) |
+| 주혁 | [남색 소매 구매자](../character-story/garam/ep03-survivors/grain-buyer-four-directions/grain-buyer-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/grain-buyer-four-directions/manifest.yaml) |
+| 진호 | [푸른 목수건 운송인](../character-story/garam/ep03-survivors/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/blue-scarf-carrier-four-directions/manifest.yaml) |
+| 준기 | [빈 그릇 주민](../character-story/garam/ep03-survivors/empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/empty-bowl-resident-four-directions/manifest.yaml) |
+| 인호 | [갈색 조끼 첫 수령 담당](../character-story/garam/ep03-survivors/first-recipient-four-directions/first-recipient-four-directions-main.png) · [기록](../character-story/garam/ep03-survivors/first-recipient-four-directions/manifest.yaml) |
+
+제3부의 이전 배치안에서 SC0102·0106의 호위 대역으로 제안한 태경, SC0105 명희의 대역으로 제안한 정임은 재사용 대상에서 제외한다. 해당 배역은 별도로 선정한다.

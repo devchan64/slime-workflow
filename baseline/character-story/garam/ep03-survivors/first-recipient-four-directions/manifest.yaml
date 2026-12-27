@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 갈색 조끼 첫 수령 담당
+subject: 인호 · 갈색 조끼 첫 수령 담당
+exclusive_to: 인호
 path: first-recipient-four-directions-main.png
 sha256: 067133a27cc025de15028bea9f461a9acd6dd0c8a309b650391063736faa126a
 dimensions_px:

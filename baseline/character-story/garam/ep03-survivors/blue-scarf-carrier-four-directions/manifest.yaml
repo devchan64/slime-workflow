@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 푸른 목수건 운송인
+subject: 진호 · 푸른 목수건 운송인
+exclusive_to: 진호
 path: blue-scarf-carrier-four-directions-main.png
 sha256: 5c15e6d97e59594d6c0bf20394c50ef60e47a373a3d4f331197edcb794a8fc10
 dimensions_px:
@@ -16,7 +17,7 @@ source:
   artifact: exec-78d567de-3bc7-47f5-aeae-119c5273f42f.png
   inputs:
   - index: 1
-    path: baseline/extras/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-r1.png
+    path: baseline/character-story/garam/ep03-survivors/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-r1.png
     sha256: 8e4fdf5cd4c974229bf795708669b3367d5686b2ee0ec1c2a3e67115624fd6d8
     role: 푸른 목수건 운송인 이전본 외형과 복장
   - index: 2

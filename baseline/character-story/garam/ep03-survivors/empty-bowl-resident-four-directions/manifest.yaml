@@ -1,6 +1,7 @@
 version: main
 status: user_approved
-subject: 빈 그릇 주민
+subject: 준기 · 빈 그릇 주민
+exclusive_to: 준기
 path: empty-bowl-resident-four-directions-main.png
 sha256: 50abee5dcb41a48f778e8977dd53514923215e27f8144dc3676febf7509a1374
 dimensions_px:
@@ -16,7 +17,7 @@ source:
   artifact: exec-168c0e24-0658-4292-8792-939225127ef0.png
   inputs:
   - index: 1
-    path: baseline/extras/empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-r1.png
+    path: baseline/character-story/garam/ep03-survivors/empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-r1.png
     sha256: be4513d9b235fe261068e62c1d2db523907292e6b933fb3724ec143a0a939f68
     role: 빈 그릇 주민 이전본 외형과 복장
   - index: 2

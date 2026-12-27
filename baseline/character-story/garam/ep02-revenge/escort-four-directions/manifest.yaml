@@ -3,7 +3,8 @@ reference_id: cs-garam-ep02-escort-four-directions
 version: main
 status: user_approved
 approved_on: '2026-12-25'
-subject: 고립된 호위대원
+subject: 태경 · 고립된 호위대원
+exclusive_to: 태경
 path: escort-four-directions-main.png
 width: 1254
 height: 1254

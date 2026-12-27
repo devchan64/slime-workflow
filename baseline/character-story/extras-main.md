@@ -1,5 +1,9 @@
 # 엑스트라 채택본
 
+문서 버전: main
+
+[가람편 실명 전용 원화](../npc/README.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
+
 [관리 정책과 명명 규칙](README.md) · [에피소드 03 제작 이력](garam/ep03-survivors/README.md) · [EP04](garam/ep04-divided-roads/README.md) · [EP05](garam/ep05-manifestation/README.md) · [EP06](garam/ep06-return/README.md) · [EP07](garam/ep07-epilogue/README.md)
 
 [공용 원본](../extras/README.md)은 조연과 분리해 보관한다. 전용 표시는 배치 후보에서 제외한다. 관리명을 누르면 4방향 원화가 열린다. 용도나 이전 제작명은 페이지 내 검색으로 찾는다.
@@ -13,24 +17,20 @@
 | [주민 / 푸른 숄·은발](../extras/blue-shawl-four-directions/blue-shawl-four-directions-main.png) | 일상·대기 | 푸른 숄 할머니 |  |
 | [주민 / 은발·분홍 앞치마](../extras/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | 일상·대기 | 잿빛 머리 생존자 |  |
 | [주민 / 갈색 모자·회색 수염](../extras/cap-resident-four-directions/cap-resident-four-directions-main.png) | 일상·대기 | 모자 주민 |  |
-| [주민 / 보라 원피스](../extras/elder-sister-four-directions/elder-sister-four-directions-main.png) | 일상·식사 | 언니 | 자매 장면의 언니 |
 | [주민 / 연두 치마·흰 앞치마](../extras/grain-basket-four-directions/grain-basket-four-directions-main.png) | 일상·대기 | 바구니 주민 |  |
 | [주민 / 회색 수염·흰 허리끈](../extras/grain-cart-beard-four-directions/grain-cart-beard-four-directions-main.png) | 일상·대기 | 수레 옆 회색 수염 주민 |  |
 | [주민 / 삿갓·검정 바지](../extras/grain-conical-hat-four-directions/grain-conical-hat-four-directions-main.png) | 일상·대기 | 삿갓 주민 |  |
 | [주민 / 녹색 숄·갈색 치마](../extras/grain-green-shawl-four-directions/grain-green-shawl-four-directions-main.png) | 일상·대기 | 녹색 숄 주민 |  |
 | [주민 / 흰 머리띠·짧은 바지](../extras/grain-headband-four-directions/grain-headband-four-directions-main.png) | 일상·대기 | 흰 머리띠 주민 |  |
 | [주민 / 흰 두건·녹색 상의](../extras/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | 일상·대기 | 방앗간 흰 두건 주민 |  |
-| [주민 / 백발·남색 조끼](../extras/mill-navy-elder-four-directions/mill-navy-elder-four-directions-main.png) | 일상·대기 | 방앗간 남색 조끼 노인 |  |
 | [주민 / 노란 목수건](../extras/mustard-scarf-four-directions/mustard-scarf-four-directions-main.png) | 일상·대기 | 노란 목수건 주민 |  |
 | [주민 / 은발·푸른 치마](../extras/resident-four-directions/resident-four-directions-main.png) | 일상·대기 | 주민 |  |
-| [주민 / 땋은 머리·빨간 원피스](../extras/resident-sister-four-directions/resident-sister-four-directions-main.png) | 일상·식사 | 주민2 · 동생 | 자매 장면의 동생 |
 | [주민 / 흰 리본·분홍 치마](../extras/ribbon-bystander-four-directions/ribbon-bystander-four-directions-main.png) | 일상·대기 | 흰 리본 주민 |  |
 | [주민 / 은발·붉은 숄](../extras/shawl-resident-four-directions/shawl-resident-four-directions-main.png) | 일상·식사 | 은발 주민 | 식탁 이웃 배정 확인 |
 | [주민 / 갈색 민소매](../extras/sleeveless-youth-four-directions/sleeveless-youth-four-directions-main.png) | 일상·대기 | 민소매 청년 |  |
 | [주민 / 보라 숄](../extras/violet-shawl-four-directions/violet-shawl-four-directions-main.png) | 일상·대기 | 보라색 숄 주민 |  |
 | [주민 / 은발·자주 치마](../extras/wall-grandmother-four-directions/wall-grandmother-four-directions-main.png) | 일상·대기 | 돌담 할머니 |  |
 | [주민 / 흰 두건·녹색 조끼](../extras/counter-recipient-four-directions/counter-recipient-four-directions-main.png) | 대기·일상 | 흰 두건 창구 수령인 |  |
-| [주민 / 남색 겉옷·갈색 바지](../extras/grain-buyer-four-directions/grain-buyer-four-directions-main.png) | 대기·일상 | 남색 소매 구매자 |  |
 | [주민 / 회색 머리·적갈색 바지](../extras/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 대기·일상 | 곡식 포대 주민 |  |
 | [주민 / 갈색 조끼·검정 바지](../extras/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | 대기·일상 | 배급 줄 갈색 조끼 주민 |  |
 | [주민 / 붉은 숄·녹색 치마](../extras/grain-queue-red-shawl-four-directions/grain-queue-red-shawl-four-directions-main.png) | 대기·일상 | 배급 줄 붉은 숄 주민 |  |
@@ -39,7 +39,6 @@
 | [주민 / 붉은 숄·붉은 치마](../extras/queue-red-shawl-four-directions/queue-red-shawl-four-directions-main.png) | 대기·일상 | 붉은 숄 수령인 |  |
 | [주민 / 갈색 조끼·황토 바지](../extras/queue-sack-youth-four-directions/queue-sack-youth-four-directions-main.png) | 대기·일상 | 포대 청년 |  |
 | [주민 / 연갈색 튜닉](../extras/queue-taupe-four-directions/queue-taupe-four-directions-main.png) | 대기·일상 | 갈색 튜닉 수령인 |  |
-| [주민 / 푸른 튜닉·회색 모자](../extras/empty-bowl-resident-four-directions/empty-bowl-resident-four-directions-main.png) | 식사·일상 | 빈 그릇 주민 |  |
 | [주민 / 황토 원피스·흰 소매](../extras/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-main.png) | 식사·일상 | 뚜껑 그릇 주민 |  |
 | [주민 / 자주 조끼·가죽띠](../extras/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-main.png) | 식사·일상 | 자주색 조끼 청년 |  |
 | [주민 / 회색 수염·짙은 조끼](../extras/table-grey-beard-four-directions/table-grey-beard-four-directions-main.png) | 식사·일상 | 웃는 회색 수염 주민 |  |
@@ -72,7 +71,6 @@
 |---|---|---|---|
 | [운송인 / 회색 머리·녹색 허리띠](../extras/barrel-worker-four-directions/barrel-worker-four-directions-main.png) | 운반 | 통 운반 일꾼 |  |
 | [운송인 / 회색 머리·녹색 망토](../extras/extra-carrier-silver-olive-cape-four-directions/extra-carrier-silver-olive-cape-four-directions-main.png) | 안내·운반 | 흰마루 녹색 망토 안내자 | 자루와 빈 짐틀은 장면에 따라 교체 |
-| [운송인 / 푸른 목수건](../extras/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) | 운반 | 푸른 목수건 운송인 |  |
 | [운송인 / 붉은 조끼·남색 바지](../extras/carrier-four-directions/carrier-four-directions-main.png) | 운반 | 운송인 |  |
 | [운송인 / 흰 두건·황토 앞치마](../extras/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 운반 | 흰 두건 수레 인부 |  |
 | [운송인 / 갈색 조끼·손목 보호대](../extras/cart-witness-four-directions/cart-witness-four-directions-main.png) | 운반 | 수레 위 운송인 |  |
@@ -99,7 +97,6 @@
 | [일꾼 / 흰 앞치마·흰 머리](../extras/field-farmer-four-directions/field-farmer-four-directions-main.png) | 농사 | 농작업자 |  |
 | [일꾼 / 밝은 머리띠·공구 앞치마](../extras/extra-worker-headband-tool-apron-four-directions/extra-worker-headband-tool-apron-four-directions-main.png) | 수선·정비 | 온새김 수선 담당 | 오른쪽 공구 주머니 유지 |
 | [일꾼 / 해진 밀짚모자·녹색 조끼](../extras/frayed-hat-farmer-four-directions/frayed-hat-farmer-four-directions-main.png) | 농사 | 해진 밀짚모자 농부 |  |
-| [일꾼 / 녹색 두건·갈색 앞치마](../extras/green-kerchief-four-directions/green-kerchief-four-directions-main.png) | 농사 | 녹색 두건 일꾼 |  |
 | [일꾼 / 갈색 모자·짙은 수염](../extras/mill-flat-cap-four-directions/mill-flat-cap-four-directions-main.png) | 농사 | 방앗간 갈색 모자 일꾼 |  |
 | [일꾼 / 황토 앞치마·붉은 치마](../extras/mill-ochre-apron-four-directions/mill-ochre-apron-four-directions-main.png) | 농사 | 방앗간 황토색 앞치마 주민 |  |
 | [일꾼 / 밀짚모자·갈색 조끼](../extras/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | 농사 | 밀짚모자 밭 작업자 |  |
@@ -132,7 +129,6 @@
 | [담당자 / 긴 곱슬머리·금장 녹색 겉옷](../extras/extra-staff-waves-gold-trim-four-directions/extra-staff-waves-gold-trim-four-directions-main.png) | 기록·접수 | 재울 지도 보관자 | 안경은 장면 소품 |
 | [담당자 / 넓은 챙모자·교차 가죽끈](../extras/extra-staff-sunhat-crossed-straps-four-directions/extra-staff-sunhat-crossed-straps-four-directions-main.png) | 인수·검수 | 산비탈 인수 담당 | 모자 착용 기준, 탈의는 삽화 유지 |
 | [담당자 / 갈색 조끼·짧은 장화](../extras/field-inspector-four-directions/field-inspector-four-directions-main.png) | 인수·검수 | 현장 확인 담당 |  |
-| [담당자 / 갈색 조끼·회색 수염](../extras/first-recipient-four-directions/first-recipient-four-directions-main.png) | 인수·검수 | 갈색 조끼 첫 수령 담당 |  |
 | [담당자 / 짙은 수염·갈색 조끼](../extras/grain-intake-clerk-four-directions/grain-intake-clerk-four-directions-main.png) | 인수·검수 | 곡식 인수 담당 |  |
 | [담당자 / 회색 머리·녹색 조끼](../extras/green-vest-receiver-four-directions/green-vest-receiver-four-directions-main.png) | 인수·검수 | 녹색 조끼 인수 담당 |  |
 | [담당자 / 가죽 장갑·갈색 조끼](../extras/handover-officer-four-directions/handover-officer-four-directions-main.png) | 인수·검수 | 가죽 장갑 인수 담당 |  |
@@ -140,7 +136,6 @@
 | [담당자 / 자주 조끼·흰 소매](../extras/route-clerk-four-directions/route-clerk-four-directions-main.png) | 인수·검수 | 지도 확인 인수 담당 |  |
 | [담당자 / 자주 조끼·검정 치마](../extras/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | 검수·인수 | 소금여울 반품 검수 담당 |  |
 | [담당자 / 남색 셔츠·푸른 허리끈](../extras/second-recipient-four-directions/second-recipient-four-directions-main.png) | 인수·검수 | 남색 셔츠 뒤 집단 담당 |  |
-| [담당자 / 남색 긴 겉옷](../extras/tower-clerk-four-directions/tower-clerk-four-directions-main.png) | 인수·검수 | 결계탑 인계 담당 |  |
 | [담당자 / 황토 조끼·짧은 머리](../extras/grain-operations-four-directions/grain-operations-four-directions-main.png) | 안내·접수 | 곡온벌 운영 담당 |  |
 | [담당자 / 붉은 조끼·녹색 치마](../extras/grain-reception-four-directions/grain-reception-four-directions-main.png) | 접수·안내 | 곡온벌 접수 담당 |  |
 | [담당자 / 붉은 목수건·짧은 조끼](../extras/grain-representative-four-directions/grain-representative-four-directions-main.png) | 안내·접수 | 곡온벌 주민 대표 |  |

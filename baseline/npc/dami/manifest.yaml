@@ -1,5 +1,6 @@
 schema_version: 1
 character_id: dami
+exclusive_to: 다미
 field_motion_inputs:
   idle:
     path: dami-front-right-512x768-v1.png
