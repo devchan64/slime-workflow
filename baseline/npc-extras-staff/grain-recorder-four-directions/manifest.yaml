@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../salt-returns-clerk-four-directions/manifest.yaml
 subject: 곡온벌 기록 담당
 path: grain-recorder-four-directions-main.png
 sha256: 3d0baead527e181d51fb4130fc0d27a460eb304a92674ddb3aa15edbc95af8a0

@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-villager/grain-neighbor-four-directions/manifest.yaml
 subject: 소금여울 기록 담당
 path: salt-recorder-four-directions-main.png
 sha256: 8108951bd0627e48eb48e763aab49b9b0e8f182c83443c4b5ebb6635ac88484b

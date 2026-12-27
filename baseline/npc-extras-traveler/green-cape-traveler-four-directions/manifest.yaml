@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../green-bundle-returnee-four-directions/manifest.yaml
 subject: 녹색 망토 여행자
 path: green-cape-traveler-four-directions-main.png
 sha256: e819f050867e78afd33a8a9add955945250d503a747d72259e266854c33641f7

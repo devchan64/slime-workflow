@@ -1,6 +1,7 @@
 version: main
 subject: 작업자
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-staff/blue-apron-return-clerk-four-directions/manifest.yaml
 path: woodworker-four-directions-main.png
 sha256: 046f8d7b8b8b84f60cd79e92b42a4990965ff271f1b1c43e660f921dc5f1948f
 dimensions_px:

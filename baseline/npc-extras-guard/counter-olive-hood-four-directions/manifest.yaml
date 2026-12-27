@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../counter-brown-hood-four-directions/manifest.yaml
+superseded_by: ../ordinary-escort-four-directions/manifest.yaml
 subject: 올리브색 후드 창병
 path: counter-olive-hood-four-directions-main.png
 sha256: 40321dfbaa76643c0f16bf01919743db46f03c520673f1a3c54bf93537085318

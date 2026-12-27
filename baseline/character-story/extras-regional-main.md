@@ -2,13 +2,13 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r9.md) · [유형별 검수안](extras-groups-r9.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r10.md) · [유형별 검수안](extras-groups-r10.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html)
 
-복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 68쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
+복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 아래 73쌍은 각각 같은 복색이다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
-## 대표본으로 통합한 67쌍
+## 대표본으로 통합한 72쌍
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 92종과 역할 원화 2종을 합쳐 94종이다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 공용 87종과 역할 원화 2종을 합쳐 89종이다. 대본의 직무·이름·번호에는 변화가 없다.
 
 ### 1차 통합 8쌍
 
@@ -130,6 +130,18 @@
 | [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 상투·붉은 목도리](../npc-extras-fighter/platform-lookout-four-directions/platform-lookout-four-directions-main.png) | 12 | SC0158 적재대 무장조는 짙은 목도리를 쓴다. 옆길로 빠지는 일반 호위와 구분한다. |
 | [운송인 / 베이지 상의·종아리 각반](../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | [주민 / 연갈색 튜닉](../npc-extras-villager/queue-taupe-four-directions/queue-taupe-four-directions-main.png) | 4 | SC0163 수령인은 창구 줄에 배치하고 SC0158 짐꾼62의 짚신 동작은 반복하지 않는다. 뒷사람63은 별도 원화를 유지한다. |
 | [운송인 / 회색 셔츠·넓은 어깨](../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png) | [여행자 / 푸른 셔츠·갈색 바지](../npc-extras-traveler/rescued-passenger-four-directions/rescued-passenger-four-directions-main.png) | 3 | SC0120·0121 구출 주민과 SC0125 이후 곡물 운송인은 위치와 동작으로 구별한다. |
+
+### 9차 통합 5쌍
+
+권고 3쌍과 조건부 2쌍을 모두 동일 복색으로 채택했다. 익명 227명 중 작업자22와 기록담당45의 배정만 변경했다. 이전 차수 표는 당시 대표본을 표시한다. 현재 대표본은 각 원화의 manifest.yaml에서 확인한다. 간격은 참고용이며 같은 장면의 배경 인물도 원화를 공유한다.
+
+| 대표본 | 이전 원화 | 간격 | 배치 근거 |
+|---|---|---:|---|
+| [여행자 / 녹색 보따리·갈색 옷](../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png) | [여행자 / 녹색 망토·침구 배낭](../npc-extras-traveler/green-cape-traveler-four-directions/green-cape-traveler-four-directions-main.png) | 8 | SC0163 여행자의 침구는 짐 소품으로 유지한다. |
+| [경비 / 상투·갈색 어깨망토](../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-main.png) | [경비 / 갈색 후드·교차 가죽끈](../npc-extras-guard/counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png) | 4 | SC0163 창병 세 명의 창과 위치는 유지한다. SC0158 일반 호위는 적재대 무장조와 구별한다. |
+| [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | [일꾼 / 녹색 셔츠·베이지 앞치마](../npc-extras-worker/woodworker-four-directions/woodworker-four-directions-main.png) | 104 | SC0077 작업자22는 표본과 표식으로 구분한다. EP04 R11은 과거 제작 이력으로 보존한다. |
+| [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) | [담당자 / 흰 머리·안경](../npc-extras-staff/grain-recorder-four-directions/grain-recorder-four-directions-main.png) | 4 | SC0117 이슬온 기록담당43과 SC0122 곡온벌 기록담당45는 별개 화자다. 창구 위치와 서류 배치로 구분한다. |
+| [주민 / 회색 머리·적갈색 바지](../npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | [담당자 / 회색 수염·흰 허리끈](../npc-extras-staff/salt-recorder-four-directions/salt-recorder-four-directions-main.png) | 동시 | SC0141 포대를 드는 주민47과 배경의 통 운반인을 구별한다. SC0164 기록 담당은 두 인수 기록을 펼친다. |
 
 ## 동일 복색의 보조본을 유지하는 1쌍
 

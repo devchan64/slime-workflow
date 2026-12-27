@@ -1,6 +1,6 @@
 version: main
 status: superseded
-superseded_by: ../../npc-extras-staff/salt-recorder-four-directions/manifest.yaml
+superseded_by: ../grain-neighbor-four-directions/manifest.yaml
 subject: 수레 옆 회색 수염 주민
 path: grain-cart-beard-four-directions-main.png
 sha256: 9159fa7cfbee936f69f65207038b7f760de0a0ea73edcbe12bf32a90c5ab47ab
