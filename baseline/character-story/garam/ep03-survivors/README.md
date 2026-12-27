@@ -78,7 +78,7 @@
 | 09 | SC0097 | [연락인 r1](../../../npc-extras-staff/messenger-four-directions/messenger-four-directions-r1.png) | 7.3 |
 | 09 | SC0097 | [연락인 r2 당시 채택](../../../npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 6.3 |
 | 10 | SC0098 | [귀환자 r1](../../../npc-extras-traveler/homebound-four-directions/homebound-four-directions-r1.png) | 7.4 |
-| 10 | SC0098 | [귀환자 r2 채택](../../../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png) | 6.4 |
+| 10 | SC0098 | [귀환자 r2 당시 채택](../../../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png) · [현재 대표본](../../../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png) | 6.4 |
 | 11 | SC0098·0100 | [엘라 전용 · 주민2 · 동생 r1 채택](../../../npc-supporting/ella/ella-four-directions-main.png) | 6.3 |
 | 12 | SC0100·0103 | [아델 전용 · 언니 r1 채택](../../../npc-supporting/adele/adele-four-directions-main.png) | 6.5 |
 
@@ -201,7 +201,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 40 | SC0145 | [소매 걷는 동료 r2 채택](../../../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | 6.6 |
 | 41 | SC0148 | [가죽 장갑 인수 담당 r1](../../../npc-extras-staff/handover-officer-four-directions/handover-officer-four-directions-r1.png) | 7.2 |
 | 41 | SC0148 | [가죽 장갑 인수 담당 r2 당시 채택](../../../npc-extras-staff/handover-officer-four-directions/handover-officer-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 6.4 |
-| 42 | SC0148 | [후드 포대 인부 r1 채택](../../../npc-extras-carrier/hooded-porter-four-directions/hooded-porter-four-directions-main.png) | 6.7 |
+| 42 | SC0148 | [후드 포대 인부 r1 당시 채택](../../../npc-extras-carrier/hooded-porter-four-directions/hooded-porter-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/repairer-four-directions/repairer-four-directions-main.png) | 6.7 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 39~41은 체형을 보정한 r2를 채택했다. 40은 땀방울을 없애고 41은 뒷면 허리띠 버클을 제거했다.
 
@@ -307,7 +307,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 68 | SC0127 | [곡온벌 창고 작업자 r1](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-r1.png) | 7.2 |
 | 68 | SC0127 | [곡온벌 창고 작업자 r2 채택](../../../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 6.4 |
 | 69 | SC0161 | [다음 수레 마부 r1](../../../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-r1.png) | 7.7 |
-| 69 | SC0161 | [다음 수레 마부 r2 채택](../../../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) | 6.5 |
+| 69 | SC0161 | [다음 수레 마부 r2 당시 채택](../../../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 6.5 |
 | 70 | SC0162 | [붉은 소매 귀환자 r1](../../../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-r1.png) | 7.1 |
 | 70 | SC0162 | [붉은 소매 귀환자 r2 채택](../../../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) | 6.3 |
 
@@ -349,7 +349,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 79 | SC0145 | [황토색 조끼 마부 r1](../../../npc-extras-carrier/ochre-driver-four-directions/ochre-driver-four-directions-r1.png) | 7.3 |
-| 79 | SC0145 | [황토색 조끼 마부 r2 당시 채택](../../../npc-extras-carrier/ochre-driver-four-directions/ochre-driver-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) | 6.5 |
+| 79 | SC0145 | [황토색 조끼 마부 r2 당시 채택](../../../npc-extras-carrier/ochre-driver-four-directions/ochre-driver-four-directions-main.png) · [현재 대표본](../../../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 6.5 |
 | 80 | SC0145 | [콧수염 문간 인부 r1](../../../npc-extras-carrier/gate-worker-four-directions/gate-worker-four-directions-r1.png) | 6.8 |
 | 80 | SC0145 | [콧수염 문간 인부 r2 당시 채택](../../../npc-extras-carrier/gate-worker-four-directions/gate-worker-four-directions-main.png) · [현재 대표본](../../../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 6.2 |
 | 81 | SC0148 | [누비 조끼 협력 호위 r1](../../../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-r1.png) | 6.9 |
@@ -396,7 +396,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 번호 | 기준 장면 | 인물 | 정면 등신 추정 |
 |---|---|---|---|
 | 91 | SC0112 | [금발 망토 청년 r1](../../../npc-extras-traveler/blond-cape-four-directions/blond-cape-four-directions-r1.png) | 7.1 |
-| 91 | SC0112 | [금발 망토 청년 r2 당시 채택](../../../npc-extras-traveler/blond-cape-four-directions/blond-cape-four-directions-main.png) · [현재 대표본](../../../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png) | 6.2 |
+| 91 | SC0112 | [금발 망토 청년 r2 당시 채택](../../../npc-extras-traveler/blond-cape-four-directions/blond-cape-four-directions-main.png) · [현재 대표본](../../../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png) | 6.2 |
 | 92 | SC0116 | [팔짱 낀 창고 일꾼 r1](../../../npc-extras-worker/warehouse-hand-four-directions/warehouse-hand-four-directions-r1.png) | 7.1 |
 | 92 | SC0116 | [팔짱 낀 창고 일꾼 r2 당시 채택](../../../npc-extras-worker/warehouse-hand-four-directions/warehouse-hand-four-directions-main.png) · [현재 대표본](../../../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 6.6 |
 | 93 | SC0116 | [장부 작성자 r1 당시 채택](../../../npc-extras-staff/ledger-writer-four-directions/ledger-writer-four-directions-main.png) · [현재 대표본](../../../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 6.3 |
@@ -472,7 +472,7 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 111 | SC0145 | [짙은 목도리 남성 r1](../../../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-r1.png) | 7.1 |
 | 112 | SC0145 | [갈색 머리띠 남성 r1 당시 채택](../../../npc-extras-fighter/gate-brown-headband-four-directions/gate-brown-headband-four-directions-main.png) · [현재 대표본](../../../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | 6.5 |
 | 113 | SC0147·0148 | [황토색 허리띠 남성 r1](ochre-sash-man-four-directions/ochre-sash-man-four-directions-r1.png) | 7.0 |
-| 114 | SC0147·0148 | [청록색 제복 경비 r1 채택](../../../npc-extras-guard/teal-uniform-guard-four-directions/teal-uniform-guard-four-directions-main.png) | 6.7 |
+| 114 | SC0147·0148 | [청록색 제복 경비 r1 당시 채택](../../../npc-extras-guard/teal-uniform-guard-four-directions/teal-uniform-guard-four-directions-main.png) · [현재 대표본](../../../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 6.7 |
 | 111 | SC0145 | [짙은 목도리 남성 r2 채택](../../../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | 6.5 |
 | 113 | SC0147·0148 | [황토색 허리띠 남성 r2 채택](ochre-sash-man-four-directions/ochre-sash-man-four-directions-main.png) | 6.5 |
 

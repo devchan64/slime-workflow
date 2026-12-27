@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[지역 복색별 통합표](extras-regional-main.md)에서 대표본과 보조본을 확인한다. 표에 있는 83종만 공용 배정에 사용한다. 아래 제작 이력 링크는 과거 입력을 찾을 때만 사용한다.
+[지역 복색별 통합표](extras-regional-main.md)에서 대표본과 보조본을 확인한다. 표에 있는 79종만 공용 배정에 사용한다. 아래 제작 이력 링크는 과거 입력을 찾을 때만 사용한다.
 
 [가람편 실명 전용 원화](../npc-main.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
 
@@ -76,6 +76,8 @@
 
 ## 여행자
 
+통합 전 원화 · [여행자 / 갈색 어깨망토](../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png)
+
 통합 전 원화 · [여행자 / 녹색 망토·침구 배낭](../npc-extras-traveler/green-cape-traveler-four-directions/green-cape-traveler-four-directions-main.png)
 
 통합 전 원화 · [여행자 / 푸른 셔츠·갈색 바지](../npc-extras-traveler/rescued-passenger-four-directions/rescued-passenger-four-directions-main.png)
@@ -96,12 +98,15 @@
 | [여행자 / 높은 묶음머리·분홍 조끼](../npc-extras-traveler/ponytail-backpacker-four-directions/ponytail-backpacker-four-directions-main.png) | 이동·귀환 | 높은 묶음머리 배낭 주민 |  |
 | [여행자 / 장밋빛 원피스·침구 배낭](../npc-extras-traveler/rose-traveler-four-directions/rose-traveler-four-directions-main.png) | 이동·귀환 | 장밋빛 원피스 여행자 |  |
 | [여행자 / 붉은 상의·녹색 허리띠](../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) | 귀환·이동 | 붉은 소매 귀환자 |  |
-| [여행자 / 녹색 보따리·갈색 옷](../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png) | 귀환·침구 운반·이동 | 녹색 보따리 귀환자 |  |
-| [여행자 / 갈색 어깨망토](../npc-extras-traveler/homebound-four-directions/homebound-four-directions-main.png) | 귀환·이동·연락 거점 | 귀환자 | 귀환자 화자 대조 |
+| [여행자 / 녹색 보따리·갈색 옷](../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png) | 귀환·침구 운반·이동·연락 거점 | 녹색 보따리 귀환자 |  |
 | [여행자 / 진청색 소매·붉은 어깨망토](../npc-extras-traveler/tower-returnee-four-directions/tower-returnee-four-directions-main.png) | 귀환·이동 | 진청색 소매의 귀환자 |  |
 | [여행자 / 붉은 숄·가죽끈](../npc-extras-traveler/extra-traveler-red-shawl-four-directions/extra-traveler-red-shawl-four-directions-main.png) | 이동·귀환 | 철수한 신호대 담당 |  |
 
 ## 운송인
+
+통합 전 원화 · [운송인 / 금발·녹색 조끼](../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png)
+
+통합 전 원화 · [운송인 / 갈색 후드·베이지 앞치마](../npc-extras-carrier/hooded-porter-four-directions/hooded-porter-four-directions-main.png)
 
 통합 전 원화 · [운송인 / 콧수염·갈색 앞치마](../npc-extras-carrier/gate-worker-four-directions/gate-worker-four-directions-main.png)
 
@@ -123,16 +128,14 @@
 
 | 관리명 | 용도 | 제작명 | 조건 |
 |---|---|---|---|
-| [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 운송·인수 검수·계단 사용 종료일 안내 | 갈색 조끼 운송 담당 | 4방향 |
+| [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 운송·인수 검수·계단 사용 종료일 안내·곡온벌 및 소금여울 수레 운전 | 갈색 조끼 운송 담당 | 4방향 |
 | [운송인 / 붉은 목수건 마부](../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | 마차 운반·수레 정차 | 붉은 목수건 마부 | 4방향 |
 | [운송인 / 흰 두건·황토 앞치마](../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 운반 | 흰 두건 수레 인부 |  |
 | [운송인 / 멜빵·녹색 바지](../npc-extras-carrier/gate-handcart-worker-four-directions/gate-handcart-worker-four-directions-main.png) | 운반 | 멜빵 손수레 인부 |  |
 | [운송인 / 회색 셔츠·넓은 어깨](../npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-main.png) | 곡물 운송·수레 작업·구조·귀환 | 곡온벌 운송인 |  |
-| [운송인 / 갈색 후드·베이지 앞치마](../npc-extras-carrier/hooded-porter-four-directions/hooded-porter-four-directions-main.png) | 운반 | 후드 포대 인부 |  |
 | [운송인 / 흰 머리띠·짚신](../npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-main.png) | 수레 대기·하역·짚신 수령·물 운반 | 짚신 돌려받는 짐꾼 |  |
 | [운송인 / 짧은 머리·붉은 조끼](../npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-main.png) | 운반 | 짚신 돌려주는 뒷사람 |  |
 | [운송인 / 베이지 상의·종아리 각반](../npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-main.png) | 운반·수령 대기·일상 | 옆길 짐꾼 |  |
-| [운송인 / 금발·녹색 조끼](../npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-main.png) | 곡온벌·소금여울 수레 운전 | 다음 수레 마부 |  |
 | [운송인 / 푸른 목수건·갈색 조끼](../npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) | 운반 | 운송 거절 증인 |  |
 | [운송인 / 회색 콧수염·붉은 상의](../npc-extras-carrier/extra-carrier-gray-mustache-four-directions/extra-carrier-gray-mustache-four-directions-main.png) | 운송대·수레 운반 | 빗을 찾는 운송인 |  |
 
@@ -180,7 +183,7 @@
 | [일꾼 / 청록 조끼·짧은 머리](../npc-extras-worker/maintenance-crew-four-directions/maintenance-crew-four-directions-main.png) | 정비·포장 작업 | 정비팀원 |  |
 | [일꾼 / 갈색 수염·넓은 앞치마](../npc-extras-worker/porter-four-directions/porter-four-directions-main.png) | 현장 작업·방앗간 정비 | 인부 |  |
 | [일꾼 / 붉은 조끼·걷은 소매](../npc-extras-worker/red-vest-four-directions/red-vest-four-directions-main.png) | 정비 | 붉은 조끼 동료 |  |
-| [일꾼 / 회색 상의·연갈색 앞치마](../npc-extras-worker/repairer-four-directions/repairer-four-directions-main.png) | 정비 | 수선공 |  |
+| [일꾼 / 회색 상의·연갈색 앞치마](../npc-extras-worker/repairer-four-directions/repairer-four-directions-main.png) | 정비·포대 운반 | 수선공 |  |
 | [일꾼 / 땋은 머리·갈색 원피스](../npc-extras-worker/meal-preparer-four-directions/meal-preparer-four-directions-main.png) | 식사 준비·배급 대기 | 식사 준비 주민 |  |
 | [일꾼 / 어두운 머리띠·갈색 앞치마](../npc-extras-worker/extra-worker-dark-band-four-directions/extra-worker-dark-band-four-directions-main.png) | 작업 | 미수금 작업자 |  |
 | [일꾼 / 밝은 머리띠·붉은 앞치마](../npc-extras-worker/extra-worker-red-apron-light-band-four-directions/extra-worker-red-apron-light-band-four-directions-main.png) | 작업 | 대패를 회수한 목공 |  |
@@ -245,6 +248,8 @@
 
 ## 경비
 
+통합 전 원화 · [경비 / 투구·청록 제복](../npc-extras-guard/teal-uniform-guard-four-directions/teal-uniform-guard-four-directions-main.png)
+
 통합 전 원화 · [경비 / 푸른 목수건·갈색 조끼](../npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-main.png)
 
 통합 전 원화 · [경비 / 갈색 후드·교차 가죽끈](../npc-extras-guard/counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png)
@@ -265,9 +270,8 @@
 |---|---|---|---|
 | [경비 / 은색 갑옷·붉은 망토 호위](../npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) | 신병 인수와 구금 문의 | 은색 갑옷·붉은 망토 호위 | 4방향 |
 | [경비 / 무장 해제 경비](../npc-extras-guard/surrendered-guard/guard-surrender-main.png) | 투항 자세 | 무장 해제 경비 | 투항 자세 한정 |
-| [경비 / 투구·콧수염](../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 검문·성문 및 창고 경계·호위 | 콧수염 성문 경비 |  |
+| [경비 / 투구·콧수염](../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 검문·성문 및 창고 경계·호위·드렌 경비 | 콧수염 성문 경비 |  |
 | [경비 / 머리띠·갈색 조끼](../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | 문간 경계·호위·창병 | 소금여울 문간 창병 |  |
-| [경비 / 투구·청록 제복](../npc-extras-guard/teal-uniform-guard-four-directions/teal-uniform-guard-four-directions-main.png) | 경계·호위 | 청록색 제복 경비 |  |
 | [경비 / 상투·갈색 어깨망토](../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-main.png) | 호위·경계·창병 | 상투 일반 호위 |  |
 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 호위·경계·교대·창고 작업 | 누비 조끼 협력 호위 |  |
 

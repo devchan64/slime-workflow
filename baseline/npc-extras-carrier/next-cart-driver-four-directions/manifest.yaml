@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../brown-vest-stair-carrier-four-directions/manifest.yaml
 subject: 다음 수레 마부
 path: next-cart-driver-four-directions-main.png
 sha256: c74d8b5ea1d78c0804df92d987b67a4a8c7dab94eac82d0b3358b2d9642c2bcb

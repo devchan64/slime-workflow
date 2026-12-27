@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../green-bundle-returnee-four-directions/manifest.yaml
 subject: 귀환자
 path: homebound-four-directions-main.png
 sha256: 0598f459f158f1ad3104d8f2a5f3ee9d6b6acf80c3afc1822fadee029087ad32

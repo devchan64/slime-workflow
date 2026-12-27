@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../../npc-extras-worker/repairer-four-directions/manifest.yaml
 subject: 후드 포대 인부
 path: hooded-porter-four-directions-main.png
 sha256: 1bbb6bd1d92cf4ce5484b929b8de78e33895ae918d02d108cce29f5118fc5884

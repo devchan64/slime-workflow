@@ -1,5 +1,6 @@
 version: main
-status: user_approved
+status: superseded
+superseded_by: ../gate-moustache-sentry-four-directions/manifest.yaml
 subject: 청록색 제복 경비
 path: teal-uniform-guard-four-directions-main.png
 sha256: bdfa6d42115fd42ec3fccb2af6c058f770aeea6c7bee79da5729d2654ffb641a
