@@ -1,3 +1,4 @@
+import { WHITE_HEX, colorRole, maskMode, paletteView } from './paletteIds.mjs';
 import { findBladeProtection } from "./bladeProtection.mjs";
 import { classifyFootShadows } from "./footShadowIndices.mjs";
 import { detectSpriteFace, createEyeGuard } from "./detectSpriteFace.mjs";
@@ -10,26 +11,26 @@ import {
 import { createFrameRestorer } from "./restoreSpriteFrame.mjs";
 
 export const paletteViewNames = {
-  source: "원본",
-  palette: "팔레트",
-  transparent: "투명 결과",
-  mask: "흑백 마스크",
-  key: "컬러키",
+  [paletteView.source]: "원본",
+  [paletteView.palette]: "팔레트",
+  [paletteView.transparent]: "투명 결과",
+  [paletteView.mask]: "흑백 마스크",
+  [paletteView.key]: "컬러키",
 };
 export const maskModeNames = {
-  similar: "전체 유사색 + 연결된 그림자",
-  connected: "배경색 + 연결된 그림자",
-  white: "배경색만",
-  border: "외곽에서 연결된 색만",
-  all: "배경·그림자 전체",
+  [maskMode.similar]: "전체 유사색 + 연결된 그림자",
+  [maskMode.connected]: "배경색 + 연결된 그림자",
+  [maskMode.white]: "배경색만",
+  [maskMode.border]: "외곽에서 연결된 색만",
+  [maskMode.all]: "배경·그림자 전체",
 };
 export const defaultColorRoles = {
-  FFFFFF: "background",
-  "948E8C": "shadow",
-  BBB8B7: "shadow",
-  D6D5D5: "shadow",
-  E6E6E6: "shadow",
-  F3F3F3: "shadow",
+  [WHITE_HEX]: colorRole.background,
+  "948E8C": colorRole.shadow,
+  BBB8B7: colorRole.shadow,
+  D6D5D5: colorRole.shadow,
+  E6E6E6: colorRole.shadow,
+  F3F3F3: colorRole.shadow,
 };
 export const maxSheetPixelCount = 16777216;
 export function validateFrameLayout(sourceSheetCanvas, columnCountValue, rowCountValue) {
@@ -169,8 +170,8 @@ export function selectFrameMask(
   const backgroundColorSet = new Set(),
     shadowColorSet = new Set();
   convertedSheetData.colorHexValues.forEach((colorHexToken, paletteIndexValue) => {
-    if (paletteColorRoles[colorHexToken] === "background") backgroundColorSet.add(paletteIndexValue + 1);
-    if (paletteColorRoles[colorHexToken] === "shadow") shadowColorSet.add(paletteIndexValue + 1);
+    if (paletteColorRoles[colorHexToken] === colorRole.background) backgroundColorSet.add(paletteIndexValue + 1);
+    if (paletteColorRoles[colorHexToken] === colorRole.shadow) shadowColorSet.add(paletteIndexValue + 1);
   });
   return buildBackgroundMask(
     frameColorIndices,
@@ -191,24 +192,20 @@ export function renderPaletteFrame(
 ) {
   const packedColorValues = [0, ...colorHexValues.map((colorHexToken) => parseInt(colorHexToken, 16))];
   const frameOutputBytes = new Uint8ClampedArray(frameColorIndices.length * 4);
+  // 0번은 원본 투명 픽셀이다. 배경 마스크는 별도이므로 출력 방식에 따라 투명 기준이 다르다.
+  const transparentView = selectedViewName === paletteView.transparent;
+  const paletteOnly = selectedViewName === paletteView.palette;
+  const maskView = selectedViewName === paletteView.mask;
+  const keyView = selectedViewName === paletteView.key;
   const packedKeyColor = parseInt(keyColorHex, 16);
   for (let framePixelIndex = 0; framePixelIndex < frameColorIndices.length; framePixelIndex++) {
     const frameColorIndex = frameColorIndices[framePixelIndex];
     const isBackgroundPixel = backgroundPixelMask[framePixelIndex];
     const pixelByteOffset = framePixelIndex * 4;
-    if (
-      (selectedViewName === "transparent" && isBackgroundPixel) ||
-      (selectedViewName === "palette" && !frameColorIndex)
-    )
-      continue;
-    const packedPixelColor =
-      selectedViewName === "mask"
-        ? isBackgroundPixel
-          ? 0
-          : 0xffffff
-        : selectedViewName === "key" && isBackgroundPixel
-          ? packedKeyColor
-          : packedColorValues[frameColorIndex];
+    if ((transparentView && isBackgroundPixel) || (paletteOnly && !frameColorIndex)) continue;
+    let packedPixelColor = packedColorValues[frameColorIndex];
+    if (maskView) packedPixelColor = isBackgroundPixel ? 0 : 0xffffff;
+    else if (keyView && isBackgroundPixel) packedPixelColor = packedKeyColor;
     frameOutputBytes[pixelByteOffset] = packedPixelColor >> 16;
     frameOutputBytes[pixelByteOffset + 1] = (packedPixelColor >> 8) & 255;
     frameOutputBytes[pixelByteOffset + 2] = packedPixelColor & 255;
@@ -228,7 +225,7 @@ export function resolveEyeProtection(convertedSheetData, sheetFrameIndex, palett
     frameColorIndices,
     convertedSheetData,
     paletteColorRoles,
-    "border",
+    maskMode.border,
   );
   const combinedEyeGuard = new Uint8Array(frameColorIndices.length);
   for (const detectedFaceBounds of detectedFaceList)

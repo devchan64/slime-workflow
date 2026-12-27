@@ -1,3 +1,4 @@
+import { colorRole } from './paletteIds.mjs';
 export const defaultMaskSettings = Object.freeze({
   globalTolerance: 10,
   outlineTolerance: 13,
@@ -24,7 +25,7 @@ export function findOutlineSpecks(
   const brightPaletteEntries = [
     false,
     ...colorHexValues.map((colorHexToken) => {
-      if (paletteColorRoles[colorHexToken] === "keep") return false;
+      if (paletteColorRoles[colorHexToken] === colorRole.keep) return false;
       const packedColorValue = parseInt(colorHexToken, 16);
       const redChannelValue = packedColorValue >> 16;
       const greenChannelValue = (packedColorValue >> 8) & 255;
@@ -72,7 +73,7 @@ export function findOutlineSpecks(
       false,
       ...colorHexValues.map(
         (colorHexToken) =>
-          outlineColorRoles[colorHexToken] === "background" && paletteColorRoles[colorHexToken] !== "keep",
+          outlineColorRoles[colorHexToken] === colorRole.background && paletteColorRoles[colorHexToken] !== colorRole.keep,
       ),
     ];
     function enqueueOutlinePixel(framePixelIndex) {

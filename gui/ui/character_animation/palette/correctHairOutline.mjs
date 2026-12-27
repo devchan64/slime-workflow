@@ -1,3 +1,4 @@
+import { colorRole } from './paletteIds.mjs';
 // 라이트아머의 밝은 잔상을 가까운 어두운 머리색으로 교체한다.
 // 원본 인덱스만 참조해 순회 방향에 따른 색 번짐을 막는다.
 const hairSampleOffsets = [];
@@ -50,7 +51,7 @@ export function correctHairOutline(
         isBrightCandidate:
           greenChannelValue >= 103 &&
           redChannelValue - greenChannelValue <= 43 &&
-          paletteColorRoles[colorHexToken] !== "keep",
+          paletteColorRoles[colorHexToken] !== colorRole.keep,
       };
     }),
   ];

@@ -1,3 +1,4 @@
+import { WHITE_HEX, colorRole, maskMode } from './paletteIds.mjs';
 // 8비트 인덱스 0은 투명 전용이다. 팔레트의 첫 색은 1부터 시작한다.
 export function parseSpritePalette(paletteSourceText) {
   const colorHexValues = paletteSourceText
@@ -187,8 +188,8 @@ export function buildBackgroundMask(
     if (
       !frameColorIndex ||
       (backgroundColorSet.has(frameColorIndex) &&
-        (backgroundSelectionMode !== "border" || onFrameBoundary)) ||
-      (backgroundSelectionMode === "all" && shadowColorSet.has(frameColorIndex))
+        (backgroundSelectionMode !== maskMode.border || onFrameBoundary)) ||
+      (backgroundSelectionMode === maskMode.all && shadowColorSet.has(frameColorIndex))
     )
       enqueueMaskPixel(framePixelIndex);
   }
@@ -197,7 +198,7 @@ export function buildBackgroundMask(
     if (shadowColorSet.has(frameColorIndex) || backgroundColorSet.has(frameColorIndex))
       enqueueMaskPixel(framePixelIndex);
   }
-  if (backgroundSelectionMode === "connected" || backgroundSelectionMode === "border") {
+  if (backgroundSelectionMode === maskMode.connected || backgroundSelectionMode === maskMode.border) {
     for (let pendingQueueIndex = 0; pendingQueueIndex < pendingQueueLength; pendingQueueIndex++) {
       const framePixelIndex = pendingPixelQueue[pendingQueueIndex];
       if (framePixelIndex % frameWidthPixels) extendMaskPixel(framePixelIndex - 1);
@@ -219,18 +220,18 @@ export function expandBackgroundRoles(
 ) {
   const { colorHexValues, colorDistanceTable } = convertedSheetData;
   const backgroundColorIndices = colorHexValues.flatMap((colorHexToken, paletteIndexValue) =>
-    paletteColorRoles[colorHexToken] === "background" ? [paletteIndexValue] : [],
+    paletteColorRoles[colorHexToken] === colorRole.background ? [paletteIndexValue] : [],
   );
   const expandedColorRoles = { ...paletteColorRoles };
   const maximumColorDistance = (backgroundColorTolerance / 100) ** 2;
   const maximumWhiteDistance = (whiteColorTolerance / 100) ** 2;
   // 자동 추출한 팔레트에 순백이 없어도 지정된 흰 배경을 기준으로 비교한다.
   const missingWhiteReference =
-    paletteColorRoles.FFFFFF === "background" && !colorHexValues.includes("FFFFFF")
+    paletteColorRoles[WHITE_HEX] === colorRole.background && !colorHexValues.includes(WHITE_HEX)
       ? convertSpriteColor(255, 255, 255)
       : null;
   colorHexValues.forEach((colorHexToken, paletteIndexValue) => {
-    if (paletteColorRoles[colorHexToken] === "keep") return;
+    if (paletteColorRoles[colorHexToken] === colorRole.keep) return;
     if (missingWhiteReference) {
       const packedColorValue = parseInt(colorHexToken, 16);
       const paletteEntryLab = convertSpriteColor(
@@ -239,16 +240,16 @@ export function expandBackgroundRoles(
         packedColorValue & 255,
       );
       if (squaredColorDistance(missingWhiteReference, paletteEntryLab) <= maximumWhiteDistance)
-        expandedColorRoles[colorHexToken] = "background";
+        expandedColorRoles[colorHexToken] = colorRole.background;
     }
     if (
       backgroundColorIndices.some(
         (backgroundColorIndex) =>
           colorDistanceTable[backgroundColorIndex][paletteIndexValue] <=
-          (colorHexValues[backgroundColorIndex] === "FFFFFF" ? maximumWhiteDistance : maximumColorDistance),
+          (colorHexValues[backgroundColorIndex] === WHITE_HEX ? maximumWhiteDistance : maximumColorDistance),
       )
     )
-      expandedColorRoles[colorHexToken] = "background";
+      expandedColorRoles[colorHexToken] = colorRole.background;
   });
   return expandedColorRoles;
 }

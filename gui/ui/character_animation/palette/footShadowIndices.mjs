@@ -1,3 +1,4 @@
+import { colorRole } from './paletteIds.mjs';
 // 색상 팔레트와 별도 배열을 사용해 사용자 팔레트가 255색이어도 충돌하지 않는다.
 const whiteBackgroundIndex = 65;
 const lightShadowIndex = 66;
@@ -91,7 +92,7 @@ export function mergeFootShadowMask(
     )
       continue;
     const colorHexToken = sheetFrameData.colorHexValues[frameColorIndices[framePixelIndex] - 1];
-    if (paletteColorRoles[colorHexToken] === "keep") continue;
+    if (paletteColorRoles[colorHexToken] === colorRole.keep) continue;
     backgroundPixelMask[framePixelIndex] = 1;
     additionalShadowPixels.push(framePixelIndex);
   }

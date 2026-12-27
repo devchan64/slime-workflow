@@ -627,3 +627,12 @@ test("가로가 긴 공통 영역은 모든 셀에 동일 배율과 출력 여�
       assert.equal(resizedSheetData.data[(outputRowIndex * 28 + outputColumnIndex) * 4 + 3], insideFrameContent ? 255 : 0);
     }
 });
+
+test("원본 투명 인덱스와 배경 마스크가 다를 때 출력별 알파를 구분한다", () => {
+  const indices = Uint8Array.of(0, 1);
+  const mask = Uint8Array.of(0, 1);
+  const render = (view) => [...renderPaletteFrame(indices, mask, ["123456"], view, "00FF00")];
+  assert.deepEqual(render("palette"), [0, 0, 0, 0, 18, 52, 86, 255]);
+  assert.deepEqual(render("transparent"), [0, 0, 0, 255, 0, 0, 0, 0]);
+  assert.deepEqual(render("unknown"), [0, 0, 0, 255, 18, 52, 86, 255]);
+});
