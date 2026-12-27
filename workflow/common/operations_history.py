@@ -5,14 +5,73 @@ import base64
 import binascii
 import hashlib
 
-from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME
-from workflow.domains.hermes_agent.command_ids import PRIORITY_PREVIEW_COMMAND, PRIORITY_RECEIPT_COMMAND
+from workflow.common.gpu_job_contract import (
+    DWPOSE_GENERATOR_SERVICE,
+    GPU_EXECUTOR_UNVERIFIED,
+    GPU_EXECUTOR_VERIFIED,
+    GPU_IMAGE_SERVICE,
+    KIMODO_GENERATOR_SERVICE,
+    WORKER_RUNNING_STATE,
+    HERMES_SERVICE_NAME,
+    WORKER_CANCELLED_STATE,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_QUEUED_STATE,
+    WRITER_AGENT_SERVICE,
+)
+from workflow.domains.hermes_agent.capture_contract import MAP_REVIEW_SERVICE, REVIEW_CAPTURE_SERVICE
+from workflow.domains.hermes_agent.command_ids import (
+    PRIORITY_PREVIEW_COMMAND,
+    PRIORITY_RECEIPT_COMMAND,
+    CAPTURE_STATUS_COMMAND,
+    GENERATOR_RESERVATION_INSPECT_COMMAND,
+    GENERATOR_RESERVATION_RECEIPT_COMMAND,
+    HERMES_DIFF_COMMAND,
+    HERMES_HISTORY_COMMAND,
+    MANAGEMENT_STATUS_COMMAND,
+)
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_UNKNOWN,
+    DELEGATION_RECEIPT_ACCEPTED,
+    DELEGATION_RECEIPT_COMPLETED,
+    DELEGATION_RECEIPT_NOT_FOUND,
+)
+from workflow.domains.hermes_agent.queue_observation_states import (
+    EXECUTOR_NOT_OBSERVED,
+    EXECUTOR_OBSERVED,
+    OBSERVATION_STATUS_AVAILABLE,
+    WORKER_GROUP_ABSENT,
+    WORKER_LEADER_UNVERIFIED,
+    WORKER_LEADER_VERIFIED,
+)
+
+
+CAPTURE_STATUS_LABELS = {
+    WORKER_QUEUED_STATE: '대기',
+    WORKER_RUNNING_STATE: '실행 중',
+    WORKER_COMPLETED_STATE: '완료',
+    WORKER_FAILED_STATE: '실패',
+    WORKER_CANCELLED_STATE: '취소',
+    'unknown': '확인 불가',
+}
+FIRST_PAGE = 'first'
+OLDER_PAGE = 'older'
+NEWER_PAGE = 'newer'
+ALL_HISTORY_STATUSES = '전체'
+RESERVATION_RECORDED = 'recorded'
+RESERVATION_CLEANUP_PENDING = 'cleanup_unverified'
+RESERVATION_UNKNOWN = 'unknown'
+MAP_CAPTURE_LABEL = '맵'
+RECORDED_LABEL = '예약 기록'
+CLEANUP_PENDING_LABEL = '정리 확인 필요'
 
 
 def read_operations_verified_source(current_service_name,current_source_value):
     """GPU 관측 응답에서 허용된 공유 대기열의 원 서비스만 표시한다."""
-    current_image_sources={'kimodo','dwpose'}
-    if current_service_name=='image' and isinstance(current_source_value,str) and current_source_value in current_image_sources:return current_source_value
+    if current_service_name == GPU_IMAGE_SERVICE and isinstance(current_source_value, str):
+        if current_source_value in (KIMODO_GENERATOR_SERVICE, DWPOSE_GENERATOR_SERVICE):
+            return current_source_value
+
     from workflow.common.gpu_job_queue import is_dedicated_gpu_source_verifiable
     if is_dedicated_gpu_source_verifiable(current_service_name):
         current_expected_source=current_service_name
@@ -24,29 +83,42 @@ def summarize_operations_reservation_snapshot(current_management_record):
     """예약의 관측 기록만 표시하며 종료나 해제 여부를 추정하지 않는다."""
     try:
         current_reservation_record=current_management_record['reservations']
-        if current_reservation_record.get('status')!='available' or not isinstance(current_reservation_record.get('records'),list) or type(current_reservation_record.get('truncated')) is not bool:
+        if (
+            current_reservation_record.get('status') != OBSERVATION_STATUS_AVAILABLE
+            or not isinstance(current_reservation_record.get('records'), list)
+            or type(current_reservation_record.get('truncated')) is not bool
+        ):
             raise ValueError('예약 조회 불가')
         current_reservation_values=current_reservation_record['records']
         current_reservation_index={}
         current_reservation_rows=[]
         current_unmatched_record=bool(current_reservation_record['truncated'])
         for current_reservation_value in current_reservation_values:
-            if not isinstance(current_reservation_value,dict) or current_reservation_value.get('state') not in ('recorded','cleanup_unverified','unknown'):
+            if (
+                not isinstance(current_reservation_value, dict)
+                or current_reservation_value.get('state') not in (RESERVATION_RECORDED, RESERVATION_CLEANUP_PENDING, RESERVATION_UNKNOWN)
+            ):
                 raise ValueError('예약 형식 오류')
             current_state_value=current_reservation_value['state']
             current_service_name=current_reservation_value.get('service')
             current_job_identifier=current_reservation_value.get('job_id')
             current_memory_value=current_reservation_value.get('required_memory_mib')
-            if current_state_value=='unknown':
+            if current_state_value==RESERVATION_UNKNOWN:
                 current_unmatched_record=True
                 current_reservation_rows.append(['확인 불가','확인 불가','확인 불가','확인 불가','확인 불가','확인 불가'])
                 continue
-            if not isinstance(current_service_name,str) or type(current_memory_value) is not int or current_memory_value<0 or (current_job_identifier is not None and not isinstance(current_job_identifier,str)):
+            if (
+                not isinstance(current_service_name, str)
+                or type(current_memory_value) is not int
+                or current_memory_value < 0
+                or (current_job_identifier is not None and (not isinstance(current_job_identifier, str)))
+            ):
                 raise ValueError('예약 항목 형식 오류')
             current_leader_value=current_reservation_value.get('worker_leader')
-            if current_leader_value not in (None,'verified_running','unverified'):raise ValueError('리더 상태 형식 오류')
-            current_leader_label={'verified_running':'리더 생존 확인 · 그룹 전체는 미확인','unverified':'리더 확인 불가',None:'미제공'}[current_leader_value]
-            current_state_label='정리 확인 필요' if current_state_value=='cleanup_unverified' else '예약 기록'
+            if current_leader_value not in (None, WORKER_LEADER_VERIFIED, WORKER_LEADER_UNVERIFIED):
+                raise ValueError('리더 상태 형식 오류')
+            current_leader_label={WORKER_LEADER_VERIFIED:'리더 생존 확인 · 그룹 전체는 미확인',WORKER_LEADER_UNVERIFIED:'리더 확인 불가',None:'미제공'}[current_leader_value]
+            current_state_label=CLEANUP_PENDING_LABEL if current_state_value==RESERVATION_CLEANUP_PENDING else RECORDED_LABEL
             current_verified_source=read_operations_verified_source(current_service_name,current_reservation_value.get('source_service'))
             current_reservation_rows.append([current_state_label,current_service_name,current_job_identifier or 'ID 확인 불가',str(current_memory_value),current_leader_label,current_verified_source or '미확인'])
             if current_job_identifier is None:current_unmatched_record=True
@@ -63,7 +135,10 @@ def label_operations_dedicated_queue(current_queue_counts,current_service_name,c
     if current_queue_counts is None:return '조회 불가'
     current_match_count=current_queue_counts.get((current_service_name,current_job_identifier),0)
     if current_match_count>1:return '연결 불확실 · 중복 대기'
-    if current_match_count==1 and any(current_id==current_job_identifier and current_service!=current_service_name and current_count>0 for (current_service,current_id),current_count in current_queue_counts.items()):
+    if (
+        current_match_count == 1
+        and any((current_id == current_job_identifier and current_service != current_service_name and (current_count > 0) for (current_service, current_id), current_count in current_queue_counts.items()))
+    ):
         return '대기 기록 확인 · 다른 서비스 동일 ID · 우선 실행 확인 불가'
     if current_match_count==1:return '대기 기록 확인'
     if any(current_id==current_job_identifier and current_service!=current_service_name and current_count>0 for (current_service,current_id),current_count in current_queue_counts.items()):
@@ -76,7 +151,7 @@ def label_operations_reservation_record(current_reservation_index,current_unmatc
     current_matches=current_reservation_index.get((current_service_name,current_job_identifier),[])
     if len(current_matches)>1:return '연결 불확실 · 중복 예약'
     if len(current_matches)==1:
-        current_label_value='정리 확인 필요' if current_matches[0]=='cleanup_unverified' else '예약 기록 확인'
+        current_label_value=CLEANUP_PENDING_LABEL if current_matches[0]==RESERVATION_CLEANUP_PENDING else '예약 기록 확인'
         if any(isinstance(current_key,tuple) and len(current_key)==2 and current_key[1]==current_job_identifier and current_key[0]!=current_service_name and current_values for current_key,current_values in current_reservation_index.items()):
             current_label_value+=' · 다른 서비스 동일 ID'
         return current_label_value+(' · 미확인 기록 포함' if current_unmatched_record else '')
@@ -89,24 +164,35 @@ def label_operations_reservation_record(current_reservation_index,current_unmatc
 from workflow.domains.hermes_agent.history_catalog import HERMES_HISTORY_STATUS_LABELS as OPERATIONS_HISTORY_STATUS_LABELS, normalize_hermes_history_status
 
 
-def read_operations_job_history_page(current_search_text,current_status_filter,current_page_record=None,current_direction='first', *, command):
+def read_operations_job_history_page(current_search_text,current_status_filter,current_page_record=None,current_direction=FIRST_PAGE, *, command):
     """작업 목록의 페이지와 관측 가능한 GPU 기록을 같은 행에 표시한다."""
     current_query=(current_search_text or '').strip().casefold()
     try:
-        if current_status_filter not in ('전체',*OPERATIONS_HISTORY_STATUS_LABELS):raise ValueError('상태 필터 오류')
+        if current_status_filter not in (ALL_HISTORY_STATUSES,*OPERATIONS_HISTORY_STATUS_LABELS):raise ValueError('상태 필터 오류')
         current_offset=0
         current_request={'offset':0,'limit':30}
         if current_query:current_request['query']=current_query
-        if current_status_filter!='전체':current_request['status']=current_status_filter
-        if current_direction!='first':
-            if current_direction not in ('older','newer') or not isinstance(current_page_record,dict) or current_page_record.get('query')!=current_query or current_page_record.get('status')!=current_status_filter:
+        if current_status_filter!=ALL_HISTORY_STATUSES:current_request['status']=current_status_filter
+        if current_direction!=FIRST_PAGE:
+            if (
+                current_direction not in (OLDER_PAGE, NEWER_PAGE)
+                or not isinstance(current_page_record, dict)
+                or current_page_record.get('query') != current_query
+                or current_page_record.get('status') != current_status_filter
+            ):
                 raise ValueError('검색 조건 변경')
-            current_offset=current_page_record.get('next_offset') if current_direction=='older' else max(0,current_page_record.get('offset',0)-30)
+            current_offset=current_page_record.get('next_offset') if current_direction==OLDER_PAGE else max(0,current_page_record.get('offset',0)-30)
             current_snapshot=current_page_record.get('snapshot')
             if type(current_offset) is not int or current_offset<0 or not isinstance(current_snapshot,str) or not re.fullmatch(r'[a-f0-9]{64}',current_snapshot):raise ValueError('페이지 상태 오류')
             current_request.update(offset=current_offset,snapshot=current_snapshot)
-        current_result=command('hermes-agent','hermes-history',current_request)
-        if not isinstance(current_result,dict) or not isinstance(current_result.get('records'),list) or len(current_result['records'])>30 or current_result.get('offset')!=current_offset or type(current_result.get('total')) is not int:
+        current_result=command(HERMES_SERVICE_NAME,HERMES_HISTORY_COMMAND,current_request)
+        if (
+            not isinstance(current_result, dict)
+            or not isinstance(current_result.get('records'), list)
+            or len(current_result['records']) > 30
+            or current_result.get('offset') != current_offset
+            or type(current_result.get('total')) is not int
+        ):
             raise ValueError('작업 이력 응답 오류')
         current_snapshot=current_result.get('snapshot')
         current_next=current_result.get('next_offset')
@@ -114,13 +200,17 @@ def read_operations_job_history_page(current_search_text,current_status_filter,c
         current_expected_count=min(30,max(0,current_total-current_offset))
         current_expected_next=current_offset+current_expected_count if current_offset+current_expected_count<current_total else None
         if current_total<0 or current_offset>current_total or len(current_result['records'])!=current_expected_count or current_next!=current_expected_next or (current_next is not None and type(current_next) is not int):raise ValueError('작업 이력 페이지 범위 오류')
-        if not isinstance(current_snapshot,str) or not re.fullmatch(r'[a-f0-9]{64}',current_snapshot) or (current_direction!='first' and current_snapshot!=current_request['snapshot']):
+        if (
+            not isinstance(current_snapshot, str)
+            or not re.fullmatch('[a-f0-9]{64}', current_snapshot)
+            or (current_direction != FIRST_PAGE and current_snapshot != current_request['snapshot'])
+        ):
             raise ValueError('작업 이력 페이지 오류')
         current_management=None
         try:
-            current_management=command('hermes-agent','hermes-management-status',{})
+            current_management=command(HERMES_SERVICE_NAME,MANAGEMENT_STATUS_COMMAND,{})
             current_queue=current_management['queue']
-            if not isinstance(current_queue,dict) or current_queue.get('status')!='available' or not isinstance(current_queue.get('jobs'),list) or any(not isinstance(item,dict) or not isinstance(item.get('service'),str) or not isinstance(item.get('id'),str) for item in current_queue['jobs']):raise ValueError('대기열 오류')
+            if not isinstance(current_queue,dict) or current_queue.get('status')!=OBSERVATION_STATUS_AVAILABLE or not isinstance(current_queue.get('jobs'),list) or any(not isinstance(item,dict) or not isinstance(item.get('service'),str) or not isinstance(item.get('id'),str) for item in current_queue['jobs']):raise ValueError('대기열 오류')
             current_counts=Counter((item['service'],item['id']) for item in current_queue['jobs'])
         except (OSError,ValueError,KeyError,TypeError,RuntimeError):
             current_counts=None
@@ -136,11 +226,11 @@ def read_operations_job_history_page(current_search_text,current_status_filter,c
             current_request_record=current_item.get('request') or {}
             current_prompt=current_request_record.get('prompt','') if isinstance(current_request_record,dict) else ''
             current_prompt=current_prompt if isinstance(current_prompt,str) else ''
-            if current_status_filter!='전체' and current_status!=current_status_filter:continue
+            if current_status_filter!=ALL_HISTORY_STATUSES and current_status!=current_status_filter:continue
             if current_query and current_query not in (current_id+' '+current_prompt).casefold():continue
             if current_ids[current_id]!=1:current_queue_label='연결 불확실 · 중복 작업 ID'
-            else:current_queue_label=label_operations_dedicated_queue(current_counts,'hermes-agent',current_id)
-            current_reservation_label=label_operations_reservation_record(current_reservations,current_unmatched,'hermes-agent',current_id) if current_ids[current_id]==1 else '연결 불확실 · 중복 작업 ID'
+            else:current_queue_label=label_operations_dedicated_queue(current_counts,HERMES_SERVICE_NAME,current_id)
+            current_reservation_label=label_operations_reservation_record(current_reservations,current_unmatched,HERMES_SERVICE_NAME,current_id) if current_ids[current_id]==1 else '연결 불확실 · 중복 작업 ID'
             current_rows.append([current_id,OPERATIONS_HISTORY_STATUS_LABELS[current_status],current_queue_label,current_prompt[:120],current_reservation_label])
         current_page={'query':current_query,'status':current_status_filter,'offset':current_offset,'next_offset':current_next,'snapshot':current_snapshot}
         current_notice='전체 '+str(current_result['total'])+'건 · '+str(current_offset+1 if current_result['records'] else 0)+'–'+str(current_offset+len(current_result['records']))+'번째 검색 결과 · 표시 '+str(len(current_rows))+'건. 상태와 GPU 관측은 조회 시점 기준입니다.'
@@ -151,12 +241,17 @@ def read_operations_job_history_page(current_search_text,current_status_filter,c
 
 def format_operations_capture_request_id(current_job_record):
     """검증된 캡처 대기 작업의 접수 ID만 표시한다."""
-    if current_job_record.get('service') != 'review-capture':
+    if current_job_record.get('service') != REVIEW_CAPTURE_SERVICE:
         return '—'
     current_request_identifier=current_job_record.get('request_id')
     current_capture_service=current_job_record.get('capture_service')
-    if current_job_record.get('source_service') == 'review-capture' and current_capture_service == 'map-review' and isinstance(current_request_identifier,str) and re.fullmatch(r'[A-Za-z0-9_-]{8,80}',current_request_identifier):
-        current_capture_label='맵'
+    if (
+        current_job_record.get('source_service') == REVIEW_CAPTURE_SERVICE
+        and current_capture_service == MAP_REVIEW_SERVICE
+        and isinstance(current_request_identifier, str)
+        and re.fullmatch('[A-Za-z0-9_-]{8,80}', current_request_identifier)
+    ):
+        current_capture_label=MAP_CAPTURE_LABEL
         return current_capture_label+' · '+current_request_identifier
     return '미확인'
 
@@ -164,7 +259,11 @@ def format_operations_capture_request_id(current_job_record):
 def summarize_operations_queue_snapshot(current_management_record):
     try:
         current_queue_record=current_management_record['queue']
-        if not isinstance(current_queue_record,dict) or current_queue_record.get('status')!='available' or not isinstance(current_queue_record.get('jobs'),list):
+        if (
+            not isinstance(current_queue_record, dict)
+            or current_queue_record.get('status') != OBSERVATION_STATUS_AVAILABLE
+            or not isinstance(current_queue_record.get('jobs'), list)
+        ):
             raise ValueError('대기열 조회 불가')
         current_queue_records=current_queue_record['jobs']
         if any(not isinstance(item,dict) or not isinstance(item.get('service'),str) or not isinstance(item.get('id'),str) for item in current_queue_records):
@@ -193,31 +292,51 @@ def prepare_operations_priority_request(current_priority_target, command):
         if not isinstance(current_priority_target,dict) or set(current_priority_target)!={'service','id'}:
             raise ValueError('대상 오류')
         current_preview_record=command(HERMES_SERVICE_NAME, PRIORITY_PREVIEW_COMMAND, current_priority_target)
-        if not isinstance(current_preview_record,dict) or (current_preview_record.get('service'),current_preview_record.get('job_id'))!=(current_priority_target['service'],current_priority_target['id']):
+        if (
+            not isinstance(current_preview_record, dict)
+            or (current_preview_record.get('service'), current_preview_record.get('job_id')) != (current_priority_target['service'], current_priority_target['id'])
+        ):
             raise ValueError('대상 불일치')
         current_ticket_revision=current_preview_record.get('ticket_revision')
         current_queue_position=current_preview_record.get('queue_position')
         current_queue_count=current_preview_record.get('queue_count')
-        current_identity_label={'verified':'부팅·시작 식별값 일치','unverified':'미확인'}.get(current_preview_record.get('executor_identity','unverified'))
+        current_identity_label={GPU_EXECUTOR_VERIFIED:'부팅·시작 식별값 일치',GPU_EXECUTOR_UNVERIFIED:'미확인'}.get(current_preview_record.get('executor_identity',GPU_EXECUTOR_UNVERIFIED))
         if current_identity_label is None:raise ValueError('실행기 신원 오류')
-        if not isinstance(current_ticket_revision,str) or not re.fullmatch(r'[a-f0-9]{64}',current_ticket_revision) or type(current_queue_position) is not int or type(current_queue_count) is not int or not 1<=current_queue_position<=current_queue_count:
+        if (
+            not isinstance(current_ticket_revision, str)
+            or not re.fullmatch('[a-f0-9]{64}', current_ticket_revision)
+            or type(current_queue_position) is not int
+            or type(current_queue_count) is not int
+            or not 1 <= current_queue_position <= current_queue_count
+        ):
             raise ValueError('대기 정보 오류')
         current_request_digest=hashlib.sha256((current_priority_target['service']+'\0'+current_priority_target['id']+'\0'+current_ticket_revision).encode()).hexdigest()
         current_request_identifier='priority_'+current_request_digest
         current_request_record={'request_id':current_request_identifier,'service':current_priority_target['service'],'id':current_priority_target['id'],'ticket_revision':current_ticket_revision}
         current_receipt_record=command(HERMES_SERVICE_NAME, PRIORITY_RECEIPT_COMMAND, {'request_id':current_request_identifier})
         if not isinstance(current_receipt_record,dict):raise ValueError('접수 기록 오류')
-        if current_receipt_record.get('state')!='not_found':
+        if current_receipt_record.get('state')!=DELEGATION_RECEIPT_NOT_FOUND:
             current_expected_record=(current_request_identifier,current_priority_target['service'],current_priority_target['id'],current_ticket_revision)
-            if (current_receipt_record.get('request_id'),current_receipt_record.get('service'),current_receipt_record.get('job_id'),current_receipt_record.get('ticket_revision'))!=current_expected_record or current_receipt_record.get('state') not in ('completed','unknown'):
+            if (
+                (current_receipt_record.get('request_id'), current_receipt_record.get('service'), current_receipt_record.get('job_id'), current_receipt_record.get('ticket_revision')) != current_expected_record
+                or current_receipt_record.get('state') not in (DELEGATION_RECEIPT_COMPLETED, DELEGATION_RECEIPT_UNKNOWN)
+            ):
                 raise ValueError('접수 대상 오류')
             current_receipt_state=current_receipt_record['state']
-            current_receipt_notice='이전에 순서 변경이 접수되었습니다. 현재 순번이나 작업 완료를 뜻하지 않습니다.' if current_receipt_state=='completed' else '이전 요청의 결과를 확인할 수 없습니다. 재요청하지 말고 원 서비스와 대기열을 확인하세요.'
+            current_receipt_notice='이전에 순서 변경이 접수되었습니다. 현재 순번이나 작업 완료를 뜻하지 않습니다.' if current_receipt_state==DELEGATION_RECEIPT_COMPLETED else '이전 요청의 결과를 확인할 수 없습니다. 재요청하지 말고 원 서비스와 대기열을 확인하세요.'
             return None, current_receipt_notice + ' · ' + describe_priority_wait(current_preview_record), current_request_identifier
         current_review_notice='검토 대상: '+current_priority_target['service']+' · '+current_priority_target['id']+' · '+describe_priority_wait(current_preview_record)+' · 실행기 신원: '+current_identity_label+' · 확인 '+str(current_preview_record.get('observed_at') or '미제공')+'. 식별값이 빠진 티켓은 실행기 신원을 확인할 수 없습니다. 확인하면 다른 대기 작업보다 앞서도록 순서를 변경합니다. 실행 중인 GPU 작업은 선점하지 않습니다.'
         return current_request_record,current_review_notice,current_request_identifier
     except (OSError,ValueError,KeyError,TypeError,RuntimeError):
         return None,'대상 또는 접수 기록을 확인할 수 없습니다. 원 서비스와 대기열을 확인하세요. 순서는 변경하지 않았습니다.',''
+
+
+def _matches_operation_receipt(receipt: dict, request_id: str) -> bool:
+    """순서 변경과 예약 정리는 접수 ID가 일치해야 결과 미확인 상태도 표시한다."""
+    return (
+        receipt.get('request_id') == request_id
+        and receipt.get('state') in (DELEGATION_RECEIPT_COMPLETED, DELEGATION_RECEIPT_UNKNOWN)
+    )
 
 
 def read_operations_priority_request(current_request_identifier, command):
@@ -226,10 +345,11 @@ def read_operations_priority_request(current_request_identifier, command):
         if not isinstance(current_request_identifier,str) or not re.fullmatch(r'priority_[a-f0-9]{64}',current_request_identifier):raise ValueError('접수 ID 오류')
         current_receipt_record=command(HERMES_SERVICE_NAME, PRIORITY_RECEIPT_COMMAND, {'request_id':current_request_identifier})
         if not isinstance(current_receipt_record,dict):raise ValueError('접수 오류')
-        if current_receipt_record.get('state')=='not_found':return '해당 접수 기록이 없습니다. 요청이 전달되지 않았다는 보장은 아니므로 원 서비스와 대기열을 확인하세요.'
-        if current_receipt_record.get('request_id')!=current_request_identifier or current_receipt_record.get('state') not in ('unknown','completed'):raise ValueError('접수 오류')
+        if current_receipt_record.get('state')==DELEGATION_RECEIPT_NOT_FOUND:return '해당 접수 기록이 없습니다. 요청이 전달되지 않았다는 보장은 아니므로 원 서비스와 대기열을 확인하세요.'
+        if not _matches_operation_receipt(current_receipt_record, current_request_identifier):
+            raise ValueError('접수 오류')
         current_target_label=str(current_receipt_record.get('service','확인 불가'))+' · '+str(current_receipt_record.get('job_id','확인 불가'))
-        if current_receipt_record['state']=='completed':
+        if current_receipt_record['state']==DELEGATION_RECEIPT_COMPLETED:
             accepted = current_target_label + ' · 순서 변경 접수 완료 · '
             try:
                 service, job = current_receipt_record['service'], current_receipt_record['job_id']
@@ -250,13 +370,22 @@ def reservation_inspection_target(current_reservation_rows,current_index):
     if type(current_index) is not int or not isinstance(current_reservation_rows,list) or not 0<=current_index<len(current_reservation_rows):
         return None,'예약 행을 다시 선택하세요.'
     current_row=current_reservation_rows[current_index]
-    if not isinstance(current_row,(list,tuple)) or len(current_row)!=6 or not all(isinstance(current_value,str) for current_value in current_row):
+    if (
+        not isinstance(current_row, (list, tuple))
+        or len(current_row) != 6
+        or not all((isinstance(current_value, str) for current_value in current_row))
+    ):
         return None,'예약 기록을 확인할 수 없습니다.'
     current_state,current_pool,current_job,_,_,current_source=current_row
     from workflow.common.gpu_job_queue import is_dedicated_gpu_source_verifiable
-    current_owner=read_operations_verified_source(current_pool,current_source) if current_pool == 'image' or is_dedicated_gpu_source_verifiable(current_pool) else current_pool
+    current_owner=read_operations_verified_source(current_pool,current_source) if current_pool == GPU_IMAGE_SERVICE or is_dedicated_gpu_source_verifiable(current_pool) else current_pool
     from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES,SOURCE_HISTORY_AUDIO_SERVICES
-    if current_state not in ('예약 기록','정리 확인 필요') or current_owner not in (*SOURCE_HISTORY_GENERATOR_SERVICES,*SOURCE_HISTORY_AUDIO_SERVICES) or current_owner=='writer-agent' or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',current_job):
+    if (
+        current_state not in (RECORDED_LABEL, CLEANUP_PENDING_LABEL)
+        or current_owner not in (*SOURCE_HISTORY_GENERATOR_SERVICES, *SOURCE_HISTORY_AUDIO_SERVICES)
+        or current_owner == WRITER_AGENT_SERVICE
+        or not re.fullmatch('[A-Za-z0-9_-]{1,80}', current_job)
+    ):
         return None,'확인 가능한 생성기 예약을 선택하세요. 작가 예약은 운영 대화의 작가 예약 검토를 이용하세요.'
     if sum(isinstance(current_other,(list,tuple)) and len(current_other)==6 and current_other[1]==current_pool and current_other[2]==current_job for current_other in current_reservation_rows)!=1:
         return None,'표시된 예약이 중복되어 조회 대상을 선택할 수 없습니다.'
@@ -270,10 +399,10 @@ def inspect_operations_reservation_target(current_inspection_target,command):
             or not isinstance(current_inspection_target['job_id'],str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',current_inspection_target['job_id'])):
         return '확인할 예약을 먼저 선택하세요.'
     try:
-        current_result=command('hermes-agent','hermes-generator-reservation-inspect',current_inspection_target)
+        current_result=command(HERMES_SERVICE_NAME,GENERATOR_RESERVATION_INSPECT_COMMAND,current_inspection_target)
         if not isinstance(current_result,dict) or (current_result.get('service'),current_result.get('job_id'))!=(current_inspection_target['service'],current_inspection_target['job_id']):raise ValueError('예약 대상 불일치')
-        current_executor={'observed':'신원 일치로 관측','not_observed':'일치 실행기 미관측','unverified':'확인 불가'}.get(current_result.get('executor'))
-        current_leader={'verified_running':'신원 일치로 관측','group_absent':'기록된 그룹 미관측','unverified':'확인 불가'}.get(current_result.get('worker_leader'))
+        current_executor={EXECUTOR_OBSERVED:'신원 일치로 관측',EXECUTOR_NOT_OBSERVED:'일치 실행기 미관측',WORKER_LEADER_UNVERIFIED:'확인 불가'}.get(current_result.get('executor'))
+        current_leader={WORKER_LEADER_VERIFIED:'신원 일치로 관측',WORKER_GROUP_ABSENT:'기록된 그룹 미관측',WORKER_LEADER_UNVERIFIED:'확인 불가'}.get(current_result.get('worker_leader'))
         current_memory=current_result.get('required_memory_mib')
         if current_executor is None or current_leader is None or type(current_memory) is not int or current_memory<0:raise ValueError('예약 응답 오류')
         current_review_notice=' 정리 검토에서 현재 상태를 다시 확인할 수 있습니다.' if current_result.get('review_ready') is True else ''
@@ -287,17 +416,21 @@ def prepare_operations_reservation_recovery(current_reservation_target, command)
     current_closed=(None,'예약을 다시 선택하고 신원을 확인하세요.','')
     if not isinstance(current_reservation_target,dict) or set(current_reservation_target)!={'service','job_id'}:return current_closed
     try:
-        current_result_record=command('hermes-agent','hermes-generator-reservation-inspect',current_reservation_target)
-        if not isinstance(current_result_record,dict) or (current_result_record.get('service'),current_result_record.get('job_id'))!=(current_reservation_target['service'],current_reservation_target['job_id']) or current_result_record.get('review_ready') is not True:
+        current_result_record=command(HERMES_SERVICE_NAME,GENERATOR_RESERVATION_INSPECT_COMMAND,current_reservation_target)
+        if (
+            not isinstance(current_result_record, dict)
+            or (current_result_record.get('service'), current_result_record.get('job_id')) != (current_reservation_target['service'], current_reservation_target['job_id'])
+            or current_result_record.get('review_ready') is not True
+        ):
             return None,'예약을 안전하게 정리할 수 있는 상태인지 확인하지 못했습니다. 원 서비스와 GPU 프로세스를 확인하세요.',''
         current_review_digest=current_result_record.get('review_sha256')
         if not isinstance(current_review_digest,str) or not re.fullmatch(r'[a-f0-9]{64}',current_review_digest):raise ValueError('예약 검토값 오류')
         current_request_identifier='recovery_'+hashlib.sha256((current_reservation_target['service']+'\0'+current_reservation_target['job_id']+'\0'+current_review_digest).encode()).hexdigest()
-        current_receipt_record=command('hermes-agent','hermes-generator-reservation-receipt',{'request_id':current_request_identifier})
-        if not isinstance(current_receipt_record,dict) or current_receipt_record.get('state')!='not_found':
+        current_receipt_record=command(HERMES_SERVICE_NAME,GENERATOR_RESERVATION_RECEIPT_COMMAND,{'request_id':current_request_identifier})
+        if not isinstance(current_receipt_record,dict) or current_receipt_record.get('state')!=DELEGATION_RECEIPT_NOT_FOUND:
             return None,'이미 접수되었거나 접수 상태를 확인할 수 없습니다. 접수 결과를 조회하고 재실행하지 마세요.',current_request_identifier
         current_request_record={'request_id':current_request_identifier,**current_reservation_target,'review_sha256':current_review_digest}
-        current_action_notice='기록된 작업자 그룹은 관측되지 않았으며 예약만 해제합니다.' if current_result_record.get('worker_leader')=='group_absent' else '해당 작업자 그룹을 강제 종료하고 예약을 해제합니다.'
+        current_action_notice='기록된 작업자 그룹은 관측되지 않았으며 예약만 해제합니다.' if current_result_record.get('worker_leader')==WORKER_GROUP_ABSENT else '해당 작업자 그룹을 강제 종료하고 예약을 해제합니다.'
         return current_request_record,'검토 대상: '+current_reservation_target['service']+' · '+current_reservation_target['job_id']+'. 확인하면 '+current_action_notice,current_request_identifier
     except (OSError,ValueError,KeyError,TypeError,RuntimeError):
         return None,'검토 또는 접수 상태를 확인하지 못했습니다. 프로세스와 예약은 변경하지 않았습니다.',''
@@ -307,17 +440,18 @@ def read_operations_reservation_recovery_receipt(current_request_identifier, com
     from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES, SOURCE_HISTORY_AUDIO_SERVICES
     if not isinstance(current_request_identifier,str) or not re.fullmatch(r'recovery_[a-f0-9]{64}',current_request_identifier):return '유효한 정리 접수 ID를 입력하세요.'
     try:
-        current_receipt_record=command('hermes-agent','hermes-generator-reservation-receipt',{'request_id':current_request_identifier})
+        current_receipt_record=command(HERMES_SERVICE_NAME,GENERATOR_RESERVATION_RECEIPT_COMMAND,{'request_id':current_request_identifier})
         if not isinstance(current_receipt_record,dict):raise ValueError('접수 응답 오류')
-        if current_receipt_record.get('state')=='not_found':return '접수 기록이 없습니다. 실제 예약과 GPU 프로세스를 확인하세요.'
-        if current_receipt_record.get('request_id')!=current_request_identifier or current_receipt_record.get('state') not in ('completed','unknown'):raise ValueError('접수 응답 오류')
+        if current_receipt_record.get('state')==DELEGATION_RECEIPT_NOT_FOUND:return '접수 기록이 없습니다. 실제 예약과 GPU 프로세스를 확인하세요.'
+        if not _matches_operation_receipt(current_receipt_record, current_request_identifier):
+            raise ValueError('접수 응답 오류')
         current_service_name=current_receipt_record.get('service')
         current_job_identifier=current_receipt_record.get('job_id')
-        if (not isinstance(current_service_name,str) or current_service_name not in (set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)) - {'writer-agent'}
+        if (not isinstance(current_service_name,str) or current_service_name not in (set(SOURCE_HISTORY_GENERATOR_SERVICES)|set(SOURCE_HISTORY_AUDIO_SERVICES)) - {WRITER_AGENT_SERVICE}
                 or not isinstance(current_job_identifier,str) or not re.fullmatch(r'[A-Za-z0-9_-]{1,80}',current_job_identifier)):
             raise ValueError('정리 대상 확인 불가')
         current_target_text='대상: '+current_service_name+' · '+current_job_identifier+' · '
-        return current_target_text+('정리 완료. 원 서비스와 GPU 상태를 확인하세요.' if current_receipt_record['state']=='completed' else '정리 결과 확인 필요. 재실행하지 말고 원 서비스와 GPU 프로세스를 확인하세요.')
+        return current_target_text+('정리 완료. 원 서비스와 GPU 상태를 확인하세요.' if current_receipt_record['state']==DELEGATION_RECEIPT_COMPLETED else '정리 결과 확인 필요. 재실행하지 말고 원 서비스와 GPU 프로세스를 확인하세요.')
     except (OSError,ValueError,KeyError,TypeError,RuntimeError):
         return '접수 결과를 확인할 수 없습니다. 재실행하지 말고 원 서비스와 GPU 프로세스를 확인하세요.'
 
@@ -339,12 +473,22 @@ def read_hermes_diff_page(current_job_identifier, current_cursor_record=None, *,
         if type(current_offset_value) is not int or current_offset_value < 0 or type(current_expected_size) is not int:
             raise ValueError('diff 위치를 확인할 수 없습니다. 처음부터 다시 보세요.')
     try:
-        current_chunk_record = command('hermes-agent', 'hermes-diff', {'id': current_job_identifier, 'offset': current_offset_value, 'limit': 65536})
+        current_chunk_record = command(HERMES_SERVICE_NAME, HERMES_DIFF_COMMAND, {'id': current_job_identifier, 'offset': current_offset_value, 'limit': 65536})
         current_total_bytes = current_chunk_record['size_bytes']
-        if current_chunk_record.get('id') != current_job_identifier or current_chunk_record.get('offset') != current_offset_value or type(current_total_bytes) is not int or current_total_bytes < current_offset_value or (current_expected_size is not None and current_total_bytes != current_expected_size):
+        if (
+            current_chunk_record.get('id') != current_job_identifier
+            or current_chunk_record.get('offset') != current_offset_value
+            or type(current_total_bytes) is not int
+            or current_total_bytes < current_offset_value
+            or (current_expected_size is not None and current_total_bytes != current_expected_size)
+        ):
             raise ValueError('diff 크기 또는 응답 위치가 변경됐습니다. 처음부터 다시 보세요.')
         current_chunk_bytes = base64.b64decode(current_chunk_record['data_base64'], validate=True)
-        if len(current_chunk_bytes) > 65536 or current_offset_value + len(current_chunk_bytes) > current_total_bytes or (not current_chunk_bytes and current_offset_value < current_total_bytes):
+        if (
+            len(current_chunk_bytes) > 65536
+            or current_offset_value + len(current_chunk_bytes) > current_total_bytes
+            or (not current_chunk_bytes and current_offset_value < current_total_bytes)
+        ):
             raise ValueError('diff 응답 크기 오류')
         current_expected_next = current_offset_value + len(current_chunk_bytes)
         if current_chunk_record.get('next_offset') != (current_expected_next if current_expected_next < current_total_bytes else None):
@@ -353,7 +497,11 @@ def read_hermes_diff_page(current_job_identifier, current_cursor_record=None, *,
         try:
             current_page_text = current_chunk_bytes.decode('utf-8')
         except UnicodeDecodeError as current_decode_error:
-            if current_decode_error.reason == 'unexpected end of data' and current_decode_error.start > 0 and current_expected_next < current_total_bytes:
+            if (
+                current_decode_error.reason == 'unexpected end of data'
+                and current_decode_error.start > 0
+                and current_expected_next < current_total_bytes
+            ):
                 current_chunk_bytes = current_chunk_bytes[:current_decode_error.start]
                 current_page_text = current_chunk_bytes.decode('utf-8')
             else:
@@ -369,22 +517,33 @@ def read_hermes_diff_page(current_job_identifier, current_cursor_record=None, *,
 
 
 def read_operations_capture_status(current_row_value, command):
-    if not isinstance(current_row_value,(list,tuple)) or len(current_row_value)!=5 or not all(isinstance(current_item_value,str) for current_item_value in current_row_value):
+    if (
+        not isinstance(current_row_value, (list, tuple))
+        or len(current_row_value) != 5
+        or not all((isinstance(current_item_value, str) for current_item_value in current_row_value))
+    ):
         return '대기 기록을 확인할 수 없습니다.'
-    if current_row_value[1]!='review-capture' or current_row_value[3]!='review-capture':
+    if current_row_value[1]!=REVIEW_CAPTURE_SERVICE or current_row_value[3]!=REVIEW_CAPTURE_SERVICE:
         return '캡처 대기 기록을 선택하면 접수 상태를 확인합니다.'
     current_capture_label,current_separator_value,current_request_identifier=current_row_value[4].partition(' · ')
-    current_service_name={'맵':'map-review'}.get(current_capture_label)
+    current_service_name={MAP_CAPTURE_LABEL:MAP_REVIEW_SERVICE}.get(current_capture_label)
     if not current_separator_value or current_service_name is None or not re.fullmatch(r'[A-Za-z0-9_-]{8,80}',current_request_identifier):
         return '캡처 접수 신원을 확인할 수 없습니다.'
     try:
-        current_result_value=command('hermes-agent','hermes-capture-status',{'request_id':current_request_identifier,'service':current_service_name})
+        current_result_value=command(HERMES_SERVICE_NAME,CAPTURE_STATUS_COMMAND,{'request_id':current_request_identifier,'service':current_service_name})
         current_receipt_value=current_result_value.get('receipt') if isinstance(current_result_value,dict) else None
         current_job_value=current_result_value.get('job') if isinstance(current_result_value,dict) else None
-        if not isinstance(current_receipt_value,dict) or current_receipt_value.get('state')!='accepted' or current_receipt_value.get('request_id')!=current_request_identifier or current_receipt_value.get('service')!=current_service_name or current_receipt_value.get('job_id')!=current_row_value[2] or not isinstance(current_job_value,dict):
+        if (
+            not isinstance(current_receipt_value, dict)
+            or current_receipt_value.get('state') != DELEGATION_RECEIPT_ACCEPTED
+            or current_receipt_value.get('request_id') != current_request_identifier
+            or current_receipt_value.get('service') != current_service_name
+            or current_receipt_value.get('job_id') != current_row_value[2]
+            or not isinstance(current_job_value, dict)
+        ):
             return '선택한 대기 기록과 접수 상태가 일치하지 않습니다. 다시 조회하세요.'
         current_status_name=current_job_value.get('status')
-        current_status_label={'queued':'대기','running':'실행 중','completed':'완료','failed':'실패','cancelled':'취소','unknown':'확인 불가'}.get(current_status_name)
+        current_status_label = CAPTURE_STATUS_LABELS.get(current_status_name)
         if current_status_label is None or type(current_job_value.get('result_available')) is not bool:
             return '캡처 상태를 확인할 수 없습니다. 다시 조회하세요.'
         current_result_notice=' · 결과 확인 가능' if current_job_value['result_available'] else ''
