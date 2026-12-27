@@ -46,8 +46,8 @@ sheets:
   9:
   - seon
   - yeonsu
-  - injured-traveler
-  - prisoner
+  - null
+  - null
   10:
   - guard
   - pursuer
@@ -335,23 +335,6 @@ people:
     crown_y: 20
     chin_y: 105
     sole_y: 595
-  injured-traveler:
-    name: 부상자
-    view: front
-    source: npc-roles/injured-traveler/character-injured-traveler-four-directions-v1.png
-    sha256: 87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e
-    crown_y: 16
-    chin_y: 101
-    sole_y: 587
-    panel_bottom: 610
-  prisoner:
-    name: 저장고 포로
-    view: front
-    source: npc-roles/prisoner/character-prisoner-four-directions-v1.png
-    sha256: 5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff
-    crown_y: 22
-    chin_y: 110
-    sole_y: 598
   guard:
     name: 병사·경비
     view: front

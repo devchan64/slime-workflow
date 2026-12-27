@@ -9,4 +9,4 @@
 - 서버의 `slime-server/ledger/party/guild-novice.yaml`은 후보 ID `guild:novice`를 정의한다. `app/loan_formation.py`에서 편성 조건을 확인한다.
 - `slime-assets/ledger/actors/companion-guild-novice.yaml`에는 대기·걷기·전투 준비·공격·피격 5종이 등록되어 있다. 제작 ID는 `guild-novice`다.
 
-신규 제작은 이 경로를 사용한다. 이전 등록 경로에는 에셋 원장이 참조하는 이미지 링크만 유지한다. [NPC 색인](../npc-main.md)
+신규 제작은 이 경로를 사용한다. 등록 원화의 출처도 이 경로로 통일한다. [NPC 색인](../npc-main.md)

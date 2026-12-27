@@ -87,5 +87,5 @@
 | 호위 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | [경비 / 상투·갈색 어깨망토](../npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-main.png) | [경비 / 검은 수염·갈색 두건](../npc-extras-guard/salt-bearded-escort-four-directions/salt-bearded-escort-four-directions-main.png) |
 | 궁수 | [무장조 / 오른쪽 어깨 뒤 화살통](../npc-extras-fighter/extra-fighter-right-quiver-four-directions/extra-fighter-right-quiver-four-directions-main.png) | — | — |
 | 무장대원 | [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 갈색 머리띠](../npc-extras-fighter/gate-brown-headband-four-directions/gate-brown-headband-four-directions-main.png) | [무장조 / 상투·붉은 목도리](../npc-extras-fighter/platform-lookout-four-directions/platform-lookout-four-directions-main.png) |
-| 포로 | [역할 / 포로](../npc-roles/prisoner/character-prisoner-four-directions-v1.png) | — | — |
-| 부상자 | [역할 / 부상자](../npc-roles/injured-traveler/character-injured-traveler-four-directions-v1.png) | — | — |
+| 포로 | [역할 / 포로](garam/ep00-prologue/prisoner/character-prisoner-four-directions-v1.png) | — | — |
+| 부상자 | [역할 / 부상자](garam/ep00-prologue/injured-traveler/character-injured-traveler-four-directions-v1.png) | — | — |
