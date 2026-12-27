@@ -1,9 +1,19 @@
+export const brushTool = Object.freeze({
+  pan: 'pan',
+  place: 'place',
+  delete: 'delete',
+  raise: 'raise',
+  lower: 'lower',
+  floor: 'floor',
+  wall: 'wall',
+});
+
 export function installMapBrushControls(currentMapCanvas,currentResolveTarget){
  let currentStrokeEvents=null;
  let currentStrokePointer=null;
  let currentStrokeSettings=null;
  let currentStrokeVisited=new Set();
- window.mapReviewBrushTool='pan';
+ window.mapReviewBrushTool=brushTool.pan;
  window.mapReviewBrushQueue=[];
  window.mapReviewBrushBusy=false;
  window.mapReviewBrushActive=false;
@@ -16,7 +26,7 @@ export function installMapBrushControls(currentMapCanvas,currentResolveTarget){
   const currentToolName=currentStrokeSettings.tool;
   const currentTargetRecord=currentResolveTarget(currentPointerEvent,currentToolName);
   if(!currentTargetRecord)return;
-  const currentTargetKey=currentToolName==='delete'?currentTargetRecord.object:`${currentTargetRecord.column},${currentTargetRecord.row}`;
+  const currentTargetKey=currentToolName===brushTool.delete?currentTargetRecord.object:`${currentTargetRecord.column},${currentTargetRecord.row}`;
   if(currentStrokeVisited.has(currentTargetKey))return;
   currentStrokeVisited.add(currentTargetKey);
   currentStrokeEvents.push({...currentTargetRecord,...currentStrokeSettings});
@@ -26,8 +36,8 @@ export function installMapBrushControls(currentMapCanvas,currentResolveTarget){
  return {
   beginBrushStroke(currentPointerEvent){
    if(currentStrokeEvents!==null)return true;
-   if(window.mapReviewBrushReadOnly||!window.mapReviewEditingEnabled||!window.mapReviewBrushTool||window.mapReviewBrushTool==='pan')return false;
-   if(window.mapReviewBrushTool==='place'&&!window.mapReviewBrushTexture){document.querySelector('#status').textContent='빌보드 선택기에서 배치할 에셋을 먼저 선택하세요.';return true;}
+   if(window.mapReviewBrushReadOnly||!window.mapReviewEditingEnabled||!window.mapReviewBrushTool||window.mapReviewBrushTool===brushTool.pan)return false;
+   if(window.mapReviewBrushTool===brushTool.place&&!window.mapReviewBrushTexture){document.querySelector('#status').textContent='빌보드 선택기에서 배치할 에셋을 먼저 선택하세요.';return true;}
    currentStrokeEvents=[];currentStrokeVisited=new Set();
    currentMapCanvas.setPointerCapture(currentPointerEvent.pointerId);
    currentStrokePointer=currentPointerEvent.pointerId;

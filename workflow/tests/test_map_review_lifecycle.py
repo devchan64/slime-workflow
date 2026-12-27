@@ -50,6 +50,7 @@ SOURCE
         script=r"""
 import assert from 'node:assert/strict';
 import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+import {draftAction} from './mapDraftIds.mjs';
 let storageFailed=false,applied=false;
 const window={},readRequest={current:null},importRequest={current:null},savingRef={current:false};
 const cellDirty=false,draft={map:'test'},past=[],future=[],cell=null;
@@ -96,6 +97,7 @@ assert.equal(typeof handler,'function');cleanup();
         script=r"""
 import assert from 'node:assert/strict';
 import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+import {draftAction} from './mapDraftIds.mjs';
 let draftState='old',history='old',feedback='',reading=false;
 const window={},readRequest={current:null},importRequest={current:null},savingRef={current:false};
 const cellDirty=false,draft={map:'test'},past=[],future=[],cell=null;
@@ -136,6 +138,7 @@ await assert.rejects(window.mapReviewApplyDraft({id:'different',name:'wrong'}),/
         script=r"""
 import assert from 'node:assert/strict';
 import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+import {draftAction} from './mapDraftIds.mjs';
 let resolve,applied=[],feedback='',reading=false;
 const window={};
 const draft={map:'test',revision:'r'},importRequest={current:null},readRequest={current:null},savingRef={current:false},restoreImportFocus={current:false};
@@ -213,6 +216,7 @@ SOURCE
         script=r"""
 import assert from 'node:assert/strict';
 import {managementCommandIds,managementServiceIds} from './managementIds.mjs';
+import {brushTool} from './ui/map/map-brush-controls.js';
 
 let applied=false,feedback='',notice='',draftState='old',reading=false;
 const readRequest={current:null},importRequest={current:null},savingRef={current:false};

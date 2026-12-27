@@ -1,4 +1,4 @@
-import {installMapBrushControls} from './map-brush-controls.js';
+import {brushTool, installMapBrushControls} from './map-brush-controls.js';
 import {installSourceSizePreview} from './source-size-preview.js';
 import {resolveCityTileTextures,selectFieldRoadFrame,resolveFieldTerrainFrame,collectTerrainTextureSources,collectMapTextureSources,collectMapResourceKeys,loadMapResourceImages} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {ACTOR_CONTACT_SHADOW_CONTRACT} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
@@ -360,7 +360,7 @@ function placeReviewCharacterCell(currentColumnValue,currentRowValue){
  document.querySelector('#status').textContent+=` · 캐릭터 (${currentColumnValue+1}, ${currentRowValue+1})`;
  return true;
 }
-currentMapCanvas.onclick=currentEvent=>{if(window.mapReviewEditingEnabled&&window.mapReviewBrushTool&&window.mapReviewBrushTool!=='pan')return;if(suppressMarkerClick){suppressMarkerClick=false;return;}const currentBounds=currentMapCanvas.getBoundingClientRect(),currentWorldX=(currentEvent.clientX-currentBounds.left-currentOffsetX)/currentScaleValue,currentWorldY=(currentEvent.clientY-currentBounds.top-currentOffsetY)/currentScaleValue;if(isFieldMapReview){const currentPickedCell=pickFieldReviewCell({x:currentWorldX,y:currentWorldY},currentFieldFrame);if(currentPickedCell){if(currentMapCanvas.dataset.storyStage){
+currentMapCanvas.onclick=currentEvent=>{if(window.mapReviewEditingEnabled&&window.mapReviewBrushTool&&window.mapReviewBrushTool!==brushTool.pan)return;if(suppressMarkerClick){suppressMarkerClick=false;return;}const currentBounds=currentMapCanvas.getBoundingClientRect(),currentWorldX=(currentEvent.clientX-currentBounds.left-currentOffsetX)/currentScaleValue,currentWorldY=(currentEvent.clientY-currentBounds.top-currentOffsetY)/currentScaleValue;if(isFieldMapReview){const currentPickedCell=pickFieldReviewCell({x:currentWorldX,y:currentWorldY},currentFieldFrame);if(currentPickedCell){if(currentMapCanvas.dataset.storyStage){
  currentMapCanvas.dispatchEvent(new CustomEvent('story-cell',{detail:[currentPickedCell.column,currentPickedCell.row]}));return;
 }window.mapReviewSelectedCell=currentPickedCell;if(window.mapReviewEditingEnabled){document.querySelector('#status').textContent=`편집 셀 선택: 열 ${currentPickedCell.column}, 행 ${currentPickedCell.row}`;}else placeReviewCharacterCell(currentPickedCell.column,currentPickedCell.row);}return;}let currentColumnValue=(currentWorldX/townHalfTileWidth+currentWorldY/townHalfTileHeight)/2,currentRowValue=(currentWorldY/townHalfTileHeight-currentWorldX/townHalfTileWidth)/2;for(let i=0;i<currentCameraRotation;i++)[currentColumnValue,currentRowValue]=[currentRowValue,-currentColumnValue];currentColumnValue=Math.round(currentColumnValue);currentRowValue=Math.round(currentRowValue);
 if(currentMapCanvas.dataset.storyStage){
@@ -391,8 +391,8 @@ function resolveEditorPointerTarget(currentPointerEvent,currentToolName,currentI
  if(!isFieldMapReview||!currentFieldFrame)return null;
  const currentCanvasBounds=currentMapCanvas.getBoundingClientRect();
  const currentWorldPoint={x:(currentPointerEvent.clientX-currentCanvasBounds.left-currentOffsetX)/currentScaleValue,y:(currentPointerEvent.clientY-currentCanvasBounds.top-currentOffsetY)/currentScaleValue};
- if(currentToolName==='delete')return currentSharedFieldView.pickEditorBillboard(currentWorldPoint,currentIncludeGeometry);
- return pickFieldReviewSurface(currentWorldPoint,currentFieldFrame,currentToolName==='wall',currentIncludeGeometry);
+ if(currentToolName===brushTool.delete)return currentSharedFieldView.pickEditorBillboard(currentWorldPoint,currentIncludeGeometry);
+ return pickFieldReviewSurface(currentWorldPoint,currentFieldFrame,currentToolName===brushTool.wall,currentIncludeGeometry);
 }
 const currentBrushControls=currentMapCanvas.dataset.storyStage?null:installMapBrushControls(currentMapCanvas,resolveEditorPointerTarget);
 window.mapReviewClearHover=()=>currentSharedFieldView?.showEditorHover(null);

@@ -1,3 +1,5 @@
+import { brushTool } from './ui/map/map-brush-controls.js';
+import { draftAction, mapObjectKind } from './mapDraftIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import MapPaletteEditor from "./MapPaletteEditor.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -10,6 +12,8 @@ import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import {validMapDraftPreview,mapDraftSaveReason,isMapCellDirty,invalidMapCellHeight,readMapCell} from "./mapDraftPreview.mjs";
 import usePageTitle from "./usePageTitle.js";
 import ConversationLink from "./ConversationLink.jsx";
+
+const terrainTools = new Set([brushTool.raise, brushTool.lower, brushTool.floor, brushTool.wall]);
 
 export function MapDraftFileInput({cellDirty,error,onFile,inputRef}){
   return <><label>초안 JSON 불러오기<input ref={inputRef} type="file" accept=".json,application/json" disabled={cellDirty} aria-invalid={error ? true : undefined} aria-describedby={[cellDirty && "map-cell-pending-reason",error && "map-import-error"].filter(Boolean).join(" ") || undefined} onChange={event=>{
@@ -65,7 +69,7 @@ export default function MapReview(){
   const [billboardProperties,setBillboardProperties]=useState('');
   const [wall,setWall]=useState("");
   const [floor,setFloor]=useState("");
-  const [brush,setBrush]=useState("pan"),[strokeCount,setStrokeCount]=useState(0);
+  const [brush,setBrush]=useState(brushTool.pan),[strokeCount,setStrokeCount]=useState(0);
   const [storageNotice,setStorageNotice]=useState("");
   const [saving,setSaving]=useState(false);
   const [saveUncertain,setSaveUncertain]=useState(false);
@@ -110,7 +114,7 @@ export default function MapReview(){
       const next=record.version===1?record.state?.draft:record;
       if(next?.map!==draft.map || next.revision!==draft.revision)throw new Error("현재 지도와 원본 리비전이 일치하는 초안을 선택하세요.");
       if(controller.signal.aborted)return;
-      await applyDraft(next,"import");
+      await applyDraft(next,draftAction.import);
     }catch(error){if(timedOut)setImportError("초안 파일 읽기 시간이 초과됐습니다. 파일을 다시 선택하세요.");else if(!controller.signal.aborted)setImportError(requestErrorMessage(error));}
     finally{clearTimeout(timeout);if(importRequest.current===controller)importRequest.current=null;if(!controller.signal.aborted || timedOut)setReading(false);}
   }
@@ -127,7 +131,7 @@ export default function MapReview(){
       try{sessionStorage.removeItem(storageKey(draft.map));discardedRecovery.current.delete(draft.map);}
       catch(error){discardedRecovery.current.add(draft.map);storageError="탭 임시본을 삭제하지 못했습니다. 페이지를 다시 열면 이전 초안이 자동 복원될 수 있습니다. "+requestErrorMessage(error);}
       setCell(null);setSource(null);setDraft(null);setPreview(null);
-      setPast([]);setFuture([]);setBrush("pan");setStorageFailed(false);setSaveUncertain(false);setStorageNotice(storageError);setFeedback("지도 원본을 다시 불러왔습니다.");
+      setPast([]);setFuture([]);setBrush(brushTool.pan);setStorageFailed(false);setSaveUncertain(false);setStorageNotice(storageError);setFeedback("지도 원본을 다시 불러왔습니다.");
     }catch(error){setFeedback(requestErrorMessage(error));}
     finally{setReading(false);}
   }
@@ -167,15 +171,15 @@ export default function MapReview(){
     const ids=new Set(objects.map(item=>item.id));
     let number=1;
     while(ids.has("editor-billboard-"+number))number++;
-    return {id:"editor-billboard-"+number,kind:"decoration",textureKey,tileAnchor:"center",position:{column,row}};
+    return {id:"editor-billboard-"+number,kind:mapObjectKind.decoration,textureKey,tileAnchor:"center",position:{column,row}};
   }
   function addObject(event){
     const object=makeBillboard(placed,cell.column,cell.row,texture);
-    applyDraft({...draft,objects:[...placed,object]},"edit",null,event);
+    applyDraft({...draft,objects:[...placed,object]},draftAction.edit,null,event);
   }
   function moveObject(event){
     const objects=placed.map(item=>item.id===objectId?{...item,position:{column:cell.column,row:cell.row}}:item);
-    applyDraft({...draft,objects},"edit",null,event);
+    applyDraft({...draft,objects},draftAction.edit,null,event);
   }
   function editCell(key,value){
     setCell({...cell,[key]:value});setPreview(null);
@@ -187,32 +191,32 @@ export default function MapReview(){
     const {column,row,tile,height,blocked}=cell;
     const cells=draft.cells.filter(item=>item.column!==column || item.row!==row);
     const next={...draft,cells:[...cells,{column,row,tile,height:Number(height),blocked,...(cell.wall?{wall:cell.wall}:{})}]};
-    await applyDraft(next,"cell");
+    await applyDraft(next,draftAction.cell);
   }
   async function applyDraft(next,action,stroke=null,event=null){
-    if(readRequest.current || savingRef.current || (importRequest.current && action!=="import"))return;
-    if(action!=="brush" && (window.mapReviewBrushActive || window.mapReviewBrushBusy || window.mapReviewBrushQueue?.length)){setFeedback("진행 중이거나 대기 중인 브러시 편집을 먼저 처리하세요. 셀 입력이 변경됐다면 취소한 뒤 다시 시도하세요.");return;}
-    if(cellDirty && action!=="cell"){setFeedback("변경한 셀 입력을 먼저 검증하거나 셀 입력 취소를 선택하세요.");return;}
+    if(readRequest.current || savingRef.current || (importRequest.current && action!==draftAction.import))return;
+    if(action!==draftAction.brush && (window.mapReviewBrushActive || window.mapReviewBrushBusy || window.mapReviewBrushQueue?.length)){setFeedback("진행 중이거나 대기 중인 브러시 편집을 먼저 처리하세요. 셀 입력이 변경됐다면 취소한 뒤 다시 시도하세요.");return;}
+    if(cellDirty && action!==draftAction.cell){setFeedback("변경한 셀 입력을 먼저 검증하거나 셀 입력 취소를 선택하세요.");return;}
     if(event)restorePreviewFocus.current=document.activeElement===event.currentTarget;
     setReading(true);setPreview(null);setFeedback("");
     try{
       const result=await readMap(managementCommandIds.mapEditPreview,next);
       if(!validMapDraftPreview(result))throw new Error("초안 검증 결과 형식을 확인할 수 없습니다.");
       await applyMapPreview(result.render);
-      if(action==="undo"){
+      if(action===draftAction.undo){
         setPast(past.slice(0,-1));setFuture([...future,draft]);setCell(null);setCellOriginal(null);
-      }else if(action==="redo"){
+      }else if(action===draftAction.redo){
         setFuture(future.slice(0,-1));setPast([...past,draft]);setCell(null);setCellOriginal(null);
       }else{
         setPast([...past,draft]);setFuture([]);
-        if(action==="import"){setCell(null);setCellOriginal(null);}
+        if(action===draftAction.import){setCell(null);setCellOriginal(null);}
         else if(cell){const updated=next.cells.find(item=>item.column===cell.column && item.row===cell.row);if(updated){setCell(updated);setCellOriginal(updated);}}
       }
       setStorageFailed(true);setDraft(next);setPreview(result);
       setFeedback("검증 완료 · 변경 셀 "+result.cells+"개"+(Number.isInteger(result.objects) && result.objects>=0 ? " · 배치물 총 "+result.objects+"개" : "")+" · 도달 가능 "+result.reachable+"칸");
     }catch(error){
-      if(action==="import")throw error;
-      if(action==="brush")setBrushErrors(errors=>[...errors,mapBrushFailure(stroke,error)]);
+      if(action===draftAction.import)throw error;
+      if(action===draftAction.brush)setBrushErrors(errors=>[...errors,mapBrushFailure(stroke,error)]);
       else setFeedback(requestErrorMessage(error));
     }
     finally{setReading(false);}
@@ -275,7 +279,7 @@ export default function MapReview(){
           await applyMapPreview(checked.render);
           setRecovery(null);current=state.draft;setStorageFailed(true);setPast(state.history);setFuture(state.future);setPreview(checked);
         }else current={map,revision:snapshot.revision,cells:[],
-        objects:snapshot.tiles.objects.filter(item=>item.kind==="decoration"),
+        objects:snapshot.tiles.objects.filter(item=>item.kind===mapObjectKind.decoration),
         ...(snapshot.terrain.terrainEffects?{terrainEffects:snapshot.terrain.terrainEffects}:{})};
         setDraft(current);
       }
@@ -323,7 +327,7 @@ export default function MapReview(){
   },[field,ready]);
   useEffect(()=>{
     if(!field || !ready)return;
-    window.mapReviewBrushTool=draft && !cellDirty ? brush : "pan";
+    window.mapReviewBrushTool=draft && !cellDirty ? brush : brushTool.pan;
     window.mapReviewBrushTexture=texture;window.mapReviewBrushTile=floor;window.mapReviewBrushWall=wall;
   },[field,ready,brush,draft,floor,wall,texture,cellDirty]);
   useEffect(()=>{if(!field || !ready)return;window.mapReviewBrushReadOnly=reading;return()=>{window.mapReviewBrushReadOnly=false;};},[field,ready,reading]);
@@ -335,36 +339,36 @@ export default function MapReview(){
       const cells=new Map(draft.cells.map(item=>[[item.column,item.row].join(","),item]));
       let objects=[...draft.objects];
       for(const {column,row,tool,tile,wall:wallTile,texture:asset,object:id} of stroke){
-        if(tool==="place"){
+        if(tool===brushTool.place){
           if(!source.textures.includes(asset))throw new Error("배치할 빌보드 에셋을 선택하세요.");
           objects.push(makeBillboard(objects,column,row,asset));
           continue;
         }
-        if(tool==="delete"){
+        if(tool===brushTool.delete){
           objects=objects.filter(item=>item.id!==id);
           continue;
         }
-        if(!["raise","lower","floor","wall"].includes(tool))throw new Error("지원하지 않는 지도 브러시입니다.");
+        if(!terrainTools.has(tool))throw new Error("지원하지 않는 지도 브러시입니다.");
         const key=[column,row].join(",");
         const current=cells.get(key) || {column,row,tile:source.tiles.rows[row][column],
           height:source.terrain.elevations[row][column],
           blocked:source.terrain.blocked.some(([x,y])=>x===column && y===row)};
-        if(tool==="wall"){
+        if(tool===brushTool.wall){
           if(!source.wall_tiles?.includes(wallTile))throw new Error("벽면 타일을 선택하세요.");
           cells.set(key,{...current,wall:wallTile});
           continue;
         }
-        if(tool==="floor"){
+        if(tool===brushTool.floor){
           if(!Object.hasOwn(source.codes,tile))throw new Error("바닥 브러시용 타일을 선택하세요.");
           cells.set(key,{...current,tile,blocked:current.blocked || source.blocked_tile_codes.includes(tile)});
           continue;
         }
-        const height=current.height+(tool==="raise"?1:-1);
+        const height=current.height+(tool===brushTool.raise?1:-1);
         if(height<0 || height>20)throw new Error("높이는 0~20 범위입니다.");
         cells.set(key,{...current,height});
       }
       setCell(null);
-      applyDraft({...draft,objects,cells:[...cells.values()]},"brush",stroke).finally(()=>{
+      applyDraft({...draft,objects,cells:[...cells.values()]},draftAction.brush,stroke).finally(()=>{
         window.mapReviewBrushBusy=false;window.mapReviewFlushBrushQueue?.();
       });
     }catch(error){
@@ -436,7 +440,7 @@ export default function MapReview(){
     {field && reading && <p id={saving ? "map-saving-status" : "map-reading-status"} role="status">{saving ? "지도 저장 결과를 확인하고 있습니다." : "지도 조회 또는 초안 처리를 진행하고 있습니다."}</p>}
     {field && <fieldset disabled={!ready || reading} aria-describedby={[!ready && "status",reading && (saving ? "map-saving-status" : "map-reading-status")].filter(Boolean).join(" ") || undefined}><legend>셀 검수</legend>
       {saveUncertain && <section aria-label="저장 결과 확인"><p>이전 저장 결과가 불확실합니다. 초안은 유지됩니다. 새로 검증하거나 원본 리비전을 조회해도 이전 저장의 완료 여부가 확인되는 것은 아닙니다.</p><button type="button" onClick={inspectSaveRevision}>현재 원본 리비전 확인</button></section>}
-      <label><input type="checkbox" checked={editing} aria-describedby={cellDirty ? "map-cell-pending-reason" : undefined} onChange={event=>{if(cellDirty){setFeedback("변경한 셀 입력을 먼저 검증하거나 셀 입력 취소를 선택하세요.");return;}window.mapReviewEditingEnabled=event.target.checked;setEditing(event.target.checked);setBrush("pan");window.mapReviewSelectedCell=null;setCell(null);setCellOriginal(null);}}/>캐릭터 이동 대신 셀 선택</label>
+      <label><input type="checkbox" checked={editing} aria-describedby={cellDirty ? "map-cell-pending-reason" : undefined} onChange={event=>{if(cellDirty){setFeedback("변경한 셀 입력을 먼저 검증하거나 셀 입력 취소를 선택하세요.");return;}window.mapReviewEditingEnabled=event.target.checked;setEditing(event.target.checked);setBrush(brushTool.pan);window.mapReviewSelectedCell=null;setCell(null);setCellOriginal(null);}}/>캐릭터 이동 대신 셀 선택</label>
       <p id="map-cell-selection-help">지도를 눌러 셀을 선택한 뒤 조회하거나, 아래 열·행을 입력해 바로 조회할 수 있습니다.</p>
       <button aria-describedby={["map-cell-selection-help",cellDirty && "map-cell-pending-reason"].filter(Boolean).join(" ")} onClick={()=>inspectCell()}>선택 셀 속성 조회</button>
       <form className="map-cell-inspect-form" onSubmit={event=>{event.preventDefault();inspectCell({column:Number(cellColumn),row:Number(cellRow)});}}>
@@ -468,13 +472,13 @@ export default function MapReview(){
       {storageNotice && <p role="status">{storageNotice}</p>}
       {unsafeAutosave && <p id="map-storage-failure">이동 전 초안을 저장하거나 JSON으로 내려받으세요.</p>}
       {draft && <label>지도 드래그 도구<select value={brush} disabled={!editing || cellDirty} aria-describedby={cellDirty ? "map-cell-pending-reason" : !editing ? "map-brush-reason" : undefined} onChange={e=>setBrush(e.target.value)}>
-        <option value="pan">이동·셀 선택</option><option value="floor" disabled={!source?.blocked_tile_codes}>바닥 칠하기</option><option value="wall" disabled={!source?.wall_tiles?.length}>벽면 칠하기</option><option value="raise">높이 올리기</option><option value="lower">높이 내리기</option><option value="place">빌보드 배치</option><option value="delete">빌보드 삭제</option>
+        <option value={brushTool.pan}>이동·셀 선택</option><option value={brushTool.floor} disabled={!source?.blocked_tile_codes}>바닥 칠하기</option><option value={brushTool.wall} disabled={!source?.wall_tiles?.length}>벽면 칠하기</option><option value={brushTool.raise}>높이 올리기</option><option value={brushTool.lower}>높이 내리기</option><option value={brushTool.place}>빌보드 배치</option><option value={brushTool.delete}>빌보드 삭제</option>
       </select></label>}
       {draft && !editing && <p id="map-brush-reason">드래그 도구를 사용하려면 셀 선택을 켜세요.</p>}
-      {draft && brush==="wall" && <label>브러시 벽면 타일<select value={wall} onChange={e=>setWall(e.target.value)}>
+      {draft && brush===brushTool.wall && <label>브러시 벽면 타일<select value={wall} onChange={e=>setWall(e.target.value)}>
         <option value="">타일 선택</option>{source.wall_tiles.map(key=><option key={key}>{key}</option>)}
       </select></label>}
-      {draft && brush==="floor" && <label>브러시 바닥 타일<select value={floor} onChange={e=>setFloor(e.target.value)}>
+      {draft && brush===brushTool.floor && <label>브러시 바닥 타일<select value={floor} onChange={e=>setFloor(e.target.value)}>
         <option value="">타일 선택</option>{Object.entries(source.codes).map(([code,name])=><option key={code} value={code}>{name} · {code}</option>)}
       </select></label>}
       {draft && <fieldset><legend>빌보드 배치</legend>
@@ -484,12 +488,12 @@ export default function MapReview(){
         <label>배치 ID<select value={selectedObject?.id || ""} onChange={e=>setObjectId(e.target.value)}>
           <option value="">배치 선택</option>{placed.map(item=><option key={item.id}>{item.id}</option>)}</select></label>
         <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!selectedObject && "이동할 배치를 선택하세요.",!cell && "이동할 셀을 선택하고 속성을 조회하세요.",selectedObject && cell && atCell(selectedObject) && "이미 선택한 셀에 있습니다."]} onClick={moveObject}>선택 셀로 이동</ActionButton>
-        <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!selectedObject && "삭제할 배치를 선택하세요."]} onClick={event=>applyDraft({...draft,objects:placed.filter(item=>item.id!==objectId)},"edit",null,event)}>선택 배치 삭제</ActionButton>
-        <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!cell ? "셀을 선택하고 속성을 조회하세요." : !placed.some(atCell) && "선택한 셀에 빌보드가 없습니다."]} onClick={event=>applyDraft({...draft,objects:placed.filter(item=>!atCell(item))},"edit",null,event)}>선택 셀의 빌보드 모두 삭제</ActionButton>
+        <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!selectedObject && "삭제할 배치를 선택하세요."]} onClick={event=>applyDraft({...draft,objects:placed.filter(item=>item.id!==objectId)},draftAction.edit,null,event)}>선택 배치 삭제</ActionButton>
+        <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!cell ? "셀을 선택하고 속성을 조회하세요." : !placed.some(atCell) && "선택한 셀에 빌보드가 없습니다."]} onClick={event=>applyDraft({...draft,objects:placed.filter(item=>!atCell(item))},draftAction.edit,null,event)}>선택 셀의 빌보드 모두 삭제</ActionButton>
       </fieldset>}
       {draft && <div>
-        <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!past.length && "되돌릴 편집이 없습니다."]} onClick={event=>{restorePreviewFocus.current=document.activeElement===event.currentTarget;applyDraft(past[past.length-1],"undo");}}>한 단계 되돌리기</ActionButton>
-        <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!future.length && "다시 실행할 편집이 없습니다."]} onClick={event=>{restorePreviewFocus.current=document.activeElement===event.currentTarget;applyDraft(future[future.length-1],"redo");}}>한 단계 다시 실행</ActionButton>
+        <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!past.length && "되돌릴 편집이 없습니다."]} onClick={event=>{restorePreviewFocus.current=document.activeElement===event.currentTarget;applyDraft(past[past.length-1],draftAction.undo);}}>한 단계 되돌리기</ActionButton>
+        <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!future.length && "다시 실행할 편집이 없습니다."]} onClick={event=>{restorePreviewFocus.current=document.activeElement===event.currentTarget;applyDraft(future[future.length-1],draftAction.redo);}}>한 단계 다시 실행</ActionButton>
         <span>편집 이력 {past.length} / {past.length+future.length}단계</span>
       </div>}
       {preview && <ActionButton reasons={[mapDraftSaveReason(preview)]} onClick={save}>검증된 초안 저장</ActionButton>}
