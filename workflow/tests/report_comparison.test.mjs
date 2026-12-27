@@ -23,12 +23,14 @@ function approvalDisabled(html) {
   return html.match(/<input\b[^>]*value="approved"[^>]*>/)[0].includes('disabled');
 }
 
-test('비교 이미지 두 장은 질문 앞에 배치하고 로드 전 승인을 막는다', () => {
+test('설명이 없어도 질문 다음에 전후 그림을 놓고 로드 전 승인을 막는다', () => {
   const before = '/비교 #1/before.webp';
   const after = '/비교 #1/after.webp';
   const html = renderItem({before, after});
   const positions = [before, after].map(path => html.indexOf('src="/management/assistant/hermes-media?path='+encodeURIComponent(path)+'"'));
-  assert.ok(positions[0] >= 0 && positions[0] < positions[1] && positions[1] < html.indexOf('이 후보를'));
+  const question = html.indexOf('이 후보를');
+  assert.ok(question >= 0 && question < positions[0] && positions[0] < positions[1]);
+  assert.ok(positions[1] < html.indexOf('role="radiogroup"'));
   assert.ok(approvalDisabled(html));
 });
 

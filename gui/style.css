@@ -1469,7 +1469,10 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-page {grid-template-columns:minmax(0,1fr)}
 .report-page {display:grid;gap:var(--generator-section-gap);min-width:0;overflow-wrap:anywhere}
 .report-page :is(.generator-section-card,.generator-section-card-body,.report-body,.report-rows > li > *) {min-width:0}
-.report-page .report-body {overflow:auto}
+.report-page .report-body {min-width:0;max-width:100%;overflow:auto}
+.report-page .report-body :is(h3,h4,h5) {font-size:var(--ui-font-section);line-height:1.4}
+.report-page .gallery-search-controls {flex-wrap:wrap}
+.report-page .gallery-search-controls > label {flex-basis:min(100%,10rem)}
 .report-page .report-body pre,.report-result {white-space:pre-wrap;overflow-wrap:anywhere}
 .report-page .report-body table {width:100%;border-collapse:collapse}
 .report-page .report-body :is(th,td) {text-align:start;vertical-align:top;padding:.5rem;border:1px solid var(--line)}
@@ -1477,12 +1480,11 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-rows > li {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding-block:.8rem}
 .report-rows > li + li {border-block-start:1px solid var(--line)}
 .report-rows > li > :first-child {flex:1 1 22rem}
-.report-title {display:flex;align-items:center;min-height:var(--control-height);font-weight:700}
-.report-meta,.report-progress span {color:var(--muted)}
-.report-progress {display:grid;gap:.25rem}
+.report-meta,.report-progress > span:not(.status-tag) {color:var(--muted)}
+.report-progress {display:grid;justify-items:start;gap:.25rem}
 .report-result {flex-basis:100%;margin:0}
 .report-page .ui-segmented-track {width:min(100%,24rem)}
-.report-page :is(.ui-focus-target,.report-body,[role=status],.report-title):focus {outline:2px solid var(--accent);outline-offset:2px}
+.report-page :is(.ui-focus-target,.report-body,[role=status]):focus {outline:2px solid var(--accent);outline-offset:2px}
 .report-page .ui-control-panel > :is(h2,p,ul) {margin-block:0}
 .report-rows > li > .report-comparison,
 .report-rows > li > .ui-segmented {flex:1 1 100%}

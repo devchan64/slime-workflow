@@ -28,11 +28,34 @@ export function describeProgress(progress) {
   if (!progress) return "답변 상태 확인 불가";
   const {total, approved, rejected} = progress;
   const answered = approved + rejected;
-  const state = answered === total ? "답변 완료" : answered ? "답변 중" : "미응답";
+  const state = filterOptions.find(option => option.value === classifyAnswers(progress)).label;
   return state + " · " + answered + "/" + total;
 }
 
 export function selectedAnswers(items, choices) {
   return items.filter(item => item.status === decision.pending && choices.has(item.id))
     .map(({id, question}) => ({id, question, decision:choices.get(id)}));
+}
+
+export const answerState = Object.freeze({all:"all", none:"unanswered", partial:"partial", complete:"complete"});
+export const filterOptions = [
+  {value:answerState.all, label:"전체"},
+  {value:answerState.none, label:"미응답"},
+  {value:answerState.partial, label:"답변 중"},
+  {value:answerState.complete, label:"답변 완료"},
+];
+export const progressTone = {
+  [answerState.none]:"pending", [answerState.partial]:"running", [answerState.complete]:"completed",
+};
+export const itemTone = {
+  [decision.pending]:"pending", [decision.approved]:"completed", [decision.rejected]:"cancelled",
+  [processing]:"running", [done]:"completed",
+};
+
+// 답변 완료는 사용자의 결정만 집계한다. 조회 실패를 미응답으로 분류하지 않는다.
+export function classifyAnswers(progress) {
+  if (!progress) return null;
+  const answered = progress.approved + progress.rejected;
+  if (!answered) return answerState.none;
+  return answered === progress.total ? answerState.complete : answerState.partial;
 }
