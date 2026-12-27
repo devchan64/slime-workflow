@@ -1,0 +1,6 @@
+"""요청과 승인 용어집은 같은 언어 코드를 쓰고 모델 호출 시에만 변환한다."""
+
+ENGLISH = 'en'
+SIMPLIFIED_CHINESE = 'zh-CN'
+MODEL_LANGUAGE_CODES = {ENGLISH: ENGLISH, SIMPLIFIED_CHINESE: 'zh-Hans'}
+TARGET_LANGUAGES = tuple(MODEL_LANGUAGE_CODES)

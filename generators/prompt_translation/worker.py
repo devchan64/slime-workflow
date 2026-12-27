@@ -9,6 +9,7 @@ import traceback
 
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
+from generators.prompt_translation.languages import MODEL_LANGUAGE_CODES
 from generators.prompt_translation.prepare import calculate_file_sha256, resolve_translation_snapshot
 from generators.prompt_translation.terms import compare_translation_terms
 from generators.prompt_translation.quality_checks import inspect_translation_quality
@@ -18,7 +19,7 @@ from workflow.domains.translation.service import TRANSLATION_JOB_ROOT, current_t
 
 
 def resolve_translation_target_code(translation_target_language):
-    return {'en': 'en', 'zh-CN': 'zh-Hans'}[translation_target_language]
+    return MODEL_LANGUAGE_CODES[translation_target_language]
 
 
 def execute_translation_worker(translation_job_path):

@@ -37,6 +37,7 @@ from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_job_queue import launch_gpu_process, cancel_gpu_generation, resume_gpu_generation
 from workflow.common.management_transport import validate_management_http_request, send_management_json_response
 from workflow.common.generation_cleanup import delete_generation_job_files, describe_generation_cleanup, hold_cleanup_preview_guard, read_cleanup_confirmation
+from generators.prompt_translation.languages import TARGET_LANGUAGES
 from generators.prompt_translation.terms import validate_translation_glossary, load_approved_translation_terms
 
 REQUEST_FILENAME = 'request.json'
@@ -68,7 +69,7 @@ def validate_translation_submission(translation_payload_record):
     translation_target_language = translation_payload_record['target_language']
     if not isinstance(translation_source_text, str) or not translation_source_text.strip() or len(translation_source_text) > 6000:
         raise ValueError('원문은 1~6000자여야 합니다.')
-    if translation_target_language not in ('en', 'zh-CN'):
+    if translation_target_language not in TARGET_LANGUAGES:
         raise ValueError('목표 언어는 영어 또는 중국어 간체여야 합니다.')
     translation_glossary_values = validate_translation_glossary(translation_payload_record.get('glossary', []))
     if any(current_term_record['source'] not in translation_source_text for current_term_record in translation_glossary_values):

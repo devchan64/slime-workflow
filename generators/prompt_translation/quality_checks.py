@@ -1,6 +1,8 @@
 """명시된 배치와 일부 조건의 번역 누락 가능성을 검사한다."""
 import re
 
+from generators.prompt_translation.languages import ENGLISH, SIMPLIFIED_CHINESE
+
 _NUMBER_VALUES = {'one': 1, 'two': 2, 'three': 3, 'four': 4, 'five': 5, '一': 1, '二': 2, '两': 2, '三': 3, '四': 4, '五': 5}
 _NUMBER_PATTERN = r'(?:\d+|one|two|three|four|five|一|二|两|三|四|五)'
 
@@ -11,8 +13,11 @@ def _read_layout_number(quality_number_text):
 
 
 def _extract_target_layout(quality_result_text, quality_target_language):
-    quality_unit_pattern = r'(?:columns?|cols?|rows?)' if quality_target_language == 'en' else r'(?:列|行)'
-    quality_pattern_text = rf'(?<![\w])({_NUMBER_PATTERN})\s*({quality_unit_pattern})' if quality_target_language == 'en' else rf'({_NUMBER_PATTERN})\s*({quality_unit_pattern})'
+    # 영어는 단어 중간의 숫자를 제외한다. 중국어 수량은 앞 글자와 붙을 수 있다.
+    if quality_target_language == ENGLISH:
+        quality_pattern_text = rf'(?<![\w])({_NUMBER_PATTERN})\s*(columns?|cols?|rows?)'
+    else:
+        quality_pattern_text = rf'({_NUMBER_PATTERN})\s*(列|行)'
     quality_matches = list(re.finditer(quality_pattern_text, quality_result_text, re.IGNORECASE))
     quality_pairs = []
     for quality_first_match, quality_second_match in zip(quality_matches, quality_matches[1:]):
@@ -49,12 +54,12 @@ def inspect_translation_quality(quality_source_text, quality_result_text, qualit
             quality_status_text = 'review'
         quality_check_records.append({'source': quality_expected_text, 'target': quality_observed_text, 'status': quality_status_text, 'source_ref': '배치 수량 규칙'})
     quality_condition_patterns = [
-        ('모든 방향에서', {'en': r'\b(?:all|every)\s+(?:the\s+)?(?:views?|directions?|angles?)\b', 'zh-CN': r'(?:所有|全部|各个?|每个?)(?:的)?(?:方向|角度|视角|方位)'}),
-        ('눈의 크기와 간격', {'en': r'\beye(?:s|\s*\w+){0,3}[^.。；;]{0,35}\b(?:size|sizes)\b[^.。；;]{0,35}\b(?:spacing|distance|gap)\b', 'zh-CN': r'眼(?:睛|部)?[^。；;]{0,15}大小[^。；;]{0,15}(?:间距|距离|间隔)'}),
-        ('투명 배경', {'en': r'\btransparent\s+(?:background|sheet|png)\b|\btransparent\b[^.。;]{0,35}\bbackground\b', 'zh-CN': r'透明(?:的)?背景|背景(?:是|为)?透明'}),
-        ('4프레임', {'en': r'\b(?:4|four)\s+(?:animation\s+)?frames?\b', 'zh-CN': r'(?:4|四)\s*帧'}),
-        ('양발 접지선', {'en': r'\b(?:both\s+feet|feet|foot)\b[^.。;]{0,40}\b(?:ground|contact|placement|position)\b|\b(?:placement|position|contact)\b[^.。;]{0,40}\b(?:both\s+feet|feet|foot)\b', 'zh-CN': r'(?:双脚|两脚|脚部)[^。；;]{0,20}(?:接触|接地|位置|固定)'}),
-        ('얼굴 비율 참조가 제공되면', {'en': r'\b(?:if|when)\b[^.。;]{0,100}\b(?:reference|provided)\b', 'zh-CN': r'(?:如果|若|当)[^。；;]{0,40}(?:参考|提供)'}),
+        ('모든 방향에서', {ENGLISH: r'\b(?:all|every)\s+(?:the\s+)?(?:views?|directions?|angles?)\b', SIMPLIFIED_CHINESE: r'(?:所有|全部|各个?|每个?)(?:的)?(?:方向|角度|视角|方位)'}),
+        ('눈의 크기와 간격', {ENGLISH: r'\beye(?:s|\s*\w+){0,3}[^.。；;]{0,35}\b(?:size|sizes)\b[^.。；;]{0,35}\b(?:spacing|distance|gap)\b', SIMPLIFIED_CHINESE: r'眼(?:睛|部)?[^。；;]{0,15}大小[^。；;]{0,15}(?:间距|距离|间隔)'}),
+        ('투명 배경', {ENGLISH: r'\btransparent\s+(?:background|sheet|png)\b|\btransparent\b[^.。;]{0,35}\bbackground\b', SIMPLIFIED_CHINESE: r'透明(?:的)?背景|背景(?:是|为)?透明'}),
+        ('4프레임', {ENGLISH: r'\b(?:4|four)\s+(?:animation\s+)?frames?\b', SIMPLIFIED_CHINESE: r'(?:4|四)\s*帧'}),
+        ('양발 접지선', {ENGLISH: r'\b(?:both\s+feet|feet|foot)\b[^.。;]{0,40}\b(?:ground|contact|placement|position)\b|\b(?:placement|position|contact)\b[^.。;]{0,40}\b(?:both\s+feet|feet|foot)\b', SIMPLIFIED_CHINESE: r'(?:双脚|两脚|脚部)[^。；;]{0,20}(?:接触|接地|位置|固定)'}),
+        ('얼굴 비율 참조가 제공되면', {ENGLISH: r'\b(?:if|when)\b[^.。;]{0,100}\b(?:reference|provided)\b', SIMPLIFIED_CHINESE: r'(?:如果|若|当)[^。；;]{0,40}(?:参考|提供)'}),
     ]
     for quality_source_phrase, quality_target_patterns in quality_condition_patterns:
         if quality_source_phrase not in quality_source_text:
@@ -62,14 +67,14 @@ def inspect_translation_quality(quality_source_text, quality_result_text, qualit
         quality_found_value = bool(re.search(quality_target_patterns[quality_target_language], quality_result_text, re.IGNORECASE))
         quality_check_records.append({'source': quality_source_phrase, 'target': '대응 표현 발견' if quality_found_value else '대응 표현을 확인하지 못함', 'status': 'matched' if quality_found_value else 'review', 'source_ref': '핵심 조건 표현 규칙'})
     quality_negation_rules = [
-        ('머리 크기', r'머리 크기와 다리 길이를 바꾸지 않', {'en': r'\bhead\s+size\b', 'zh-CN': r'头(?:部)?(?:的)?大小'}),
-        ('다리 길이', r'머리 크기와 다리 길이를 바꾸지 않', {'en': r'\bleg\s+length\b', 'zh-CN': r'腿(?:的)?长度'}),
-        ('문자 금지', r'문자[·ㆍ,、와과 ]+격자선은? 넣지 않', {'en': r'\b(?:text|letters?|writing)\b', 'zh-CN': r'文字|文本|字母'}),
-        ('격자선 금지', r'문자[·ㆍ,、와과 ]+격자선은? 넣지 않', {'en': r'\bgrid\s*lines?\b', 'zh-CN': r'网格线|网格'}),
-        ('과장 금지', r'과장 없이', {'en': r'\bexaggerat(?:ion|e|ed|ing)\b', 'zh-CN': r'夸张'}),
+        ('머리 크기', r'머리 크기와 다리 길이를 바꾸지 않', {ENGLISH: r'\bhead\s+size\b', SIMPLIFIED_CHINESE: r'头(?:部)?(?:的)?大小'}),
+        ('다리 길이', r'머리 크기와 다리 길이를 바꾸지 않', {ENGLISH: r'\bleg\s+length\b', SIMPLIFIED_CHINESE: r'腿(?:的)?长度'}),
+        ('문자 금지', r'문자[·ㆍ,、와과 ]+격자선은? 넣지 않', {ENGLISH: r'\b(?:text|letters?|writing)\b', SIMPLIFIED_CHINESE: r'文字|文本|字母'}),
+        ('격자선 금지', r'문자[·ㆍ,、와과 ]+격자선은? 넣지 않', {ENGLISH: r'\bgrid\s*lines?\b', SIMPLIFIED_CHINESE: r'网格线|网格'}),
+        ('과장 금지', r'과장 없이', {ENGLISH: r'\bexaggerat(?:ion|e|ed|ing)\b', SIMPLIFIED_CHINESE: r'夸张'}),
     ]
     quality_target_clauses = re.split(r'[.。!！?？;；]|\b(?:but|however)\b|但是|但(?!是)', quality_result_text, flags=re.IGNORECASE)
-    quality_negative_pattern = {'en': r"\b(?:no|not|never|without|avoid|avoiding|prohibit|prohibited|don't|dont)\b", 'zh-CN': r'不|无|没有|避免|禁止|勿|别'}[quality_target_language]
+    quality_negative_pattern = {ENGLISH: r"\b(?:no|not|never|without|avoid|avoiding|prohibit|prohibited|don't|dont)\b", SIMPLIFIED_CHINESE: r'不|无|没有|避免|禁止|勿|别'}[quality_target_language]
     quality_matched_source_patterns = []
     for quality_source_label, quality_source_pattern, quality_target_patterns in quality_negation_rules:
         if not re.search(quality_source_pattern, quality_source_text):
