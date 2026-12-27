@@ -1,4 +1,13 @@
 """공용 대기열 영상 작업자의 기록·종료·출력 저장."""
+from generators.minimax_h3.video_contract import DIFFUSERS_STEPS
+from workflow.common.gpu_job_contract import (
+    WORKER_CANCELLED_STATE,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_REQUEST_FILENAME,
+    WORKER_RUNNING_STATE,
+    WORKER_STATUS_FILENAME,
+)
 import argparse
 import hashlib
 import json
@@ -38,7 +47,7 @@ def run_reference_video_worker(current_storage_root, current_worker_path, curren
     current_job_root = current_argument_parser.parse_args().job_dir.resolve()
     if current_job_root.parent != current_storage_root.resolve():
         raise ValueError('작업 경로가 관리 루트 밖입니다.')
-    current_request_record = json.loads((current_job_root / 'request.json').read_text())
+    current_request_record = json.loads((current_job_root / WORKER_REQUEST_FILENAME).read_text())
     verify_reference_snapshots(current_job_root, current_request_record)
     current_attempt_root = current_job_root / 'attempts' / uuid.uuid4().hex
     current_attempt_root.mkdir(parents=True)
@@ -50,12 +59,12 @@ def run_reference_video_worker(current_storage_root, current_worker_path, curren
         tempfile.tempdir = str(temp_root)
         print('임시 작업 경로:', temp_root, flush=True)
     write_record_atomically(current_job_root / 'current-attempt.json', {'id': current_attempt_root.name})
-    write_record_atomically(current_attempt_root / 'request.json', current_request_record)
+    write_record_atomically(current_attempt_root / WORKER_REQUEST_FILENAME, current_request_record)
     (current_attempt_root / 'executor-source.py').write_bytes(current_worker_path.read_bytes())
-    current_metrics_recorder = recorder_class(current_attempt_root, (current_request_record['steps']-(1 if current_request_record.get('step_convention')=='diffusers' else 0))*len(current_request_record.get('segment_frames',[current_request_record['frames']])), [])
+    current_metrics_recorder = recorder_class(current_attempt_root, (current_request_record['steps']-(1 if current_request_record.get('step_convention')==DIFFUSERS_STEPS else 0))*len(current_request_record.get('segment_frames',[current_request_record['frames']])), [])
     current_metrics_recorder.start_generation_telemetry()
     retry_pending = False
-    current_final_status = 'failed'
+    current_final_status = WORKER_FAILED_STATE
     signal.signal(signal.SIGTERM, handle_video_signal)
     signal.signal(signal.SIGINT, handle_video_signal)
     try:
@@ -67,9 +76,9 @@ def run_reference_video_worker(current_storage_root, current_worker_path, curren
             current_result_record = current_inference_callback(current_job_root, current_attempt_root, current_request_record, current_metrics_recorder)
         write_record_atomically(current_attempt_root / 'result.json', current_result_record)
         write_record_atomically(current_job_root / 'result.json', current_result_record)
-        current_final_status = 'completed'
+        current_final_status = WORKER_COMPLETED_STATE
     except BaseException as current_execution_error:
-        current_final_status = 'cancelled' if isinstance(current_execution_error, (InterruptedError, KeyboardInterrupt)) else 'failed'
+        current_final_status = WORKER_CANCELLED_STATE if isinstance(current_execution_error, (InterruptedError, KeyboardInterrupt)) else WORKER_FAILED_STATE
         write_record_atomically(current_attempt_root / 'error.json', {'error': str(current_execution_error), 'traceback': traceback.format_exc()})
         retry_pending = isinstance(current_execution_error, retryable_errors)
         traceback.print_exc()
@@ -78,5 +87,5 @@ def run_reference_video_worker(current_storage_root, current_worker_path, curren
         current_metrics_recorder.finish_generation_telemetry(current_final_status)
         status = {'status': current_final_status, 'attempt': current_attempt_root.name}
         if retry_pending:
-            status.update(status='running', retry_pending=True)
-        write_record_atomically(current_job_root / 'status.json', status)
+            status.update(status=WORKER_RUNNING_STATE, retry_pending=True)
+        write_record_atomically(current_job_root / WORKER_STATUS_FILENAME, status)

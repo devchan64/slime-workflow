@@ -1,5 +1,12 @@
 """참조 이미지 기반 영상 생성기의 공용 작업·이력·결과 파일 계약."""
+from workflow.common.gpu_job_contract import (
+    WORKER_COMMAND_FILENAME,
+    WORKER_REQUEST_FILENAME,
+)
 from workflow.common.generation_storage import resolve_generation_index
+from workflow.common.preparation_contract import (
+    DWPOSE_PREPARATION_PROFILE, RESUME_INPUT_AVAILABLE, RESUME_INPUT_UNKNOWN, preparation_resume_availability,
+)
 import json
 from workflow.domains.image.image_generation import ImageGenerationManager, MANAGER_HISTORY_ROOT
 from workflow.domains.image.three_reference_generation import verify_reference_snapshots
@@ -8,7 +15,7 @@ from workflow.common.queue_generation_telemetry import merge_generation_worker_m
 from workflow.common.video_job_recovery import normalize_recovered_video_metrics, recover_interrupted_video_job
 
 RESUME_PROFILES = {
-    '/dwpose': 'dwpose-pose',
+    '/dwpose': DWPOSE_PREPARATION_PROFILE,
     '/minimax-h3-i2v': 'minimax-h3-i2v-licenses',
     '/minimax-h3-ref2va': 'minimax-h3-ref2va',
 }
@@ -30,7 +37,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
  def validate_generation_resume(self,selected_job_directory,recover_interrupted_value=True):
   if recover_interrupted_value:
    recover_interrupted_video_job(selected_job_directory)
-  current_request_path=selected_job_directory/'request.json'
+  current_request_path=selected_job_directory/WORKER_REQUEST_FILENAME
   if current_request_path.is_symlink() or not current_request_path.is_file():
    raise ValueError('재개할 요청 기록의 일반 파일을 확인할 수 없습니다.')
   try:
@@ -46,12 +53,15 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
  def inspect_video_resume_availability(self):
   from workflow.common.model_prepare_process import inspect_registered_preparation_strict
   from workflow.domains.image.image_generation import WORKFLOW_ROOT_PATH
-  if self.route_prefix_value not in RESUME_PROFILES:return 'unknown'
+  profile = RESUME_PROFILES.get(self.route_prefix_value)
+  if profile is None:
+   return RESUME_INPUT_UNKNOWN
   try:
-   current_preparation_state=inspect_registered_preparation_strict(WORKFLOW_ROOT_PATH,RESUME_PROFILES[self.route_prefix_value])
-  except (OSError,ValueError,TypeError):return 'unknown'
-  if current_preparation_state=='running':return 'download_running'
-  return 'available' if current_preparation_state in ('idle','completed','failed') else 'unknown'
+   state = inspect_registered_preparation_strict(WORKFLOW_ROOT_PATH, profile)
+  except (OSError, ValueError, TypeError):
+   return RESUME_INPUT_UNKNOWN
+  return preparation_resume_availability(state)
+
  def validate_video_preview_job_type(self,selected_job_directory):
   """서비스별 예비 검토 대상 제한을 복구 전에 확인한다."""
   return None
@@ -84,9 +94,9 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
      except BlockingIOError as current_lock_error:
       raise ValueError('이전 영상 실행이 종료되지 않았습니다.') from current_lock_error
      initial_fingerprint_value=self.fingerprint_generation_resume_inputs(selected_job_directory)
-     saved_request_record=json.loads((selected_job_directory/'request.json').read_text())
+     saved_request_record=json.loads((selected_job_directory/WORKER_REQUEST_FILENAME).read_text())
      from workflow.domains.image.image_generation import WORKFLOW_ROOT_PATH
-     current_command_path=selected_job_directory/'gpu-command.json'
+     current_command_path=selected_job_directory/WORKER_COMMAND_FILENAME
      try:
       current_command_descriptor=os.open(current_command_path,os.O_RDONLY|os.O_NOFOLLOW|os.O_NONBLOCK)
      except FileNotFoundError:
@@ -123,17 +133,17 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
    raise ValueError('영상 재개 작업 경로 오류')
   if not isinstance(expected_fingerprint_value,str) or not re.fullmatch(r'[a-f0-9]{64}',expected_fingerprint_value):
    raise ValueError('영상 재개 확인값 오류')
-  if self.inspect_video_resume_availability()!='available':
+  if self.inspect_video_resume_availability()!=RESUME_INPUT_AVAILABLE:
    raise ValueError('영상 모델 준비가 진행 중이거나 준비 상태를 확인할 수 없습니다.')
   if self.fingerprint_generation_resume_inputs(selected_job_directory)['fingerprint']!=expected_fingerprint_value:
    raise ValueError('검토한 영상 재개 입력이 변경됐습니다.')
-  saved_request_record=json.loads((selected_job_directory/'request.json').read_text())
+  saved_request_record=json.loads((selected_job_directory/WORKER_REQUEST_FILENAME).read_text())
   expected_command_values=[str(self.select_generation_python(saved_request_record)),str(WORKFLOW_ROOT_PATH/self.select_generation_runner(saved_request_record)),'--job-dir',str(selected_job_directory)]
   expected_service_value=self.select_generation_service(saved_request_record)
   def validate_locked_video_resume(current_locked_directory):
    if self.fingerprint_generation_resume_inputs(current_locked_directory)['fingerprint']!=expected_fingerprint_value:
     raise ValueError('검토한 영상 재개 입력이 변경됐습니다.')
-   current_request_record=json.loads((current_locked_directory/'request.json').read_text())
+   current_request_record=json.loads((current_locked_directory/WORKER_REQUEST_FILENAME).read_text())
    current_command_values=[str(self.select_generation_python(current_request_record)),str(WORKFLOW_ROOT_PATH/self.select_generation_runner(current_request_record)),'--job-dir',str(current_locked_directory)]
    if current_command_values!=expected_command_values or self.select_generation_service(current_request_record)!=expected_service_value:
     raise ValueError('검토한 영상 실행 명령이 변경됐습니다.')

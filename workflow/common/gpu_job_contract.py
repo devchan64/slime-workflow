@@ -2,6 +2,7 @@
 
 HERMES_SERVICE_NAME = 'hermes-agent'
 WORKER_COMMAND_FILENAME = 'gpu-command.json'
+WORKER_REQUEST_FILENAME = 'request.json'
 WORKER_STATUS_FILENAME = 'status.json'
 WORKER_QUEUED_STATE = 'queued'
 WORKER_RUNNING_STATE = 'running'

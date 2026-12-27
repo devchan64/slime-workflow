@@ -1,4 +1,5 @@
 """양도 기록과 GPU 상주 모델 관측값은 서로 다른 시점에 바뀐다."""
+from workflow.common.gpu_job_contract import WORKER_REQUEST_FILENAME
 
 HANDOFF_STATE_APPROVED = 'approved'
 HANDOFF_STATE_WAITING_RELEASE = 'waiting_release'
@@ -52,7 +53,6 @@ RESIDENT_MODEL_LOADING = 'loading'
 RESIDENT_REQUEST_ACCEPTED = 'accepted'
 RESIDENT_REQUEST_DISPATCHING = 'dispatching'
 MODEL_HEALTH_READY_STATUS = 'ok'
-WORKER_REQUEST_FILENAME = 'request.json'
 RESIDENT_STATUS_FILENAME = 'resident-status.json'
 RESIDENT_LAUNCH_FILENAME = 'launch.json'
 RESIDENT_RECOVERY_FILENAME = 'recovery.json'

@@ -1,4 +1,10 @@
 """영상 작업 실행기가 비정상 종료된 상태를 보수적으로 복구한다."""
+from workflow.common.gpu_job_contract import (
+    WORKER_COMMAND_FILENAME,
+    WORKER_FAILED_STATE,
+    WORKER_RUNNING_STATE,
+    WORKER_STATUS_FILENAME,
+)
 import fcntl
 import json
 import os
@@ -36,11 +42,11 @@ def has_live_video_worker(current_job_directory, current_command_record):
 def recover_interrupted_video_job(current_job_directory):
     """실행기 잠금과 독립 작업자가 모두 없을 때만 running을 failed로 바꾼다."""
     current_job_directory = Path(current_job_directory)
-    current_status_path = current_job_directory / 'status.json'
-    if not current_status_path.is_file() or json.loads(current_status_path.read_text()).get('status') != 'running':
+    current_status_path = current_job_directory / WORKER_STATUS_FILENAME
+    if not current_status_path.is_file() or json.loads(current_status_path.read_text()).get('status') != WORKER_RUNNING_STATE:
         return
     current_lock_path = current_job_directory / 'execution.lock'
-    current_command_path = current_job_directory / 'gpu-command.json'
+    current_command_path = current_job_directory / WORKER_COMMAND_FILENAME
     if not current_lock_path.is_file() or current_lock_path.is_symlink() or not current_command_path.is_file():
         return
     from workflow.common.gpu_job_queue import open_gpu_resume_lock
@@ -52,12 +58,12 @@ def recover_interrupted_video_job(current_job_directory):
             except BlockingIOError:
                 return
             current_status_record = json.loads(current_status_path.read_text())
-            if current_status_record.get('status') != 'running':
+            if current_status_record.get('status') != WORKER_RUNNING_STATE:
                 return
             current_command_record = json.loads(current_command_path.read_text())
             if has_live_video_worker(current_job_directory, current_command_record):
                 return
-            current_status_record.update(status='failed', recovered_interrupted=True, error='실행기와 작업자가 예기치 않게 종료되어 상태를 복구했습니다. 종료 원인은 로그와 시스템 기록을 확인하세요.')
+            current_status_record.update(status=WORKER_FAILED_STATE, recovered_interrupted=True, error='실행기와 작업자가 예기치 않게 종료되어 상태를 복구했습니다. 종료 원인은 로그와 시스템 기록을 확인하세요.')
             write_record_atomically(current_status_path, current_status_record)
 
 
@@ -69,7 +75,7 @@ def normalize_recovered_video_metrics(current_status_record):
         current_metrics_record = current_status_record.get(current_metrics_key)
         if not isinstance(current_metrics_record, dict):
             continue
-        current_metrics_record['status'] = 'failed'
+        current_metrics_record['status'] = WORKER_FAILED_STATE
         for current_estimate_key in ('estimate', 'inference_estimate'):
             current_estimate_record = current_metrics_record.get(current_estimate_key)
             if isinstance(current_estimate_record, dict):

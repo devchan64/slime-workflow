@@ -1,4 +1,5 @@
 """영상 생성 완료 기록의 공개 결과 파일 검증."""
+from workflow.common.gpu_job_contract import WORKER_COMPLETED_STATE
 import re
 import json
 
@@ -19,7 +20,7 @@ def validate_video_result_files(current_job_root, current_result_record):
 
 
 def enrich_video_result_status(current_job_root, current_status_record, current_route_prefix):
-    if current_status_record['status'] != 'completed':
+    if current_status_record['status'] != WORKER_COMPLETED_STATE:
         return current_status_record
     current_status_record = dict(current_status_record)
     for current_field_name in ('video', 'download', 'image', 'result_error'):

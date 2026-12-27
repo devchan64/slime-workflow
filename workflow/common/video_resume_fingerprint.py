@@ -1,4 +1,15 @@
 """영상 재개 검토에 쓰일 저장 요청과 모든 입력 파일의 지문."""
+from generators.minimax_h3.video_contract import REFERENCE_COUNTS
+from workflow.common.gpu_job_contract import (
+    MINIMAX_REFERENCE_SERVICE,
+    MINIMAX_VIDEO_SERVICE,
+    WORKER_CANCELLED_STATE,
+    WORKER_COMMAND_FILENAME,
+    WORKER_FAILED_STATE,
+    WORKER_PAUSED_STATE,
+    WORKER_REQUEST_FILENAME,
+    WORKER_STATUS_FILENAME,
+)
 import hashlib
 import json
 import os
@@ -6,7 +17,7 @@ import stat
 from pathlib import Path
 
 
-VIDEO_RESUME_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va', 'dwpose')
+VIDEO_RESUME_SERVICES = (MINIMAX_VIDEO_SERVICE, MINIMAX_REFERENCE_SERVICE, 'dwpose')
 
 
 def fingerprint_video_resume_inputs(current_job_directory, current_service_name):
@@ -31,14 +42,14 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
                     if parse_json_value and maximum_file_bytes is None:
                         maximum_file_bytes = 8 * 1024 * 1024
                     if not stat.S_ISREG(initial_file_stat.st_mode) or (maximum_file_bytes is not None and initial_file_stat.st_size > maximum_file_bytes):
-                        raise ValueError('영상 재개 실행 명령 기록 오류' if current_file_name == 'gpu-command.json' else '영상 재개 기록은 크기가 제한된 일반 파일이어야 합니다.')
+                        raise ValueError('영상 재개 실행 명령 기록 오류' if current_file_name == WORKER_COMMAND_FILENAME else '영상 재개 기록은 크기가 제한된 일반 파일이어야 합니다.')
                     current_file_hash = hashlib.sha256()
                     current_json_parts = []
                     current_total_bytes = 0
                     for current_file_chunk in iter(lambda: current_file_stream.read(1024 * 1024), b''):
                         current_total_bytes += len(current_file_chunk)
                         if maximum_file_bytes is not None and current_total_bytes > maximum_file_bytes:
-                            raise ValueError('영상 재개 실행 명령 기록 오류' if current_file_name == 'gpu-command.json' else '영상 재개 기록은 크기가 제한된 일반 파일이어야 합니다.')
+                            raise ValueError('영상 재개 실행 명령 기록 오류' if current_file_name == WORKER_COMMAND_FILENAME else '영상 재개 기록은 크기가 제한된 일반 파일이어야 합니다.')
                         current_file_hash.update(current_file_chunk)
                         if parse_json_value:
                             current_json_parts.append(current_file_chunk)
@@ -51,18 +62,21 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
                     current_result_hash.update(current_file_name.encode('ascii') + b'\0present\0' + current_file_hash.digest())
                     return json.loads(b''.join(current_json_parts)) if parse_json_value else None
 
-            saved_request_record = hash_saved_video_file('request.json', parse_json_value=True)
-            saved_status_record = hash_saved_video_file('status.json', parse_json_value=True)
-            if not isinstance(saved_request_record, dict) or not isinstance(saved_status_record, dict) or saved_status_record.get('status') not in ('failed', 'cancelled', 'paused'):
+            saved_request_record = hash_saved_video_file(WORKER_REQUEST_FILENAME, parse_json_value=True)
+            saved_status_record = hash_saved_video_file(WORKER_STATUS_FILENAME, parse_json_value=True)
+            if (
+                not isinstance(saved_request_record, dict)
+                or not isinstance(saved_status_record, dict)
+                or saved_status_record.get('status') not in (WORKER_FAILED_STATE, WORKER_CANCELLED_STATE, WORKER_PAUSED_STATE)
+            ):
                 raise ValueError('실패·취소·일시정지 영상 작업만 재개를 검토할 수 있습니다.')
-            if current_service_name == 'minimax-h3-i2v':
-                counts = {'text': 0, 'first': 1, 'last': 1, 'first_last': 2}
+            if current_service_name == MINIMAX_VIDEO_SERVICE:
                 mode = saved_request_record.get('mode', 'first')
-                if not isinstance(mode, str) or mode not in counts:
+                if not isinstance(mode, str) or mode not in REFERENCE_COUNTS:
                     raise ValueError('MiniMax 영상 재개 입력 모드 오류')
-                expected_image_count = counts[mode]
+                expected_image_count = REFERENCE_COUNTS[mode]
                 selected_field_names = ()
-            elif current_service_name == 'minimax-h3-ref2va':
+            elif current_service_name == MINIMAX_REFERENCE_SERVICE:
                 references = saved_request_record.get('references')
                 if not isinstance(references, list) or len(references) > 9:
                     raise ValueError('Ref2VA 참조 이미지 목록 오류')
@@ -81,7 +95,7 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
                 if saved_request_record.get(current_field_name + '_file') != expected_file_name:
                     raise ValueError('영상 재개 첨부 파일 이름 오류')
                 hash_saved_video_file(expected_file_name)
-            hash_saved_video_file('gpu-command.json', optional_file_value=True, maximum_file_bytes=1024 * 1024)
+            hash_saved_video_file(WORKER_COMMAND_FILENAME, optional_file_value=True, maximum_file_bytes=1024 * 1024)
             return {'status': saved_status_record['status'], 'fingerprint': current_result_hash.hexdigest()}
         finally:
             os.close(current_directory_descriptor)
