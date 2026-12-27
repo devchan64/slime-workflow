@@ -4,6 +4,7 @@ from workflow.domains.hermes_agent.gpu_handoff_contract import (
     RESIDENT_MODEL_QUEUED,
     RESIDENT_MODEL_READY,
     RESIDENT_MODEL_RUNNING,
+    RESIDENT_REQUEST_ACCEPTED,
 )
 from workflow.domains.hermes_agent.session_contract import OFFICIAL_LOCAL_MODEL, QWEN_LOCAL_MODEL_ALIAS
 from http.client import HTTPException, HTTPResponse
@@ -14,7 +15,6 @@ import re
 
 from workflow.domains.hermes_agent.official_qwen_connection import connect_verified_qwen
 
-RESIDENT_REQUEST_ACCEPTED = 'accepted'
 MAX_BODY = 8 * 1024 * 1024
 
 

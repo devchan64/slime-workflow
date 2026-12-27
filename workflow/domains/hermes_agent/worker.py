@@ -21,6 +21,7 @@ import urllib.request
 WORKFLOW_ROOT_DIRECTORY = Path(__file__).resolve().parents[3]
 sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from generators.writer_agent.prepare import RUNTIME_INSTALL_ROOT, RUNTIME_SERVER_PATH, calculate_file_digest
+from workflow.domains.hermes_agent.gpu_handoff_contract import MODEL_HEALTH_READY_STATUS, WORKER_REQUEST_FILENAME
 from workflow.common.generation_records import write_record_atomically
 from workflow.domains.hermes_agent.process_identity import read_current_process_start_token
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME, WORKER_FAILED_STATE, WORKER_STATUS_FILENAME
@@ -526,7 +527,6 @@ MODEL_HEALTH_POLL_SECONDS = 1
 MODEL_STARTUP_LOG_TAIL = 2000
 MODEL_HEALTH_URL_TEMPLATE = 'http://{host}:{port}/health'
 MODEL_HEALTH_STATUS_KEY = 'status'
-MODEL_HEALTH_READY_STATUS = 'ok'
 MODEL_OFFLOAD_PATTERN = re.compile(r'offloaded (\d+)/(\d+) layers to GPU')
 
 
@@ -985,7 +985,6 @@ def prepare_task_guidance(worker_job_directory, worker_workspace_path, worker_re
     (worker_job_directory / WORKER_QUERY_FILENAME).write_text(worker_query_text, encoding='utf-8')
 
 
-WORKER_REQUEST_FILENAME = 'request.json'
 WORKER_REPORT_SESSION_KEY = 'report_session_id'
 RESIDENT_REQUEST_MAXIMUM_BYTES = 1024 * 1024
 RESIDENT_MODEL_STATE_KEY = 'state'
