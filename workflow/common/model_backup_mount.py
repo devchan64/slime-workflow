@@ -1,8 +1,26 @@
 """Verify that a configured SMB destination still refers to its share."""
 from pathlib import Path
+import os
 import re
 import socket
 from urllib.parse import unquote, urlsplit
+
+
+MOUNTINFO_PATH = '/proc/self/mountinfo'
+SMB_SCHEME = 'smb'
+SMB_FILESYSTEMS = ('cifs', 'smb3')
+USER_RUNTIME_PREFIX = '/run/user/'
+GVFS_DIRECTORY = 'gvfs'
+GVFS_FILESYSTEM = 'fuse.gvfsd-fuse'
+GVFS_SHARE_PREFIX = 'smb-share:'
+
+
+def has_required_user_mount(path: Path) -> bool:
+    """사용자 런타임 경로는 GVFS 마운트가 필요하다. 공유 주소의 일치는 별도로 검사한다."""
+    if not str(path).startswith(USER_RUNTIME_PREFIX):
+        return True
+    mount_root = Path('/').joinpath(*path.parts[1:5])
+    return mount_root.name == GVFS_DIRECTORY and os.path.ismount(mount_root)
 
 
 def _unescape_mount(value):
@@ -20,7 +38,7 @@ def _same_host(left, right):
         return False
 
 
-def verify_smb_mount(path, uri, *, mountinfo_path='/proc/self/mountinfo'):
+def verify_smb_mount(path, uri, *, mountinfo_path=MOUNTINFO_PATH):
     """Reject an unmounted directory, different share or different subdirectory."""
     if uri is None:
         return
@@ -28,7 +46,7 @@ def verify_smb_mount(path, uri, *, mountinfo_path='/proc/self/mountinfo'):
         raise ValueError('Samba 주소 형식이 올바르지 않습니다.')
     address = urlsplit(uri)
     parts = [unquote(part) for part in address.path.split('/') if part]
-    if address.scheme.lower() != 'smb' or not address.hostname or address.username or address.password or not parts:
+    if address.scheme.lower() != SMB_SCHEME or not address.hostname or address.username or address.password or not parts:
         raise ValueError('Samba 주소 형식이 올바르지 않습니다.')
     if any(part in ('.', '..') or '/' in part or '\\' in part for part in parts):
         raise ValueError('Samba 공유 경로 형식이 올바르지 않습니다.')
@@ -48,13 +66,13 @@ def verify_smb_mount(path, uri, *, mountinfo_path='/proc/self/mountinfo'):
     _, mountpoint, filesystem, source = max(mounts, key=lambda item: item[0])
     relative = destination.relative_to(mountpoint).parts
     expected_share, expected_tail = parts[0], tuple(parts[1:])
-    if filesystem == 'fuse.gvfsd-fuse':
-        if not relative or not relative[0].startswith('smb-share:'):
+    if filesystem == GVFS_FILESYSTEM:
+        if not relative or not relative[0].startswith(GVFS_SHARE_PREFIX):
             raise ValueError('GVFS Samba 공유 경로를 확인할 수 없습니다.')
         attributes = {key: unquote(value) for key, value in
-                      (item.split('=', 1) for item in relative[0][len('smb-share:'):].split(',') if '=' in item)}
+                      (item.split('=', 1) for item in relative[0][len(GVFS_SHARE_PREFIX):].split(',') if '=' in item)}
         host, share, tail = attributes.get('server', ''), attributes.get('share', ''), relative[1:]
-    elif filesystem in ('cifs', 'smb3'):
+    elif filesystem in SMB_FILESYSTEMS:
         source_parts = source.removeprefix('//').split('/')
         if not source.startswith('//') or len(source_parts) < 2:
             raise ValueError('CIFS 공유 정보를 확인할 수 없습니다.')

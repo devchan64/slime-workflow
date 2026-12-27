@@ -88,14 +88,11 @@ def restore_verified_backup(target, expected_sha256, expected_size=None, report=
             if outcome:
                 outcome('백업 경로에 접근할 수 없음')
             return False
-        # GVFS paths are meaningful only while the user's FUSE mount exists.
-        if str(backup_root).startswith('/run/user/'):
-            mount_root = Path('/').joinpath(*backup_root.parts[1:5])
-            if mount_root.name != 'gvfs' or not os.path.ismount(mount_root):
-                if outcome:
-                    outcome('백업 마운트를 확인할 수 없음')
-                return False
-        from workflow.common.model_backup_mount import verify_smb_mount
+        from workflow.common.model_backup_mount import has_required_user_mount, verify_smb_mount
+        if not has_required_user_mount(backup_root):
+            if outcome:
+                outcome('백업 마운트를 확인할 수 없음')
+            return False
         verify_smb_mount(backup_root, config.get('samba_uri'))
         resolved_backup_root = backup_root.resolve(strict=True)
         Path(target).resolve().relative_to(source_root)

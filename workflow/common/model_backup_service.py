@@ -16,7 +16,7 @@ import stat
 
 from workflow.common.model_backup_inventory import compare_inventories, inventory_model_tree, _identity
 from workflow.common.model_backup_restore import CONFIG_PATH
-from workflow.common.model_backup_mount import verify_smb_mount
+from workflow.common.model_backup_mount import has_required_user_mount, verify_smb_mount
 from workflow.common.model_backup_targets import CATALOG_TARGETS, LEGACY_TARGETS, target_path, target_parts
 
 
@@ -38,10 +38,8 @@ def read_backup_roots(config_path=None):
         backup = Path(config['local_mount_path'])
         if not backup.is_absolute() or not backup.is_dir():
             raise ValueError('백업 경로에 접근할 수 없습니다.')
-        if str(backup).startswith('/run/user/'):
-            mount_root = Path('/').joinpath(*backup.parts[1:5])
-            if mount_root.name != 'gvfs' or not os.path.ismount(mount_root):
-                raise ValueError('GVFS 백업 마운트를 확인할 수 없습니다.')
+        if not has_required_user_mount(backup):
+            raise ValueError('GVFS 백업 마운트를 확인할 수 없습니다.')
         verify_smb_mount(backup, config.get('samba_uri'))
         return source, backup.resolve(strict=True), config.get('samba_uri')
     except (OSError, KeyError, TypeError, json.JSONDecodeError) as error:

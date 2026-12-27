@@ -14,7 +14,7 @@ from workflow.common.model_backup_inventory import compare_inventories, inventor
 from workflow.common.model_backup_service import compare_backup_model, list_backup_models, verify_snapshot_manifest
 from workflow.common.model_backup_metadata import model_metadata
 from workflow.common.model_backup_restore import restore_verified_backup, _default_file_mode
-from workflow.common.model_backup_mount import verify_smb_mount
+from workflow.common.model_backup_mount import has_required_user_mount, verify_smb_mount
 from workflow.common.model_backup_sync import sync_snapshot
 from workflow.common.management_gateway import resolve_management_command
 from workflow.common.model_backup_verification import read_verification, list_verifications, run_worker, start_backup_job
@@ -135,6 +135,17 @@ class ModelBackupInventoryTest(unittest.TestCase):
             with patch.object(Path, 'lstat', fail_backup):
                 with self.assertRaisesRegex(ValueError, '확인할 수 없습니다'):
                     compare_backup_model('model', config)
+
+    def test_only_user_runtime_paths_require_a_live_gvfs_mount(self):
+        root = Path('/run/user/1000/gvfs')
+        with patch('os.path.ismount', return_value=False) as mounted:
+            self.assertTrue(has_required_user_mount(Path('/mnt/models')))
+            self.assertFalse(has_required_user_mount(Path('/run/user/1000/models')))
+            mounted.assert_not_called()
+            self.assertFalse(has_required_user_mount(root / 'share/models'))
+            mounted.assert_called_once_with(root)
+            mounted.return_value = True
+            self.assertTrue(has_required_user_mount(root / 'share/models'))
 
     def test_samba_config_rejects_unmounted_or_wrong_share(self):
         with tempfile.TemporaryDirectory() as directory:
