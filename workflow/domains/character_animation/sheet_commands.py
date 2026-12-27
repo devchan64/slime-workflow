@@ -1,0 +1,16 @@
+"""시트 편집 명령과 조회 원본의 전송값. 후보 원본은 이미지 조회에만 사용한다."""
+
+SHEET_AUTO_COMMAND = 'sheet-auto'
+SHEET_EXPORT_COMMAND = 'sheet-export'
+SHEET_GIF_COMMAND = 'sheet-gif'
+SHEET_SEARCH_COMMAND = 'sheet-search'
+SHEET_LABEL_COMMAND = 'sheet-label'
+SHEET_IMAGE_COMMAND = 'sheet-image'
+SHEET_UPDATE_COMMAND = 'sheet-update'
+SHEET_REGISTER_COMMAND = 'sheet-register'
+BASELINE_SOURCE = 'baseline'
+ASSETS_SOURCE = 'assets'
+READY_CANDIDATE_SOURCE = 'ready-candidate'
+BATTLE_COMPANIONS_SOURCE = 'battle-companions'
+BATTLE_MOTIONS_SOURCE = 'battle-motions'
+HURT_CANDIDATE_SOURCE = 'candidate'

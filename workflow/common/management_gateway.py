@@ -16,6 +16,16 @@ from workflow.domains.character_animation.anchor_contract import (
     ANCHOR_COMMANDS, ANCHOR_HISTORY_COMMAND, ANCHOR_HISTORY_COMMANDS, ANCHOR_HISTORY_RESET_COMMAND,
     ANCHOR_LOAD_COMMAND, ANCHOR_SAVE_COMMAND,
 )
+from workflow.domains.character_animation.sheet_commands import (
+    SHEET_AUTO_COMMAND,
+    SHEET_EXPORT_COMMAND,
+    SHEET_GIF_COMMAND,
+    SHEET_SEARCH_COMMAND,
+    SHEET_LABEL_COMMAND,
+    SHEET_IMAGE_COMMAND,
+    SHEET_UPDATE_COMMAND,
+    SHEET_REGISTER_COMMAND,
+)
 from workflow.domains.character_animation.sprite_commands import (
     SPRITE_DELETE_COMMAND, SPRITE_DOCUMENT_COMMANDS, SPRITE_HISTORY_COMMAND,
     SPRITE_HISTORY_RESET_COMMAND, SPRITE_LOAD_COMMAND, SPRITE_SAVE_COMMAND, SPRITE_SOURCE_COMMAND,
@@ -226,19 +236,19 @@ MANAGEMENT_COMMAND_ROUTES['keyframe-preview'] = ('POST','/keyframes/preview')
 MANAGEMENT_COMMAND_ROUTES['keyframe-replace'] = ('POST','/keyframes/replace')
 MANAGEMENT_COMMAND_ROUTES['keyframe-retire'] = ('POST','/keyframes/retire')
 
-MANAGEMENT_COMMAND_ROUTES['sheet-auto'] = ('POST', '/sheet/auto')
-MANAGEMENT_COMMAND_ROUTES['sheet-export'] = ('POST', '/sheet/export')
-MANAGEMENT_COMMAND_ROUTES['sheet-gif'] = ('POST', '/sheet/gif')
+MANAGEMENT_COMMAND_ROUTES[SHEET_AUTO_COMMAND] = ('POST', '/sheet/auto')
+MANAGEMENT_COMMAND_ROUTES[SHEET_EXPORT_COMMAND] = ('POST', '/sheet/export')
+MANAGEMENT_COMMAND_ROUTES[SHEET_GIF_COMMAND] = ('POST', '/sheet/gif')
 MANAGEMENT_SERVICE_COMMANDS[CHARACTER_ANIMATION_SERVICE] += SPRITE_PALETTE_COMMANDS
 for palette_command_name in SPRITE_PALETTE_COMMANDS:
     MANAGEMENT_COMMAND_ROUTES[palette_command_name] = ('POST', '/' + palette_command_name.replace('-', '/'))
 MANAGEMENT_SERVICE_COMMANDS[CHARACTER_ANIMATION_SERVICE] += (
-    'sheet-auto', 'sheet-export', 'sheet-gif', 'sheet-search', 'sheet-label', 'sheet-image',
-    'sheet-update', 'sheet-register',
+    SHEET_AUTO_COMMAND, SHEET_EXPORT_COMMAND, SHEET_GIF_COMMAND, SHEET_SEARCH_COMMAND, SHEET_LABEL_COMMAND, SHEET_IMAGE_COMMAND,
+    SHEET_UPDATE_COMMAND, SHEET_REGISTER_COMMAND,
 )
-MANAGEMENT_COMMAND_ROUTES['sheet-register'] = ('POST', '/sheet/register')
-MANAGEMENT_COMMAND_ROUTES['sheet-label'] = ('POST', '/sheet/label')
-MANAGEMENT_COMMAND_ROUTES.update({'sheet-update':('POST','/sheet/update'),'sheet-search':('POST','/sheet/search'),'sheet-image':('POST','/sheet/image')})
+MANAGEMENT_COMMAND_ROUTES[SHEET_REGISTER_COMMAND] = ('POST', '/sheet/register')
+MANAGEMENT_COMMAND_ROUTES[SHEET_LABEL_COMMAND] = ('POST', '/sheet/label')
+MANAGEMENT_COMMAND_ROUTES.update({SHEET_UPDATE_COMMAND:('POST','/sheet/update'),SHEET_SEARCH_COMMAND:('POST','/sheet/search'),SHEET_IMAGE_COMMAND:('POST','/sheet/image')})
 
 WRITER_PAYLOAD_COMMAND_NAMES = ('writer-design-references', 'writer-story-membership-proposal', 'writer-story-apply', 'writer-story-body-proposal', 'writer-story-scene', 'writer-index-status', 'writer-search-paths', 'writer-material-page', 'writer-detail', 'writer-submit', 'writer-submit-bound', 'writer-apply', 'writer-history', 'writer-history-observe', 'writer-delete', 'writer-cancel')
 TRANSLATION_PAYLOAD_COMMAND_NAMES = ('translation-submit', 'translation-status', 'translation-cancel', 'translation-history', 'translation-rag')
@@ -1257,8 +1267,8 @@ COMMAND_PAYLOAD_HELP = {
 GUI_PAYLOAD_COMMANDS = frozenset(
     WRITER_PAYLOAD_COMMAND_NAMES + TRANSLATION_PAYLOAD_COMMAND_NAMES + HERMES_PAYLOAD_COMMAND_NAMES
     + AGENT_HUB_COMMAND_NAMES + STORY_WORKSPACE_COMMAND_NAMES + (
-        'building-review-send', 'building-review-read', 'sheet-auto', 'sheet-export', 'sheet-gif',
-        'sheet-search', 'sheet-label', 'sheet-image', 'sheet-update', 'sheet-register', 'capture',
+        'building-review-send', 'building-review-read', SHEET_AUTO_COMMAND, SHEET_EXPORT_COMMAND, SHEET_GIF_COMMAND,
+        SHEET_SEARCH_COMMAND, SHEET_LABEL_COMMAND, SHEET_IMAGE_COMMAND, SHEET_UPDATE_COMMAND, SHEET_REGISTER_COMMAND, 'capture',
         'export-vnccs', 'resize', 'map-anchor-save', 'effect-list', 'effect-load', 'effect-save',
         'effect-register', 'effect-register-check', 'effect-register-reviewed', 'effect-replace', 'asset-list',
         'asset-register', 'asset-preview', 'asset-save', 'asset-save-reviewed', 'asset-crop-preview',
@@ -1626,7 +1636,7 @@ def execute_gateway_cli(command_argument_list=None):
 
 # 작업별 예외가 서비스 기본값보다 우선한다. 단위는 초다.
 SERVICE_TIMEOUT_SECONDS = {'agent-hub': 1230, GAME_ADMIN_SERVICE: 120, 'story-editor': 60}
-COMMAND_TIMEOUT_SECONDS = {PALETTE_RESIZE_COMMAND: 90, 'sheet-update': 90}
+COMMAND_TIMEOUT_SECONDS = {PALETTE_RESIZE_COMMAND: 90, SHEET_UPDATE_COMMAND: 90}
 DEFAULT_TIMEOUT_SECONDS = 30
 CAPTURE_COMMAND_NAME = 'capture'
 LONG_MAP_OPERATIONS = frozenset({

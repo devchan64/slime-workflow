@@ -1,4 +1,14 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
+from .sheet_commands import (
+    ASSETS_SOURCE,
+    BASELINE_SOURCE,
+    BATTLE_COMPANIONS_SOURCE,
+    BATTLE_MOTIONS_SOURCE,
+    HURT_CANDIDATE_SOURCE,
+    READY_CANDIDATE_SOURCE,
+    SHEET_IMAGE_COMMAND,
+    SHEET_SEARCH_COMMAND,
+)
 from workflow.domains.character_animation.sprite_backup_contract import BACKUP_PATHS_FILENAME, BEFORE_SAVE_DIRECTORY
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
 from workflow.common.animation_revisions import allocate_animation_revision
@@ -32,6 +42,7 @@ MONSTER_ATTACK_ACTION = 'attack'
 MONSTER_TIMED_ACTIONS = (MONSTER_ATTACK_ACTION, 'hurt')
 MONSTER_SPECIAL_ACTIONS = ('hide', 'release')
 MONSTER_SHEET_ACTIONS = MONSTER_LOOP_ACTIONS + MONSTER_TIMED_ACTIONS + MONSTER_SPECIAL_ACTIONS
+BASELINE_LOCK_LABEL = 'baseline'
 SPRITE_BASELINE_ROOT = Path(__file__).resolve().parents[3] / 'baseline'
 SPRITE_GIF_ALLOWED_FPS = (4, 6, 8, 12, 16, 24, 30)
 SPRITE_GIF_PIXEL_BUDGET = 64_000_000
@@ -425,10 +436,10 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
     import json
     current_root_path = SPRITE_BASELINE_ROOT.resolve()
     current_sheet_records = registered_baseline_sheets()
-    if current_command_name=='sheet-search':
+    if current_command_name==SHEET_SEARCH_COMMAND:
         current_search_tokens=current_payload_record['query'].casefold().split()
         from .sheet_labels import labels_for
-        aliases = labels_for('baseline')
+        aliases = labels_for(BASELINE_SOURCE)
         items = []
         for path, (image, sidecar, coordinates) in current_sheet_records.items():
             label = str(sidecar.get('description', image.stem))
@@ -460,12 +471,12 @@ def execute_baseline_sheet_command(current_command_name,current_payload_record):
 def sprite_sheet_thumbnail(source, path):
     """검색에 등록된 시트만 읽고 카드에 맞는 PNG를 반환한다."""
     from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
-    if source == 'baseline':
+    if source == BASELINE_SOURCE:
         sheet = registered_baseline_sheets().get(path)
         if sheet is None:
             raise ValueError('목록에 있는 베이스라인 시트를 선택하세요.')
         image_path = sheet[0]
-    elif source == 'assets':
+    elif source == ASSETS_SOURCE:
         root, records = load_registered_tiles()
         if path not in records or not is_sprite_sheet(path, records[path]):
             raise ValueError('등록된 스프라이트 PNG를 선택하세요.')
@@ -602,35 +613,42 @@ def _animation_index(raw):
 def execute_sprite_asset_command(current_command_name,current_payload_record):
     import json
     from workflow.common.map_tile_assets import load_registered_tiles
-    if current_command_name == 'sheet-search' and current_payload_record == {'source':'battle-companions','query':''}:
+    searching = current_command_name == SHEET_SEARCH_COMMAND
+    if searching and current_payload_record == {'source': BATTLE_COMPANIONS_SOURCE, 'query': ''}:
         with hold_sprite_asset_update_lock() as root:
             return battle_companions(root)
-    current_expected_fields={'query'} if current_command_name=='sheet-search' else {'path'}
-    if not isinstance(current_payload_record,dict) or set(current_payload_record) not in (current_expected_fields,current_expected_fields|{'source'}) or any(not isinstance(current_field_value,str) for current_field_value in current_payload_record.values()):
+
+    expected = {'query'} if searching else {'path'}
+    if (
+        not isinstance(current_payload_record, dict)
+        or set(current_payload_record) not in (expected, expected | {'source'})
+        or any(not isinstance(value, str) for value in current_payload_record.values())
+    ):
         raise ValueError('스프라이트 검색 입력 형식 오류')
-    current_source_kind=current_payload_record.get('source','assets')
-    if current_source_kind=='ready-candidate' and current_command_name=='sheet-image':
-        return read_monster_ready_review_candidate(current_payload_record['path'])
-    if current_source_kind=='candidate' and current_command_name=='sheet-image':
-        return read_monster_hurt_review_candidate(current_payload_record['path'])
+    current_source_kind = current_payload_record.get('source', ASSETS_SOURCE)
+    if current_command_name == SHEET_IMAGE_COMMAND:
+        if current_source_kind == READY_CANDIDATE_SOURCE:
+            return read_monster_ready_review_candidate(current_payload_record['path'])
+        if current_source_kind == HURT_CANDIDATE_SOURCE:
+            return read_monster_hurt_review_candidate(current_payload_record['path'])
     folder = None
-    if current_command_name == 'sheet-search' and current_source_kind == 'battle-motions':
+    if searching and current_source_kind == BATTLE_MOTIONS_SOURCE:
         import re
         folder = current_payload_record['query']
         if not re.fullmatch(r'assets/(?:characters/[a-z0-9_-]+/animations/(?:light-leather/)?|sprites/monsters/registered/[a-z0-9_-]+/)', folder):
             raise ValueError('전투 모션 폴더가 올바르지 않습니다.')
-        current_source_kind = 'assets'
-    if current_source_kind not in ('assets','baseline'):raise ValueError('지원하지 않는 스프라이트 원본입니다.')
-    if current_source_kind=='baseline':return execute_baseline_sheet_command(current_command_name,current_payload_record)
+        current_source_kind = ASSETS_SOURCE
+    if current_source_kind not in (ASSETS_SOURCE,BASELINE_SOURCE):raise ValueError('지원하지 않는 스프라이트 원본입니다.')
+    if current_source_kind==BASELINE_SOURCE:return execute_baseline_sheet_command(current_command_name,current_payload_record)
     current_repository_path,current_registry_records=load_registered_tiles()
     if folder:
         current_registry_records = {path: record for path, record in current_registry_records.items() if path.startswith(folder)}
     current_sprite_records={current_asset_path:current_asset_record for current_asset_path,current_asset_record in current_registry_records.items() if is_sprite_sheet(current_asset_path, current_asset_record)}
     directories = sprite_metadata_by_directory(current_registry_records)
-    if current_command_name=='sheet-search':
+    if searching:
         current_search_tokens=current_payload_record['query'].casefold().split()
         from .sheet_labels import labels_for
-        aliases = labels_for('assets')
+        aliases = labels_for(ASSETS_SOURCE)
         current_animation_lookup={}
         animations_by_path = {}
         metadata_by_image = {path: registered_sprite_metadata_paths(path, directories) for path in current_sprite_records}
@@ -771,8 +789,8 @@ def update_baseline_sprite_sheet(current_request_record):
         raise ValueError('베이스라인 대상·해시·편집 입력·확인이 필요합니다.')
     if current_request_record.get('payload', {}).get('optimize') is not None:
         raise ValueError('베이스라인은 프레임 크기를 변경할 수 없습니다. 최적화 후보만 내보내세요.')
-    with timed_lock("baseline", SPRITE_SHEET_UPDATE_LOCK):
-        current_loaded_record=execute_sprite_asset_command('sheet-image',{'path':current_request_record['path'],'source':'baseline'})
+    with timed_lock(BASELINE_LOCK_LABEL, SPRITE_SHEET_UPDATE_LOCK):
+        current_loaded_record=execute_sprite_asset_command(SHEET_IMAGE_COMMAND,{'path':current_request_record['path'],'source':BASELINE_SOURCE})
         if current_loaded_record['metadataSha256']!=current_request_record['metadataSha256'] or current_loaded_record['image']!=current_request_record['payload']['image']:
             raise ValueError('베이스라인 원본이 변경되었습니다. 다시 불러오세요.')
         current_image_path=SPRITE_BASELINE_ROOT/current_request_record['path']
@@ -891,7 +909,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
         height = current_request_record['gameBodyHeight']
         if type(height) not in (int,float) or not math.isfinite(height) or height <= 0:
             raise ValueError('게임 출력 신체 높이는 양의 유한 숫자여야 합니다.')
-    if isinstance(current_request_record,dict) and current_request_record.get('source')=='baseline':
+    if isinstance(current_request_record,dict) and current_request_record.get('source')==BASELINE_SOURCE:
         return update_baseline_sprite_sheet(current_request_record)
     import json
     import threading
@@ -903,7 +921,7 @@ def update_registered_sprite_sheet(current_request_record, *, remove_ready_ids=N
     with timed_lock("sprite", hold_sprite_asset_update_lock()) as current_asset_root, timed_lock("registration", registration_edit(current_asset_root)):
         current_asset_root,current_asset_records=load_registered_tiles(current_asset_root)
         current_asset_path=current_request_record['path']
-        current_verified_image=execute_sprite_asset_command('sheet-image',{'path':current_asset_path})
+        current_verified_image=execute_sprite_asset_command(SHEET_IMAGE_COMMAND,{'path':current_asset_path})
         if 'gameBodyHeight' in current_request_record and 'profileHeightPercent' in current_verified_image['runtimeDimensions']:
             raise ValueError('인물의 게임 출력 높이는 캐릭터 원장의 키 비율에서 변경하세요.')
         if 'frontDistance' in current_request_record and not current_request_record.get('sourceSha256'):

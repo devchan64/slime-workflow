@@ -1,4 +1,9 @@
 """앵커 좌표 저장 결과를 변경 불가능한 실행별 이력으로 보관한다."""
+from .sheet_commands import (
+    ASSETS_SOURCE,
+    BASELINE_SOURCE,
+    SHEET_IMAGE_COMMAND,
+)
 from workflow.common.gpu_job_contract import WORKER_COMPLETED_STATE, WORKER_STATUS_FILENAME
 from workflow.domains.character_animation.anchor_contract import (
     ANCHOR_HISTORY_COMMANDS,
@@ -103,10 +108,10 @@ def verify_editor_sheet(document, sheet):
     """편집기가 보낸 경로로 원본을 다시 조회한다. 요청에 포함된 해시만 신뢰하지 않는다."""
     from .sprite_sheet_editor import execute_sprite_asset_command
     if (not isinstance(sheet, dict) or set(sheet) != {'source', 'path', 'metadataSha256'}
-            or sheet['source'] not in ('baseline', 'assets') or not isinstance(sheet['path'], str)
+            or sheet['source'] not in (BASELINE_SOURCE, ASSETS_SOURCE) or not isinstance(sheet['path'], str)
             or not isinstance(sheet['metadataSha256'], str) or not sheet['metadataSha256']):
         raise ValueError('확정본 main·v1의 등록 시트 또는 베이스라인 출처가 필요합니다.')
-    current = execute_sprite_asset_command('sheet-image', {'source':sheet['source'], 'path':sheet['path']})
+    current = execute_sprite_asset_command(SHEET_IMAGE_COMMAND, {'source':sheet['source'], 'path':sheet['path']})
     animation = current.get('animation')
     source = document['source']
     image = Path(current['path']).name

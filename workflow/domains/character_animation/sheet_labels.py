@@ -1,4 +1,5 @@
 """관리 서버의 시트별 표시 라벨."""
+from .sheet_commands import SHEET_SEARCH_COMMAND
 from contextlib import closing
 from pathlib import Path
 import sqlite3
@@ -26,7 +27,7 @@ def save_label(payload):
     source, path, label = payload['source'], payload['path'], payload['label'].strip()
     if payload['label'] and (not label or len(label)>120 or not payload['label'].isprintable()):
         raise ValueError('라벨은 한 줄로 1~120자를 입력하세요.')
-    items = execute_sprite_asset_command('sheet-search', {'source':source, 'query':''})['items']
+    items = execute_sprite_asset_command(SHEET_SEARCH_COMMAND, {'source':source, 'query':''})['items']
     if not any(i['path']==path and i['sha256']==payload['sha256'] for i in items):
         raise ValueError('시트가 변경되었습니다. 다시 검색하세요.')
     DATABASE.parent.mkdir(exist_ok=True)
