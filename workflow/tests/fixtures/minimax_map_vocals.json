@@ -1,0 +1,122 @@
+{
+  "ash-edge-vocal-mr-minute": {
+    "lyrics_sha256": "7d04ca1a7a968e514a2a53fb47d05c85f90f20674742139748eb1986d072a407",
+    "seed": 7
+  },
+  "boar-ridge-vocal-mr-minute": {
+    "lyrics_sha256": "237589712659a10bb8ae2812551a1823aa4c677efc5cb7b420e1710b578fbf7f",
+    "seed": 7
+  },
+  "brine-bank-vocal-mr-minute": {
+    "lyrics_sha256": "af4fef9163eaad73b9b8891428bdfcbf3a4be047c6288692fc27903e8c80fc1d",
+    "seed": 904263777
+  },
+  "broken-quarry-vocal-mr-minute": {
+    "lyrics_sha256": "db881e60e7ae4bab45ec1154f6f4bb9f61ec6793af5fbce52f47e65444e628ab",
+    "seed": 1387228766
+  },
+  "cinder-path-vocal-mr-minute": {
+    "lyrics_sha256": "4768506e948243f4a0df791597d2e64e1a8e60af5b5a9b242e1314ca6da7a8a9",
+    "seed": 7
+  },
+  "clover-bank-vocal-mr-minute": {
+    "lyrics_sha256": "3e636eba6a286ec7e8c8a92f82383e02c7f7d512a5666d76bd2e4ed09e69a2e8",
+    "seed": 7
+  },
+  "crystal-cut-vocal-mr-minute": {
+    "lyrics_sha256": "056726141384cda1a5d5a3c41b3de602b9dab1fe9bd1112702eb6fbdfa52a1dd",
+    "seed": 1550706861
+  },
+  "dawn-overlook-vocal-mr-minute": {
+    "lyrics_sha256": "3e9ef6ebaed8a44c1f0b6b8b1cf6ec9235da4d0b6ef91675ece7ae67ed99501d",
+    "seed": 796437414
+  },
+  "dry-creek-vocal-mr-minute": {
+    "lyrics_sha256": "e38604e8a5f8c2973758f124ef26190fa197ace96e92c4c883d0d16bdd285e85",
+    "seed": 471341984
+  },
+  "grainstead-vocal-mr-minute": {
+    "lyrics_sha256": "3e6aa4bb9123ae4f101fda2965bd5c793f97c06677a1f4ed1711559e2fc79882",
+    "seed": 1035201031
+  },
+  "granary-flats-vocal-mr-minute": {
+    "lyrics_sha256": "385a67a1a916658dd2f72b7507abae24dbd2cfd215b93dbd4318b189860ad82a",
+    "seed": 607247751
+  },
+  "grove-vocal-mr-minute": {
+    "lyrics_sha256": "e77671c3dbe03f64b853c15e9564d1e8f319b6f53c556f363dd001144f484bb0",
+    "seed": 17
+  },
+  "iseulon-vocal-mr-minute": {
+    "lyrics_sha256": "0da42c490a9124e5e143b6607b140e70371c6b0e7dcc8eb9df0d8697933ec26d",
+    "seed": 7
+  },
+  "lantern-wood-vocal-mr-minute": {
+    "lyrics_sha256": "e857305fc7af2be07d38ceac2cc813c82632951a83f08fc7a3186a7b26df47e2",
+    "seed": 846475405
+  },
+  "meadow-vocal-mr-minute": {
+    "lyrics_sha256": "895fe0eb9b33bfa6c9648e9ad211f4a3a1389e33e9c1488abf3b2d4f383b9c13",
+    "seed": 42
+  },
+  "mill-ridge-vocal-mr-minute": {
+    "lyrics_sha256": "6b4aa6fcd464279fbe3d7b41060b6a2e15905b224e24f6cb465835ab5e49f0c9",
+    "seed": 514845683
+  },
+  "mist-lake-vocal-mr-minute": {
+    "lyrics_sha256": "de15a48212747fe6e2aaa45079fc202b95e17c0a2404c403bd240dfdf1c15a88",
+    "seed": 53
+  },
+  "moss-clearing-vocal-mr-minute": {
+    "lyrics_sha256": "efd524ce6cb84cf3b36855845d67853473bb9290a7a5397efc974fc7fb97942c",
+    "seed": 836399977
+  },
+  "old-boundary-gate-vocal-mr-minute": {
+    "lyrics_sha256": "001916928d4842e4ed7538aed7cb8dadaa81ca6c1c37199ef2fb606856122427",
+    "seed": 1046570580
+  },
+  "old-orchard-vocal-mr-minute": {
+    "lyrics_sha256": "dbf8459ef5cd9071af18d31c2f60465304d41aa10e5cec1a19929b61b69e54dc",
+    "seed": 219863857
+  },
+  "pebble-shore-vocal-mr-minute": {
+    "lyrics_sha256": "64f7da7baf5d3fcc6e5d5bcb475de2a2304e2446b5d7c371198b256d9459ebe1",
+    "seed": 984539446
+  },
+  "reed-crossing-vocal-mr-minute": {
+    "lyrics_sha256": "b3da50089a9faf78aafccb7ce60870184c70359be38684efee9fdd06dc51fd6f",
+    "seed": 1201491063
+  },
+  "reedhaven-vocal-mr-minute": {
+    "lyrics_sha256": "26bc68b05f3f68407f76aca78df8742aee0877e27d393f140d5ed67dee356208",
+    "seed": 115422929
+  },
+  "root-trail-vocal-mr-minute": {
+    "lyrics_sha256": "bc23d4efcf24c8be4313c2c7fe342fb0a7e3894f68546bccd50b763b5a3cdb73",
+    "seed": 1042654027
+  },
+  "salt-flat-vocal-mr-minute": {
+    "lyrics_sha256": "d843cdb181cc70720b4dcca2c905c93e6650244dc021c5928c529930508435bf",
+    "seed": 1347310311
+  },
+  "saltford-vocal-mr-minute": {
+    "lyrics_sha256": "64d443b05e2538d43754bca2983291adb992bcfc2c363d7ac0f9e08bd50d049c",
+    "seed": 884154912
+  },
+  "silver-marsh-vocal-mr-minute": {
+    "lyrics_sha256": "fb85eed70656348053394b4361d209453c6ace290f56c1858df5194659382bf4",
+    "seed": 758545774
+  },
+  "stonewarm-vocal-mr-minute": {
+    "lyrics_sha256": "8c118d81c2c9948fd0ffab1c21cb232615b1e739794d67d78fbce810a84bd16f",
+    "seed": 1784023315
+  },
+  "wind-hills-vocal-mr-minute": {
+    "lyrics_sha256": "1c24038cfbece942c9d541a5924edf472ecd9748baabab7a83e6a62ff5066d5c",
+    "seed": 7
+  },
+  "windrow-road-vocal-mr-minute": {
+    "lyrics_sha256": "ca9fa3787d32523de1f2eaac9d308772749ede8d0ab729e59d19cbf85e3e1d7d",
+    "seed": 531256572
+  }
+}

@@ -1,5 +1,6 @@
 """운영 대화와 관리 메뉴가 공유하는 도구 카탈로그."""
 import json
+from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE
 from urllib.parse import quote
 from workflow.common.static_review_registry import retired_design_review
 
@@ -158,7 +159,7 @@ def load_manager_page_records(source_file_path, current_animation_catalog=False)
             current_page_record={**current_page_record,'category':'sound-management'}
         if current_page_record['id'].startswith(('wan21-', 'wan22-')) or current_page_record['id'] in ARCHIVED_IMAGE_PAGE_IDENTIFIERS: continue
         if current_page_record['id'] in ('tile-map-generator','sprite-editor-v2','character-review'):continue
-        if current_page_record['id'] in ('wan22-animate-generator', 'anny-attribute-renderer', 'anny-attributes', 'anny-landmarks', 'pose-transfer-generator', 'animation-separation', 'outfit-transfer-generator', 'hy-motion-generator', 'character-animation', 'momask-generator', 'wan21-vace-generator', 'music-heartmula', 'music-stable-audio', 'music-ace-step', 'sfx-stable-audio'):continue
+        if current_page_record['id'] in ('wan22-animate-generator', 'anny-attribute-renderer', 'anny-attributes', 'anny-landmarks', 'pose-transfer-generator', 'animation-separation', 'outfit-transfer-generator', 'hy-motion-generator', 'character-animation', 'momask-generator', 'wan21-vace-generator', HEARTMULA_MUSIC_SERVICE, 'music-stable-audio', 'music-ace-step', 'sfx-stable-audio'):continue
         if current_page_record['id'].startswith(MAP_REVIEW_PREFIX):
             # 빌드된 메뉴의 분류를 사용한다. 공용 메뉴 표시에는 콘텐츠 API가 필요하지 않다.
             map_name = current_page_record['label'].split(' · ')[0]

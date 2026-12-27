@@ -6,7 +6,7 @@ MiniMax-Music3는 공용 `.venv`의 ROCm PyTorch와 공용 Diffusers를 사용�
 
 ## 맵 예제와 MR 분리
 
-[MiniMax 사용설명서](../music-minimax/README.md)를 따른다. [맵 예제 30개](minimax_maps.yaml)는 MiniMax 요청 형식으로 관리한다. 생성과 MR 분리는 모두 저장소의 공용 `.venv/bin/python`을 사용한다. 별도 HeartLib 설치는 필요 없다.
+[MiniMax 사용설명서](../music-minimax/README.md)를 따른다. [맵 예제 30개](minimax_maps.yaml)는 MiniMax 요청 형식으로 관리한다. 생성과 MR 분리는 모두 저장소의 공용 `.venv/bin/python`을 사용한다.
 
 ## HeartMuLa 이력
 

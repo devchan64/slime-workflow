@@ -1,3 +1,4 @@
+import hashlib
 import json
 from pathlib import Path
 from tempfile import TemporaryDirectory
@@ -10,25 +11,30 @@ from workflow.domains.music.generation import MusicGenerationManager
 from workflow.domains.hermes_agent import audio_operations
 
 
+MAP_VOCAL_FIXTURE = Path(__file__).parent / 'fixtures' / 'minimax_map_vocals.json'
+
+
 class MiniMaxStemsTests(unittest.TestCase):
     def test_map_vocal_requests(self):
-        import yaml
-        original = Path(__file__).resolve().parents[2] / 'generators/music/heartmula/examples.yaml'
-        originals = {row['id']: row['request'] for row in yaml.safe_load(original.read_text())['examples']}
+        """가사 원문을 복제하지 않고 맵별 시드와 UTF-8 가사 해시를 고정한다."""
+        expected = json.loads(MAP_VOCAL_FIXTURE.read_text(encoding='utf-8'))
         rows = minimax_map_examples()
-        self.assertEqual(len({row['id'] for row in rows}),30)
+        self.assertEqual(len(expected), 30)
+        self.assertCountEqual([row['id'] for row in rows], expected.keys())
         for row in rows:
-            request = build_music_request('music-minimax',row['request'])
-            self.assertEqual(verify_music_request('music-minimax',request),request)
-            self.assertEqual(request['duration_seconds'],360)
-            self.assertTrue(request['separate_mr'])
-            for field in ('lyrics','seed'):
-                self.assertEqual(request[field],originals[row['id']][field])
+            with self.subTest(map_id=row['id']):
+                request = build_music_request('music-minimax', row['request'])
+                self.assertEqual(verify_music_request('music-minimax', request), request)
+                self.assertEqual(request['duration_seconds'], 360)
+                self.assertTrue(request['separate_mr'])
+                self.assertEqual(request['seed'], expected[row['id']]['seed'])
+                digest = hashlib.sha256(request['lyrics'].encode('utf-8')).hexdigest()
+                self.assertEqual(digest, expected[row['id']]['lyrics_sha256'])
 
     def test_separation_opt_in(self):
         request = build_music_request('music-minimax',{'prompt':'test'})
         self.assertNotIn('separate_mr',request)
-        for service, option in [('music-minimax',1),('music-heartmula',True)]:
+        for service, option in [('music-minimax',1),('sfx-dasheng-audiogen',True)]:
             with self.assertRaises(ValueError):
                 build_music_request(service,{'prompt':'test','lyrics':'test','separate_mr':option})
 

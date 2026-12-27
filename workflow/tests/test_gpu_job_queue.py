@@ -1078,7 +1078,7 @@ class GpuJobQueueTests(unittest.TestCase):
         current_review_fingerprint=queue_module.fingerprint_resume_job_records(self.current_job_path)
         with patch.object(queue_module,'launch_gpu_process') as current_launch_mock:
             with self.assertRaisesRegex(ValueError,'서비스가'):
-                queue_module.resume_gpu_generation(self.current_job_path,expected_resume_fingerprint=current_review_fingerprint,expected_resume_service='music-heartmula')
+                queue_module.resume_gpu_generation(self.current_job_path,expected_resume_fingerprint=current_review_fingerprint,expected_resume_service='music-minimax')
             current_launch_mock.assert_not_called()
             self.assertTrue((self.current_job_path/'cancel.request').exists())
 
