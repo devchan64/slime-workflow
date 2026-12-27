@@ -12,6 +12,7 @@ from workflow.maintenance.check_hermes_mcp_coverage import inspect_hermes_mcp_co
 
 RETIRED = re.compile(r'(?<![a-z0-9])(?:flux|wan(?:[ ._-]?2(?:[.]?[12])?)?|qwen[ ._-]?2[.\d]*|magenta|momask|anypose|hy-motion|vnccs|character-source-status|'
                      + '|'.join(map(re.escape, sorted(RETIRED_GENERATOR_SERVICES))) + r')(?![a-z0-9])|플럭스|캐릭터 생성기 이력', re.I)
+MCP_TOOL_DECORATOR = 'hermes_mcp_server.tool'
 TOOL = re.compile(r'\b(?:[a-z]+_hermes_\w+|(?:list|execute)_management_\w+)\b')
 CLI = re.compile(r'manager\.py\s+(?:command|help)\s+([\w-]+)\s+([\w-]+)')
 BRIDGE = re.compile(r'management-status\.py\s+([a-z][a-z0-9-]+)')
@@ -54,7 +55,7 @@ def check_skills(workspace=DEFAULT_WORKSPACE):
             problems.append(f'{directory} 스킬 목록 불일치 {sorted(actual ^ expected)}')
     source = (Path(workspace) / 'mcp/hermes_server.py').read_text()
     tools = {n.name for n in ast.parse(source).body if isinstance(n, (ast.FunctionDef, ast.AsyncFunctionDef))
-             and any(isinstance(d, ast.Call) and ast.unparse(d.func) == 'hermes_mcp_server.tool' for d in n.decorator_list)}
+             and any(isinstance(d, ast.Call) and ast.unparse(d.func) == MCP_TOOL_DECORATOR for d in n.decorator_list)}
     coverage = inspect_hermes_mcp_command_coverage(source, list_hermes_capability_catalog()['records'])
     for key in ('missing', 'unadvertised', 'dynamic', 'unsafe_read_only'):
         if coverage[key]:

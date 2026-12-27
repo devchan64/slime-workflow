@@ -19,11 +19,13 @@ from pathlib import Path
 import sys
 from urllib.request import urlopen
 
+GATEWAY_ROLE = 'management-gateway'
+
 try:
     with urlopen(f'http://127.0.0.1:{int(sys.argv[1])}/management/health', timeout=3) as response:
         record = json.load(response)
     pid = record.get('pid')
-    if record.get('role') != 'management-gateway' or type(pid) is not int or pid <= 1:
+    if record.get('role') != GATEWAY_ROLE or type(pid) is not int or pid <= 1:
         raise ValueError('게이트웨이 상태 응답 형식 오류')
     print(f'게이트웨이 자체 보고 PID: {pid} (프로세스 소유권 증명 아님)')
     status = Path(f'/proc/{pid}/status').read_text()

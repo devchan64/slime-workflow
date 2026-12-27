@@ -10,6 +10,10 @@ import subprocess
 from uuid import UUID, uuid4
 
 
+BEFORE_PHASE = 'before'
+TRACE_PHASES = (BEFORE_PHASE, 'submitted', 'offline', 'restart', 'pending', 'conflict', 'verified')
+
+
 def parse_database_timestamp(value):
     timestamp = datetime.fromisoformat(value.replace('Z', '+00:00'))
     if timestamp.tzinfo is None:
@@ -20,7 +24,7 @@ def parse_database_timestamp(value):
 def record_edit_observation():
     parser = argparse.ArgumentParser(description=__doc__, epilog='첫 기록의 work_id를 이후 --work-id로 재사용한다.')
     parser.add_argument('owner', choices=['content', 'asset'])
-    parser.add_argument('phase', choices=['before', 'submitted', 'offline', 'restart', 'pending', 'conflict', 'verified'])
+    parser.add_argument('phase', choices=TRACE_PHASES)
     parser.add_argument('path', type=Path, help='소유 원장 파일 경로')
     parser.add_argument('record_id', help='관리 ID 또는 장면 ID')
     parser.add_argument('--work-id', type=UUID)
@@ -28,7 +32,7 @@ def record_edit_observation():
     for option_name in ('request-id', 'generation', 'revision', 'published-hash', 'server-start', 'db-hash'):
         parser.add_argument('--' + option_name)
     arguments = parser.parse_args()
-    if arguments.phase != 'before' and not arguments.work_id:
+    if arguments.phase != BEFORE_PHASE and not arguments.work_id:
         parser.error('후속 기록에는 --work-id가 필요합니다.')
     ledger_file_path = arguments.path.resolve()
     root = Path(subprocess.check_output(['git', '-C', str(ledger_file_path.parent),
@@ -62,11 +66,11 @@ def record_edit_observation():
     if not history_file_path.resolve().is_relative_to(root) or subprocess.run(
             ['git', 'check-ignore', '-q', '--', str(history_file_path)], cwd=root).returncode:
         parser.error('로컬 이력 경로가 저장소 안의 Git 제외 경로인지 확인하세요.')
-    if arguments.phase != 'before':
+    if arguments.phase != BEFORE_PHASE:
         if not history_file_path.exists():
             parser.error('해당 저장소에 기준 기록이 없습니다.')
         with history_file_path.open(encoding='utf-8') as previous_observations:
-            if not any(entry['phase'] == 'before' and all(entry[key] == observation[key]
+            if not any(entry['phase'] == BEFORE_PHASE and all(entry[key] == observation[key]
                        for key in ('work_id', 'owner', 'record_id', 'path'))
                        for entry in map(json.loads, previous_observations)):
                 parser.error('대상 ID와 경로가 일치하는 기준 기록이 없습니다.')

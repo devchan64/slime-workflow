@@ -12,6 +12,8 @@ import uuid
 import urllib.error
 import urllib.request
 
+CLI_SUCCESS = "SUCCESS"
+REPLY_PENDING = "pending"
 DEFAULT_GATEWAY_URL = "http://127.0.0.1:8771"
 DEFAULT_PROJECT = "ws_slime"
 WORKSPACE_ROOT = Path(__file__).resolve().parents[2]
@@ -119,7 +121,7 @@ def run_via_gateway(args: argparse.Namespace) -> dict:
         print("Agent Hub 응답에 세션 ID가 없습니다.", file=sys.stderr)
         sys.exit(1)
     return {
-        "status": "SUCCESS",
+        "status": CLI_SUCCESS,
         "conversation_id": session_id,
         "response": result.get("response", ""),
         "mode": result.get("mode", ""),
@@ -184,7 +186,7 @@ def run_direct_cli(args: argparse.Namespace) -> dict:
             file=sys.stderr,
         )
         sys.exit(1)
-    if data.get("status") != "SUCCESS" or not data.get("conversation_id"):
+    if data.get("status") != CLI_SUCCESS or not data.get("conversation_id"):
         print(json.dumps(data, ensure_ascii=False, indent=2), file=sys.stderr)
         sys.exit(1)
     denied_actions = data.get("denied_actions") or []
@@ -237,7 +239,7 @@ def main() -> None:
     if wait_reply:
         args.read_reply = args.request_id
         deadline = time.monotonic() + parse_timeout_seconds(args.timeout)
-        while data.get("status") == "pending" and time.monotonic() < deadline:
+        while data.get("status") == REPLY_PENDING and time.monotonic() < deadline:
             time.sleep(1)
             data = run_via_gateway(args)
     if args.json or args.app:
