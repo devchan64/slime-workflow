@@ -33,8 +33,7 @@ export function ReportItem({item, note, value, reviewing, onChange}) {
 
   return <li>
     <div className="report-note">
-      <h3>{item.question}</h3>
-      <span className="report-meta">{item.id}</span>
+      <div className="report-question"><h3>{item.question}</h3><span className="report-meta">{item.id}</span></div>
       {note && <div className="report-body">{note}</div>}
     </div>
     {item.comparison && <div className="report-comparison">

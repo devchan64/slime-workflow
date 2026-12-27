@@ -71,7 +71,7 @@ export default function ReportList({reports, refresh, loading, error, search}) {
   }
 
   const hint = busy ? "답변 상태를 조회하고 있습니다." :
-    dirty ? "검색어가 바뀌었습니다. 조회 버튼 또는 Enter로 적용하세요." :
+    dirty ? "검색어를 적용하면 페이지를 이동할 수 있습니다." :
     !reports.length ? "등록된 리포트가 없습니다." :
     !result.total ? "조건에 맞는 리포트가 없습니다. 검색어 또는 답변 상태를 변경하세요." :
     result.pages === 1 ? "표시할 다른 페이지가 없습니다." :
@@ -81,7 +81,7 @@ export default function ReportList({reports, refresh, loading, error, search}) {
     <div className="ui-control-panel">
       <SegmentedControl label="답변 상태" options={filterOptions} value={query.state}
         onChange={state => changeQuery({state})}/>
-      <form onSubmit={submit}>
+      <form className="report-search" onSubmit={submit}>
         <GalleryToolbar search={<label>제목 또는 리포트 ID 검색
           <input type="search" ref={searchRef} value={draft} onChange={event => setDraft(event.target.value)}/>
         </label>} actions={<>
@@ -97,6 +97,7 @@ export default function ReportList({reports, refresh, loading, error, search}) {
             {pageSizes.map(size => <option value={size} key={size}>{size}개</option>)}
           </select>
         </label>}/>
+        {dirty && <p role="status">검색어가 바뀌었습니다. 조회 버튼 또는 Enter로 적용하세요.</p>}
       </form>
       {outside && <p role="status">방금 본 리포트가 현재 결과에 없습니다. 전체를 선택하거나 검색을 초기화하세요.</p>}
       {error && <p role="alert">{error} 기존 목록을 유지했습니다. 새로고침으로 다시 시도하세요.</p>}

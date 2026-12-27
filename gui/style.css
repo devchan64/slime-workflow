@@ -1471,7 +1471,15 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-page :is(.generator-section-card,.generator-section-card-body,.report-body,.report-rows > li > *) {min-width:0}
 .report-page .report-body {min-width:0;max-width:100%;overflow:auto}
 .report-page .report-body :is(h3,h4,h5) {font-size:var(--ui-font-section);line-height:1.4}
-.report-page .gallery-search-controls {flex-wrap:wrap}
+.report-page .report-search {display:block;min-width:0;width:100%;max-width:none;margin:0;padding:0}
+.report-page .report-search .gallery-search-controls {flex-wrap:wrap}
+.report-page .ui-card-gallery {align-items:stretch}
+.report-page .ui-gallery-card {display:flex;flex-direction:column;justify-content:space-between}
+.report-page .generator-section-card-summary {display:inline-block;max-width:100%;margin-inline:0;padding-inline-start:.7rem}
+.report-page .report-progress + .report-body {margin-block-start:.75rem}
+.report-page .report-body > :first-child {margin-block-start:0}
+.report-page .report-body > :last-child {margin-block-end:0}
+.report-page .generator-section-card > summary:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
 .report-page .gallery-search-controls > label {flex-basis:min(100%,10rem)}
 .report-page .report-body pre,.report-result {white-space:pre-wrap;overflow-wrap:anywhere}
 .report-page .report-body table {width:100%;border-collapse:collapse}
@@ -1491,7 +1499,10 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:.75rem}
 .report-comparison figure {min-width:0;margin:0}
 .report-comparison img {display:block;width:100%;height:auto}
-.report-rows figure a:focus-visible {display:block;outline:2px solid var(--accent);outline-offset:2px}
+.report-comparison figure a {display:block;margin-block-start:.25rem}
+.report-rows figure a:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 
 .report-rows > li > .report-note {flex:1 1 100%;display:grid;gap:.5rem}
-.report-note h3 {margin:0;font-size:var(--ui-font-section);line-height:1.4}
+.report-note h3 {margin:0;font-size:var(--ui-font-section);line-height:1.5}
+.report-question {display:flex;align-items:baseline;gap:.25rem .75rem;flex-wrap:wrap}
+.report-note .report-meta {font-size:var(--ui-font-meta)}
