@@ -7,6 +7,8 @@ from workflow.domains.hermes_agent.capabilities import list_hermes_capability_ca
 from workflow.domains.hermes_agent.asset_observer import read_hermes_billboard_catalog, read_hermes_world_map_catalog, read_hermes_building_catalog
 
 HERMES_OBSERVER_REQUEST = b'gpu-queue\n'
+HUB_SEND_PREFIX = b'agent-hub-send '
+HUB_READ_REQUEST = b'agent-hub-read\n'
 SOURCE_HISTORY_PREFIX = b'source-history '
 HERMES_OBSERVER_MAX_REQUEST = 80000
 HERMES_OBSERVER_MAX_RESPONSE = 262144
@@ -23,7 +25,7 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None, im
                 if not current_next_bytes:
                     break
                 current_request_bytes += current_next_bytes
-            if len(current_request_bytes)>HERMES_OBSERVER_MAX_REQUEST or (len(current_request_bytes)>1024 and not current_request_bytes.startswith(b'translation-evidence ') and not (current_request_bytes.startswith(b'openai-image ') and len(current_request_bytes)<=16000) and not (current_request_bytes.startswith(b'map-database-receipt ') and len(current_request_bytes)<=4096) and not (current_request_bytes.startswith(b'agent-hub-send ') and len(current_request_bytes)<=32000)):
+            if len(current_request_bytes)>HERMES_OBSERVER_MAX_REQUEST or (len(current_request_bytes)>1024 and not current_request_bytes.startswith(b'translation-evidence ') and not (current_request_bytes.startswith(b'openai-image ') and len(current_request_bytes)<=16000) and not (current_request_bytes.startswith(b'map-database-receipt ') and len(current_request_bytes)<=4096) and not (current_request_bytes.startswith(HUB_SEND_PREFIX) and len(current_request_bytes)<=32000)):
                 current_response_record={'error':'지원하지 않는 조회 요청'}
             elif current_request_bytes.startswith(b'openai-image ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n') == 1:
                 try:
@@ -82,13 +84,13 @@ def handle_hermes_observer_connection(current_client_socket, session_id=None, im
                     current_response_record=read_content_map_receipt_by_hash(current_receipt_request['database_request_id'],current_receipt_request['request_sha256'])
                 except (OSError,RuntimeError,ValueError,TypeError,KeyError,UnicodeDecodeError):
                     current_response_record={'error':'맵 DB 접수 조회 실패: 요청 ID·해시와 에셋 서비스를 확인하세요.'}
-            elif current_request_bytes == b'agent-hub-read\n' or (current_request_bytes.startswith(b'agent-hub-send ') and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n') == 1):
+            elif current_request_bytes == HUB_READ_REQUEST or (current_request_bytes.startswith(HUB_SEND_PREFIX) and current_request_bytes.endswith(b'\n') and current_request_bytes.count(b'\n') == 1):
                 try:
-                    from workflow.domains.hermes_agent.agent_hub_bridge import execute_hermes_hub_bridge
+                    from workflow.domains.hermes_agent.agent_hub_bridge import HUB_READ_OPERATION, HUB_SEND_OPERATION, execute_hermes_hub_bridge
                     from workflow.common.management_gateway import parse_management_request_json
-                    sending = current_request_bytes.startswith(b'agent-hub-send ')
-                    payload = parse_management_request_json(current_request_bytes[len(b'agent-hub-send '):-1].decode('utf-8')) if sending else {}
-                    current_response_record = execute_hermes_hub_bridge('send' if sending else 'read', payload, session_id)
+                    sending = current_request_bytes.startswith(HUB_SEND_PREFIX)
+                    payload = parse_management_request_json(current_request_bytes[len(HUB_SEND_PREFIX):-1].decode('utf-8')) if sending else {}
+                    current_response_record = execute_hermes_hub_bridge(HUB_SEND_OPERATION if sending else HUB_READ_OPERATION, payload, session_id)
                 except (OSError, RuntimeError, ValueError, TypeError, KeyError, UnicodeDecodeError):
                     current_response_record = {'error':'Agent Hub 요청 실패: 세션, 입력과 게이트웨이를 확인하세요.'}
             elif current_request_bytes == b'content-database-status\n':

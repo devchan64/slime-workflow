@@ -7,6 +7,7 @@
 """
 from __future__ import annotations
 
+from workflow.domains.agent_hub.message_contract import ANTIGRAVITY_AGENT_ID, CODEX_AGENT_ID
 import json
 import os
 from pathlib import Path
@@ -14,6 +15,8 @@ import subprocess
 import tempfile
 from typing import Any
 
+GIT_WORKTREE_TRUE = 'true'
+ANTIGRAVITY_SUCCESS_STATUS = 'SUCCESS'
 DEFAULT_CODEX_CLI = "/usr/lib/chatgpt/resources/codex"
 DEFAULT_ANTIGRAVITY_CLI = str(
     Path(__file__).resolve().parents[4] / ".qa/antigravity-cli/antigravity"
@@ -287,7 +290,7 @@ def is_git_worktree(working_dir: Path) -> bool:
             timeout=5,
             check=False,
         )
-        return proc.returncode == 0 and proc.stdout.strip() == "true"
+        return proc.returncode == 0 and proc.stdout.strip() == GIT_WORKTREE_TRUE
     except (OSError, subprocess.TimeoutExpired):
         return False
 
@@ -458,7 +461,7 @@ def run_codex_peer(
                 f"Codex 실행 실패 (exit {proc.returncode}): {err_tail}"
             )
         return {
-            "peer": "codex",
+            "peer": CODEX_AGENT_ID,
             "mode": "read-only" if read_only else "workspace-write",
             "sandbox_enforced": True,
             "session_id": detected_session or (session_id or ""),
@@ -558,7 +561,7 @@ def run_antigravity_peer(
             f"Antigravity 응답을 JSON으로 해석하지 못했습니다: {proc.stdout[:500]}"
         ) from exc
 
-    if data.get("status") != "SUCCESS" or not data.get("conversation_id"):
+    if data.get("status") != ANTIGRAVITY_SUCCESS_STATUS or not data.get("conversation_id"):
         raise RuntimeError(
             "Antigravity 비정상 응답: " + json.dumps(data, ensure_ascii=False)[:800]
         )
@@ -579,7 +582,7 @@ def run_antigravity_peer(
         )
 
     return {
-        "peer": "antigravity",
+        "peer": ANTIGRAVITY_AGENT_ID,
         "mode": "plan+sandbox" if read_only else mode,
         "sandbox_enforced": bool(read_only),
         "denied_actions": denied_actions,
@@ -603,7 +606,7 @@ def call_peer(
     delegation_depth: int | None = None,
 ) -> dict[str, Any]:
     normalized = peer_name.strip().lower()
-    if normalized == "codex":
+    if normalized == CODEX_AGENT_ID:
         return run_codex_peer(
             prompt=prompt,
             working_dir=working_dir,
@@ -614,7 +617,7 @@ def call_peer(
             timeout_seconds=timeout_seconds,
             delegation_depth=delegation_depth,
         )
-    if normalized == "antigravity":
+    if normalized == ANTIGRAVITY_AGENT_ID:
         return run_antigravity_peer(
             prompt=prompt,
             working_dir=working_dir,

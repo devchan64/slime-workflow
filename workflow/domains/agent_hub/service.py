@@ -13,7 +13,16 @@ from .peer import (
     resolve_working_dir,
 )
 from .store import HubStore
-from .message_contract import validate_message_body, format_system_message
+from .message_contract import (
+    ANTIGRAVITY_AGENT_ID, CODEX_AGENT_ID, CURRENT_AGENT_TARGET, DEFAULT_PEER_TARGET,
+    HERMES_AGENT_ID, MESSAGE_TARGET_IDS, format_system_message, validate_message_body,
+)
+
+DEFAULT_AGENT_PEERS = {
+    CODEX_AGENT_ID: ANTIGRAVITY_AGENT_ID,
+    ANTIGRAVITY_AGENT_ID: CODEX_AGENT_ID,
+    HERMES_AGENT_ID: None,
+}
 
 
 class HubService:
@@ -26,10 +35,10 @@ class HubService:
         delegation_depth: int = 0,
         allow_peer_edit: bool | None = None,
     ):
-        if agent not in ("codex", "antigravity", "hermes"):
+        if agent not in tuple(DEFAULT_AGENT_PEERS):
             raise ValueError("agent는 codex, antigravity 또는 hermes여야 합니다.")
         self.AGENT_NAME = agent
-        self.DEFAULT_PEER = {"codex": "antigravity", "antigravity": "codex", "hermes": None}[agent]
+        self.DEFAULT_PEER = DEFAULT_AGENT_PEERS[agent]
         self.WORKSPACE_ROOT = Path(workspace_root).resolve()
         self.delegation_depth = parse_delegation_depth_value(
             delegation_depth, source_label="서비스"
@@ -42,12 +51,13 @@ class HubService:
         self.store = HubStore(Path(db_path), self.WORKSPACE_ROOT)
 
     def _resolve_target_agent(self, raw: str) -> str:
+        """기본 상대가 없는 Hermes는 수신자를 생략할 수 없다. 전체 발송은 명시해야 한다."""
         cleaned = raw.strip().lower()
-        if cleaned in ("", "peer"):
+        if cleaned in ("", DEFAULT_PEER_TARGET):
             if self.DEFAULT_PEER is None:
                 raise ValueError("Hermes는 수신자를 명시해야 합니다.")
             return self.DEFAULT_PEER
-        if cleaned not in ("codex", "antigravity", "hermes", "all"):
+        if cleaned not in MESSAGE_TARGET_IDS:
             raise ValueError("지원하지 않는 수신자입니다.")
         return cleaned
 
@@ -126,7 +136,7 @@ class HubService:
         try:
             target_assignee = (
                 self.AGENT_NAME
-                if assignee.strip().lower() == "me"
+                if assignee.strip().lower() == CURRENT_AGENT_TARGET
                 else (self._resolve_target_agent(assignee) if assignee.strip() else None)
             )
             tasks = self.store.list_tasks(
@@ -195,11 +205,7 @@ class HubService:
         """상대 에이전트(또는 'all')에게 핸드오프·검토 요청·질문·결과 메시지를 보낸다. kind: handoff|review_request|review_result|question|info."""
         try:
             validate_message_body(body)
-            target = (
-                "all"
-                if to_agent.strip().lower() == "all"
-                else self._resolve_target_agent(to_agent)
-            )
+            target = self._resolve_target_agent(to_agent)
             return self.store.post_message(
                 from_agent=self.AGENT_NAME,
                 to_agent=target,
@@ -335,7 +341,7 @@ class HubService:
 
     def send_app_message_to_codex(self, session_id: str, request_id: str, message: str, thread_id: str) -> dict:
         """완료 회신 알림을 등록하고 앱 메시지를 한 번 보낸다."""
-        if self.AGENT_NAME != 'codex':
+        if self.AGENT_NAME != CODEX_AGENT_ID:
             raise ValueError('Codex만 앱 회신 알림을 등록할 수 있습니다.')
         ensure_depth_allowed(self.delegation_depth)
         from contextlib import closing
@@ -351,7 +357,7 @@ class HubService:
         return {**result, 'notification': 'registered'}
 
     def app_codex_delivery_status(self, request_id: str) -> dict:
-        if self.AGENT_NAME != 'codex':
+        if self.AGENT_NAME != CODEX_AGENT_ID:
             raise ValueError('Codex만 앱 전달 상태를 조회할 수 있습니다.')
         from contextlib import closing
         from .codex_delivery import connect
@@ -364,7 +370,7 @@ class HubService:
 
     def register_codex_delivery(self, request_id: int, thread_id: str) -> dict:
         """Codex가 직접 요청한 보드 메시지를 지정한 세션에 연결한다."""
-        if self.AGENT_NAME != 'codex':
+        if self.AGENT_NAME != CODEX_AGENT_ID:
             raise ValueError('Codex만 세션 전달을 등록할 수 있습니다.')
         from .codex_delivery import connect, register
         from contextlib import closing
@@ -375,7 +381,7 @@ class HubService:
         return {'request_id': request_id, 'thread_id': thread_id, 'registered': True}
 
     def codex_delivery_status(self, request_id: int) -> dict:
-        if self.AGENT_NAME != 'codex':
+        if self.AGENT_NAME != CODEX_AGENT_ID:
             raise ValueError('Codex만 전달 상태를 조회할 수 있습니다.')
         from .codex_delivery import connect
         from contextlib import closing
