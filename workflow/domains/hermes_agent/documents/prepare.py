@@ -28,8 +28,22 @@ RUNTIME_PYTHON_PATH = RUNTIME_INSTALL_ROOT / 'venv/bin/python'
 MODEL_DOWNLOAD_ROOT = WORKFLOW_REPOSITORY_ROOT / '.model/writer-agent'
 from workflow.common.hermes_model_download import (HERMES_MODEL_DIRECTORY, HERMES_MODEL_FILENAME,
     HERMES_MODEL_REVISION, HERMES_MODEL_SHA256, HERMES_MODEL_DOWNLOAD_URL, current_hermes_model_directory)
+from workflow.common.gpu_job_contract import GPU_MEMORY_GTT
 from workflow.common.model_storage_layout import resolve_writer_embedding_directory
 _INITIAL_MODEL_DOWNLOAD_ROOT = MODEL_DOWNLOAD_ROOT
+PREPARED_MANIFEST_FILENAME = 'prepared.json'
+ROCM_BACKEND = 'rocm'
+SUPPORTED_SYSTEM = 'Linux'
+SUPPORTED_ARCHITECTURE = 'x86_64'
+
+
+def matches_model_manifest(manifest):
+    """준비 기록의 대상만 확인한다. 실행 직전에는 모델과 서버 파일의 해시도 검증한다."""
+    return (
+        manifest.get('backend') == ROCM_BACKEND
+        and manifest.get('model_file_sha256') == MODEL_DOWNLOAD_SHA256
+        and manifest.get('embedding_file_sha256') == EMBEDDING_DOWNLOAD_SHA256
+    )
 
 
 def embedding_model_directory():
@@ -150,7 +164,7 @@ def inspect_gpu_environment(minimum_memory_mib=12288):
     if 'gfx1151' not in current_rocminfo_result.stdout:
         raise RuntimeError('지원 대상 gfx1151 ROCm GPU를 확인할 수 없습니다.')
     current_total_memory, current_free_memory = read_gpu_memory()
-    if read_gpu_memory_domain() == 'gtt':
+    if read_gpu_memory_domain() == GPU_MEMORY_GTT:
         current_free_memory = min(current_free_memory, read_host_available_memory())
     emit_runtime_trace('gpu', f'gfx1151 total={current_total_memory}MiB free={current_free_memory}MiB')
     if current_free_memory < minimum_memory_mib:
@@ -160,7 +174,7 @@ def inspect_gpu_environment(minimum_memory_mib=12288):
 
 def prepare_runtime_environment():
     """호스트 ROCm으로 고정 llama.cpp 서버와 모델을 준비한다."""
-    if platform.system() != 'Linux' or platform.machine() != 'x86_64':
+    if platform.system() != SUPPORTED_SYSTEM or platform.machine() != SUPPORTED_ARCHITECTURE:
         raise RuntimeError('현재 자동 준비 지원 환경은 Linux x86_64 ROCm입니다.')
     current_gpu_architecture = inspect_gpu_environment()
     current_rocm_root = Path(os.environ.get('ROCM_PATH', '/opt/rocm'))
@@ -188,8 +202,8 @@ def prepare_runtime_environment():
     execute_logged_command([str(RUNTIME_PYTHON_PATH.parent/'cmake'), '--build', str(current_build_directory), '--target', 'llama-server', '-j', '4'], current_build_environment)
     download_verified_file(MODEL_DOWNLOAD_URL, generation_model_path(), MODEL_DOWNLOAD_SHA256)
     prepare_embedding_model()
-    prepared_manifest_data = {'backend': 'rocm', 'gpu_architecture': current_gpu_architecture, 'model_upstream_name': MODEL_UPSTREAM_NAME, 'model_download_revision': MODEL_DOWNLOAD_REVISION, 'model_file_sha256': MODEL_DOWNLOAD_SHA256, 'embedding_file_sha256': EMBEDDING_DOWNLOAD_SHA256, 'server_release_name': SOURCE_RELEASE_NAME, 'server_binary_sha256': calculate_file_digest(RUNTIME_SERVER_PATH), 'runtime_library_paths': [str(current_rocm_root/'lib')], 'requirements_file_sha256': calculate_file_digest(WORKFLOW_MODULE_ROOT/'requirements.lock')}
-    (RUNTIME_INSTALL_ROOT/'prepared.json').write_text(json.dumps(prepared_manifest_data, indent=2)+'\n')
+    prepared_manifest_data = {'backend': ROCM_BACKEND, 'gpu_architecture': current_gpu_architecture, 'model_upstream_name': MODEL_UPSTREAM_NAME, 'model_download_revision': MODEL_DOWNLOAD_REVISION, 'model_file_sha256': MODEL_DOWNLOAD_SHA256, 'embedding_file_sha256': EMBEDDING_DOWNLOAD_SHA256, 'server_release_name': SOURCE_RELEASE_NAME, 'server_binary_sha256': calculate_file_digest(RUNTIME_SERVER_PATH), 'runtime_library_paths': [str(current_rocm_root/'lib')], 'requirements_file_sha256': calculate_file_digest(WORKFLOW_MODULE_ROOT/'requirements.lock')}
+    (RUNTIME_INSTALL_ROOT/PREPARED_MANIFEST_FILENAME).write_text(json.dumps(prepared_manifest_data, indent=2)+'\n')
     emit_runtime_trace('prepared', f'model_id={MODEL_UPSTREAM_NAME} model_path={generation_model_path()} binary_path={RUNTIME_SERVER_PATH}')
 
 
@@ -240,7 +254,7 @@ def prepare_new_writer_environment():
     current_protected_paths = (RUNTIME_PYTHON_PATH.parent.parent,
         RUNTIME_INSTALL_ROOT / ('llama.cpp-' + SOURCE_RELEASE_NAME),
         RUNTIME_INSTALL_ROOT / (SOURCE_RELEASE_NAME + '.tar.gz'),
-        RUNTIME_INSTALL_ROOT / 'prepared.json')
+        RUNTIME_INSTALL_ROOT / PREPARED_MANIFEST_FILENAME)
     if RUNTIME_INSTALL_ROOT.is_symlink() or any(current_path_value.exists() or current_path_value.is_symlink() for current_path_value in current_protected_paths):
         raise ValueError('기존 작가 실행 환경이 발견되어 자동 변경하지 않습니다.')
     prepare_runtime_environment()

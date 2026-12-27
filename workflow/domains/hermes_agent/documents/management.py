@@ -21,7 +21,6 @@ from .job_contract import (
     QUEUE_PROCESS_FILENAME,
     REASONING_STAGE,
     REVIEW_STAGE,
-    ROCM_BACKEND,
     SEARCHING_STAGE,
     STORY_BODY_OPERATION,
     STORY_MEMBERSHIP_OPERATION,
@@ -114,8 +113,11 @@ class HermesDocumentManager:
 
     def read_workspace_state(self):
         try:
-            current_manifest_record=json.loads((prepare.RUNTIME_INSTALL_ROOT/'prepared.json').read_text())
-            current_ready_flag=current_manifest_record.get('backend') == ROCM_BACKEND and current_manifest_record.get('model_file_sha256') == prepare.MODEL_DOWNLOAD_SHA256 and current_manifest_record.get('embedding_file_sha256') == prepare.EMBEDDING_DOWNLOAD_SHA256 and prepare.RUNTIME_SERVER_PATH.is_file()
+            current_manifest_record=json.loads((prepare.RUNTIME_INSTALL_ROOT / prepare.PREPARED_MANIFEST_FILENAME).read_text())
+            current_ready_flag = (
+                prepare.matches_model_manifest(current_manifest_record)
+                and prepare.RUNTIME_SERVER_PATH.is_file()
+            )
         except (OSError, ValueError, AttributeError):
             current_ready_flag=False
         current_state_values={'configured':self.workspace_config_path.is_file(),'ready':current_ready_flag,'csrf_token':self.csrf_token_value,'config_path':str(self.workspace_config_path),'active_job':self.worker_job_identifier if self.worker_process_handle and self.worker_process_handle.poll() is None else None,'jobs':[]}

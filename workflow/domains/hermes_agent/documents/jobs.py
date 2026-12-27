@@ -153,7 +153,7 @@ def execute_writer_job(current_config_path,current_job_identifier):
             update_job_status(current_job_root,INDEXING_STAGE if current_request_values['mode']==LEARN_MODE else SEARCHING_STAGE)
             prepare.emit_runtime_trace('start',f"mode={current_request_values['mode']} source={current_config_values['document_root']} output={current_job_root}")
             if current_request_values['mode']==LEARN_MODE:
-                with runtime.start_managed_server(current_job_root,'embedding'):
+                with runtime.start_managed_server(current_job_root, runtime.EMBEDDING_RUNTIME):
                     current_result_values=learn_document_index(current_config_values,runtime.request_document_embedding,lambda current_progress_values:update_job_status(current_job_root,INDEXING_STAGE,progress=current_progress_values))
                 save_yaml_document(current_job_root/'result.yaml',current_result_values)
                 update_job_status(current_job_root,COMPLETED_STAGE,summary=f"문서 {current_result_values['documents']}개 · 청크 {current_result_values['chunks']}개 학습 완료")
@@ -161,7 +161,7 @@ def execute_writer_job(current_config_path,current_job_identifier):
             current_document_entries,current_chunk_entries=load_current_index(current_config_values)
             current_snapshot_hashes=snapshot_document_hashes(current_document_entries)
             if current_request_values['mode'] in (WRITE_MODE,EDIT_MODE) or current_request_values['prompt'].strip():
-                with runtime.start_managed_server(current_job_root,'embedding'):
+                with runtime.start_managed_server(current_job_root, runtime.EMBEDDING_RUNTIME):
                     current_query_vector=runtime.request_document_embedding('Instruct: Retrieve relevant documents for a writing request\nQuery: '+current_request_values['prompt'])
                 current_ranked_entries=rank_document_chunks(current_chunk_entries,current_request_values['prompt'],current_query_vector,80 if current_request_values['mode']==DEDUPLICATE_MODE else 12)
             else:current_ranked_entries=[]

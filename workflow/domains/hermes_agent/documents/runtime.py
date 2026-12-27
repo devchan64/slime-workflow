@@ -13,6 +13,10 @@ from . import prepare
 from .documents import parse_unique_json,save_yaml_document
 from .index import normalize_embedding_vector
 
+GENERATION_RUNTIME = 'generation'
+EMBEDDING_RUNTIME = 'embedding'
+HEALTHY_SERVER_STATUS = 'ok'
+NORMAL_FINISH_REASON = 'stop'
 EMBEDDING_SERVER_PORT=8774
 EMBEDDING_INPUT_LIMIT=4000
 MODEL_SERVER_PORT=8773
@@ -30,19 +34,19 @@ def request_local_model(current_endpoint_path,current_request_body=None,current_
 
 
 @contextlib.contextmanager
-def start_managed_server(current_run_root,current_runtime_kind='generation'):
-    if current_runtime_kind not in {'generation','embedding'}:
+def start_managed_server(current_run_root,current_runtime_kind=GENERATION_RUNTIME):
+    if current_runtime_kind not in {GENERATION_RUNTIME,EMBEDDING_RUNTIME}:
         raise ValueError('지원하지 않는 고정 런타임')
-    embedding_runtime_flag=current_runtime_kind=='embedding'
+    embedding_runtime_flag=current_runtime_kind==EMBEDDING_RUNTIME
     current_server_port=EMBEDDING_SERVER_PORT if embedding_runtime_flag else MODEL_SERVER_PORT
     current_model_name=prepare.EMBEDDING_DOWNLOAD_NAME if embedding_runtime_flag else prepare.MODEL_DOWNLOAD_NAME
     current_model_digest=prepare.EMBEDDING_DOWNLOAD_SHA256 if embedding_runtime_flag else prepare.MODEL_DOWNLOAD_SHA256
     prepare.inspect_gpu_environment(2048 if embedding_runtime_flag else 32768)
-    prepared_manifest_path=prepare.RUNTIME_INSTALL_ROOT/'prepared.json'
+    prepared_manifest_path=prepare.RUNTIME_INSTALL_ROOT / prepare.PREPARED_MANIFEST_FILENAME
     if not prepared_manifest_path.exists():
         raise RuntimeError('모델 환경이 준비되지 않았습니다. 관리도구에서 환경 준비를 실행하세요.')
     current_manifest_data=parse_unique_json(prepared_manifest_path.read_text())
-    if (current_manifest_data.get('backend') != 'rocm' or current_manifest_data.get('model_file_sha256') != prepare.MODEL_DOWNLOAD_SHA256 or current_manifest_data.get('embedding_file_sha256') != prepare.EMBEDDING_DOWNLOAD_SHA256):
+    if not prepare.matches_model_manifest(current_manifest_data):
         raise RuntimeError('ROCm 실행 환경을 다시 준비하세요.')
     with prepare.trace_runtime_progress('verify'):
         current_model_path = prepare.embedding_model_directory()/current_model_name if embedding_runtime_flag else prepare.generation_model_path()
@@ -74,7 +78,7 @@ def start_managed_server(current_run_root,current_runtime_kind='generation'):
                         raise TimeoutError('모델 적재 제한 시간 초과')
                     try:
                         current_health_data=request_local_model('/health',current_server_port=current_server_port)
-                        if current_health_data.get('status')=='ok':
+                        if current_health_data.get('status') == HEALTHY_SERVER_STATUS:
                             break
                     except (urllib.error.URLError,TimeoutError):
                         time.sleep(0.5)
@@ -112,7 +116,9 @@ def request_structured_result(current_system_text,current_request_values,current
     current_response_values=request_local_model('/v1/chat/completions',{'model':MODEL_SERVER_ALIAS,'messages':current_messages,'temperature':0.6,'top_p':0.95,'top_k':20,'presence_penalty':1.5,'repeat_penalty':1.05,'max_tokens':current_output_limit,'response_format':{'type':'json_schema','json_schema':{'name':'writer_proposal','strict':True,'schema':current_output_schema}}})
     if prepare.CURRENT_LOG_PATH:
         save_yaml_document(prepare.CURRENT_LOG_PATH.parent/f'model-response-{time.time_ns()}.yaml',current_response_values)
-    if len(current_response_values.get('choices',[]))!=1 or current_response_values['choices'][0]['finish_reason']!='stop':raise ValueError('모델 출력 미완료 또는 응답 계약 오류')
-    current_result_values=parse_unique_json(current_response_values['choices'][0]['message']['content'])
+    choices = current_response_values.get('choices', [])
+    if len(choices) != 1 or choices[0]['finish_reason'] != NORMAL_FINISH_REASON:
+        raise ValueError('모델 출력 미완료 또는 응답 계약 오류')
+    current_result_values=parse_unique_json(choices[0]['message']['content'])
     Draft202012Validator(current_output_schema).validate(current_result_values)
     return current_result_values
