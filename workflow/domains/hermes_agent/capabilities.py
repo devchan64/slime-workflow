@@ -10,14 +10,13 @@ from workflow.common.management_commands import MODEL_DOWNLOAD_SERVICE
 from workflow.domains.hermes_agent.job_records import HERMES_SERVICE_NAME
 from workflow.domains.hermes_agent import command_ids
 from workflow.common import story_review_log
+from workflow.common.management_commands import GENERATOR_RESUME_COMMAND, HISTORY_RESET_PREVIEW_COMMAND
 from copy import deepcopy
 from workflow.domains.hermes_agent.independent_commands import (
     INDEPENDENT_BOUNDARY_COMMAND, INDEPENDENT_PREPARE_COMMAND, INDEPENDENT_STATUS_COMMAND,
 )
 
-GENERATOR_RESUME_COMMAND = 'resume'
 WRITER_DELETE_COMMAND = 'writer-delete'
-HISTORY_RESET_PREVIEW_COMMAND = 'history-reset-preview'
 
 HERMES_CAPABILITY_RECORDS = (
     {'command':command_ids.IMAGE_PROPOSAL_COMMAND, 'label':'이미지 제안 읽기', 'required':['id'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp'], 'result':'validated_untrusted_proposal', 'note':'이미지 제안을 검증하며 생성하지 않는다.'},

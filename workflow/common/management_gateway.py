@@ -35,6 +35,20 @@ import argparse
 from datetime import datetime
 import os
 from workflow.common.management_commands import (
+    GENERATOR_RESUME_COMMAND,
+    HISTORY_COMMAND_NAME,
+    HISTORY_DELETE_COMMAND,
+    HISTORY_OBSERVE_COMMAND,
+    HISTORY_RESET_COMMAND,
+    HISTORY_RESET_PREVIEW_COMMAND,
+    JOB_CANCEL_COMMAND,
+    RESUME_PREVIEW_COMMAND,
+    TRANSLATION_CANCEL_COMMAND,
+    TRANSLATION_HISTORY_COMMAND,
+    TRANSLATION_RAG_COMMAND,
+    TRANSLATION_STATUS_COMMAND,
+    TRANSLATION_SUBMIT_COMMAND,
+    WORKER_LOGS_COMMAND,
     ACTIVE_OBSERVATION_COMMAND,
     CLI_GATEWAY_ENVIRONMENT_KEY,
     DOWNLOAD_INVENTORY_COMMAND,
@@ -84,11 +98,9 @@ MAX_ERROR_RESPONSE_BYTES = 16_000
 JOB_ID_PLACEHOLDER = '{id}'
 DEFAULT_JOB_ID_PATTERN = r'\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}'
 SERVICE_JOB_ID_PATTERNS = {'anny': r'[a-f0-9]{8}'}
-HISTORY_COMMAND_NAME = 'history'
 HISTORY_PAGE_FIELD = 'page'
 
 CHARACTER_ANIMATION_SERVICE = 'character-animation'
-HISTORY_RESET_COMMAND = 'history-reset'
 DOWNLOAD_MODEL_COMMAND = 'download-model'
 AUDIO_MUSIC_SERVICE = HEARTMULA_MUSIC_SERVICE
 HOST_IMAGE_SERVICE = 'openai-image'
@@ -135,9 +147,9 @@ MANAGEMENT_COMMAND_ROUTES = {
     ANCHOR_SAVE_COMMAND: ('POST', '/anchor/save'),
     ANCHOR_HISTORY_COMMAND: ('POST', '/anchor/history'),
     ANCHOR_LOAD_COMMAND: ('POST', '/anchor/load'),
-    'history-delete': ('POST', '/history/{id}/delete'),
+    HISTORY_DELETE_COMMAND: ('POST', '/history/{id}/delete'),
     'pause': ('POST', '/pause'),
-    'resume': ('POST', '/resume'),
+    GENERATOR_RESUME_COMMAND: ('POST', '/resume'),
     SPRITE_SOURCE_COMMAND: ('POST', '/sprite/source'),
     SPRITE_SAVE_COMMAND: ('POST', '/sprite/save'),
     SPRITE_LOAD_COMMAND: ('POST', '/sprite/load'),
@@ -149,12 +161,12 @@ MANAGEMENT_COMMAND_ROUTES = {
     'generate': ('POST', '/jobs'),
     'queue': ('POST', '/jobs'),
     PREPARATION_COMMAND_NAME: ('POST', '/jobs'),
-    'status': ('GET', '/jobs/{id}'),
-    'logs': ('GET', '/jobs/{id}/worker.log'),
-    'history': ('GET', '/history'),
+    JOB_STATUS_COMMAND: ('GET', '/jobs/{id}'),
+    WORKER_LOGS_COMMAND: ('GET', '/jobs/{id}/worker.log'),
+    HISTORY_COMMAND_NAME: ('GET', '/history'),
     'active': ('GET', '/active'),
     MODEL_STATUS_COMMAND: ('GET', '/model-status'),
-    'cancel': ('POST', '/cancel'),
+    JOB_CANCEL_COMMAND: ('POST', '/cancel'),
     HISTORY_RESET_COMMAND: ('POST', '/history/reset'),
 }
 MANAGEMENT_SERVICE_COMMANDS = {
@@ -182,7 +194,7 @@ MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image-licenses'] = (MODEL_STATUS_COMMAND
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v-licenses'] = '/minimax-h3-i2v-licenses'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v-licenses'] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
 LICENSE_ONLY_SERVICES = ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses', 'minimax-h3-i2v-licenses')
-VIDEO_GENERATION_COMMANDS = ('history-delete', 'generate', 'status', 'logs', 'history', 'active', MODEL_STATUS_COMMAND, 'cancel', HISTORY_RESET_COMMAND)
+VIDEO_GENERATION_COMMANDS = (HISTORY_DELETE_COMMAND, 'generate', JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, HISTORY_COMMAND_NAME, 'active', MODEL_STATUS_COMMAND, JOB_CANCEL_COMMAND, HISTORY_RESET_COMMAND)
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v'] = '/minimax-h3-i2v'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v'] = VIDEO_GENERATION_COMMANDS
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va'] = '/minimax-h3-ref2va'
@@ -190,8 +202,8 @@ MANAGEMENT_SERVICE_COMMANDS['minimax-h3-ref2va'] = VIDEO_GENERATION_COMMANDS
 MANAGEMENT_COMMAND_ROUTES.update({'building-review-send': ('POST', '/building-review/send'), 'building-review-read': ('POST', '/building-review/read')})
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-image'] = '/minimax-h3-image'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] = (
-    'building-review-send', 'building-review-read', 'history-delete', 'generate', 'preview',
-    'status', 'logs', 'history', 'active', MODEL_STATUS_COMMAND, 'cancel', HISTORY_RESET_COMMAND,
+    'building-review-send', 'building-review-read', HISTORY_DELETE_COMMAND, 'generate', 'preview',
+    JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, HISTORY_COMMAND_NAME, 'active', MODEL_STATUS_COMMAND, JOB_CANCEL_COMMAND, HISTORY_RESET_COMMAND,
     'prioritize',
 )
 MANAGEMENT_COMMAND_ROUTES['preview'] = ('POST', '/preview')
@@ -212,13 +224,13 @@ MANAGEMENT_SERVICE_ROUTES[LIGHTX_RUNTIME_SERVICE]='/lightx2v-runtime'
 MANAGEMENT_SERVICE_COMMANDS[LIGHTX_RUNTIME_SERVICE]=(MODEL_STATUS_COMMAND,PREPARATION_COMMAND_NAME)
 MANAGEMENT_SERVICE_ROUTES[DWPOSE_GENERATOR_SERVICE]='/dwpose'
 MANAGEMENT_SERVICE_COMMANDS[DWPOSE_GENERATOR_SERVICE] = (
-    'history-delete', 'resume', 'generate', PREPARATION_COMMAND_NAME, 'status', 'logs', 'history',
-    'active', MODEL_STATUS_COMMAND, 'cancel', HISTORY_RESET_COMMAND,
+    HISTORY_DELETE_COMMAND, GENERATOR_RESUME_COMMAND, 'generate', PREPARATION_COMMAND_NAME, JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, HISTORY_COMMAND_NAME,
+    'active', MODEL_STATUS_COMMAND, JOB_CANCEL_COMMAND, HISTORY_RESET_COMMAND,
 )
 MANAGEMENT_SERVICE_ROUTES[KIMODO_GENERATOR_SERVICE]='/kimodo'
 MANAGEMENT_SERVICE_COMMANDS[KIMODO_GENERATOR_SERVICE] = (
-    'history-delete', 'resume', 'generate', 'status', 'logs', 'history', 'active',
-    MODEL_STATUS_COMMAND, 'cancel', HISTORY_RESET_COMMAND,
+    HISTORY_DELETE_COMMAND, GENERATOR_RESUME_COMMAND, 'generate', JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, HISTORY_COMMAND_NAME, 'active',
+    MODEL_STATUS_COMMAND, JOB_CANCEL_COMMAND, HISTORY_RESET_COMMAND,
 )
 MANAGEMENT_SERVICE_COMMANDS[KIMODO_GENERATOR_SERVICE] += (
     PREPARATION_COMMAND_NAME, 'keyframe-source-review', 'keyframe-save-reviewed', 'keyframe-save',
@@ -251,7 +263,7 @@ MANAGEMENT_COMMAND_ROUTES[SHEET_LABEL_COMMAND] = ('POST', '/sheet/label')
 MANAGEMENT_COMMAND_ROUTES.update({SHEET_UPDATE_COMMAND:('POST','/sheet/update'),SHEET_SEARCH_COMMAND:('POST','/sheet/search'),SHEET_IMAGE_COMMAND:('POST','/sheet/image')})
 
 WRITER_PAYLOAD_COMMAND_NAMES = ('writer-design-references', 'writer-story-membership-proposal', 'writer-story-apply', 'writer-story-body-proposal', 'writer-story-scene', 'writer-index-status', 'writer-search-paths', 'writer-material-page', 'writer-detail', 'writer-submit', 'writer-submit-bound', 'writer-apply', 'writer-history', 'writer-history-observe', 'writer-delete', 'writer-cancel')
-TRANSLATION_PAYLOAD_COMMAND_NAMES = ('translation-submit', 'translation-status', 'translation-cancel', 'translation-history', 'translation-rag')
+TRANSLATION_PAYLOAD_COMMAND_NAMES = (TRANSLATION_SUBMIT_COMMAND, TRANSLATION_STATUS_COMMAND, TRANSLATION_CANCEL_COMMAND, TRANSLATION_HISTORY_COMMAND, TRANSLATION_RAG_COMMAND)
 from workflow.domains.agent_hub.service import HUB_COMMANDS
 AGENT_HUB_COMMAND_NAMES = tuple('agent-hub-' + name.replace('_', '-') for name in HUB_COMMANDS)
 STORY_WORKSPACE_COMMAND_NAMES = ('dialogue-workspace',)
@@ -264,12 +276,12 @@ MANAGEMENT_COMMAND_ROUTES.update({name: ('POST', '/' + name) for name in AGENT_H
 MANAGEMENT_SERVICE_ROUTES[HERMES_SERVICE_NAME] = '/hermes-agent'
 MANAGEMENT_SERVICE_COMMANDS[HERMES_SERVICE_NAME] = HERMES_PAYLOAD_COMMAND_NAMES
 # 로컬 파일을 읽고 유료 요청을 보내므로 HTTP 라우트에 노출하지 않는다.
-MANAGEMENT_SERVICE_COMMANDS[HOST_IMAGE_SERVICE] = ('generate', 'status')
+MANAGEMENT_SERVICE_COMMANDS[HOST_IMAGE_SERVICE] = ('generate', JOB_STATUS_COMMAND)
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name: ('POST', '/' + current_command_name) for current_command_name in HERMES_PAYLOAD_COMMAND_NAMES})
 MANAGEMENT_SERVICE_ROUTES[PROMPT_TRANSLATION_SERVICE] = '/prompt-translation'
 MANAGEMENT_SERVICE_COMMANDS[PROMPT_TRANSLATION_SERVICE] = (
-    *TRANSLATION_PAYLOAD_COMMAND_NAMES, MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME, 'history',
-    'status', 'logs', 'cancel', 'resume', 'history-delete', HISTORY_RESET_COMMAND,
+    *TRANSLATION_PAYLOAD_COMMAND_NAMES, MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME, HISTORY_COMMAND_NAME,
+    JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, JOB_CANCEL_COMMAND, GENERATOR_RESUME_COMMAND, HISTORY_DELETE_COMMAND, HISTORY_RESET_COMMAND,
 )
 MANAGEMENT_COMMAND_ROUTES.update({current_command_name: ('POST', '/' + current_command_name) for current_command_name in TRANSLATION_PAYLOAD_COMMAND_NAMES})
 MANAGEMENT_SERVICE_ROUTES[WRITER_AGENT_SERVICE] = '/writer-agent'
@@ -315,8 +327,8 @@ MANAGEMENT_COMMAND_ROUTES['capture']=('POST','/capture')
 for current_service_name in AUDIO_SERVICE_NAMES:
     MANAGEMENT_SERVICE_ROUTES[current_service_name] = '/' + current_service_name
     MANAGEMENT_SERVICE_COMMANDS[current_service_name] = (
-        'generate', PREPARATION_COMMAND_NAME, 'status', 'logs', 'history', 'history-observe', 'active',
-        MODEL_STATUS_COMMAND, 'cancel', 'resume', 'history-delete', HISTORY_RESET_COMMAND,
+        'generate', PREPARATION_COMMAND_NAME, JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, HISTORY_COMMAND_NAME, HISTORY_OBSERVE_COMMAND, 'active',
+        MODEL_STATUS_COMMAND, JOB_CANCEL_COMMAND, GENERATOR_RESUME_COMMAND, HISTORY_DELETE_COMMAND, HISTORY_RESET_COMMAND,
     )
 
 for current_service_name in (AUDIO_MUSIC_SERVICE, SOUND_EFFECT_SERVICE):
@@ -325,22 +337,22 @@ MANAGEMENT_COMMAND_ROUTES.update({DOWNLOAD_MODEL_COMMAND: ('POST', '/model-downl
 
 MANAGEMENT_COMMAND_ROUTES['resume-reviewed'] = ('POST', '/resume/reviewed')
 MANAGEMENT_SERVICE_COMMANDS[KIMODO_GENERATOR_SERVICE] += ('resume-reviewed',)
-MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] += ('resume-preview','resume-reviewed')
+MANAGEMENT_SERVICE_COMMANDS['minimax-h3-image'] += (RESUME_PREVIEW_COMMAND,'resume-reviewed')
 for current_video_service in ('minimax-h3-i2v','minimax-h3-ref2va',DWPOSE_GENERATOR_SERVICE):
     MANAGEMENT_SERVICE_COMMANDS[current_video_service] += ('resume-reviewed',)
-MANAGEMENT_COMMAND_ROUTES['resume-preview'] = ('POST', '/resume/preview')
+MANAGEMENT_COMMAND_ROUTES[RESUME_PREVIEW_COMMAND] = ('POST', '/resume/preview')
 for current_service_name in ('minimax-h3-i2v','minimax-h3-ref2va',AUDIO_MUSIC_SERVICE,SOUND_EFFECT_SERVICE,PROMPT_TRANSLATION_SERVICE,KIMODO_GENERATOR_SERVICE,DWPOSE_GENERATOR_SERVICE):
-    MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('resume-preview',)
+    MANAGEMENT_SERVICE_COMMANDS[current_service_name] += (RESUME_PREVIEW_COMMAND,)
 
-MANAGEMENT_COMMAND_ROUTES['history-observe'] = ('POST', '/history/observe')
-MANAGEMENT_COMMAND_ROUTES['history-reset-preview'] = ('GET', '/history/reset-preview')
+MANAGEMENT_COMMAND_ROUTES[HISTORY_OBSERVE_COMMAND] = ('POST', '/history/observe')
+MANAGEMENT_COMMAND_ROUTES[HISTORY_RESET_PREVIEW_COMMAND] = ('GET', '/history/reset-preview')
 for current_service_name, current_command_names in tuple(MANAGEMENT_SERVICE_COMMANDS.items()):
     if HISTORY_RESET_COMMAND in current_command_names and current_service_name != CHARACTER_ANIMATION_SERVICE:
-        MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-reset-preview',)
+        MANAGEMENT_SERVICE_COMMANDS[current_service_name] += (HISTORY_RESET_PREVIEW_COMMAND,)
 
 MANAGEMENT_COMMAND_ROUTES['prioritize'] = ('POST', '/history/{id}/prioritize')
 for current_service_name, current_command_names in tuple(MANAGEMENT_SERVICE_COMMANDS.items()):
-    if 'resume' in current_command_names:
+    if GENERATOR_RESUME_COMMAND in current_command_names:
         MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('prioritize',)
 
 MANAGEMENT_SERVICE_COMMANDS[AUDIO_MUSIC_SERVICE] = tuple(
@@ -351,7 +363,7 @@ MANAGEMENT_SERVICE_COMMANDS[AUDIO_MUSIC_SERVICE] = tuple(
 from workflow.common.source_history_catalog import SOURCE_HISTORY_GENERATOR_SERVICES
 for current_service_name in SOURCE_HISTORY_GENERATOR_SERVICES:
     if current_service_name != WRITER_AGENT_SERVICE:
-        MANAGEMENT_SERVICE_COMMANDS[current_service_name] += ('history-observe',)
+        MANAGEMENT_SERVICE_COMMANDS[current_service_name] += (HISTORY_OBSERVE_COMMAND,)
 MINIMAX_VIDEO_SERVICES = ('minimax-h3-i2v', 'minimax-h3-ref2va')
 VIDEO_HISTORY_TAG_FIELD = 'history_tag'
 for _minimax_video_service in MINIMAX_VIDEO_SERVICES:
@@ -725,7 +737,6 @@ MANAGEMENT_COMMAND_DESCRIPTIONS = {
 }
 
 
-WORKER_LOGS_COMMAND = 'logs'
 AGENT_HUB_SERVICE = 'agent-hub'
 HUB_PEER_EDIT_COMMAND = 'agent-hub-delegate-peer-edit'
 HUB_DEPTH_HEADER = 'X-Agent-Hub-Depth'
@@ -1223,10 +1234,9 @@ def export_palette_response(args, payload, result, server_base_address):
     return record if args.output or args.hex_output else result
 
 
-JOB_CANCEL_COMMAND = 'cancel'
 JOB_ID_COMMANDS = (
-    JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, JOB_CANCEL_COMMAND, 'resume',
-    'resume-preview', 'pause', 'history-delete', QUEUE_PRIORITY_COMMAND,
+    JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, JOB_CANCEL_COMMAND, GENERATOR_RESUME_COMMAND,
+    RESUME_PREVIEW_COMMAND, 'pause', HISTORY_DELETE_COMMAND, QUEUE_PRIORITY_COMMAND,
 )
 ACTIVE_JOB_STATES = ('running', 'queued')
 SUCCESSFUL_JOB_STATES = ('completed', 'paused')
@@ -1643,7 +1653,7 @@ LONG_MAP_OPERATIONS = frozenset({
 WRITER_TOKEN_COMMAND = 'writer-token'
 WRITER_STATE_COMMAND = 'writer-state'
 EMPTY_MANAGEMENT_PAYLOAD_COMMANDS = (
-    'history-reset-preview', WRITER_STATE_COMMAND, WRITER_TOKEN_COMMAND, DOWNLOAD_PROGRESS_COMMAND,
+    HISTORY_RESET_PREVIEW_COMMAND, WRITER_STATE_COMMAND, WRITER_TOKEN_COMMAND, DOWNLOAD_PROGRESS_COMMAND,
     DOWNLOAD_INVENTORY_COMMAND, DOWNLOAD_OBSERVE_COMMAND, DOWNLOAD_MODEL_COMMAND, DOWNLOAD_STATUS_COMMAND,
 )
 WRITER_TOKEN_ONLY_OPERATIONS = frozenset({
