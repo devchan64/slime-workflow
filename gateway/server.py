@@ -50,8 +50,9 @@ def create_gateway_request_handler(dispatch_runtime_request):
             if self.command == 'GET' and request_route_path == '/management/hermes-gpu-queue':
                 from workflow.domains.hermes_agent.management_observer import read_hermes_queue_snapshot
                 from workflow.common.gpu_status import read_gpu_status
-                current_queue_record=read_hermes_queue_snapshot()
-                if current_queue_record['status']!='available':
+                from workflow.domains.hermes_agent.queue_observation_states import OBSERVATION_STATUS_AVAILABLE
+                current_queue_record = read_hermes_queue_snapshot()
+                if current_queue_record['status'] != OBSERVATION_STATUS_AVAILABLE:
                     send_management_json_response(self,503,{'error':'GPU 대기열을 확인할 수 없습니다.'})
                     return
                 current_queue_jobs=current_queue_record['jobs']

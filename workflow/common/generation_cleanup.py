@@ -1,4 +1,5 @@
 """생성기 소유 작업 파일의 검증·잠금·용량 집계를 공유한다."""
+from workflow.common.management_commands import HISTORY_RESET_ACTION
 from contextlib import ExitStack, contextmanager
 import fcntl
 import json
@@ -165,8 +166,13 @@ def describe_cleanup_excluding_blocked(current_storage_root, current_job_targets
 
 def read_cleanup_confirmation(current_request_record, current_allow_empty=False):
     """기존 CLI 초기화와 GUI의 확인한 대상 목록을 엄격히 구분한다."""
-    if current_allow_empty and current_request_record=={}:return None
-    if not isinstance(current_request_record,dict) or current_request_record.get('action')!='reset' or set(current_request_record)-{'action','expected_jobs'}:
+    if current_allow_empty and current_request_record == {}:
+        return None
+    if (
+        not isinstance(current_request_record, dict)
+        or current_request_record.get('action') != HISTORY_RESET_ACTION
+        or set(current_request_record) - {'action', 'expected_jobs'}
+    ):
         raise ValueError('초기화 요청 필드 오류')
     if 'expected_jobs' not in current_request_record:return None
     current_expected_jobs=current_request_record['expected_jobs']
