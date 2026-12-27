@@ -1,24 +1,31 @@
 """워크플로우 단계의 필수 입력과 출력 연결을 접수 전에 검증한다."""
+from workflow.domains.hermes_agent.workflow_catalog import (
+    WORKFLOW_INPUT_GLOSSARY,
+    WORKFLOW_INPUT_INTEGER,
+    WORKFLOW_INPUT_PNG_LIST,
+    WORKFLOW_INPUT_TEXT,
+    WORKFLOW_USER_SELECTION,
+)
 from graphlib import CycleError, TopologicalSorter
 
 
 def validate_fixed_workflow_input(current_field_name, current_field_contract, current_input_value):
     current_input_kind = current_field_contract["type"]
-    if current_input_kind == "text":
+    if current_input_kind == WORKFLOW_INPUT_TEXT:
         valid_input_value = (isinstance(current_input_value, str) and bool(current_input_value.strip())
                              and len(current_input_value) <= current_field_contract.get("max_length", len(current_input_value)))
-    elif current_input_kind == "integer":
+    elif current_input_kind == WORKFLOW_INPUT_INTEGER:
         valid_input_value = (type(current_input_value) is int
                              and current_field_contract.get("min", current_input_value) <= current_input_value
                              <= current_field_contract.get("max", current_input_value)
                              and current_input_value % current_field_contract.get("step", 1) == 0)
-    elif current_input_kind == "png_list":
+    elif current_input_kind == WORKFLOW_INPUT_PNG_LIST:
         from workflow.domains.image.three_reference_generation import decode_reference_image
         valid_input_value = isinstance(current_input_value, list) and len(current_input_value) <= current_field_contract["max_items"]
         if valid_input_value:
             for current_image_text in current_input_value:
                 decode_reference_image(current_image_text)
-    elif current_input_kind == "glossary":
+    elif current_input_kind == WORKFLOW_INPUT_GLOSSARY:
         from workflow.domains.translation.service import validate_translation_glossary
         validate_translation_glossary(current_input_value)
         valid_input_value = True
@@ -26,6 +33,18 @@ def validate_fixed_workflow_input(current_field_name, current_field_contract, cu
         raise ValueError("등록되지 않은 입력 유형입니다.")
     if not valid_input_value or ("choices" in current_field_contract and current_input_value not in current_field_contract["choices"]):
         raise ValueError(f"입력 형식 또는 허용 범위를 확인하세요: {current_field_name}")
+
+
+def _valid_output_binding(binding_record: object) -> bool:
+    """선택 방식은 생략할 수 있다. 검증 단계에서는 원본에 기본값을 쓰지 않는다."""
+    if not isinstance(binding_record, dict):
+        return False
+    if set(binding_record) not in ({"from_step", "output"}, {"from_step", "output", "selection"}):
+        return False
+    return (
+        binding_record.get("selection", WORKFLOW_USER_SELECTION) == WORKFLOW_USER_SELECTION
+        and all(isinstance(value, str) for value in binding_record.values())
+    )
 
 
 def compile_workflow_dependencies(workflow_step_records, generator_contract_records):
@@ -72,9 +91,7 @@ def compile_workflow_dependencies(workflow_step_records, generator_contract_reco
             validate_fixed_workflow_input(current_field_name, current_input_contracts[current_field_name], current_input_value)
         source_step_identifiers = set()
         for current_field_name, current_binding_record in bound_input_values.items():
-            if (not isinstance(current_binding_record, dict) or set(current_binding_record) not in ({"from_step", "output"}, {"from_step", "output", "selection"})
-                    or current_binding_record.get("selection", "user_choice") != "user_choice"
-                    or not all(isinstance(value, str) for value in current_binding_record.values())):
+            if not _valid_output_binding(current_binding_record):
                 raise ValueError("지원하지 않는 출력 연결 형식입니다.")
             source_step_identifier = current_binding_record["from_step"]
             if source_step_identifier not in workflow_step_lookup:

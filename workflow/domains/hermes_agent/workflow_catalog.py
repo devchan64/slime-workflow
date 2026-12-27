@@ -1,14 +1,37 @@
 """대화 입력폼과 단계 연결 검사가 공유하는 생성기 계약."""
+from generators.music.service_constants import SOUND_EFFECT_SERVICE
+from workflow.common.gpu_job_contract import KIMODO_GENERATOR_SERVICE, PROMPT_TRANSLATION_SERVICE
+from workflow.domains.hermes_agent.command_ids import (
+    AUDIO_CANCEL_COMMAND,
+    AUDIO_STATUS_COMMAND,
+    DELEGATE_AUDIO_COMMAND,
+    DELEGATE_KIMODO_COMMAND,
+    DELEGATE_TRANSLATION_COMMAND,
+    DELEGATION_CANCEL_COMMAND,
+    DELEGATION_JOB_STATUS_COMMAND,
+    TRANSLATION_CANCEL_COMMAND,
+    TRANSLATION_STATUS_COMMAND,
+)
+from workflow.domains.hermes_agent.media_result_paths import AUDIO_WAVE_FORMAT
 from copy import deepcopy
 
 
+WORKFLOW_INPUT_TEXT = 'text'
+WORKFLOW_INPUT_INTEGER = 'integer'
+WORKFLOW_INPUT_PNG_LIST = 'png_list'
+WORKFLOW_INPUT_GLOSSARY = 'glossary'
+WORKFLOW_IMAGE_OUTPUT = 'images'
+WORKFLOW_TEXT_OUTPUT = 'text'
+WORKFLOW_AUDIO_OUTPUT = 'audio'
+WORKFLOW_USER_SELECTION = 'user_choice'
+
 WORKFLOW_GENERATOR_COMMANDS = {
-    "kimodo": {"submit": "hermes-delegate-kimodo", "status": "hermes-delegation-job-status", "cancel": "hermes-delegation-cancel"},
-    "sfx-dasheng-audiogen": {
-        "submit": "hermes-delegate-audio", "status": "hermes-audio-status", "cancel": "hermes-audio-cancel",
+    KIMODO_GENERATOR_SERVICE: {"submit": DELEGATE_KIMODO_COMMAND, "status": DELEGATION_JOB_STATUS_COMMAND, "cancel": DELEGATION_CANCEL_COMMAND},
+    SOUND_EFFECT_SERVICE: {
+        "submit": DELEGATE_AUDIO_COMMAND, "status": AUDIO_STATUS_COMMAND, "cancel": AUDIO_CANCEL_COMMAND,
     },
-    "prompt-translation": {
-        "submit": "hermes-delegate-translation", "status": "hermes-translation-status", "cancel": "hermes-translation-cancel",
+    PROMPT_TRANSLATION_SERVICE: {
+        "submit": DELEGATE_TRANSLATION_COMMAND, "status": TRANSLATION_STATUS_COMMAND, "cancel": TRANSLATION_CANCEL_COMMAND,
     },
 }
 
@@ -16,38 +39,38 @@ WORKFLOW_GENERATOR_COMMANDS = {
 def read_workflow_generator_catalog():
     from generators.kimodo.contracts import KIMODO_DEFAULT_SETTINGS, KIMODO_MAXIMUM_SEED_VALUE
     return {
-        "kimodo": {
-            "commands": dict(WORKFLOW_GENERATOR_COMMANDS["kimodo"]),
+        KIMODO_GENERATOR_SERVICE: {
+            "commands": dict(WORKFLOW_GENERATOR_COMMANDS[KIMODO_GENERATOR_SERVICE]),
             "category": "motion", "version": 1, "template_version": 1, "label": "Kimodo 모션",
             "inputs": {
-                "prompt": {"type": "text", "required": True, "max_length": 2000, "label": "동작 설명"},
-                **{key: {"type": "integer", "required": True, "min": low, "max": high,
+                "prompt": {"type": WORKFLOW_INPUT_TEXT, "required": True, "max_length": 2000, "label": "동작 설명"},
+                **{key: {"type": WORKFLOW_INPUT_INTEGER, "required": True, "min": low, "max": high,
                          "default": KIMODO_DEFAULT_SETTINGS[key], "label": label}
                    for key, low, high, label in (("frames", 30, 300, "프레임 수"), ("steps", 2, 100, "생성 단계"),
                                                  ("seed", 0, KIMODO_MAXIMUM_SEED_VALUE, "시드"))},
             },
-            "outputs": {"images": {"type": "png_list", "label": "첫 원본 포즈 프레임", "media_type": "image/png"}},
+            "outputs": {WORKFLOW_IMAGE_OUTPUT: {"type": WORKFLOW_INPUT_PNG_LIST, "label": "첫 원본 포즈 프레임", "media_type": "image/png"}},
         },
-        "sfx-dasheng-audiogen": {
-            "commands": dict(WORKFLOW_GENERATOR_COMMANDS["sfx-dasheng-audiogen"]),
+        SOUND_EFFECT_SERVICE: {
+            "commands": dict(WORKFLOW_GENERATOR_COMMANDS[SOUND_EFFECT_SERVICE]),
             "category": "audio", "version": 1, "template_version": 1, "label": "Dasheng 효과음",
             "inputs": {
-                "prompt": {"type": "text", "help": "생성할 내용을 입력하거나 선행 단계의 번역문을 연결하세요.", "required": True, "label": "효과음 설명", "max_length": 4000},
-                "seed": {"type": "integer", "help": "동일한 설정으로 결과를 비교하려면 같은 시드를 사용하세요.", "required": True, "min": 0, "max": 4294967295, "default": 42},
+                "prompt": {"type": WORKFLOW_INPUT_TEXT, "help": "생성할 내용을 입력하거나 선행 단계의 번역문을 연결하세요.", "required": True, "label": "효과음 설명", "max_length": 4000},
+                "seed": {"type": WORKFLOW_INPUT_INTEGER, "help": "동일한 설정으로 결과를 비교하려면 같은 시드를 사용하세요.", "required": True, "min": 0, "max": 4294967295, "default": 42},
             },
-            "outputs": {"audio": {"type": "wav", "label": "생성 효과음", "media_type": "audio/wav"}},
+            "outputs": {WORKFLOW_AUDIO_OUTPUT: {"type": AUDIO_WAVE_FORMAT, "label": "생성 효과음", "media_type": "audio/wav"}},
         },
-        "prompt-translation": {
-            "commands": dict(WORKFLOW_GENERATOR_COMMANDS["prompt-translation"]),
+        PROMPT_TRANSLATION_SERVICE: {
+            "commands": dict(WORKFLOW_GENERATOR_COMMANDS[PROMPT_TRANSLATION_SERVICE]),
             "category": "translation", "version": 1, "template_version": 1,
             "label": "프롬프트 번역",
             "inputs": {
-                "text": {"type": "text", "help": "번역할 원문을 입력하세요.", "required": True, "label": "원문", "max_length": 6000},
-                "target_language": {"type": "text", "help": "번역 결과의 언어를 선택하세요.", "required": True, "label": "목표 언어",
+                "text": {"type": WORKFLOW_INPUT_TEXT, "help": "번역할 원문을 입력하세요.", "required": True, "label": "원문", "max_length": 6000},
+                "target_language": {"type": WORKFLOW_INPUT_TEXT, "help": "번역 결과의 언어를 선택하세요.", "required": True, "label": "목표 언어",
                                     "choices": ["en", "zh-CN"], "default": "en"},
-                "glossary": {"type": "glossary", "help": "번역에 사용할 원문과 번역어 쌍을 입력하세요.", "required": False, "label": "용어 목록"},
+                "glossary": {"type": WORKFLOW_INPUT_GLOSSARY, "help": "번역에 사용할 원문과 번역어 쌍을 입력하세요.", "required": False, "label": "용어 목록"},
             },
-            "outputs": {"text": {"type": "text", "label": "번역 결과", "media_type": "text/plain; charset=utf-8"}},
+            "outputs": {WORKFLOW_TEXT_OUTPUT: {"type": WORKFLOW_INPUT_TEXT, "label": "번역 결과", "media_type": "text/plain; charset=utf-8"}},
         },
     }
 

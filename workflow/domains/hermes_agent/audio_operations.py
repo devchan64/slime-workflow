@@ -1,4 +1,5 @@
 """기존 음악·효과음 생성기의 GPU 작업을 안전하게 위임한다."""
+from workflow.domains.hermes_agent.media_result_paths import AUDIO_WAVE_FORMAT
 from generators.music.service_constants import HEARTMULA_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
 from workflow.domains.hermes_agent.generator_results import (
     GENERATOR_RESULT_AVAILABLE,
@@ -25,7 +26,6 @@ HERMES_AUDIO_SERVICES = (HEARTMULA_MUSIC_SERVICE,SOUND_EFFECT_SERVICE)
 
 HISTORY_SOURCE_UNAVAILABLE = 'unavailable'
 ORIGINAL_AUDIO_TRACK = 'music'
-AUDIO_WAVE_FORMAT = 'wav'
 AUDIO_FILE_PRESENT = 'present'
 BUILDING_HISTORY_SERVICE = 'building-generator'
 WRITER_HISTORY_COMMAND = 'writer-history-observe'
