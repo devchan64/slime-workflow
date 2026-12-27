@@ -162,6 +162,8 @@ export const managementCommandIds = Object.freeze({
   status: "status",
   translationStatus: "translation-status",
   translationSubmit: "translation-submit",
+  writerApply: "writer-apply",
+  writerDelete: "writer-delete",
   writerDetail: "writer-detail",
   writerHistory: "writer-history",
   writerState: "writer-state",

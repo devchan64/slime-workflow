@@ -11,6 +11,10 @@ export const proposalQuery = Object.freeze({
 });
 
 export const writerMode = Object.freeze({
+  prepare: 'prepare',
+  learn: 'learn',
+  write: 'write',
+  deduplicate: 'deduplicate',
   edit: 'edit',
 });
 

@@ -1,3 +1,7 @@
+import { writerMode } from './generationProposalIds.mjs';
+import { receiptState } from './proposalReceiptStatus.mjs';
+import { handoffState } from './gpuHandoffIds.mjs';
+import { hasAcceptedWriterJob } from './writerIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import WriterWorkspaceHelp from "./WriterWorkspaceHelp.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
@@ -47,7 +51,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
   const [stateCheckedAt,setStateCheckedAt]=useState(null);
   useEffect(()=>{onState?.({workspace,checking:stateChecking,error:stateError,checkedAt:stateCheckedAt});},[onState,workspace,stateChecking,stateError,stateCheckedAt]);
   const [review,setReview]=useState(null);
-  const [proposalId,setProposalId]=useState(''),[proposalReceipt,setProposalReceipt]=useState(proposalScope?'checking':'editing');
+  const [proposalId,setProposalId]=useState(''),[proposalReceipt,setProposalReceipt]=useState(proposalScope?receiptState.checking:receiptState.editing);
   const [receiptChecking,setReceiptChecking]=useState(false);
   const lockId=useId(),stateCheckId=useId();
   const uncertaintyKey="writer-submit-uncertain:"+(session || "standalone");
@@ -68,11 +72,11 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
         managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesWriterProposalReceipt,{session_id:session,request_id:id,job_id:proposalScope.job},{signal:controller.signal}),
         managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGpuHandoffStatus,{session_id:session,request_id:id},{signal:controller.signal})]),controller.signal);
       if(receiptRequest.current!==controller)return;
-      if(receipt.request_id!==id || receipt.service!=='writer-agent')throw new Error('작가 접수 기록이 일치하지 않습니다.');
-      validateGpuHandoffStatus(handoffValue,session,id,'writer-agent');
+      if(receipt.request_id!==id || receipt.service!==managementServiceIds.writerAgent)throw new Error('작가 접수 기록이 일치하지 않습니다.');
+      validateGpuHandoffStatus(handoffValue,session,id,managementServiceIds.writerAgent);
       setError('');
-      if(receipt.state==='not_found' && handoffValue.state==='not_found'){setProposalReceipt('editing');return;}
-      if(receipt.state==='accepted' && /^\d{8}-\d{6}-[a-f0-9]{8}$/.test(receipt.job_id || '')){setProposalReceipt('accepted');onAccepted(receipt.job_id);return;}
+      if(receipt.state===receiptState.notFound && handoffValue.state===handoffState.notFound){setProposalReceipt(receiptState.editing);return;}
+      if(hasAcceptedWriterJob(receipt)){setProposalReceipt(receiptState.accepted);onAccepted(receipt.job_id);return;}
       setProposalReceipt('unknown');
     }catch(problem){if(timedOut)throw new Error('접수 상태 조회 시간이 초과됐습니다. 다시 확인하세요.');throw problem;}
     finally{clearTimeout(timeout);controller.abort();if(receiptRequest.current===controller){receiptRequest.current=null;setReceiptChecking(false);}}
@@ -102,7 +106,7 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     refresh(value=>value+1);
   }
   async function submit(mode) {
-    if(statePending.current || sending.current || uncertain || (proposalScope && (proposalReceipt!=='editing' || mode!==proposedMode)))return;
+    if(statePending.current || sending.current || uncertain || (proposalScope && (proposalReceipt!==receiptState.editing || mode!==proposedMode)))return;
     reviewEpoch.current++;if(reviewFocusFrame.current!==null){cancelAnimationFrame(reviewFocusFrame.current);reviewFocusFrame.current=null;}
     const controller=new AbortController();reviewRequest.current=controller;let timedOut=false;
     const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);
@@ -111,9 +115,9 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     setBusy(true);setError("");
     try {
       if(proposalScope){const latest=await readGenerationProposal(managementCommand,proposalScope,{signal:controller.signal});if(JSON.stringify(latest)!==JSON.stringify(proposalScope.proposal))throw new Error('대화 제안이 변경되었습니다. 다시 조회하세요.');}
-      const payload={mode,prompt:["prepare","learn"].includes(mode)?"":prompt.trim(),...(mode==='edit'?{target_path:targetPath.trim()}:{})};
+      const payload={mode,prompt:[writerMode.prepare,writerMode.learn].includes(mode)?"":prompt.trim(),...(mode===writerMode.edit?{target_path:targetPath.trim()}:{})};
       let bound=null;
-      if(session && mode!=="prepare"){
+      if(session && mode!==writerMode.prepare){
         const context=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesGpuHandoffWriterContext,{session_id:session},{signal:controller.signal}),controller.signal);
         if(context.session_id!==session || !/^[a-f0-9]{64}$/.test(context.fingerprint || "") || typeof context.document_root!=="string" || typeof context.state_root!=="string")throw new Error("작가 작업공간을 확인할 수 없습니다.");
         bound={request:payload,workspace_fingerprint:context.fingerprint};
@@ -140,13 +144,14 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
         try{latest=await untilAborted(readGenerationProposal(managementCommand,proposalScope,{signal:controller.signal}),controller.signal);}
         finally{if(submitRequest.current===controller)submitRequest.current=null;}
         if(!mounted.current || controller.signal.aborted)return;
-        if(JSON.stringify(latest)!==JSON.stringify(proposalScope.proposal))throw new Error('대화 제안이 변경되었습니다. 다시 조회하세요.');setProposalReceipt('checking');
+        if(JSON.stringify(latest)!==JSON.stringify(proposalScope.proposal))throw new Error('대화 제안이 변경되었습니다. 다시 조회하세요.');
+        setProposalReceipt(receiptState.checking);
       }
       if(review.handoff){await handoff.approve(review.bound,proposalScope ? proposalId : undefined);if(proposalScope)await checkProposalReceipt(proposalId);}
       else if(proposalScope){
         const record=await managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesWriterProposalSubmit,{session_id:session,request_id:proposalId,job_id:proposalScope.job,snapshot:proposalScope.snapshot,offset:proposalScope.offset,request:review.bound,confirmed:true});
-        if(record.state!=='accepted' || !/^\d{8}-\d{6}-[a-f0-9]{8}$/.test(record.job_id || ''))throw new Error('작가 제안 접수 상태를 확인하세요.');
-        setProposalReceipt('accepted');onAccepted(record.job_id);
+        if(!hasAcceptedWriterJob(record))throw new Error('작가 제안 접수 상태를 확인하세요.');
+        setProposalReceipt(receiptState.accepted);onAccepted(record.job_id);
       }
       else{
         sessionStorage.setItem(uncertaintyKey,"1");setUncertain(true);
@@ -169,10 +174,10 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
   const readinessReason=stateChecking ? "작업 준비 상태를 확인하고 있습니다." : stateError ? "작업 준비 상태를 다시 확인하세요." : !workspace ? "작업 준비 상태를 확인하고 있습니다." : !workspace.configured ? "문서 폴더 설정과 접근 권한을 확인하세요." : workspace.active_job ? "진행 중인 작업이 끝날 때까지 기다리세요." : "";
   const learnReason=readinessReason || (!workspace?.ready ? "먼저 실행 환경을 준비하세요." : "");
   const trainedReason=learnReason || (!workspace?.trained ? "먼저 문서를 학습해 검색 색인을 만드세요." : "");
-  const lockReason=busy ? "작가 요청을 확인하고 있습니다. 처리가 끝날 때까지 기다리세요." : uncertain ? "아래 실행 이력에서 이전 요청의 접수 여부를 확인한 뒤 새 요청을 작성하세요." : review ? "아래 작업 확인에서 요청을 확인하거나 입력 수정을 선택하세요." : handoff.id ? "GPU 양도 상태를 확인하고 상태 창을 닫은 뒤 입력을 수정하세요." : proposalScope && proposalReceipt!=='editing' ? "대화 제안의 접수 상태를 확인하세요." : "";
-  return <>{handoff.id && <GpuHandoffStatus session={session} id={handoff.id} service="writer-agent" status={handoff.status} onUpdate={handoff.update} onClose={handoff.close}/>}
+  const lockReason=busy ? "작가 요청을 확인하고 있습니다. 처리가 끝날 때까지 기다리세요." : uncertain ? "아래 실행 이력에서 이전 요청의 접수 여부를 확인한 뒤 새 요청을 작성하세요." : review ? "아래 작업 확인에서 요청을 확인하거나 입력 수정을 선택하세요." : handoff.id ? "GPU 양도 상태를 확인하고 상태 창을 닫은 뒤 입력을 수정하세요." : proposalScope && proposalReceipt!==receiptState.editing ? "대화 제안의 접수 상태를 확인하세요." : "";
+  return <>{handoff.id && <GpuHandoffStatus session={session} id={handoff.id} service={managementServiceIds.writerAgent} status={handoff.status} onUpdate={handoff.update} onClose={handoff.close}/>}
   {uncertain && <WriterUncertainReceipt onHistory={onHistory} onClear={()=>{sessionStorage.removeItem(uncertaintyKey);setUncertain(false);}}/>}
-  {proposalScope && proposalReceipt!=='editing' && <section role="status"><p>제안 접수 상태: {receiptChecking || proposalReceipt==='checking'?'확인 중':proposalReceipt==='accepted'?'접수 확인됨':'확인 필요'}. 같은 제안은 다시 접수하지 않습니다.</p><button type="button" disabled={!proposalId || busy || receiptChecking} onClick={()=>checkProposalReceipt(proposalId).catch(problem=>{if(mounted.current){setProposalReceipt('unknown');setError(requestErrorMessage(problem));}})}>접수 상태 다시 확인</button></section>}
+  {proposalScope && proposalReceipt!==receiptState.editing && <section role="status"><p>제안 접수 상태: {receiptChecking || proposalReceipt===receiptState.checking?'확인 중':proposalReceipt===receiptState.accepted?'접수 확인됨':'확인 필요'}. 같은 제안은 다시 접수하지 않습니다.</p><button type="button" disabled={!proposalId || busy || receiptChecking} onClick={()=>checkProposalReceipt(proposalId).catch(problem=>{if(mounted.current){setProposalReceipt('unknown');setError(requestErrorMessage(problem));}})}>접수 상태 다시 확인</button></section>}
   {lockReason && <p id={lockId} role="status">{lockReason}</p>}
   <fieldset disabled={Boolean(lockReason)} aria-describedby={lockReason ? lockId : undefined}><legend className={hideLegend ? "generator-visually-hidden" : undefined}>작가 작업 요청</legend>
     <button type="button" aria-disabled={stateChecking} aria-describedby={stateChecking ? stateCheckId : undefined} onClick={()=>{if(statePending.current)return;setError("");reload();}}>준비 상태 새로고침</button>
@@ -182,14 +187,14 @@ export default function WriterActions({session="",onAccepted,onWorkspace,onHisto
     {(stateError.includes("문서 폴더") || (workspace && !workspace.configured)) && <WriterWorkspaceHelp/>}
     {workspace?.configured && <details><summary>문서·색인·기록 경로</summary><pre>{[workspace.document_root,workspace.index_path,workspace.state_root].join("\n")}</pre></details>}
     <WriterWorkspaceState workspace={workspace} stale={Boolean(stateChecking || stateError)}/>
-    <div className="writer-action-row"><ActionButton reasons={[!prepare && readinessReason,proposalScope && "대화 제안에서는 환경 준비를 요청할 수 없습니다."]} onClick={()=>submit("prepare")}>환경 준비</ActionButton>
-    <ActionButton reasons={[!learn && learnReason,proposalScope && proposedMode!=='learn' && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit("learn")}>학습 · 색인 갱신</ActionButton></div>
+    <div className="writer-action-row"><ActionButton reasons={[!prepare && readinessReason,proposalScope && "대화 제안에서는 환경 준비를 요청할 수 없습니다."]} onClick={()=>submit(writerMode.prepare)}>환경 준비</ActionButton>
+    <ActionButton reasons={[!learn && learnReason,proposalScope && proposedMode!==writerMode.learn && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit(writerMode.learn)}>학습 · 색인 갱신</ActionButton></div>
     <label>작성 지시 또는 중복 검토 범위<textarea maxLength={6000} value={prompt} onChange={event=>setPrompt(event.target.value)}/></label>
     <label>수정할 문서의 상대 경로<input value={targetPath} maxLength={512} onChange={event=>setTargetPath(event.target.value)} placeholder="예: world/setting.md"/></label>
     {proposedMode && <p>대화에서 제안한 작업: {writerProposalModeLabel(proposedMode)}. 내용을 확인하고 해당 버튼을 선택하세요.</p>}
-    <div className="writer-action-row"><ActionButton reasons={[!trained && trainedReason,!prompt.trim() && "작성 지시를 입력하세요.",proposalScope && proposedMode!=='write' && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit("write")}>작성 제안 요청</ActionButton>
-    <ActionButton reasons={[!trained && trainedReason,!prompt.trim() && "수정 지시를 입력하세요.",!targetPath.trim() && "수정할 문서의 상대 경로를 입력하세요.",proposalScope && proposedMode!=='edit' && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit("edit")}>지정 문서 수정 제안</ActionButton>
-    <ActionButton reasons={[!trained && trainedReason,proposalScope && proposedMode!=='deduplicate' && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit("deduplicate")}>중복 검토 요청</ActionButton></div>
+    <div className="writer-action-row"><ActionButton reasons={[!trained && trainedReason,!prompt.trim() && "작성 지시를 입력하세요.",proposalScope && proposedMode!==writerMode.write && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit(writerMode.write)}>작성 제안 요청</ActionButton>
+    <ActionButton reasons={[!trained && trainedReason,!prompt.trim() && "수정 지시를 입력하세요.",!targetPath.trim() && "수정할 문서의 상대 경로를 입력하세요.",proposalScope && proposedMode!==writerMode.edit && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit(writerMode.edit)}>지정 문서 수정 제안</ActionButton>
+    <ActionButton reasons={[!trained && trainedReason,proposalScope && proposedMode!==writerMode.deduplicate && "대화에서 제안한 작업을 선택하세요."]} onClick={()=>submit(writerMode.deduplicate)}>중복 검토 요청</ActionButton></div>
     <p>중복 검토 범위를 비우면 전체 색인을 검사합니다.</p>
     {error && <p role="alert">{error}</p>}
   </fieldset>

@@ -1,3 +1,4 @@
+import { proposalKind, writerMode } from './generationProposalIds.mjs';
 import { hermesConversationUrl } from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import DocumentRelationReview from "./DocumentRelationReview.jsx";
@@ -48,9 +49,9 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
     if(embedded || !params.has('proposal_job'))return;
     let active=true;const controller=new AbortController();
     async function load(){try{
-      const scope=generationProposalScope(location.search,session,'writer');
+      const scope=generationProposalScope(location.search,session,proposalKind.writer);
       const value=await readGenerationProposal(managementCommand,scope,{signal:controller.signal});
-      if(!['write','edit','deduplicate','learn','prepare'].includes(value.mode) || (value.mode==='edit' && typeof value.target_path!=='string'))throw new Error('작가 작업 종류를 확인할 수 없습니다.');
+      if(!Object.values(writerMode).includes(value.mode) || (value.mode===writerMode.edit && typeof value.target_path!=='string'))throw new Error('작가 작업 종류를 확인할 수 없습니다.');
       if(active){setProposal(value);setProposalScope({...scope,proposal:value});setNotice('대화 제안 입력을 불러왔습니다. 작업을 확인한 뒤 요청하세요.');}
     }catch(problem){if(active)setProposalError('대화 제안을 불러오지 못했습니다 · '+requestErrorMessage(problem));}
     finally{if(active)setProposalLoading(false);}}
@@ -86,7 +87,7 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
   }
   const jobs=matches ?? recent ?? [];
   return <main className="writer-page-shell"><article className="writer-page generator-page-common">{!embedded && <nav aria-label="워크플로우 탐색"><a href={hermesConversationUrl(session)}>헤르메스 대화로 돌아가기</a></nav>}
-    <h1 className={embedded ? "embedded-page-title" : undefined}>헤르메스 문서 작업</h1><GeneratorChangelog generator="writer-agent" card/>
+    <h1 className={embedded ? "embedded-page-title" : undefined}>헤르메스 문서 작업</h1><GeneratorChangelog generator={managementServiceIds.writerAgent} card/>
     <DocumentRelationReview/>
     <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항" className="media-generator-usage-card">
       <p>연결된 문서를 바탕으로 작성 제안을 만들거나 중복 내용을 검토합니다.</p>
@@ -94,7 +95,7 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
       <p>중복 검토 범위를 비우면 전체 색인을 검사합니다. 작성 제안은 문서에 자동 적용되지 않습니다.</p>
     </GeneratorSectionCard>
     <GeneratorSectionNavigation inputRef={inputRegion} historyRef={historyRegion} resultRef={resultRef} inputReady={!proposalLoading} resultReady={Boolean(selected)} openOnNavigate/>
-    <GeneratorSectionCard title="모델 준비" summary={modelError ? "상태 조회 실패" : !model ? "상태 확인 중" : model.ready ? "모델 파일 준비 완료" : "모델 파일 준비 필요"}><ModelReadiness session={session} service="writer-agent" onStatus={setModel} onError={setModelError}/><DownloadProgress service="writer-agent"/></GeneratorSectionCard>
+    <GeneratorSectionCard title="모델 준비" summary={modelError ? "상태 조회 실패" : !model ? "상태 확인 중" : model.ready ? "모델 파일 준비 완료" : "모델 파일 준비 필요"}><ModelReadiness session={session} service={managementServiceIds.writerAgent} onStatus={setModel} onError={setModelError}/><DownloadProgress service={managementServiceIds.writerAgent}/></GeneratorSectionCard>
     {proposalError && <p role="alert">{proposalError} · 기본 입력으로 계속할 수 있습니다.</p>}
     <GeneratorSectionCard title="작가 작업 입력" summary={writerInputSummary(workspaceState,proposalLoading)} defaultOpen className="writer-input-card"><div ref={inputRegion} tabIndex={-1} aria-label="작가 작업 입력">{proposalLoading ? <p role="status">대화 제안 확인 중…</p> : <WriterActions hideLegend session={session} proposalScope={proposalScope} initialPrompt={proposal?.prompt || ""} initialTargetPath={proposal?.target_path || ""} proposedMode={proposal?.mode || ""} onWorkspace={setRecent} onState={setWorkspaceState} onHistory={()=>{if(historyCard.current)historyCard.current.open=true;if(searchInput.current?.isConnected && !searchInput.current.matches(':disabled'))focusGeneratorRegion(searchInput.current);}} onAccepted={id=>{resultTrigger.current=null;select(id);setMatches(null);setNotice(id+" 작업을 접수했습니다.");}}/>}</div></GeneratorSectionCard>
     <GeneratorSectionCard title="작가 작업 이력" summary={busy ? "이력 검색 중" : noticeError ? "이력 검색 실패" : "검색과 선택 결과"} cardRef={historyCard}>

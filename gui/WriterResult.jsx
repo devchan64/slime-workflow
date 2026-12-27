@@ -1,3 +1,4 @@
+import { writerStage, writerChangeStatus, writerChangeKind } from './writerIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect,useId,useRef,useState} from "react";
@@ -8,8 +9,8 @@ import {requestErrorMessage} from "./requestError.mjs";
 import {LiveRefreshControl,useLiveRefresh} from "./LiveRefresh.jsx";
 import ActionButton from "./ActionButton.jsx";
 
-const activeStages=new Set(["queued","preparing","indexing","searching","reasoning"]);
-const finishedStages=new Set(["review","completed","applied","failed","interrupted"]);
+const activeStages=new Set([writerStage.queued,writerStage.preparing,writerStage.indexing,writerStage.searching,writerStage.reasoning]);
+const finishedStages=new Set([writerStage.review,writerStage.completed,writerStage.applied,writerStage.failed,writerStage.interrupted]);
 
 export function WriterStatus({status}){
   const progress=status.progress;
@@ -80,16 +81,16 @@ function WriterResultForJob({id,onDeleted}) {
   },[id,revision]);
   const proposal=detail?.proposal;
   const hash=detail?.status.proposal_hash;
-  const canApply=!checking && !error && detail?.id===id && detail.status.stage==="review" && hash && proposal?.changes?.length>0 && !detail.application;
+  const canApply=!checking && !error && detail?.id===id && detail.status.stage===writerStage.review && hash && proposal?.changes?.length>0 && !detail.application;
   async function apply() {
     if(!confirmed || !canApply || busy || changePending.current || readPending.current || requiresRead.current)return;
     changePending.current=true;
     restoreRefreshFocus.current=document.activeElement===applyButton.current;
-    setBusy(true);setChangeKind("apply");setConfirmed(false);setNotice("");setNoticeError(false);
+    setBusy(true);setChangeKind(writerChangeKind.apply);setConfirmed(false);setNotice("");setNoticeError(false);
     try {
-      const receipt=await writerChange("writer-apply",{id,proposal_hash:hash});
+      const receipt=await writerChange(managementCommandIds.writerApply,{id,proposal_hash:hash});
       const expected=proposal.changes.map(change=>change.path);
-      if(receipt?.status!=="applied" || receipt.requires_learning!==true || !Array.isArray(receipt.paths) || receipt.paths.length!==expected.length || new Set(receipt.paths).size!==expected.length || receipt.paths.some(path=>typeof path!=="string" || !expected.includes(path)))throw new Error("적용 결과와 검토한 경로를 확인할 수 없습니다.");
+      if(receipt?.status!==writerChangeStatus.applied || receipt.requires_learning!==true || !Array.isArray(receipt.paths) || receipt.paths.length!==expected.length || new Set(receipt.paths).size!==expected.length || receipt.paths.some(path=>typeof path!=="string" || !expected.includes(path)))throw new Error("적용 결과와 검토한 경로를 확인할 수 없습니다.");
       setNotice("검토한 변경을 적용했습니다. 다음 작업 전에 학습을 갱신하세요.");
     } catch(problem) {
       setNoticeError(true);setNotice("적용 요청 결과를 확인하세요. "+requestErrorMessage(problem));
@@ -102,10 +103,10 @@ function WriterResultForJob({id,onDeleted}) {
     if(busy || !canDelete || !deleteConfirmed || changePending.current || readPending.current || requiresRead.current)return;
     changePending.current=true;
     const restoreFocus=document.activeElement===deleteButton.current;
-    setBusy(true);setChangeKind("delete");setDeleteConfirmed(false);setNotice("");setNoticeError(false);
+    setBusy(true);setChangeKind(writerChangeKind.delete);setDeleteConfirmed(false);setNotice("");setNoticeError(false);
     try {
-      const receipt=await writerChange("writer-delete",{id});
-      if(receipt.id!==id || receipt.status!=="deleted" || receipt.recoverable!==true)
+      const receipt=await writerChange(managementCommandIds.writerDelete,{id});
+      if(receipt.id!==id || receipt.status!==writerChangeStatus.deleted || receipt.recoverable!==true)
         throw new Error("휴지통 이동 응답을 확인할 수 없습니다.");
       onDeleted(id,{restoreFocus});
     } catch(problem) {
@@ -118,7 +119,7 @@ function WriterResultForJob({id,onDeleted}) {
     <button ref={refreshButton} disabled={busy || checking} aria-describedby={[busy && busyId,checking && checkingId].filter(Boolean).join(" ") || undefined} onClick={()=>{if(changePending.current || readPending.current)return;readPending.current=true;restoreRefreshFocus.current=document.activeElement===refreshButton.current;setChecking(true);setConfirmed(false);setDeleteConfirmed(false);refresh(value=>value+1);}}>결과 새로고침</button>
     <LiveRefreshControl live={live} label="작업 상태 자동 갱신" inactiveReason={busy ? "변경 처리 중" : "작업 종료로 중지"}/>
     <label><input type="checkbox" defaultChecked onChange={event=>{followLog.current=event.target.checked;}}/>조회할 때 실행 로그 갱신</label>
-    {busy && <p id={busyId} role="status">{changeKind==="apply" ? "원본 적용 요청 처리 중…" : "실행 기록 정리 요청 처리 중…"}</p>}
+    {busy && <p id={busyId} role="status">{changeKind===writerChangeKind.apply ? "원본 적용 요청 처리 중…" : "실행 기록 정리 요청 처리 중…"}</p>}
     {notice && <p role={noticeError ? "alert" : "status"}>{notice}</p>}
     {checkedAt && <p>마지막 조회 성공 · <time dateTime={checkedAt.toISOString()}>{checkedAt.toLocaleString("ko-KR",{timeZone:"Asia/Seoul",hour12:false})}</time></p>}
     {checking && <p id={checkingId} role="status">{detail ? "결과를 다시 조회하고 있습니다. 아래는 마지막 조회 결과입니다." : "작업 결과를 조회하고 있습니다."}</p>}
