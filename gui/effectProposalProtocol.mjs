@@ -1,3 +1,4 @@
+import { PROPOSAL_RECEIPT_MISSING } from './proposalReceiptStatus.mjs';
 import {
   hasUniqueSessionProposal,
   proposalPageRequest,
@@ -33,7 +34,7 @@ export async function verifyEffectMembership(command, session, job, snapshot, of
     throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다.');
 }
 export function validateEffectReceipt(receipt, id, effectId) {
-  if (receipt?.state === 'not_found') return null;
+  if (receipt?.state === PROPOSAL_RECEIPT_MISSING) return null;
   if (!receipt || receipt.request_id !== id || (receipt.effect_id && receipt.effect_id !== effectId))
     throw new Error('이펙트 접수 대상이 제안과 일치하지 않습니다.');
   return receipt;

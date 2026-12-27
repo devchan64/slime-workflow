@@ -1,3 +1,4 @@
+import { PROPOSAL_RECEIPT_MISSING, isConfirmedProposalSave, proposalLedgerNotice } from './proposalReceiptStatus.mjs';
 import {
   hasUniqueSessionProposal,
   isCompleteProposalMessage,
@@ -58,7 +59,7 @@ export async function prepareBuildingProposal(command, session, job, snapshot, o
     managementCommandIds.hermesBuildingReceipt,
     { request_id: id },
   );
-  if (receipt.state !== 'not_found') {
+  if (receipt.state !== PROPOSAL_RECEIPT_MISSING) {
     buildingReceiptStatus(receipt, id, response.proposal.texture);
     return { receipt: { ...receipt, request_id: id } };
   }
@@ -92,14 +93,14 @@ export async function buildingProposalRequestId(session, job) {
 }
 
 export function buildingReceiptStatus(receipt, id, texture) {
-  if (receipt?.state === 'not_found') return null;
+  if (receipt?.state === PROPOSAL_RECEIPT_MISSING) return null;
   if (!receipt || receipt.request_id !== id || (receipt.texture && receipt.texture !== texture))
     throw new Error('접수 대상이 제안과 일치하지 않습니다.');
-  if (receipt.state !== 'completed' || receipt.saved !== true) return '접수 확인 필요';
+  if (!isConfirmedProposalSave(receipt)) return '접수 확인 필요';
   const status = receipt.texture
     ? '건물 앵커 저장 기록 · ' + receipt.texture
     : '저장 기록 · 건물 대상 미확인';
-  return status + (receipt.ledger_status_at_save === 'pending' ? ' · 저장 당시 원장 반영 대기' : '');
+  return status + proposalLedgerNotice(receipt);
 }
 
 export async function readBuildingSessionReceipts(command, session, offset = 0, snapshot) {
@@ -149,7 +150,7 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
           if (receipt)
             rows.push([
               message.job_id,
-              receipt.state === 'completed' && receipt.saved === true
+              isConfirmedProposalSave(receipt)
                 ? '야외 맵 저장 기록 · ' + receipt.map
                 : '야외 맵 접수 확인 필요',
               'GPU 작업 아님',
@@ -181,7 +182,7 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
           if (receipt)
             rows.push([
               message.job_id,
-              receipt.state === 'completed' && receipt.saved === true
+              isConfirmedProposalSave(receipt)
                 ? '도시 DB 저장 기록 · ' + receipt.map
                 : '도시 맵 접수 확인 필요',
               'GPU 작업 아님',
@@ -212,14 +213,14 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
           );
           if (receipt) {
             const status =
-              receipt.state === 'completed' && receipt.saved === true
+              isConfirmedProposalSave(receipt)
                 ? receipt.effect_id
                   ? '이펙트 저장 기록 · ' + receipt.effect_id
                   : '이펙트 저장 기록 · 대상 미확인'
                 : '이펙트 접수 확인 필요';
             rows.push([
               message.job_id,
-              status + (receipt.ledger_status_at_save === 'pending' ? ' · 저장 당시 원장 반영 대기' : ''),
+              status + proposalLedgerNotice(receipt),
               'GPU 작업 아님',
             ]);
           }
@@ -246,11 +247,11 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
             managementCommandIds.hermesSpriteReceipt,
             { request_id: id },
           );
-          if (receipt.state !== 'not_found') {
+          if (receipt.state !== PROPOSAL_RECEIPT_MISSING) {
             if (receipt.request_id !== id || (receipt.path && receipt.path !== proposal.proposal.path))
               throw new Error();
             const status =
-              receipt.state === 'completed' && receipt.saved === true
+              isConfirmedProposalSave(receipt)
                 ? receipt.path
                   ? '스프라이트 저장 기록 · ' + receipt.path
                   : '스프라이트 저장 기록 · 대상 미확인'
@@ -284,14 +285,14 @@ export async function readBuildingSessionReceipts(command, session, offset = 0, 
           );
           if (receipt) {
             const status =
-              receipt.state === 'completed' && receipt.saved === true
+              isConfirmedProposalSave(receipt)
                 ? receipt.textures
                   ? '빌보드 저장 기록 · ' + receipt.textures.join(', ')
                   : '빌보드 저장 기록 · 대상 미확인'
                 : '빌보드 접수 확인 필요';
             rows.push([
               message.job_id,
-              status + (receipt.ledger_status_at_save === 'pending' ? ' · 저장 당시 원장 반영 대기' : ''),
+              status + proposalLedgerNotice(receipt),
               'GPU 작업 아님',
             ]);
           }

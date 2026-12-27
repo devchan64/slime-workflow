@@ -1,3 +1,4 @@
+import { PROPOSAL_RECEIPT_MISSING } from './proposalReceiptStatus.mjs';
 import {
   hasUniqueSessionProposal,
   proposalPageRequest,
@@ -16,7 +17,7 @@ export async function cityProposalRequestId(session, job) {
   return 'chat_' + Array.from(new Uint8Array(bytes), (value) => value.toString(16).padStart(2, '0')).join('');
 }
 export function validateCityReceipt(receipt, id, map) {
-  if (receipt?.state === 'not_found') return null;
+  if (receipt?.state === PROPOSAL_RECEIPT_MISSING) return null;
   if (!receipt || receipt.request_id !== id || receipt.map !== map)
     throw new Error('도시 맵 접수 대상이 제안과 일치하지 않습니다.');
   return receipt;

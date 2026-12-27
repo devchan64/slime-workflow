@@ -1,3 +1,4 @@
+import { PROPOSAL_RECEIPT_MISSING } from './proposalReceiptStatus.mjs';
 import { matchesProposalMarker, hasUniqueSessionProposal, proposalPageRequest } from './proposalSessionPage.mjs';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 export const matchesBillboardProposal = matchesProposalMarker('BILLBOARD');
@@ -28,7 +29,7 @@ export async function verifyBillboardMembership(command, session, job, snapshot,
     throw new Error('대화 이력이 변경되었거나 제안 작업을 확인할 수 없습니다.');
 }
 export function validateBillboardReceipt(receipt, id, changes) {
-  if (receipt?.state === 'not_found') return null;
+  if (receipt?.state === PROPOSAL_RECEIPT_MISSING) return null;
   if (!receipt || receipt.request_id !== id) throw new Error('빌보드 접수 ID가 일치하지 않습니다.');
   if (receipt.textures) {
     if (
