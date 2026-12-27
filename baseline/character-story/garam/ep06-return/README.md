@@ -13,7 +13,7 @@
 | 로이 | SC0348·0349 | [4방향](../../../npc-supporting/roy/roy-four-directions-main.png) · [r3](../../../npc-supporting/roy/jeonghun-four-directions-r3.png) · [기록](../../../npc-supporting/roy/manifest.yaml) | 옆길로 퇴근한 작업자. 낮게 묶은 머리와 붉은 겉옷으로 노엘과 구분한다. 배낭 위에는 말아 묶은 침낭이 있다. |
 | 퀸 | SC0346·0347·0357 | [4방향](../../../npc-minor-regular/quinn/quinn-four-directions-main.png) · [r2](../../../npc-minor-regular/quinn/ujin-four-directions-r2.png) · [기록](../../../npc-minor-regular/quinn/manifest.yaml) | 회색고개 연락인. 9번의 녹색 목수건을 유지하고 낮은 묶음머리와 오른쪽 가방을 적용했다. 셔츠를 바지 안에 넣었다. |
 | 해리스 | SC0380·0389·0391·0396 | [4방향](../../../npc-minor/harris/harris-four-directions-main.png) · [r2](../../../npc-minor/harris/wonjae-four-directions-r2.png) · [기록](../../../npc-minor/harris/manifest.yaml) | 두 번째 문 인수 담당. 짧고 단정한 갈색 머리와 밝은 조끼, 세운 셔츠 깃으로 디노와 구별한다. |
-| 바질 | SC0384·0396 | [4방향](../../../npc-minor/basil/basil-four-directions-main.png) · [r1](../../../npc-minor/basil/hyeonu-four-directions-r1.png) · [기록](../../../npc-minor/basil/manifest.yaml) | 낮은 길 인수 담당. 138번의 회색 머리와 갈색 조끼를 유지하고 247 오른쪽처럼 콧수염과 짧은 턱수염을 분리했다. 미소와 넉넉한 바지를 살렸다. |
+| 바질 | SC0384 | [4방향](../../../npc-minor/basil/basil-four-directions-main.png) · [r1](../../../npc-minor/basil/hyeonu-four-directions-r1.png) · [기록](../../../npc-minor/basil/manifest.yaml) | 낮은 길에서 식량과 붕대를 받는다. 138번의 회색 머리와 갈색 조끼를 유지하고 247 오른쪽처럼 콧수염과 짧은 턱수염을 분리했다. 미소와 넉넉한 바지를 살렸다. |
 | 베른 | SC0350·0351 | [4방향](../../../npc-minor-conditional/bern/bern-four-directions-main.png) · [r2](../../../npc-minor-conditional/bern/gwangho-four-directions-r2.png) · [기록](../../../npc-minor-conditional/bern/manifest.yaml) | 운송 담당. 043에서 뒤를 돌아보는 운송인과 045 왼쪽을 참고했다. 갈색 조끼와 긴 장화, 장갑을 살리고 옆 주머니를 없앴다. 각진 얼굴과 여밈 세 개는 원경을 보완한 제안이다. |
 | 닐 | SC0350·0351 | [4방향](../../../npc-minor-conditional/neil/neil-four-directions-main.png) · [r2](../../../npc-minor-conditional/neil/geonwoo-four-directions-r2.png) · [기록](../../../npc-minor-conditional/neil/manifest.yaml) | 적재 담당. 55번의 남색 셔츠와 넓은 어깨를 유지했다. 040·041의 회색 모자와 수염, 앞치마를 반영하고 방향별로 달라진 주머니를 없앴다. |
 | 스카이 | SC0362·0373 | [4방향](../../../npc-minor/sky/sky-four-directions-main.png) · [r1](../../../npc-minor/sky/hajin-four-directions-r1.png) · [기록](../../../npc-minor/sky/manifest.yaml) | 밥그릇을 감싼 사람. 10번의 갈색 망토와 장화를 유지했다. 111 왼쪽 인물의 수척한 얼굴과 낡은 옷자락을 살렸다. 네 방향 모두 오른손으로 지팡이를 짚는다. |
@@ -38,6 +38,8 @@ SC0350·0351의 갈색 조끼 운송 담당 베른에게는 [엘리엇 전용 51
 | SC0360·0366 | 100 | [릴리 전용 · 반환 연락인](../../../npc-minor/lily/extra-staff-bun-green-cape-four-directions-main.png) | [r1](../../../npc-minor/lily/manifest-r1.yaml) | 6.5 | 반환 측 붉은 머리끈 유지 |
 
 ## 익명 배역
+
+SC0396에서 마지막 두 사람을 받는 후송 인수 담당은 SC0384의 바질과 다른 사람이다. 바질의 전용 원화를 사용하지 않는다.
 
 | 배역 | 장면 | 공통 원화 | 구분 기준 |
 |---|---|---|---|
