@@ -26,3 +26,19 @@ test('Enter로 전송하고 줄바꿈과 한글 조합은 보존한다',()=>{
     assert.equal(submitOnEnter({...enter,...changes}),false);
   }
 });
+
+test('패널 전환은 이전 검색과 작업만 지우고 대화와 프로젝트를 유지한다', async () => {
+  const {normalizeProjectQuery, requestedChatPanel, replaceChatPanel} = await import('../../gui/projectChatNavigation.mjs');
+  const query = new URLSearchParams('project=slime&session=old&chat=current&search=&job=123&panel=gpu');
+  assert.equal(normalizeProjectQuery(query), true);
+  assert.equal(normalizeProjectQuery(query), false);
+  assert.equal(requestedChatPanel(query), 'gpu');
+  replaceChatPanel(query, 'jobs');
+  assert.equal(query.toString(), 'project=ws_slime&chat=current&panel=jobs');
+  replaceChatPanel(query, '');
+  assert.equal(requestedChatPanel(query), '');
+  query.set('panel', 'constructor');
+  assert.equal(requestedChatPanel(query), '');
+  query.set('category', 'maps');
+  assert.equal(requestedChatPanel(query), 'tools');
+});

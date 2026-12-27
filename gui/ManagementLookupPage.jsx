@@ -1,3 +1,4 @@
+import {COMMAND_DRAFT_STORAGE_KEY, chatQuery, PROJECT_ID} from './projectChatNavigation.mjs';
 import {lookupId, lookupQuery} from "./managementLookupPages.mjs";
 import GameAdmin from "./ui/game_admin/GameAdmin.jsx";
 import CombatReviewPanel from "./CombatReviewPanel.jsx";
@@ -9,8 +10,7 @@ import usePageTitle from "./usePageTitle.js";
 
 export {managementLookupPages as lookupPages} from "./managementLookupPages.mjs";
 
-const COMMAND_DRAFT_STORAGE_KEY = "ws_slime-command-draft";
-const PROJECT_CONVERSATION_PATH = "/management/frame/hermes-agent/?project=ws_slime";
+const PROJECT_CONVERSATION_PATH = `/management/frame/hermes-agent/?${chatQuery.project}=${PROJECT_ID}`;
 
 export default function ManagementLookupPage({page}) {
   const [lookupSearchText, setLookupSearchText] = useState(

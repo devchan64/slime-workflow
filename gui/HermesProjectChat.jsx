@@ -1,3 +1,7 @@
+import {
+  chatPanel, chatQuery, PROJECT_ID, COMMAND_DRAFT_STORAGE_KEY,
+  normalizeProjectQuery, requestedChatPanel, replaceChatPanel,
+} from './projectChatNavigation.mjs';
 import {ALL_TOOL_FIELDS} from './toolFields.mjs';
 import { chatLayoutKeys, readChatPanelWidth, isSessionListFolded, saveLayoutPreference } from './chatLayoutPreferences.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
@@ -15,19 +19,21 @@ import "./hermesProjectChat.css";
 
 const localModel="qwen3.8-27b-local", openaiModel="gpt-6.2-sol";
 const externalNotice="현재 입력과 대화 이력, 시스템 문맥, 도구 정보가 OpenAI에 전송될 수 있으며 API 비용이 발생합니다.";
-const panelTitles={gpu:"GPU 현황",tools:"도구 탐색",jobs:"GPU 대기열·예약"};
-const params=()=>new URLSearchParams(location.search);
-function initialPanel(){
-  const query=params();
-  if(Object.hasOwn(panelTitles,query.get("panel")))return query.get("panel");
-  return query.has("category") || query.has("search") || query.get("panel")==="tools" ? "tools" : "";
-}
+const panelTitles = {
+  [chatPanel.gpu]: "GPU 현황",
+  [chatPanel.tools]: "도구 탐색",
+  [chatPanel.jobs]: "GPU 대기열·예약",
+};
+const messageRole = Object.freeze({user:"user", assistant:"assistant"});
+const draftPrefix = "ws_slime-draft-";
+const params = () => new URLSearchParams(location.search);
+const initialPanel = () => requestedChatPanel(params());
 
 const request = (action, payload={}, signal) =>
   managementCommand(managementServiceIds.hermesAgent, managementCommandIds.hermesProjectChat, {action,...payload}, {signal});
-const selected = () => new URLSearchParams(location.search).get("chat") || "";
+const selected = () => new URLSearchParams(location.search).get(chatQuery.chat) || "";
 
-const draftKey=id=>"ws_slime-draft-"+id;
+const draftKey=id=>draftPrefix+id;
 function readDraft(id){
   try{return sessionStorage.getItem(draftKey(id)) || "";}catch{return "";}
 }
@@ -44,15 +50,13 @@ export default function HermesProjectChat() {
   const [view,setView]=useState(null);
   const [revision,refresh]=useState(0);
   const [drafts,setDrafts]=useState(()=>({
-    "":[readDraft(""),sessionStorage.getItem("ws_slime-command-draft")].filter(Boolean).join("\n")
+    "":[readDraft(""),sessionStorage.getItem(COMMAND_DRAFT_STORAGE_KEY)].filter(Boolean).join("\n")
   }));
   useEffect(()=>{
     saveDraft("",drafts[""]);
-    sessionStorage.removeItem("ws_slime-command-draft");
+    sessionStorage.removeItem(COMMAND_DRAFT_STORAGE_KEY);
     const url=new URL(location.href);
-    if(url.searchParams.has("session") || url.searchParams.get("project")==="slime"){
-      url.searchParams.delete("session");
-      url.searchParams.set("project","ws_slime");
+    if (normalizeProjectQuery(url.searchParams)) {
       history.replaceState(null,"",url);
     }
   },[]);
@@ -66,8 +70,8 @@ export default function HermesProjectChat() {
   const [scrolledUp,setScrolledUp]=useState(false);
   const [sessionSearch,setSessionSearch]=useState("");
   const [panel,setPanel]=useState(initialPanel);
-  const [search,setSearch]=useState(()=>params().get("search") || "");
-  const [category,setCategory]=useState(()=>params().get("category") || ALL_TOOL_FIELDS);
+  const [search,setSearch]=useState(()=>params().get(chatQuery.search) || "");
+  const [category,setCategory]=useState(()=>params().get(chatQuery.category) || ALL_TOOL_FIELDS);
   const [viewport,setViewport]=useState(()=>window.innerWidth);
   const mobile=viewport<=700;
   const [folded,setFolded]=useState(()=>mobile || isSessionListFolded());
@@ -87,7 +91,7 @@ export default function HermesProjectChat() {
   useEffect(()=>{setFolded(mobile || isSessionListFolded());},[mobile]);
   useEffect(()=>{saveLayoutPreference(chatLayoutKeys.sessionWidth, left);},[left]);
   useEffect(()=>{saveLayoutPreference(chatLayoutKeys.panelWidth, right);},[right]);
-  useEffect(()=>{if(panel==="tools")toolSearch.current?.focus();},[panel]);
+  useEffect(()=>{if(panel===chatPanel.tools)toolSearch.current?.focus();},[panel]);
   function fold(value){
     setFolded(value);
     if(!mobile)saveLayoutPreference(chatLayoutKeys.sessionFolded, value);
@@ -101,8 +105,7 @@ export default function HermesProjectChat() {
     setPanel(name);
     if(!name)opener.current?.focus();
     const url=new URL(location.href);
-    for(const key of ["panel","category","search","job"])url.searchParams.delete(key);
-    if(name)url.searchParams.set("panel",name);
+    replaceChatPanel(url.searchParams, name);
     history.replaceState(null,"",url);
   }
   function reviewLink(path){
@@ -178,8 +181,8 @@ export default function HermesProjectChat() {
     setNewModel(localModel);
     if(mobile)fold(true);
     const url=new URL(location.href);
-    url.searchParams.set("project","ws_slime");
-    if(id)url.searchParams.set("chat",id);else url.searchParams.delete("chat");
+    url.searchParams.set(chatQuery.project,PROJECT_ID);
+    if(id)url.searchParams.set(chatQuery.chat,id);else url.searchParams.delete(chatQuery.chat);
     history.pushState(null,"",url);
     setSid(id);setView(null);setError("");setSendError("");reload();
   }
@@ -263,8 +266,8 @@ export default function HermesProjectChat() {
       }}>
         {!sid && <div className="conversation-empty-title">Hermes Desktop과 공유하는 ws_slime 대화</div>}
         {current?.messages.map((message,index)=><div key={sid+":"+index} className={"message "+message.role}>
-          <b>{message.role==="user"?"나":"Hermes"}</b>
-          {message.role==="assistant"?<ChatMarkdown text={message.text}/>:
+          <b>{message.role===messageRole.user?"나":"Hermes"}</b>
+          {message.role===messageRole.assistant?<ChatMarkdown text={message.text}/>:
             mediaParts(message.text).map((part,i)=>i%2?<ChatMedia key={i} path={part}/>:part)}
           <CopyTextButton value={message.text} label="메시지 복사" buttonLabel="복사"/>
         </div>)}
@@ -295,17 +298,17 @@ export default function HermesProjectChat() {
                 <option value={openaiModel}>OpenAI GPT-6.2 Sol</option>
               </select>
             </label>
-            <button type="button" aria-expanded={panel==="tools"} onClick={()=>changePanel(panel==="tools"?"":"tools",menu.current.querySelector("summary"))}>도구 탐색</button>
+            <button type="button" aria-expanded={panel===chatPanel.tools} onClick={()=>changePanel(panel===chatPanel.tools?"":chatPanel.tools,menu.current.querySelector("summary"))}>도구 탐색</button>
             <a href="https://platform.openai.com/settings/organization/billing/credit-grants" target="_blank" rel="noopener noreferrer"
               title="OpenAI 조직의 지급 내역과 잔액을 새 탭에서 확인합니다">OpenAI API 그랜트 크레딧 조회 ↗</a>
             {sid && <CopyTextButton value={sid} label="공유 대화 ID 복사" buttonLabel="대화 ID 복사"/>}
           </div>
         </details>
-        {["gpu","jobs"].map(name=><button key={name} type="button"
-          className={name==="gpu"?"composer-gpu":undefined} title={panelTitles[name]}
+        {[chatPanel.gpu,chatPanel.jobs].map(name=><button key={name} type="button"
+          className={name===chatPanel.gpu?"composer-gpu":undefined} title={panelTitles[name]}
           aria-expanded={panel===name} aria-controls={panel===name?"hermes-side-panel":undefined}
           onClick={e=>changePanel(panel===name?"":name,e.currentTarget)}>
-          {name==="gpu"?<><span ref={telemetry.live.ref} className="gpu-util-icon" aria-hidden="true"
+          {name===chatPanel.gpu?<><span ref={telemetry.live.ref} className="gpu-util-icon" aria-hidden="true"
             style={{"--gpu-fill":(percent ?? 0)+"%"}}/> GPU {percent==null?"—":percent+"%"}</>:"작업 일정"}
         </button>)}
         {changing && <small role="status">모델 변경 중…</small>}
@@ -317,9 +320,9 @@ export default function HermesProjectChat() {
     {panel && <SidePanel title={panelTitles[panel]} width={sizes.width} minWidth={sizes.min} maxWidth={sizes.max}
       onResize={value=>setRight(Math.max(sizes.min,Math.min(sizes.max,Math.round(value))))}
       onClose={()=>changePanel("")}>
-      {panel==="gpu" && <GpuPanel embedded telemetry={telemetry}/>}
-      {panel==="jobs" && <ProjectJobs linkedJob={params().get("job")}/>}
-      {panel==="tools" && <ToolDrawer {...{toolSearch,category,search,setSearch,chooseTool}}
+      {panel===chatPanel.gpu && <GpuPanel embedded telemetry={telemetry}/>}
+      {panel===chatPanel.jobs && <ProjectJobs linkedJob={params().get(chatQuery.job)}/>}
+      {panel===chatPanel.tools && <ToolDrawer {...{toolSearch,category,search,setSearch,chooseTool}}
         changeCategory={setCategory} reviewLink={reviewLink}/>}
     </SidePanel>}
   </main>;

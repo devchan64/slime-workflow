@@ -18,7 +18,7 @@ export function readChatPanelWidth(key, fallback) {
 }
 
 export function isSessionListFolded() {
-  return readLayoutPreference(chatLayoutKeys.sessionFolded) === 'true';
+  return readLayoutPreference(chatLayoutKeys.sessionFolded) === String(true);
 }
 
 // 화면 상태는 이미 반영됐다. 저장이 차단돼도 현재 탭의 조작은 유지한다.

@@ -1,3 +1,4 @@
+import {chatQuery} from './projectChatNavigation.mjs';
 export const lookupId = Object.freeze({
   capabilities: 'capabilities',
   services: 'services',
@@ -5,7 +6,6 @@ export const lookupId = Object.freeze({
   combat: 'combat',
 });
 const lookupPageKey = 'page';
-const legacyPanelKey = 'panel';
 
 export function lookupQuery(id) {
   return '?' + new URLSearchParams({[lookupPageKey]: id});
@@ -22,7 +22,7 @@ export const managementLookupPages = [
 // page가 비어 있을 때만 이전 명령 검색 책갈피를 해석한다.
 export function resolveLookupPage(search) {
   const query = new URLSearchParams(search);
-  const legacy = query.get(legacyPanelKey) === lookupId.capabilities;
+  const legacy = query.get(chatQuery.panel) === lookupId.capabilities;
   const id = query.get(lookupPageKey) || (legacy ? lookupId.capabilities : '');
   return managementLookupPages.find(page => page.id === id);
 }
