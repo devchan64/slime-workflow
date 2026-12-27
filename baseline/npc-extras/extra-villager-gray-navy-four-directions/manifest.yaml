@@ -1,11 +1,11 @@
 version: main
 status: user_approved
-subject: 월터
-exclusive_to: 월터
+subject: 주민 / 회색 머리·남색 셔츠
+artwork_type: shared
 reference_id: cs-garam-ep01-seokju-four-directions
 approved_on: '2026-12-27'
 adopted_from: seokju-four-directions-r4.png
-path: walter-four-directions-main.png
+path: extra-villager-gray-navy-four-directions-main.png
 sha256: 29c8ac2a3c3e56f4ad66ac3b827a3113f5416e7ac758334d9755ff289d970876
 dimensions_px:
 - 1254

@@ -1,11 +1,11 @@
 version: main
 status: user_approved
-subject: 그렉
-exclusive_to: 그렉
+subject: 일꾼 / 흰 머리띠·갈색 앞치마
+artwork_type: shared
 reference_id: cs-garam-ep04-dongcheol-four-directions
 approved_on: '2026-12-27'
 adopted_from: dongcheol-four-directions-r3.png
-path: greg-four-directions-main.png
+path: extra-worker-white-band-brown-apron-four-directions-main.png
 sha256: 21e779e43bda5094e02bcf94b23f1a26787a11ad0c9cb8a81cb5b7e81eda1f07
 dimensions_px:
 - 1254

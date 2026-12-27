@@ -14,8 +14,8 @@
 |06|[벤 전용 · 부상 포로](../../../npc-minor/ben/injured-captive-four-directions-main.png)|injured-captive-four-directions-r2.png|[출처·해시](../../../npc-minor/ben/manifest.yaml)|
 |07|[벤 전용 · 부상 포로 야외](../../../npc-minor/ben/field/injured-captive-field-main.png)|injured-captive-field-r1.png|[출처·해시](../../../npc-minor/ben/field/manifest.yaml)|
 |09|[다릭 전용 · 무장 해제 경비](../../../npc-minor/darik/guard-surrender-main.png)|guard-surrender-r1.png|[출처·해시](../../../npc-minor/darik/manifest.yaml)|
-|10|[나비 전용 · 포로 · 땋은 머리](../../../npc-minor/nabi/captive-braid-four-directions-main.png)|captive-braid-four-directions-r2.png|[출처·해시](../../../npc-minor/nabi/manifest.yaml)|
-|11|[올가 전용 · 포로 · 흰 귀밑머리](../../../npc-minor/olga/captive-temple-four-directions-main.png)|captive-temple-four-directions-r1.png|[출처·해시](../../../npc-minor/olga/manifest.yaml)|
+|10|[나비 공통 · 포로 · 땋은 머리](../../../npc-extras/captive-braid-four-directions/captive-braid-four-directions-main.png)|captive-braid-four-directions-r2.png|[출처·해시](../../../npc-extras/captive-braid-four-directions/manifest.yaml)|
+|11|[올가 공통 · 포로 · 흰 귀밑머리](../../../npc-extras/captive-temple-four-directions/captive-temple-four-directions-main.png)|captive-temple-four-directions-r1.png|[출처·해시](../../../npc-extras/captive-temple-four-directions/manifest.yaml)|
 |12|[달래 전용 · 귀환 여성](../../../npc-minor/dallae/returnee-four-directions-main.png)|returnee-four-directions-r1.png|[출처·해시](../../../npc-minor/dallae/manifest.yaml)|
 |13|[인수 담당](intake-four-directions/intake-four-directions-main.png)|intake-four-directions-r3.png|[출처·해시](intake-four-directions/manifest.yaml)|
 

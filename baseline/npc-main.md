@@ -15,14 +15,14 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 지역 인물 | [npc-regional/](npc-regional/) | 22 |
 | 역할명 배역 | [npc-roles/](npc-roles/) | 3 |
 | 조연 | [npc-supporting/](npc-supporting/) | 11 |
-| 실명 단역 · 일반 | [npc-minor/](npc-minor/) | 50 |
+| 실명 단역 · 일반 | [npc-minor/](npc-minor/) | 39 |
 | 지역 고정 단역 · 상시 검토 | [npc-minor-regular/](npc-minor-regular/) | 13 |
 | 지역 고정 단역 · 조건부 | [npc-minor-conditional/](npc-minor-conditional/) | 13 |
 | 공용 외형 | [npc-extras/](npc-extras/) | 인물 수에서 제외 |
 
-공통 원화를 쓰는 실명 단역 6명은 [공통 배정표](npc-minor/README.md#공통-원화)에서 찾는다. 위 표의 실명 단역 수는 전용 원본 기준이다.
+공통 원화를 쓰는 실명 단역 17명은 [공통 배정표](npc-minor/README.md#공통-원화)에서 찾는다. 위 표의 실명 단역 수는 전용 원본 기준이다.
 
-각 폴더에서 `<경로명>/manifest.yaml`을 확인한다. 개명한 인물의 경로명은 현재 이름을 따른다. 등록 ID는 매니페스트의 `character_id`를 사용하고 폴더명으로 추정하지 않는다. 다미와 이든의 원본은 실명 단역 폴더에 있다. [지역 고정 단역](npc-minor/README.md#지역-고정-단역)은 실명 단역의 하위 분류이며 위 지역 인물에 중복 등록하지 않는다.
+각 폴더에서 `<경로명>/manifest.yaml`을 확인한다. 개명한 인물의 경로명은 현재 이름을 따른다. 등록 ID는 매니페스트의 `character_id`를 사용하고 폴더명으로 추정하지 않는다. 다미와 이든의 동작 입력은 실명 단역 폴더에 있다. 이든의 4방향 원화는 공용 폴더에 둔다. [지역 고정 단역](npc-minor/README.md#지역-고정-단역)은 실명 단역의 하위 분류이며 위 지역 인물에 중복 등록하지 않는다.
 
 ## 인물과 배역별 제작 기록
 

@@ -1,0 +1,35 @@
+status: user_approved
+reference_id: character-eden-four-directions
+subject: 주민 / 검은 곱슬머리·남색 셔츠
+artwork_type: shared
+path: extra-villager-curly-navy-four-directions-main.png
+version: main
+sha256: 26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c
+width: 1254
+height: 1254
+layout:
+  top_left: front
+  top_right: right_three_quarter
+  bottom_left: right_profile
+  bottom_right: back
+provenance:
+  generator: ImageGen
+  status: user_approved
+  approved_on: '2026-12-20'
+  references:
+  - ../../mannequin/male-body-four-directions-6.7heads-v1.png
+  input_appearance_sha256:
+  - 2ef76567a0535352dbc3c35eba8be35f0aa1b6dcb90291d03186b100e3bafbf9
+  previous_revision: 12eddbcc757badaed8bda568a6d77f835f88b963
+  prompt_sha256: 6193fc8f4bf6b23e8e4a4a6dd28e81a29b4c59f1738c4689daa398be8bebd17d
+  prompt_word_count: 97
+  edit_source_sha256: 9df69dbb4f6a7d6746cff0d34dc6b05587743bbb774ebe32889024449f5d94d4
+review:
+  approved_on: '2026-12-20'
+  front_landmarks_y_px:
+    estimated_crown: 27
+    chin: 118
+    sole: 600
+  estimated_heads: 6.3
+  mannequin_heads: 6.7
+  measurement_note: 정수리 위치는 추정이며 전신 높이에 신발 밑창을 포함했다.

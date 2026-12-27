@@ -11,7 +11,7 @@
 | 가람편 서사 등급 | 전용 원화 | 공통 원화 | 인원 |
 |---|---:|---:|---:|
 | [조연](npc-supporting/README.md) | 11 | 0 | 11 |
-| [실명 단역](npc-minor/README.md) | 76 ([지역 고정 26명](npc-minor/README.md#지역-고정-단역) 포함) | [6](npc-minor/README.md#공통-원화) | 82 |
+| [실명 단역](npc-minor/README.md) | 65 ([지역 고정 26명](npc-minor/README.md#지역-고정-단역) 포함) | [17](npc-minor/README.md#공통-원화) | 82 |
 
 [유형·용도별 채택본](character-story/extras-main.md)에서 기존 외형을 먼저 찾는다. [재사용 정책과 이름 규칙](character-story/README.md)을 따른다.
 

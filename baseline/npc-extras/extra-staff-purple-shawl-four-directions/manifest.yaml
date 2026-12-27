@@ -1,11 +1,11 @@
 version: main
 status: user_approved
-subject: 아니타
-exclusive_to: 아니타
+subject: 담당자 / 짧은 단발·자주색 숄
+artwork_type: shared
 reference_id: cs-garam-ep04-eunju-four-directions
 approved_on: '2026-12-27'
 adopted_from: eunju-four-directions-r2.png
-path: anita-four-directions-main.png
+path: extra-staff-purple-shawl-four-directions-main.png
 sha256: cac0e36d87f1b36c2b28e583c484c601ca51cfabf0867549d0398d49ace87070
 dimensions_px:
 - 1254

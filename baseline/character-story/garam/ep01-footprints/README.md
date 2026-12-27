@@ -2,10 +2,10 @@
 
 문서 버전: main
 
-## 실명 전용 원화
+## 실명 공통 원화
 
-[가람편 실명 전용 원화](../../../npc-main.md#가람편-실명-전용-원화)는 같은 인물이 재등장할 때만 사용한다.
+[실명 단역 공통 배정표](../../../npc-minor/README.md#공통-원화)
 
-| 인물 | 장면 | 전용 원화 | 채택본의 식별 기준 |
+| 인물 | 장면 | 공통 원화 | 채택본의 식별 기준 |
 |---|---|---|---|
-| 월터 | SC0027·0028 | [4방향](../../../npc-minor/walter/walter-four-directions-main.png) · [r4](../../../npc-minor/walter/seokju-four-directions-r4.png) · [기록](../../../npc-minor/walter/manifest.yaml) | 돌온재 하선 목격자. 회색 머리와 남색 셔츠, 갈색 바지를 유지했다. 옆얼굴과 앉은 자세를 바탕으로 정면 주름과 선 자세를 제안했다. |
+| 월터 | SC0027·0028 | [4방향](../../../npc-extras/extra-villager-gray-navy-four-directions/extra-villager-gray-navy-four-directions-main.png) · [r4](../../../npc-extras/extra-villager-gray-navy-four-directions/seokju-four-directions-r4.png) · [기록](../../../npc-extras/extra-villager-gray-navy-four-directions/manifest.yaml) | 돌온재 하선 목격자. 회색 머리와 남색 셔츠, 갈색 바지를 유지했다. 옆얼굴과 앉은 자세를 바탕으로 정면 주름과 선 자세를 제안했다. |

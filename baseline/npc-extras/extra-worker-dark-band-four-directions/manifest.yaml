@@ -1,11 +1,11 @@
 version: main
 status: user_approved
-subject: 빈센트
-exclusive_to: 빈센트
+subject: 일꾼 / 어두운 머리띠·갈색 앞치마
+artwork_type: shared
 reference_id: cs-garam-ep04-jaeseong-four-directions
 approved_on: '2026-12-27'
 adopted_from: jaeseong-four-directions-r2.png
-path: vincent-four-directions-main.png
+path: extra-worker-dark-band-four-directions-main.png
 sha256: 452e33384ef0be651d02c90850ef8dd2c2410abb1fbfb048fef54a5edce9656c
 dimensions_px:
 - 1254

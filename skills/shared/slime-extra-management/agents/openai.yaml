@@ -1,4 +1,4 @@
 interface:
   display_name: "SLIME 실명 인물과 엑스트라 관리"
-  short_description: "조연·실명 단역·엑스트라를 구분하고 원화 유형과 배정을 관리합니다"
-  default_prompt: "$slime-extra-management로 가람편 조연과 실명 단역을 나눠 등급별 전용·공통 원화 배정을 검수해 줘."
+  short_description: "대본에서 만남의 연속성을 확인해 재등장을 판정하고 서사 등급과 원화 배정을 관리합니다"
+  default_prompt: "$slime-extra-management로 가람편 조연과 실명 단역의 연속 등장과 재등장을 대본만으로 구분하고, 별도로 등급별 전용·공통 원화 배정을 검수해 줘."

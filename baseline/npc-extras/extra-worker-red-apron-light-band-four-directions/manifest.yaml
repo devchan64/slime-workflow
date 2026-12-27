@@ -1,11 +1,11 @@
 version: main
 status: user_approved
-subject: 올리버
-exclusive_to: 올리버
+subject: 일꾼 / 밝은 머리띠·붉은 앞치마
+artwork_type: shared
 reference_id: cs-garam-ep04-gwangsu-four-directions
 approved_on: '2026-12-27'
 adopted_from: gwangsu-four-directions-r2.png
-path: oliver-four-directions-main.png
+path: extra-worker-red-apron-light-band-four-directions-main.png
 sha256: 130f91956bf822198f7244d4c61b0308ebefab8d64554ad5527644cadded8ea9
 dimensions_px:
 - 1254

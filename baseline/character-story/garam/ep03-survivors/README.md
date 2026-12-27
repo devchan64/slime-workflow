@@ -183,8 +183,8 @@ SC0140 구조자1은 24번 재사용을 제안한다. 삽화 550 오른쪽과 �
 | 35 | SC0141 | [곡식 포대 주민 r2 채택](../../../npc-extras/grain-neighbor-four-directions/grain-neighbor-four-directions-main.png) | 6.6 |
 | 36 | SC0141 | [푸른 숄 할머니 r1 채택](../../../npc-extras/blue-shawl-four-directions/blue-shawl-four-directions-main.png) | 6.3 |
 | 37 | SC0142 | [반품 담당 r1 채택](../../../npc-extras/returns-clerk-four-directions/returns-clerk-four-directions-main.png) | 6.5 |
-| 38 | SC0143·0144 | [푸른 목수건 운송인 r1](../../../npc-minor/kurt/blue-scarf-carrier-four-directions-r1.png) | 6.9 |
-| 38 | SC0143·0144 | [커트 전용 · 푸른 목수건 운송인 r2 채택](../../../npc-minor/kurt/blue-scarf-carrier-four-directions-main.png) | 6.4 |
+| 38 | SC0143·0144 | [푸른 목수건 운송인 r1](../../../npc-extras/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-r1.png) | 6.9 |
+| 38 | SC0143·0144 | [커트 공통 · 푸른 목수건 운송인 r2 채택](../../../npc-extras/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) | 6.4 |
 
 정수리와 밑창 위치에 따른 오차가 있다. 35와 38은 짧은 수염을 제외하고 추정했다. 머리 비율을 조정한 r2를 채택했다.
 

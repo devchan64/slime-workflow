@@ -27,9 +27,11 @@ EXCLUSIVE_ROOTS = (
 )
 BATTLE_ONLY_NPC = 'guild-novice'
 RETIRED_WALK_NPCS = {'mire', 'raon'}
+SHARED_MINOR_ACTOR = 'eden'
+SHARED_ARTWORK = 'shared'
 MINOR_MOTION_SOURCES = {
     'dami': NAMED_MINOR_ROOT / 'dami',
-    'eden': NAMED_MINOR_ROOT / 'eden',
+    SHARED_MINOR_ACTOR: NAMED_MINOR_ROOT / SHARED_MINOR_ACTOR,
 }
 
 
@@ -77,7 +79,18 @@ class BaselineSourcePathTests(unittest.TestCase):
                         current_image_references.append(current_manifest_data[reference_field_name])
                 for current_reference_data in current_image_references:
                     current_image_path = (npc_directory / current_reference_data['path']).resolve()
-                    self.assertTrue(current_image_path.is_relative_to(npc_directory))
+                    # 이든의 4방향 전신만 공용이다. 초상화와 동작 입력은 인물 폴더에 둔다.
+                    if (character_id == SHARED_MINOR_ACTOR
+                            and current_reference_data is current_manifest_data['four_directions_reference']):
+                        self.assertEqual(current_image_path.parent.parent, EXTRAS_ROOT)
+                        shared_record = current_image_path.parent / 'manifest.yaml'
+                        shared = yaml.safe_load(shared_record.read_text(encoding='utf-8'))
+                        self.assertEqual(shared['path'], current_image_path.name)
+                        self.assertEqual(shared['sha256'], current_reference_data['sha256'])
+                        self.assertEqual(current_manifest_data['field_motion_review']['source_sheet'],
+                                         current_reference_data['path'])
+                    else:
+                        self.assertTrue(current_image_path.is_relative_to(npc_directory))
                     self.assertEqual(sha256(current_image_path.read_bytes()).hexdigest(), current_reference_data['sha256'])
 
     def test_exclusive_art_stays_in_its_character_directory(self):
@@ -91,6 +104,10 @@ class BaselineSourcePathTests(unittest.TestCase):
                 with self.subTest(category=category, character=directory.name):
                     self.assertFalse(directory.is_symlink())
                     main = yaml.safe_load((directory / 'manifest.yaml').read_text(encoding='utf-8'))
+                    if directory == MINOR_MOTION_SOURCES[SHARED_MINOR_ACTOR]:
+                        self.assertEqual(main['artwork_type'], SHARED_ARTWORK)
+                        self.assertNotIn('exclusive_to', main)
+                        continue
                     owner = main['exclusive_to']
                     self.assertNotIn(owner, owners)
                     owners.add(owner)
@@ -113,6 +130,7 @@ class BaselineSourcePathTests(unittest.TestCase):
         for record in records:
             with self.subTest(appearance=record.parent.name):
                 data = yaml.safe_load(record.read_text(encoding='utf-8'))
+                self.assertNotIn('exclusive_to', data)
                 image = (record.parent / data['path']).resolve(strict=True)
                 self.assertTrue(image.is_relative_to(record.parent))
                 self.assertEqual(sha256(image.read_bytes()).hexdigest(), data['sha256'])
