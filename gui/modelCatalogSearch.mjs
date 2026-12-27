@@ -1,3 +1,4 @@
+import { activityAvailable, catalogOrder, comparisonState } from './modelCatalogIds.mjs';
 import { validBackupJob } from './modelBackupResults.mjs';
 
 export function validCatalogHistory(value) {
@@ -88,7 +89,7 @@ export function validCatalogOverview(value) {
           group.paths.some(
             (path) =>
               typeof path.path !== 'string' ||
-              !['matches', 'different', 'unavailable'].includes(path.state) ||
+              !Object.values(comparisonState).includes(path.state) ||
               (path.services != null &&
                 (!Array.isArray(path.services) ||
                   path.services.some((service) => typeof service !== 'string'))) ||
@@ -122,7 +123,7 @@ export function validCatalogOverview(value) {
         (item) =>
           typeof item.model !== 'string' ||
           typeof item.final_path !== 'string' ||
-          !['matches', 'different', 'unavailable'].includes(item.status) ||
+          !Object.values(comparisonState).includes(item.status) ||
           (item.current_identity != null &&
             !['matches', 'changed', 'unavailable'].includes(item.current_identity)) ||
           (item.partial_path != null && typeof item.partial_path !== 'string') ||
@@ -158,8 +159,8 @@ export function validCatalogOverview(value) {
         (!object(value.activity.reservations) || !optionalObjects(value.activity.reservations.records))))
   )
     return false;
-  if (value.activity?.queue?.status === 'available' && !objects(value.activity.queue.jobs)) return false;
-  if (value.activity?.reservations?.status === 'available' && !objects(value.activity.reservations.records))
+  if (activityAvailable(value.activity?.queue) && !objects(value.activity.queue.jobs)) return false;
+  if (activityAvailable(value.activity?.reservations) && !objects(value.activity.reservations.records))
     return false;
   if (
     value.unclassified_nested?.some(
@@ -313,7 +314,7 @@ export function relatedActivity(activity, services) {
 }
 
 export function sortCatalog(components, order) {
-  if (order !== 'allocated') return components;
+  if (order !== catalogOrder.allocated) return components;
   const size = (item) =>
     item.presence?.local_present === false
       ? item.alternate_installations?.find((alt) => alt.local_present && alt.storage_observation)

@@ -1,3 +1,5 @@
+import { backupJobState, backupOperation } from './modelBackupIds.mjs';
+import { activityAvailable, catalogOrder, comparisonState, copyEvidence } from './modelCatalogIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {GalleryList, GalleryListItem} from "./GalleryCard.jsx";
 import React, {useEffect, useId, useRef, useState} from 'react';
@@ -5,6 +7,10 @@ import {managementCommand, untilAborted} from './managementCommand.js';
 import {requestErrorMessage} from './requestError.mjs';
 import {cleanupCandidates, duplicateObservationCounts, installationJobs, partialDownloadCandidates, preferredCurrentInstallation, relatedActivity, searchCatalog, sortCatalog, validCatalogOverview, validCatalogHistory, validCatalogVerification, withObservedPartialDownloads} from './modelCatalogSearch.mjs';
 import {snapshotLabel, backupStorageLabel, backupTargetLabel, verificationSummary} from './modelBackupResults.mjs';
+
+const VERIFIED_EXECUTOR = 'verified';
+const RECORDED_RESERVATION = 'recorded';
+const VERIFICATION_UNAVAILABLE = 'unavailable';
 
 const kindLabels = {model: '모델', shared: '공유 구성요소', cache: '캐시', collection: '구성요소 모음'};
 const present = value => value === true ? '있음' : value === false ? '없음' : '확인 불가';
@@ -22,7 +28,7 @@ export default function ModelCatalog({onCompare}) {
   const [query, setQuery] = useState('');
   const searchRef = useRef(null);
   const requestRef = useRef(null);
-  const [order, setOrder] = useState('catalog');
+  const [order, setOrder] = useState(catalogOrder.catalog);
   const [partialOnly, setPartialOnly] = useState(false);
   const [checkedAt, setCheckedAt] = useState(null);
   const [jobs, setJobs] = useState(null);
@@ -46,10 +52,10 @@ export default function ModelCatalog({onCompare}) {
       const recent = validHistory ? history.value.records : [];
       const targets = [...new Set(cleanupCandidates(value).map(candidate => candidate.target).filter(Boolean))];
       const checks = await untilAborted(Promise.all(targets.map(async target => {
-        const job = recent.find(record => record.model === target && (record.operation === 'verify' || record.operation == null));
+        const job = recent.find(record => record.model === target && (record.operation === backupOperation.verify || record.operation == null));
         if (!job) return [target, null];
-        try {const record=await managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupVerifyStatus, {job_id: job.job_id}, {signal:controller.signal});return [target, validCatalogVerification(record,job.job_id,target) ? record : {status:'unavailable'}];}
-        catch {return [target, {status: 'unavailable'}];}
+        try {const record=await managementCommand(managementServiceIds.modelDownloads, managementCommandIds.backupVerifyStatus, {job_id: job.job_id}, {signal:controller.signal});return [target, validCatalogVerification(record,job.job_id,target) ? record : {status: VERIFICATION_UNAVAILABLE}];}
+        catch {return [target, {status: VERIFICATION_UNAVAILABLE}];}
       })),controller.signal);
       if (requestRef.current!==controller || controller.signal.aborted) return;
       if (validHistory) {
@@ -64,6 +70,10 @@ export default function ModelCatalog({onCompare}) {
     finally {clearTimeout(timeout); if(requestRef.current===controller){requestRef.current=null; setBusy(false);}}
   }
   const visibleComponents=result ? sortCatalog(partialOnly ? withObservedPartialDownloads(searchCatalog(result.components,query)) : searchCatalog(result.components,query),order) : [];
+  const queueAvailable = activityAvailable(result?.activity?.queue);
+  const reservationsAvailable = activityAvailable(result?.activity?.reservations);
+  // 잘린 전체 목록에서는 서비스별 예약 건수를 확정할 수 없다.
+  const reservationsComplete = reservationsAvailable && !result.activity.reservations.truncated;
   return <section className="model-catalog"><h2>모델 카탈로그</h2>
     <p>등록된 모델과 공유 구성요소, 아직 분류하지 않은 디렉터리를 확인합니다. 표시된 관계는 현재 등록된 정보이며 전체 의존성을 보장하지 않습니다.</p>
     <button type="button" onClick={load} aria-disabled={busy} aria-describedby={busy ? busyId : undefined}>{busy ? '카탈로그 조회 중…' : '카탈로그 조회'}</button>
@@ -74,11 +84,11 @@ export default function ModelCatalog({onCompare}) {
       {jobsError && <p role="status">{jobsError}</p>}
       {result.activity && <details><summary>GPU 대기열과 예약 관측</summary>
         <p>조회 시점의 공용 대기열과 예약 기록입니다. 직접 실행한 작업이나 모델 파일 사용 여부는 확인할 수 없으며, 항목이 없어도 정리 가능을 뜻하지 않습니다.</p>
-        <p>대기열 · {result.activity.queue?.status === 'available' ? `${result.activity.queue.jobs.length}건` : '확인 불가'} · 예약 기록 · {result.activity.reservations?.status === 'available' ? `${result.activity.reservations.records.length}건${result.activity.reservations.truncated ? ' 이상' : ''}` : '확인 불가'}</p>
-        <GalleryList>{(result.activity.queue?.jobs || []).map(job => <GalleryListItem key={`queue-${job.service}-${job.id}`}>대기 · {job.source_service || job.service} · {job.id} · 실행기 {job.executor_identity === 'verified' ? '확인됨' : '확인 불가'}</GalleryListItem>)}
-          {(result.activity.reservations?.records || []).map((job, index) => <GalleryListItem key={`reservation-${index}`}>예약 기록 · {job.source_service || job.service || '서비스 확인 불가'} · {job.job_id || '작업 확인 불가'} · {job.state === 'recorded' ? '기록됨' : '상태 확인 필요'}</GalleryListItem>)}</GalleryList>
+        <p>대기열 · {queueAvailable ? `${result.activity.queue.jobs.length}건` : '확인 불가'} · 예약 기록 · {reservationsAvailable ? `${result.activity.reservations.records.length}건${result.activity.reservations.truncated ? ' 이상' : ''}` : '확인 불가'}</p>
+        <GalleryList>{(result.activity.queue?.jobs || []).map(job => <GalleryListItem key={`queue-${job.service}-${job.id}`}>대기 · {job.source_service || job.service} · {job.id} · 실행기 {job.executor_identity === VERIFIED_EXECUTOR ? '확인됨' : '확인 불가'}</GalleryListItem>)}
+          {(result.activity.reservations?.records || []).map((job, index) => <GalleryListItem key={`reservation-${index}`}>예약 기록 · {job.source_service || job.service || '서비스 확인 불가'} · {job.job_id || '작업 확인 불가'} · {job.state === RECORDED_RESERVATION ? '기록됨' : '상태 확인 필요'}</GalleryListItem>)}</GalleryList>
       </details>}
-      {jobs && <details><summary>최근 백업·검증 작업 {jobs.length}건</summary><p>최근 20건 기준이며 완료는 해시 일치를 뜻하지 않습니다. 복원 시험과 생성기 작업 상태는 여기에 포함되지 않습니다.</p><GalleryList>{jobs.map(job => <GalleryListItem key={job.job_id}>{job.model || '대상 확인 불가'} · {job.operation === 'sync' ? '백업' : '검증'} · {({running: '진행 중', completed: '완료', failed: '실패', interrupted: '중단됨'}[job.status] || '상태 확인 불가')} · {job.started_at || '시각 확인 불가'} {job.model && <button type="button" aria-label={`${job.model} · ${job.job_id} 이 작업의 상태·결과 보기`} onClick={() => onCompare?.(job.model, job.job_id)}>이 작업의 상태·결과 보기</button>}</GalleryListItem>)}</GalleryList></details>}
+      {jobs && <details><summary>최근 백업·검증 작업 {jobs.length}건</summary><p>최근 20건 기준이며 완료는 해시 일치를 뜻하지 않습니다. 복원 시험과 생성기 작업 상태는 여기에 포함되지 않습니다.</p><GalleryList>{jobs.map(job => <GalleryListItem key={job.job_id}>{job.model || '대상 확인 불가'} · {job.operation === backupOperation.sync ? '백업' : '검증'} · {({running: '진행 중', completed: '완료', failed: '실패', interrupted: '중단됨'}[job.status] || '상태 확인 불가')} · {job.started_at || '시각 확인 불가'} {job.model && <button type="button" aria-label={`${job.model} · ${job.job_id} 이 작업의 상태·결과 보기`} onClick={() => onCompare?.(job.model, job.job_id)}>이 작업의 상태·결과 보기</button>}</GalleryListItem>)}</GalleryList></details>}
       <section aria-labelledby="model-cleanup-heading">
         <h3 id="model-cleanup-heading">정리 후보 검토</h3>
         <p>미완료 다운로드, 보존 원본과 동일 내용 관측을 함께 확인합니다. 각 항목에서 관측 용량, 등록된 의존성, 관련 작업, 백업과 복원 기록을 살펴보세요. 서로 겹치는 항목이 있어 용량을 합산하지 않으며 실제 회수 가능 용량은 확인되지 않았습니다.</p>
@@ -99,8 +109,8 @@ export default function ModelCatalog({onCompare}) {
             관측 크기 {candidate.partial ? `${gib(candidate.partial.partial_allocated_bytes)} (미완료 확장자 ${candidate.partial.partial_files}개)` : candidate.observation ? `${gib(candidate.observation.allocated_bytes)} (보존 원본)` : '확인 불가'} · 등록 서비스 {candidate.services.join(', ') || '확인되지 않음'}<br/>
             {(candidate.partial || candidate.observation) && <>용량 조사 시각 · {candidate.observation?.observed_at || result.storage_survey?.finished_at || '확인 불가'}{(candidate.observation?.errors || candidate.observation?.changed || candidate.partial?.errors || candidate.partial?.changed || (candidate.partial && (result.storage_survey?.errors || result.storage_survey?.changed))) ? ' · 조사 오류 또는 변경 감지' : ''}<br/></>}
             {result.duplicate_survey ? <>동일 내용 조사 · {result.duplicate_survey.observed_at} · 이 경로의 일치 {duplicateCounts.matches}개, 다름 {duplicateCounts.different}개, 확인 불가 {duplicateCounts.unavailable}개 · 전체 조사 오류 {result.duplicate_survey.error_count}건<br/></> : <>동일 내용 조사 · 확인 불가<br/></>}
-            대기 {candidate.services.length && result.activity?.queue?.status === 'available' ? `${related.queued.length}건` : '확인 불가'} · 예약 {candidate.services.length && result.activity?.reservations?.status === 'available' && !result.activity.reservations.truncated ? `${related.reservations.length}건` : '확인 불가'} · 백업 대상 {candidate.target || '확인 불가'} · 완료 스냅샷 {present(candidate.snapshot)} · 최근 20건 중 대상 작업 {jobs && candidate.target ? `${matchingJobs.length}건` : '확인 불가'}<br/>
-            최근 검증 기록 · {verification ? <>{verification.status === 'completed' ? verificationSummary(verification.result) || '상세 결과 확인 필요' : ({running:'진행 중', failed:'실패', interrupted:'중단됨'}[verification.status] || '확인 불가')} · {backupTargetLabel(verification.target)} · {verification.finished_at || verification.started_at || '시각 확인 불가'}</> : jobs && candidate.target ? '최근 20건에 없음' : '확인 불가'}<br/>
+            대기 {candidate.services.length && queueAvailable ? `${related.queued.length}건` : '확인 불가'} · 예약 {candidate.services.length && reservationsComplete ? `${related.reservations.length}건` : '확인 불가'} · 백업 대상 {candidate.target || '확인 불가'} · 완료 스냅샷 {present(candidate.snapshot)} · 최근 20건 중 대상 작업 {jobs && candidate.target ? `${matchingJobs.length}건` : '확인 불가'}<br/>
+            최근 검증 기록 · {verification ? <>{verification.status === backupJobState.completed ? verificationSummary(verification.result) || '상세 결과 확인 필요' : ({running:'진행 중', failed:'실패', interrupted:'중단됨'}[verification.status] || '확인 불가')} · {backupTargetLabel(verification.target)} · {verification.finished_at || verification.started_at || '시각 확인 불가'}</> : jobs && candidate.target ? '최근 20건에 없음' : '확인 불가'}<br/>
             과거 복원 기록 · {restoreLabel(candidate.restore)} · 실제 회수 가능 용량 확인 불가
             {candidate.duplicates.length > 0 && <details><summary>{candidate.path} 조사 파일 상세</summary><GalleryList>{candidate.duplicates.map(item => <GalleryListItem key={item.path}>{item.path} · {({matches:'조사 당시 해시 일치',different:'조사 당시 해시 다름',unavailable:'확인 불가'}[item.state])}{item.via_link && ' · 링크 경유'}</GalleryListItem>)}</GalleryList></details>}
             {candidate.target && <button type="button" aria-label={`${candidate.path} 백업 비교로 이동`} onClick={() => onCompare?.(candidate.target)}>백업 비교로 이동</button>}
@@ -115,8 +125,8 @@ export default function ModelCatalog({onCompare}) {
           const prefix = result.partial_prefix_survey?.records.find(item => item.model === candidate.path);
           const full = result.minimax_complete_observation?.files.find(item => item.model === candidate.path);
           return <GalleryListItem key={`${candidate.declaration.id}:${candidate.path}`}><strong>{candidate.declaration.label}</strong> · {candidate.path} · 미완료 확장자 {candidate.storage_observation.partial_files}개 · 당시 할당 크기 {gib(candidate.storage_observation.partial_allocated_bytes)} · 등록 서비스 {candidate.declaration.services.join(', ') || '확인되지 않음'}<br/>
-            관련 서비스 대기 {candidate.declaration.services.length && result.activity?.queue?.status === 'available' ? `${activity.queued.length}건` : '확인 불가'} · 예약 {candidate.declaration.services.length && result.activity?.reservations?.status === 'available' && !result.activity.reservations.truncated ? `${activity.reservations.length}건` : '확인 불가'} · 최근 20건 중 백업·검증 작업 {jobs && candidate.backup_target ? `${matchingJobs.length}건 (진행 중 ${matchingJobs.filter(job => job.status === 'running').length}건)` : '확인 불가'}<br/>
-            {prefix && <><br/>앞부분 대조 · {result.partial_prefix_survey.observed_at} · {prefix.status === 'matches' ? `${gib(prefix.prefix_bytes)} 일치` : prefix.status === 'different' ? '내용 다름' : '확인 불가'} · 최종 파일 {prefix.final_path} · 현재 파일 식별 정보 {({matches:'기록과 일치',changed:'변경됨',unavailable:'확인 불가'}[prefix.current_identity] || '확인 불가')} · 전체 해시·삭제 가능 여부는 별도</>}
+            관련 서비스 대기 {candidate.declaration.services.length && queueAvailable ? `${activity.queued.length}건` : '확인 불가'} · 예약 {candidate.declaration.services.length && reservationsComplete ? `${activity.reservations.length}건` : '확인 불가'} · 최근 20건 중 백업·검증 작업 {jobs && candidate.backup_target ? `${matchingJobs.length}건 (진행 중 ${matchingJobs.filter(job => job.status === backupJobState.running).length}건)` : '확인 불가'}<br/>
+            {prefix && <><br/>앞부분 대조 · {result.partial_prefix_survey.observed_at} · {prefix.status === comparisonState.matches ? `${gib(prefix.prefix_bytes)} 일치` : prefix.status === comparisonState.different ? '내용 다름' : '확인 불가'} · 최종 파일 {prefix.final_path} · 현재 파일 식별 정보 {({matches:'기록과 일치',changed:'변경됨',unavailable:'확인 불가'}[prefix.current_identity] || '확인 불가')} · 전체 해시·삭제 가능 여부는 별도</>}
             {prefix?.partial_path && <details><summary aria-label={`${candidate.path} 대조한 부분 파일 경로`}>대조한 부분 파일 경로</summary><p>{prefix.partial_path}</p></details>}
             {full && <><br/>완성 파일 SHA-256 · {result.minimax_complete_observation.observed_at} · 코드 고정값 {full.matches_pinned ? '일치' : '불일치'} · 백업 당시 기록 {full.matches_recorded_snapshot_hash ? '일치' : '불일치'} · 스냅샷 {full.snapshot_id} · 현재 백업 파일을 다시 읽은 결과는 아님</>}
             <br/>백업 대상 {candidate.backup_target || '확인 불가'} · 완료 스냅샷 {snapshotLabel(candidate)} · 과거 복원 기록 {restoreLabel(candidate.restore_record)} {candidate.backup_target && <button type="button" aria-label={`${candidate.path} 미완료 파일의 백업 비교로 이동`} onClick={() => onCompare?.(candidate.backup_target)}>백업 비교로 이동</button>}</GalleryListItem>;
@@ -133,12 +143,12 @@ export default function ModelCatalog({onCompare}) {
           const verification = current && verificationRecords[current.backup_target];
           return alternates.filter(alt => alt.retained_original).map(alt => <GalleryListItem key={alt.path}>
             <strong>{item.label}</strong> · 보존 원본 {alt.path} · 관측 할당 크기 {alt.storage_observation ? gib(alt.storage_observation.allocated_bytes) : '확인 불가'} · 관측 시각 {alt.storage_observation?.observed_at || '확인 불가'}{alt.storage_observation?.errors || alt.storage_observation?.changed ? ' · 조사 오류 또는 변경 감지' : ''}<br/>
-            이관 기록 · {alt.copy_record?.kind === 'recorded_source_copy_sha256' ? `원본과 복사본 SHA-256 대조 ${alt.copy_record.file_count}개 파일 기록됨 · 현재 일치 여부 별도 확인` : alt.copy_record?.kind === 'recorded_fixed_sha256' ? `고정 SHA-256 ${alt.copy_record.sha256} 기록됨 · 현재 일치 여부 별도 확인` : '복사본 대조 기록 확인 불가'}<br/>
+            이관 기록 · {alt.copy_record?.kind === copyEvidence.recordedSource ? `원본과 복사본 SHA-256 대조 ${alt.copy_record.file_count}개 파일 기록됨 · 현재 일치 여부 별도 확인` : alt.copy_record?.kind === copyEvidence.recordedFixed ? `고정 SHA-256 ${alt.copy_record.sha256} 기록됨 · 현재 일치 여부 별도 확인` : '복사본 대조 기록 확인 불가'}<br/>
             현재 설치본 {current?.path || '확인 불가'} · 백업 대상 {current?.backup_target || '확인 불가'} · 현재 경로의 기존 백업 {present(current?.backup_present)} · 완료 스냅샷 {snapshotLabel(current)} · 서비스 {item.services.join(', ') || '확인되지 않음'}
             {current && <button type="button" aria-label={`${item.label} · ${current.path} 현재 설치본 백업 확인`} onClick={() => onCompare?.(current.backup_target)}>현재 설치본 백업 확인</button>}
-            <br/>관련 서비스 관측 · 대기 {item.services.length && result.activity?.queue?.status === 'available' ? `${activity.queued.length}건` : '확인 불가'} · 예약 {item.services.length && result.activity?.reservations?.status === 'available' && !result.activity.reservations.truncated ? `${activity.reservations.length}건` : '확인 불가'} · 최근 백업·검증 작업 {jobs && current ? `${matchingJobs.length}건` : '확인 불가'} · 회수 가능 용량 확인 불가
+            <br/>관련 서비스 관측 · 대기 {item.services.length && queueAvailable ? `${activity.queued.length}건` : '확인 불가'} · 예약 {item.services.length && reservationsComplete ? `${activity.reservations.length}건` : '확인 불가'} · 최근 백업·검증 작업 {jobs && current ? `${matchingJobs.length}건` : '확인 불가'} · 회수 가능 용량 확인 불가
             {matchingJobs.length > 0 && <button type="button" aria-label={`${item.label} · ${current.path} 최근 작업 결과 보기`} onClick={() => onCompare?.(current.backup_target, matchingJobs[0].job_id)}>최근 작업 결과 보기</button>}
-            <br/>최근 검증 기록 · {verification ? <>{verification.status === 'completed' ? verificationSummary(verification.result) || '상세 결과 확인 필요' : ({running:'진행 중', failed:'실패', interrupted:'중단됨'}[verification.status] || '확인 불가')} · 대상 {backupTargetLabel(verification.target)} · 시각 {verification.finished_at || verification.started_at || '확인 불가'} · 과거 결과이며 현재 상태는 별도 확인</> : jobs ? '최근 20건에 없음' : '확인 불가'}
+            <br/>최근 검증 기록 · {verification ? <>{verification.status === backupJobState.completed ? verificationSummary(verification.result) || '상세 결과 확인 필요' : ({running:'진행 중', failed:'실패', interrupted:'중단됨'}[verification.status] || '확인 불가')} · 대상 {backupTargetLabel(verification.target)} · 시각 {verification.finished_at || verification.started_at || '확인 불가'} · 과거 결과이며 현재 상태는 별도 확인</> : jobs ? '최근 20건에 없음' : '확인 불가'}
             <br/>이 백업 대상의 과거 복원 기록 · {restoreLabel(current?.restore_record)} · 현재 내용 무결성과 추론 성공은 별도 확인
           </GalleryListItem>);
         })}</GalleryList>
@@ -149,7 +159,7 @@ export default function ModelCatalog({onCompare}) {
           const target = path.path.split('/')[0];
           const matchingJobs = installationJobs(jobs, target);
           const related = relatedActivity(result.activity, path.services || []);
-          return <GalleryListItem key={path.path}>{path.path} · {({matches:'조사 당시 해시 일치',different:'조사 당시 해시 다름',unavailable:'확인 불가'}[path.state])}{path.via_link === true && ' · 링크 경유'} · 등록 서비스 {path.services?.join(', ') || '확인되지 않음'} · 해당 모델 일반 대상의 완료 스냅샷 {present(path.snapshot_present)} · 최근 20건 중 이 대상 작업 {jobs ? `${matchingJobs.length}건` : '확인 불가'} · 등록 서비스 관련 대기 {path.services?.length && result.activity?.queue?.status === 'available' ? `${related.queued.length}건` : '확인 불가'} · 예약 {path.services?.length && result.activity?.reservations?.status === 'available' && !result.activity.reservations.truncated ? `${related.reservations.length}건` : '확인 불가'} · 과거 복원 기록 {restoreLabel(path.restore_record)} {matchingJobs.length > 0 && <button type="button" aria-label={`${path.path} · ${target} 최근 백업 작업 보기`} onClick={() => onCompare?.(target, matchingJobs[0].job_id)}>최근 작업 보기</button>}</GalleryListItem>;
+          return <GalleryListItem key={path.path}>{path.path} · {({matches:'조사 당시 해시 일치',different:'조사 당시 해시 다름',unavailable:'확인 불가'}[path.state])}{path.via_link === true && ' · 링크 경유'} · 등록 서비스 {path.services?.join(', ') || '확인되지 않음'} · 해당 모델 일반 대상의 완료 스냅샷 {present(path.snapshot_present)} · 최근 20건 중 이 대상 작업 {jobs ? `${matchingJobs.length}건` : '확인 불가'} · 등록 서비스 관련 대기 {path.services?.length && queueAvailable ? `${related.queued.length}건` : '확인 불가'} · 예약 {path.services?.length && reservationsComplete ? `${related.reservations.length}건` : '확인 불가'} · 과거 복원 기록 {restoreLabel(path.restore_record)} {matchingJobs.length > 0 && <button type="button" aria-label={`${path.path} · ${target} 최근 백업 작업 보기`} onClick={() => onCompare?.(target, matchingJobs[0].job_id)}>최근 작업 보기</button>}</GalleryListItem>;
         })}</GalleryList></details>)}
       </details>}
       {!result.duplicate_survey && <p>동일 내용 조사 기록을 사용할 수 없습니다. 기록이 없거나 읽을 수 없는 경우이며 중복이 없다는 뜻은 아닙니다.</p>}
@@ -158,7 +168,7 @@ export default function ModelCatalog({onCompare}) {
       {result.storage_survey && <p>저장 공간 조사 · {result.storage_survey.finished_at || '시각 확인 불가'} · 과거 관측값이며 현재 용량과 다를 수 있습니다. 링크 대상은 포함하지 않으며 하드링크가 중복 계산될 수 있습니다. 기존 경로가 없으면 추가 설치본의 크기로 정렬합니다.{(result.storage_survey.changed || result.storage_survey.errors) && ' 조사 중 변경 또는 오류가 감지되었습니다.'}</p>}
       {!result.storage_survey && <p>저장 공간 조사 기록을 사용할 수 없어 모델별 내부 조사 결과를 확인할 수 없습니다.</p>}
       <label>카탈로그 검색 <input ref={searchRef} type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="모델, 서비스, 출처, 경로"/></label>
-      <label>정렬 <select value={order} onChange={event => setOrder(event.target.value)}><option value="catalog">카탈로그 순서</option><option value="allocated">이전 조사 할당 크기순</option></select></label>
+      <label>정렬 <select value={order} onChange={event => setOrder(event.target.value)}><option value={catalogOrder.catalog}>카탈로그 순서</option><option value={catalogOrder.allocated}>이전 조사 할당 크기순</option></select></label>
       <label><input type="checkbox" checked={partialOnly} onChange={event => setPartialOnly(event.target.checked)}/> 미완료 확장자 관측 항목만 보기</label>
       {partialOnly && <p>마지막 조사에서 확장자로 관측된 항목만 표시합니다. 조사 기록이 없는 항목은 확인 불가이며, 삭제 가능하다는 뜻이 아닙니다.</p>}
       {query && <button type="button" onClick={() => {setQuery(''); searchRef.current?.focus();}}>카탈로그 검색 지우기</button>}
