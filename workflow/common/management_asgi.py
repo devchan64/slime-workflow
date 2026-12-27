@@ -1,6 +1,7 @@
 """추가 TCP 포트 없이 관리 화면과 기존 HTTP 계약을 같은 서버에서 제공한다."""
 from generators.minimax_h3.video_contract import EDIT_VIDEO_FILENAME
 from generators.kimodo.generation_contract import PROPORTION_IMAGES_FIELD, REFERENCE_ANALYSIS_ACTION
+from workflow.common.model_download_contract import DOWNLOAD_RUNNING_STATE
 from workflow.common.management_health import (
     GUI_ROLE, GUI_HEALTH_PATH, HEALTH_OK, STACK_TOKEN_ENV,
 )
@@ -37,7 +38,6 @@ MANAGEMENT_CATEGORY_QUERY = 'category'
 FACE_PREVIEW_STAGE = 'face'
 PREVIEW_PNG_FORMAT = 'PNG'
 RELAXED_STANDING_POSE = 'relaxed-standing-v1'
-DOWNLOAD_RUNNING_STATE = 'running'
 LEGACY_MANAGEMENT_PATHS = {'/writer-agent/': 'writer-agent'}
 
 def verify_history_reference_snapshots(directory, saved):

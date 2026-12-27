@@ -1,4 +1,5 @@
 """고정 SHA-256 다운로드의 중단 복구와 공용 상태 기록."""
+from workflow.common.model_download_contract import PARTIAL_VERIFICATION_STAGE
 import hashlib
 import os
 import re
@@ -172,7 +173,7 @@ def import_verified_http_prefix(current_download_url, current_source_path, curre
         current_verified_stream.seek(current_verified_bytes)
         if not current_checkpoint_path.exists():
             persist_verified_checkpoint(current_verified_stream)
-        current_record_value.update(stage='기존 부분 파일 검증', bytes=current_verified_bytes, total_bytes=expected_total_bytes, existing_bytes=current_prefix_bytes, verified_bytes=current_verified_bytes, resumed_bytes=current_verified_bytes)
+        current_record_value.update(stage=PARTIAL_VERIFICATION_STAGE, bytes=current_verified_bytes, total_bytes=expected_total_bytes, existing_bytes=current_prefix_bytes, verified_bytes=current_verified_bytes, resumed_bytes=current_verified_bytes)
         if current_verified_bytes < current_prefix_bytes:
             current_http_request = urllib.request.Request(current_download_url, headers={'Range': f'bytes={current_verified_bytes}-{current_prefix_bytes-1}', 'Accept-Encoding': 'identity'})
             with urllib.request.urlopen(current_http_request, timeout=120) as current_http_response:
@@ -192,7 +193,7 @@ def import_verified_http_prefix(current_download_url, current_source_path, curre
                     if current_verified_bytes - current_last_checkpoint >= 16 * 1024 * 1024 or current_verified_bytes == current_prefix_bytes:
                         persist_verified_checkpoint(current_verified_stream)
                         current_last_checkpoint = current_verified_bytes
-                    current_record_value.update(stage='기존 부분 파일 검증', bytes=current_verified_bytes, total_bytes=expected_total_bytes, verified_bytes=current_verified_bytes)
+                    current_record_value.update(stage=PARTIAL_VERIFICATION_STAGE, bytes=current_verified_bytes, total_bytes=expected_total_bytes, verified_bytes=current_verified_bytes)
         current_final_stat = current_source_path.stat()
         if (current_final_stat.st_dev, current_final_stat.st_ino, current_final_stat.st_size, current_final_stat.st_mtime_ns) != (current_source_stat.st_dev, current_source_stat.st_ino, current_source_stat.st_size, current_source_stat.st_mtime_ns):
             raise ValueError('검증 중 기존 부분 파일이 변경되었습니다.')

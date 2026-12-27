@@ -1,4 +1,12 @@
 """프로세스 간 현재 다운로드와 제한된 최근 결과 상태."""
+from workflow.common.model_download_contract import (
+    DOWNLOAD_COMPLETED_STATE,
+    DOWNLOAD_FAILED_STATE,
+    DOWNLOAD_INTERRUPTED_STATE,
+    DOWNLOAD_RUNNING_STATE,
+    TERMINAL_DOWNLOAD_STATES,
+    PREPARING_STAGE,
+)
 from contextlib import contextmanager
 from datetime import datetime, timezone
 import fcntl
@@ -36,7 +44,7 @@ def collect_current_download_status(record_root_path, *, current_prune_records=T
                 if current_issue_counts is not None:current_issue_counts['unavailable_count']+=1
                 continue
             current_status_value = current_record_value.get('status')
-            if current_status_value == 'running':
+            if current_status_value == DOWNLOAD_RUNNING_STATE:
                 current_process_value = current_record_value.get('pid')
                 if isinstance(current_process_value, bool) or not isinstance(current_process_value, int) or current_process_value <= 0:
                     if current_issue_counts is not None:current_issue_counts['unavailable_count']+=1
@@ -44,13 +52,13 @@ def collect_current_download_status(record_root_path, *, current_prune_records=T
                 try:
                     os.kill(current_process_value, 0)
                 except ProcessLookupError:
-                    current_record_value['status'] = 'interrupted'
-                    current_status_value = 'interrupted'
+                    current_record_value['status'] = DOWNLOAD_INTERRUPTED_STATE
+                    current_status_value = DOWNLOAD_INTERRUPTED_STATE
                 except PermissionError:
                     pass
-            if current_status_value == 'running':
+            if current_status_value == DOWNLOAD_RUNNING_STATE:
                 current_active_values.append(current_record_value)
-            elif current_status_value in ('completed', 'failed', 'interrupted'):
+            elif current_status_value in TERMINAL_DOWNLOAD_STATES:
                 current_terminal_values.append((current_record_path, current_record_value))
             elif current_issue_counts is not None:
                 current_issue_counts['unavailable_count']+=1
@@ -78,7 +86,7 @@ class ModelDownloadRecord:
     def __init__(self, model_identifier_value, record_root_path=MODEL_DOWNLOAD_RECORD_ROOT):
         self.record_root_path = record_root_path
         self.record_file_path = record_root_path / (uuid.uuid4().hex + '.json')
-        self.record_payload_value = {'model': model_identifier_value, 'status': 'running', 'pid': os.getpid(), 'bytes': 0, 'total_bytes': None, 'stage': '준비'}
+        self.record_payload_value = {'model': model_identifier_value, 'status': DOWNLOAD_RUNNING_STATE, 'pid': os.getpid(), 'bytes': 0, 'total_bytes': None, 'stage': PREPARING_STAGE}
 
     def update(self, **record_field_values):
         self.record_payload_value.update(record_field_values, updated_at=datetime.now(timezone.utc).isoformat())
@@ -86,21 +94,22 @@ class ModelDownloadRecord:
             current_temporary_path = self.record_file_path.with_suffix('.tmp')
             current_temporary_path.write_text(json.dumps(self.record_payload_value, ensure_ascii=False), encoding='utf-8')
             os.replace(current_temporary_path, self.record_file_path)
-            if self.record_payload_value.get('status') in ('completed', 'failed'):
+            if self.record_payload_value.get('status') in (DOWNLOAD_COMPLETED_STATE, DOWNLOAD_FAILED_STATE):
                 collect_current_download_status(self.record_root_path)
 
 
 @contextmanager
 def track_model_download(model_identifier_value, record_root_path=MODEL_DOWNLOAD_RECORD_ROOT):
+    """전송 호출의 종료 상태를 기록한다. 완료 후에도 파일 검증 경고는 남을 수 있다."""
     current_download_record = ModelDownloadRecord(model_identifier_value, record_root_path)
     current_download_record.update()
     try:
         yield current_download_record
     except BaseException:
-        current_download_record.update(status='failed')
+        current_download_record.update(status=DOWNLOAD_FAILED_STATE)
         raise
     else:
-        current_download_record.update(status='completed')
+        current_download_record.update(status=DOWNLOAD_COMPLETED_STATE)
 
 
 def observe_model_download_records(record_root_path=MODEL_DOWNLOAD_RECORD_ROOT, *, current_issue_counts=None):
