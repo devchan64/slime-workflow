@@ -2,6 +2,7 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from workflow.common.model_license_contract import LICENSE_STATUS_INVALID, LICENSE_STATUS_MISSING, LICENSE_STATUS_READY
 from workflow.common.model_backup_contract import (
     BACKUP_COMPARISON_TARGETS,
     BACKUP_SYNC_ACTION,
@@ -751,9 +752,6 @@ HUB_DEPTH_HEADER = 'X-Agent-Hub-Depth'
 HUB_COMMAND_PREFIX = 'agent-hub-'
 AUDIO_EFFECT_SERVICE = SOUND_EFFECT_SERVICE
 QUEUE_PRIORITY_COMMAND = 'prioritize'
-LICENSE_STATUS_READY = 'ready'
-LICENSE_STATUS_MISSING = 'missing'
-LICENSE_STATUS_INVALID = 'invalid'
 ENCODER_STATUS_VERIFIED = 'verified'
 RECOVERABLE_ENCODER_STATES = ('missing', 'unverified')
 TRANSLATION_MODEL_PROFILE = 'prompt-translation-model'

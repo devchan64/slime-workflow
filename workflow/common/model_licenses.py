@@ -1,4 +1,11 @@
 """카탈로그에 고정된 모델 라이선스 문서를 별도 경로에 보관한다."""
+from workflow.common.model_license_contract import (
+    LICENSE_DIRECTORY,
+    LICENSE_STATUS_INVALID,
+    LICENSE_STATUS_MISSING,
+    LICENSE_STATUS_READY,
+    LICENSE_STATUS_UNDECLARED,
+)
 import hashlib
 import os
 from contextlib import ExitStack
@@ -18,29 +25,29 @@ def _has_symlink(path):
 
 def inspect_component_licenses(component, *, root=None):
     """구성요소에 등록된 문서의 현재 검증 상태를 확인한다."""
-    root = Path(root) if root is not None else DEFAULT_MODEL_ROOT.parent / '.local/model-catalog/licenses'
+    root = Path(root) if root is not None else DEFAULT_MODEL_ROOT.parent / LICENSE_DIRECTORY
     entries = (component.get('license_download') or {}).get('files', [])
     if not entries:
-        return 'undeclared'
+        return LICENSE_STATUS_UNDECLARED
     missing = False
     for entry in entries:
         target = root / component['id'] / entry['path']
         try:
             if _has_symlink(root):
-                return 'invalid'
+                return LICENSE_STATUS_INVALID
             current = root
             for part in target.relative_to(root).parts:
                 current = current / part
                 if current.is_symlink():
-                    return 'invalid'
+                    return LICENSE_STATUS_INVALID
             if not target.exists():
                 missing = True
             elif (not target.is_file() or target.stat().st_size != entry['size']
                   or hashlib.sha256(target.read_bytes()).hexdigest() != entry['sha256']):
-                return 'invalid'
+                return LICENSE_STATUS_INVALID
         except OSError:
-            return 'invalid'
-    return 'missing' if missing else 'ready'
+            return LICENSE_STATUS_INVALID
+    return LICENSE_STATUS_MISSING if missing else LICENSE_STATUS_READY
 
 
 def inspect_model_licenses(profile, *, catalog=None, root=None):
@@ -49,31 +56,31 @@ def inspect_model_licenses(profile, *, catalog=None, root=None):
     states = [inspect_component_licenses(component, root=root) for component in catalog['components']
               if profile in (component.get('license_download') or {}).get('profiles', [])]
     if not states:
-        return 'undeclared'
-    if 'invalid' in states:
-        return 'invalid'
-    return 'missing' if 'missing' in states else 'ready'
+        return LICENSE_STATUS_UNDECLARED
+    if LICENSE_STATUS_INVALID in states:
+        return LICENSE_STATUS_INVALID
+    return LICENSE_STATUS_MISSING if LICENSE_STATUS_MISSING in states else LICENSE_STATUS_READY
 
 
 def license_preparation_needed(profile):
     """충돌은 자동으로 고치지 않으며 누락된 등록 문서만 재준비한다."""
     status = inspect_model_licenses(profile)
-    if status == 'invalid':
+    if status == LICENSE_STATUS_INVALID:
         raise ValueError('등록된 라이선스 파일 또는 경로가 올바르지 않습니다. 기존 파일을 확인하세요.')
-    return status == 'missing'
+    return status == LICENSE_STATUS_MISSING
 
 
 def add_license_status(record, profile):
     """모델·생성 가능 상태와 등록된 문서 상태를 구분한다."""
     status = inspect_model_licenses(profile)
-    if status == 'undeclared':
+    if status == LICENSE_STATUS_UNDECLARED:
         return {**record, 'license_status': status}
     result = {**record, 'license_status': status,
               'model_files_ready': record['ready'],
-              'ready': record['ready'] and status == 'ready'}
-    if status != 'ready':
-        result['message'] += ' · 등록된 라이선스 파일 ' + ('다운로드 필요' if status == 'missing' else '불일치 · 기존 파일 확인 필요')
-    if status == 'invalid':
+              'ready': record['ready'] and status == LICENSE_STATUS_READY}
+    if status != LICENSE_STATUS_READY:
+        result['message'] += ' · 등록된 라이선스 파일 ' + ('다운로드 필요' if status == LICENSE_STATUS_MISSING else '불일치 · 기존 파일 확인 필요')
+    if status == LICENSE_STATUS_INVALID:
         result['can_prepare'] = False
         result['prepare_blocked_reason'] = '라이선스 파일 또는 경로가 올바르지 않습니다. 기존 파일을 확인하세요.'
     return result
@@ -86,7 +93,7 @@ def prepare_model_licenses(profile, *, catalog=None, root=None, model_root=None,
     확인되지 않은 상태이며, 빈 결과가 라이선스 의무 없음을 뜻하지 않는다.
     """
     catalog = read_catalog() if catalog is None else validate_catalog(catalog)
-    root = Path(root) if root is not None else DEFAULT_MODEL_ROOT.parent / '.local/model-catalog/licenses'
+    root = Path(root) if root is not None else DEFAULT_MODEL_ROOT.parent / LICENSE_DIRECTORY
     model_root = Path(model_root) if model_root is not None else DEFAULT_MODEL_ROOT
     if download is None:
         from workflow.common.model_huggingface_download import tracked_hf_hub_download
