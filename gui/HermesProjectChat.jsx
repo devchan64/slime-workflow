@@ -1,3 +1,4 @@
+import {ALL_TOOL_FIELDS} from './toolFields.mjs';
 import { chatLayoutKeys, readChatPanelWidth, isSessionListFolded, saveLayoutPreference } from './chatLayoutPreferences.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import React, {useEffect, useRef, useState} from "react";
@@ -66,7 +67,7 @@ export default function HermesProjectChat() {
   const [sessionSearch,setSessionSearch]=useState("");
   const [panel,setPanel]=useState(initialPanel);
   const [search,setSearch]=useState(()=>params().get("search") || "");
-  const [category,setCategory]=useState(()=>params().get("category") || "all");
+  const [category,setCategory]=useState(()=>params().get("category") || ALL_TOOL_FIELDS);
   const [viewport,setViewport]=useState(()=>window.innerWidth);
   const mobile=viewport<=700;
   const [folded,setFolded]=useState(()=>mobile || isSessionListFolded());

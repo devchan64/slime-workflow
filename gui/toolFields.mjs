@@ -1,3 +1,5 @@
+export const ALL_TOOL_FIELDS = 'all';
+
 // 탐색 분야는 운영 카탈로그의 서비스 분류와 별도로 작업 목적을 나타낸다.
 export const toolFieldLabels = new Map([
   ["images","이미지 생성·편집"], ["video","영상 생성·편집"], ["motion","모션·포즈"],
@@ -22,5 +24,5 @@ export function toolField(tool) {
 
 export function matchesToolField(tool, field) {
   // 기존 분야 책갈피는 분리 전 카탈로그의 결과 전체를 계속 보여 준다.
-  return field==="all" || toolField(tool)===field || tool.category===field;
+  return field === ALL_TOOL_FIELDS || toolField(tool)===field || tool.category===field;
 }

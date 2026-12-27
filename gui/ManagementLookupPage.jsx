@@ -1,3 +1,4 @@
+import {lookupId, lookupQuery} from "./managementLookupPages.mjs";
 import GameAdmin from "./ui/game_admin/GameAdmin.jsx";
 import CombatReviewPanel from "./CombatReviewPanel.jsx";
 import React, {useState} from "react";
@@ -16,7 +17,7 @@ export default function ManagementLookupPage({page}) {
     () => new URLSearchParams(location.search).get("search") || ""
   );
   const projectConversationUrl = new URL(PROJECT_CONVERSATION_PATH, location.origin);
-  const showLookupSearch = page.id !== "content" && page.id !== "combat";
+  const showLookupSearch = page.id !== lookupId.content && page.id !== lookupId.combat;
   usePageTitle(page.label, false);
 
   // 기존 초안을 보존한다. 저장에 실패하면 현재 화면에 머물고, 명령은 여기서 실행하지 않는다.
@@ -31,13 +32,13 @@ export default function ManagementLookupPage({page}) {
   return <article className="generator-page-common management-lookup-page">
     <a href={projectConversationUrl.href}>헤르메스 대화로 돌아가기</a>
     <h1>{page.label}</h1>
-    {showLookupSearch && <label>{page.id==="services" ? "서비스 검색" : "명령 검색"}
+    {showLookupSearch && <label>{page.id===lookupId.services ? "서비스 검색" : "명령 검색"}
       <input type="search" maxLength={100} value={lookupSearchText} onChange={searchInputEvent => setLookupSearchText(searchInputEvent.target.value)}/>
     </label>}
-    {page.id==="capabilities" && <CapabilitySearch search={lookupSearchText} choose={appendCommandToDraft}/>}
-    {page.id==="services" && <ServiceRegistry query={lookupSearchText}/>}
-    {page.id==="combat" && <><GameAdmin/><CombatReviewPanel/></>}
-    {page.id==="content" && <a href="?page=combat">검수 캐릭터 전투 진단</a>}
-    {page.id==="content" && <ContentDatabaseStatus/>}
+    {page.id===lookupId.capabilities && <CapabilitySearch search={lookupSearchText} choose={appendCommandToDraft}/>}
+    {page.id===lookupId.services && <ServiceRegistry query={lookupSearchText}/>}
+    {page.id===lookupId.combat && <><GameAdmin/><CombatReviewPanel/></>}
+    {page.id===lookupId.content && <a href={lookupQuery(lookupId.combat)}>검수 캐릭터 전투 진단</a>}
+    {page.id===lookupId.content && <ContentDatabaseStatus/>}
   </article>;
 }

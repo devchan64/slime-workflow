@@ -1,6 +1,7 @@
 import MiniMaxMusicPage from "./MiniMaxMusicPage.jsx";
 import StoryEditor from "./StoryEditor.jsx";
-import ManagementLookupPage, {lookupPages} from "./ManagementLookupPage.jsx";
+import {resolveLookupPage} from "./managementLookupPages.mjs";
+import ManagementLookupPage from "./ManagementLookupPage.jsx";
 import "./equal-blocks.js";
 import AgentHubPanel from "./AgentHubPanel.jsx";
 import AudioHistoryPage from "./AudioHistoryPage.jsx";
@@ -87,10 +88,7 @@ function selectManagementScreen({pathname, search}) {
   const SelectedManagementPage = managementPageByPath[normalizedPagePath] || HermesProjectChat;
   if (SelectedManagementPage !== HermesProjectChat) return <SelectedManagementPage/>;
 
-  const pageQueryParameters = new URLSearchParams(search);
-  const legacyCapabilitiesPanel = pageQueryParameters.get("panel") === "capabilities";
-  const requestedPageId = pageQueryParameters.get("page") || (legacyCapabilitiesPanel ? "capabilities" : "");
-  const selectedLookupPage = lookupPages.find(lookupPageEntry => lookupPageEntry.id === requestedPageId);
+  const selectedLookupPage = resolveLookupPage(search);
   return selectedLookupPage ? <ManagementLookupPage page={selectedLookupPage}/> : <HermesProjectChat/>;
 }
 

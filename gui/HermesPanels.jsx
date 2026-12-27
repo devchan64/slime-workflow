@@ -1,9 +1,9 @@
 import {managementRequestPaths} from './managementPaths.mjs';
 import React, {useEffect, useRef, useState} from "react";
 import {requestErrorMessage} from "./requestError.mjs";
-import {toolField, toolFieldLabels, matchesToolField} from "./toolFields.mjs";
+import {ALL_TOOL_FIELDS, toolField, toolFieldLabels, matchesToolField} from "./toolFields.mjs";
 import {Command} from "cmdk";
-import {managementLookupPages} from "./managementLookupPages.mjs";
+import {toolsWithCombatReview} from "./managementLookupPages.mjs";
 import {toolHistoryLink} from "./toolHistoryLink.mjs";
 
 export function usePanelDividerDrag(width,direction,resize){
@@ -43,7 +43,7 @@ export function SidePanel({title,subtitle,onClose,onKeyDown,width,minWidth,maxWi
 export function ToolDrawer({toolSearch,category,changeCategory,search,setSearch,chooseTool,reviewLink,session=""}){
   const [tools,setTools]=useState([]);
   const [catalogError,setCatalogError]=useState(""),[catalogLoading,setCatalogLoading]=useState(true),[catalogRevision,retryCatalog]=useState(0);
-  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch(managementRequestPaths.tools,{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools([...v,...managementLookupPages.filter(currentLookupPage=>currentLookupPage.id==="combat" && !v.some(currentToolRecord=>currentToolRecord.id===currentLookupPage.id))].sort((a,b)=>a.label.localeCompare(b.label,"ko")))}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : requestErrorMessage(e))}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
+  useEffect(()=>{let active=true,timedOut=false;const controller=new AbortController();const timeout=setTimeout(()=>{timedOut=true;controller.abort();},30000);setCatalogLoading(true);setCatalogError("");fetch(managementRequestPaths.tools,{signal:controller.signal}).then(r=>{if(!r.ok)throw new Error("도구 목록을 불러올 수 없습니다.");return r.json();}).then(v=>{if(!Array.isArray(v) || v.some(item=>!item || typeof item!=="object" || ["id","label","category"].some(key=>typeof item[key]!=="string" || !item[key])))throw new Error("도구 목록 응답을 읽을 수 없습니다.");if(active)setTools(toolsWithCombatReview(v))}).catch(e=>{if(active)setCatalogError(timedOut ? "도구 목록 조회 시간이 초과됐습니다. 다시 조회하세요." : requestErrorMessage(e))}).finally(()=>{clearTimeout(timeout);if(active)setCatalogLoading(false)});
     return()=>{active=false;clearTimeout(timeout);controller.abort();};},[catalogRevision]);
   const availableFields=new Map(tools.map(tool=>[toolField(tool),tool.category_label || tool.category]));
   const categories=new Map([...toolFieldLabels].filter(([id])=>availableFields.has(id)));
@@ -55,8 +55,8 @@ export function ToolDrawer({toolSearch,category,changeCategory,search,setSearch,
     terms.every(term=>[tool.label,tool.id,tool.description,toolSearchAliases[tool.id] || ""].join(" ").toLowerCase().includes(term)));
   return <div className="tool-drawer-content">
       <label>도구 분야 <select value={category} onChange={e=>changeCategory(e.target.value)}>
-        <option value="all">전체</option>
-        {category!=="all" && !categories.has(category) && <option value={category}>{previousCategory ? "이전 분야 · "+(previousCategory.category_label || category) : category}</option>}
+        <option value={ALL_TOOL_FIELDS}>전체</option>
+        {category!==ALL_TOOL_FIELDS && !categories.has(category) && <option value={category}>{previousCategory ? "이전 분야 · "+(previousCategory.category_label || category) : category}</option>}
         {Array.from(categories,([id,label])=><option key={id} value={id}>{label || id}</option>)}
       </select></label>
       {catalogError && <div role="alert"><p>{catalogError}</p><button type="button" onClick={()=>{toolSearch.current?.focus();retryCatalog(value=>value+1);}}>도구 목록 다시 조회</button></div>}
@@ -66,7 +66,7 @@ export function ToolDrawer({toolSearch,category,changeCategory,search,setSearch,
         <label className="tool-search-label">도구 검색<Command.Input ref={toolSearch} aria-label="도구 검색" placeholder="이름·기능 검색" maxLength={100} value={search} onValueChange={setSearch}/></label>
         {!catalogError && <p role="status">{catalogLoading ? "도구 목록을 불러오는 중입니다." : tools.length===0 ? "등록된 도구가 없습니다." : <>검색 결과 {matchedTools.length}건{!matchedTools.length && " · 검색어나 도구 분야를 바꿔 보세요."}</>}</p>}
         {search && <button type="button" onKeyDown={event=>{if(event.key==="Enter" || event.key===" ")event.stopPropagation();}} onClick={()=>{setSearch("");requestAnimationFrame(()=>toolSearch.current?.focus());}}>검색어 지우기</button>}
-        {category!=="all" && <button type="button" onKeyDown={event=>{if(event.key==="Enter" || event.key===" ")event.stopPropagation();}} onClick={()=>{changeCategory("all");requestAnimationFrame(()=>toolSearch.current?.focus());}}>도구 분야 초기화</button>}
+        {category!==ALL_TOOL_FIELDS && <button type="button" onKeyDown={event=>{if(event.key==="Enter" || event.key===" ")event.stopPropagation();}} onClick={()=>{changeCategory(ALL_TOOL_FIELDS);requestAnimationFrame(()=>toolSearch.current?.focus());}}>도구 분야 초기화</button>}
         <Command.List label="도구 카드 검색 결과">
           <div className="ui-card-gallery">
             {matchedTools.map(tool=><Command.Group className="tool-match ui-gallery-card" key={tool.id} heading={tool.label}>
