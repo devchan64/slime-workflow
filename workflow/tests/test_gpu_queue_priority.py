@@ -756,6 +756,45 @@ class QueuePriorityContractTests(unittest.TestCase):
                 self.assertTrue(priority_operations.submit_hermes_priority_once('request_789','kimodo',current_job,current_revision)['duplicate'])
                 self.assertEqual(json.loads((current_queue/'priority-order').read_text())['ticket.json'],-1)
 
+    def test_review_again_after_another_job_moves_ahead(self):
+        from workflow.domains.hermes_agent import priority_operations
+        from workflow.domains.hermes_agent.management_observer import read_hermes_queue_snapshot
+        from workflow.common.operations_history import read_operations_priority_request
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            queue = root / '.tmp/gpu-queue'
+            queue.mkdir(parents=True)
+            jobs = ['2026-12-27_08-54-45-4e32dc5c', '2026-12-27_08-54-45-363615a3']
+            for index, job in enumerate(jobs):
+                folder = root / '.tmp/test/kimodo' / job
+                folder.mkdir(parents=True)
+                (folder / 'status.json').write_text(json.dumps({'status':'queued','message':gpu_job_queue.PRIORITY_MEMORY_WAIT}))
+                (folder / 'gpu-command.json').write_text(json.dumps({'service':'image'}))
+                (queue / f'{index}.json').write_text(json.dumps({'pid':os.getpid(),'path':str(folder)}))
+            with (patch.object(priority_operations,'PRIORITY_RECEIPT_ROOT',root/'receipts'),
+                  patch.object(gpu_job_queue,'WORKFLOW_ROOT_DIRECTORY',root),
+                  patch.object(gpu_job_queue,'GPU_QUEUE_DIRECTORY',queue)):
+                original = read_hermes_queue_snapshot()['jobs'][0]
+                request_id = 'priority_' + 'a'*64
+                args = (request_id, 'kimodo', jobs[0], original['ticket_revision'])
+                priority_operations.submit_hermes_priority_once(*args)
+                gpu_job_queue.prioritize_waiting_generation(jobs[1], 'kimodo')
+                self.assertTrue(priority_operations.submit_hermes_priority_once(*args)['duplicate'])
+                current = read_hermes_queue_snapshot()['jobs'][1]
+                self.assertEqual(current['id'], jobs[0])
+                self.assertNotEqual(current['ticket_revision'], original['ticket_revision'])
+                with self.assertRaisesRegex(ValueError,'변경'):
+                    gpu_job_queue.prioritize_waiting_generation(jobs[0], 'kimodo', original['ticket_revision'])
+                def observe(service, command, payload):
+                    if command == 'hermes-priority-receipt':
+                        return priority_operations.read_hermes_priority_receipt(payload['request_id'])
+                    return {'job_id':jobs[0],'service':'kimodo','queue_position':2,'queue_count':2,'wait_reason':current['wait_reason']}
+                notice = read_operations_priority_request(request_id, observe)
+                self.assertIn('현재 대기 순위 2 / 2', notice)
+                self.assertIn(gpu_job_queue.PRIORITY_MEMORY_WAIT, notice)
+                priority_operations.submit_hermes_priority_once('request_new', 'kimodo', jobs[0], current['ticket_revision'])
+                self.assertEqual(read_hermes_queue_snapshot()['jobs'][0]['id'], jobs[0])
+
     def test_gateway_priority_route(self):
         self.assertEqual(resolve_management_command('kimodo','prioritize',{'id':'2026-10-09_21-13-20-1a356bbd'}), ('POST','/kimodo/history/2026-10-09_21-13-20-1a356bbd/prioritize'))
         with self.assertRaises(ValueError):

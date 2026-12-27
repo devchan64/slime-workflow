@@ -108,6 +108,7 @@ export const managementCommandIds = Object.freeze({
   hermesMinimaxReportRetry: "hermes-minimax-report-retry",
   hermesMinimaxReportStatus: "hermes-minimax-report-status",
   hermesMinimaxSubmit: "hermes-minimax-submit",
+  hermesPriorityPreview: "hermes-priority-preview",
   hermesPrioritySubmit: "hermes-priority-submit",
   hermesProjectChat: "hermes-project-chat",
   hermesRelationApprove: "hermes-relation-approve",

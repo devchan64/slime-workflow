@@ -77,7 +77,10 @@ GPU_MEMORY_REQUIREMENTS.update({'music-minimax':7000,'music-heartmula':20000,'sf
 GPU_POLL_INTERVAL = 2
 KIMODO_MAX_CONCURRENT_JOBS = 2
 HERMES_RESIDENT_HOST_FLOOR_MIB = 12 * 1024  # Qwen 3.8 실측 약 9.6 GiB와 로딩 여유를 포함한 초기 추정.
+PRIORITY_ORDER_FILE = 'priority-order'
+PRIORITY_MEMORY_WAIT = '앞선 우선 작업의 GPU 메모리를 확보하기 위해 신규 실행을 보류합니다.'
 GPU_QUEUE_PUBLIC_WAIT_MESSAGES = frozenset((
+    PRIORITY_MEMORY_WAIT,
     'GPU 실행 대기', 'GPU 대기열 잠금을 기다리는 중입니다.',
     '앞선 작업이 끝나면 같은 모델을 재사용할 수 있는지 확인합니다.',
     'GPU 대기열 순서를 확인할 수 없어 대기 중입니다. 기록을 확인하세요.',
@@ -341,7 +344,7 @@ def read_bounded_gpu_observation_bytes(current_observation_path,current_maximum_
 
 def read_gpu_priority_order(observation_limits=False):
     """기록이 없는 경우만 기본 순서를 사용하고 읽기 실패는 전달한다."""
-    current_priority_path = GPU_QUEUE_DIRECTORY / 'priority-order'
+    current_priority_path = GPU_QUEUE_DIRECTORY / PRIORITY_ORDER_FILE
     if current_priority_path.is_symlink():raise ValueError('GPU 우선순위 기록 경로 오류')
     try:
         current_priority_values=json.loads(read_bounded_gpu_observation_bytes(current_priority_path,GPU_OBSERVATION_MAXIMUM_BYTES)[0]) if observation_limits else json.loads(current_priority_path.read_text())
@@ -352,9 +355,11 @@ def read_gpu_priority_order(observation_limits=False):
     return current_priority_values
 
 
-def read_priority_tickets(observation_limits=False):
+def read_priority_tickets(observation_limits=False, *, priority_values=None):
     """티켓 경로는 유지하고 영속 우선순위로 정렬한다."""
-    current_priority_values=read_gpu_priority_order(observation_limits=True) if observation_limits else read_gpu_priority_order()
+    current_priority_values = priority_values
+    if current_priority_values is None:
+        current_priority_values = read_gpu_priority_order(observation_limits=observation_limits)
     try:
         if observation_limits:
             current_ticket_paths=[]
@@ -507,6 +512,13 @@ def is_gpu_control_requested(current_control_path):
     return True
 
 
+def priority_review_revision(ticket_identity: str, priority: int) -> str:
+    """대상 자체의 순서 변경만 새 검토로 구분한다. 최초 검토와 기존 미처리 영수증은 호환한다."""
+    if priority == 0:
+        return ticket_identity
+    return hashlib.sha256(f'{ticket_identity}:{priority}'.encode()).hexdigest()
+
+
 def prioritize_waiting_generation(current_job_identifier,current_expected_service=None,current_expected_ticket_revision=None):
     """실행 예약과 같은 잠금으로 대기 작업만 맨 앞으로 옮긴다."""
     if not isinstance(current_job_identifier, str) or not current_job_identifier or Path(current_job_identifier).name != current_job_identifier:
@@ -528,9 +540,13 @@ def prioritize_waiting_generation(current_job_identifier,current_expected_servic
         if len(current_matching_tickets) != 1:
             raise ValueError('유일한 대기 티켓을 찾을 수 없습니다. 실행이 시작됐거나 대기 등록 중입니다. 상태를 갱신하세요.')
         current_ticket_path,current_job_directory=current_matching_tickets[0]
+        current_priority_values = read_gpu_priority_order()
         if current_expected_ticket_revision is not None:
+            revision = priority_review_revision(
+                fingerprint_gpu_queue_ticket(current_ticket_path), current_priority_values.get(current_ticket_path.name, 0)
+            )
             import re
-            if not isinstance(current_expected_ticket_revision,str) or not re.fullmatch(r'[a-f0-9]{64}',current_expected_ticket_revision) or fingerprint_gpu_queue_ticket(current_ticket_path)!=current_expected_ticket_revision:
+            if not isinstance(current_expected_ticket_revision,str) or not re.fullmatch(r'[a-f0-9]{64}',current_expected_ticket_revision) or revision != current_expected_ticket_revision:
                 raise ValueError('검토한 대기 티켓이 변경됐습니다. 다시 확인하세요.')
         if current_expected_service is not None:
             if not isinstance(current_expected_service,str) or not current_expected_service:
@@ -548,8 +564,7 @@ def prioritize_waiting_generation(current_job_identifier,current_expected_servic
                 current_source_service=current_queue_service
             if current_source_service!=current_expected_service:
                 raise ValueError('요청 서비스와 대기 작업의 소유 서비스가 일치하지 않습니다.')
-        current_priority_path = GPU_QUEUE_DIRECTORY / 'priority-order'
-        current_priority_values = read_gpu_priority_order()
+        current_priority_path = GPU_QUEUE_DIRECTORY / PRIORITY_ORDER_FILE
         current_priority_values[current_ticket_path.name] = min([0, *current_priority_values.values()]) - 1
         write_record_atomically(current_priority_path, current_priority_values)
         return {'id': current_job_identifier, 'status': WORKER_QUEUED_STATE, 'queue_position': 1, 'message': '대기열 맨 앞으로 이동했습니다. 실행 중 작업은 유지하며 GPU 메모리가 확보되면 실행합니다.'}
@@ -609,15 +624,15 @@ def is_hermes_resident_job(waiting_job_directory):
     return Path(waiting_job_directory).parent == WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent/residents'
 
 
-def select_runnable_ticket(available_memory_mib, current_memory_domain=None, active_service_names=(), active_hermes_sessions=None, active_kimodo_count=0, available_host_memory_mib=None):
-    """잠금 안에서 접수 순서대로 확인해 메모리가 맞는 첫 작업을 선택한다."""
+def select_runnable_ticket(available_memory_mib, current_memory_domain=None, active_service_names=(), active_hermes_sessions=None, active_kimodo_count=0, available_host_memory_mib=None, *, memory_barriers: list[Path] | None = None):
+    """실행 가능한 첫 작업을 고른다. 메모리만 부족한 우선 티켓은 뒤 작업의 신규 예약을 막는다."""
     if GPU_EXCLUSIVE_SERVICES.intersection(active_service_names) or 'unreadable' in active_service_names:
         return None
     try:
-        current_waiting_tickets=read_priority_tickets()
+        priority_values = read_gpu_priority_order()
+        current_waiting_tickets = read_priority_tickets(priority_values=priority_values)
         from workflow.common.gpu_chat_admission import list_live_chat_admissions
         admissions = list_live_chat_admissions(GPU_QUEUE_DIRECTORY, WORKFLOW_ROOT_DIRECTORY)
-        priority_values = read_gpu_priority_order() if admissions else {}
     except (OSError,ValueError,TypeError,AttributeError):
         return None
     for waiting_ticket_path in current_waiting_tickets:
@@ -680,6 +695,11 @@ def select_runnable_ticket(available_memory_mib, current_memory_domain=None, act
         waiting_memory_estimate = estimate_required_memory(
             waiting_command_record['service'], GPU_MEMORY_REQUIREMENTS[waiting_command_record['service']],
             identify_execution_command(waiting_command_record['command'], waiting_job_directory, current_memory_domain))
+        if (waiting_memory_estimate['required_memory_mib'] > available_memory_mib
+                and priority_values.get(waiting_ticket_path.name, 0) < 0):
+            if memory_barriers is not None:
+                memory_barriers.append(waiting_ticket_path)
+            return None
         if waiting_memory_estimate['required_memory_mib'] <= available_memory_mib:
             if admissions:
                 active_hermes_count = active_service_names.count(HERMES_SERVICE_NAME)
@@ -1334,7 +1354,13 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                                 previous.update(resident_state=RESIDENT_STOP_STATE,release_reason=RESIDENT_RELEASE_CAPACITY)
                                 write_record_atomically(idle_candidate[0],previous)
                                 idle_candidate = None
-                        selected_ticket = select_runnable_ticket(admission_memory, current_memory_domain, admission_services, active_hermes_sessions, active_kimodo_count, available_host_memory)
+                        memory_barriers = []
+                        selected_ticket = select_runnable_ticket(
+                            admission_memory, current_memory_domain, admission_services, active_hermes_sessions,
+                            active_kimodo_count, available_host_memory, memory_barriers=memory_barriers,
+                        )
+                        if memory_barriers and memory_barriers[0] in queued_ticket_values[:queue_position_value - 1]:
+                            wait_message = PRIORITY_MEMORY_WAIT
                         if (selected_ticket is None and wait_message == '대기열 실행 조건을 확인할 수 없어 대기 중입니다.'
                                 and has_unlocked_foreign_gpu_ticket(queued_ticket_values)):
                             wait_message = '이전 실행기의 대기 기록을 확인해야 합니다. 작업 기록과 잠금을 확인하세요.'
@@ -1732,8 +1758,8 @@ def verify_hermes_resident_queue_job_path(job_path):
 def list_waiting_gpu_jobs(include_source_identity=False,observation_limits=False,include_order=False):
     """살아 있는 대기 실행기의 작업 목록만 읽는다."""
     waiting_job_records=[]
-    priority_values = read_gpu_priority_order(observation_limits=observation_limits) if include_order else None
-    for waiting_ticket_path in (read_priority_tickets(observation_limits=True) if observation_limits else read_priority_tickets()):
+    priority_values = read_gpu_priority_order(observation_limits=observation_limits) if include_order or include_source_identity else None
+    for waiting_ticket_path in read_priority_tickets(observation_limits, priority_values=priority_values):
         try:
             current_before_revision=(fingerprint_gpu_queue_ticket(waiting_ticket_path,observation_limits=True) if observation_limits else fingerprint_gpu_queue_ticket(waiting_ticket_path)) if include_source_identity else None
             waiting_ticket_record=json.loads(read_bounded_gpu_observation_bytes(waiting_ticket_path,65536)[0]) if observation_limits else json.loads(waiting_ticket_path.read_text())
@@ -1785,12 +1811,14 @@ def list_waiting_gpu_jobs(include_source_identity=False,observation_limits=False
                     raise ValueError('GPU 대기 티켓의 접수 순서를 확인할 수 없습니다.')
                 waiting_job_record['order_ns'] = str(int(name_match.group(1)))
                 waiting_job_record['priority'] = priority_values.get(waiting_ticket_path.name, 0)
+            if include_order or include_source_identity:
                 queue_wait_message = waiting_status_record.get('message')
                 if isinstance(queue_wait_message, str) and queue_wait_message in GPU_QUEUE_PUBLIC_WAIT_MESSAGES:
                     blocking_id = public_reservation_job_id(waiting_status_record.get('blocking_job_id'))
                     waiting_job_record['wait_reason'] = queue_wait_message
                     if blocking_id:
                         waiting_job_record['wait_reason'] += f' · 예약 작업 ID {blocking_id}'
+            if include_order:
                 hermes_session_job_root = WORKFLOW_ROOT_DIRECTORY / '.tmp/test/hermes-agent/jobs'
                 waiting_job_record['session_job'] = (waiting_command_record['service'] == HERMES_SERVICE_NAME
                     and waiting_job_directory.parent == hermes_session_job_root and not waiting_job_directory.is_symlink()
@@ -1800,7 +1828,7 @@ def list_waiting_gpu_jobs(include_source_identity=False,observation_limits=False
                 current_after_revision=fingerprint_gpu_queue_ticket(waiting_ticket_path,observation_limits=True) if observation_limits else fingerprint_gpu_queue_ticket(waiting_ticket_path)
                 if current_before_revision!=current_after_revision:
                     raise ValueError('대기 티켓이 조회 중 변경됐습니다.')
-                waiting_job_record['ticket_revision']=current_after_revision
+                waiting_job_record['ticket_revision'] = priority_review_revision(current_after_revision, priority_values.get(waiting_ticket_path.name, 0))
                 current_source_service=identify_gpu_queue_source(waiting_job_directory,waiting_command_record['service'])
                 if current_source_service is None and is_dedicated_gpu_source_verifiable(waiting_command_record['service']):
                     current_source_service=identify_dedicated_gpu_reservation_source(str(waiting_job_directory),waiting_command_record['service'])

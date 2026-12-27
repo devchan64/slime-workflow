@@ -43,3 +43,22 @@ export async function verifyPriorityTarget(verify, controller, timeoutMs = 30000
     clearTimeout(timer);
   }
 }
+
+// 접수 완료 후 관측이 실패해도 이미 성공한 변경을 재전송하지 않는다.
+export async function priorityReceiptNotice(request, readPreview, signal) {
+  const accepted = "순서 변경 접수 완료 · " + request.request_id;
+  try {
+    const ticket = await untilAborted(readPreview(), signal);
+    if (ticket?.service === request.service && ticket.job_id === request.id &&
+        Number.isInteger(ticket.queue_position) && Number.isInteger(ticket.queue_count) &&
+        ticket.queue_position > 0 && ticket.queue_position <= ticket.queue_count) {
+      const reason = typeof ticket.wait_reason === "string" && ticket.wait_reason.trim()
+        ? ticket.wait_reason : "확인 중";
+      return accepted + " · 현재 대기 순위 " + ticket.queue_position + " / " + ticket.queue_count +
+        " · 대기 사유 " + reason + (ticket.observed_at ? " · 조회 " + ticket.observed_at : "");
+    }
+  } catch {
+    // 예약으로 넘어가면 대기 티켓이 사라질 수 있다.
+  }
+  return accepted + " · 현재 대기 순위와 사유를 확인할 수 없습니다. 작업 상태를 조회하세요.";
+}

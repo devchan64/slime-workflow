@@ -213,6 +213,8 @@ def read_hermes_queue_snapshot():
             if not isinstance(current_job_record, dict) or not isinstance(current_job_record.get('id'), str) or not isinstance(current_job_record.get('service'), str):
                 raise ValueError('GPU 대기 작업 형식 오류')
             current_public_job={'id': current_job_record['id'], 'service': current_job_record['service']}
+            if current_job_record.get('wait_reason'):
+                current_public_job['wait_reason'] = current_job_record['wait_reason']
             current_executor_identity=current_job_record.get('executor_identity','unverified')
             if current_executor_identity not in ('verified','unverified'):raise ValueError('대기 실행기 신원 형식 오류')
             current_public_job['executor_identity']=current_executor_identity

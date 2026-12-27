@@ -45,4 +45,4 @@ def preview_hermes_queue_priority(current_service_name,current_job_identifier):
     current_ticket_revision=current_ticket.get('ticket_revision')
     if not isinstance(current_ticket_revision,str) or not re.fullmatch(r'[a-f0-9]{64}',current_ticket_revision):
         raise ValueError('대기 티켓의 확인 정보가 없습니다. 갱신된 게이트웨이에서 다시 조회하세요.')
-    return {'service':current_service_name,'job_id':current_job_identifier,'ticket_revision':current_ticket_revision,'queue_position':current_index+1,'queue_count':len(current_jobs),'observed_at':current_snapshot.get('queried_at'),'executor_identity':current_executor_identity,'note':'관측 시점의 대기 기록입니다. 실행기 신원은 부팅·시작 식별값 기준이며 미확인은 PID 재사용 여부를 알 수 없습니다. 순서를 변경하지 않았으며 이후 상태가 달라질 수 있습니다.'}
+    return {'service':current_service_name,'job_id':current_job_identifier,'ticket_revision':current_ticket_revision,'queue_position':current_index+1,'queue_count':len(current_jobs),'wait_reason':current_ticket.get('wait_reason'),'observed_at':current_snapshot.get('queried_at'),'executor_identity':current_executor_identity,'note':'관측 시점의 대기 기록입니다. 실행기 신원은 부팅·시작 식별값 기준이며 미확인은 PID 재사용 여부를 알 수 없습니다. 순서를 변경하지 않았으며 이후 상태가 달라질 수 있습니다.'}

@@ -1,6 +1,6 @@
 import React, {useEffect,useRef,useState} from "react";
 import {untilAborted} from "./managementCommand.js";
-import {verifyPriorityTarget, matchesPriorityReceipt, priorityActionNames} from "./verifyPriorityTarget.mjs";
+import {priorityReceiptNotice, verifyPriorityTarget, matchesPriorityReceipt, priorityActionNames} from "./verifyPriorityTarget.mjs";
 import {ReviewLayout,ReviewActions} from "./ReviewLayout.jsx";
 
 export default function QueuePriority({step, call}) {
@@ -75,7 +75,8 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
       if (receipt?.state !== "completed" || !matchesPriorityReceipt(receipt,service,id,payload)) {
         throw new Error();
       }
-      if(mounted.current)setNotice("순서 변경 접수 완료 · " + payload.request_id);
+      const message = await priorityReceiptNotice(payload, () => call(priorityActionNames.preview, {service,id}), controller.signal);
+      if(mounted.current)setNotice(message);
     } catch {
       if(mounted.current){setUncertain(payload);setNotice("접수 결과를 확인할 수 없습니다. 접수 기록과 대기열을 확인하세요 · " + payload.request_id);}
     } finally {clearTimeout(timer);if(previewRequest.current===controller)previewRequest.current=null;}
@@ -88,7 +89,10 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
       const receipt=await untilAborted(call(priorityActionNames.receipt,{request_id:uncertain.request_id}),controller.signal);
       if(receipt?.state==='not_found')setNotice("아직 접수 기록이 없습니다. 재접수하지 말고 기록과 대기열을 다시 확인하세요 · "+uncertain.request_id);
       else if(!matchesPriorityReceipt(receipt,service,id,uncertain)) throw new Error("접수 기록이 검토 대상과 일치하지 않습니다.");
-      else setNotice((receipt.state==='completed' ? "순서 변경 접수 완료" : "접수 결과 확인 중 · 재접수하지 마세요")+" · "+uncertain.request_id);
+      else if(receipt.state === "completed") {
+        const message = await priorityReceiptNotice(uncertain, () => call(priorityActionNames.preview, {service,id}), controller.signal);
+        if(mounted.current){setNotice(message);setUncertain(null);}
+      } else setNotice("접수 결과 확인 중 · 재접수하지 마세요 · "+uncertain.request_id);
     }catch(error){if(mounted.current)setNotice("접수 기록을 확인하지 못했습니다. 다시 조회하세요 · "+uncertain.request_id);}
     finally{clearTimeout(timer);if(previewRequest.current===controller)previewRequest.current=null;}
   }
@@ -105,7 +109,7 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
 
   if(inline) return <>
     <button ref={triggerRef} className="history-action-priority" type="button" disabled={disabled || busy || uncertain || Boolean(review)} onClick={startPreview}>우선 실행 검토</button>
-    {review && <ReviewLayout ref={reviewRef} label="우선 실행 검토" className="history-action-detail"><p>{id} · 관측 순번 {review.ticket.queue_position} / {review.ticket.queue_count} · 실행기 신원 {review.ticket.executor_identity === "verified" ? "확인" : "미확인"}</p>
+    {review && <ReviewLayout ref={reviewRef} label="우선 실행 검토" className="history-action-detail"><p>{id} · 관측 순번 {review.ticket.queue_position} / {review.ticket.queue_count} · 대기 사유 {review.ticket.wait_reason || "확인 중"} · 실행기 신원 {review.ticket.executor_identity === "verified" ? "확인" : "미확인"}</p>
       <ReviewActions><button type="button" disabled={disabled || busy} onClick={startSubmit}>대기열 맨 앞으로 이동</button>
       <button type="button" disabled={disabled || busy} onClick={cancelReview}>취소</button></ReviewActions></ReviewLayout>}
     {(busy || notice) && <p ref={noticeRef} tabIndex={-1} className="history-action-detail queue-priority-notice" role="status">{busy ? "우선 실행 요청을 확인하고 있습니다." : notice}</p>}
@@ -113,7 +117,7 @@ export function JobPriority({service,id,call,verifyTarget,inline=false,disabled=
   </>;
 
   return <>{review ? <ReviewLayout ref={reviewRef} label="우선 실행 검토">
-    <p>{id} · 관측 순번 {review.ticket.queue_position} / {review.ticket.queue_count} · 실행기 신원 {review.ticket.executor_identity === "verified" ? "확인" : "미확인"}</p>
+    <p>{id} · 관측 순번 {review.ticket.queue_position} / {review.ticket.queue_count} · 대기 사유 {review.ticket.wait_reason || "확인 중"} · 실행기 신원 {review.ticket.executor_identity === "verified" ? "확인" : "미확인"}</p>
     <ReviewActions><button type="button" disabled={busy} onClick={startSubmit}>대기열 맨 앞으로 이동</button>
     <button type="button" disabled={busy} onClick={cancelReview}>취소</button></ReviewActions>
   </ReviewLayout> : <button ref={triggerRef} type="button" disabled={busy || uncertain} onClick={startPreview}>우선 실행 검토</button>}

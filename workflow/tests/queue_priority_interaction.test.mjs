@@ -1,4 +1,4 @@
-import {matchesPriorityReceipt, priorityActionNames} from '../../gui/verifyPriorityTarget.mjs';
+import {priorityReceiptNotice, matchesPriorityReceipt, priorityActionNames} from '../../gui/verifyPriorityTarget.mjs';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
@@ -83,11 +83,25 @@ test('우선 실행 확인 전 초점을 기억하고 조회 실패나 접수 �
 test('불확실한 접수는 같은 ID를 읽기 전용으로 확인하고 불일치와 미기록을 완료로 표시하지 않는다',async()=>{
   const start=source.indexOf('  async function checkReceipt(){'),end=source.indexOf('\n  async function run(',start);
   assert.ok(start>=0 && end>start);
-  const uncertain={request_id:'priority_test',ticket_revision:'revision'};let response,notice='',calls=[];
-  const context=vm.createContext({matchesPriorityReceipt, priorityActionNames, AbortController,untilAborted,uncertain,service:'service',id:'job',mounted:{current:true},previewRequest:{current:null},setTimeout,clearTimeout,setNotice:value=>notice=value,call:(command,payload)=>{calls.push([command,payload.request_id]);return Promise.resolve(response);}});
+  const uncertain={service:'service',id:'job',request_id:'priority_test',ticket_revision:'revision'};let response,notice='',calls=[];
+  const context=vm.createContext({priorityReceiptNotice,setUncertain:value=>context.uncertain=value,matchesPriorityReceipt, priorityActionNames, AbortController,untilAborted,uncertain,service:'service',id:'job',mounted:{current:true},previewRequest:{current:null},setTimeout,clearTimeout,setNotice:value=>notice=value,call:(command,payload)=>{calls.push([command,payload.request_id]);return Promise.resolve(response);}});
   vm.runInContext(source.slice(start,end)+'\nthis.checkReceipt=checkReceipt;',context);
   response={state:'not_found'};await context.checkReceipt();assert.match(notice,/아직 접수 기록이 없습니다/);
   response={state:'completed',request_id:uncertain.request_id,service:'other',job_id:'job',ticket_revision:uncertain.ticket_revision};await context.checkReceipt();assert.match(notice,/확인하지 못했습니다/);
   response={...response,service:'service'};await context.checkReceipt();assert.match(notice,/순서 변경 접수 완료/);
-  assert.deepEqual(calls,[['priority-receipt','priority_test'],['priority-receipt','priority_test'],['priority-receipt','priority_test']]);
+  assert.deepEqual(calls,[['priority-receipt','priority_test'],['priority-receipt','priority_test'],['priority-receipt','priority_test'],['priority-preview',undefined]]);
+  assert.equal(context.uncertain,null);
+});
+
+test('접수 확인 뒤 같은 대상의 현재 순위와 실제 대기 사유만 표시한다', async()=>{
+  const request={service:'video',id:'job',request_id:'priority_test'};
+  const ticket={service:'video',job_id:'job',queue_position:3,queue_count:7,wait_reason:'메모리 확보 중'};
+  const signal=new AbortController().signal;
+  const message=await priorityReceiptNotice(request,async()=>ticket,signal);
+  assert.match(message,/접수 완료.*현재 대기 순위 3 \/ 7.*대기 사유 메모리 확보 중/);
+  for(const read of [async()=>({...ticket,job_id:'other'}),async()=>{throw new Error('조회 실패');}]){
+    const fallback=await priorityReceiptNotice(request,read,signal);
+    assert.match(fallback,/접수 완료.*확인할 수 없습니다/);
+    assert.doesNotMatch(fallback,/메모리 확보 중/);
+  }
 });

@@ -1338,6 +1338,14 @@ class GpuJobQueueTests(unittest.TestCase):
         self.assertIsNone(queue_module.select_runnable_ticket(1000))
         (Path(self.temporary_job_root.name)/'1/cancel.request').touch()
         self.assertEqual(queue_module.select_runnable_ticket(5000),ticket_paths[2])
+        # 선두에 우선권을 주면 더 작은 작업이 남은 메모리를 선점하지 않는다.
+        (queue_module.GPU_QUEUE_DIRECTORY/'priority-order').write_text(json.dumps({ticket_paths[0].name:-1}))
+        blocked = []
+        self.assertIsNone(queue_module.select_runnable_ticket(5000, memory_barriers=blocked))
+        self.assertEqual(blocked, [ticket_paths[0]])
+        self.assertEqual(queue_module.select_runnable_ticket(7000),ticket_paths[0])
+        (Path(self.temporary_job_root.name)/'0/pause.request').touch()
+        self.assertEqual(queue_module.select_runnable_ticket(5000),ticket_paths[2])
 
     def test_queue_revision_tracks_host_memory_guard_changes(self):
         current_source_root=Path(self.temporary_job_root.name)/'queue-sources'

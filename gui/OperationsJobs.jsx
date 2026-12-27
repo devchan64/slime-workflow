@@ -1,3 +1,4 @@
+import {priorityReceiptNotice} from './verifyPriorityTarget.mjs';
 import {validOperationsPage, validGpuTables, GPU_QUEUE_TITLE} from './operationsValidation.mjs';
 export {validGpuTables};
 import {managementRequestPaths} from './managementPaths.mjs';
@@ -115,7 +116,14 @@ export default function OperationsJobs({session,linkedJob,linkedStatus,detailOnl
       const receipt=await untilAborted(managementCommand(managementServiceIds.hermesAgent,managementCommandIds.hermesPrioritySubmit,request,{signal:controller.signal}),controller.signal);
       if(receipt.state!=="completed" || receipt.request_id!==request.request_id || receipt.job_id!==request.id ||
          receipt.service!==request.service || receipt.ticket_revision!==request.ticket_revision)throw new Error();
-      setPriority({notice:"우선순위 변경이 접수되었습니다. 대기열을 다시 조회하세요.",identifier:request.request_id});
+      const notice = await priorityReceiptNotice(request, () => managementCommand(
+        managementServiceIds.hermesAgent, managementCommandIds.hermesPriorityPreview,
+        {service:request.service,id:request.id}, {signal:controller.signal}
+      ), controller.signal);
+      if(!controller.signal.aborted || timedOut){
+        setGpuStale(true);
+        setPriority({notice,identifier:request.request_id});
+      }
     }catch{
       if(!controller.signal.aborted || timedOut)setPriority({notice:"접수 결과를 확인할 수 없습니다. 재접수하지 말고 접수 ID로 조회하세요.",identifier:request.request_id});
     }finally{clearTimeout(timer);if(priorityRequest.current===controller){priorityRequest.current=null;priorityPending.current=false;if(!controller.signal.aborted || timedOut)setBusy(false);}}
