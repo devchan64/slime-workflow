@@ -8,9 +8,17 @@ import os
 import sys
 
 
+PYTHON_MODULE_OPTION = '-m'
+MANAGED_WORKER_MODULE = 'agent.managed_worker'
+HERMES_AGENT_MODULE = 'run_agent'
+LIVE_CONTROL_DIRECTORY = '/control/live'
+
+
 def is_managed_worker(argv):
-    return any(value == '-m' and index + 1 < len(argv) and argv[index + 1] == 'agent.managed_worker'
-               for index, value in enumerate(argv))
+    return any(
+        value == PYTHON_MODULE_OPTION and index + 1 < len(argv) and argv[index + 1] == MANAGED_WORKER_MODULE
+        for index, value in enumerate(argv)
+    )
 
 
 class AgentLoader(importlib.abc.Loader):
@@ -29,7 +37,7 @@ class AgentLoader(importlib.abc.Loader):
 
 class AgentFinder(importlib.abc.MetaPathFinder):
     def find_spec(self, fullname, path=None, target=None):
-        if fullname != 'run_agent':
+        if fullname != HERMES_AGENT_MODULE:
             return None
         spec = importlib.machinery.PathFinder.find_spec(fullname, path)
         if spec and spec.loader:
@@ -37,5 +45,5 @@ class AgentFinder(importlib.abc.MetaPathFinder):
         return spec
 
 
-if is_managed_worker(getattr(sys, 'orig_argv', [])) and os.path.isdir('/control/live'):
+if is_managed_worker(getattr(sys, 'orig_argv', [])) and os.path.isdir(LIVE_CONTROL_DIRECTORY):
     sys.meta_path.insert(0, AgentFinder())

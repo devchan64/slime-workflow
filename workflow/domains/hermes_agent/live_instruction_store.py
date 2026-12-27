@@ -2,15 +2,23 @@
 
 A delivery with an uncertain outcome must never be replayed automatically.
 """
+from workflow.domains.hermes_agent.live_instruction_runtime import (
+    LIVE_INSTRUCTION_ACCEPTED,
+    LIVE_INSTRUCTION_APPLIED,
+    LIVE_INSTRUCTION_DELIVERING,
+    LIVE_INSTRUCTION_PENDING,
+    LIVE_INSTRUCTION_UNDELIVERED,
+    LIVE_INSTRUCTION_UNKNOWN,
+)
 from datetime import datetime, timezone
 
 from workflow.domains.hermes_agent.session_store import write_record_atomically
 
 _TRANSITIONS = {
-    'pending': {'undelivered'},
-    'delivering': {'applied', 'undelivered', 'unknown'},
-    'accepted': {'applied', 'undelivered', 'unknown'},
-    'unknown': {'applied', 'undelivered'}, 'applied': set(), 'undelivered': set(),
+    LIVE_INSTRUCTION_PENDING: {LIVE_INSTRUCTION_UNDELIVERED},
+    LIVE_INSTRUCTION_DELIVERING: {LIVE_INSTRUCTION_APPLIED, LIVE_INSTRUCTION_UNDELIVERED, LIVE_INSTRUCTION_UNKNOWN},
+    LIVE_INSTRUCTION_ACCEPTED: {LIVE_INSTRUCTION_APPLIED, LIVE_INSTRUCTION_UNDELIVERED, LIVE_INSTRUCTION_UNKNOWN},
+    LIVE_INSTRUCTION_UNKNOWN: {LIVE_INSTRUCTION_APPLIED, LIVE_INSTRUCTION_UNDELIVERED}, LIVE_INSTRUCTION_APPLIED: set(), LIVE_INSTRUCTION_UNDELIVERED: set(),
 }
 
 

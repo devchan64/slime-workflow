@@ -1,8 +1,19 @@
 """Resolve receipts and recovery status for previously submitted instructions."""
+from workflow.domains.hermes_agent.live_instruction_runtime import (
+    LIVE_INSTRUCTION_ACCEPTED,
+    LIVE_INSTRUCTION_APPLIED,
+    LIVE_INSTRUCTION_DELIVERING,
+    LIVE_INSTRUCTION_PENDING,
+    LIVE_INSTRUCTION_UNDELIVERED,
+    LIVE_INSTRUCTION_UNKNOWN,
+)
 import hashlib
 import json
 
 from .live_instruction_store import transition
+from workflow.common.gpu_job_contract import TERMINAL_WORKER_STATES, WORKER_STATUS_FILENAME
+
+CLOSED_JOB_STATUSES = (*TERMINAL_WORKER_STATES, 'canceled')
 
 
 def recovery_id(request_id):
@@ -14,7 +25,7 @@ def annotate_recoveries(rows, session):
     queue = {item.get('request_id'): item for item in session.get('chat_queue', []) if isinstance(item, dict)}
     messages = {item.get('request_id'): item for item in session.get('messages', []) if isinstance(item, dict)}
     for row in rows:
-        if row.get('state') != 'undelivered' or not isinstance(row.get('request_id'), str):
+        if row.get('state') != LIVE_INSTRUCTION_UNDELIVERED or not isinstance(row.get('request_id'), str):
             continue
         identifier = recovery_id(row['request_id'])
         recovered = queue.get(identifier)
@@ -29,7 +40,7 @@ def settle(manager, store, session_id, rows):
     """Settle from explicit receipts; unknown outcomes are never replayed."""
     for row in rows:
         state = row.get('state')
-        if state not in ('accepted', 'delivering', 'pending', 'unknown'):
+        if state not in (LIVE_INSTRUCTION_ACCEPTED, LIVE_INSTRUCTION_DELIVERING, LIVE_INSTRUCTION_PENDING, LIVE_INSTRUCTION_UNKNOWN):
             continue
         try:
             job = manager.resolve_hermes_job_path(row['job_id'])
@@ -39,15 +50,19 @@ def settle(manager, store, session_id, rows):
                 receipts = json.loads(path.read_text())
                 if isinstance(receipts, list):
                     receipt = next((item for item in receipts if isinstance(item, dict) and item.get('request_id') == row['request_id']), None)
-            if state in ('accepted', 'delivering', 'unknown') and receipt and receipt.get('state') in ('applied', 'undelivered'):
+            if (
+                state in (LIVE_INSTRUCTION_ACCEPTED, LIVE_INSTRUCTION_DELIVERING, LIVE_INSTRUCTION_UNKNOWN)
+                and receipt
+                and receipt.get('state') in (LIVE_INSTRUCTION_APPLIED, LIVE_INSTRUCTION_UNDELIVERED)
+            ):
                 row.update(transition(store, session_id, row['request_id'], state, receipt['state']))
                 continue
-            status_path = job / 'status.json'
+            status_path = job / WORKER_STATUS_FILENAME
             if status_path.is_symlink() or not status_path.is_file():
                 continue
             status = json.loads(status_path.read_text())
-            if state != 'unknown' and isinstance(status, dict) and status.get('status') in ('completed', 'failed', 'cancelled', 'canceled'):
-                outcome = 'undelivered' if state == 'pending' else 'unknown'
+            if state != LIVE_INSTRUCTION_UNKNOWN and isinstance(status, dict) and status.get('status') in CLOSED_JOB_STATUSES:
+                outcome = LIVE_INSTRUCTION_UNDELIVERED if state == LIVE_INSTRUCTION_PENDING else LIVE_INSTRUCTION_UNKNOWN
                 row.update(transition(store, session_id, row['request_id'], state, outcome))
         except (ValueError, OSError, TypeError, KeyError):
             continue
