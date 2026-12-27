@@ -1,3 +1,4 @@
+import { translationTargetLabel } from './translationTargets.mjs';
 import { imageSampler, videoInputField } from './generationProposalIds.mjs';
 import { managementServiceIds } from './managementIds.mjs';
 
@@ -5,6 +6,14 @@ const musicHistoryServices = new Set([
   managementServiceIds.musicMinimax,
   managementServiceIds.musicHeartmula,
 ]);
+export function hasMusicHistory(service) {
+  return musicHistoryServices.has(service);
+}
+
+export function supportsLoopHistory(service) {
+  return service === managementServiceIds.musicMinimax || service === managementServiceIds.sfxDashengAudiogen;
+}
+
 export function historyImageSource(value) {
   if (typeof value !== 'string') return '';
   if (value.startsWith('data:image/')) return value;
@@ -112,7 +121,7 @@ export function historyInputAdditionalSettings(request, service = '') {
   }
   if (service === managementServiceIds.promptTranslation) {
     if (typeof request.text === 'string' && request.text.trim()) delete rest.text;
-    if (['en', 'zh-CN'].includes(request.target_language)) delete rest.target_language;
+    if (translationTargetLabel(request.target_language)) delete rest.target_language;
     if (
       Array.isArray(request.glossary) &&
       request.glossary.every(
@@ -127,9 +136,9 @@ export function historyInputAdditionalSettings(request, service = '') {
     if (isTranslationCheckTerms(request.check_terms)) delete rest.check_terms;
     if (typeof request.model_id === 'string' && request.model_id.trim()) delete rest.model_id;
   }
-  if (musicHistoryServices.has(service) && typeof request.lyrics === 'string') delete rest.lyrics;
+  if (hasMusicHistory(service) && typeof request.lyrics === 'string') delete rest.lyrics;
   if (
-    [managementServiceIds.musicMinimax, managementServiceIds.sfxDashengAudiogen].includes(service) &&
+    supportsLoopHistory(service) &&
     typeof request.loop_request === 'boolean'
   )
     delete rest.loop_request;

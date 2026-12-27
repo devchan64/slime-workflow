@@ -1,3 +1,5 @@
+import { managementServiceIds } from './managementIds.mjs';
+import { translationTargetLabel } from './translationTargets.mjs';
 import { validGenerationJobId } from './generationJobId.mjs';
 import React, { useState } from 'react';
 
@@ -29,6 +31,8 @@ import {
   historyInputAdditionalSettings,
   historyInputDetails,
   historyInputSummary,
+  hasMusicHistory,
+  supportsLoopHistory,
   isTranslationCheckTerms,
   historyImageSource,
   historyVideoSource,
@@ -65,19 +69,21 @@ function savedInputMedia(savedInputRequest, generatorServiceId, generationJobId)
 /** 저장 입력은 읽기 전용으로 표시하고 첨부 데이터는 미디어 미리보기로 표시한다. */
 export default function HistoryInputPreview({ request, service, jobId }) {
   const summary = historyInputSummary(request, service);
+  const isTranslation = service === managementServiceIds.promptTranslation;
+  const targetLabel = isTranslation && translationTargetLabel(request.target_language);
   const prompts = [
     ['user_prompt', '사용자 프롬프트'],
     [
       'prompt',
-      service === 'music-heartmula'
+      service === managementServiceIds.musicHeartmula
         ? '음악 태그'
-        : service === 'sfx-dasheng-audiogen'
+        : service === managementServiceIds.sfxDashengAudiogen
           ? '효과음 설명'
           : '프롬프트',
     ],
     ['negative_prompt', '부정 프롬프트'],
     ['translation_source_ko', '번역 원문'],
-    ...(service === 'prompt-translation' ? [['text', '한국어 원문']] : []),
+    ...(isTranslation ? [['text', '한국어 원문']] : []),
   ].filter(([key]) => typeof request[key] === 'string' && request[key].trim());
   const additional = historyInputAdditionalSettings(request, service);
   const media = savedInputMedia(request, service, jobId);
@@ -91,10 +97,10 @@ export default function HistoryInputPreview({ request, service, jobId }) {
           <pre>{request[key]}</pre>
         </div>
       ))}
-      {service === 'prompt-translation' && ['en', 'zh-CN'].includes(request.target_language) && (
-        <p>목표 언어 · {request.target_language === 'en' ? '영어' : '중국어 간체'}</p>
+      {targetLabel && (
+        <p>목표 언어 · {targetLabel}</p>
       )}
-      {service === 'prompt-translation' &&
+      {isTranslation &&
         Array.isArray(request.glossary) &&
         request.glossary.every(
           (term) => term && typeof term.source === 'string' && typeof term.target === 'string',
@@ -114,7 +120,7 @@ export default function HistoryInputPreview({ request, service, jobId }) {
             )}
           </section>
         )}
-      {service === 'prompt-translation' && isTranslationCheckTerms(request.check_terms) && (
+      {isTranslation && isTranslationCheckTerms(request.check_terms) && (
         <section aria-label="번역 검사 용어">
           <strong>번역 검사 용어</strong>
           {request.check_terms.length ? (
@@ -130,16 +136,16 @@ export default function HistoryInputPreview({ request, service, jobId }) {
           )}
         </section>
       )}
-      {service === 'prompt-translation' &&
+      {isTranslation &&
         typeof request.model_id === 'string' &&
         request.model_id.trim() && <p>번역 모델 · {request.model_id}</p>}
-      {['music-minimax', 'music-heartmula'].includes(service) && typeof request.lyrics === 'string' && (
+      {hasMusicHistory(service) && typeof request.lyrics === 'string' && (
         <section aria-label="가사·구간 태그">
           <strong>가사·구간 태그</strong>
           {request.lyrics.trim() ? <pre>{request.lyrics}</pre> : <p>입력된 가사 없음</p>}
         </section>
       )}
-      {['music-minimax', 'sfx-dasheng-audiogen'].includes(service) &&
+      {supportsLoopHistory(service) &&
         typeof request.loop_request === 'boolean' && (
           <p>반복 구조 · {request.loop_request ? '요청' : '없음'}</p>
         )}

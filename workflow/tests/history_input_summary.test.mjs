@@ -57,3 +57,12 @@ test('MiniMax 음악 이력은 최소·최대 시간을 구분하고 가사와 �
   assert.ok(summary.includes('최대 출력 시간 120초'));
   assert.deepEqual(historyInputAdditionalSettings(request,'music-minimax'),{});
 });
+
+test('번역 이력에서 화면에 표시할 수 없는 언어 코드는 추가 설정에 남긴다', () => {
+  for (const target_language of ['en', 'zh-CN']) {
+    assert.deepEqual(historyInputAdditionalSettings({target_language}, 'prompt-translation'), {});
+  }
+  for (const target_language of ['unknown', 'constructor', ['en']]) {
+    assert.deepEqual(historyInputAdditionalSettings({target_language}, 'prompt-translation'), {target_language});
+  }
+});

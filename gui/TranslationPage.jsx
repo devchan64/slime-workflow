@@ -1,3 +1,5 @@
+import { translationTarget, translationTargetLabel } from './translationTargets.mjs';
+import { generationQuery, generationView } from './generationProposalIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import JobStatus from "./JobStatus.jsx";
 import GenerationReviewActions from "./GenerationReviewActions.jsx";
@@ -27,7 +29,7 @@ import {parseTranslationGlossary} from "./translationGlossary.mjs";
 import {generationReady} from "./generationReady.mjs";
 import usePageTitle from "./usePageTitle.js";
 
-const service="prompt-translation";
+const service = managementServiceIds.promptTranslation;
 const callHermes=(command,payload,options)=>managementCommand(managementServiceIds.hermesAgent,command,payload,options);
 
 export function TranslationNotice({message,error=false}) {
@@ -56,7 +58,7 @@ function TranslationHistoryResult({id}) {
 
 export default function TranslationPage({embedded=false,session:embeddedSession=""}={}) {
   const query=new URLSearchParams(location.search);
-  const [text,setText]=useState(""),[language,setLanguage]=useState("en"),[terms,setTerms]=useState("");
+  const [text,setText]=useState(""),[language,setLanguage]=useState(translationTarget.english),[terms,setTerms]=useState("");
   const inputRef=useRef({text,language,terms});
   inputRef.current={text,language,terms};
   const [pending,setPending]=useState(null),[busy,setBusy]=useState(false),[notice,setNoticeState]=useState(""),[noticeError,setNoticeError]=useState(false),[model,setModel]=useState(null);
@@ -67,7 +69,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
   const [termsError,setTermsError]=useState("");
   const termsHelp=useId(),termsErrorId=useId(),lockedId=useId(),termsRef=useRef(null),textRef=useRef(null),reviewRef=useRef(null),reviewOrigin=useRef(null);
   const resultRef=useRef(null),inputRegion=useRef(null),inputCard=useRef(null),historyRegion=useRef(null),restoreFrame=useRef(null);
-  const [job,setJob]=useState(embedded ? "" : query.get("job") || ""),[record,setRecord]=useState(null);
+  const [job,setJob]=useState(embedded ? "" : query.get(generationQuery.job) || ""),[record,setRecord]=useState(null);
   const [statusError,setStatusError]=useState("");
   const [statusCheckedAt,setStatusCheckedAt]=useState(null),[statusFailedAt,setStatusFailedAt]=useState(null);
   const [revision,setRevision]=useState(0);
@@ -76,7 +78,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
   const live=useLiveRefresh(()=>setRevision(value=>value+1),Boolean(job) && (!record || ["queued","running"].includes(record.status?.status)));
   usePageTitle("프롬프트 번역",embedded);
   useEffect(()=>{
-    if(embedded || query.get("view")!=="history")return;
+    if(embedded || query.get(generationQuery.view)!==generationView.history)return;
     const frame=requestAnimationFrame(()=>{
       const region=historyRegion.current;
       const detail=region?.querySelector("details.generator-history");
@@ -142,7 +144,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
     try{
       const record=await untilAborted(managementCommand(service,managementCommandIds.translationStatus,{id},{signal:controller.signal}),controller.signal);
       const input=record?.request;
-      if(record?.id!==id || !input || typeof input.text!=="string" || !["en","zh-CN"].includes(input.target_language) ||
+      if(record?.id!==id || !input || typeof input.text!=="string" || !translationTargetLabel(input.target_language) ||
         (input.glossary!=null && (!Array.isArray(input.glossary) || input.glossary.some(term=>!term || typeof term.source!=="string" || typeof term.target!=="string"))))
         throw new Error("저장된 번역 입력 형식을 확인할 수 없습니다.");
       return {...record,inputAtStart,reviewAtStart,focusAtStart};
@@ -177,7 +179,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
     <ActiveGeneratorProgress service={service} revision={historyRevision} onOpenResult={id=>openGeneratorHistory(historyRegion,id,()=>{setRecord(null);setJob(id);})}/>
     {pending && <p id={lockedId}>아래 번역 요청을 확인하거나 입력 수정을 선택하세요.</p>}
     <fieldset className="translation-workflow" disabled={Boolean(pending)} aria-describedby={pending ? lockedId : undefined}><legend className="generator-visually-hidden">번역 입력과 이력</legend><GeneratorSectionCard title="번역 입력" summary="원문과 용어" defaultOpen cardRef={inputCard}><div ref={inputRegion} className="translation-input" tabIndex={-1} aria-label="번역 입력"><label>한국어 원문 <textarea ref={textRef} value={text} onChange={e=>{const value=e.target.value;inputRef.current={...inputRef.current,text:value};setText(value);}}/></label>
-      <label>목표 언어 <select value={language} onChange={e=>{const value=e.target.value;inputRef.current={...inputRef.current,language:value};setLanguage(value);}}><option value="en">영어</option><option value="zh-CN">중국어 간체</option></select></label>
+      <label>목표 언어 <select value={language} onChange={e=>{const value=e.target.value;inputRef.current={...inputRef.current,language:value};setLanguage(value);}}>{Object.values(translationTarget).map(code => <option key={code} value={code}>{translationTargetLabel(code)}</option>)}</select></label>
       <label>확인할 용어 <textarea ref={termsRef} placeholder="원문 => 번역어" aria-describedby={termsError?`${termsHelp} ${termsErrorId}`:termsHelp} aria-invalid={Boolean(termsError)} value={terms} onChange={e=>{const value=e.target.value;inputRef.current={...inputRef.current,terms:value};setTerms(value);setTermsError("");}}/></label>
       <small id={termsHelp}>선택 사항 · 한 줄에 하나씩 입력하세요. 예: 로봇 =&gt; robot</small>
       {termsError && <p id={termsErrorId} role="alert">{termsError}</p>}
@@ -187,7 +189,7 @@ export default function TranslationPage({embedded=false,session:embeddedSession=
       <div ref={historyRegion} aria-label="번역 이력"><GeneratorHistory card allowPriority toggleResult onSelectedDeleted={(id,message)=>{if(job===id){setJob("");setRecord(null);}setNotice(message);setHistoryRevision(v=>v+1);}} key={historyRevision} service={service} statusCommand="translation-status" readJobWithSignal={readJob} resultId={job} openResult={id=>{setRecord(null);setJob(id);}} onCloseResult={()=>{setJob("");setRecord(null);}} restore={restore} footer={<HistoryCleanup allowSelected={false} key={job+"/"+(record?.status?.status || "")} service={service} job={job} state={record?.status?.status} onDeleted={message=>{setJob("");setRecord(null);setNotice(message);setHistoryRevision(v=>v+1);}}/>} renderResult={id=><TranslationHistoryResult key={id} id={id}/>}/></div>
     </fieldset>
     {pending && <section ref={reviewRef} tabIndex={-1} className="translation-request-review" aria-label="번역 요청 확인"><h2>번역 요청 확인</h2><GpuQueueSummary/>
-      <p>목표 언어 · {pending.target_language==="en"?"영어":"중국어 간체"}</p><h3>한국어 원문</h3><p className="translation-review-text">{pending.text}</p>
+      <p>목표 언어 · {translationTargetLabel(pending.target_language) ?? translationTargetLabel(translationTarget.simplifiedChinese)}</p><h3>한국어 원문</h3><p className="translation-review-text">{pending.text}</p>
       <h3>확인할 용어</h3>{pending.glossary.length ? <ul>{pending.glossary.map((term,index)=><li key={index}>{term.source} → {term.target}</li>)}</ul> : <p>지정한 용어 없음</p>}
       <GenerationReviewActions busy={busy} onCancel={cancelReview} onConfirm={submit} disabledReason={!generationReady(model) ? "모델 준비 상태를 확인하고 필요한 준비를 완료하세요." : ""}/>
     </section>}
