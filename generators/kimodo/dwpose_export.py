@@ -9,7 +9,10 @@ import time
 import numpy as np
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
-from generators.kimodo.reference_proportions import REFERENCE_SEGMENT_GROUPS, calculate_reference_torso_gain
+from generators.kimodo.body_segments import (
+    HIP_WIDTH, LIMB_GROUPS, REFERENCE_SEGMENT_GROUPS, SHOULDER_WIDTH, WIDTH_GROUPS,
+)
+from generators.kimodo.reference_proportions import calculate_reference_torso_gain
 from generators.kimodo.pose_contract import DRIVING_VIDEO_FILENAME
 from generators.kimodo.soma_pose import SOMA_BODY_JOINT_NAMES
 from generators.kimodo.dwpose_runtime import prepare_pose_frames
@@ -121,14 +124,14 @@ def adjust_detected_pose_frames(current_detected_frames, current_image_shape, cu
                 current_shoulder_shift=(current_shoulder_center-current_hip_center)*(current_torso_gain-1)
                 if np.isfinite(current_original_points[1]).all():
                     current_adjusted_points[1]=current_original_points[1]+current_shoulder_shift
-            for current_group_name in ('shoulder_width','hip_width'):
+            for current_group_name in WIDTH_GROUPS:
                 current_left_index,current_right_index = REFERENCE_SEGMENT_GROUPS[current_group_name][0]
                 if not np.isfinite(current_original_points[[current_left_index,current_right_index]]).all():
                     continue
                 current_pair_center = current_original_points[[current_left_index,current_right_index]].mean(0)
-                if current_group_name=='shoulder_width': current_pair_center=current_pair_center+current_shoulder_shift
+                if current_group_name == SHOULDER_WIDTH: current_pair_center=current_pair_center+current_shoulder_shift
                 current_adjusted_points[[current_left_index,current_right_index]] = current_pair_center+(current_original_points[[current_left_index,current_right_index]]-current_original_points[[current_left_index,current_right_index]].mean(0))*current_segment_gains[current_group_name]*current_torso_gain
-            for current_group_name in ('upper_arm','forearm','thigh','shin'):
+            for current_group_name in LIMB_GROUPS:
                 for current_parent_index,current_child_index in REFERENCE_SEGMENT_GROUPS[current_group_name]:
                     if not np.isfinite(current_original_points[[current_parent_index,current_child_index]]).all() or not np.isfinite(current_adjusted_points[current_parent_index]).all():
                         continue
@@ -182,7 +185,7 @@ def export_kimodo_dwpose(current_job_root,current_attempt_root):
         current_pose_request = {'driving_video_file':DRIVING_VIDEO_FILENAME,'driving_video_sha256':hashlib.sha256(current_source_path.read_bytes()).hexdigest(),'frames':current_request_record['frames'],'pose_include_hands':current_request_record.get('pose_include_hands',False),'pose_include_face':current_request_record.get('pose_include_face',False)}
         current_direction_measurement={}
         def transform_detected_frames(current_frames,current_shape):
-            current_excluded_groups=('hip_width',) if current_hip_projection_enabled else ()
+            current_excluded_groups=(HIP_WIDTH,) if current_hip_projection_enabled else ()
             current_gains = calculate_projected_segment_gains(current_attempt_root,current_ratio_record,current_frames,current_direction_name,KIMODO_DWPOSE_OUTPUT_FPS,current_excluded_groups) if current_ratio_record else {}
             if current_hip_projection_enabled:
                 from generators.kimodo.dwpose_hip_projection_experiment import reconstruct_projected_hip_frames
@@ -190,7 +193,7 @@ def export_kimodo_dwpose(current_job_root,current_attempt_root):
                 if not isinstance(current_direct_direction,dict) or current_direct_direction.get('source_frames') != list(range(len(current_frames))):
                     raise ValueError('3D 골반 투영의 방향 또는 원본 프레임이 일치하지 않습니다.')
                 current_frames = reconstruct_projected_hip_frames(current_frames,current_direct_direction.get('body_points_832x480'))
-                current_gains['hip_width'] = 1.0
+                current_gains[HIP_WIDTH] = 1.0
                 current_direction_measurement['hip_reconstruction'] = {'method':'same-frame-soma-projected-hip','source_sha256':current_direct_hash,'frames':len(current_frames),'note':'골반은 DWPose 검출이 아니라 보정된 SOMA 직접 포즈의 투영 벡터로 재구성'}
             current_direction_gains[current_direction_name] = current_gains
             current_adjusted_frames = adjust_detected_pose_frames(current_frames,current_shape,current_gains,current_request_record.get('openpose_scale_percent',80),current_ratio_record,current_direction_measurement)

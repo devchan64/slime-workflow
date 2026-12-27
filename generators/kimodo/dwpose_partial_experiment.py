@@ -1,6 +1,9 @@
 """미검출 관절을 보존하는 DWPose 고정 비율 보정 시험."""
 import numpy as np
-from generators.kimodo.reference_proportions import REFERENCE_SEGMENT_GROUPS, calculate_reference_torso_gain
+from generators.kimodo.body_segments import (
+    LIMB_GROUPS, REFERENCE_SEGMENT_GROUPS, SHOULDER_WIDTH, WIDTH_GROUPS,
+)
+from generators.kimodo.reference_proportions import calculate_reference_torso_gain
 
 
 def adjust_partial_detected_frames(current_detected_frames,current_image_shape,current_segment_gains,current_scale_percent,current_ratio_record):
@@ -31,12 +34,12 @@ def adjust_partial_detected_frames(current_detected_frames,current_image_shape,c
         current_shoulders=current_original[[2,5]].mean(0);current_hips=current_original[[8,11]].mean(0)
         current_shift=(current_shoulders-current_hips)*(current_torso_gain-1)
         current_adjusted[1]=current_original[1]+current_shift
-        for current_group in ('shoulder_width','hip_width'):
+        for current_group in WIDTH_GROUPS:
             current_pair=REFERENCE_SEGMENT_GROUPS[current_group][0]
             current_pair_center=current_original[list(current_pair)].mean(0)
-            if current_group=='shoulder_width':current_pair_center+=current_shift
+            if current_group == SHOULDER_WIDTH:current_pair_center+=current_shift
             current_adjusted[list(current_pair)]=current_pair_center+(current_original[list(current_pair)]-current_original[list(current_pair)].mean(0))*current_segment_gains[current_group]*current_torso_gain
-        for current_group in ('upper_arm','forearm','thigh','shin'):
+        for current_group in LIMB_GROUPS:
             for current_parent,current_child in REFERENCE_SEGMENT_GROUPS[current_group]:
                 if np.isfinite(current_original[[current_parent,current_child]]).all() and np.isfinite(current_adjusted[current_parent]).all():
                     current_adjusted[current_child]=current_adjusted[current_parent]+(current_original[current_child]-current_original[current_parent])*current_segment_gains[current_group]*current_torso_gain

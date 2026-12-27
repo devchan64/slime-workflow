@@ -4,7 +4,10 @@ from pathlib import Path
 
 import numpy as np
 
-from generators.kimodo.reference_proportions import REFERENCE_CONFIDENCE_THRESHOLD, REFERENCE_SEGMENT_GROUPS
+from generators.kimodo.body_segments import (
+    REFERENCE_SEGMENT_GROUPS, UPPER_ARM,
+)
+from generators.kimodo.reference_proportions import REFERENCE_CONFIDENCE_THRESHOLD
 
 
 def calculate_projected_body_ratios(current_body_points, current_segment_pairs):
@@ -34,7 +37,7 @@ def compare_multiview_outputs(current_baseline_root,current_experiment_root,curr
         current_segment_pairs={}
         for current_group_name,current_candidate_pairs in REFERENCE_SEGMENT_GROUPS.items():
             current_valid_pairs=[current_pair for current_pair in current_candidate_pairs if min(current_reference_points[current_pair[0]][2],current_reference_points[current_pair[1]][2])>=REFERENCE_CONFIDENCE_THRESHOLD]
-            if current_group_name=='upper_arm':
+            if current_group_name == UPPER_ARM:
                 current_observation_rows=current_reference_record['evidence'][current_group_name]['observations']
                 current_observation_record=next((current_row for current_row in current_observation_rows if current_row['image']==current_observation_number),None)
                 if current_observation_record:

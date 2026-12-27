@@ -1,12 +1,11 @@
 """복수 BODY18 관측의 신뢰도 가중 비율과 출력 전용 골격 보정."""
+from generators.kimodo.body_segments import (
+    HIP_WIDTH, LIMB_GROUPS, REFERENCE_SEGMENT_GROUPS, SHOULDER_WIDTH, UPPER_ARM,
+)
 import numpy as np
 
 REFERENCE_CONFIDENCE_THRESHOLD = 0.6
-REFERENCE_SEGMENT_GROUPS = {
-    'shoulder_width':((2,5),), 'hip_width':((8,11),),
-    'upper_arm':((2,3),(5,6)), 'forearm':((3,4),(6,7)),
-    'thigh':((8,9),(11,12)), 'shin':((9,10),(12,13)),
-}
+LEGACY_RATIO_SCHEMA_V2 = 'body18-reference-ratios-v2'
 REFERENCE_RATIO_SCHEMA = 'body18-reference-ratios-v4'
 REFERENCE_OUTLIER_MULTIPLIER = 1.35
 REFERENCE_AXIS_GAIN_MINIMUM = 0.5
@@ -73,7 +72,7 @@ def estimate_reference_proportions(current_reference_records,current_observation
                 current_group_pairs.append([current_parent_index,current_child_index])
             if current_group_lengths:
                 current_arms_overlap=False
-                if current_group_name=='upper_arm' and len(current_group_lengths)==2:
+                if current_group_name == UPPER_ARM and len(current_group_lengths)==2:
                     current_mean_arm_length=float(np.mean(current_group_lengths))*current_normalization_length
                     current_arms_overlap=all(np.linalg.norm(current_reference_points[current_first_index,:2]-current_reference_points[current_second_index,:2]) <= REFERENCE_ARM_OVERLAP_FRACTION*current_mean_arm_length for current_first_index,current_second_index in ((2,5),(3,6)))
                 current_longest_index=int(np.argmax(current_segment_scores if current_arms_overlap else current_group_lengths))
@@ -111,11 +110,12 @@ def estimate_reference_proportions(current_reference_records,current_observation
 def calculate_reference_torso_gain(current_body_positions,current_ratio_record):
     """얼굴과 골반을 고정하고 참조의 코·어깨·골반 관계로 몸통 배율을 추정한다."""
     current_axis_record=current_ratio_record.get('body_axis')
+    # v2에는 몸통 축 기록이 없어 원래 배율을 유지한다.
     if current_axis_record is None:
-        if current_ratio_record.get('schema') != 'body18-reference-ratios-v2':
+        if current_ratio_record.get('schema') != LEGACY_RATIO_SCHEMA_V2:
             raise ValueError('참조 몸통 축 비율이 없습니다.')
         return 1.0
-    current_vertical_axis=current_ratio_record.get('schema') == 'body18-reference-ratios-v4'
+    current_vertical_axis=current_ratio_record.get('schema') == REFERENCE_RATIO_SCHEMA
     current_target_ratio=current_axis_record.get('vertical_nose_shoulder_to_torso') if current_vertical_axis else current_axis_record.get('nose_shoulder_to_torso')
     if type(current_target_ratio) not in (int,float) or not np.isfinite(current_target_ratio) or current_target_ratio<=0:
         raise ValueError('참조 얼굴·몸통 비율 오류')
@@ -149,14 +149,16 @@ def apply_reference_proportions(current_body_positions,current_ratio_record):
     current_base_torso=float(np.median(current_torso_lengths))
     if current_base_torso<=0:
         raise ValueError('SOMA 몸통 길이 오류')
-    for current_group_name,current_center_positions,current_joint_pair in [('shoulder_width',current_shoulder_center,(2,5)),('hip_width',current_hip_centers,(8,11))]:
+    width_centers = ((SHOULDER_WIDTH, current_shoulder_center), (HIP_WIDTH, current_hip_centers))
+    for current_group_name, current_center_positions in width_centers:
+        current_joint_pair = REFERENCE_SEGMENT_GROUPS[current_group_name][0]
         current_direction_vectors=current_body_positions[:,current_joint_pair[1]]-current_body_positions[:,current_joint_pair[0]]
         current_vector_lengths=np.linalg.norm(current_direction_vectors,axis=-1,keepdims=True)
         if np.any(current_vector_lengths<=0): raise ValueError('SOMA 너비 관절 길이 오류')
         current_half_vectors=current_direction_vectors/current_vector_lengths*current_target_ratios[current_group_name]*current_base_torso/2
         current_adjusted_positions[:,current_joint_pair[0]]=current_center_positions-current_half_vectors
         current_adjusted_positions[:,current_joint_pair[1]]=current_center_positions+current_half_vectors
-    for current_group_name in ('upper_arm','forearm','thigh','shin'):
+    for current_group_name in LIMB_GROUPS:
         for current_parent_index,current_child_index in REFERENCE_SEGMENT_GROUPS[current_group_name]:
             current_direction_vectors=current_body_positions[:,current_child_index]-current_body_positions[:,current_parent_index]
             current_vector_lengths=np.linalg.norm(current_direction_vectors,axis=-1,keepdims=True)
