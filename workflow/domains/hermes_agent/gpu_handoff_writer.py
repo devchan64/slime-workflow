@@ -1,4 +1,20 @@
 """작가 GPU 양도의 작업공간 고정, 접수 및 종료 관측 계약."""
+from workflow.common.gpu_job_contract import (
+    TERMINAL_WORKER_STATES,
+    WORKER_CANCELLED_STATE,
+    WORKER_COMPLETED_STATE,
+    WORKER_FAILED_STATE,
+    WORKER_QUEUED_STATE,
+    WORKER_RUNNING_STATE,
+    WRITER_AGENT_SERVICE,
+)
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_ACCEPTED,
+    DELEGATION_RECEIPT_UNKNOWN,
+)
+from workflow.domains.hermes_agent.gpu_handoff_contract import (
+    HANDOFF_TARGET_REQUEST,
+)
 import hashlib
 import json
 import os
@@ -14,6 +30,27 @@ from workflow.domains.hermes_agent.delegation_store import read_bounded_delegati
 from workflow.domains.hermes_agent.gpu_handoff_kimodo import _gpu_idle_fresh, _derived_id
 from workflow.domains.hermes_agent.gpu_handoff_receipt import ReceiptHandoffAdapter
 from workflow.domains.hermes_agent.writer_reservation import hold_writer_reservation_queue_lock
+
+
+TERMINAL_WRITER_STAGES = {
+    WORKER_COMPLETED_STATE: ('review', 'completed', 'applied'),
+    WORKER_FAILED_STATE: ('failed',),
+    WORKER_CANCELLED_STATE: ('interrupted',),
+}
+ACTIVE_WRITER_STAGES = {
+    WORKER_QUEUED_STATE: ('queued',),
+    WORKER_RUNNING_STATE: ('preparing', 'indexing', 'searching', 'reasoning'),
+}
+WRITER_STAGES_BY_STATUS = {**ACTIVE_WRITER_STAGES, **TERMINAL_WRITER_STAGES}
+UNKNOWN_WRITER_STATUS = 'unknown'
+
+
+def writer_stage_job_status(current_writer_stage):
+    """검토 대기부터 GPU 처리는 완료다. 알 수 없는 단계는 해제 근거가 되지 않는다."""
+    for current_job_status, writer_stage_names in WRITER_STAGES_BY_STATUS.items():
+        if current_writer_stage in writer_stage_names:
+            return current_job_status
+    return UNKNOWN_WRITER_STATUS
 
 
 def _read_bounded_yaml(path):
@@ -65,7 +102,7 @@ def inspect_writer_workspace(config_path=None):
 
 def inspect_writer_target_release(job_id, expected_status, workspace_fingerprint, *, config_path=None):
     """같은 작업공간의 양쪽 종료 기록과 예약 부재·GPU 유휴를 확인한다."""
-    if not isinstance(job_id, str) or not JOB_IDENTIFIER_PATTERN.fullmatch(job_id) or expected_status not in ('completed','failed','cancelled') or not isinstance(workspace_fingerprint, str) or not re.fullmatch(r'[a-f0-9]{64}',workspace_fingerprint):
+    if not isinstance(job_id, str) or not JOB_IDENTIFIER_PATTERN.fullmatch(job_id) or expected_status not in TERMINAL_WORKER_STATES or not isinstance(workspace_fingerprint, str) or not re.fullmatch(r'[a-f0-9]{64}',workspace_fingerprint):
         return None
     idle = _gpu_idle_fresh()
     if idle is not True:
@@ -84,10 +121,10 @@ def inspect_writer_target_release(job_id, expected_status, workspace_fingerprint
         with hold_writer_reservation_queue_lock() as active_root:
             queue_status = read_bounded_delegation_record(directory / 'status.json')
             _, writer_status = _read_bounded_yaml(directory / 'status.yaml')
-            accepted_stages = {'completed':('review','completed','applied'), 'failed':('failed',), 'cancelled':('interrupted',)}
+
             if (not isinstance(queue_status, dict) or queue_status.get('status') != expected_status
                     or not isinstance(writer_status, dict) or writer_status.get('id') != job_id
-                    or writer_status.get('stage') not in accepted_stages[expected_status]):
+                    or writer_status.get('stage') not in TERMINAL_WRITER_STAGES[expected_status]):
                 return None
             for path in active_root.glob('*.json'):
                 reservation = read_bounded_delegation_record(path)
@@ -133,7 +170,7 @@ def submit_bound_writer_once(request_id,session_id,payload,*,handoff_store=None,
     validate=validate or validate_bound_writer_request
     def dispatch():
         if preflight:preflight()
-        return delegation_store.execute_service_delegation_once(_derived_id('handoff_',request_id),'writer-agent',payload,submit,validate,record_validation_rejection=True)
+        return delegation_store.execute_service_delegation_once(_derived_id('handoff_',request_id),WRITER_AGENT_SERVICE,payload,submit,validate,record_validation_rejection=True)
     return handoff_store.run_without_open_session_handoff(session_id,dispatch)
 
 
@@ -143,36 +180,36 @@ class WriterHandoffAdapter(ReceiptHandoffAdapter):
         return _derived_id('handoff_', record['id'])
 
     def validate_service(self, service):
-        if service != 'writer-agent':
+        if service != WRITER_AGENT_SERVICE:
             raise ValueError('작가 양도 서비스 오류')
 
     def submit_target(self, record):
         from workflow.domains.hermes_agent.writer_operations import call_hermes_writer_service
         self.validate_service(record['service'])
-        self.store.execute_service_delegation_once(_derived_id('handoff_',record['id']), 'writer-agent', record['target_request'],
+        self.store.execute_service_delegation_once(_derived_id('handoff_',record['id']), WRITER_AGENT_SERVICE, record[HANDOFF_TARGET_REQUEST],
             lambda payload:call_hermes_writer_service('writer-submit-bound',payload), validate_bound_writer_request, record_validation_rejection=True)
         return self.lookup_target(record)
 
     def inspect_target(self, record):
         receipt = self.lookup_target(record)
-        if receipt.get('state') != 'accepted' or receipt.get('job_id') != record['job_id']:
-            return {'state':'unknown'}
+        if receipt.get('state') != DELEGATION_RECEIPT_ACCEPTED or receipt.get('job_id') != record['job_id']:
+            return {'state':DELEGATION_RECEIPT_UNKNOWN}
         response = self.gateway('hermes-writer-status', {'request_id':_derived_id('handoff_',record['id'])})
         if not isinstance(response, dict) or not isinstance(response.get('receipt'), dict) or not isinstance(response.get('job'), dict):
-            return {'state':'unknown'}
+            return {'state':DELEGATION_RECEIPT_UNKNOWN}
         observed, job = response['receipt'], response['job']
-        if observed.get('state') != 'accepted' or observed.get('service') != 'writer-agent' or observed.get('job_id') != record['job_id']:
-            return {'state':'unknown'}
+        if observed.get('state') != DELEGATION_RECEIPT_ACCEPTED or observed.get('service') != WRITER_AGENT_SERVICE or observed.get('job_id') != record['job_id']:
+            return {'state':DELEGATION_RECEIPT_UNKNOWN}
         stage = job.get('stage')
-        status = 'queued' if stage == 'queued' else 'running' if stage in ('preparing','indexing','searching','reasoning') else 'completed' if stage in ('review','completed','applied') else 'failed' if stage == 'failed' else 'cancelled' if stage == 'interrupted' else 'unknown'
-        result = {'service':'writer-agent','job_id':record['job_id'],'status':status}
-        if status in ('completed','failed','cancelled'):
-            result['reservation_released'] = inspect_writer_target_release(record['job_id'],status,record['target_request']['workspace_fingerprint'])
+        status = writer_stage_job_status(stage)
+        result = {'service':WRITER_AGENT_SERVICE,'job_id':record['job_id'],'status':status}
+        if status in TERMINAL_WORKER_STATES:
+            result['reservation_released'] = inspect_writer_target_release(record['job_id'],status,record[HANDOFF_TARGET_REQUEST]['workspace_fingerprint'])
         return result
 
     def cancel_target(self, record):
         receipt = self.lookup_target(record)
-        if receipt.get('state') != 'accepted' or receipt.get('job_id') != record['job_id']:
+        if receipt.get('state') != DELEGATION_RECEIPT_ACCEPTED or receipt.get('job_id') != record['job_id']:
             raise ValueError('중지할 작가 작업의 접수 기록을 확인할 수 없습니다.')
         response = self.gateway('hermes-writer-cancel', {'request_id':_derived_id('handoff_',record['id']),'job_id':record['job_id']})
         if not isinstance(response, dict) or response.get('job_id') != record['job_id'] or response.get('cancel_requested') is not True:

@@ -15,6 +15,7 @@ from generators.music.service_constants import (
 )
 from workflow.common.gpu_job_contract import (
     HERMES_SERVICE_NAME,
+    KIMODO_GENERATOR_SERVICE,
     MINIMAX_IMAGE_SERVICE,
     PROMPT_TRANSLATION_SERVICE,
     WRITER_AGENT_SERVICE,
@@ -68,7 +69,6 @@ BACKUP_VERIFY_STATUS_COMMAND = 'backup-verify-status'
 BACKUP_VERIFY_HISTORY_COMMAND = 'backup-verify-history'
 RETIRED_CHARACTER_STATUS_COMMAND = 'hermes-character-source-status'
 RETIRED_DATABASE_RESTORE = 'database-restore'
-KIMODO_GENERATOR_SERVICE = 'kimodo'
 ACTIVE_OBSERVATION_COMMAND = 'active-observe'
 DWPOSE_GENERATOR_SERVICE = 'dwpose'
 PALETTE_SAVE_COMMAND = 'palette-save'

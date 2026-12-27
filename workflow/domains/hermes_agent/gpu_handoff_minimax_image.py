@@ -1,4 +1,14 @@
 """Run a confirmed revision of the MiniMax image form after resident release."""
+from workflow.common.gpu_job_contract import (
+    MINIMAX_IMAGE_SERVICE,
+    TERMINAL_WORKER_STATES,
+)
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_UNKNOWN,
+)
+from workflow.domains.hermes_agent.gpu_handoff_contract import (
+    HANDOFF_TARGET_REQUEST,
+)
 from .gpu_handoff_receipt import ReceiptHandoffAdapter
 from .gpu_handoff_kimodo import inspect_target_release
 from .proposal_receipt import proposal_request_id
@@ -12,7 +22,7 @@ def verify_form(session, target):
         raise ValueError('MiniMax 이미지 폼 버전을 확인하세요.')
     forms = MiniMaxFormStore(HermesSessionStore().session_storage_root/'minimax-forms.sqlite3')
     form = forms.read(session, target['form_id'])
-    if form['service']!='minimax-h3-image' or form['revision']!=target['revision'] or form['request']!=target['request']:
+    if form['service']!=MINIMAX_IMAGE_SERVICE or form['revision']!=target['revision'] or form['request']!=target['request']:
         raise ValueError('승인 대상 이미지 폼이 변경되었습니다.')
     validate_request(form['request'])
     return proposal_request_id(session, form['source_job_id'], form['service'])
@@ -20,14 +30,14 @@ def verify_form(session, target):
 
 class MiniMaxImageHandoff(ReceiptHandoffAdapter):
     def validate_service(self, service):
-        if service != 'minimax-h3-image':
+        if service != MINIMAX_IMAGE_SERVICE:
             raise ValueError('MiniMax 이미지 서비스 오류')
 
     def generation_input(self, record):
-        return record['target_request']['request']
+        return record[HANDOFF_TARGET_REQUEST]['request']
 
     def submit_target(self, record):
-        target = record['target_request']
+        target = record[HANDOFF_TARGET_REQUEST]
         session = record['session_id']
         if verify_form(session, target) != record['id']:
             raise ValueError('이미지 제안 접수 ID 불일치')
@@ -38,12 +48,12 @@ class MiniMaxImageHandoff(ReceiptHandoffAdapter):
         import json
         job = record['job_id']
         if self.lookup_target(record).get('job_id') != job:
-            return {'state':'unknown'}
+            return {'state':DELEGATION_RECEIPT_UNKNOWN}
         HermesSessionStore().append_result_notice(record['session_id'], 'queued_'+record['id'],
                                                  f'{record["service"]} 이미지 생성 대기열에 등록했습니다. 작업 ID: {job}')
         status = json.loads((STORAGE/job/'status.json').read_text())['status']
         result = dict(service=record['service'],job_id=job,status=status)
-        if status in ('completed','failed','cancelled'):
+        if status in TERMINAL_WORKER_STATES:
             result['reservation_released'] = inspect_target_release(STORAGE,job,status)
         return result
 

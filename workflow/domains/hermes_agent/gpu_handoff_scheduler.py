@@ -1,4 +1,10 @@
 """승인된 GPU 양도를 서비스 재시작 뒤에도 단계별로 이어간다."""
+from workflow.common.gpu_job_contract import (
+    KIMODO_GENERATOR_SERVICE,
+    MINIMAX_IMAGE_SERVICE,
+    TRELLIS_EXPERIMENT_SERVICE,
+    WRITER_AGENT_SERVICE,
+)
 import logging
 import subprocess
 from threading import Event, Thread
@@ -27,13 +33,13 @@ class HandoffServiceAdapter:
         if name not in ('ensure_release_requested','inspect_release','submit_target','lookup_target','seal_unsubmitted_target','inspect_target','submit_reload','inspect_reload','inspect_failed_reload_cleanup','cancel_target'):
             raise AttributeError(name)
         def dispatch(record):
-            if record['service'] == 'trellis-experiment':
+            if record['service'] == TRELLIS_EXPERIMENT_SERVICE:
                 adapter = self.trellis2
-            elif record['service'] == 'minimax-h3-image':
+            elif record['service'] == MINIMAX_IMAGE_SERVICE:
                 adapter = self.minimax_image
-            elif record['service'] == 'kimodo':
+            elif record['service'] == KIMODO_GENERATOR_SERVICE:
                 adapter = self.kimodo
-            elif record['service'] == 'writer-agent':
+            elif record['service'] == WRITER_AGENT_SERVICE:
                 adapter = self.writer
             else:
                 from workflow.domains.hermes_agent.video_operations import HERMES_VIDEO_SERVICES

@@ -1,4 +1,10 @@
 """Track an existing experiment job without submitting a duplicate."""
+from workflow.common.gpu_job_contract import (
+    TERMINAL_WORKER_STATES,
+)
+from workflow.domains.hermes_agent.delegation_states import (
+    DELEGATION_RECEIPT_ACCEPTED,
+)
 import hashlib
 from workflow.domains.hermes_agent.gpu_handoff_kimodo import KimodoHandoffAdapter
 from workflow.domains.hermes_agent.delegation_store import read_bounded_delegation_record
@@ -11,7 +17,7 @@ def fingerprint(job):
 class ExistingJobHandoffAdapter(KimodoHandoffAdapter):
     def lookup_target(self, record):
         job = self._job(record)
-        return {'state':'accepted', 'service':record['service'], 'input_digest':record['input_digest'], 'job_id':job.name}
+        return {'state':DELEGATION_RECEIPT_ACCEPTED, 'service':record['service'], 'input_digest':record['input_digest'], 'job_id':job.name}
 
     submit_target = lookup_target
 
@@ -21,7 +27,7 @@ class ExistingJobHandoffAdapter(KimodoHandoffAdapter):
             raise ValueError('작업이 일치하지 않습니다.')
         status = read_bounded_delegation_record(job / 'status.json').get('status')
         result = {'service':record['service'], 'job_id':job.name, 'status':status}
-        if status in ('completed', 'failed', 'cancelled'):
+        if status in TERMINAL_WORKER_STATES:
             from workflow.domains.hermes_agent.writer_reservation import hold_writer_reservation_queue_lock
             from workflow.common import gpu_job_queue
             with hold_writer_reservation_queue_lock() as active:

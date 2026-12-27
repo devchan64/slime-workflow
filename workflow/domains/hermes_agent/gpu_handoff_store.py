@@ -1,4 +1,30 @@
 """사용자 승인된 GPU 양도의 영속 상태. 실제 작업 접수·종료는 수행하지 않는다."""
+from workflow.common.gpu_job_contract import (
+    TERMINAL_WORKER_STATES,
+    WRITER_AGENT_SERVICE,
+)
+from workflow.common.hermes_model_routing import COMPLEX_MODEL
+from workflow.domains.hermes_agent.gpu_handoff_contract import (
+    FINISHED_HANDOFF_STATES,
+    HANDOFF_STATE_APPROVED,
+    HANDOFF_STATE_CANCELLED,
+    HANDOFF_STATE_CANCEL_RELOADING,
+    HANDOFF_STATE_CANCEL_RELOAD_QUEUED,
+    HANDOFF_STATE_CANCEL_WAITING_RELEASE,
+    HANDOFF_STATE_NEEDS_ATTENTION,
+    HANDOFF_STATE_READY,
+    HANDOFF_STATE_REJECTED,
+    HANDOFF_STATE_REJECTED_RELOADING,
+    HANDOFF_STATE_REJECTED_RELOAD_QUEUED,
+    HANDOFF_STATE_RELOADING,
+    HANDOFF_STATE_RELOAD_QUEUED,
+    HANDOFF_STATE_RUNNING,
+    HANDOFF_STATE_SUBMITTING,
+    HANDOFF_STATE_WAITING_RELEASE,
+    HANDOFF_STATE_WITHDRAWN,
+    HANDOFF_TARGET_REQUEST,
+    WRITER_EDIT_MODE,
+)
 import hashlib
 import json
 import os
@@ -22,19 +48,19 @@ _DIGEST = re.compile(r'[a-f0-9]{64}\Z')
 MAXIMUM_HANDOFF_INPUT_BYTES = 40 * 1024 * 1024
 MAXIMUM_HANDOFF_RECORD_BYTES = MAXIMUM_HANDOFF_INPUT_BYTES + 65536
 _TRANSITIONS = {
-    'approved': {'waiting_release', 'cancelled', 'needs_attention'},
+    HANDOFF_STATE_APPROVED: {HANDOFF_STATE_WAITING_RELEASE, HANDOFF_STATE_CANCELLED, HANDOFF_STATE_NEEDS_ATTENTION},
     # 해제 요청이 이미 전달됐을 수 있어 단순 취소하면 모델이 내려간 채 남는다.
-    'waiting_release': {'submitting', 'cancel_waiting_release', 'needs_attention'},
-    'cancel_waiting_release': {'cancel_reload_queued', 'needs_attention'},
-    'cancel_reload_queued': {'cancel_reloading', 'needs_attention'},
-    'cancel_reloading': {'cancelled', 'needs_attention'},
-    'submitting': {'running', 'rejected_reload_queued', 'needs_attention'},
-    'rejected_reload_queued': {'rejected_reloading', 'needs_attention'},
-    'rejected_reloading': {'rejected', 'needs_attention'},
-    'running': {'reload_queued', 'needs_attention'},
-    'reload_queued': {'reloading', 'needs_attention'},
-    'reloading': {'ready', 'needs_attention'},
-    'ready': set(), 'cancelled': set(), 'rejected': set(), 'needs_attention': set(),
+    HANDOFF_STATE_WAITING_RELEASE: {HANDOFF_STATE_SUBMITTING, HANDOFF_STATE_CANCEL_WAITING_RELEASE, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_CANCEL_WAITING_RELEASE: {HANDOFF_STATE_CANCEL_RELOAD_QUEUED, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_CANCEL_RELOAD_QUEUED: {HANDOFF_STATE_CANCEL_RELOADING, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_CANCEL_RELOADING: {HANDOFF_STATE_CANCELLED, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_SUBMITTING: {HANDOFF_STATE_RUNNING, HANDOFF_STATE_REJECTED_RELOAD_QUEUED, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_REJECTED_RELOAD_QUEUED: {HANDOFF_STATE_REJECTED_RELOADING, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_REJECTED_RELOADING: {HANDOFF_STATE_REJECTED, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_RUNNING: {HANDOFF_STATE_RELOAD_QUEUED, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_RELOAD_QUEUED: {HANDOFF_STATE_RELOADING, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_RELOADING: {HANDOFF_STATE_READY, HANDOFF_STATE_NEEDS_ATTENTION},
+    HANDOFF_STATE_READY: set(), HANDOFF_STATE_CANCELLED: set(), HANDOFF_STATE_REJECTED: set(), HANDOFF_STATE_NEEDS_ATTENTION: set(),
 }
 
 
@@ -62,11 +88,11 @@ def _canonical_input(payload):
 
 
 def summarize_handoff_request(record):
-    request = record['target_request']
-    if record['service'] == 'writer-agent' and isinstance(request.get('request'), dict):
+    request = record[HANDOFF_TARGET_REQUEST]
+    if record['service'] == WRITER_AGENT_SERVICE and isinstance(request.get('request'), dict):
         request = request['request']
     result = {key:request.get(key) for key in ('prompt','mode','frames','width','height','steps','seed')}
-    if record['service']=='writer-agent' and request.get('mode')=='edit':
+    if record['service']==WRITER_AGENT_SERVICE and request.get('mode')==WRITER_EDIT_MODE:
         result['target_path']=request.get('target_path')
     return result
 
@@ -89,7 +115,7 @@ def _retired_target(record):
 
 
 def _validate_record(record, request_id):
-    keys = {'version', 'id', 'session_id', 'service', 'input_digest', 'target_request', 'resident_id', 'model', 'state', 'revision', 'updated_at', 'job_id', 'target_status', 'reason'}
+    keys = {'version', 'id', 'session_id', 'service', 'input_digest', HANDOFF_TARGET_REQUEST, 'resident_id', 'model', 'state', 'revision', 'updated_at', 'job_id', 'target_status', 'reason'}
     if not isinstance(record, dict) or not keys.issubset(record) or set(record) - keys - {'uncertain_since','reload_retry'} or type(record.get('version')) is not int or record['version'] != 1 or record.get('id') != request_id:
         raise ValueError('GPU 양도 기록 형식 오류')
     record.setdefault('uncertain_since', None)
@@ -98,17 +124,21 @@ def _validate_record(record, request_id):
         raise ValueError('재적재 재시도 기록 오류')
     _validate_binding(request_id, record['session_id'], record['service'], record['input_digest'])
     if (not isinstance(record['resident_id'], str) or not _ID.fullmatch(record['resident_id'])
-            or hashlib.sha256(_canonical_input(record['target_request'])).hexdigest() != record['input_digest']):
+            or hashlib.sha256(_canonical_input(record[HANDOFF_TARGET_REQUEST])).hexdigest() != record['input_digest']):
         raise ValueError('승인한 상주 모델 또는 대상 입력이 일치하지 않습니다.')
-    if record['model'] != 'qwen3.8-27b' or not isinstance(record['state'], str) or record['state'] not in _TRANSITIONS or type(record['revision']) is not int or record['revision'] < 1:
+    if record['model'] != COMPLEX_MODEL or not isinstance(record['state'], str) or record['state'] not in _TRANSITIONS or type(record['revision']) is not int or record['revision'] < 1:
         raise ValueError('GPU 양도 상태 오류')
     if not isinstance(record['updated_at'], str) or any(value is not None and not isinstance(value, str) for value in (record['job_id'], record['target_status'], record['reason'], record['uncertain_since'])):
         raise ValueError('GPU 양도 세부 기록 오류')
-    if record['state'] in ('running', 'reload_queued', 'reloading', 'ready') and (not isinstance(record['job_id'], str) or not _ID.fullmatch(record['job_id'])):
+    requires_target_status = record['state'] in (
+        HANDOFF_STATE_RELOAD_QUEUED, HANDOFF_STATE_RELOADING, HANDOFF_STATE_READY,
+    )
+    requires_job_identifier = requires_target_status or record['state'] == HANDOFF_STATE_RUNNING
+    if requires_job_identifier and (not isinstance(record['job_id'], str) or not _ID.fullmatch(record['job_id'])):
         raise ValueError('GPU 양도 대상 작업 기록 오류')
-    if record['state'] in ('reload_queued', 'reloading', 'ready') and record['target_status'] not in ('completed', 'failed', 'cancelled'):
+    if requires_target_status and record['target_status'] not in TERMINAL_WORKER_STATES:
         raise ValueError('GPU 양도 대상 종료 기록 오류')
-    if record['state'] == 'needs_attention' and (not record['reason'] or len(record['reason']) > 500):
+    if record['state'] == HANDOFF_STATE_NEEDS_ATTENTION and (not record['reason'] or len(record['reason']) > 500):
         raise ValueError('GPU 양도 확인 필요 사유 오류')
     return record
 
@@ -155,14 +185,14 @@ class GpuHandoffStore(HermesDelegationStore):
                 if _retired_target(existing):
                     continue
                 _validate_record(existing, existing_path.stem)
-                if (existing['session_id'], existing['service'], existing['input_digest']) == (session_id, service, input_digest) and existing['state'] not in ('ready', 'cancelled', 'rejected'):
+                if (existing['session_id'], existing['service'], existing['input_digest']) == (session_id, service, input_digest) and existing['state'] not in FINISHED_HANDOFF_STATES:
                     raise ValueError('같은 확인 대상의 미완료 양도가 있습니다. 기존 요청 상태를 확인하세요.')
-                if existing['state'] not in ('ready', 'cancelled', 'rejected') and (existing['session_id'] == session_id or existing['resident_id'] == resident_id):
+                if existing['state'] not in FINISHED_HANDOFF_STATES and (existing['session_id'] == session_id or existing['resident_id'] == resident_id):
                     raise ValueError('이 대화 또는 상주 모델의 미완료 양도가 있습니다. 기존 요청 상태를 확인하세요.')
             if precommit_check is not None:
                 precommit_check()
             record = {'version':1, 'id':request_id, 'session_id':session_id, 'service':service,
-                      'input_digest':input_digest, 'target_request':target_request, 'resident_id':resident_id, 'model':'qwen3.8-27b', 'state':'approved',
+                      'input_digest':input_digest, HANDOFF_TARGET_REQUEST:target_request, 'resident_id':resident_id, 'model':COMPLEX_MODEL, 'state':HANDOFF_STATE_APPROVED,
                       'revision':1, 'updated_at':datetime.now(timezone.utc).isoformat(),
                       'job_id':None, 'target_status':None, 'reason':None, 'uncertain_since':None}
             write_record_atomically(path, record)
@@ -177,9 +207,9 @@ class GpuHandoffStore(HermesDelegationStore):
                 record = _validate_record(_read_handoff_record(path), request_id)
                 if record['session_id'] != session_id or record['service'] != service:
                     raise ValueError('GPU 양도 요청의 세션 또는 서비스가 일치하지 않습니다.')
-                return {key:value for key,value in record.items() if key != 'target_request'}
+                return {key:value for key,value in record.items() if key != HANDOFF_TARGET_REQUEST}
             withdrawn = self.delegation_storage_root / (request_id + '.withdrawn')
-            expected = {'id':request_id, 'session_id':session_id, 'service':service, 'state':'withdrawn'}
+            expected = {'id':request_id, 'session_id':session_id, 'service':service, 'state':HANDOFF_STATE_WITHDRAWN}
             if check_delegation_record_exists(withdrawn):
                 if read_bounded_delegation_record(withdrawn) != expected:
                     raise ValueError('철회 기록이 일치하지 않습니다.')
@@ -204,7 +234,7 @@ class GpuHandoffStore(HermesDelegationStore):
             if not check_delegation_record_exists(path):
                 return None
             row = read_bounded_delegation_record(path)
-            if not isinstance(row, dict) or set(row) != {'id','session_id','service','state'} or row.get('id') != request_id or row.get('state') != 'withdrawn':
+            if not isinstance(row, dict) or set(row) != {'id','session_id','service','state'} or row.get('id') != request_id or row.get('state') != HANDOFF_STATE_WITHDRAWN:
                 raise ValueError('GPU 양도 철회 기록 오류')
             _validate_binding(row['id'],row['session_id'],row['service'],'0'*64)
             if row['session_id'] != session_id:
@@ -225,7 +255,7 @@ class GpuHandoffStore(HermesDelegationStore):
                 if _retired_target(record):
                     continue
                 _validate_record(record, path.stem)
-                if record['state'] not in ('ready', 'cancelled', 'rejected', 'needs_attention'):
+                if record['state'] not in (HANDOFF_STATE_READY, HANDOFF_STATE_CANCELLED, HANDOFF_STATE_REJECTED, HANDOFF_STATE_NEEDS_ATTENTION):
                     active.append(record['id'])
             return sorted(active)
 
@@ -251,7 +281,7 @@ class GpuHandoffStore(HermesDelegationStore):
                 if record['session_id'] != session_id:
                     continue
                 summary = summarize_handoff_request(record)
-                rows.append({**{key:value for key,value in record.items() if key != 'target_request'}, 'target_summary':summary})
+                rows.append({**{key:value for key,value in record.items() if key != HANDOFF_TARGET_REQUEST}, 'target_summary':summary})
             rows.sort(key=lambda row:(row['updated_at'],row['id']), reverse=True)
             return {'records':rows[offset:offset+limit], 'total':len(rows), 'offset':offset, 'limit':limit}
 
@@ -265,7 +295,7 @@ class GpuHandoffStore(HermesDelegationStore):
                 if _retired_target(record):
                     continue
                 _validate_record(record, path.stem)
-                if record['state'] not in ('ready','cancelled','rejected') and (all_sessions or record['session_id'] == session_id):
+                if record['state'] not in FINISHED_HANDOFF_STATES and (all_sessions or record['session_id'] == session_id):
                     if record['session_id'] != session_id:
                         raise ValueError('다른 대화 세션의 GPU 양도가 완료되지 않아 시작할 수 없습니다. 해당 세션의 GPU 양도 상태를 확인하세요.')
                     raise ValueError('GPU 양도가 완료되지 않았습니다. 양도 상태를 먼저 확인하세요.')
@@ -277,12 +307,12 @@ class GpuHandoffStore(HermesDelegationStore):
             path = self.resolve_delegation_record_path(request_id)
             record = _validate_record(_read_handoff_record(path), request_id)
             if (type(expected_revision) is not int or record['revision'] != expected_revision
-                    or record['state'] != 'needs_attention' or record['job_id'] is not None
+                    or record['state'] != HANDOFF_STATE_NEEDS_ATTENTION or record['job_id'] is not None
                     or record['target_status'] is not None
                     or record['reason'] not in ('헤르메스 종료와 GPU 예약 해제를 확인할 수 없습니다.',
                                                 '취소 후 헤르메스 종료와 GPU 예약 해제를 확인할 수 없습니다.')):
                 raise ValueError('복구할 수 있는 GPU 해제 관측 오류가 아닙니다.')
-            recovery_state = 'cancel_waiting_release' if record['reason'].startswith('취소 후 ') else 'waiting_release'
+            recovery_state = HANDOFF_STATE_CANCEL_WAITING_RELEASE if record['reason'].startswith('취소 후 ') else HANDOFF_STATE_WAITING_RELEASE
             record.update(state=recovery_state, reason=None, uncertain_since=None, revision=record['revision']+1,
                           updated_at=datetime.now(timezone.utc).isoformat())
             write_record_atomically(path, record)
@@ -296,28 +326,28 @@ class GpuHandoffStore(HermesDelegationStore):
             path = self.resolve_delegation_record_path(request_id)
             record = _validate_record(_read_handoff_record(path), request_id)
             if (type(expected_revision) is not int or record['revision'] != expected_revision
-                    or record['state'] != 'needs_attention' or record['job_id'] is not None
+                    or record['state'] != HANDOFF_STATE_NEEDS_ATTENTION or record['job_id'] is not None
                     or record['target_status'] is not None
                     or record['reason'] != '대상 접수 결과를 확인할 수 없습니다. 자동 재접수하지 않습니다.'):
                 raise ValueError('기존 접수를 복구할 수 있는 상태가 아닙니다.')
-            record.update(state='running', job_id=job_id, reason=None, uncertain_since=None,
+            record.update(state=HANDOFF_STATE_RUNNING, job_id=job_id, reason=None, uncertain_since=None,
                           revision=record['revision']+1, updated_at=datetime.now(timezone.utc).isoformat())
             write_record_atomically(path, record)
             return dict(record)
 
     def recover_verified_reload(self, request_id, expected_revision, final_state):
         """이미 준비된 기존 재적재만 확인하고 완료 상태를 복원한다."""
-        if final_state not in ('ready', 'cancelled', 'rejected'):
+        if final_state not in FINISHED_HANDOFF_STATES:
             raise ValueError('재적재 복구 결과 오류')
         with self.hold_delegation_storage_lock():
             path = self.resolve_delegation_record_path(request_id)
             record = _validate_record(_read_handoff_record(path), request_id)
             if (type(expected_revision) is not int or record['revision'] != expected_revision
-                    or record['state'] != 'needs_attention'
+                    or record['state'] != HANDOFF_STATE_NEEDS_ATTENTION
                     or record['reason'] != '3.8 재적재 또는 GPU 예약을 확인할 수 없습니다.'):
                 raise ValueError('재적재 상태를 복구할 수 없습니다.')
-            if final_state == 'ready':
-                if not record['job_id'] or record['target_status'] not in ('completed','failed','cancelled'):
+            if final_state == HANDOFF_STATE_READY:
+                if not record['job_id'] or record['target_status'] not in TERMINAL_WORKER_STATES:
                     raise ValueError('대상 종료 기록을 확인할 수 없습니다.')
             elif record['job_id'] is not None or record['target_status'] is not None:
                 raise ValueError('대상 접수 기록이 복구 결과와 일치하지 않습니다.')
@@ -327,16 +357,16 @@ class GpuHandoffStore(HermesDelegationStore):
             return dict(record)
 
     def queue_reload_retry(self, request_id, expected_revision, state):
-        if state not in ('reload_queued','cancel_reload_queued','rejected_reload_queued'):
+        if state not in (HANDOFF_STATE_RELOAD_QUEUED,HANDOFF_STATE_CANCEL_RELOAD_QUEUED,HANDOFF_STATE_REJECTED_RELOAD_QUEUED):
             raise ValueError('재적재 재시도 상태 오류')
         with self.hold_delegation_storage_lock():
             path = self.resolve_delegation_record_path(request_id)
             record = _validate_record(_read_handoff_record(path), request_id)
             if (type(expected_revision) is not int or record['revision'] != expected_revision
-                    or record['state'] != 'needs_attention' or record['reload_retry'] != 0
+                    or record['state'] != HANDOFF_STATE_NEEDS_ATTENTION or record['reload_retry'] != 0
                     or record['reason'] != '3.8 재적재 또는 GPU 예약을 확인할 수 없습니다.'):
                 raise ValueError('재적재 재시도를 접수할 수 없습니다.')
-            if (state == 'reload_queued') != (record['job_id'] is not None and record['target_status'] in ('completed','failed','cancelled')):
+            if (state == HANDOFF_STATE_RELOAD_QUEUED) != (record['job_id'] is not None and record['target_status'] in TERMINAL_WORKER_STATES):
                 raise ValueError('대상 작업 종료 기록이 일치하지 않습니다.')
             record.update(state=state, reload_retry=1, reason=None, uncertain_since=None,
                           revision=record['revision']+1, updated_at=datetime.now(timezone.utc).isoformat())
@@ -349,7 +379,7 @@ class GpuHandoffStore(HermesDelegationStore):
         with self.hold_delegation_storage_lock():
             path = self.resolve_delegation_record_path(request_id)
             record = _validate_record(_read_handoff_record(path), request_id)
-            if record['state'] not in ('waiting_release','cancel_waiting_release','reloading','cancel_reloading','rejected_reloading') or record['revision'] != expected_revision:
+            if record['state'] not in (HANDOFF_STATE_WAITING_RELEASE,HANDOFF_STATE_CANCEL_WAITING_RELEASE,HANDOFF_STATE_RELOADING,HANDOFF_STATE_CANCEL_RELOADING,HANDOFF_STATE_REJECTED_RELOADING) or record['revision'] != expected_revision:
                 raise ValueError('GPU 양도 상태가 변경되었습니다.')
             if uncertain == (record['uncertain_since'] is not None):
                 return dict(record)
@@ -366,13 +396,17 @@ class GpuHandoffStore(HermesDelegationStore):
             record = _validate_record(_read_handoff_record(path), request_id)
             if record['revision'] != expected_revision or next_state not in _TRANSITIONS[record['state']]:
                 raise ValueError('GPU 양도 상태가 변경됐거나 허용되지 않은 전이입니다.')
-            if next_state == 'running' and (not isinstance(job_id, str) or not _ID.fullmatch(job_id)):
+            if next_state == HANDOFF_STATE_RUNNING and (not isinstance(job_id, str) or not _ID.fullmatch(job_id)):
                 raise ValueError('확인된 대상 작업 ID가 필요합니다.')
-            if next_state == 'reload_queued' and target_status not in ('completed', 'failed', 'cancelled'):
+            if next_state == HANDOFF_STATE_RELOAD_QUEUED and target_status not in TERMINAL_WORKER_STATES:
                 raise ValueError('대상 작업의 확인된 종료 상태가 필요합니다.')
-            if next_state == 'needs_attention' and (not isinstance(reason, str) or not reason.strip() or len(reason) > 500):
+            if next_state == HANDOFF_STATE_NEEDS_ATTENTION and (not isinstance(reason, str) or not reason.strip() or len(reason) > 500):
                 raise ValueError('확인 필요 사유가 필요합니다.')
-            if (job_id is not None and next_state != 'running') or (target_status is not None and next_state != 'reload_queued') or (reason is not None and next_state != 'needs_attention'):
+            if (
+                (job_id is not None and next_state != HANDOFF_STATE_RUNNING)
+                or (target_status is not None and next_state != HANDOFF_STATE_RELOAD_QUEUED)
+                or (reason is not None and next_state != HANDOFF_STATE_NEEDS_ATTENTION)
+            ):
                 raise ValueError('상태에 맞지 않는 GPU 양도 정보입니다.')
             record.update(state=next_state, revision=record['revision'] + 1, updated_at=datetime.now(timezone.utc).isoformat())
             if job_id is not None: record['job_id'] = job_id
