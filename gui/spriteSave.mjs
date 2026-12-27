@@ -1,3 +1,5 @@
+import { markerType } from './spriteSheetIds.mjs';
+const LEDGER_MERGE_CONFLICT = 'LedgerMergeConflict';
 import { managementCommandIds, managementServiceIds } from './managementIds.mjs';
 import { managementCommand } from './managementCommand.js';
 
@@ -6,7 +8,7 @@ export function toggleMarker(markers, clipId, frameIndex, type, checked) {
     (item) =>
       item.clipId !== clipId ||
       item.type !== type ||
-      (type !== 'hurtStart' && item.frameIndex !== frameIndex),
+      (type !== markerType.hurtStart && item.frameIndex !== frameIndex),
   );
   return checked ? [...remaining, { clipId, frameIndex, type }] : remaining;
 }
@@ -58,7 +60,7 @@ export async function readSavedSheet(
       }
       signal.throwIfAborted();
       if (ledger?.last_error) {
-        const reason = ledger.last_error === 'LedgerMergeConflict' ? '원장 변경 충돌' : ledger.last_error;
+        const reason = ledger.last_error === LEDGER_MERGE_CONFLICT ? '원장 변경 충돌' : ledger.last_error;
         throw new Error(
           '에셋 원장 발행 실패 · ' +
             reason +

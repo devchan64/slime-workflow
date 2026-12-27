@@ -1,3 +1,4 @@
+import { gifEdge, sheetSourceId } from './spriteSheetIds.mjs';
 export function invalidSpriteGridCount(value){
   return value==null || String(value).trim()==='' || !Number.isInteger(Number(value)) || Number(value)<1 || Number(value)>128;
 }
@@ -19,9 +20,9 @@ export function invalidSpriteFrameRange(first,last,count){
 }
 
 export function markedGifRange(first,last,count,edge,frame){
-  if(edge==="all")return [1,count];
-  const start=edge==="first" ? frame : Number(first);
-  const end=edge==="last" ? frame : Number(last);
+  if(edge===gifEdge.all)return [1,count];
+  const start=edge===gifEdge.first ? frame : Number(first);
+  const end=edge===gifEdge.last ? frame : Number(last);
   // 반대쪽 경계가 비었거나 순서가 뒤집히면 현재 프레임부터 다시 잡는다.
   return invalidSpriteFrameRange(start,end,count) ? [frame,frame] : [start,end];
 }
@@ -101,7 +102,7 @@ export function packedSpriteColumnCount(frames){
 
 export function canReuseBaselineImage(original,rows,columns){
   const frames=original?.animation?.frames;
-  return original?.source==="baseline" && original.layout?.columns===Number(columns)
+  return original?.source===sheetSourceId.baseline && original.layout?.columns===Number(columns)
     && rows.length>0 && frames?.length===rows.length
     && rows.every((row,i)=>["x","y","width","height"].every(key=>Number(row[key])===frames[i].rect[key]));
 }
