@@ -1,0 +1,60 @@
+revision: r1
+species: straw-scarecrow
+service: minimax-h3-i2v
+sourceFps: 24
+sheetFps: 6
+canvas:
+- 1024
+- 768
+inputs:
+  idle:
+    file: idle-r1.png
+    service: image_gen
+    id: exec-0ccfa37a-44d4-4d63-902f-939475b67d13
+    sha256: a7ad2ec23e0278e7eeb5e9077691c7e285a6e61b7c2b2993228870fa5c60951d
+    size:
+    - 936
+    - 624
+    offset:
+    - 44
+    - 72
+  battle:
+    file: battle-r1.png
+    service: image_gen
+    id: exec-ab4db53d-65e9-491f-83f6-5c63dd20692b
+    sha256: ed7b7cfb6b178c4ddd3477875783674f573487e986c53499d96eb99c2182d717
+    size:
+    - 936
+    - 624
+    offset:
+    - 44
+    - 72
+requests:
+  idle:
+    id: 2026-12-27_14-51-01-20c7ad7f
+    frames: 56
+    first: idle
+    last: idle
+    loop: true
+    tag: 밀짚허수아비·야외 공용·쿼터뷰·r1
+  ready:
+    id: 2026-12-27_14-51-01-97b2bcad
+    frames: 56
+    first: battle
+    last: battle
+    loop: true
+    tag: 밀짚허수아비·전투 준비·측면·r1
+  attack:
+    id: 2026-12-27_14-51-02-c4d3e769
+    frames: 39
+    first: battle
+    last: battle
+    loop: false
+    tag: 밀짚허수아비·공격·측면·r1
+  hurt:
+    id: 2026-12-27_14-51-02-46cd812f
+    frames: 39
+    first: battle
+    last: battle
+    loop: false
+    tag: 밀짚허수아비·피격·측면·r1
