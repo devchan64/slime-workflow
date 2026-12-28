@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 채택본을 수정 저장하거나 재채택할 때도 `main`으로 전환하고 참조를 갱신한다. 기존 리비전과 불변 등록 이력은 보존하며 새 번호는 `v1-rN`과 `rN`의 최대 번호에서 이어간다. [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
+스킬 문서와 작업 자료의 채택·재채택, 후보 번호와 이력 보존은 [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)을 따른다.
 
 Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽는다. **기존 스킬을 수정하거나 Git으로 갱신한 뒤에는 다시 등록할 필요가 없다.** 실행 중인 세션에 변경이 보이지 않으면 새 세션에서 스킬 목록을 확인한다.
 
@@ -12,6 +12,9 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 | 업무 | 판단을 맡는 문서 | 다음 단계로 전달할 결과 |
 |---|---|---|
+| 인물 식별 | [동일인과 화자 키](domains/character-identity-main.md) | 분기별 배역 ID, 설정 근거와 원화 불일치 |
+| 배역 분류 | [서사 등급과 배역 교체](domains/character-role-main.md) | 실명 필요성, 재사용 범위와 집계 대상 |
+| 인간형 적 | [상대·무장·전투 원화 대조](../docs/story-human-enemies-main.md) | 장면별 전투 키와 무장, 등록 요청 시 임시 시트 여부 |
 | 종 선정 | [몬스터 생태](domains/monster-ecology-main.md) | 종·장소·행동 근거와 보류 사유. 포즈 제작에는 외형과 동작만 전달 |
 | 필드 편성 | [필드 배치](domains/field-placement-main.md) | 배치·조우별 변경안과 버전, 보호 중인 채널 |
 | 난이도 비교 | [전투 밸런스](shared/slime-game-login-review/references/balance-main.md) | 동일 조건으로 비교한 승률과 승리 비용. 수치 변경은 별도 요청으로 처리 |
