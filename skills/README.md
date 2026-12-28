@@ -52,7 +52,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 ## 지면과 배경
 
-[slime-environment-art](shared/slime-environment-art/SKILL.md)는 맵 타일, 독립 오브젝트, 몬스터와 배경의 용도별 제작 지시와 검수 기준을 다룬다.
+[slime-environment-art](shared/slime-environment-art/SKILL.md)는 [야외·도시·전투 필드 원화와 에셋 제작](domains/field-art-main.md)을 안내한다. 조감도·타일·빌보드·건물과 독립 오브젝트·몬스터·배경의 용도별 제작 및 검수 기준을 다룬다.
 
 ## 캐릭터 베이스라인
 

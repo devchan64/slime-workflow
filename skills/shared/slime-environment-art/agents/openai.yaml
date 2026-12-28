@@ -1,4 +1,4 @@
 interface:
-  display_name: "SLIME 지면과 배경 제작"
-  short_description: "지면 타일과 독립 오브젝트, 로그인 배경의 제작 지시와 검수 기준을 구성합니다"
-  default_prompt: "$slime-environment-art 스킬로 대상의 용도와 표시 크기에 맞춰 제작 지시를 작성해 줘."
+  display_name: "SLIME 필드 원화와 환경 에셋 제작"
+  short_description: "야외·도시·전투 필드의 조감도, 타일, 빌보드와 건물 제작·검수"
+  default_prompt: "$slime-environment-art 스킬로 대상 필드의 구도와 동선을 정리하고 원화·에셋별 제작 지시와 검수 기준을 작성해 줘."
