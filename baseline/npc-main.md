@@ -15,14 +15,14 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 지역 인물 | [npc-regional/](npc-regional/) | 13 |
 | 길드 대여 동료 | [npc-guild/](npc-guild/README.md) | 1 |
 | 조연 | [npc-supporting/](npc-supporting/README.md) | 14 |
-| 실명 단역 · 일반 | [npc-minor/](npc-minor/README.md) | 25 |
+| 실명 단역 · 일반 | [npc-minor/](npc-minor/README.md) | 36 |
 | 지역 고정 단역 · 상시 검토 | [npc-minor-regular/](npc-minor-regular/README.md) | 14 |
-| 지역 고정 단역 · 조건부 | [npc-minor-conditional/](npc-minor-conditional/README.md) | 9 |
+| 지역 고정 단역 · 조건부 | [npc-minor-conditional/](npc-minor-conditional/README.md) | 10 |
 | 공용 외형 | [유형별 경로](npc-extras-main.md) | 인물 수에서 제외 |
 
-공통 원화를 쓰는 실명 단역 12명은 [공통 배정표](npc-minor-main.md#공통-원화)에서 찾는다. 위 표의 실명 단역 수는 전용 원본 기준이다. 상시 검토 14명은 전용 원화를 쓴다. 조건부 10명 중 알도만 공통 원화를 쓴다.
+실명 단역 60명은 모두 전용 원화를 사용한다. [이관 내역](npc-minor-main.md#전용-원화-이관)
 
-각 폴더에서 `<경로명>/manifest.yaml`을 확인한다. 개명한 인물의 경로명은 현재 이름을 따른다. 등록 ID는 매니페스트의 `character_id`를 사용하고 폴더명으로 추정하지 않는다. 다미와 이든의 동작 입력은 실명 단역 폴더에 있다. 이든의 4방향 원화는 공용 폴더에 둔다. [지역 고정 단역](npc-minor-main.md#지역-고정-단역)은 실명 단역의 하위 분류이며 위 지역 인물에 중복 등록하지 않는다.
+각 폴더에서 `<경로명>/manifest.yaml`을 확인한다. 개명한 인물의 경로명은 현재 이름을 따른다. 등록 ID는 매니페스트의 `character_id`를 사용하고 폴더명으로 추정하지 않는다. 다미와 이든의 동작 입력은 실명 단역 폴더에 있다. 이든의 전신 제작 이력은 인물 폴더 안의 four-directions에 둔다. [지역 고정 단역](npc-minor-main.md#지역-고정-단역)은 실명 단역의 하위 분류이며 위 지역 인물에 중복 등록하지 않는다.
 
 ## 인물과 배역별 제작 기록
 

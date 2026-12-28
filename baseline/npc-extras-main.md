@@ -6,18 +6,18 @@
 
 [유형·용도별 목록](character-story/extras-main.md) · [명명과 재사용 정책](character-story/README.md)
 
-인물별 전용 원화는 [등급별 목록](README.md#실명-인물과-엑스트라)에서 확인한다. 아래 유형별 폴더는 실명 단역과 엑스트라 등에 배정할 공용 외형을 관리한다. 외형마다 하위 폴더 하나에 채택본과 검수본, 각 제작 기록을 함께 둔다. 채택 파일은 해당 폴더의 `manifest.yaml`에서 확인한다.
+인물별 전용 원화는 [등급별 목록](README.md#실명-인물과-엑스트라)에서 확인한다. 아래 유형별 폴더는 익명 엑스트라에 배정할 공용 외형을 관리한다. 외형마다 하위 폴더 하나에 채택본과 검수본, 각 제작 기록을 함께 둔다. 채택 파일은 해당 폴더의 `manifest.yaml`에서 확인한다.
 
 | 유형 | 원본 폴더 | 외형 수 |
 |---|---|---:|
-| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 10 |
-| [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 4 |
+| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 6 |
+| [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 3 |
 | [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 4 |
-| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 11 |
-| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 17 |
+| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 8 |
+| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 13 |
 | [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 4 |
 | [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 2 |
-| 합계 | | 52 |
+| 합계 | | 40 |
 
 [지역 복색 통합표](character-story/extras-regional-main.md)에서 통합한 106종의 현재 대표본과 제작 이력으로만 보존한 1종을 확인한다. 이전 원화는 집계에서 제외한다. 포로1과 부상자3은 각각 19번과 74번을 사용한다.
 
@@ -25,7 +25,7 @@
 
 혜진·혜원·경수·준기·상철의 원본은 [등급별 인물 폴더](README.md#실명-인물과-엑스트라)에 있다.
 
-[실명 단역 16명의 공통 원화 배정표](npc-minor-main.md#공통-원화)에서 장면별 배정을 확인한다. 이든의 공용 범위는 4방향 전신에 한정한다.
+[실명 단역 12명의 이관 기록](npc-minor-main.md#전용-원화-이관)은 익명 배정에서 제외한다.
 
 EP03에서 이관한 외형은 기존 폴더명과 참조 ID를 유지한다. 예를 들어 [통합 전 운송인](npc-extras-carrier/carrier-four-directions/manifest.yaml)은 `baseline/npc-extras-carrier/carrier-four-directions/`에 있다. 드렌 전용 [황토색 허리띠 남성](npc-minor-conditional/dren/ochre-sash-man-four-directions/manifest.yaml)은 드렌의 조건부 단역 폴더에서 장면용 원화로 관리한다.
 

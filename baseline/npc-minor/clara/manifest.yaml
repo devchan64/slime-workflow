@@ -21,7 +21,7 @@ source:
   inputs:
   - path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
     sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
-  - path: baseline/npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png
+  - path: baseline/npc-minor/jeff/field-inspector-four-directions-r2.png
     sha256: 723b026cff46f426d12c7decb5ae9eb3628d23e231e29c48b0f3eeda4839cf95
   - path: slime-assets/assets/story/illustrations/garam/ep03-survivors/cs-garam-ep03-art-345-main.webp
     sha256: 4fa26cdf5458947a221a5a2cb533c7b0e0b1856c54591dcf0907df4c729ed122

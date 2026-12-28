@@ -1,0 +1,56 @@
+version: main
+status: user_approved
+subject: 제프
+exclusive_to: 제프
+reference_id: cs-garam-ep03-field-inspector-four-directions
+path: field-inspector-four-directions-main.png
+sha256: 8ad39a9b362a44f412d084d0043c22046e98f794807bfb92214990f57880e28d
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+scene_ids:
+- SC0349
+- SC0355
+source:
+  generator: ImageGen
+  artifact: exec-23cd0709-407e-4da6-89fd-8889a8ab6d77.png
+  inputs:
+  - index: 1
+    path: baseline/npc-minor/jeff/jeff-four-directions-r10.png
+    sha256: e57349d6d7a3a6b4007560ef6504134fcd1b81f986a9b3700496a8124a7e61ca
+    role: 제프 남성 외형
+  - index: 2
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 남성 기본형 관절 기준
+  prompt: Fine adjustment to image one. Make the heads just 4 percent larger, and
+    slightly shorten the lower legs, while keeping an adult male with normal proportions
+    and exactly the same design. Aim 6.5 heads tall adult man. Use second image as
+    underlying proportion mannequin. Same face, tousled brown hair, short stubble,
+    shirt, vest, scarf, boots, paper and pencil sleeve on his right. Keep exact 2x2
+    layout and positions. Four full body views front, right facing 3/4, right profile,
+    back. Plain white, no text.
+front_landmarks_y_px:
+  crown: 20
+  chin: 108
+  sole: 589
+estimated_error_px:
+  crown: 3
+  chin: 2
+  sole: 3
+estimated_heads: 6.47
+range_heads:
+- 6.12
+- 6.86
+measurement: 머리카락과 굽 제외 추정. 목표에 근접. 추정 오차에 따라 경계 판정
+oblique_review: 오른쪽 허리에 점검표와 필기구를 착용한다. 사선에서 어깨 폭이 자연스럽게 좁아진다. 마네킨에 비해 팔꿈치가 조금 높고
+  골반과 무릎은 비슷한 높이다. 양발이 접지하고 네 방향 모두 잘림이 없다.
+gender: 남성
+role: 실명 단역 · 현장 표지 점검 담당
+approved_on: '2026-12-28'
+adopted_from: jeff-four-directions-r11.png

@@ -1,0 +1,66 @@
+version: r2
+status: pending_review
+subject: 토마
+exclusive_to: 토마
+reference_id: cs-garam-ep03-grain-representative-four-directions
+path: toma-four-directions-r2.png
+sha256: 321b40dc60e3ec2c97d7fab5b320a4933f22c7ab584bac326d7de45a76bb1c29
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+scene_ids:
+- SC0220
+source:
+  generator: ImageGen
+  artifact: exec-f441e94a-d1f5-4a11-9ab0-f883e07d344a.png
+  inputs:
+  - index: 1
+    path: baseline/npc-minor/toma/grain-representative-four-directions-main.png
+    sha256: e87f9b42fe698ce0854e70d946d737322a44ea5d76b9550d2a97964acd48b4ad
+    role: 기존 채택 외형
+  - index: 2
+    path: baseline/mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형과 관절 기준
+  prompt: Create a newly drawn, polished, character-specific Korean fantasy RPG production
+    turnaround sheet. Reference 1 is the adopted identity and clothing; preserve that
+    person's face, hair, skin, build, wardrobe silhouette and palette while giving
+    the new drawing distinctive professional details below. Reference 2 is the anatomical
+    proportion mannequin only. Match its body and joint positions, compact adult 6.5
+    head lengths tall crown-to-sole (excluding hair and hat), generous head size,
+    normal anatomical elbows, living hands with natural fingers. Clean hand-drawn
+    ink contours with rich warm cel shading, expressive eyes, careful fine tailoring
+    and tactile worn leather, like reference 1. SQUARE, 2x2 separated by white space
+    only, exactly four equal-scale full body views of the same individual on pure
+    white, generous clear margins, no cutoffs, no text, borders, ground shadows or
+    scenery. Upper left straight front, upper right three quarter facing screen RIGHT,
+    lower left exact profile facing screen RIGHT, lower right straight back. Neutral
+    standing relaxed arms down, empty hands. All costume details consistent, never
+    mirror asymmetric details. Toma, a sturdy adult male test-track wagon receiver.
+    Friendly and practical, warm open grin, tousled chestnut hair, rolled ivory sleeves,
+    short brown waistcoat, knotted brick-red neckerchief, ochre wrap sash knotted
+    on his own left, earth-brown work trousers, lace-up work boots. Show a visibly
+    worn sloping scuffed heel on HIS LEFT boot only (viewer LEFT in rear view), light
+    rubbed leather at the back of that heel and a small stitched reinforcement, his
+    right heel square and intact. Slight track dust on boot toes and trouser cuffs.
+    Strong callused hands. No wagon, no footprints, no extra props.
+front_landmarks_y_px:
+  crown: 22
+  chin: 111
+  sole: 590
+estimated_error_px:
+  crown: 4
+  chin: 2
+  sole: 3
+estimated_heads: 6.38
+range_heads:
+- 5.99
+- 6.83
+measurement: 머리카락·모자·굽을 제외한 추정치. 오차 범위에서 판정이 바뀌므로 경계로 분류한다.
+oblique_review: 붉은 목수건과 왼쪽 허리 매듭, 굵은 팔과 편안한 미소를 유지했다. 사선에서 양발 접지와 걷은 소매를 확인했다. 후면
+  왼발 뒤축에 수선 자국이 보이나 굽의 편마모는 약해 발자국 장면에서는 추가 강조가 필요하다.

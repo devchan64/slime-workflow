@@ -1,0 +1,65 @@
+version: r4
+status: pending_review
+subject: 제프
+exclusive_to: 제프
+reference_id: cs-garam-ep03-field-inspector-four-directions
+path: jeff-four-directions-r4.png
+sha256: a5ff322f2d297a8abc45972d8fa1042f59a8b18653d70f4c222bbc2c651323ae
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+scene_ids:
+- SC0349
+- SC0355
+source:
+  generator: ImageGen
+  artifact: exec-eb62b5e5-87e1-4143-9131-96cf2ecefd0c.png
+  inputs:
+  - index: 1
+    path: baseline/npc-minor/jeff/jeff-four-directions-r3.png
+    sha256: c39d9b5427f308732d13dd95fba54621ed8aa8631607a3f7b5d63848bf0b084d
+    role: 외형과 비율 비교
+  - index: 2
+    path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 관절 기준
+  prompt: 'Correct the proportions of the adult woman Jeff in image 1, using image
+    2 as the exact four-view pose and anatomy guide. Redraw the full character sheet,
+    the same distinctive mature adult woman in all FOUR views. Match the mannequin''s
+    shoulder, elbow, wrist, knee and ankle levels. Relative to image 1 reduce head
+    size (width and height) by about 5%, slightly broaden shoulders, raise the knee
+    line to 68% of standing height and lengthen the lower legs slightly. Aim for 6.5
+    anatomical head lengths crown to bare sole excluding hair; head with hair should
+    occupy 16% of total height. Avoid oversized head, short shins, slumping, bent
+    knees, fashion model elongation. Level hips and straight weight bearing legs,
+    feet grounded. Side view has upright neck and natural lumbar posture. Same height
+    across the four figures, same joint levels in corresponding panels. Match image
+    1 precisely for warm detailed Korean fantasy RPG hand-inked cel shading, composed
+    adult facial features, dark brown low bun, rolled ivory sleeves, umber wrap vest,
+    diagonal double stitching, ochre sash tied at her left waist, small brown leather
+    sleeve holding a pencil and a folded blank paper on HER RIGHT hip, loose dark
+    brown trousers tucked into simple short brown leather boots. Keep hands relaxed
+    and empty. No mannequin joints. Exactly the existing square 2x2 composition: top
+    left straight FRONT, top right three-quarter toward screen RIGHT, bottom left
+    true profile toward screen RIGHT, bottom right straight back. Keep whole head,
+    hair and feet inside each quarter with white margins. Pure white background, no
+    text, no lines, no marks, no shadows on floor.'
+front_landmarks_y_px:
+  crown: 26
+  chin: 101
+  sole: 572
+estimated_error_px:
+  crown: 3
+  chin: 2
+  sole: 3
+estimated_heads: 7.28
+range_heads:
+- 6.83
+- 7.8
+measurement: 머리카락과 굽 제외 추정. 머리가 작아 상한 초과
+oblique_review: 기존 여성 담당 외형 유지. 성별 설정 확인 전 채택 보류. 머리가 작아 상한 초과

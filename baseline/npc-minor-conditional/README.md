@@ -2,9 +2,9 @@
 
 문서 버전: main
 
-[실명 단역 전체 색인](../npc-minor-main.md) · [공통 배정표](../npc-minor-main.md#공통-원화)
+[실명 단역 전체 색인](../npc-minor-main.md) · [전용 배정표](../npc-minor-main.md#전용-원화-이관)
 
-10명 중 전용 원화 9명, 공통 원화 1명이다. 해당 작업일·노선·분기·운영 기간 또는 지정 사건과 후속 처리에만 배치를 검토한다. 같은 장소에 있어도 조건이 맞지 않으면 배정하지 않는다.
+10명 모두 전용 원화를 쓴다. 해당 작업일·노선·분기·운영 기간 또는 지정 사건과 후속 처리에만 배치를 검토한다. 같은 장소에 있어도 조건이 맞지 않으면 배정하지 않는다.
 
 ## 전용 원화
 
@@ -19,9 +19,4 @@
 | 제롬 | [4방향 전신](jerome/jerome-four-directions-main.png) · [기록](jerome/manifest.yaml) |
 | 핀 | [녹색 두건 일꾼](finn/green-kerchief-four-directions-main.png) · [기록](finn/manifest.yaml) |
 | 헥터 | [4방향 전신](hector/hector-four-directions-main.png) · [기록](hector/manifest.yaml) |
-
-## 공통 원화
-
-알도
-
-장면과 외형은 [공통 배정표](../npc-minor-main.md#공통-원화)에서 확인한다.
+| 알도 | [담당자 / 해진 남색 소매](aldo/grain-buyer-four-directions-main.png) · [기록](aldo/manifest.yaml) |

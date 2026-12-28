@@ -18,7 +18,7 @@
 | 귀환 확인 담당232 | [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 수문 연락 담당231 |
 | 구금 문의 담당224 | [경비 / 은색 갑옷·붉은 망토 호위](../npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) | [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 현지 호위223 |
 | 인계처 경비238 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | [경비 / 투구·콧수염](../npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-main.png) | 협력호위171 |
-| 길목 신호수240 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | [담당자 / 넓은 챙모자·사선 가방끈](../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/extra-staff-wide-hat-strap-four-directions-main.png) | 관측담당199 |
+| 길목 신호수240 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | [담당자 / 넓은 챙모자·사선 가방끈](../npc-minor/ren/extra-staff-wide-hat-strap-four-directions-main.png) | 관측담당199 |
 | 인원 확인 담당241 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 외곽담당212 |
 | 짐 보관 담당242 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | [담당자 / 콧수염·남색 조끼](../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | 외곽담당212 |
 
@@ -83,7 +83,7 @@
 | 곡온벌 | SC0145 | 동료51 | 현장작업 | [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | 53 | 기존 유지 |
 | 곡온벌 | SC0148 | 담당52 | 인수 | [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 142 | 복색 통합 |
 | 곡온벌 | SC0148 | 인부53 | 운반인부 | [일꾼 / 회색 상의·연갈색 앞치마](../npc-extras-worker/repairer-four-directions/repairer-four-directions-main.png) | 58 | 복색 통합 |
-| 곡온벌 | SC0149 | 주민대표54 | 대표 | [담당자 / 붉은 목수건·짧은 조끼](../npc-extras-staff/grain-representative-four-directions/grain-representative-four-directions-main.png) | — | 기존 유지 |
+| 곡온벌 | SC0149 | 주민대표54 | 대표 | [담당자 / 붉은 목수건·짧은 조끼](../npc-minor/toma/grain-representative-four-directions-main.png) | — | 기존 유지 |
 | 곡온벌 | SC0149 | 배분담당55 | 배분 | [담당자 / 황토 앞치마·녹색 치마](../npc-extras-staff/ration-attendant-four-directions/ration-attendant-four-directions-main.png) | — | 기존 유지 |
 | 곡온벌 | SC0150 | 작업자56 | 농작업 | [일꾼 / 밀짚모자·갈색 조끼](../npc-extras-worker/straw-hat-farmer-four-directions/straw-hat-farmer-four-directions-main.png) | — | 기존 유지 |
 | 곡온벌 | SC0151 | 기록담당57 | 기록 | [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 8 | 기존 유지 |
@@ -110,7 +110,7 @@
 | 흰마루 | SC0182 | 수신담당75 | 연락 | [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | 104 | 근접 구분 |
 | 흰마루 | SC0185 | 연락담당76 | 연락 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 7 | 대표 |
 | 흰마루 | SC0187 | 관측자77 | 관측 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 167 | 대표 |
-| 흰마루 | SC0187 | 관측자78 | 관측 | [담당자 / 넓은 챙모자·사선 가방끈](../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/extra-staff-wide-hat-strap-four-directions-main.png) | — | 근접 구분 |
+| 흰마루 | SC0187 | 관측자78 | 관측 | [담당자 / 넓은 챙모자·사선 가방끈](../npc-minor/ren/extra-staff-wide-hat-strap-four-directions-main.png) | — | 근접 구분 |
 | 흰마루 | SC0188 | 연락인79 | 연락 | [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | 5 | 근접 구분 |
 | 흰마루 | SC0189 | 담당80 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 6 | 대표 |
 | 흰마루 | SC0190 | 인수자81 | 인수 | [담당자 / 콧수염·남색 조끼](../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | 30 | 대표 |
@@ -119,7 +119,7 @@
 | 호위접점 | SC0195 | 수레주인82 | 운송담당 | [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 33 | 대표 |
 | 호위접점 | SC0196 | 호위83 | 호위 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 89 | 대표 |
 | 호위접점 | SC0196 | 담당84 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 6 | 대표 |
-| 호위접점 | SC0200 | 담당85 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | — | 근접 구분 |
+| 호위접점 | SC0200 | 담당85 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | — | 근접 구분 |
 | 호위접점 | SC0200 | 첫 접점 연락인219 | 연락 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 14 | 복색 통합 |
 | 호위접점 | SC0201 | 첫 접점 대표220 | 대표 | [담당자 / 황토 조끼 갈대 대표](../npc-extras-staff/ochre-vest-representative-four-directions/ochre-vest-representative-four-directions-main.png) | 6 | 근접 교체 |
 | 갈대접점 | SC0203 | 운송인86 | 운송담당 | [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 7 | 대표 |
@@ -127,7 +127,7 @@
 | 갈대접점 | SC0205 | 담당87 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 8 | 대표 |
 | 갈대접점 | SC0206 | 면담담당88 | 접수 | [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | 54 | 복색 통합 |
 | 갈대접점 | SC0206 · SC0207 | 증인89 | 마을주민 | [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 106 | 대표 |
-| 갈대접점 | SC0208 | 담당90 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 7 | 근접 구분 |
+| 갈대접점 | SC0208 | 담당90 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | 7 | 근접 구분 |
 | 갈대접점 | SC0209 | 연락인91 | 연락 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 8 | 대표 |
 | 갈대접점 | SC0210 | 운반자92 | 운반인부 | [운송인 / 흰 두건·황토 앞치마](../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | 64 | 대표 |
 | 갈대접점 | SC0210 | 인수담당93 | 인수 | [담당자 / 콧수염·남색 조끼](../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | 19 | 대표 |
@@ -141,7 +141,7 @@
 | 온새김 | SC0217 | 동료101 | 현장작업 | [일꾼 / 황토 앞치마·걷은 소매](../npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-main.png) | 71 | 근접 구분 |
 | 온새김 | SC0218 | 현장담당102 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 6 | 대표 |
 | 온새김 | SC0219 | 인수담당103 | 인수 | [담당자 / 콧수염·남색 조끼](../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | 8 | 대표 |
-| 온새김 | SC0220 | 담당104 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 11 | 근접 구분 |
+| 온새김 | SC0220 | 담당104 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | 11 | 근접 구분 |
 | 온새김 | SC0220 | 연락인105 | 연락 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 10 | 대표 |
 | 온새김 | SC0220 | 연락인106 | 연락 | [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | 31 | 근접 구분 |
 | 온새김 | SC0221 | 동료107 | 현장작업 | [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | 127 | 복색 통합 |
@@ -156,7 +156,7 @@
 | 온새김 | SC0234 | 현장호위116 | 호위 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 37 | 대표 |
 | 온새김 | SC0235 | 정비담당117 | 수선 | [일꾼 / 회색 상의·연갈색 앞치마](../npc-extras-worker/repairer-four-directions/repairer-four-directions-main.png) | 17 | 대표 |
 | 온새김 | SC0235 | 작업자118 | 현장작업 | [일꾼 / 붉은 조끼·걷은 소매](../npc-extras-worker/red-vest-four-directions/red-vest-four-directions-main.png) | — | 근접 구분 |
-| 온새김 | SC0236 | 현장담당119 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 15 | 근접 구분 |
+| 온새김 | SC0236 | 현장담당119 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | 15 | 근접 구분 |
 | 온새김 | SC0237 | 연락인120 | 연락 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 16 | 대표 |
 | 온새김 | SC0237 · SC0238 | 인수담당121 | 인수 | [담당자 / 콧수염·남색 조끼](../npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-main.png) | 17 | 대표 |
 | 온새김 | SC0238 | 현장담당122 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 5 | 대표 |
@@ -167,7 +167,7 @@
 | 온새김 | SC0241 | 전달자127 | 전달 | [담당자 / 갈색 망토 전달자](../npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) | 66 | 대표 |
 | 온새김 | SC0242 | 연락인128 | 연락 | [담당자 / 청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) | 21 | 근접 구분 |
 | 온새김 | SC0242 | 협력호위129 | 호위 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 7 | 대표 |
-| 온새김 | SC0243 | 길드담당130 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 6 | 근접 구분 |
+| 온새김 | SC0243 | 길드담당130 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | 6 | 근접 구분 |
 | 합의거점 | SC0245 | 팀담당131 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 6 | 대표 |
 | 합의거점 | SC0246 | 현장담당132 | 현장관리 | [담당자 / 황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) | 5 | 근접 구분 |
 | 합의거점 | SC0248 | 운송인133 | 운송담당 | [운송인 / 갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 8 | 대표 |
@@ -190,7 +190,7 @@
 | 별우물 | SC0292 | 현지호위148 | 호위 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 49 | 대표 |
 | 별우물 | SC0292 | 참가자149 | 마을주민 | [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 32 | 대표 |
 | 별우물 | SC0294 | 현장담당150 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 8 | 대표 |
-| 별우물 | SC0295 | 담당151 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 51 | 근접 구분 |
+| 별우물 | SC0295 | 담당151 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | 51 | 근접 구분 |
 | 별우물 | SC0297 | 생존자152 | 귀환자 | [여행자 / 붉은 상의·녹색 허리띠](../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) | 134 | 대표 |
 | 별우물 | SC0297 | 현지담당153 | 현장관리 | [담당자 / 황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) | 50 | 근접 구분 |
 | 별우물 | SC0298 | 참가자154 | 마을주민 | [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 5 | 대표 |
@@ -226,23 +226,23 @@
 | 연합협상지 | SC0362 | 전달자186 | 전달 | [담당자 / 갈색 망토 전달자](../npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) | 120 | 기존 유지 |
 | 연합협상지 | SC0362 | 현장담당188 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 7 | 대표 |
 | 연합협상지 | SC0365 | 참여자190 | 마을주민 | [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) | 10 | 대표 |
-| 연합협상지 | SC0365 | 귀환담당191 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 9 | 근접 구분 |
+| 연합협상지 | SC0365 | 귀환담당191 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | 9 | 근접 구분 |
 | 연합협상지 | SC0368 | 보고자192 | 전달 | [담당자 / 녹색 겉옷·회색 머리](../npc-extras-staff/green-robe-four-directions/green-robe-four-directions-main.png) | 334 | 근접 구분 |
 | 연합협상지 | SC0369 | 회색고개담당193 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 6 | 대표 |
 | 연합협상지 | SC0369 | 귀환자194 | 귀환자 | [여행자 / 붉은 상의·녹색 허리띠](../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) | 31 | 대표 |
 | 연합협상지 | SC0369 | 전달자225 | 전달 | [담당자 / 갈색 망토 전달자](../npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) | 6 | 기존 유지 |
 | 연합협상지 | SC0370 | 담당195 | 현장관리 | [담당자 / 황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) | 72 | 근접 구분 |
-| 연합협상지 | SC0373 | 합류담당196 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 7 | 근접 구분 |
+| 연합협상지 | SC0373 | 합류담당196 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | 7 | 근접 구분 |
 | 연합협상지 | SC0373 | 배식담당197 | 배분 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | 21 | 복색 통합 |
 | 분지외곽 | SC0376 | 현장호위198 | 호위 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) | 24 | 대표 |
-| 분지외곽 | SC0376 | 길목 신호수240 | 관측 | [담당자 / 넓은 챙모자·사선 가방끈](../npc-extras-staff/extra-staff-wide-hat-strap-four-directions/extra-staff-wide-hat-strap-four-directions-main.png) | 55 | 근접 교체 |
+| 분지외곽 | SC0376 | 길목 신호수240 | 관측 | [담당자 / 넓은 챙모자·사선 가방끈](../npc-minor/ren/extra-staff-wide-hat-strap-four-directions-main.png) | 55 | 근접 교체 |
 | 분지외곽 | SC0377 | 현장담당200 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 7 | 대표 |
 | 분지외곽 | SC0379 · SC0385 | 관측담당199 | 관측 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 70 | 기존 유지 |
 | 분지외곽 | SC0382 | 작업자202 | 현장작업 | [일꾼 / 갈색 수염·넓은 앞치마](../npc-extras-worker/porter-four-directions/porter-four-directions-main.png) | 93 | 대표 |
 | 분지외곽 | SC0386 | 현장연락인204 | 연락 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 28 | 대표 |
 | 분지외곽 | SC0391 | 전방담당205 | 현장관리 | [담당자 / 갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) | 13 | 대표 |
 | 분지외곽 | SC0391 | 수선담당206 | 수선 | [일꾼 / 회색 상의·연갈색 앞치마](../npc-extras-worker/repairer-four-directions/repairer-four-directions-main.png) | 89 | 대표 |
-| 분지외곽 | SC0392 | 후방담당207 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-extras-staff/field-inspector-four-directions/field-inspector-four-directions-main.png) | 18 | 근접 구분 |
+| 분지외곽 | SC0392 | 후방담당207 | 현장관리 | [담당자 / 갈색 조끼·짧은 장화](../npc-minor/jeff/field-inspector-four-directions-main.png) | 18 | 근접 구분 |
 | 최종인계지 | SC0393 | 담당208 | 현장관리 | [담당자 / 황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) | 22 | 근접 구분 |
 | 최종인계지 | SC0395 | 관측자209 | 관측 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | 9 | 대표 |
 | 후송선 | SC0396 | 구출자210 | 귀환자 | [여행자 / 붉은 상의·녹색 허리띠](../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) | 26 | 대표 |

@@ -2,9 +2,9 @@
 
 문서 버전: main
 
-[실명 단역 전체 색인](../npc-minor-main.md) · [공통 배정표](../npc-minor-main.md#공통-원화)
+[실명 단역 전체 색인](../npc-minor-main.md) · [전용 배정표](../npc-minor-main.md#전용-원화-이관)
 
-36명 중 전용 원화 25명, 공통 원화 11명이다. 특정 지역에 고정하지 않은 실명 단역이다. 벤의 전신과 야외 원화는 한 인물의 용도별 자료다.
+36명 모두 전용 원화를 쓴다. 특정 지역에 고정하지 않은 실명 단역이다. 벤의 전신과 야외 원화는 한 인물의 용도별 자료다.
 
 ## 전용 원화
 
@@ -35,11 +35,16 @@
 | 팍스 | [빈 그릇 주민](pax/empty-bowl-resident-four-directions-main.png) · [기록](pax/manifest.yaml) |
 | 펠릭스 | [4방향 전신](felix/felix-four-directions-main.png) · [기록](felix/manifest.yaml) |
 | 해리스 | [4방향 전신](harris/harris-four-directions-main.png) · [기록](harris/manifest.yaml) |
+| 이든 | [주민 / 검은 곱슬머리·남색 셔츠](eden/four-directions/extra-villager-curly-navy-four-directions-main.png) · [기록](eden/four-directions/manifest.yaml) |
+| 에릭 | [주민 / 갈색 조끼·검정 바지](eric/grain-queue-brown-vest-four-directions-main.png) · [기록](eric/manifest.yaml) |
+| 나비 | [주민 / 땋은 머리·자주색 원피스](nabi/captive-braid-four-directions-main.png) · [기록](nabi/manifest.yaml) |
+| 올가 | [주민 / 흰 귀밑머리·갈색 조끼](olga/captive-temple-four-directions-main.png) · [기록](olga/manifest.yaml) |
+| 잭 | [여행자 / 붉은 숄·가죽끈](jack/extra-traveler-red-shawl-four-directions-main.png) · [기록](jack/manifest.yaml) |
+| 빈센트 | [일꾼 / 어두운 머리띠·갈색 앞치마](vincent/extra-worker-dark-band-four-directions-main.png) · [기록](vincent/manifest.yaml) |
+| 올리버 | [일꾼 / 밝은 머리띠·붉은 앞치마](oliver/extra-worker-red-apron-light-band-four-directions-main.png) · [기록](oliver/manifest.yaml) |
+| 토마 | [수레 인수자 / 붉은 목수건·짧은 조끼](toma/grain-representative-four-directions-main.png) · [채택 기록](toma/manifest.yaml) · [원본 r2](toma/toma-four-directions-r2.png) |
+| 그렉 | [일꾼 / 흰 머리띠·갈색 앞치마](greg/extra-worker-white-band-brown-apron-four-directions-main.png) · [기록](greg/manifest.yaml) |
+| 렌 | [관측팀 대원 / 넓은 챙모자·사선 가방끈](ren/extra-staff-wide-hat-strap-four-directions-main.png) · [채택 기록](ren/manifest.yaml) · [원본 r4](ren/ren-four-directions-r4.png) |
+| 제프 | [남성 현장 점검 담당 / 갈색 조끼·점검표](jeff/field-inspector-four-directions-main.png) · [채택 기록](jeff/manifest.yaml) · [원본 r11](jeff/jeff-four-directions-r11.png) |
 
-## 공통 원화
-
-그렉·나비·렌·빈센트·에릭·올가·올리버·이든·잭·제프·토마
-
-장면과 외형은 [공통 배정표](../npc-minor-main.md#공통-원화)에서 확인한다.
-
-[다미](dami/README.md)와 [이든](eden/README.md)의 초상화와 동작 입력은 등록된 인물 경로를 유지한다. 이든은 공통 전신 원화를 쓰므로 전용 인원에서 제외한다.
+[다미](dami/README.md)와 [이든](eden/README.md)의 등록된 초상화와 동작 입력은 유지한다.

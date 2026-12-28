@@ -2,13 +2,13 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r22.md) · [유형별 검수안](extras-groups-r22.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r23.md) · [유형별 검수안](extras-groups-r23.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
 ## 대표본으로 통합한 106종
 
-기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 제작 이력 1종은 집계에서 제외한다. 활성 배정은 공용 원화 52종이다. 별도 역할 원화 2종은 등록 에셋의 출처로만 보존하며 위 106종에 포함하지 않는다. 대본의 직무·이름·번호에는 변화가 없다.
+기존 이미지와 제작 당시 입력은 보존한다. 이전 원화의 manifest.yaml에서 `superseded_by`는 해당 파일 기준 상대 경로다. 제작 이력 1종은 집계에서 제외한다. 실명 단역 12종을 [전용 폴더](../npc-minor-main.md#전용-원화-이관)로 이관했다. 활성 익명 원화는 40종이다. 아래 차수별 기록은 당시의 배정이다. 별도 역할 원화 2종은 등록 에셋의 출처로만 보존하며 위 106종에 포함하지 않는다. 대본의 직무·이름·번호에는 변화가 없다.
 
 ### 1차 통합 8쌍
 
@@ -110,7 +110,7 @@
 |---|---|---:|---|
 | [경비 / 머리띠·갈색 조끼](../npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-main.png) | [경비 / 검은 수염·갈색 두건](../npc-extras-guard/salt-bearded-escort-four-directions/salt-bearded-escort-four-directions-main.png) | 동시 | SC0158 옆길로 빠지는 호위와 적재대 무장조를 구분한다. |
 | [경비 / 갈색 후드·교차 가죽끈](../npc-extras-guard/counter-brown-hood-four-directions/counter-brown-hood-four-directions-main.png) | [경비 / 붉은 목도리·콧수염](../npc-extras-guard/counter-red-scarf-four-directions/counter-red-scarf-four-directions-main.png) | 동시 | SC0163 창병 세 명의 위치와 창을 유지한다. |
-| [주민 / 갈색 조끼·검정 바지](../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | [주민 / 갈색 조끼·황토 바지](../npc-extras-villager/queue-sack-youth-four-directions/queue-sack-youth-four-directions-main.png) | 13 | SC0100 식탁, SC0110 지도, SC0124 배급 줄과 SC0163 포대는 소품으로 구별한다. SC0048 에릭의 배정은 유지한다. |
+| [주민 / 갈색 조끼·검정 바지](../npc-minor/eric/grain-queue-brown-vest-four-directions-main.png) | [주민 / 갈색 조끼·황토 바지](../npc-extras-villager/queue-sack-youth-four-directions/queue-sack-youth-four-directions-main.png) | 13 | SC0100 식탁, SC0110 지도, SC0124 배급 줄과 SC0163 포대는 소품으로 구별한다. SC0048 에릭의 배정은 유지한다. |
 | [담당자 / 회색 수염·흰 허리끈](../npc-extras-staff/salt-recorder-four-directions/salt-recorder-four-directions-main.png) | [주민 / 회색 수염·흰 허리끈](../npc-extras-villager/grain-cart-beard-four-directions/grain-cart-beard-four-directions-main.png) | 17 | SC0123 수레 대기와 SC0141 통 운반, SC0164 기록 업무는 소품으로 구분한다. |
 | [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | [운송인 / 콧수염·갈색 앞치마](../npc-extras-carrier/gate-worker-four-directions/gate-worker-four-directions-main.png) | 0 | SC0132·0135 방앗간 작업과 SC0145 문간 운반에 적용한다. 흰 두건 인부50은 유지한다. |
 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | [일꾼 / 흰 앞치마·흰 머리](../npc-extras-worker/field-farmer-four-directions/field-farmer-four-directions-main.png) | 0 | SC0129·0130 배경 농작업자에 적용한다. 프랭크의 해진 밀짚모자는 유지한다. |
@@ -197,7 +197,7 @@
 | [운송인 / 흰 두건·황토 앞치마](../npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-main.png) | [주민 / 흰 두건·녹색 조끼](../npc-extras-villager/counter-recipient-four-directions/counter-recipient-four-directions-main.png) | 17 | SC0163 제작 58의 흰 두건 선두를 유지한다. 포대 청년보다 먼저 퇴장하고 수레는 배치하지 않는다. |
 | [주민 / 은발·분홍 앞치마](../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | [주민 / 남색 원피스](../npc-extras-villager/queue-indigo-four-directions/queue-indigo-four-directions-main.png) | 61 | SC0163 제작 61은 은발 주민으로 교체한다. 실명 단역 나비의 36번은 유지한다. |
 | [여행자 / 장밋빛 원피스·침구 배낭](../npc-extras-traveler/rose-traveler-four-directions/rose-traveler-four-directions-main.png) | [여행자 / 높은 묶음머리·분홍 조끼](../npc-extras-traveler/ponytail-backpacker-four-directions/ponytail-backpacker-four-directions-main.png) | 7 | SC0155 제작 86은 침구 배낭을 멘 여행자로 교체한다. SC0163 제작 131과 같은 외형을 쓰지만 별개의 배역이다. |
-| [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | [주민 / 갈색 조끼·검정 바지](../npc-extras-villager/grain-queue-brown-vest-four-directions/grain-queue-brown-vest-four-directions-main.png) | 5 | SC0100 식탁·SC0110 지도·SC0124 배급 줄·SC0163 포대 청년만 104번으로 바꾼다. 20번은 SC0048 에릭의 공용 배정으로 유지한다. |
+| [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | [주민 / 갈색 조끼·검정 바지](../npc-minor/eric/grain-queue-brown-vest-four-directions-main.png) | 5 | SC0100 식탁·SC0110 지도·SC0124 배급 줄·SC0163 포대 청년만 104번으로 바꾼다. 20번은 SC0048 에릭의 공용 배정으로 유지한다. |
 
 SC0130 s13·s17의 해진 밀짚모자는 프랭크의 식별 단서다. 제작 103(80번)은 익명 배정이 없어 유지한다. 프랭크는 전용 원화, SC0150 작업자56은 83번을 유지한다.
 

@@ -21,7 +21,7 @@
 | 03 | [서린](../npc-minor-regular/seorin/character-seorin-four-directions-v1.png) | 102% | 163.2cm | 81.6 | 551 | 24 | 112 | 605 | 6.6 | 6.2–7.0 | 경계 |
 | 04 | [토빈](../npc-regional/tobin/character-tobin-four-directions-main.png) | 98% | 156.8cm | 78.4 | 529 | 33 | 121 | 592 | 6.4 | 6.0–6.8 | 경계 |
 | 04 | [다미](../npc-minor/dami/character-dami-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 20 | 105 | 595 | 6.8 | 6.4–7.2 | 경계 |
-| 04 | [이든](../npc-extras-villager/extra-villager-curly-navy-four-directions/extra-villager-curly-navy-four-directions-main.png) | 99% | 158.4cm | 79.2 | 535 | 29 | 118 | 600 | 6.4 | 6.1–6.8 | 경계 |
+| 04 | [이든](../npc-minor/eden/four-directions/extra-villager-curly-navy-four-directions-main.png) | 99% | 158.4cm | 79.2 | 535 | 29 | 118 | 600 | 6.4 | 6.1–6.8 | 경계 |
 | 04 | [줄리안](../npc-supporting/julian/character-julian-four-directions-main.png) | 105% | 168cm | 84 | 567 | 22 | 102 | 594 | 7.2 | 6.7–7.7 | 경계 |
 | 05 | [바르덴](../npc-minor-conditional/barden/character-barden-four-directions-v1.png) | 105% | 168cm | 84 | 567 | 25 | 103 | 582 | 7.1 | 6.7–7.7 | 경계 |
 | 05 | [에드란](../npc-key-figures/edran/character-edran-four-directions-v1.png) | 115% | 184cm | 92 | 621 | 33 | 113 | 605 | 7.2 | 6.7–7.7 | 경계 |

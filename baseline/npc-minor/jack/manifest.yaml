@@ -1,0 +1,51 @@
+version: main
+exclusive_to: 잭
+status: user_approved
+subject: 여행자 / 붉은 숄·가죽끈
+reference_id: cs-garam-ep04-yunho-four-directions
+approved_on: '2026-12-27'
+adopted_from: yunho-four-directions-r3.png
+path: extra-traveler-red-shawl-four-directions-main.png
+sha256: 79d956cc6dbb474f5f1948845a2061bd81846642817636c01d103983df705e6e
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+source:
+  generator: ImageGen
+  artifact: exec-7cd05f56-24db-47ee-81ee-d7de04a7e548.png
+  inputs:
+  - path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-050-main.webp
+    sha256: f91ba7a0a2a08db047a4ae3cc270d709687a1bf09db5a51160430c3845ee40ed
+  - path: slime-assets/assets/story/illustrations/garam/ep04-divided-roads/cs-garam-ep04-art-052-main.webp
+    sha256: deb7079add19ff94cfcf4895a0e8b4d0aa1fb49a0c7c828a9d0f713020459c0b
+  revisions:
+  - version: r1
+    artifact: exec-f91bddf6-48b4-4de2-907e-1cd37e378f1d.png
+    sha256: acb60d55952331d4fe08af80d210a1ff2c39a608b8e58dd99a4d98a5f18000ce
+    input_hashes:
+    - fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    - f91ba7a0a2a08db047a4ae3cc270d709687a1bf09db5a51160430c3845ee40ed
+    - deb7079add19ff94cfcf4895a0e8b4d0aa1fb49a0c7c828a9d0f713020459c0b
+  - version: r2
+    artifact: exec-7ed1f633-a636-4451-89fa-29186c275cd9.png
+    sha256: c71cbc3bee0143ac24cc3b5e183a0a765318dddd95795093c4c73462d0d7a7dd
+    input_hashes:
+    - acb60d55952331d4fe08af80d210a1ff2c39a608b8e58dd99a4d98a5f18000ce
+  - version: r3
+    artifact: exec-7cd05f56-24db-47ee-81ee-d7de04a7e548.png
+    sha256: 79d956cc6dbb474f5f1948845a2061bd81846642817636c01d103983df705e6e
+    input_hashes:
+    - c71cbc3bee0143ac24cc3b5e183a0a765318dddd95795093c4c73462d0d7a7dd
+front_landmarks_y_px:
+  crown: 27
+  chin: 112
+  sole: 570
+estimated_heads: 6.39
+oblique_review: 사선에서 얼굴과 발이 같은 쪽을 향하고 가방은 본인 오른쪽에 있다.

@@ -1,6 +1,6 @@
 schema_version: 1
+exclusive_to: 이든
 character_id: eden
-artwork_type: shared
 field_motion_inputs:
   idle:
     path: eden-front-right-512x768-v1.png
@@ -35,7 +35,7 @@ body_front_reference:
   - 627
   - 627
 four_directions_reference:
-  path: ../../npc-extras-villager/extra-villager-curly-navy-four-directions/extra-villager-curly-navy-four-directions-main.png
+  path: four-directions/extra-villager-curly-navy-four-directions-main.png
   version: v1
   sha256: 26e0b7e352a45623539b74e18bbc55d2579363c0b17100c73f0e5ed8999e9a1c
   width: 1254
@@ -77,7 +77,7 @@ field_motion_review:
     sole: 603
   estimated_heads: 6.26
   extraction: crop=445:612:698:0,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
-  source_sheet: ../../npc-extras-villager/extra-villager-curly-navy-four-directions/extra-villager-curly-navy-four-directions-main.png
+  source_sheet: four-directions/extra-villager-curly-navy-four-directions-main.png
 
 face_reference:
   path: character-eden-face-front-square-v1.png

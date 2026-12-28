@@ -1,0 +1,54 @@
+version: r9
+status: pending_review
+subject: 제프
+exclusive_to: 제프
+reference_id: cs-garam-ep03-field-inspector-four-directions
+path: jeff-four-directions-r9.png
+sha256: ba70874361c0ceacb47523993d7a05de4c9a8e22ddf44e19cddfba7b204ffc11
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+scene_ids:
+- SC0349
+- SC0355
+source:
+  generator: ImageGen
+  artifact: exec-f8d4e454-9b48-41e2-9a9d-8ec8636052fa.png
+  inputs:
+  - index: 1
+    path: baseline/npc-minor/jeff/jeff-four-directions-r8.png
+    sha256: 0a9c7bd0b9a32717d661e38a5fbd14d8d4a25225d779c56203f85fdc94ed8242
+    role: 제프 남성 외형
+  - index: 2
+    path: baseline/mannequin/male-body-four-directions-6.7heads-v1.png
+    sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+    role: 남성 기본형 관절 기준
+  prompt: Proportional correction to sheet 1. REDRAW SAME MAN WITH LARGER HEAD AND
+    MORE COMPACT BODY IN ALL FOUR VIEWS. Increase head and face dimensions by 24 percent
+    relative to height. Make his legs slightly shorter. Use second mannequin's exact
+    compact proportions. Aim hair top at y=23 chin y=117 and boot soles y=575 on top
+    row of 1254px square. Match all 4 views. Keep adult man's mature rugged features,
+    hair, stubble and clothes and same right hip paper and pencil pouch and neckerchief.
+    Two by two grid, full body, front, right facing three quarter, right facing profile,
+    back. Clean white no text.
+front_landmarks_y_px:
+  crown: 32
+  chin: 154
+  sole: 594
+estimated_error_px:
+  crown: 3
+  chin: 2
+  sole: 3
+estimated_heads: 4.61
+range_heads:
+- 4.43
+- 4.8
+measurement: 머리카락과 굽 제외 추정. 머리가 커 하한 미달
+oblique_review: 오른쪽 허리에 점검표와 필기구를 착용한다. 머리가 커 하한 미달
+gender: 남성
+role: 실명 단역 · 현장 표지 점검 담당

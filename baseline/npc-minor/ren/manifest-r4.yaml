@@ -1,0 +1,56 @@
+version: r4
+status: pending_review
+subject: 렌
+exclusive_to: 렌
+reference_id: cs-garam-ep05-jinuk-four-directions
+path: ren-four-directions-r4.png
+sha256: a950f8e705114c6cf7aefaba85ab0e08105a22f5c437337140f9ed63ddaef991
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+scene_ids:
+- SC0317
+- SC0320
+source:
+  generator: ImageGen
+  artifact: exec-df6b82b6-8674-4f78-b060-de3a6251bf2d.png
+  inputs:
+  - index: 1
+    path: baseline/npc-minor/ren/ren-four-directions-r3.png
+    sha256: 902484f5dcd76801524f5a891f8da21645dde86fe81ffcb53f9e68566e8a8e66
+    role: 렌 r3 외형
+  - index: 2
+    path: baseline/mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 운동형 남성 체형과 관절 기준
+  prompt: Precise minimal retouch of reference 1, Ren. Make the heads, faces and hats
+    in all four views ONLY 4 percent larger relative to the bodies. Add a little white
+    margin above the hats. Maintain adult athletic body and exact joint positions
+    as in reference 2 mannequin. Aim 6.5 head lengths excluding hat, hair and boot
+    soles. Keep the exact original warm hand-inked RPG art, wry friendly grin, curls,
+    stubble, brown hat with ONE curled-up brim on HIS left (viewer right in front,
+    viewer left from back), ivory rolled sleeves, dark navy vest, brass buttons, brown
+    crossbody strap from his left shoulder to pouch at his right hip, charcoal trousers
+    and buckle boots. Exact same square two by two layout and poses, four full bodies
+    front, right-facing three quarter, right facing profile, rear. No cutoffs, no
+    labels or lines, white background.
+front_landmarks_y_px:
+  crown: 14
+  chin: 99
+  sole: 574
+estimated_error_px:
+  crown: 6
+  chin: 2
+  sole: 3
+estimated_heads: 6.59
+range_heads:
+- 6.05
+- 7.23
+measurement: 모자와 굽 제외. r3와 같은 정수리 위치를 가정하면 약 6.6등신이다. 모자 아래 정수리 추정에 따른 경계 오차를 허용한다.
+oblique_review: 운동형 마네킨과 비교해 사선 어깨 폭과 골반 위치가 비슷하고 팔꿈치와 무릎은 조금 낮다. 양발이 접지한다. 왼쪽 모자챙과
+  왼쪽 어깨에서 오른쪽 허리로 이어지는 가방끈을 유지했다. 네 방향 모두 잘림이 없다.

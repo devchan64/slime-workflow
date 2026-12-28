@@ -1,0 +1,68 @@
+version: r3
+status: pending_review
+subject: 제프
+exclusive_to: 제프
+reference_id: cs-garam-ep03-field-inspector-four-directions
+path: jeff-four-directions-r3.png
+sha256: c39d9b5427f308732d13dd95fba54621ed8aa8631607a3f7b5d63848bf0b084d
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+scene_ids:
+- SC0349
+- SC0355
+source:
+  generator: ImageGen
+  artifact: exec-dcce1459-ab1c-4043-ae6c-c268bcf26492.png
+  inputs:
+  - index: 1
+    path: baseline/npc-minor/jeff/field-inspector-four-directions-main.png
+    sha256: 723b026cff46f426d12c7decb5ae9eb3628d23e231e29c48b0f3eeda4839cf95
+    role: 기존 채택 외형
+  - index: 2
+    path: baseline/mannequin/female-body-four-directions-6.7heads-v1.png
+    sha256: c2b82ce60d956fc793d6fcca6fe239897bb0632713135afa3497f7990cc88861
+    role: 체형과 관절 기준
+  prompt: 'Create a newly drawn, polished, character-specific Korean fantasy RPG production
+    turnaround sheet. Reference 1 is the adopted identity and clothing; preserve that
+    person''s face, hair, skin, build, wardrobe silhouette and palette while giving
+    the new drawing distinctive professional details below. Reference 2 is the anatomical
+    proportion mannequin only. Match its body and joint positions, compact adult 6.5
+    head lengths tall crown-to-sole (excluding hair and hat), generous head size,
+    normal anatomical elbows, living hands with natural fingers. Clean hand-drawn
+    ink contours with rich warm cel shading, expressive eyes, careful fine tailoring
+    and tactile worn leather, like reference 1. SQUARE, 2x2 separated by white space
+    only, exactly four equal-scale full body views of the same individual on pure
+    white, generous clear margins, no cutoffs, no text, borders, ground shadows or
+    scenery. Upper left straight front, upper right three quarter facing screen RIGHT,
+    lower left exact profile facing screen RIGHT, lower right straight back. Neutral
+    standing relaxed arms down, empty hands. All costume details consistent, never
+    mirror asymmetric details. Jeff, the ADULT WOMAN field inspection lead. Preserve
+    her feminine identity, composed focused eyes and dark brown low hair bun with
+    loose wisps, rolled warm ivory shirt, overlapping umber sleeveless wrap vest and
+    brown trousers with short boots. Make her specific to the job of marking and dating
+    inspection records: tuck a slim narrow leather writing sleeve under the belt on
+    HER RIGHT hip holding a single short wood marking pencil and a corner of folded
+    ivory checklist with absolutely no lettering. Subtle antique brass fastening on
+    this sleeve. Preserve tie on her left. Fine double stitching along the diagonal
+    vest edge. No modern accessories.'
+front_landmarks_y_px:
+  crown: 23
+  chin: 110
+  sole: 571
+estimated_error_px:
+  crown: 3
+  chin: 2
+  sole: 3
+estimated_heads: 6.3
+range_heads:
+- 5.96
+- 6.68
+measurement: 머리카락·모자·굽을 제외한 추정치. 오차 범위에서 판정이 바뀌므로 경계로 분류한다.
+oblique_review: 낮은 머리 묶음과 갈색 교차 조끼를 유지했다. 현장 표시와 날짜 기록을 표현하기 위해 본인 오른쪽 허리에 필기구와 접은
+  종이를 제안했다. 사선에서 허리끈 매듭과 필기구가 서로 반대쪽이고 양발이 접지한다.
