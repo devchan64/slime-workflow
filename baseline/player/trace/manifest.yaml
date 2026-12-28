@@ -6,7 +6,7 @@ exclusive_to: 트레이스
 height_cm: 157
 four_directions_reference:
   path: trace-four-directions-main.png
-  adopted_from: trace-four-directions-r5.png
+  adopted_from: ../../revisions/trace/trace-four-directions-r5.png
   sha256: ec2b8956676a3f4c619a1b14cb5eeee5e7e818364b0f98420ac5b21cb8e01def
   width: 1254
   height: 1254

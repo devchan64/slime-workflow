@@ -68,3 +68,18 @@ test('원화를 변경 전과 후보 앞에 표시하고 로드 전 승인을 �
   assert.match(html, /참조 원화.*reference\.webp.*before\.webp.*after\.webp/s);
   assert.ok(approvalDisabled(html));
 });
+
+test('검토 시작 시의 메모를 순서대로 저장하고 실패하면 검토를 보류한다', async () => {
+  const saves = new Map();
+  const calls = [];
+  assert.equal(await entry.exports.savePendingMemos(saves), true);
+  saves.set('a', async () => {
+    calls.push('a');
+    saves.clear();
+    return true;
+  });
+  saves.set('b', async () => { calls.push('b'); return false; });
+  saves.set('c', async () => { calls.push('c'); return true; });
+  assert.equal(await entry.exports.savePendingMemos(saves), false);
+  assert.deepEqual(calls, ['a', 'b']);
+});

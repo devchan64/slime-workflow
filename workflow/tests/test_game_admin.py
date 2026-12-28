@@ -61,6 +61,19 @@ class AdminTests(unittest.TestCase):
                    map=dict(id='away'),battle=self.record['battle'])
         return state if body is None else dict(state=state)
 
+    def test_region_review_restores_position_separately_from_story(self):
+        args = dict(account='test01')
+        with self.assertRaises(ValueError):
+            service.player_command('review-map-restore', args, {})
+        self.record.update(currentStory='trace', returnMap='stonewarm', replayActive=True)
+        with self.assertRaises(ValueError):
+            service.player_command('review-restore', args, {})
+        with self.assertRaises(ValueError):
+            service.player_command('review-preset', dict(args, preset='guard'), {})
+        audit = {}
+        service.player_command('review-map-restore', args, audit)
+        self.assertEqual([item['path'] for item in audit['requests']], ['developer/map-restore'])
+
     def test_presets_and_audit(self):
         for preset,code,index in [('guard','0009',8),('pursuit','0011',2)]:
             with TemporaryDirectory() as directory, patch.object(service,'ROOT',Path(directory)):

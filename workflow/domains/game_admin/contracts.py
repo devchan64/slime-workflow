@@ -6,6 +6,7 @@ REVIEW_STATUS_COMMAND = 'review-status'
 REVIEW_HEAL_COMMAND = 'review-heal'
 REVIEW_HEALTH_COMMAND = 'review-health'
 REVIEW_MAP_COMMAND = 'review-map'
+REVIEW_MAP_RESTORE_COMMAND = 'review-map-restore'
 REVIEW_STORY_COMMAND = 'review-story'
 REVIEW_RESTORE_COMMAND = 'review-restore'
 REVIEW_FLEE_COMMAND = 'review-flee'
@@ -20,6 +21,7 @@ REVIEW_COMMAND_FIELDS = {
     REVIEW_HEAL_COMMAND: (),
     REVIEW_HEALTH_COMMAND: ('hp',),
     REVIEW_MAP_COMMAND: ('mapId',),
+    REVIEW_MAP_RESTORE_COMMAND: (),
     REVIEW_STORY_COMMAND: ('sceneId', 'step'),
     REVIEW_RESTORE_COMMAND: (),
     REVIEW_FLEE_COMMAND: ('battleId',),

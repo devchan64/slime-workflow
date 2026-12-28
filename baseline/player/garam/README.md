@@ -2,7 +2,7 @@
 
 가람의 키는 **160cm**다. [키 비교 시트](../../height-comparison/height-01.png)에서는 라이트아머 정면을 100% 기준으로 사용한다.
 
-[플레이어 6인 신장 비교](../player-height-main.md)
+[플레이어 6인 신장 비교](../../height-comparison/player-height-main.png)
 
 동작별 베이스라인은 [스프라이트 시트 폴더](sprite-sheets/)에 보관한다. PNG 원본은 이 폴더에 두고 프레임 좌표와 재생 설정은 [가람 베이스라인 원장](../../../ledger/baselines/player-garam.yaml)에서 함께 관리한다.
 

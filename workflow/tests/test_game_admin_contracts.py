@@ -18,6 +18,7 @@ class ReviewCommandContractTests(unittest.TestCase):
             'review-heal': {},
             'review-health': {'hp': 0},
             'review-map': {'mapId': 'meadow'},
+            'review-map-restore': {},
             'review-story': {'sceneId': 'CS-GARAM-SC0009', 'step': 1},
             'review-restore': {},
             'review-flee': {'battleId': 'battle:1'},

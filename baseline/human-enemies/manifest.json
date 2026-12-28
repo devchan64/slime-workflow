@@ -392,6 +392,82 @@
         "scope": "SC0234 바르덴의 호위. 광택 있는 몬스터 가죽과 남색 누비옷. 사방도 r6, 야외 대기·걷기 r4, 전투 준비·전진 베기 r5 채택.",
         "combat": "왼쪽 정측면. 오른손은 할버드 날 쪽, 왼손은 자루 뒤쪽을 잡는다."
       }
+    },
+    "masked-pursuer": {
+      "label": "교단 복면 추격병",
+      "images": {},
+      "four_directions_reference": {
+        "path": "masked-pursuer/masked-pursuer-four-directions-main.png",
+        "sha256": "237cfe6e869a24426d6dc6d7911e49f3fa3e13d8236b8357f68e4e3ff85ecf16",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved",
+        "source_revision": "r4"
+      },
+      "review": {
+        "mannequin": "../mannequin/male-athletic-body-four-directions-6.4heads-v1.png",
+        "mannequin_sha256": "fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9",
+        "scope": "교단 소속이 공개된 집단 등장용 사방도. 일반 적과 위장 장면, 실명 인물은 별도 검토. 동작 원화와 전투 연결은 미등록.",
+        "measurement": "두건 또는 투구와 복면이 정수리와 턱을 가려 정확한 등신 판정 유보."
+      }
+    },
+    "masked-guard": {
+      "label": "교단 면갑 경비병",
+      "images": {},
+      "four_directions_reference": {
+        "path": "masked-guard/masked-guard-four-directions-main.png",
+        "sha256": "745e5f066ca609e253b0bac896fd67ab259c20a89e73c08d565b2ea0ffe71212",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved",
+        "source_revision": "r4"
+      },
+      "review": {
+        "mannequin": "../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png",
+        "mannequin_sha256": "c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20",
+        "scope": "교단 소속이 공개된 집단 등장용 사방도. 일반 적과 위장 장면, 실명 인물은 별도 검토. 동작 원화와 전투 연결은 미등록.",
+        "measurement": "두건 또는 투구와 복면이 정수리와 턱을 가려 정확한 등신 판정 유보."
+      }
+    },
+    "masked-archer": {
+      "label": "교단 복면 궁수",
+      "images": {},
+      "four_directions_reference": {
+        "path": "masked-archer/masked-archer-four-directions-main.png",
+        "sha256": "e826e8edd52209742a1a346da1072587fbe8b9eabbae33d3e7be2b2eebaf3a10",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved",
+        "source_revision": "r2"
+      },
+      "review": {
+        "mannequin": "../mannequin/male-athletic-body-four-directions-6.4heads-v1.png",
+        "mannequin_sha256": "fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9",
+        "scope": "교단 소속이 공개된 집단 등장용 사방도. 일반 적과 위장 장면, 실명 인물은 별도 검토. 동작 원화와 전투 연결은 미등록.",
+        "measurement": "두건 또는 투구와 복면이 정수리와 턱을 가려 정확한 등신 판정 유보."
+      }
+    },
+    "masked-spearman": {
+      "label": "교단 면갑 장창병",
+      "images": {},
+      "four_directions_reference": {
+        "path": "masked-spearman/masked-spearman-four-directions-main.png",
+        "sha256": "9218ce5de9113a50a7dc1d04fda1f948700f160b187283362fa7d656b1800d0d",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved",
+        "source_revision": "r2"
+      },
+      "review": {
+        "mannequin": "../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png",
+        "mannequin_sha256": "c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20",
+        "scope": "교단 소속이 공개된 집단 등장용 사방도. 일반 적과 위장 장면, 실명 인물은 별도 검토. 동작 원화와 전투 연결은 미등록.",
+        "measurement": "두건 또는 투구와 복면이 정수리와 턱을 가려 정확한 등신 판정 유보."
+      }
     }
   }
 }

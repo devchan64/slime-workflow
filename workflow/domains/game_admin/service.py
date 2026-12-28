@@ -26,6 +26,8 @@ STORY_REPLAY_PATH = 'developer/story-replay'
 ENTER_WORLD_PATH = 'world/enter'
 RESTORE_HEALTH_PATH = 'developer/restore-health'
 MOVE_MAP_PATH = 'developer/map-move'
+RESTORE_MAP_PATH = 'developer/map-restore'
+RETURN_MAP = 'returnMap'
 SET_HEALTH_PATH = 'developer/health'
 SESSION_LOGOUT_PATH = 'auth/logout'
 STORY_SEEK_ACTION = 'SEEK'
@@ -102,6 +104,13 @@ def _validate_player_change(review_command_name: str, review_command_payload: di
         raise ValueError('진행 중인 전투를 먼저 확인하세요.')
     if review_command_name == review_command_contracts.REVIEW_RESTORE_COMMAND and not current_review_state['replayActive']:
         raise ValueError('복구할 검수 기록이 없습니다.')
+    if current_review_state.get(RETURN_MAP):
+        if review_command_name in (review_command_contracts.REVIEW_PRESET_COMMAND,
+                                   review_command_contracts.REVIEW_STORY_COMMAND,
+                                   review_command_contracts.REVIEW_RESTORE_COMMAND):
+            raise ValueError('지역 검수를 종료한 뒤 장면을 변경하세요.')
+    elif review_command_name == review_command_contracts.REVIEW_MAP_RESTORE_COMMAND:
+        raise ValueError('복귀할 지역 검수가 없습니다.')
 
 
 def player_command(command: str, args: dict, audit: dict) -> dict:
@@ -159,6 +168,8 @@ def player_command(command: str, args: dict, audit: dict) -> dict:
                 post(STORY_REPLAY_PATH, action=STORY_RESTORE_ACTION)
             elif command == review_command_contracts.REVIEW_MAP_COMMAND:
                 post(MOVE_MAP_PATH, mapId=args['mapId'])
+            elif command == review_command_contracts.REVIEW_MAP_RESTORE_COMMAND:
+                post(RESTORE_MAP_PATH)
             elif command == review_command_contracts.REVIEW_HEAL_COMMAND:
                 post(RESTORE_HEALTH_PATH)
             elif command == review_command_contracts.REVIEW_HEALTH_COMMAND:

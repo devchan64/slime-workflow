@@ -24,15 +24,30 @@ const comparisonSides = {before:"변경 전", after:"후보"};
 
 const memoLimit = 2000;
 
-function ReviewMemo({reportId, item, reviewing}) {
+// 저장 중 다시 렌더링되면 등록된 콜백이 바뀌므로 검토 시작 시점의 목록을 사용한다.
+export async function savePendingMemos(memoSaves) {
+  for (const saveMemo of Array.from(memoSaves.values())) {
+    if (!await saveMemo()) return false;
+  }
+  return true;
+}
+
+function ReviewMemo({reportId, item, reviewing, memoSaves}) {
   const [draft, setDraft] = useState(item.memo ?? "");
   const [saved, setSaved] = useState(item);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const changed = draft !== (saved.memo ?? "");
 
+  // 검토 시작 시점의 변경분만 저장한다. 수동 저장 중이면 검토 진입을 보류한다.
+  React.useLayoutEffect(() => {
+    if (!changed || !memoSaves) return;
+    memoSaves.set(item.id, save);
+    return () => { memoSaves.delete(item.id); };
+  });
+
   async function save() {
-    if (!changed || saving || reviewing) return;
+    if (!changed || saving || reviewing) return false;
     setSaving(true);
     setError("");
     try {
@@ -42,8 +57,10 @@ function ReviewMemo({reportId, item, reviewing}) {
       const updated = response.items.find(row => row.id === item.id);
       if (!updated || updated.memo !== draft) throw new Error("메모 저장 결과를 확인할 수 없습니다.");
       setSaved(updated);
+      return true;
     } catch (problem) {
       setError(requestErrorMessage(problem));
+      return false;
     } finally {
       setSaving(false);
     }
@@ -66,7 +83,7 @@ function ReviewMemo({reportId, item, reviewing}) {
   </div>;
 }
 
-export function ReportItem({reportId, item, note, value, reviewing, onChange}) {
+export function ReportItem({reportId, item, note, value, reviewing, onChange, memoSaves}) {
   const [loaded, setLoaded] = useState(new Set());
   const [failed, setFailed] = useState(false);
   const hasComparison = item.comparison !== undefined;
@@ -100,7 +117,7 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange}) {
     {item.status === decision.pending ?
       <SegmentedControl label={"답변 ("+item.id+")"} value={value} options={options} onChange={onChange}/> :
       <StatusTag tone={itemTone[item.status]}>{statusLabels.get(item.status) ?? "상태 확인 필요"}</StatusTag>}
-    <ReviewMemo reportId={reportId} item={item} reviewing={reviewing}/>
+    <ReviewMemo reportId={reportId} item={item} reviewing={reviewing} memoSaves={memoSaves}/>
     {item.result && <p className="report-result">{item.result}</p>}
   </li>;
 }
@@ -153,6 +170,9 @@ export default function ReportReview() {
   const [error, setError] = useState("");
   const [saving, setSaving] = useState(false);
   const [reviewing, setReviewing] = useState(false);
+  const [memoSaves] = useState(() => new Map());
+  const [preparing, setPreparing] = useState(false);
+  const listHref = id && listQuery(readListQuery(location.search), {focus:id});
   const reviewRef = useRef(null);
   const triggerRef = useRef(null);
   const resultRef = useRef(null);
@@ -203,6 +223,23 @@ export default function ReportReview() {
     setMessage("");
   }
 
+  async function reviewAnswers() {
+    if (submitting.current || !answers.length) return;
+    submitting.current = true;
+    setPreparing(true);
+    setError("");
+    try {
+      if (!await savePendingMemos(memoSaves)) {
+        setError("메모 저장을 완료하지 못했습니다. 항목별 저장 상태를 확인한 뒤 다시 검토하세요.");
+        return;
+      }
+      setReviewing(true);
+    } finally {
+      submitting.current = false;
+      setPreparing(false);
+    }
+  }
+
   async function saveAnswers() {
     if (submitting.current || !reviewing || !answers.length) return;
     submitting.current = true;
@@ -226,7 +263,7 @@ export default function ReportReview() {
 
   return <div className="report-page">
     <nav className="ui-action-row" aria-label="리포트 탐색">
-      {id && <ButtonLink icon="previous" href={listQuery(readListQuery(location.search), {focus:id})}>리포트 목록</ButtonLink>}
+      {id && <ButtonLink icon="previous" href={listHref}>리포트 목록</ButtonLink>}
       {(id || !data) && <ButtonLink icon="refresh" href={location.href}>새로고침</ButtonLink>}
       <ConversationLink/>
     </nav>
@@ -242,12 +279,13 @@ export default function ReportReview() {
       <GeneratorSectionCard defaultOpen title="검수 항목" summary={answers.length ? "확정 전 "+answers.length+"건" : describeProgress(countProgress(data.items))}>
         {hasPending && <p>선택한 항목만 확정됩니다. 미응답은 나중에 답변할 수 있습니다.</p>}
         <ol className="report-rows">
-          {data.items.map(item => <ReportItem key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing}
+          {data.items.map(item => <ReportItem key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing || preparing} memoSaves={memoSaves}
             value={choices.get(item.id) ?? decision.pending} onChange={value => choose(item.id, value)}/>)}
         </ol>
+        {!reviewing && error && <p role="alert">{error}</p>}
         {hasPending && !reviewing && <ActionButton buttonRef={triggerRef} variant="primary"
-          reasons={[!answers.length && "승인 또는 반려를 선택하면 답변을 검토할 수 있습니다."]}
-          onClick={() => setReviewing(true)}>선택한 답변 검토 ({answers.length}건)</ActionButton>}
+          reasons={[preparing && "메모를 저장하고 있습니다.", !answers.length && "승인 또는 반려를 선택하면 답변을 검토할 수 있습니다."]}
+          onClick={reviewAnswers}>선택한 답변 검토 ({answers.length}건)</ActionButton>}
       </GeneratorSectionCard>
       {reviewing && <ReviewLayout label="답변 확정 전 확인" ref={reviewRef} className="ui-focus-target">
         <h2>답변 {answers.length}건 확인</h2>
@@ -267,6 +305,7 @@ export default function ReportReview() {
         </ReviewActions>
       </ReviewLayout>}
       {message && <p ref={resultRef} tabIndex={-1} role="status">{message}</p>}
+      {!saving && !preparing && <ButtonLink icon="previous" href={listHref}>리포트 목록 가기</ButtonLink>}
     </>}
   </div>;
 }

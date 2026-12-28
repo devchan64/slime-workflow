@@ -1160,7 +1160,8 @@ MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달�
 | 명령 | 추가 입력 | 동작 |
 |---|---|---|
 | review-status | 없음 | 로그인 세대 변경 없이 위치, 체력, FP, 스토리, 전투 상태 조회 |
-| review-map | mapId | 맵의 지정 도착점으로 이동 |
+| review-map | mapId | 맵의 지정 도착점으로 이동. 다른 스토리로 넘어갈 때 처음 출발한 맵과 좌표를 보관 |
+| review-map-restore | 없음 | 지역 검수를 종료하고 보관한 맵과 좌표로 복귀. 전투 결과와 소모한 FP는 유지 |
 | review-health / review-heal | hp / 없음 | HP 정수 지정 또는 전체 회복 |
 | review-story | sceneId, step | 장면과 단계 지정. 첫 단계는 1 |
 | review-restore | 없음 | 최초 보관한 스토리 기록 복구 |
@@ -1168,6 +1169,8 @@ MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달�
 | review-preset | preset | guard 또는 pursuit. 이슬 초원 이동, 체력 회복, 전투 직전 단계 설정 |
 | review-ready | 계정 없이 빈 객체 | 프런트 프록시, API·worker, 로그인 포트 준비 확인 |
 | review-restart | 계정 없이 confirm 값 restart-local-game | Vite, API·worker·관리 API, 로그인 리스너 재기동과 준비 확인 |
+
+게임 내 관리자 메뉴에서 검수할 스토리를 고르고 목적지를 선택한다. 첫 검수 이동 전 맵과 좌표는 지역 검수를 종료할 때까지 유지된다. CLI에서는 `review-status`의 `currentStory`와 `returnMap`을 확인한다. 복귀할 맵이 남아 있으면 장면 변경 전에 `review-map-restore`를 사용한다. 지역 검수를 시작하기 전부터 진행 중이던 장면 재생은 종료하지 않는다.
 
 계정 명령은 account에 test00~test09 중 기존 계정을 지정한다. CLI 인자는 --account, --map-id, --hp, --scene-id, --step, --battle-id, --preset, --confirm이다. 로컬 Cognito에서 상태 조회는 선택된 캐릭터를 읽으며 기존 게임 세션을 교체하지 않는다. 변경은 미접속 계정으로 임시 로그인하고 처리 후 로그아웃한다. active가 false여도 유효한 게임 세션이 남아 있으면 변경 요청이 거절된다. 기존 브라우저에서 로그아웃하거나 세션 만료 후 재시도한다. 일반 월드 진입과 이동, 전투 비용이 적용될 수 있다. 도주로 파티 전투를 강제 종료하지 않는다.
 

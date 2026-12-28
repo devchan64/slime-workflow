@@ -4,7 +4,7 @@
 
 [4방향 전신 채택본](meari-four-directions-main.png)은 [r3](meari-four-directions-r3.png)을 보정 없이 사용한다. 위쪽은 정면과 우측 사선, 아래쪽은 우측 측면과 후면이다.
 
-[플레이어 6인 신장 비교](../player-height-main.md)
+[플레이어 6인 신장 비교](../../height-comparison/player-height-main.png)
 
 설정 키는 160cm다. 초기 목표는 6.5등신이며 정면에서 정수리를 추정해 밑창까지 측정한 채택본은 약 6.77등신이다.
 

@@ -4,7 +4,7 @@
 
 [4방향 전신 채택본](feinn-four-directions-main.png)은 [가죽 호구 r6](feinn-light-armor-four-directions-r6.png)을 그대로 사용한다. 얼굴과 체형, 복장 모두 이 원화를 기준으로 삼는다. 위쪽은 정면과 우측 사선, 아래쪽은 우측 측면과 후면이다.
 
-[플레이어 6인 신장 비교](../player-height-main.md)
+[플레이어 6인 신장 비교](../../height-comparison/player-height-main.png)
 
 장창을 들지 않은 맨손 자세다. 벽돌색 훈련복의 옷깃은 가죽 흉갑 위에서 끝난다. 어깨끈과 옆구리 끈으로 흉갑과 등판을 연결한다.
 
