@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r23.md) · [유형별 검수안](extras-groups-r23.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r25.md) · [유형별 검수안](extras-groups-r25.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
@@ -115,7 +115,7 @@
 | [일꾼 / 교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) | [운송인 / 콧수염·갈색 앞치마](../npc-extras-carrier/gate-worker-four-directions/gate-worker-four-directions-main.png) | 0 | SC0132·0135 방앗간 작업과 SC0145 문간 운반에 적용한다. 흰 두건 인부50은 유지한다. |
 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | [일꾼 / 흰 앞치마·흰 머리](../npc-extras-worker/field-farmer-four-directions/field-farmer-four-directions-main.png) | 0 | SC0129·0130 배경 농작업자에 적용한다. 프랭크의 해진 밀짚모자는 유지한다. |
 | [주민 / 은발·분홍 앞치마](../npc-extras-villager/ash-survivor-four-directions/ash-survivor-four-directions-main.png) | [주민 / 은발·푸른 치마](../npc-extras-villager/resident-four-directions/resident-four-directions-main.png) | — | 은발 주민의 일상 복색을 통일한다. EP03 비율 검수 기록은 이전 원본 기준이다. |
-| [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 갈색 머리띠](../npc-extras-fighter/gate-brown-headband-four-directions/gate-brown-headband-four-directions-main.png) | 동시 | SC0011 추격조장15는 옆문 진입 지시와 위치로 구별한다. SC0009 세르크의 부하14와 별개다. |
+| [무장조 / 짙은 목도리](../npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-main.png) | [무장조 / 갈색 머리띠](../npc-extras-fighter/gate-brown-headband-four-directions/gate-brown-headband-four-directions-main.png) | 동시 | SC0011 추격조장15는 짙은 목도리를 유지한다. SC0009의 검문병2는 SC0005와 같은 투구·콧수염 경비로 구분한다. |
 | [주민 / 흰 두건·녹색 상의](../npc-extras-villager/mill-ivory-kerchief-four-directions/mill-ivory-kerchief-four-directions-main.png) | [여행자 / 흰 두건·붉은 치마](../npc-extras-traveler/kerchief-traveler-four-directions/kerchief-traveler-four-directions-main.png) | 5 | SC0154 이동 주민은 배낭이 보이게 배치해 배분 인력과 구별한다. |
 
 ### 8차 통합 6쌍
