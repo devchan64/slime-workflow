@@ -41,7 +41,7 @@ SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r
 
 ## SLIME 엑스트라 참조
 
-스토리 삽화에 엑스트라가 등장하면 [기존 외형 목록](../../../baseline/npc-catalog/extras-main.md)과 [지역별 복색 기준](../../../baseline/character-story/README.md#지역과-인물-연속성)을 확인한다. 재등장 인물은 공용 외형의 `baseline/npc-extras-<유형>/<외형 ID>/manifest.yaml` 또는 실제 배정된 조연의 `baseline/npc-supporting/<경로명>/manifest.yaml`에서 채택본을 찾는다. 배경 군중에 개별 원화를 일괄 생성하지 않는다.
+스토리 삽화에 엑스트라가 등장하면 [기존 외형 목록](../../../baseline/npc-catalog/extras-main.md)과 [지역별 복색 기준](../../../baseline/npc-catalog/README.md#지역과-인물-연속성)을 확인한다. 재등장 인물은 공용 외형의 `baseline/npc-extras-<유형>/<외형 ID>/manifest.yaml` 또는 실제 배정된 조연의 `baseline/npc-supporting/<경로명>/manifest.yaml`에서 채택본을 찾는다. 배경 군중에 개별 원화를 일괄 생성하지 않는다.
 
 ## SLIME 이미지 작업
 

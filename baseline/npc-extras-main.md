@@ -4,7 +4,7 @@
 
 오픈월드와 캐릭터 스토리에서 익명 배역에 같은 외형을 사용할 수 있다. 인물별 전용 원화는 다른 배역에 배정하지 않는다.
 
-[유형·용도별 목록](npc-catalog/extras-main.md) · [지역 복색별 통합표](npc-catalog/extras-regional-main.md) · [캐릭터 스토리 배정 정책](character-story/README.md)
+[유형·용도별 목록](npc-catalog/extras-main.md) · [지역 복색별 통합표](npc-catalog/extras-regional-main.md) · [공통 원화 관리 기준](npc-catalog/README.md) · [캐릭터 스토리 배정 정책](character-story/README.md)
 
 인물별 전용 원화는 [등급별 목록](README.md#실명-인물과-엑스트라)에서 확인한다. 아래 유형별 폴더는 익명 엑스트라에 배정할 공용 외형을 관리한다. 외형마다 하위 폴더 하나에 채택본과 검수본, 각 제작 기록을 함께 둔다. 채택 파일은 해당 폴더의 `manifest.yaml`에서 확인한다.
 

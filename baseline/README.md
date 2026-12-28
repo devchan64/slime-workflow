@@ -13,7 +13,7 @@
 | [조연](npc-supporting/README.md) | 14 | 0 | 14 |
 | [실명 단역](npc-minor-main.md) | 60 ([지역 고정 24명](npc-minor-main.md#지역-고정-단역) 포함) | 0 | 60 |
 
-[유형·용도별 채택본](npc-catalog/extras-main.md)에서 기존 외형을 먼저 찾는다. [재사용 정책과 이름 규칙](character-story/README.md)을 따른다.
+[유형·용도별 채택본](npc-catalog/extras-main.md)에서 기존 외형을 먼저 찾는다. [재사용 정책과 이름 규칙](npc-catalog/README.md)을 따른다.
 
 ## 자료 버전 규칙
 
