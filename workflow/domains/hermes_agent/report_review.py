@@ -22,11 +22,15 @@ TITLE_BYTES = 300
 HTML_BYTES = 200_000
 QUESTION_BYTES = 1200
 RESULT_BYTES = 2000
+MEMO_LIMIT = 2000
+MEMO_REVISION = 'memo_revision'
+MEMO = 'memo'
 DECISIONS = (APPROVED, REJECTED)
 FIELDS = {
     commands.REPORT_LIST_COMMAND: set(),
     commands.REPORT_GET_COMMAND: {'report_id'},
     commands.REPORT_CREATE_COMMAND: {'report_id', 'title', 'html', 'items'},
+    commands.REPORT_MEMO_COMMAND: {'report_id', 'item_id', MEMO, MEMO_REVISION},
     commands.REPORT_ANSWER_COMMAND: {'report_id', 'answers'},
     commands.REPORT_CLAIM_COMMAND: {'report_id', 'item_id'},
     commands.REPORT_FINISH_COMMAND: {'report_id', 'item_id', 'claim_id', 'result'},
@@ -58,6 +62,8 @@ REPORT_FIELD_SCHEMAS = {
     'html': _text_schema(HTML_BYTES),
     'items': _rows_schema({'id': ID_SCHEMA, 'question': _text_schema(QUESTION_BYTES)}),
     'answers': _rows_schema({'id': ID_SCHEMA, 'decision': {'type': 'string', 'enum': list(DECISIONS)}}),
+    MEMO: {'type': 'string', 'maxLength': MEMO_LIMIT},
+    MEMO_REVISION: {'type': 'integer', 'minimum': 0},
     'item_id': ID_SCHEMA,
     'claim_id': {'type': 'string', 'pattern': '^[0-9a-f]{32}$', 'note': '처리 시작 시 발급된 착수 ID'},
     'result': _text_schema(RESULT_BYTES),
@@ -97,6 +103,17 @@ def create_report(payload, now):
             'items': [{**item, 'status': PENDING} for item in payload['items']]}
 
 
+def save_review_memo(item, payload, now):
+    """기존 리포트의 첫 메모는 0에서 시작한다. 다른 탭의 수정과 답변 상태를 보존한다."""
+    memo = payload[MEMO]
+    revision = payload[MEMO_REVISION]
+    if not item or not isinstance(memo, str) or len(memo) > MEMO_LIMIT:
+        raise ValueError(f'검수 항목과 메모 길이({MEMO_LIMIT}자 이하)를 확인하세요.')
+    if type(revision) is not int or revision != item.get(MEMO_REVISION, 0):
+        raise ValueError('다른 화면에서 메모가 변경됐습니다. 작성 내용을 복사하고 새로고침하세요.')
+    item.update(memo=memo, memo_revision=revision + 1, memo_saved_at=now)
+
+
 def transition(report, command, payload, now):
     items = {item['id']: item for item in report['items']}
     if command == commands.REPORT_ANSWER_COMMAND:
@@ -114,6 +131,9 @@ def transition(report, command, payload, now):
 
     validate_id(payload['item_id'])
     item = items.get(payload['item_id'])
+    if command == commands.REPORT_MEMO_COMMAND:
+        save_review_memo(item, payload, now)
+        return
     if command == commands.REPORT_CLAIM_COMMAND:
         if not item or item['status'] != APPROVED:
             raise ValueError('처리 전 승인 항목만 시작할 수 있습니다.')

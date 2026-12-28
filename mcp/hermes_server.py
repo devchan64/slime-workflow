@@ -92,7 +92,7 @@ def _gateway_request_limits(service: str, command: str) -> tuple[int, int]:
 
 
 def send_gateway_command(service, command, payload, writer_token=None):
-    if service == HERMES_SERVICE_NAME and command == command_ids.REPORT_ANSWER_COMMAND:
+    if service == HERMES_SERVICE_NAME and command in command_ids.USER_REVIEW_COMMANDS:
         raise ValueError("검수 답변은 사용자가 리포트 페이지에서 직접 확정하세요.")
     hermes_gateway_address = validate_gateway_address(os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY, DEFAULT_GATEWAY_ADDRESS))
     hermes_request_bytes = json.dumps({'service':service, 'command':command, 'payload':payload}, ensure_ascii=False, allow_nan=False).encode('utf-8')

@@ -16,12 +16,56 @@ import {ReviewLayout, ReviewActions} from "../ReviewLayout.jsx";
 import SegmentedControl from "../SegmentedControl.jsx";
 import {answerOptions, countProgress, decision, describeProgress, itemTone, selectedAnswers, statusLabels} from "./reportProgress.mjs";
 
-const commands = {list:"hermes-report-list", get:"hermes-report-get", answer:"hermes-report-answer"};
+const commands = {list:"hermes-report-list", get:"hermes-report-get", answer:"hermes-report-answer", memo:"hermes-report-memo"};
 
 
 const comparisonSides = {before:"변경 전", after:"후보"};
 
-export function ReportItem({item, note, value, reviewing, onChange}) {
+const memoLimit = 2000;
+
+function ReviewMemo({reportId, item, reviewing}) {
+  const [draft, setDraft] = useState(item.memo ?? "");
+  const [saved, setSaved] = useState(item);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState("");
+  const changed = draft !== (saved.memo ?? "");
+
+  async function save() {
+    if (!changed || saving || reviewing) return;
+    setSaving(true);
+    setError("");
+    try {
+      const response = await managementCommand(HERMES_AGENT_SERVICE, commands.memo, {
+        report_id:reportId, item_id:item.id, memo:draft, memo_revision:saved.memo_revision ?? 0,
+      });
+      const updated = response.items.find(row => row.id === item.id);
+      if (!updated || updated.memo !== draft) throw new Error("메모 저장 결과를 확인할 수 없습니다.");
+      setSaved(updated);
+    } catch (problem) {
+      setError(requestErrorMessage(problem));
+    } finally {
+      setSaving(false);
+    }
+  }
+
+  return <div className="report-memo">
+    <label>검수 메모
+      <textarea rows={2} maxLength={memoLimit} value={draft} disabled={saving || reviewing}
+        aria-label={item.id+" 검수 메모"} placeholder="수정할 부분이나 판단 근거를 적어 주세요."
+        onChange={event => {setDraft(event.target.value); setError("");}}/>
+    </label>
+    <div>
+      <ActionButton disabled={!changed || saving || reviewing} onClick={save}>
+        {saving ? "저장 중…" : "메모 저장"}
+      </ActionButton>
+      {error ? <span role="alert">{error}</span> : <span role="status">
+        {changed ? "저장하지 않은 변경이 있습니다." : saved.memo_saved_at ? "저장됨 · "+new Date(saved.memo_saved_at).toLocaleString() : "답변과 별도로 저장됩니다."}
+      </span>}
+    </div>
+  </div>;
+}
+
+export function ReportItem({reportId, item, note, value, reviewing, onChange}) {
   const [loaded, setLoaded] = useState(new Set());
   const [failed, setFailed] = useState(false);
   const hasComparison = item.comparison !== undefined;
@@ -54,6 +98,7 @@ export function ReportItem({item, note, value, reviewing, onChange}) {
     {item.status === decision.pending ?
       <SegmentedControl label={"답변 ("+item.id+")"} value={value} options={options} onChange={onChange}/> :
       <StatusTag tone={itemTone[item.status]}>{statusLabels.get(item.status) ?? "상태 확인 필요"}</StatusTag>}
+    <ReviewMemo reportId={reportId} item={item} reviewing={reviewing}/>
     {item.result && <p className="report-result">{item.result}</p>}
   </li>;
 }
@@ -195,7 +240,7 @@ export default function ReportReview() {
       <GeneratorSectionCard defaultOpen title="검수 항목" summary={answers.length ? "확정 전 "+answers.length+"건" : describeProgress(countProgress(data.items))}>
         {hasPending && <p>선택한 항목만 확정됩니다. 미응답은 나중에 답변할 수 있습니다.</p>}
         <ol className="report-rows">
-          {data.items.map(item => <ReportItem key={item.id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing}
+          {data.items.map(item => <ReportItem key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing}
             value={choices.get(item.id) ?? decision.pending} onChange={value => choose(item.id, value)}/>)}
         </ol>
         {hasPending && !reviewing && <ActionButton buttonRef={triggerRef} variant="primary"

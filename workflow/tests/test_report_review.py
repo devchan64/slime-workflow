@@ -88,6 +88,24 @@ class ReportReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '리포트 페이지'):
             execute_gateway_arguments('hermes-agent', ['hermes-report-answer', '--payload-file', 'unused'])
 
+    def test_memo_persists_independently_of_decisions(self):
+        target = dict(report_id='demo-r1', item_id='a')
+        self.call('memo', **target, memo='투구 확인', memo_revision=0)
+        item = self.call('get', report_id='demo-r1')['items'][0]
+        self.assertEqual((item['status'], item['memo'], item['memo_revision']), ('pending', '투구 확인', 1))
+        self.assertTrue(item['memo_saved_at'])
+        self.call('answer', report_id='demo-r1', answers=[dict(id='a', decision='rejected')])
+        for memo, revision in [('덮어쓰기', 0), ('가' * 2001, 1), (None, 1), ('오류', True)]:
+            with self.assertRaises(ValueError):
+                self.call('memo', **target, memo=memo, memo_revision=revision)
+        items = self.call('get', report_id='demo-r1')['items']
+        self.assertEqual(items[0]['memo'], '투구 확인')
+        self.assertNotIn('memo', items[1])
+        cleared = self.call('memo', **target, memo='', memo_revision=1)['items'][0]
+        self.assertEqual((cleared['status'], cleared['memo'], cleared['memo_revision']), ('rejected', '', 2))
+        with self.assertRaisesRegex(ValueError, '리포트 페이지'):
+            execute_gateway_arguments('hermes-agent', ['hermes-report-memo', '--payload-file', 'unused'])
+
     def test_atomic_decisions_and_exclusive_claim(self):
         key = dict(report_id='demo-r1')
         approved = dict(id='a', decision='approved')

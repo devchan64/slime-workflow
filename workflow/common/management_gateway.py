@@ -104,7 +104,7 @@ import urllib.request
 from email.message import Message
 from urllib.parse import urlsplit, parse_qs
 
-from workflow.domains.hermes_agent.command_ids import HERMES_PAYLOAD_COMMAND_NAMES, REPORT_ANSWER_COMMAND
+from workflow.domains.hermes_agent.command_ids import HERMES_PAYLOAD_COMMAND_NAMES, USER_REVIEW_COMMANDS
 from workflow.common.management_transport import MANAGEMENT_COMMAND_PATH, MAXIMUM_GATEWAY_BODY_BYTES
 
 COMMAND_ENVELOPE_FIELDS = frozenset({'service', 'command', 'payload'})
@@ -1286,7 +1286,7 @@ GUI_PAYLOAD_COMMANDS = frozenset(
 
 def _payload_file_help(service_command_name, operation_command_name):
     """JSON 파일을 그대로 전송할 명령만 도움말을 반환한다. 이미지 전용 옵션은 별도로 처리한다."""
-    if operation_command_name == REPORT_ANSWER_COMMAND:
+    if operation_command_name in USER_REVIEW_COMMANDS:
         return "사용자 전용입니다. 리포트 페이지에서 직접 답변하세요."
     if service_command_name == HERMES_SERVICE_NAME:
         from workflow.domains.hermes_agent.report_review import FIELDS
@@ -1534,7 +1534,7 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
 
     server_base_address = _validate_cli_server_address(command_argument_values.server_url)
     operation_command_name = command_argument_values.command
-    if operation_command_name == REPORT_ANSWER_COMMAND:
+    if operation_command_name in USER_REVIEW_COMMANDS:
         raise ValueError("검수 답변은 사용자가 리포트 페이지에서 직접 확정하세요.")
     if service_command_name == MINIMAX_IMAGE_SERVICE and operation_command_name == BUILDING_GUIDES_COMMAND:
         from workflow.common.minimax_image_client import building_guides
