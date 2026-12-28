@@ -32,7 +32,8 @@ class ReportReviewTests(unittest.TestCase):
             with self.subTest(command=command):
                 schema = reports[command]['payload_schema']
                 self.assertEqual(set(schema['required']), expected)
-                self.assertEqual(set(schema['properties']), expected)
+                optional = {'notify_thread_id'} if command == 'hermes-report-create' else set()
+                self.assertEqual(set(schema['properties']), expected | optional)
                 self.assertFalse(schema['additionalProperties'])
 
         create = reports['hermes-report-create']['payload_schema']['properties']

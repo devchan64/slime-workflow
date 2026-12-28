@@ -139,6 +139,8 @@ def deliver_app_available(state, workspace, runner=subprocess.run, reader=None):
 
 def start_gateway_delivery(workflow_root, stop_event, log):
     """게이트웨이 수명에 종속된 감시기. 상태 DB에 등록된 요청만 전달한다."""
+    from ..hermes_agent.report_delivery import deliver_reviews
+    from ..hermes_agent.report_review import DATABASE
     root = Path(workflow_root)
     board_path = root / '.local/hermes-workflows/runs.sqlite3'
     state_path = root / '.local/agent-hub-delivery/state.sqlite'
@@ -151,6 +153,10 @@ def start_gateway_delivery(workflow_root, stop_event, log):
                         deliver_app_available(state, root.parent)
             except (OSError, ValueError, sqlite3.Error) as exc:
                 log('agent-hub-delivery-error', f'{type(exc).__name__}: {exc}')
+            try:
+                deliver_reviews(DATABASE)
+            except (OSError, ValueError, sqlite3.Error) as exc:
+                log('report-delivery-error', f'{type(exc).__name__}: {exc}')
             stop_event.wait(5)
     thread = threading.Thread(target=watch, name='agent-hub-codex-delivery', daemon=True)
     thread.start()

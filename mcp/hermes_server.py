@@ -14,6 +14,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from workflow.common.generation_commands import WORKER_LOGS_COMMAND
+from workflow.domains.hermes_agent import report_delivery
 from workflow.common.gpu_activity_contract import GPU_OBSERVATION_STATES, activity_matches_processes
 from workflow.domains.map_assets.editor_contract import city_management_id
 from workflow.domains.hermes_agent.delegation_states import DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_UNKNOWN
@@ -123,9 +124,22 @@ def send_gateway_command(service, command, payload, writer_token=None):
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
-def create_review_report(report_id: str, title: str, html: str, items: list[dict[str, str]]) -> dict:
+def create_review_report(report_id: str, title: str, html: str, items: list[dict[str, str]], notify_thread_id: str | None = None) -> dict:
     """리포트 등록. items는 id, question 객체 목록. html은 정적 본문. 기존 ID는 변경할 수 없다."""
-    return run_hermes_mcp_command(command_ids.REPORT_CREATE_COMMAND, {'report_id': report_id, 'title': title, 'html': html, 'items': items})
+    payload = {'report_id': report_id, 'title': title, 'html': html, 'items': items}
+    return run_hermes_mcp_command(command_ids.REPORT_CREATE_COMMAND, report_delivery.with_session(payload, notify_thread_id))
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def register_review_delivery(report_id: str, notify_thread_id: str) -> dict:
+    """기존 리포트의 이후 승인 알림을 지정한 Codex 세션 UUID에 연결한다."""
+    return run_hermes_mcp_command(command_ids.REPORT_BIND_COMMAND, locals())
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def review_delivery_status(report_id: str) -> dict:
+    """리포트의 알림 대상과 승인 묶음별 큐 접수 상태를 확인한다."""
+    return run_hermes_mcp_command(command_ids.REPORT_DELIVERY_COMMAND, locals())
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))

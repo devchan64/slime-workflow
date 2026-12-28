@@ -8,7 +8,7 @@ import re
 import sqlite3
 from uuid import uuid4
 
-from . import command_ids as commands
+from . import command_ids as commands, report_delivery as delivery
 
 DATABASE = Path(__file__).resolve().parents[4] / '.qa' / 'reports' / 'reviews.sqlite3'
 COMPARISON_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/report-comparisons'
@@ -28,6 +28,8 @@ MEMO_REVISION = 'memo_revision'
 MEMO = 'memo'
 DECISIONS = (APPROVED, REJECTED)
 FIELDS = {
+    commands.REPORT_BIND_COMMAND: {'report_id', delivery.THREAD_FIELD},
+    commands.REPORT_DELIVERY_COMMAND: {'report_id'},
     commands.REPORT_LIST_COMMAND: set(),
     commands.REPORT_GET_COMMAND: {'report_id'},
     commands.REPORT_CREATE_COMMAND: {'report_id', 'title', 'html', 'items'},
@@ -58,6 +60,7 @@ def _rows_schema(properties: dict) -> dict:
 
 
 REPORT_FIELD_SCHEMAS = {
+    delivery.THREAD_FIELD: {'type': 'string', 'pattern': delivery.THREAD_PATTERN},
     'report_id': ID_SCHEMA,
     'title': _text_schema(TITLE_BYTES),
     'html': _text_schema(HTML_BYTES),
@@ -199,11 +202,17 @@ def report_summary(report):
 
 def execute_review(command, payload, database=DATABASE):
     """같은 ID로 본문을 교체할 수 없다. 묶음 중 한 건이라도 실패하면 전부 롤백한다."""
+    bind_on_create = (command == commands.REPORT_CREATE_COMMAND and isinstance(payload, dict)
+                      and delivery.THREAD_FIELD in payload)
+    if bind_on_create:
+        payload = payload.copy()
+        target = payload.pop(delivery.THREAD_FIELD)
     if not isinstance(payload, dict) or set(payload) != FIELDS[command]:
         raise ValueError('리포트 요청 필드를 확인하세요.')
     database.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(database)) as db, db:
         db.execute('CREATE TABLE IF NOT EXISTS reports (id TEXT PRIMARY KEY, body TEXT NOT NULL)')
+        delivery.ensure_tables(db)
         if command == commands.REPORT_LIST_COMMAND:
             rows = db.execute("SELECT body FROM reports ORDER BY rowid DESC")
             return {'reports': [report_summary(json.loads(body)) for body, in rows]}
@@ -218,12 +227,22 @@ def execute_review(command, payload, database=DATABASE):
             if row:
                 raise ValueError('이미 등록된 리포트입니다. 변경본은 새 리비전으로 등록하세요.')
             report = create_report(payload, now)
+            if bind_on_create:
+                delivery.register(db, key, target)
             db.execute('INSERT INTO reports VALUES (?,?)', (key, json.dumps(report, ensure_ascii=False)))
         else:
             if not row:
                 raise ValueError('등록되지 않은 리포트입니다.')
+            if command == commands.REPORT_BIND_COMMAND:
+                delivery.register(db, key, payload[delivery.THREAD_FIELD])
+                return delivery.status(db, key)
+            if command == commands.REPORT_DELIVERY_COMMAND:
+                return delivery.status(db, key)
             report = json.loads(row[0])
             if command != commands.REPORT_GET_COMMAND:
                 transition(report, command, payload, now)
+                if command == commands.REPORT_ANSWER_COMMAND:
+                    count = sum(answer['decision'] == APPROVED for answer in payload['answers'])
+                    delivery.record_approval(db, key, count)
                 db.execute('UPDATE reports SET body=? WHERE id=?', (json.dumps(report, ensure_ascii=False), key))
     return attach_comparisons(report)

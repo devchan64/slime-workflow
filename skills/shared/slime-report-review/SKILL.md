@@ -11,6 +11,8 @@ description: SLIME 워크플로에서 HTML 리포트로 항목별 승인을 요�
 
 작성 전 [HTML 리포트 작성 가이드](../../../docs/report-review-main.md#html-리포트-작성-가이드)를 확인한다. 공통 안내 다음에 최상위 목록 하나를 두고 각 변경 설명을 `<li data-item-id="질문ID">변경 전후와 영향</li>`로 작성한다. 질문 ID는 items의 id와 일치시킨다. 모든 속성과 미지원 요소의 하위 내용이 사라지므로 승인 근거를 일반 텍스트로도 적는다. 등록 직후 다시 조회해 질문과 미응답 상태를 확인한다.
 
+[승인 알림과 Codex 세션](../../../docs/report-review-main.md#승인-알림과-codex-세션)을 확인한다. 등록 시 수신할 실제 세션 UUID를 `notify_thread_id`로 지정한다. 총괄이 반영하는 병렬 검수는 총괄 세션으로 연결한다. `review_delivery_status`로 대상을 확인하고 미연결 기존 리포트는 `register_review_delivery`로 연결한다. 연결 전 승인 내역과 알림 수신 시점의 승인·메모는 `get_review_report`로 확인한다. 알림만으로 착수하거나 재시작하지 않는다.
+
 1. `list_review_reports`로 기존 ID를 확인한다. 변경본은 다음 rN을 쓴다. 작업공간 `.qa/reports/`에 저장되는 검수 기록은 공용 게이트웨이로만 다룬다.
 2. `create_review_report(report_id, title, html, items)`를 호출한다. html은 제목·표·목록·문단으로 구성한 정적 본문 조각이다. items는 `[{"id":"intro","question":"도입부 두 문단을 합칠까요?"}]` 형식이다. 항목별 대상, 기준 리비전, 변경 범위와 영향을 본문에 명시하고 독립적으로 실행 가능한 단위로 나눈다.
 3. 반환된 path를 워크플로 GUI 주소에 붙여 사용자에게 전달한다. 사용자만 페이지에서 승인 또는 반려한다. 답변을 대신 제출하지 않는다. 사용자 회신이나 처리 요청 때 `get_review_report(report_id)`로 다시 읽는다.

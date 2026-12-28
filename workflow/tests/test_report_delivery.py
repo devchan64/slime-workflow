@@ -1,0 +1,105 @@
+from concurrent.futures import ThreadPoolExecutor
+from pathlib import Path
+import subprocess
+from tempfile import TemporaryDirectory
+import unittest
+from unittest.mock import Mock, patch
+from uuid import uuid4
+
+from workflow.domains.hermes_agent import report_delivery as delivery, report_review
+
+
+class ReportDeliveryTests(unittest.TestCase):
+    def setUp(self):
+        temp = TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        self.db = Path(temp.name) / 'reviews.sqlite3'
+        self.thread = str(uuid4())
+        self.request = dict(title='private title', html='private body',
+                            items=[dict(id=i, question='private question') for i in 'abcd'])
+        self.runner = Mock(return_value=subprocess.CompletedProcess([], 0))
+
+    def call(self, action, **payload):
+        return report_review.execute_review('hermes-report-' + action, dict(report_id='sample-r1', **payload), self.db)
+
+    def approve(self, *items):
+        return self.call('answer', answers=[dict(id=i, decision='approved') for i in items])
+
+    def events(self):
+        return self.call('delivery')['notifications']
+
+    def dispatch(self):
+        delivery.deliver_reviews(self.db, self.runner)
+
+    def test_mixed_batch_one_notice_and_no_user_text(self):
+        self.call('create', **self.request, notify_thread_id=self.thread)
+        self.call('memo', item_id='a', memo='private note', memo_revision=0)
+        self.call('answer', answers=[dict(id='d', decision='rejected')])
+        self.assertEqual([], self.events())
+        self.call('answer', answers=[dict(id=i, decision='approved' if i!='c' else 'rejected') for i in 'abc'])
+        self.assertEqual('waiting', self.events()[0]['status'])
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda _: self.dispatch(), range(2)))
+        self.dispatch()
+        self.runner.assert_called_once()
+        args = self.runner.call_args.args[0]
+        self.assertEqual(['queue', '--thread', self.thread, '--message'], args[1:5])
+        self.assertIn('sample-r1', args[5])
+        self.assertIn('2건', args[5])
+        self.assertNotIn('private', args[5])
+        self.assertEqual('--resume', args[-1])
+        self.assertEqual('queued', self.events()[0]['status'])
+        report = self.call('get')
+        self.assertNotIn('notify_thread_id', report)
+        self.assertEqual('approved', report['items'][0]['status'])
+
+    def test_late_binding_is_immutable_and_not_retroactive(self):
+        self.call('create', **self.request)
+        self.approve('a')
+        for _ in range(2):
+            self.call('bind', notify_thread_id=self.thread)
+        with self.assertRaises(ValueError):
+            self.call('bind', notify_thread_id=str(uuid4()))
+        with self.assertRaises(ValueError):
+            self.approve('b', 'a')
+        self.assertEqual([], self.events())
+        self.approve('b')
+        self.approve('c')
+        self.dispatch()
+        self.assertEqual(2, self.runner.call_count)
+
+    def test_unknown_is_not_retried(self):
+        self.call('create', **self.request, notify_thread_id=self.thread)
+        self.runner.side_effect = [subprocess.TimeoutExpired('codex', 30), subprocess.CompletedProcess([], 1)]
+        self.approve('a')
+        self.approve('b')
+        self.dispatch()
+        self.dispatch()
+        self.assertEqual(2, self.runner.call_count)
+        self.assertEqual(['unknown', 'unknown'], [e['status'] for e in self.events()])
+
+    def test_bad_target_rolls_back_creation_and_client_selects_owner(self):
+        with self.assertRaises(ValueError):
+            self.call('create', **self.request, notify_thread_id='--other')
+        with patch.dict('os.environ', {'CODEX_THREAD_ID': self.thread}):
+            self.assertEqual(self.thread, delivery.with_session({})['notify_thread_id'])
+            explicit = str(uuid4())
+            self.assertEqual(explicit, delivery.with_session({}, explicit)['notify_thread_id'])
+            self.call('create', **self.request)
+            self.assertIsNone(self.call('delivery')['notify_thread_id'])
+
+    def test_cli_attaches_calling_session_only_at_creation(self):
+        import json
+        from workflow.common import management_gateway as gateway
+        payload_file = self.db.with_suffix('.json')
+        with patch.dict('os.environ', {'CODEX_THREAD_ID': self.thread}), \
+                patch.object(gateway, 'execute_management_command', return_value={}) as send, \
+                patch('builtins.print'):
+            for command in ('hermes-report-create', 'hermes-report-get'):
+                payload = {'report_id': 'sample-r1'}
+                if command == 'hermes-report-create':
+                    payload.update(self.request)
+                payload_file.write_text(json.dumps(payload))
+                gateway.execute_gateway_arguments('hermes-agent', [command, '--payload-file', str(payload_file)])
+                expected = dict(payload, notify_thread_id=self.thread) if command == 'hermes-report-create' else payload
+                self.assertEqual(expected, send.call_args.args[2])

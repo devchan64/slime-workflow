@@ -47,6 +47,8 @@ CITY_SOURCE_COMMAND = 'hermes-city-source'
 
 CLEANUP_PREVIEW_COMMAND = 'hermes-cleanup-preview'
 
+REPORT_BIND_COMMAND = 'hermes-report-bind'
+REPORT_DELIVERY_COMMAND = 'hermes-report-delivery'
 REPORT_CREATE_COMMAND = 'hermes-report-create'
 REPORT_LIST_COMMAND = 'hermes-report-list'
 REPORT_GET_COMMAND = 'hermes-report-get'
@@ -267,6 +269,8 @@ WRITER_STATUS_COMMAND = 'hermes-writer-status'
 
 
 REPORT_COMMANDS = (
+    REPORT_BIND_COMMAND,
+    REPORT_DELIVERY_COMMAND,
     REPORT_CREATE_COMMAND,
     REPORT_LIST_COMMAND,
     REPORT_GET_COMMAND,

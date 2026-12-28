@@ -104,7 +104,7 @@ import urllib.request
 from email.message import Message
 from urllib.parse import urlsplit, parse_qs
 
-from workflow.domains.hermes_agent.command_ids import HERMES_PAYLOAD_COMMAND_NAMES, USER_REVIEW_COMMANDS
+from workflow.domains.hermes_agent.command_ids import HERMES_PAYLOAD_COMMAND_NAMES, USER_REVIEW_COMMANDS, REPORT_CREATE_COMMAND
 from workflow.common.management_transport import MANAGEMENT_COMMAND_PATH, MAXIMUM_GATEWAY_BODY_BYTES
 
 COMMAND_ENVELOPE_FIELDS = frozenset({'service', 'command', 'payload'})
@@ -1542,6 +1542,9 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         return 0
 
     command_payload_value = _build_gateway_payload(service_command_name, command_argument_values)
+    if operation_command_name == REPORT_CREATE_COMMAND and isinstance(command_payload_value, dict):
+        from workflow.domains.hermes_agent.report_delivery import with_session
+        command_payload_value = with_session(command_payload_value)
     if service_command_name in MINIMAX_VIDEO_SERVICES and operation_command_name == GENERATION_COMMAND_NAME:
         _require_video_history_tag(command_payload_value, command_argument_values.tag)
     command_response_value = execute_management_command(
