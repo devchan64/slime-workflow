@@ -1,12 +1,17 @@
 # 인간형 적 외형 베이스라인 v1
 
-사용자가 채택한 인간형 적의 외형과 영상 생성 입력이다. 병사·경비, 도적 추격자, 근육질 경비대장의 공통 외형을 보관한다.
+사용자가 채택한 인간형 적의 외형과 영상 생성 입력이다. 병사·경비, 도적 추격자, 근육질 경비대장, 중무장 호위의 공통 외형을 보관한다.
 
 | 역할 | 야외 대기 시작 프레임·걷기 공용 | 전투 준비 입력 | 전진 베기 입력 |
 |---|---|---|---|
 | 병사·경비 | [512×768](guard/guard-field-v1.png) | [768×768](guard/guard-combat-ready-v1.png) | [1280×1280](guard/guard-combat-slash-v1.png) |
 | 도적 추격자 | [512×768](pursuer/pursuer-field-v1.png) | [768×768](pursuer/pursuer-combat-ready-v1.png) | [1280×1280](pursuer/pursuer-combat-slash-v1.png) |
 | 경비대장 | [512×768](captain/captain-field-v1.png) | [768×768](captain/captain-combat-ready-v1.png) | [1280×1280](captain/captain-combat-slash-v1.png) |
+| 중무장 호위 | [512×768](heavy-escort/heavy-escort-field-main.png) | [768×768](heavy-escort/heavy-escort-combat-ready-main.png) | [1280×1280](heavy-escort/heavy-escort-combat-slash-main.png) |
+
+## 중무장 호위
+
+[중무장 호위](heavy-escort/heavy-escort-four-directions-main.png)는 SC0234의 바르덴 호위로 r6을 채택했다. 정면 약 6.5등신, 사선 약 6.6등신이다. 광택 있는 몬스터 가죽 모자와 이중 어깨 보호구, 남색 누비옷과 교차 망치 자수를 유지한다. 야외 대기·걷기 r4는 우측 사선 원본이며 등록 시 왼쪽 사선으로 전환한다. 전투 준비와 전진 베기는 왼쪽 정측면의 할버드 파지를 유지한 r5를 채택했다.
 
 ## 신체 비율 검수 상태
 

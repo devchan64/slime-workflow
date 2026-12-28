@@ -321,6 +321,77 @@
           ]
         }
       }
+    },
+    "heavy-escort": {
+      "label": "중무장 호위",
+      "images": {
+        "field": {
+          "path": "heavy-escort/heavy-escort-field-main.png",
+          "sha256": "30e6db1c2f502b05f6bb722db9ca2ed99ab77a40f95b3ca2f68efb2e9e814b8e",
+          "width": 512,
+          "height": 768,
+          "source": "heavy-escort/heavy-escort-four-directions-main.png",
+          "source_revision": "r4",
+          "generator": "ImageGen",
+          "status": "user_approved",
+          "source_panel": "top_right",
+          "extraction": "crop=426:616:714:0,scale=512:740:flags=bilinear,pad=512:768:0:16:white"
+        },
+        "combat_ready": {
+          "path": "heavy-escort/heavy-escort-combat-ready-main.png",
+          "sha256": "c45b8b6a5dd0a28a13d3fcd3d88c9c1069235290860597942ff4c7af294e3a53",
+          "width": 768,
+          "height": 768,
+          "source": "../.qa/garam/character-story/reviews/heavy-escort-r1/heavy-escort-combat-ready-r5.png",
+          "source_revision": "r5",
+          "generator": "ImageGen",
+          "status": "user_approved"
+        },
+        "combat_slash": {
+          "path": "heavy-escort/heavy-escort-combat-slash-main.png",
+          "sha256": "aa8c9619fff5126def765deaa148ace33ac3000c2cb2594726c13f1f388b33bc",
+          "width": 1280,
+          "height": 1280,
+          "source": "heavy-escort/heavy-escort-combat-ready-main.png",
+          "source_revision": "r5",
+          "generator": "ImageGen",
+          "status": "user_approved",
+          "extraction": "pad=1280:1280:480:464:white"
+        }
+      },
+      "four_directions_reference": {
+        "path": "heavy-escort/heavy-escort-four-directions-main.png",
+        "sha256": "d10bea4a04f5edef46cfbdeb255437c62b74eab9917478c7e487ec85bc396a29",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved",
+        "source_revision": "r6"
+      },
+      "review": {
+        "approved_on": "2026-12-28",
+        "mannequin": "../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png",
+        "mannequin_sha256": "c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20",
+        "front": {
+          "y": [
+            17,
+            105,
+            589
+          ],
+          "heads": 6.5
+        },
+        "diagonal": {
+          "y": [
+            17,
+            104,
+            589
+          ],
+          "heads": 6.6
+        },
+        "measurement": "정면, 우측 사선의 정수리·턱끝·발바닥 y. 모자 솔기와 가죽 두께, 수염, 부츠 밑창을 제외한 육안 추정으로 약 1~2px 오차 가능",
+        "scope": "SC0234 바르덴의 호위. 광택 있는 몬스터 가죽과 남색 누비옷. 사방도 r6, 야외 대기·걷기 r4, 전투 준비·전진 베기 r5 채택.",
+        "combat": "왼쪽 정측면. 오른손은 할버드 날 쪽, 왼손은 자루 뒤쪽을 잡는다."
+      }
     }
   }
 }
