@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r25.md) · [유형별 검수안](extras-groups-r25.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r27.md) · [유형별 검수안](extras-groups-r27.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
@@ -265,5 +265,5 @@ SC0158에서 짚신을 돌려주는 사람과 받는 사람을 구별하기 위�
 
 ## 대본 추가 검토
 
-- 연락인32는 SC0097 s05~s19에서 대피 완료를 확인하고 작업팀과 돌아온다. 첫 접점 연락인219는 SC0200 s08에서 상대방의 동의를 묻는다. 회색고개 연락인174와 현장 연락인233은 SC0346 s06과 SC0357 s09에서 답신과 제안서를 전달한다. 녹색 목수건과 사선 가방을 공유한다. 흰마루 SC0185의 소매 속 매듭과 설원 방한 겉옷은 장면별로 유지한다.
+- 연락인32는 SC0097 s05~s19에서 대피 완료를 확인하고 작업팀과 돌아온다. 첫 접점 연락인219는 SC0200 s08에서 상대방의 동의를 묻는다. 회색고개 연락인174와 현장 연락인233은 SC0346 s06과 SC0357 s09에서 답신과 제안서를 전달한다. 녹색 목수건과 사선 가방을 공유한다. 흰마루 SC0177과 SC0185는 연락담당73 한 사람이 맡는다. SC0185의 소매 속 매듭과 설원 방한 겉옷은 장면별로 유지한다.
 - 곡온벌 담당49는 SC0142 s02~s05에서 젖은 짐의 표식과 교대 장부를 확인한다. 기록담당57은 SC0151 s06~s08, s31~s41에서 테사의 이틀치 증언을 나눠 기록한다. 같은 창구 복색을 사용해도 반품 표식과 증언 문서로 업무가 구분된다. 옷을 갈아입었다는 회상은 담당49에게만 해당한다.
