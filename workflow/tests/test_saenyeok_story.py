@@ -1,0 +1,64 @@
+"""비공개 채택 원고가 있는 작업공간에서만 실제 발행 결과를 점검한다."""
+from pathlib import Path
+from unittest import TestCase, skipUnless
+
+from tools.build_saenyeok_story import compile_story
+
+SOURCE = Path(__file__).resolve().parents[3] / "slime-lore/world/character-story/mimyeong"
+
+
+@skipUnless(SOURCE.is_dir(), "새녘편 채택 원고가 필요합니다.")
+class SaenyeokReleaseTest(TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.book = compile_story(SOURCE)
+
+    def test_map_is_bidirectional_and_connected(self):
+        atlas = self.book["atlas"]
+        places = atlas["places"]
+        reached = set()
+        pending = [atlas["start"]]
+        while pending:
+            current = pending.pop()
+            if current in reached:
+                continue
+            reached.add(current)
+            for neighbor in places[current]["exits"]:
+                self.assertIn(current, places[neighbor]["exits"])
+                pending.append(neighbor)
+        self.assertEqual(reached, set(range(19)))
+
+    def test_every_route_has_one_ending_and_all_required_resources(self):
+        routes = self.book["routes"]
+        self.assertEqual(len(set(route["choices"] for route in routes)), 24)
+        for index, route in enumerate(routes):
+            with self.subTest(choices=route["choices"]):
+                keys = route["scenes"]
+                self.assertEqual(len(set(keys)), 673)
+                self.assertEqual(keys[-1][:3], "63.")
+                self.assertEqual("61.01" in keys, route["choices"][2] == "먼저 깨운다")
+                self.assertNotEqual("61.01" in keys, "62.01" in keys)
+                self.assertNotEqual("32.01" in keys, "32.05" in keys)
+                bag = set(self.book["initial"])
+                party = ()
+                battles = inquiries = 0
+                for key in keys:
+                    scene = self.book["scenes"][key]
+                    lines = scene["lines"] if "lines" in scene else scene["variants"][index]
+                    self.assertTrue(lines, key)
+                    if "item" in scene:
+                        self.assertIn(scene["item"], bag)
+                    if "inquiry" in scene:
+                        self.assertIn(scene["inquiry"]["skill"], bag)
+                        inquiries += 1
+                    party = scene.get("party", party)
+                    if "enemy" in scene:
+                        self.assertTrue(party, key)
+                        self.assertTrue(scene["tactics"], key)
+                        battles += 1
+                    if scene.get("disband"):
+                        party = ()
+                    bag.update(scene.get("grants", ()))
+                self.assertFalse(party)
+                self.assertEqual((battles, inquiries), (14, 9))
+                self.assertEqual(bag, set(self.book["items"]) | set(self.book["skills"]))
