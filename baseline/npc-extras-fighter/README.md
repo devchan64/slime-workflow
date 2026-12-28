@@ -2,6 +2,6 @@
 
 문서 버전: main
 
-[무장조 외형과 용도](../character-story/extras-main.md#무장조) · [전체 유형과 제작 이력](../npc-extras-main.md)
+[무장조 외형과 용도](../npc-catalog/extras-main.md#무장조) · [전체 유형과 제작 이력](../npc-extras-main.md)
 
 외형별 폴더에서 `manifest.yaml`이 가리키는 채택본을 사용한다. 익명 배역만 배정한다.

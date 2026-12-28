@@ -2,26 +2,26 @@
 
 문서 버전: main
 
-[가람편 실명 전용 원화](npc-main.md#가람편-실명-전용-원화)는 다른 배역에 배정하지 않는다.
+오픈월드와 캐릭터 스토리에서 익명 배역에 같은 외형을 사용할 수 있다. 인물별 전용 원화는 다른 배역에 배정하지 않는다.
 
-[유형·용도별 목록](character-story/extras-main.md) · [명명과 재사용 정책](character-story/README.md)
+[유형·용도별 목록](npc-catalog/extras-main.md) · [지역 복색별 통합표](npc-catalog/extras-regional-main.md) · [캐릭터 스토리 배정 정책](character-story/README.md)
 
 인물별 전용 원화는 [등급별 목록](README.md#실명-인물과-엑스트라)에서 확인한다. 아래 유형별 폴더는 익명 엑스트라에 배정할 공용 외형을 관리한다. 외형마다 하위 폴더 하나에 채택본과 검수본, 각 제작 기록을 함께 둔다. 채택 파일은 해당 폴더의 `manifest.yaml`에서 확인한다.
 
 | 유형 | 원본 폴더 | 외형 수 |
 |---|---|---:|
-| [주민](character-story/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 6 |
-| [여행자](character-story/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 3 |
-| [운송인](character-story/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 4 |
-| [일꾼](character-story/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 8 |
-| [담당자](character-story/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 13 |
-| [경비](character-story/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 4 |
-| [무장조](character-story/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 2 |
+| [주민](npc-catalog/extras-main.md#주민) | [npc-extras-villager/](npc-extras-villager/) | 6 |
+| [여행자](npc-catalog/extras-main.md#여행자) | [npc-extras-traveler/](npc-extras-traveler/) | 3 |
+| [운송인](npc-catalog/extras-main.md#운송인) | [npc-extras-carrier/](npc-extras-carrier/) | 4 |
+| [일꾼](npc-catalog/extras-main.md#일꾼) | [npc-extras-worker/](npc-extras-worker/) | 8 |
+| [담당자](npc-catalog/extras-main.md#담당자) | [npc-extras-staff/](npc-extras-staff/) | 13 |
+| [경비](npc-catalog/extras-main.md#경비) | [npc-extras-guard/](npc-extras-guard/) | 4 |
+| [무장조](npc-catalog/extras-main.md#무장조) | [npc-extras-fighter/](npc-extras-fighter/) | 2 |
 | 합계 | | 40 |
 
-[지역 복색 통합표](character-story/extras-regional-main.md)에서 통합한 106종의 현재 대표본과 제작 이력으로만 보존한 1종을 확인한다. 이전 원화는 집계에서 제외한다. 포로1과 부상자3은 각각 19번과 74번을 사용한다.
+[지역 복색 통합표](npc-catalog/extras-regional-main.md)에서 통합한 106종의 현재 대표본과 제작 이력으로만 보존한 1종을 확인한다. 이전 원화는 집계에서 제외한다. 포로1과 부상자3은 각각 19번과 74번을 사용한다.
 
-유형은 [공용 목록](character-story/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
+유형은 [공용 목록](npc-catalog/extras-main.md)의 분류를 따른다. 이전 검수본의 생성 입력 경로는 당시 기록이며 외형 ID와 해시로 현재 원본을 대조한다.
 
 혜진·혜원·경수·준기·상철의 원본은 [등급별 인물 폴더](README.md#실명-인물과-엑스트라)에 있다.
 

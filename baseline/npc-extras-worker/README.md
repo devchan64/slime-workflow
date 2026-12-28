@@ -2,6 +2,6 @@
 
 문서 버전: main
 
-[일꾼 외형과 용도](../character-story/extras-main.md#일꾼) · [전체 유형과 제작 이력](../npc-extras-main.md)
+[일꾼 외형과 용도](../npc-catalog/extras-main.md#일꾼) · [전체 유형과 제작 이력](../npc-extras-main.md)
 
-[지역 복색 통합표](../character-story/extras-regional-main.md)를 먼저 확인한다. 상태가 `superseded`인 원화는 제작 이력으로만 보존하고 `superseded_by`가 가리키는 대표본을 사용한다. 나머지 외형별 폴더에서 `manifest.yaml`이 가리키는 채택본을 사용한다. 익명 배역만 배정한다.
+[지역 복색 통합표](../npc-catalog/extras-regional-main.md)를 먼저 확인한다. 상태가 `superseded`인 원화는 제작 이력으로만 보존하고 `superseded_by`가 가리키는 대표본을 사용한다. 나머지 외형별 폴더에서 `manifest.yaml`이 가리키는 채택본을 사용한다. 익명 배역만 배정한다.

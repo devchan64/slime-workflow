@@ -44,7 +44,7 @@ description: SLIME 스토리 삽화 수정·재제작 시 생성 참조를 선�
 
 3. 소유 에피소드·제작 번호·버전과 SHA-256으로 검수 기록을 slime-assets/ledger/catalog의 등록 경로 및 실물과 연결한다. 번호의 빈칸을 임의로 채우지 않는다. 같은 번호라도 검수 후 해시가 바뀌었다면 이전 판정을 분리하고 현행본은 재검수 대기로 표시한다. 폐기 이력과 실물이 남은 미참조 컷을 구분한다.
 4. 발행 연결은 slime-server/ledger/story/garam-main.json의 오프닝 steps, 각 장면의 illustrations.screens와 삽입 지문 narration에서 pictures와 assets를 거쳐 실제 경로로 확인한다. hold는 직전 그림 유지다. 오프닝 별칭·차용·분기 반복은 소유 실물 한 점으로 세고 노출 위치는 모두 남긴다. 검수 경로의 first·unused와 발행 연결이 다르면 양쪽 차이를 표시한다. 실제 플레이 노출 여부는 따로 다룬다.
-5. 기준 원화는 slime-workflow/baseline의 height-comparison/roster.yaml, 인물별 등록 기록, character-story/extras-main.md에서 해당 시점의 얼굴과 복장·방향에 맞는 전신을 찾는다. 제작 지시 속 이름과 실제 등장 인물을 구분한다. 원화가 없거나 배역이 불명확하면 근거와 보류 사유를 적는다.
+5. 기준 원화는 slime-workflow/baseline의 height-comparison/roster.yaml, 인물별 등록 기록, npc-catalog/extras-main.md에서 해당 시점의 얼굴과 복장·방향에 맞는 전신을 찾는다. 제작 지시 속 이름과 실제 등장 인물을 구분한다. 원화가 없거나 배역이 불명확하면 근거와 보류 사유를 적는다.
 
 ## 실명 인물 검수표
 

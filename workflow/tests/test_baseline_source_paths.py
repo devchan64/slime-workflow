@@ -46,7 +46,7 @@ YUNA_REFERENCED_FILES = {
     'character-yuna-face-front-square-v1.png',
     'character-yuna-field-walk-quarter-512x768-v1.png',
 }
-EXTRAS_CATALOG = BASELINE_SOURCE_ROOT / 'character-story' / 'extras-main.md'
+EXTRAS_CATALOG = BASELINE_SOURCE_ROOT / 'npc-catalog' / 'extras-main.md'
 EXTRAS_BY_ROLE = {
     '주민': BASELINE_SOURCE_ROOT / 'npc-extras-villager',
     '여행자': BASELINE_SOURCE_ROOT / 'npc-extras-traveler',
