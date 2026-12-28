@@ -38,7 +38,7 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 ## 캐릭터 스토리 구현
 
-스토리를 게임에 연결하거나 신규 지역을 추가할 때 [캐릭터 스토리 구현 절차](../../domains/character-story-implementation-main.md)를 적용한다. 필드별 원화와 실제 지형·빌보드·경로를 따로 검증한다.
+캐릭터 스토리 화면·조작부·익명 초상화를 구현하거나 스토리를 게임에 연결하고 신규 지역을 추가할 때 [캐릭터 스토리 구현 절차](../../domains/character-story-implementation-main.md)를 적용한다. 필드별 원화와 실제 지형·빌보드·경로를 따로 검증한다.
 
 ## SLIME 신규 캐릭터와 메인스토리
 
