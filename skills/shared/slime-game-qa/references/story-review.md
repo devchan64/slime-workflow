@@ -7,7 +7,7 @@
 ```bash
 cd slime-server
 export SLIME_MAP_ASSET_ROOT="$PWD/../slime-assets/assets/maps"
-export PYTHONPATH="$PWD:$PWD/../slime-workflow/skills/shared/slime-game-login-review/scripts"
+export PYTHONPATH="$PWD:$PWD/../slime-workflow/skills/shared/slime-game-qa/scripts"
 .venv/bin/python -B - <<'PY'
 from story_simulation import review
 

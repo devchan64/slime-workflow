@@ -3,7 +3,7 @@
 작업공간 루트에서 실행한다. 서버 가상환경과 잠금 맵을 읽고 전투만 별도 프로세스에서 실행한다. 게임 DB에 연결하거나 원장·계정·서비스를 변경하지 않는다.
 
 ```bash
-sim=./slime-workflow/skills/shared/slime-game-login-review/scripts/field_simulation.sh
+sim=./slime-workflow/skills/shared/slime-game-qa/scripts/field_simulation.sh
 "$sim" --list
 "$sim" --map "이슬 초원" --arena meadow-field-1 --encounter passive \
   --count 1 --count 2 --count 3 \
@@ -67,6 +67,6 @@ sim=./slime-workflow/skills/shared/slime-game-login-review/scripts/field_simulat
 
 ```bash
 cd slime-server
-PYTHONPATH="$PWD:$PWD/../slime-workflow/skills/shared/slime-game-login-review/scripts" \
+PYTHONPATH="$PWD:$PWD/../slime-workflow/skills/shared/slime-game-qa/scripts" \
   .venv/bin/python -B -m unittest test_field_simulation test_story_simulation
 ```

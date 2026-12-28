@@ -1,5 +1,5 @@
 ---
-name: slime-game-login-review
+name: slime-game-qa
 description: SLIME 공통 게임 QA와 로그인 리뷰에 사용한다. 로그인·캐릭터 생성·월드 진입·접속 복구, 가람편·트레이스편·새녘편 연속 플레이와 엔딩 저장, 지역 제한·스킬 카드·채집·포획·삽화·전투·휴식·이동 검수, 필드 및 스토리 전투 시뮬레이션, 관리자 메뉴와 game-admin을 통한 재현과 복구를 다룬다.
 ---
 
