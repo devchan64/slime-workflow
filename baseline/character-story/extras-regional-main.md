@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안 r29](extras-reviews/extras-mapping-r29.md) · [유형별 검수안 r29](extras-reviews/extras-groups-r29.md) · [전체 검수 이력과 원화 비교](extras-reviews/README.md)
+[공용 목록](extras-main.md) · [원화 관리 정책](README.md)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 

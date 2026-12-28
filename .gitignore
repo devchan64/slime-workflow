@@ -30,3 +30,6 @@ __pycache__/
 /gui/ui/map/vendor/field-renderer/LICENSE.phaser.md
 
 /tools/management/gui/dist/
+
+# 엑스트라 검수본은 로컬에서만 보관
+/baseline/character-story/extras-reviews/
