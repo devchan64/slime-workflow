@@ -18,3 +18,12 @@ body_front_reference:
   chin_y: 123
   sole_y: 599
   estimated_heads: 7.03
+field_idle:
+  version: main
+  profile_id: saenyeok
+  path: sprite-sheets/saenyeok-idle-down-right-main.png
+  adopted_from: sprite-sheets/idle-down-right-r1/saenyeok-idle-down-right-r1.png
+  generation_record: sprite-sheets/idle-down-right-r1/metadata-r1.yaml
+  sha256: 728eed48698742be8c1783308f4d3b49579a4f627169d6837d870335c1364a7c
+  work_id: b60318cd-5f8c-4467-8c16-596e70997ccd
+  game_ledger: slime-assets/ledger/actors/player-saenyeok.yaml
