@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r27.md) · [유형별 검수안](extras-groups-r27.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r28.md) · [유형별 검수안](extras-groups-r28.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
@@ -16,7 +16,7 @@
 |---|---|---|
 | [주민 / 흰 머릿수건 주민](../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) | [일꾼 / 남색 원피스·흰 앞치마](../npc-extras-worker/meal-four-directions/meal-four-directions-main.png) | 서늘목 SC0086의 흰 머릿수건과 앞치마. 식사와 그릇 운반은 동작으로 구분한다. |
 | [운송인 / 붉은 목수건 마부](../npc-extras-carrier/red-scarf-driver/red-scarf-driver-four-directions-main.png) | [운송인 / 갈색 모자·붉은 목수건](../npc-extras-carrier/driver-four-directions/driver-four-directions-main.png) | SC0111의 납작모자와 붉은 목수건. 마부10의 기존 외형을 유지한다. |
-| [담당자 / 남색 셔츠·황토색 허리띠](../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) | [담당자 / 남색 셔츠·푸른 허리끈](../npc-extras-staff/second-recipient-four-directions/second-recipient-four-directions-main.png) | 소금여울 SC0160의 남색 셔츠와 천 허리띠. 귀환대 식량 담당217의 기존 외형을 유지한다. |
+| [담당자 / 남색 셔츠·황토색 허리띠](../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) | [담당자 / 남색 셔츠·푸른 허리끈](../npc-extras-staff/second-recipient-four-directions/second-recipient-four-directions-main.png) | 귀환대 식량 담당58은 곡온벌 SC0152와 소금여울 SC0160에서 남색 셔츠와 황토색 허리띠를 유지한다. |
 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | [담당자 / 녹색 목수건·어깨끈](../npc-extras-staff/messenger-four-directions/messenger-four-directions-main.png) | SC0097·0200의 연락 업무와 회색고개의 지시 전달. 최소 8장면 간격. |
 | [담당자 / 녹색 조끼·갈색 치마](../npc-extras-staff/green-vest-recorder-four-directions/green-vest-recorder-four-directions-main.png) | [담당자 / 갈색 원피스·흰 소매](../npc-extras-staff/returns-clerk-four-directions/returns-clerk-four-directions-main.png) | 곡온벌 SC0142 반품 창구와 SC0151 기록 자리. 사이 8장면. |
 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) | [담당자 / 갈색 조끼·갈색 바지](../npc-extras-staff/ledger-writer-four-directions/ledger-writer-four-directions-main.png) | 갈대나루 인계·장부와 관측 업무. 최소 9장면 간격. 장갑과 기록판은 장면에 맞춘다. |
@@ -63,7 +63,7 @@
 
 | 대표본 | 이전 원화 | 간격 | 배치 근거 |
 |---|---|---:|---|
-| [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | [담당자 / 짧은 흰 앞치마·장화](../npc-extras-staff/provisions-clerk-four-directions/provisions-clerk-four-directions-main.png) | 23 | SC0127·0128 창고 작업자230의 짧은 앞치마를 SC0152 담당58과 SC0373 배식담당197에 적용한다. 솥과 그릇은 동작에 맞춘다. |
+| [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) | [담당자 / 짧은 흰 앞치마·장화](../npc-extras-staff/provisions-clerk-four-directions/provisions-clerk-four-directions-main.png) | 244 | SC0127·0128 창고 작업자230의 짧은 앞치마를 SC0373 배식담당197에 적용한다. 솥과 그릇은 동작에 맞춘다. |
 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | [일꾼 / 녹색 목수건·갈색 조끼](../npc-extras-worker/forestry-four-directions/forestry-four-directions-main.png) | 17 | SC0079 벌목 담당24는 길 그림으로, SC0097 연락인32는 대피 보고로 구분한다. |
 | [여행자 / 녹색 보따리·갈색 옷](../npc-extras-traveler/green-bundle-returnee-four-directions/green-bundle-returnee-four-directions-main.png) | [여행자 / 갈색 조끼·침구 배낭](../npc-extras-traveler/bedroll-traveler-four-directions/bedroll-traveler-four-directions-main.png) | 40 | SC0154 침구 배낭 청년과 SC0113 귀환자42가 녹색 보따리 외형을 공유한다. |
 | [주민 / 황토 원피스·흰 소매](../npc-extras-villager/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-main.png) | [주민 / 흰 두건·황토 치마](../npc-extras-villager/table-kerchief-four-directions/table-kerchief-four-directions-main.png) | 53 | SC0100 식탁 손님과 SC0154 주민60의 복색을 통일한다. 뚜껑 그릇은 배분 장면에서만 사용한다. |
