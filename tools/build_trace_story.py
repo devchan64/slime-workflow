@@ -44,7 +44,9 @@ TRAVEL = {
 # 한 접전의 후속 장면은 같은 전투의 퇴로와 결과를 다룬다.
 FOX = ("ash-fox", "잿빛여우 저지")
 CRAWLER = ("reed-crawler", "갈대등벌레 저지")
+TRAP_GUARD_SCENE = "20.05"
 FIGHTS = {
+    TRAP_GUARD_SCENE: FOX,
     "04.07": FOX, "14.03": CRAWLER, "28.05": CRAWLER, "37.07": FOX,
     "39.07": FOX, "41.05": FOX, "44.03": FOX, "45.06": FOX, "46.07": FOX,
     "53.06": FOX, "58.07": FOX,
@@ -95,6 +97,7 @@ CHECKS = {
 }
 
 POINTS = {
+    TRAP_GUARD_SCENE: (15, 15),
     "02.03": (15, 15), "02.05": (14, 15), "02.07": (17, 15), "03.02": (15, 14),
     "03.03": (15, 17), "04.05": (14, 15), "07.05": (14, 15), "07.06": (14, 15),
     "07.07": (14, 15), "52.05": (15, 14), "53.09": (15, 17), "54.01": (14, 15),
@@ -116,6 +119,8 @@ def bind_field_events(scenes):
         elif key in FIGHTS:
             species, label = FIGHTS[key]
             event.update(kind="battle", species=species, label=label)
+            if key == TRAP_GUARD_SCENE:
+                event.update(label="덫 가까이 다가온 잿빛여우 쫓기", bypassLabel="여우를 피해 개울가로 돌아가기")
         elif key in SAMPLES:
             event.update(kind="gather", sample=SAMPLES[key], label=SAMPLES[key] + " 채집")
         elif key in TRAP_STEPS:
