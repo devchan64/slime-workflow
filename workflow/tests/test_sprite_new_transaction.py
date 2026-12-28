@@ -9,6 +9,23 @@ from workflow.domains.character_animation.sprite_sheet_editor import write_new_s
 
 
 class SpriteNewTransactionTests(TestCase):
+    def test_static_battle_pose_is_limited_to_approved_actor(self):
+        from workflow.domains.character_animation import sprite_sheet_editor as editor
+
+        # 접수 직전의 프레임 수 검사만 실행하고 실파일과 DB는 열지 않는다.
+        request = dict(action='attack', version='test', source='imagegen', payload={})
+        with patch.object(editor, 'execute_sprite_sheet_export') as export, \
+                patch.object(editor, 'hold_sprite_asset_update_lock', side_effect=RuntimeError('접수 직전')):
+            for actor, count, allowed in [('sabel-enemy', 1, True), ('sabel-enemy', 2, False),
+                                          ('slime', 1, False), ('slime', 8, True)]:
+                frames = [dict(frameId=str(index)) for index in range(count)]
+                export.return_value = dict(coordinates=dict(frames=frames, sheet={}), image='')
+                for action in ('attack', 'hurt'):
+                    with self.subTest(actor=actor, count=count, action=action):
+                        error, message = (RuntimeError, '접수 직전') if allowed else (ValueError, '8프레임')
+                        with self.assertRaisesRegex(error, message):
+                            editor.register_new_monster_sprite(dict(request, monster=actor, action=action))
+
     def test_new_file_and_registry_are_restored_after_failure(self):
         with TemporaryDirectory() as current_directory:
             current_root = Path(current_directory)

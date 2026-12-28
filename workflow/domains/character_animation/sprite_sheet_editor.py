@@ -64,6 +64,8 @@ SPRITE_SHEET_FRAME_LIMIT = 128
 MONSTER_LOOP_ACTIONS = (IDLE_ACTION, WALK_ACTION, READY_ACTION)
 MONSTER_ATTACK_ACTION = ATTACK_ACTION
 MONSTER_TIMED_ACTIONS = (MONSTER_ATTACK_ACTION, HURT_ACTION)
+# 전투 애니메이션 제작 전에 시작 자세를 채택한 배역만 정지 시트를 허용한다.
+STATIC_BATTLE_ACTORS = frozenset({'sabel-enemy'})
 MONSTER_SPECIAL_ACTIONS = (HIDE_ACTION, RELEASE_ACTION)
 REGISTERED_MONSTER_PREFIX = 'assets/sprites/monsters/registered/'
 CHARACTER_PREFIX = 'assets/characters/'
@@ -1528,7 +1530,8 @@ def register_new_monster_sprite(current_request_record):
     current_export_result = execute_sprite_sheet_export(current_request_record['payload'], mirror_frames=direction == DOWN_RIGHT_DIRECTION)
     current_output_frames = current_export_result['coordinates']['frames']
     human_attack = (current_monster_name in ('guard', 'captain', 'pursuer') and current_action_name == MONSTER_ATTACK_ACTION and len(current_output_frames) == 18)
-    if current_action_name in MONSTER_TIMED_ACTIONS and len(current_output_frames) != 8 and not human_attack:
+    static_pose = current_monster_name in STATIC_BATTLE_ACTORS and len(current_output_frames) == 1
+    if current_action_name in MONSTER_TIMED_ACTIONS and len(current_output_frames) != 8 and not (human_attack or static_pose):
         raise ValueError('몬스터 공격·피격은 8프레임이며 병사·경비대장·추격자 공격은 18프레임도 허용합니다.')
     current_asset_directory = f'assets/sprites/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_logical_directory = f'assets/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
