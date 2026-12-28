@@ -62,3 +62,9 @@ test('확정한 문항도 질문, 설명, 비교 이미지, 답변 순서로 한
   assert.ok(positions.every((value,i) => value >= 0 && (!i || value > positions[i-1])));
   assert.equal(html.split(item.question).length,2);
 });
+
+test('원화를 변경 전과 후보 앞에 표시하고 로드 전 승인을 막는다', () => {
+  const html = renderItem({reference:'reference.webp', before:'before.webp', after:'after.webp'});
+  assert.match(html, /참조 원화.*reference\.webp.*before\.webp.*after\.webp/s);
+  assert.ok(approvalDisabled(html));
+});

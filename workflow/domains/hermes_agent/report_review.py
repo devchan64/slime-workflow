@@ -12,6 +12,7 @@ from . import command_ids as commands
 
 DATABASE = Path(__file__).resolve().parents[4] / '.qa' / 'reports' / 'reviews.sqlite3'
 COMPARISON_ROOT = Path(__file__).resolve().parents[3] / '.tmp/test/report-comparisons'
+REFERENCE_FILE = "reference.webp"
 COMPARISON_FILES = {'before': 'before.webp', 'after': 'after.webp'}
 PAGE = '/management/frame/hermes-agent/?page=reports&report='
 IDENTIFIER = re.compile(r'[a-zA-Z0-9_-]{1,80}')
@@ -158,6 +159,13 @@ def comparison_fields(report_id, item_id):
         return {'comparison': None}
     try:
         files = {side: directory / name for side, name in COMPARISON_FILES.items()}
+        reference = directory / REFERENCE_FILE
+        try:
+            reference.lstat()
+        except FileNotFoundError:
+            pass  # 기존 전후 비교 문항은 원화 없이도 열 수 있다.
+        else:
+            files['reference'] = reference
         if all(path.resolve(strict=True) == path and path.is_file() and path.stat().st_size
                for path in files.values()):
             return {'comparison': {side: str(path) for side, path in files.items()}}

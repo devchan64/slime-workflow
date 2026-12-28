@@ -19,6 +19,7 @@ import {answerOptions, countProgress, decision, describeProgress, itemTone, sele
 const commands = {list:"hermes-report-list", get:"hermes-report-get", answer:"hermes-report-answer", memo:"hermes-report-memo"};
 
 
+const referenceSide = {reference:"참조 원화"};
 const comparisonSides = {before:"변경 전", after:"후보"};
 
 const memoLimit = 2000;
@@ -70,7 +71,8 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange}) {
   const [failed, setFailed] = useState(false);
   const hasComparison = item.comparison !== undefined;
   const unavailable = hasComparison && (!item.comparison || failed);
-  const waiting = hasComparison && loaded.size < Object.keys(comparisonSides).length;
+  const sides = item.comparison?.reference ? {...referenceSide, ...comparisonSides} : comparisonSides;
+  const waiting = hasComparison && Object.keys(sides).some(side => !loaded.has(side));
   const options = answerOptions.map(option => ({
     ...option, disabled:reviewing || (option.value === decision.approved && (waiting || unavailable)),
   }));
@@ -81,7 +83,7 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange}) {
       {note && <div className="report-body">{note}</div>}
     </div>
     {item.comparison && <div className="report-comparison">
-      {Object.entries(comparisonSides).map(([side, label]) => {
+      {Object.entries(sides).map(([side, label]) => {
         const src = hermesMediaUrl(item.comparison[side]);
         const title = item.id + " · " + label;
         return <figure key={side}>
@@ -94,7 +96,7 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange}) {
       })}
     </div>}
     {unavailable ? <p role="alert">비교 이미지를 확인할 수 없습니다. 파일을 확인하고 새로고침하세요.</p>
-      : waiting && item.status === decision.pending && <p role="status">두 이미지를 불러오면 승인할 수 있습니다.</p>}
+      : waiting && item.status === decision.pending && <p role="status">비교 이미지를 모두 불러오면 승인할 수 있습니다.</p>}
     {item.status === decision.pending ?
       <SegmentedControl label={"답변 ("+item.id+")"} value={value} options={options} onChange={onChange}/> :
       <StatusTag tone={itemTone[item.status]}>{statusLabels.get(item.status) ?? "상태 확인 필요"}</StatusTag>}

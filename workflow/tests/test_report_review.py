@@ -69,6 +69,12 @@ class ReportReviewTests(unittest.TestCase):
             after.touch()
             self.assertIsNone(first_item()['comparison'])
             after.write_bytes(b'after')
+            reference = directory / 'reference.webp'
+            reference.touch()
+            self.assertIsNone(first_item()['comparison'])
+            reference.write_bytes(b'ref')
+            self.assertEqual(first_item()['comparison']['reference'], str(reference))
+            reference.unlink()
             result = self.call('answer', report_id='demo-r1', answers=[dict(id='a', decision='approved')])
             self.assertEqual(result['items'][0]['comparison'], dict(before=str(before), after=str(after)))
             self.assertNotIn('comparison', result['items'][1])

@@ -102,3 +102,9 @@ python3 tools/manager.py command hermes-agent hermes-report-create --payload-fil
 ID는 영문·숫자·밑줄·하이픈 1~80자, 항목은 1~100개다. UTF-8 기준 제목 300, 본문 200000, 질문 1200, 결과 2000바이트까지 허용한다.
 
 목록 응답의 reports와 상세 응답의 path로 검수 페이지를 안내한다. GUI는 hermes-agent의 hermes-report-answer에 report_id와 answers 배열(항목별 id, decision)을 보낸다. pending에서 approved 또는 rejected로 확정하며 충돌 시 묶음 전체가 취소된다. 승인만으로 작업이 자동 실행되지는 않는다. AI가 승인 건에 착수하면 processing, 검증 결과를 기록하면 done이 된다. 처리 실패 시 processing을 유지한다. 담당 AI가 조회한 claim_id와 실제 적용 내역을 대조해 남은 작업만 복구한다. 재시도 전에는 항상 상세 상태를 조회한다.
+
+## 삽화 교체 검수의 참조 원화
+
+- 각 문항에서 **참조 원화 → 변경 전 → 후보**를 한 자리에서 확대해 볼 수 있게 한다. 경로나 링크만 적지 않는다. HTML에도 같은 순서로 직접 표시한다.
+- 관리 화면은 해당 문항의 `before.webp`, `after.webp` 옆에 `reference.webp`를 둔다. 복수 원화는 비율을 유지해 한 장에 배치하고 설명에 배치 순서와 배역명을 적는다. 실제 참조한 채택 원화를 사용하며 앞 장면은 화풍·분위기 연결에만 쓴다.
+- 등록 후 각 문항의 comparison.reference와 전후 이미지의 실제 응답을 확인한 뒤 승인을 요청한다. 원화가 없다면 그 사유를 명시하고 대체 기준을 확인한다.
