@@ -1,4 +1,4 @@
 interface:
-  display_name: "SLIME 캐릭터 작명과 스토리 기획·검토"
-  short_description: "캐릭터 작명과 메인스토리 기획, 대사·삽화·설정 검토"
+  display_name: "SLIME 캐릭터 작명과 스토리 기획·구현"
+  short_description: "캐릭터 작명과 스토리 구현, 필드 원화·지형과 대사·삽화 검토"
   default_prompt: "$slime-story-dialogue로 요청한 장면의 말투와 문장 호흡, 감정선과 복선 회수를 검토하고 유지할 대목과 수정안을 구분해 주세요."
