@@ -41,3 +41,7 @@
 | [토끼풀 언덕](clover-bank/README.md) | `clover-bank` | [조감 v1](clover-bank/clover-bank-eagle-eye-v1.png) · [세계관 삽화](clover-bank/clover-bank-world-scene-v1.png) | 2 |
 | [푸른 숲](grove/README.md) | `grove` | [조감 v1](grove/grove-eagle-view-v1.png) · [세계관 삽화](grove/grove-world-scene-v1.png) | 2 |
 | [흰소금벌](salt-flat/README.md) | `salt-flat` | [조감 v1](salt-flat/salt-flat-eagle-view-v1.png) · [세계관 삽화](salt-flat/salt-flat-world-scene-v1.png) | 2 |
+
+## 캐릭터 스토리 전용 지도
+
+- [별우물](starwell/README.md) · 새녘편 조감 원화 1장, 장면 위치 19곳
