@@ -16,6 +16,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 ## 원장 편집과 역할 구분
 
+- [로그인 플레이 QA](shared/slime-game-login-review/SKILL.md#로그인-플레이의-시나리오삽화-qa)에서 플레이 경로별 대본 흐름과 재미, 삽화 지시·연결·생성·질감, 캐릭터 일관성을 확인하고 수정 구간을 다시 플레이한다.
 - [필드 전투 실험](shared/slime-game-login-review/references/field-simulation.md)에서 맵·전장·조우·스폰 인원과 파티를 선택해 서버 자동 전투 결과를 비교한다.
 
 - [slime-story-dialogue](shared/slime-story-dialogue/SKILL.md)는 에피소드와 대본 검수, 대사·지문의 문학적 보강, 삽화의 감정 전달과 유사 구도 반복 검토, 선택한 수정안 반영, 장면별 설정·연출 문서 대조를 담당한다.
