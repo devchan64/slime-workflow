@@ -1,6 +1,6 @@
 # 첫솥터 · 트레이스편
 
-[조감도 main](first-hearth-eagle-eye-main.png) · 채택 (r1) · [필드 색인](../README.md)
+[조감도 main](first-hearth-eagle-eye-main.png) · 채택 (r1) · [필드 색인](../README.md) · SHA-256 `578a14f5b97db872d27bc923b85267a7c27bd6ef90da85843f54f73f3458bfe4`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 남 돌비탈 · 서 윗골 · 동 광주릿길 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 

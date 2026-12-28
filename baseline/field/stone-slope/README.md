@@ -1,6 +1,6 @@
 # 돌비탈 · 트레이스편
 
-[조감도 main](stone-slope-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md)
+[조감도 main](stone-slope-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md) · SHA-256 `1cbf8cc5a437c01e6122fb224f842198b4b4c7de9567317f61660099048e0a8f`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 서 흰턱 · 북 첫솥터 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 

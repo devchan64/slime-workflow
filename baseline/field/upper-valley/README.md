@@ -1,6 +1,6 @@
 # 윗골 · 트레이스편
 
-[조감도 main](upper-valley-eagle-eye-main.png) · 채택 (r1) · [필드 색인](../README.md)
+[조감도 main](upper-valley-eagle-eye-main.png) · 채택 (r1) · [필드 색인](../README.md) · SHA-256 `d6b09bdc1b40b76c0e3172b32a2ef37dd47bfabb7e767d0a3975e7e6033c0279`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 남 흰턱 · 동 첫솥터 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 

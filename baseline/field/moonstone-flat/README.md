@@ -1,6 +1,6 @@
 # 달돌밭 · 트레이스편
 
-[조감도 main](moonstone-flat-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md)
+[조감도 main](moonstone-flat-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md) · SHA-256 `2ce6783462239a752398f0c2d61f8f306fd4165693f34fc067985adb45efdc37`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 서 등불 숲 · 동 물매듭 · 북 줄둑 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 
