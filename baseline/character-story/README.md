@@ -45,3 +45,41 @@ SC0011 추격조장15는 [경비대장 사방도](../human-enemies/captain/capta
 - SC0158에서 짚신을 돌려주는 사람과 받는 사람을 구별하기 위해 84번을 하역 보조본으로 쓴다.
 - 연락인32는 SC0097 s05~s19에서 대피 완료를 확인하고 작업팀과 돌아온다. 첫 접점 연락인219는 SC0200 s08에서 상대방의 동의를 묻는다. 회색고개 연락인174와 현장 연락인233은 SC0346 s06과 SC0357 s09에서 답신과 제안서를 전달한다. 녹색 목수건과 사선 가방을 공유한다. 흰마루 SC0177과 SC0185는 연락담당73 한 사람이 맡는다. SC0185의 소매 속 매듭과 설원 방한 겉옷은 장면별로 유지한다.
 - 곡온벌 담당49는 SC0142 s02~s05에서 젖은 짐의 표식과 교대 장부를 확인한다. 기록담당57은 SC0151 s06~s08, s31~s41에서 테사의 이틀치 증언을 나눠 기록한다. 같은 창구 복색을 사용해도 반품 표식과 증언 문서로 업무가 구분된다. 옷을 갈아입었다는 회상은 담당49에게만 해당한다.
+
+## 실명에서 익명으로 전환한 배역
+
+포로1과 부상자3은 각각 19번과 74번을 사용한다. 아래 표는 전환 당시의 원화와 용도를 기록한다. 현재 배정에는 [공용 채택본](../npc-catalog/extras-main.md)을 사용한다.
+
+| 장면 | 원화 | 용도 |
+|---|---|---|
+| SC0019 | [담당자 / 갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) · [기록](../npc-extras-staff/brown-vest-observer-four-directions/manifest.yaml) | 갈대나루 짐 인수자 |
+| SC0027·0028 | [담당자 / 남색 셔츠·황토색 허리띠](../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) · [기록](../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/manifest.yaml) | 하선 목격자 |
+| SC0061~0063 | [무장 해제 경비](../npc-extras-guard/surrendered-guard/guard-surrender-main.png) | 투항 자세 |
+| SC0107~0108 | [갈색 주머니를 든 사람](../npc-extras-traveler/brown-pouch-traveler/brown-pouch-traveler-four-directions-main.png) | 인수지 정정 |
+| SC0109·0111 | [녹색 목수건 수레 승객](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) | 수레 기울기 확인 |
+| SC0111~0112 | [갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) | 수레 정차 |
+| SC0143·0144 | [운송인 / 푸른 목수건·갈색 조끼](../npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-main.png) · [기록](../npc-extras-carrier/blue-scarf-carrier-four-directions/manifest.yaml) | 운송 거절 증인 |
+| SC0192·0193 | [담당자 / 자주 조끼·검정 치마](../npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-main.png) · [기록](../npc-extras-staff/salt-returns-clerk-four-directions/manifest.yaml) | 문서 전달자 |
+| SC0310·0311 | [여행자 / 붉은 상의·녹색 허리띠](../npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-main.png) · [기록](../npc-extras-traveler/bowl-returnee-four-directions/manifest.yaml) | 빗을 찾는 운송인 |
+| SC0160·0161 | [주민 / 갈색 모자·회색 수염](../npc-extras-villager/cap-resident-four-directions/cap-resident-four-directions-main.png) · [기록](../npc-extras-villager/cap-resident-four-directions/manifest.yaml) | 주민 몫 첫 수령 담당 |
+| SC0160·0162 | [담당자 / 남색 셔츠·황토색 허리띠](../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/extra-staff-navy-ochre-sash-four-directions-main.png) · [기록](../npc-extras-staff/extra-staff-navy-ochre-sash-four-directions/manifest.yaml) | 귀환대 식량 담당 |
+| SC0200·0201 | [담당자 / 녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) · [기록](../npc-extras-staff/green-scarf-courier-four-directions/manifest.yaml) | 첫 접점 연락인 |
+| SC0299·0303 | [은색 갑옷·붉은 망토 호위](../npc-extras-guard/silver-armor-red-cape-four-directions/silver-armor-red-cape-four-directions-main.png) · [기록](../npc-extras-guard/silver-armor-red-cape-four-directions/manifest.yaml) | 신병 인수와 구금 문의 |
+| SC0362·0369 | [갈색 망토 전달자](../npc-extras-staff/brown-cloak-messenger-four-directions/brown-cloak-messenger-four-directions-main.png) · [기록](../npc-extras-staff/brown-cloak-messenger-four-directions/manifest.yaml) | 인계 조건 전달 |
+| SC0194 | [황토 조끼·짧은 머리](../npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-main.png) · [기록](../npc-extras-staff/grain-operations-four-directions/manifest.yaml) | 손실 기록 대조와 보고 요청 |
+| SC0350·0351 | [갈색 조끼 운송 담당](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/brown-vest-stair-carrier-four-directions-main.png) · [기록](../npc-extras-carrier/brown-vest-stair-carrier-four-directions/manifest.yaml) | 계단 사용 종료일 안내 |
+| SC0350·0351 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](../npc-extras-worker/grain-store-worker-four-directions/manifest.yaml) | 계단 사용 첫날 안내 |
+| SC0107·0108 | [담당자 / 가르마·갈색 곱슬머리](../npc-extras-staff/tower-clerk-four-directions/tower-clerk-four-directions-main.png) · [기록](../npc-extras-staff/tower-clerk-four-directions/manifest.yaml) | 결계탑 인계 담당 |
+| SC0127·0128 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](../npc-extras-worker/grain-store-worker-four-directions/manifest.yaml) | 곡온벌 창고 작업자 |
+| SC0310·0311 | [무장조 / 오른쪽 어깨 뒤 화살통](../npc-extras-fighter/extra-fighter-right-quiver-four-directions/extra-fighter-right-quiver-four-directions-main.png) · [기록](../npc-extras-fighter/extra-fighter-right-quiver-four-directions/manifest.yaml) | 사냥꾼 |
+| SC0346·0347·0357 | [녹색 목수건 연락인](../npc-extras-staff/green-scarf-courier-four-directions/green-scarf-courier-four-directions-main.png) · [기록](../npc-extras-staff/green-scarf-courier-four-directions/manifest.yaml) | 회색고개 지시와 별도 현장 제안서 전달 |
+| SC0258·0260 | [청회색 셔츠 담당](../npc-extras-staff/blue-apron-return-clerk-four-directions/blue-apron-return-clerk-four-directions-main.png) · [기록](../npc-extras-staff/blue-apron-return-clerk-four-directions/manifest.yaml) | 수문 연락과 귀환 확인 분담 |
+| SC0336·0338·0339 | [일꾼 / 콧수염·앞치마](../npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-main.png) · [기록](../npc-extras-worker/grain-store-worker-four-directions/manifest.yaml) | 출입 기록 전달과 수선 점검 |
+| SC0341·0343 | [경비 / 남색 누비 조끼](../npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-main.png) · [기록](../npc-extras-guard/quilted-escort-four-directions/manifest.yaml) | 사벨을 인계하는 호위와 인수하는 경비 |
+| SC0131·0132 | [갈색 수염 방앗간 정비공](../npc-extras-worker/porter-four-directions/porter-four-directions-main.png) · [기록](../npc-extras-worker/porter-four-directions/manifest.yaml) | 마모 점검과 시험 가동 |
+| SC0086·0099 | [흰 머릿수건 주민](../npc-extras-villager/white-kerchief-dishes-four-directions/white-kerchief-dishes-four-directions-main.png) · [기록](../npc-extras-villager/white-kerchief-dishes-four-directions/manifest.yaml) | 그릇 운반과 입주 통행로 확보 |
+| SC0346·0353 | [교차 끈 작업자](../npc-extras-worker/cross-strap-loader-four-directions/cross-strap-loader-four-directions-main.png) · [기록](../npc-extras-worker/cross-strap-loader-four-directions/manifest.yaml) | 적재지 작업자와 지시를 기다리는 짐꾼 |
+| SC0376·0379·0385 | [갈색 조끼 관측 담당](../npc-extras-staff/brown-vest-observer-four-directions/brown-vest-observer-four-directions-main.png) · [기록](../npc-extras-staff/brown-vest-observer-four-directions/manifest.yaml) | 길목 신호수와 높은 관측터의 관측 담당 |
+| SC0400·0401·0405·0406 | [갈색 납작모자 담당](../npc-extras-staff/flat-cap-clerk-four-directions/flat-cap-clerk-four-directions-main.png) · [기록](../npc-extras-staff/flat-cap-clerk-four-directions/manifest.yaml) | 외곽 인수·인원 확인·짐 보관 분담 |
+
+SC0160의 배분 담당과 두 인계점의 수령인, SC0200의 연락인과 SC0201의 대표는 각각 다른 배역이다. 같은 공용 원화로 동일인을 추정하지 않는다. SC0299와 SC0303은 호위와 문의 담당으로 나눈다. SC0362와 SC0369의 전달자도 서로 다른 사람이다. SC0258과 SC0260은 연락을 주고받는 두 사람이다. SC0357의 현장 연락인도 SC0346·0347의 연락인과 별개다.
