@@ -2,7 +2,7 @@
 
 문서 버전: main
 
-[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r21.md) · [유형별 검수안](extras-groups-r21.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
+[공용 목록](extras-main.md) · [배역별 검수안](extras-mapping-r22.md) · [유형별 검수안](extras-groups-r22.md) · [1차 비교](extras-visual-r1.html) · [2차 비교](extras-visual-r2.html) · [3차 비교](extras-visual-r3.html) · [4차 비교](extras-visual-r4.html) · [5차 비교](extras-visual-r5.html) · [6차 비교](extras-visual-r6.html) · [7차 비교](extras-visual-r7.html) · [8차 비교](extras-visual-r8.html) · [9차 비교](extras-visual-r9.html) · [10차 비교](extras-visual-r10.html) · [11차 비교](extras-visual-r11.html) · [12차 비교](extras-visual-r12.html) · [13차 비교](extras-visual-r13.html) · [14차 비교](extras-visual-r14.html) · [15차 비교](extras-visual-r15.html) · [16차 비교](extras-visual-r16.html) · [17차 비교](extras-visual-r17.html) · [18차 비교](extras-visual-r18.html)
 
 복색은 지역의 기후와 생활·작업 관습이 드러나는 옷차림이다. 복색 통합과 배역 교체를 구분해 기록한다. 머리 모양이나 수염, 작은 소품 차이로 복색을 세분하지 않는다. 지역의 출신이나 인물의 동일성은 복색만으로 추정하지 않는다. 이동하는 인물은 지역을 넘더라도 화자 키를 유지한다.
 
