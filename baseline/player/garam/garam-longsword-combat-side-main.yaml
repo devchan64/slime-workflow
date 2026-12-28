@@ -1,0 +1,22 @@
+schema_version: 1
+version: main
+status: 채택
+description: 가람 롱소드 공통 시작 자세 · 짧은 기본 복장 · 왼쪽 정측면 · 오른손 가드 아래, 왼손 손잡이 끝
+image: garam-longsword-combat-side-main.png
+image_size:
+- 1024
+- 1024
+image_sha256: 9207c74854b8f419c171728ed838c0f29d3204e3ff5b67874ef72e199eb0f00f
+source:
+  image: baseline/player/garam/garam-longsword-combat-side-768x768-v1.png
+  sha256: bc8ca4ecf83e99f27cceb581517dc492b16c0fd9a94893c42993d4cd581b3144
+  padded_reference_job: 2026-12-19_19-06-37-a1aee3cf
+  padded_reference_sha256: 7c5fa6dd0a2a8aee4c5ba280925642c52119cb593e0db82979cc424fe13a3ac9
+transform: 기존 준비 자세에 위쪽과 오른쪽 256px 여백을 둔 영상 입력을 한 번 좌우 반전
+service: minimax-h3-i2v
+first_last_reference_jobs:
+  guard: 2026-12-28_13-04-25-5a415022
+  parry: 2026-12-28_13-04-25-ecd517e5
+  turn-cut: 2026-12-28_13-04-25-bc045ee1
+  disengage: 2026-12-28_13-04-26-568676da
+  point: 2026-12-28_13-04-26-3acb8253

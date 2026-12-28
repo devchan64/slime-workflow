@@ -8,6 +8,20 @@
 
 버클러가 포함된 자세 자료는 과거 생성 기록으로 보존하며 현행 전투 에셋의 기준으로 사용하지 않는다.
 
+## 코스튬용 공통 동작
+
+[기본 복장 사방도](garam-outfit-four-directions-v1.png)와 [롱소드 준비 자세](garam-longsword-combat-side-main.png)의 회갈색 짧은 민소매 상의, 짙은 갈색 반바지, 맨손과 맨발을 유지한다. 라이트아머와 풀플레이트는 [코스튬별 파생 단계](../../../docs/character-baseline-body-first.md#플레이어-코스튬용-공통-동작)에서 입힌다. 아래 삽화용 건틀릿은 공통 동작에 추가하지 않는다.
+
+롱소드는 왼쪽을 향한 제작 원화에서 가람 본인의 오른손이 가드 바로 아래, 왼손이 손잡이 끝에 있어야 한다. 기존 입력도 어깨부터 손목까지 따라가며 확인한다.
+
+| 우선 제작 동작 | 동작을 구분하는 장면 |
+|---|---|
+| 방어 | 발을 고정하고 검을 몸 앞에 세워 방어선을 유지한다. 반격하지 않는다. |
+| 흘리기 | 상대 검을 옆으로 비켜내는 짧은 동작 뒤 한 번만 되벤다. 예약 시에는 타격하지 않는다. |
+| 돌려베기 | 첫 베기 후 지지 발과 골반을 돌려 직각 방향의 두 번째 대상을 벤다. 두 타점이 따로 보여야 한다. |
+| 칼 빼어 베기 | 막힌 쪽에서 검끝을 빼고 반대편 방어선으로 넘겨 한 번 벤다. |
+| 검끝 겨누기 | 길목을 향해 검끝을 고정한다. 진입 시에만 짧게 한 번 찌르고 제자리로 회수한다. |
+
 ## 가람편 삽화의 손 장비
 
 가람의 기본 손 장비는 라이트아머 사방도에 그려진 **두꺼운 갈색 가죽 건틀릿**이다. 손가락 끝과 손등을 감싸는 가죽은 손을 구부려도 두께가 보이고, 손목 위까지 올라오는 넓은 통은 형태를 유지한다. 얇은 장갑에 버클만 붙인 형태는 반려한다. [라이트아머 사방도 원화](garam-light-armor-four-directions-v1.png)를 생성 입력에 직접 첨부하고 통의 길이와 폭, 두 줄의 간격을 대조한다. 손목 쪽과 소매 쪽에 각각 버클 하나가 보이도록 한다. 손목에 두 줄을 몰아 그리거나 가려진 버클을 보이게 하려고 팔에 띠를 추가하지 않는다. 긴소매를 걷지 않고 건틀릿 안으로 넣는다. 일반 가죽 장갑이나 손목 보호대로 대체하거나 팔에 별도 가죽띠와 버클을 더하지 않는다.
@@ -17,10 +31,10 @@
 ## 외형과 시작 자세
 
 - 중성형 6.4등신 마네킨 기준 정식 채택본 · [가람 전신 8방향](garam-eight-directions-v1.png) · [가람 기본복장 4방향](garam-outfit-four-directions-v1.png)
-- [가람 롱소드 경계 자세](garam-longsword-combat-side-v1.png) · [생성 기록](garam-longsword-combat-side-v1.yaml) · 가람 롱소드 양손 파지 자세, 정식 채택본
-- 가람 롱소드 전투 준비 영상용 768×768 시작 이미지 · [이미지](garam-longsword-combat-side-768x768-v1.png) · [출처와 변환](garam-longsword-combat-side-768x768-v1.yaml)
+- [가람 롱소드 시작 원화 main](garam-longsword-combat-side-main.png) · 왼쪽 정측면 1024×1024 · [반전 출처와 5종 영상 입력 기록](garam-longsword-combat-side-main.yaml)
+- 이전 자료 · [경계 자세](garam-longsword-combat-side-v1.png) · [생성 기록](garam-longsword-combat-side-v1.yaml) · [768×768 준비 자세](garam-longsword-combat-side-768x768-v1.png) · [변환 기록](garam-longsword-combat-side-768x768-v1.yaml)
 - [가람 맨손 복싱 준비 자세](garam-boxing-ready-right-v1.png) · 오른쪽 방향
-- [가람 롱소드 전투 시작 프레임](garam-longsword-combat-left-1280x1024-v1.png) · 왼쪽 방향, 1280×1024
+- 이전 자료 · [가람 롱소드 전투 시작 프레임](garam-longsword-combat-left-1280x1024-v1.png) · 왼쪽 방향, 1280×1024
 
 ## 야외 필드
 
