@@ -1,7 +1,7 @@
 import {managementCommandIds} from "../../gui/managementIds.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
-import {canDeleteHistoryJob,validCleanupResult} from "../../gui/formatCleanupResult.mjs";
+import {canDeleteHistoryJob,validCleanupResult,formatCleanupResult} from "../../gui/formatCleanupResult.mjs";
 import {readFileSync} from "node:fs";
 import vm from "node:vm";
 import {untilAborted} from "../../gui/managementCommand.js";
@@ -52,4 +52,11 @@ test('삭제 대상 조회 실패는 사라진 초점만 원래 버튼으로 복
 test("완료·실패·중단과 삭제 가능한 취소 표기만 허용한다", () => {
   for (const state of ["completed","failed","paused","cancelled"]) assert.equal(canDeleteHistoryJob(state),true);
   for (const state of ["canceled","queued","running","unknown",null]) assert.equal(canDeleteHistoryJob(state),false);
+});
+
+test('단건 삭제 결과에 태그와 ID를 남기고 일괄 삭제와 구분한다',()=>{
+  const result={deleted_jobs:1,deleted_bytes:99762529};
+  assert.equal(formatCleanupResult(result,{id:"job",tag:" 돌려베기 "}),"돌려베기 · job · 작업 1건 삭제 · 95.1 MiB 정리");
+  assert.equal(formatCleanupResult(result,{id:"job"}),"job · 작업 1건 삭제 · 95.1 MiB 정리");
+  assert.equal(formatCleanupResult({deleted_jobs:2,deleted_bytes:4096}),"작업 2건 삭제 · 4,096바이트 정리");
 });
