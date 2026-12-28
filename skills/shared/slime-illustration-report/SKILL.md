@@ -24,14 +24,16 @@ description: SLIME 스토리 삽화 신규 생성·수정·재제작 시 생성 
 ## 대상과 근거 확정
 
 1. 작업공간과 관련 저장소의 AGENTS.md를 읽는다. 사용자가 지정한 판본·에피소드·장면·인물을 우선한다. 가람편은 slime-lore/world/character-story 아래 illustrations, reading-order.md, reviews의 최신 해당 기록을 찾는다. 기존 visual-index-rN.html은 화면 구성 참고용이다. 이전 HTML의 집계나 판정을 새 결과로 복사하지 않는다.
-2. slime-workflow에서 아래 명령으로 검수 경로와 등록 파일을 읽는다. 참조본이 없으면 그 검증을 미확인으로 남긴다. 기존 기록만으로 만들 수 있는 범위는 진행한다.
+2. 주인공 ID와 실행 환경의 실제 발행 경로를 먼저 확인한다. 아래 경로는 slime-server 기준이다. 확인한 파일의 리비전 또는 SHA-256과 장면 ID를 기록한다.
 
-   ```bash
-   .venv/bin/python -m workflow.common.story_episode --verify-files --json
-   ```
+   - **가람** — `ledger/story/garam-main.json`에서 `storyId=CS-GARAM`을 확인한다. slime-workflow에서 `.venv/bin/python -m workflow.common.story_episode --verify-files --json`으로 가람편 검수 경로와 등록 파일을 대조한다. 참조본이 없으면 해당 검증만 미확인으로 둔다.
+   - **트레이스** — [서버 로더](../../../../slime-server/app/trace_story.py)의 `.local/trace-story.json`에서 최상위 장면 ID와 해당 장면의 대사·분기·이벤트를 확인한다.
+   - **새녘** — [서버 로더](../../../../slime-server/app/saenyeok_story.py)의 `.local/saenyeok-story.json`에서 `revision`, `routes`와 `scenes`를 확인한다. 같은 선택 경로의 장면과 `lines` 또는 경로 인덱스별 `variants`를 대조한다.
+   - 트레이스·새녘의 현행 실행 입력에는 가람편의 삽화 매핑이 없다. 대본 발행과 삽화 연결 지원 여부를 따로 기록한다. 연결 계약이 없으면 **삽화 연결 미지원**으로 남기고 원화·검수 기록만 비교한다. 가람편 조회 결과로 대체하거나 누락 컷으로 집계하지 않는다.
+   - 대상 환경에서 발행되지 않았음을 확인한 경우만 **미발행**으로 기록한다. 파일 접근 실패, 환경 차이, 해석 오류는 **미확인**으로 남긴다. 다른 주인공은 해당 로더와 연결 계약부터 확인한다.
 
 3. 소유 에피소드·제작 번호·버전과 SHA-256으로 검수 기록을 slime-assets/ledger/catalog의 등록 경로 및 실물과 연결한다. 번호의 빈칸을 임의로 채우지 않는다. 같은 번호라도 검수 후 해시가 바뀌었다면 이전 판정을 분리하고 현행본은 재검수 대기로 표시한다. 폐기 이력과 실물이 남은 미참조 컷을 구분한다.
-4. 발행 연결은 slime-server/ledger/story/garam-main.json의 오프닝 steps, 각 장면의 illustrations.screens와 삽입 지문 narration에서 pictures와 assets를 거쳐 실제 경로로 확인한다. hold는 직전 그림 유지다. 오프닝 별칭·차용·분기 반복은 소유 실물 한 점으로 세고 노출 위치는 모두 남긴다. 검수 경로의 first·unused와 발행 연결이 다르면 양쪽 차이를 표시한다. 실제 플레이 노출 여부는 따로 다룬다.
+4. 가람편은 `scenes.opening.script.steps`와 장면별 `bindings.illustrations.screens`·삽입 지문을 확인하고 `pictures`와 `assets`를 거쳐 실제 경로를 대조한다. hold는 직전 그림 유지다. 오프닝 별칭·차용·분기 반복은 소유 실물 한 점으로 세고 노출 위치는 모두 남긴다. 검수 경로의 first·unused와 발행 연결이 다르면 양쪽 차이를 표시한다. 실제 플레이 노출 여부는 따로 다룬다.
 5. 기준 원화는 slime-workflow/baseline의 height-comparison/roster.yaml, 인물별 등록 기록, npc-catalog/extras-main.md에서 해당 시점의 얼굴과 복장·방향에 맞는 전신을 찾는다. 제작 지시 속 이름과 실제 등장 인물을 구분한다. 원화가 없거나 배역이 불명확하면 근거와 보류 사유를 적는다.
 
 ## 생성 전 확인
