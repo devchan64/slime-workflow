@@ -62,3 +62,18 @@ class SaenyeokReleaseTest(TestCase):
                 self.assertFalse(party)
                 self.assertEqual((battles, inquiries), (14, 9))
                 self.assertEqual(bag, set(self.book["items"]) | set(self.book["skills"]))
+
+    def test_field_pack_links_every_stop_to_a_real_coordinate(self):
+        from tools.build_saenyeok_fields import LANDMARKS, RIDGE, TERRACE, field
+        maps = {key: field(key) for key in (TERRACE, RIDGE)}
+        self.assertEqual(len(LANDMARKS), len(self.book["atlas"]["places"]))
+        self.assertEqual(len(set(LANDMARKS)), len(LANDMARKS))
+        for name, x, y in LANDMARKS:
+            self.assertNotIn(maps[name]["tiles"]["rows"][y][x], ("b", "w"))
+        for name, data in maps.items():
+            gate, = data["connections"]
+            reverse, = maps[gate["target"]]["connections"]
+            self.assertEqual(reverse["target"], name)
+            self.assertEqual(reverse["targetWaypointId"], gate["id"])
+            self.assertGreater(len({v for row in data["terrain"]["elevations"] for v in row}), 1)
+            self.assertGreater(len(data["tiles"]["objects"]), 1)
