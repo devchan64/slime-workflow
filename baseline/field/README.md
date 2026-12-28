@@ -53,3 +53,8 @@
 ## 캐릭터 스토리 전용 지도
 
 - [별우물](starwell/README.md) · 새녘편 조감 원화 1장, 장면 위치 19곳
+
+## 캐릭터 스토리 전용 필드
+
+- [별우물](starwell-terrace/README.md) · 동쪽 마른 능선 연결
+- [마른 능선](dry-ridge/README.md) · 서쪽 별우물 연결
