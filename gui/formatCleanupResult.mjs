@@ -16,11 +16,18 @@ export function validCleanupResult(result,selected=false) {
     (result.skipped_jobs===undefined || Array.isArray(result.skipped_jobs)));
 }
 
-export function formatCleanupResult(result) {
+const BYTES_PER_MIB = 1024 ** 2;
+
+export function formatCleanupResult(result, selectedJob) {
   if (!Number.isFinite(result.deleted_bytes)) {
     return "삭제 명령을 처리했습니다. 삭제 용량은 서비스에서 제공하지 않았습니다.";
   }
   const preserved = result.skipped_jobs?.length || 0;
-  const summary = "작업 " + result.deleted_jobs + "건 삭제 · " + result.deleted_bytes.toLocaleString("ko-KR") + "바이트 정리";
+  const target = selectedJob ? [selectedJob.tag?.trim(),selectedJob.id].filter(Boolean).join(" · ") + " · " : "";
+  const bytes = result.deleted_bytes;
+  const size = bytes >= BYTES_PER_MIB
+    ? (bytes / BYTES_PER_MIB).toLocaleString("ko-KR",{maximumFractionDigits:1}) + " MiB"
+    : bytes.toLocaleString("ko-KR") + "바이트";
+  const summary = target + "작업 " + result.deleted_jobs + "건 삭제 · " + size + " 정리";
   return preserved ? summary + " · 삭제 제외 " + preserved + "건 보존" : summary;
 }
