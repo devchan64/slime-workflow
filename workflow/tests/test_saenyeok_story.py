@@ -3,6 +3,7 @@ from pathlib import Path
 from unittest import TestCase, skipUnless
 
 from tools.build_saenyeok_story import compile_story
+from tools.build_saenyeok_fields import COMPANIONS, FORMATIONS, KIRAN, MAEL, YEOUL
 
 SOURCE = Path(__file__).resolve().parents[3] / "slime-lore/world/character-story/mimyeong"
 
@@ -41,6 +42,8 @@ class SaenyeokReleaseTest(TestCase):
                 self.assertNotEqual("32.01" in keys, "32.05" in keys)
                 bag = set(self.book["initial"])
                 party = ()
+                teams = []
+                team = []
                 battles = inquiries = 0
                 for key in keys:
                     scene = self.book["scenes"][key]
@@ -51,15 +54,21 @@ class SaenyeokReleaseTest(TestCase):
                     if "inquiry" in scene:
                         self.assertIn(scene["inquiry"]["skill"], bag)
                         inquiries += 1
-                    party = scene.get("party", party)
+                    if "party" in scene:
+                        party = scene["party"]
+                        team = FORMATIONS[key]
+                        self.assertEqual([COMPANIONS[actor]["ko"] for actor in team], list(party))
                     if "enemy" in scene:
                         self.assertTrue(party, key)
                         self.assertTrue(scene["tactics"], key)
+                        teams.append(team)
                         battles += 1
                     if scene.get("disband"):
                         party = ()
+                        team = []
                     bag.update(scene.get("grants", ()))
                 self.assertFalse(party)
+                self.assertEqual(teams, [[KIRAN, MAEL]] * 4 + [[KIRAN, YEOUL]] * 10)
                 self.assertEqual((battles, inquiries), (14, 9))
                 self.assertEqual(bag, set(self.book["items"]) | set(self.book["skills"]))
 

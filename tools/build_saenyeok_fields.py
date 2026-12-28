@@ -5,6 +5,16 @@ import sys
 
 TERRACE, RIDGE = "starwell-terrace", "dry-ridge"
 SIZE = 32
+KIRAN, MAEL, YEOUL = "kiran", "mael", "yeoul"
+COMPANIONS = {
+    KIRAN: dict(ko="키란", en="Kiran", role="defender", hp=10),
+    MAEL: dict(ko="마엘", en="Mael", role="attacker", hp=16),
+    YEOUL: dict(ko="여울", en="Yeoul", role="combatant", hp=14),
+}
+FORMATIONS = {
+    "10.08": [KIRAN, MAEL], "22.07": [KIRAN, YEOUL], "27.01": [KIRAN, YEOUL],
+    "37.08": [KIRAN, YEOUL], "53.01": [KIRAN, YEOUL],
+}
 LANDMARKS = (
     (TERRACE, 7, 5), (TERRACE, 10, 8), (TERRACE, 11, 16), (TERRACE, 6, 17),
     (TERRACE, 13, 4), (TERRACE, 4, 14), (TERRACE, 23, 5), (TERRACE, 25, 9),
@@ -58,7 +68,7 @@ def field(key):
 
 
 if __name__ == "__main__":
-    pack = dict(story="saenyeok", fields={key:field(key) for key in DECOR},
+    pack = dict(story="saenyeok", companions=COMPANIONS, formations=FORMATIONS, fields={key:field(key) for key in DECOR},
                 battleStats={species:dict(hp=hp,attack=2,defense=0) for species,hp in (("ridge-boar",8),("ash-fox",6),("stone-crab",7),("beast",6),("reed-crawler",5))},
                 places=[dict(mapId=key,column=x,row=y) for key,x,y in LANDMARKS])
     target = Path(sys.argv[1])
