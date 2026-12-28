@@ -33,8 +33,6 @@ class ReportDeliveryTests(unittest.TestCase):
 
     def test_mixed_batch_one_notice_and_no_user_text(self):
         self.call('create', **self.request, notify_thread_id=self.thread)
-        self.call('memo', item_id='a', memo='private note', memo_revision=0)
-        self.call('answer', answers=[dict(id='d', decision='rejected')])
         self.assertEqual([], self.events())
         self.call('answer', answers=[dict(id=i, decision='approved' if i!='c' else 'rejected') for i in 'abc'])
         self.assertEqual('waiting', self.events()[0]['status'])
@@ -103,3 +101,50 @@ class ReportDeliveryTests(unittest.TestCase):
                 gateway.execute_gateway_arguments('hermes-agent', [command, '--payload-file', str(payload_file)])
                 expected = dict(payload, notify_thread_id=self.thread) if command == 'hermes-report-create' else payload
                 self.assertEqual(expected, send.call_args.args[2])
+
+    def test_pair_gets_rejections_and_changed_memos_without_private_text(self):
+        coordinator = str(uuid4())
+        self.call('create', **self.request, notify_thread_id=self.thread, coordinator_thread_id=coordinator)
+        self.call('memo', item_id='a', memo='private note', memo_revision=0)
+        self.call('memo', item_id='a', memo='private note', memo_revision=1)
+        with self.assertRaises(ValueError):
+            self.call('memo', item_id='a', memo='private conflict', memo_revision=1)
+        self.call('answer', answers=[dict(id='d', decision='rejected')])
+        self.approve('a')
+        with ThreadPoolExecutor(2) as pool:
+            list(pool.map(lambda _: self.dispatch(), range(2)))
+        self.assertEqual(6, self.runner.call_count)
+        self.assertEqual([1, 1, 0, 0, 0, 0], [e['memo_count'] for e in self.events()])
+        self.assertEqual([0, 0, 1, 1, 0, 0], [e['rejected_count'] for e in self.events()])
+        self.assertEqual([self.thread, coordinator] * 3, [e['thread_id'] for e in self.events()])
+        for call in self.runner.call_args_list:
+            args = call.args[0]
+            self.assertIn('작성 세션은' if args[3] == self.thread else '총괄 세션은', args[5])
+            self.assertNotIn('private', args[5])
+            self.assertEqual('--resume', args[-1])
+
+    def test_add_author_without_redirecting_legacy_notifications(self):
+        import sqlite3
+        from contextlib import closing
+        author = str(uuid4())
+        self.call('create', **self.request, notify_thread_id=self.thread)
+        with closing(sqlite3.connect(self.db)) as db, db:
+            db.execute("INSERT INTO report_notifications VALUES (1,'sample-r1',1,'waiting','')")
+        for _ in range(2):
+            state = self.call('bind', notify_thread_id=self.thread, author_thread_id=author)
+            self.assertEqual(self.thread, state['coordinator_thread_id'])
+        with self.assertRaises(ValueError):
+            self.call('bind', notify_thread_id=self.thread, author_thread_id=str(uuid4()))
+        self.approve('a')
+        self.dispatch()
+        self.assertEqual(['solo', 'author', 'coordinator'], [e['role'] for e in self.events()])
+        self.assertEqual([self.thread, author, self.thread], [c.args[0][3] for c in self.runner.call_args_list])
+
+    def test_invalid_pairs_rollback_and_same_uuid_deduplicates(self):
+        for fields in [dict(author_thread_id='invalid'), dict(author_thread_id=self.thread, coordinator_thread_id=self.thread)]:
+            with self.assertRaises(ValueError):
+                self.call('create', **self.request, notify_thread_id=self.thread, **fields)
+        self.call('create', **self.request, notify_thread_id=self.thread, coordinator_thread_id=self.thread)
+        self.approve('a')
+        self.dispatch()
+        self.runner.assert_called_once()

@@ -34,7 +34,12 @@ export function describeProgress(progress) {
 
 export function selectedAnswers(items, choices) {
   return items.filter(item => item.status === decision.pending && choices.has(item.id))
-    .map(({id, question}) => ({id, question, decision:choices.get(id)}));
+    .map(({id, question, choices:options}) => {
+      const selected = choices.get(id);
+      if (!options) return {id, question, decision:selected};
+      const option = options.find(entry => entry.id === selected);
+      return {id, question, decision:option.decision, choice_id:option.id, label:option.label};
+    });
 }
 
 export const answerState = Object.freeze({all:"all", none:"unanswered", partial:"partial", complete:"complete"});

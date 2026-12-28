@@ -21,6 +21,33 @@ class ReportReviewTests(unittest.TestCase):
     def call(self, action, **payload):
         return review.execute_review('hermes-report-' + action, payload, self.database)
 
+    def test_choice_survives_claim_and_rejects_mismatched_batch(self):
+        key = 'scene-r1'
+        choices = [dict(id='a', label='정면', decision='approved'),
+                   dict(id='b', label='측면', decision='approved'),
+                   dict(id='keep', label='현행 유지', decision='rejected')]
+        self.call('create', report_id=key, title='장면', body_format='markdown', html='## 검수',
+                  items=[dict(id='pose', question='구도', focus='**방향**', choices=choices),
+                         dict(id='legacy', question='이전 방식')])
+        legacy = dict(id='legacy', decision='rejected')
+        for choice in ({}, {'choice_id':'keep'}, {'choice_id':'unknown'}):
+            with self.assertRaises(ValueError):
+                self.call('answer', report_id=key, answers=[legacy,dict(id='pose',decision='approved',**choice)])
+            self.assertEqual(self.call('get', report_id=key)['items'][1]['status'], 'pending')
+        self.call('answer', report_id=key, answers=[legacy,dict(id='pose',decision='approved',choice_id='b')])
+        report = self.call('claim', report_id=key, item_id='pose')
+        self.assertEqual(report['body_format'], 'markdown')
+        self.assertEqual(report['items'][0]['choice_id'], 'b')
+        self.assertEqual(report['items'][0]['focus'], '**방향**')
+
+    def test_invalid_choices_cannot_create_report(self):
+        accept = dict(id='a', label='채택', decision='approved')
+        reject = dict(id='b', label='유지', decision='rejected')
+        for other in (accept, dict(reject,id='pending'),dict(reject,label='채택'),dict(reject,decision='approved')):
+            with self.assertRaises(ValueError):
+                self.call('create', report_id='choices', title='검수', html='내용',
+                          items=[dict(id='one',question='대상',choices=[accept,other])])
+
     def test_report_catalog_matches_review_commands(self):
         from workflow.domains.hermes_agent.capabilities import list_hermes_capability_catalog
         from workflow.domains.hermes_agent.command_ids import REPORT_COMMANDS
@@ -32,7 +59,9 @@ class ReportReviewTests(unittest.TestCase):
             with self.subTest(command=command):
                 schema = reports[command]['payload_schema']
                 self.assertEqual(set(schema['required']), expected)
-                optional = {'notify_thread_id'} if command == 'hermes-report-create' else set()
+                optional = {'notify_thread_id', 'body_format'} if command == 'hermes-report-create' else set()
+                if command in ('hermes-report-bind', 'hermes-report-create'):
+                    optional.update({'author_thread_id', 'coordinator_thread_id'})
                 self.assertEqual(set(schema['properties']), expected | optional)
                 self.assertFalse(schema['additionalProperties'])
 

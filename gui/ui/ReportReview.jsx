@@ -1,4 +1,6 @@
 import React, {useEffect, useMemo, useRef, useState} from "react";
+import Markdown from "react-markdown";
+import remarkGfm from "remark-gfm";
 import {managementCommand} from "../managementCommand.js";
 import {HERMES_AGENT_SERVICE} from "../hermesQueryCommands.mjs";
 import {requestErrorMessage} from "../requestError.mjs";
@@ -72,6 +74,7 @@ function ReviewMemo({reportId, item, reviewing, memoSaves}) {
         aria-label={item.id+" 검수 메모"} placeholder="수정할 부분이나 판단 근거를 적어 주세요."
         onChange={event => {setDraft(event.target.value); setError("");}}/>
     </label>
+    {draft.trim() && <details><summary>메모 미리보기</summary><ReportMarkdown>{draft}</ReportMarkdown></details>}
     <div>
       <ActionButton disabled={!changed || saving || reviewing} onClick={save}>
         {saving ? "저장 중…" : "메모 저장"}
@@ -83,6 +86,18 @@ function ReviewMemo({reportId, item, reviewing, memoSaves}) {
   </div>;
 }
 
+const markdownFormat = "markdown";
+const markdownPlugins = [remarkGfm];
+const blockedMarkdownElements = ["img", "input", "a"];
+
+// 자료 링크와 외부 리소스는 본문에서 활성화하지 않는다. 비교 첨부만 전용 경로로 연다.
+export function ReportMarkdown({children}) {
+  return <div className="report-body report-markdown">
+    <Markdown remarkPlugins={markdownPlugins} skipHtml disallowedElements={blockedMarkdownElements}
+      unwrapDisallowed>{children}</Markdown>
+  </div>;
+}
+
 export function ReportItem({reportId, item, note, value, reviewing, onChange, memoSaves}) {
   const [loaded, setLoaded] = useState(new Set());
   const [failed, setFailed] = useState(false);
@@ -90,14 +105,23 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange, me
   const unavailable = hasComparison && (!item.comparison || failed);
   const sides = item.comparison?.reference ? {...referenceSide, ...comparisonSides} : comparisonSides;
   const waiting = hasComparison && Object.keys(sides).some(side => !loaded.has(side));
-  const options = answerOptions.map(option => ({
-    ...option, disabled:reviewing || (option.value === decision.approved && (waiting || unavailable)),
+  const selected = item.choices?.find(choice => choice.id === item.choice_id);
+  const available = item.choices ? [answerOptions[0], ...item.choices.map(choice => ({
+    value:choice.id, decision:choice.decision,
+    label:statusLabels.get(choice.decision)+" · "+choice.label,
+  }))] : answerOptions;
+  const options = available.map(option => ({
+    ...option, disabled:reviewing || ((option.decision ?? option.value) === decision.approved && (waiting || unavailable)),
   }));
 
   return <li>
     <div className="report-note">
       <div className="report-question"><h3>{item.question}</h3><span className="report-meta">{item.id}</span></div>
-      {note && <div className="report-body">{note}</div>}
+      {(item.focus || note) && <section className="report-focus">
+        <h4>검수할 지점</h4>
+        {item.focus && <ReportMarkdown>{item.focus}</ReportMarkdown>}
+        {note && <div className="report-body">{note}</div>}
+      </section>}
     </div>
     {item.comparison && <div className="report-comparison">
       {Object.entries(sides).map(([side, label]) => {
@@ -115,8 +139,10 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange, me
     {unavailable ? <p role="alert">비교 이미지를 확인할 수 없습니다. 파일을 확인하고 새로고침하세요.</p>
       : waiting && item.status === decision.pending && <p role="status">비교 이미지를 모두 불러오면 승인할 수 있습니다.</p>}
     {item.status === decision.pending ?
-      <SegmentedControl label={"답변 ("+item.id+")"} value={value} options={options} onChange={onChange}/> :
-      <StatusTag tone={itemTone[item.status]}>{statusLabels.get(item.status) ?? "상태 확인 필요"}</StatusTag>}
+      <div className={item.choices ? "report-options report-custom-options" : "report-options"}>
+        <SegmentedControl label={"판단 선택지 ("+item.id+")"} value={value} options={options} onChange={onChange}/>
+      </div> :
+      <StatusTag tone={itemTone[item.status]}>{statusLabels.get(item.status) ?? "상태 확인 필요"}{selected && " · "+selected.label}</StatusTag>}
     <ReviewMemo reportId={reportId} item={item} reviewing={reviewing} memoSaves={memoSaves}/>
     {item.result && <p className="report-result">{item.result}</p>}
   </li>;
@@ -127,7 +153,10 @@ const tags = new Set("article section h1 h2 h3 h4 p br hr ul ol li dl dt dd stro
 const headingLevels = new Map([["h1","h3"], ["h2","h3"], ["h3","h4"], ["h4","h5"]]);
 
 // 비활성 템플릿에서 허용한 본문 요소와 텍스트만 다시 만든다. 원문 속성은 전달하지 않는다.
-function renderBody({html, items}) {
+function renderBody({html, items, body_format}) {
+  if (body_format === markdownFormat) {
+    return {body:[<ReportMarkdown key={markdownFormat}>{html}</ReportMarkdown>], notes:new Map()};
+  }
   const template = document.createElement("template");
   template.innerHTML = html;
   function renderNode(node, key) {
@@ -247,7 +276,7 @@ export default function ReportReview() {
     setError("");
     try {
       const response = await managementCommand(HERMES_AGENT_SERVICE, commands.answer, {
-        report_id:id, answers:answers.map(({id, decision}) => ({id, decision})),
+        report_id:id, answers:answers.map(({id, decision, choice_id}) => choice_id ? {id, decision, choice_id} : {id, decision}),
       });
       setData(response);
       setChoices(new Map());
@@ -291,7 +320,7 @@ export default function ReportReview() {
         <h2>답변 {answers.length}건 확인</h2>
         <p>확정한 답변은 변경할 수 없습니다. 선택을 바꾸려면 취소하세요.</p>
         <ul>{answers.map(answer => <li key={answer.id}>
-          <StatusTag tone={itemTone[answer.decision]}>{statusLabels.get(answer.decision)}</StatusTag> · {answer.question} ({answer.id})
+          <StatusTag tone={itemTone[answer.decision]}>{statusLabels.get(answer.decision)}{answer.label && " · "+answer.label}</StatusTag> · {answer.question} ({answer.id})
         </li>)}</ul>
         {error && <p role="alert">{error} 선택은 유지됩니다. 저장 여부가 불확실하면 새로고침해 확인하세요.</p>}
         {saving && <p role="status">답변을 저장하고 있습니다. 잠시 기다려 주세요.</p>}

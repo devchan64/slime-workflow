@@ -83,3 +83,28 @@ test('검토 시작 시의 메모를 순서대로 저장하고 실패하면 검�
   assert.equal(await entry.exports.savePendingMemos(saves), false);
   assert.deepEqual(calls, ['a', 'b']);
 });
+
+const choices = [
+  {id:'first', label:'첫 구도', decision:'approved'},
+  {id:'second', label:'다음 구도', decision:'approved'},
+  {id:'keep', label:'현행 유지', decision:'rejected'},
+];
+
+test('검수 지점의 마크다운은 표와 강조를 표시하고 외부 자원과 원시 HTML을 배제한다', () => {
+  const item = {id:'shot', question:'어느 구도입니까?',status:'pending', choices,
+    focus:'**시선**\n\n|현행|후보|\n|---|---|\n|위|옆|\n\n<script>alert(1)</script>\n\n![외부](https://example.org/a.png)'};
+  const html = renderToStaticMarkup(React.createElement(entry.exports.ReportItem,{item,value:'pending'}));
+  for(const text of ['검수할 지점','<strong>시선</strong>','<table>','판단 선택지','승인 · 다음 구도','반려 · 현행 유지']) assert.ok(html.includes(text));
+  assert.doesNotMatch(html, /<script|<img|example.org/);
+});
+
+test('비교 로딩 중 모든 맞춤 승인안을 잠그고 완료 뒤에도 채택한 안을 표시한다', () => {
+  const item = {id:'shot', question:'구도', status:'pending',choices, comparison:{before:'a',after:'b'}};
+  const html = renderToStaticMarkup(React.createElement(entry.exports.ReportItem,{item,value:'pending'}));
+  for (const id of ['first','second','keep']) {
+    const radio = html.match(new RegExp('<input[^>]*value="'+id+'"[^>]*>'))[0];
+    assert.equal(radio.includes('disabled'),id!=='keep');
+  }
+  const done=renderToStaticMarkup(React.createElement(entry.exports.ReportItem,{item:{...item,status:'done',choice_id:'second'}}));
+  assert.match(done,/처리 완료 · 다음 구도/);
+});

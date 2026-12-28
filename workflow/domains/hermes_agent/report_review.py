@@ -22,6 +22,14 @@ MAX_ROWS = 100
 TITLE_BYTES = 300
 HTML_BYTES = 200_000
 QUESTION_BYTES = 1200
+FOCUS = 'focus'
+CHOICES = 'choices'
+CHOICE_ID = 'choice_id'
+BODY_FORMAT = 'body_format'
+BODY_FORMATS = ('html', 'markdown')
+FOCUS_BYTES = 12000
+LABEL_BYTES = 300
+MIN_CHOICES, MAX_CHOICES = 2, 12
 RESULT_BYTES = 2000
 MEMO_LIMIT = 2000
 MEMO_REVISION = 'memo_revision'
@@ -48,24 +56,33 @@ def _text_schema(byte_limit: int) -> dict:
 ID_SCHEMA = {'type': 'string', 'pattern': f'^{IDENTIFIER.pattern}$'}
 
 
-def _rows_schema(properties: dict) -> dict:
+def _rows_schema(properties: dict, optional=None) -> dict:
     return {
         'type': 'array', 'minItems': 1, 'maxItems': MAX_ROWS,
         'note': '한 요청에서 항목 ID는 중복될 수 없습니다.',
         'items': {
             'type': 'object', 'required': list(properties),
-            'properties': properties, 'additionalProperties': False,
+            'properties': {**properties, **(optional or {})}, 'additionalProperties': False,
         },
     }
 
 
+DECISION_SCHEMA = {'type': 'string', 'enum': list(DECISIONS)}
+CHOICE_SCHEMA = {
+    **_rows_schema({'id': ID_SCHEMA, 'label': _text_schema(LABEL_BYTES), 'decision': DECISION_SCHEMA}),
+    'minItems': MIN_CHOICES, 'maxItems': MAX_CHOICES,
+}
+
 REPORT_FIELD_SCHEMAS = {
-    delivery.THREAD_FIELD: {'type': 'string', 'pattern': delivery.THREAD_PATTERN},
+    BODY_FORMAT: {'type': 'string', 'enum': list(BODY_FORMATS)},
+    **{field: {'type': 'string', 'pattern': delivery.THREAD_PATTERN}
+       for field in (delivery.THREAD_FIELD, *delivery.PAIR_FIELDS)},
     'report_id': ID_SCHEMA,
     'title': _text_schema(TITLE_BYTES),
     'html': _text_schema(HTML_BYTES),
-    'items': _rows_schema({'id': ID_SCHEMA, 'question': _text_schema(QUESTION_BYTES)}),
-    'answers': _rows_schema({'id': ID_SCHEMA, 'decision': {'type': 'string', 'enum': list(DECISIONS)}}),
+    'items': _rows_schema({'id': ID_SCHEMA, 'question': _text_schema(QUESTION_BYTES)},
+                          {FOCUS: _text_schema(FOCUS_BYTES), CHOICES: CHOICE_SCHEMA}),
+    'answers': _rows_schema({'id': ID_SCHEMA, 'decision': DECISION_SCHEMA}, {CHOICE_ID: ID_SCHEMA}),
     MEMO: {'type': 'string', 'maxLength': MEMO_LIMIT},
     MEMO_REVISION: {'type': 'integer', 'minimum': 0},
     'item_id': ID_SCHEMA,
@@ -84,12 +101,12 @@ def validate_id(value):
         raise ValueError('ID는 영문, 숫자, 밑줄, 하이픈 1~80자로 지정하세요.')
 
 
-def validate_rows(rows, fields):
+def validate_rows(rows, fields, optional=frozenset()):
     if not isinstance(rows, list) or not 1 <= len(rows) <= MAX_ROWS:
         raise ValueError(f'항목은 1~{MAX_ROWS}개여야 합니다.')
     seen = set()
     for row in rows:
-        if not isinstance(row, dict) or set(row) != fields:
+        if not isinstance(row, dict) or not fields <= set(row) <= fields | optional:
             raise ValueError(f'항목 필드를 확인하세요. {sorted(fields)}')
         validate_id(row['id'])
         if row['id'] in seen:
@@ -97,12 +114,42 @@ def validate_rows(rows, fields):
         seen.add(row['id'])
 
 
+def validate_choices(choices):
+    validate_rows(choices, {'id', 'label', 'decision'})
+    if not MIN_CHOICES <= len(choices) <= MAX_CHOICES:
+        raise ValueError(f'선택지는 {MIN_CHOICES}~{MAX_CHOICES}개로 지정하세요.')
+    labels = set()
+    for choice in choices:
+        validate_text(choice['label'], LABEL_BYTES)
+        label = choice['label'].strip()
+        if label in labels or choice['id'] == PENDING or choice['decision'] not in DECISIONS:
+            raise ValueError('선택지 이름과 판정을 확인하세요. pending은 미응답 전용입니다.')
+        labels.add(label)
+    if {choice['decision'] for choice in choices} != set(DECISIONS):
+        raise ValueError('승인과 반려 선택지를 모두 제공하세요.')
+
+
+def record_choice(item, answer):
+    # 판정은 등록된 선택지와 대조한다. 구형 화면에서 선택 없이 승인할 수 없다.
+    if CHOICES not in item and CHOICE_ID not in answer:
+        return
+    for choice in item.get(CHOICES, []):
+        if choice['id'] == answer.get(CHOICE_ID) and choice['decision'] == answer['decision']:
+            item[CHOICE_ID] = choice['id']
+            return
+    raise ValueError('등록된 선택지와 판정이 일치하지 않습니다.')
+
+
 def create_report(payload, now):
     validate_text(payload['title'], TITLE_BYTES)
     validate_text(payload['html'], HTML_BYTES)
-    validate_rows(payload['items'], {'id', 'question'})
+    validate_rows(payload['items'], {'id', 'question'}, {FOCUS, CHOICES})
     for item in payload['items']:
         validate_text(item['question'], QUESTION_BYTES)
+        if FOCUS in item:
+            validate_text(item[FOCUS], FOCUS_BYTES)
+        if CHOICES in item:
+            validate_choices(item[CHOICES])
     return {**payload, 'created_at': now, 'path': PAGE + payload['report_id'],
             'items': [{**item, 'status': PENDING} for item in payload['items']]}
 
@@ -115,17 +162,20 @@ def save_review_memo(item, payload, now):
         raise ValueError(f'검수 항목과 메모 길이({MEMO_LIMIT}자 이하)를 확인하세요.')
     if type(revision) is not int or revision != item.get(MEMO_REVISION, 0):
         raise ValueError('다른 화면에서 메모가 변경됐습니다. 작성 내용을 복사하고 새로고침하세요.')
+    changed = memo != item.get(MEMO, "")
     item.update(memo=memo, memo_revision=revision + 1, memo_saved_at=now)
+    return changed
 
 
 def transition(report, command, payload, now):
     items = {item['id']: item for item in report['items']}
     if command == commands.REPORT_ANSWER_COMMAND:
-        validate_rows(payload['answers'], {'id', 'decision'})
+        validate_rows(payload['answers'], {'id', 'decision'}, {CHOICE_ID})
         for answer in payload['answers']:
             item = items.get(answer['id'])
             if not item or item['status'] != PENDING or answer['decision'] not in DECISIONS:
                 raise ValueError('미응답 항목만 승인 또는 반려할 수 있습니다. 새로고침하세요.')
+            record_choice(item, answer)
             if answer['decision'] == APPROVED:
                 attachment = comparison_fields(report['report_id'], item['id'])
                 if 'comparison' in attachment and not attachment['comparison']:
@@ -136,8 +186,7 @@ def transition(report, command, payload, now):
     validate_id(payload['item_id'])
     item = items.get(payload['item_id'])
     if command == commands.REPORT_MEMO_COMMAND:
-        save_review_memo(item, payload, now)
-        return
+        return save_review_memo(item, payload, now)
     if command == commands.REPORT_CLAIM_COMMAND:
         if not item or item['status'] != APPROVED:
             raise ValueError('처리 전 승인 항목만 시작할 수 있습니다.')
@@ -202,12 +251,23 @@ def report_summary(report):
 
 def execute_review(command, payload, database=DATABASE):
     """같은 ID로 본문을 교체할 수 없다. 묶음 중 한 건이라도 실패하면 전부 롤백한다."""
+    partners = {}
+    if command in (commands.REPORT_CREATE_COMMAND, commands.REPORT_BIND_COMMAND) and isinstance(payload, dict):
+        payload = payload.copy()
+        partners = {field: payload.pop(field) for field in delivery.PAIR_FIELDS if field in payload}
+        if partners and delivery.THREAD_FIELD not in payload:
+            raise ValueError('기본 알림 대상 세션을 지정하세요.')
     bind_on_create = (command == commands.REPORT_CREATE_COMMAND and isinstance(payload, dict)
                       and delivery.THREAD_FIELD in payload)
     if bind_on_create:
-        payload = payload.copy()
         target = payload.pop(delivery.THREAD_FIELD)
-    if not isinstance(payload, dict) or set(payload) != FIELDS[command]:
+    if command == commands.REPORT_CREATE_COMMAND and isinstance(payload, dict) and BODY_FORMAT in payload:
+        if payload[BODY_FORMAT] not in BODY_FORMATS:
+            raise ValueError('본문 형식은 html 또는 markdown입니다.')
+        required_payload = payload.keys() - {BODY_FORMAT}
+    else:
+        required_payload = set(payload) if isinstance(payload, dict) else set()
+    if not isinstance(payload, dict) or required_payload != FIELDS[command]:
         raise ValueError('리포트 요청 필드를 확인하세요.')
     database.parent.mkdir(parents=True, exist_ok=True)
     with closing(sqlite3.connect(database)) as db, db:
@@ -228,21 +288,23 @@ def execute_review(command, payload, database=DATABASE):
                 raise ValueError('이미 등록된 리포트입니다. 변경본은 새 리비전으로 등록하세요.')
             report = create_report(payload, now)
             if bind_on_create:
-                delivery.register(db, key, target)
+                delivery.register(db, key, target, partners)
             db.execute('INSERT INTO reports VALUES (?,?)', (key, json.dumps(report, ensure_ascii=False)))
         else:
             if not row:
                 raise ValueError('등록되지 않은 리포트입니다.')
             if command == commands.REPORT_BIND_COMMAND:
-                delivery.register(db, key, payload[delivery.THREAD_FIELD])
+                delivery.register(db, key, payload[delivery.THREAD_FIELD], partners)
                 return delivery.status(db, key)
             if command == commands.REPORT_DELIVERY_COMMAND:
                 return delivery.status(db, key)
             report = json.loads(row[0])
             if command != commands.REPORT_GET_COMMAND:
-                transition(report, command, payload, now)
+                memo_changed = transition(report, command, payload, now)
                 if command == commands.REPORT_ANSWER_COMMAND:
                     count = sum(answer['decision'] == APPROVED for answer in payload['answers'])
-                    delivery.record_approval(db, key, count)
+                    delivery.record_response(db, key, approved=count, rejected=len(payload['answers']) - count)
+                elif memo_changed:
+                    delivery.record_response(db, key, memos=1)
                 db.execute('UPDATE reports SET body=? WHERE id=?', (json.dumps(report, ensure_ascii=False), key))
     return attach_comparisons(report)

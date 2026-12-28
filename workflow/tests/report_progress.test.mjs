@@ -20,3 +20,12 @@ test("선택한 미응답만 원문 순서로 검토한다", () => {
     {id:0,question:"0",decision:"rejected"}, {id:3,question:"3",decision:"approved"},
   ]);
 });
+
+test('확정 목록은 같은 승인 판정이라도 선택지 ID와 이름을 구분한다', () => {
+  const items = [{id:'one', question:'구도', status:'pending', choices:[
+    {id:'a',label:'정면',decision:'approved'}, {id:'b',label:'측면',decision:'approved'},
+  ]}];
+  assert.deepEqual(selectedAnswers(items,new Map([['one','b']])),[
+    {id:'one',question:'구도',choice_id:'b',label:'측면',decision:'approved'},
+  ]);
+});
