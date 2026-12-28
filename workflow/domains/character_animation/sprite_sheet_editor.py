@@ -65,7 +65,7 @@ MONSTER_LOOP_ACTIONS = (IDLE_ACTION, WALK_ACTION, READY_ACTION)
 MONSTER_ATTACK_ACTION = ATTACK_ACTION
 MONSTER_TIMED_ACTIONS = (MONSTER_ATTACK_ACTION, HURT_ACTION)
 # 전투 애니메이션 제작 전에 시작 자세를 채택한 배역만 정지 시트를 허용한다.
-STATIC_BATTLE_ACTORS = frozenset({'sabel-enemy'})
+STATIC_BATTLE_ACTORS = frozenset({'barden-enemy', 'dren-enemy', 'heavy-escort', 'musketeer', 'orsen-enemy', 'sabel-enemy'})
 MONSTER_SPECIAL_ACTIONS = (HIDE_ACTION, RELEASE_ACTION)
 REGISTERED_MONSTER_PREFIX = 'assets/sprites/monsters/registered/'
 CHARACTER_PREFIX = 'assets/characters/'

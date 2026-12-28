@@ -468,6 +468,72 @@
         "scope": "교단 소속이 공개된 집단 등장용 사방도. 일반 적과 위장 장면, 실명 인물은 별도 검토. 동작 원화와 전투 연결은 미등록.",
         "measurement": "두건 또는 투구와 복면이 정수리와 턱을 가려 정확한 등신 판정 유보."
       }
+    },
+    "crossbowman": {
+      "label": "석궁수",
+      "images": {},
+      "four_directions_reference": {
+        "path": "crossbowman/crossbowman-four-directions-main.png",
+        "sha256": "373926d108ddaece99866806a08b1774145d999ed4984d67222ee64b1e5d123e",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved",
+        "source_revision": "r2"
+      },
+      "review": {
+        "mannequin": "../mannequin/male-athletic-body-four-directions-6.4heads-v1.png",
+        "mannequin_sha256": "fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9",
+        "scope": "이력 보존. 가람편 원거리 전투에는 총병을 사용한다.",
+        "measurement": "정면 모자 포함 위끝 9, 턱 103, 밑창 601. 모자 아래 정수리 추정 15 기준 약 6.66등신."
+      }
+    },
+    "musketeer": {
+      "label": "총병",
+      "images": {
+        "combat_ready": {
+          "path": "musketeer/musketeer-combat-ready-main.png",
+          "width": 1254,
+          "height": 1254,
+          "sha256": "79bb7788ef43d712153d381e79d72786b8a47eabecd4aedbbd89323a0705fde2",
+          "generator": "ImageGen",
+          "source_revision": "r1",
+          "status": "user_approved"
+        },
+        "combat_attack": {
+          "path": "musketeer/musketeer-combat-attack-main.png",
+          "width": 1254,
+          "height": 1254,
+          "sha256": "d0b9b8ff7e67b4c703e19676b92aef8e6cbb74691dbbbf737b32e08cefe9f2c3",
+          "generator": "ImageGen",
+          "source_revision": "r1",
+          "status": "user_approved"
+        },
+        "combat_hurt": {
+          "path": "musketeer/musketeer-combat-hurt-main.png",
+          "width": 1254,
+          "height": 1254,
+          "sha256": "f4f436caad484526d688a76954c1fa8a83fb2b61422e04914d30696f6e9a868a",
+          "generator": "ImageGen",
+          "source_revision": "r1",
+          "status": "user_approved"
+        }
+      },
+      "four_directions_reference": {
+        "path": "musketeer/musketeer-four-directions-main.png",
+        "sha256": "b29aec0d4e534eae903b5ccc42f79c9e0f22d746cffb9f76af7e4a77b10c2461",
+        "generator": "ImageGen",
+        "width": 1254,
+        "height": 1254,
+        "status": "user_approved",
+        "source_revision": "r2"
+      },
+      "review": {
+        "mannequin": "../mannequin/male-athletic-body-four-directions-6.4heads-v1.png",
+        "mannequin_sha256": "fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9",
+        "scope": "원거리 경비와 후위 전담. 일반 검 경비, 중장 호위, 투척조 및 설비 제외.",
+        "measurement": "정면 모자 포함 위끝 9, 턱 102, 밑창 602. 모자 아래 정수리 추정 15 기준 약 6.75등신."
+      }
     }
   }
 }

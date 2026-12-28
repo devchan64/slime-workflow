@@ -11,11 +11,13 @@ description: SLIME 엑스트라·에피소드 인물·플레이어·동료·NPC�
 
 SLIME 작업 자료에 적용한다. 신규 채택본은 `main`, 리비전은 `r1`, `r2` 순으로 표기한다. 기존 `v1` 채택본도 수정 저장하거나 재채택할 때 `main`으로 바꾸고 참조를 갱신한다. 새 리비전은 기존 `v1-rN`을 포함한 최대 번호에서 이어간다. 등록 이력과 원본 영수증은 보존한다. 동료·몬스터 시트는 `character-animation sheet-register`의 `version: test`로 회차를 발급하고 채택 시 동일한 입력에 `version: main`과 발급받은 `candidateVersion`을 전달한다. 등록부의 불변 버전은 보존한다.
 
-slime-workflow의 `docs/character-baseline-body-first.md`에서 ‘전신과 야외 대기 검수’를 읽는다. 조연·실명 단역은 [등급별 목록](../../../baseline/README.md#실명-인물과-엑스트라)에 연결된 제작 기록, 그 밖의 NPC는 `baseline/npc-<분류>/<경로명>/manifest.yaml`, 인간형 적은 `baseline/human-enemies/manifest.json`에서 현재 채택 파일과 해시를 확인한다.
+slime-workflow의 `docs/character-baseline-body-first.md`에서 ‘전신과 야외 대기 검수’를 읽는다. 조연·실명 단역은 [등급별 목록](../../../baseline/README.md#실명-인물과-엑스트라)에 연결된 제작 기록, 그 밖의 NPC는 `baseline/npc-<분류>/<경로명>/manifest.yaml`, 익명 적은 `baseline/npc-enemy-extras/manifest.json`에서 현재 채택 파일과 해시를 확인한다.
 
 조연·실명 단역·엑스트라 제작 전 [실명 인물과 엑스트라 관리](../slime-extra-management/SKILL.md)에서 서사 등급과 별도로 기존 외형 재사용과 전용·공통 원화 배정을 확인한다. 채택 목록 갱신도 해당 절차를 따른다.
 
 ## 인간형 적의 삽화 원화
+
+적으로 등장하는 익명·실명·주요 인물은 모두 [적 NPC](../../../baseline/npc-enemy-main.md)로 분류한다. 기존 등급을 유지하고 폴더명에 `enemy`를 넣는다. 비적대 장면과 겸용하는 개인 원본은 연결해 쓴다. 무기는 마법으로 보관한다. 모든 인물의 허리와 등에 검집·칼집·무기 고정띠를 그리지 않는다. 전투 직전 삽화는 대본에서 무기를 꺼낸 시점을 먼저 확인한다. 방어나 호위가 필요하면 전투 전에도 해당 조우의 무기를 손에 꺼내 든다. 대화 중에도 방어 자세를 취할 수 있다. 무기를 꺼냈다는 이유만으로 전투가 시작됐다고 판단하지 않는다. 중장 호위는 창 계열 도끼창을 쓴다. 원화·현행·후보를 대조할 때 빈 검집도 오류로 기록한다.
 
 이야기 속 적의 원화를 추가하기 전에 실명 전용 원화와 기존 전투 키의 무장·체격·동작으로 표현할 수 있는지 확인한다. [인간형 적 대조 절차](../../../docs/story-human-enemies-main.md)를 따른다.
 

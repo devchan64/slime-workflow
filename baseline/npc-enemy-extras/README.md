@@ -2,6 +2,12 @@
 
 사용자가 채택한 인간형 적의 외형과 영상 생성 입력이다. 사방도만 채택한 인물은 아래 동작 입력 표와 구분한다.
 
+## 총병
+
+[총병 사방도](musketeer/musketeer-four-directions-main.png)는 r2를 채택했다. 청록색 어깨망토와 모자, 짧은 수염으로 구분한다. 사방도에는 무기와 휴대품을 그리지 않는다. 총병도 무기를 마법으로 보관한다. 방어를 준비하거나 사격할 때 나무 개머리판이 달린 후장식 소총을 손에 쥔다. 탄창 없이 한 발씩 장전한다. 총병의 [준비](musketeer/musketeer-combat-ready-main.png)·[공격](musketeer/musketeer-combat-attack-main.png)·[피격](musketeer/musketeer-combat-hurt-main.png) 원화는 오른쪽을 향한다. 이 세 자세는 게임 시트만 좌우 반전하며 왼손 파지를 허용한다. 일반 병사와 경비는 검을 쓰고 중장 호위는 전용 원화의 도끼창을 유지한다.
+
+[석궁수 사방도](crossbowman/crossbowman-four-directions-main.png) r2는 교체 이력으로 보존한다. 가람편 전투에는 사용하지 않는다.
+
 ## 교단의 공식 집단 등장
 
 교단 소속을 드러내고 여러 명이 함께 등장하는 장면에서는 무명 전투원의 신원을 가린다. 네 복식 모두 진홍색 망토 가장자리에 잎과 덩굴 모양의 금실 자수를 놓는다. 새 교단 문양을 넣지 않는다.

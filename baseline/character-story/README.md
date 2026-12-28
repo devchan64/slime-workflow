@@ -38,7 +38,7 @@
 
 ## 가람편 전투 상대의 원화
 
-SC0011 추격조장15는 [경비대장 사방도](../human-enemies/captain/captain-four-directions-v1.png)와 [전투 준비 원화](../human-enemies/captain/captain-combat-ready-v1.png)를 사용한다. 058에서 손을 들어 제지하는 인물이 `captain`이고 옆에서 검을 뽑는 안뜰 경비가 [`guard`](../human-enemies/guard/guard-four-directions-v1.png)다. 전투 키와 배역의 관계는 [인간형 적 대조 절차](../../docs/story-human-enemies-main.md)에 따라 확인한다.
+SC0011 추격조장15는 [경비대장 사방도](../npc-enemy-extras/captain/captain-four-directions-v1.png)와 [전투 준비 원화](../npc-enemy-extras/captain/captain-combat-ready-v1.png)를 사용한다. 058에서 손을 들어 제지하는 인물이 `captain`이고 옆에서 검을 뽑는 안뜰 경비가 [`guard`](../npc-enemy-extras/guard/guard-four-directions-v1.png)다. 전투 키와 배역의 관계는 [인간형 적 대조 절차](../../docs/story-human-enemies-main.md)에 따라 확인한다.
 
 ## 가람편 공용 원화 배정 근거
 

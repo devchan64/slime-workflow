@@ -41,6 +41,6 @@
 | 08 | [시루](../npc-regional/siru/character-siru-four-directions-v1.png) | 98% | 156.8cm | 78.4 | 529 | 35 | 124 | 599 | 6.3 | 6.0–6.7 | 경계 |
 | 09 | [세온](../npc-companions/seon/character-seon-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 30 | 115 | 613 | 6.9 | 6.5–7.3 | 경계 |
 | 09 | [샛별](../npc-regional/saetbyeol/character-saetbyeol-four-directions-main.png) | 110% | 176cm | 88 | 594 | 28 | 107 | 601 | 7.3 | 6.8–7.8 | 상한 초과 추정 |
-| 10 | [병사·경비](../human-enemies/guard/guard-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 18 | 106 | 602 | 6.6 | 6.3–7.1 | 경계 |
-| 10 | [도적 추격자](../human-enemies/pursuer/pursuer-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 16 | 102 | 579 | 6.5 | 6.2–7.0 | 경계 |
-| 10 | [근육질 경비대장](../human-enemies/captain/captain-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 23 | 109 | 595 | 6.7 | 6.3–7.1 | 경계 |
+| 10 | [병사·경비](../npc-enemy-extras/guard/guard-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 18 | 106 | 602 | 6.6 | 6.3–7.1 | 경계 |
+| 10 | [도적 추격자](../npc-enemy-extras/pursuer/pursuer-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 16 | 102 | 579 | 6.5 | 6.2–7.0 | 경계 |
+| 10 | [근육질 경비대장](../npc-enemy-extras/captain/captain-four-directions-v1.png) | 110% | 176cm | 88 | 594 | 23 | 109 | 595 | 6.7 | 6.3–7.1 | 경계 |

@@ -44,7 +44,7 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 - [가람 기준 키 비교 PNG](height-comparison/) · [키 설정과 검수 기준](../docs/character-baseline-body-first.md#가람-기준-키-비교)
 - [NPC 목록](npc-main.md)에서 인물별 `npc-<분류>/<경로명>/manifest.yaml`을 확인한다. 개명한 인물은 현재 이름에 맞춘 경로명을 사용한다. 등록 ID와 원화 참조 ID는 제작 기록의 값을 유지한다.
 - [마네킨 베이스라인](mannequin/README.md): 현재 신체·피부·얼굴 기준의 원본과 생성기 참조 목록.
-- [인간형 적 외형 v1](human-enemies/README.md): 병사·경비, 도적 추격자, 경비대장, 중무장 호위의 사방도와 필드·전투 영상 입력.
+- [익명 적 NPC 원화](npc-enemy-extras/README.md): [적 NPC 전체 분류](npc-enemy-main.md)에서 실명 단역과 주요 인물도 확인한다.
 
 채택된 캐릭터·몬스터 스프라이트와 애니메이션·앵커 메타데이터의 관리 원본은 `slime-assets/assets/sprites/`다. 워크플로의 모션·리그·중간 결과와 구분하고 사용자 채택 후 명시적으로 전달한다.
 

@@ -16,8 +16,10 @@ class SpriteNewTransactionTests(TestCase):
         request = dict(action='attack', version='test', source='imagegen', payload={})
         with patch.object(editor, 'execute_sprite_sheet_export') as export, \
                 patch.object(editor, 'hold_sprite_asset_update_lock', side_effect=RuntimeError('접수 직전')):
-            for actor, count, allowed in [('sabel-enemy', 1, True), ('sabel-enemy', 2, False),
-                                          ('slime', 1, False), ('slime', 8, True)]:
+            cases = [('slime', 1, False), ('slime', 8, True)]
+            for approved_actor in ('barden-enemy', 'dren-enemy', 'heavy-escort', 'musketeer', 'orsen-enemy', 'sabel-enemy'):
+                cases.extend([(approved_actor, 1, True), (approved_actor, 2, False)])
+            for actor, count, allowed in cases:
                 frames = [dict(frameId=str(index)) for index in range(count)]
                 export.return_value = dict(coordinates=dict(frames=frames, sheet={}), image='')
                 for action in ('attack', 'hurt'):
