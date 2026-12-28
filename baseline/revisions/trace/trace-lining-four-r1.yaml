@@ -1,0 +1,28 @@
+answered_at: '2026-12-28T03:58:36.785867+00:00'
+item: lining
+job: exec-2c18b7d6-21dd-4b8d-b24a-0cd6f702c8dd
+prompt: 'Draw a precise professional 2 by 2 SQUARE full-body character turnaround
+  for Trace based on the attached approved four-direction sheet. Preserve its layout,
+  scale, face, proportions, auburn curls, fine warm outlines, soft dimensional painted
+  cel shading, clothing, equipment and white background closely. New story costume
+  detail essential in ALL FOUR views: a removable folded trap lining casually draped
+  over ONLY her anatomical RIGHT shoulder like a folded work towel, short rectangular
+  natural flax linen with two subtle faded blue stitched parallel edges, visible creases,
+  folded layers. The two ends hang to lower ribs in front and mid back behind, not
+  attached, not a cloak. It covers the right shoulder pad. Front view cloth on viewer
+  LEFT, back view on viewer RIGHT. Both right side views show the fabric on the near
+  shoulder. Neutral relaxed stance arms down hands empty. Top left perfectly front,
+  top right three quarter facing viewer RIGHT, bottom left strict profile nose to
+  viewer RIGHT, bottom right exact back. Her own RIGHT hip has rope coil and tool
+  sheath, LEFT hip a leather collecting pouch. Two orange straps on outer side each
+  boot. Adult 28, 157 cm, 6.4 head lengths. Equal height four full bodies aligned
+  feet, generous margins, no cropping, no text, no borders, no shadows on ground,
+  no logo.
+
+  '
+references:
+- ../../player/trace/trace-four-directions-main.png
+- trace-expressions-r1.png
+report: trace-lining-four-r1
+scene: '02.04'
+sha256: 4f5da514a45441da92d44e63121bce54c4af294e23db3008b45d71436e6fefca

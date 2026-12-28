@@ -1,0 +1,31 @@
+answered_at: '2026-12-28T04:05:53.259682+00:00'
+item: outfit
+job: exec-37dc62f4-1342-4a36-a645-8ad94b4c4432
+prompt: 'Professional 2D RPG character animation reference sheet, square 2x2 on pure
+  white, exactly four full-length figures of the SAME adult woman Trace. First image
+  is authoritative for character, pose, proportions, and art style. Second for Trace''s
+  facial likeness. Last image is GARMENT REFERENCE ONLY, ignore that man''s face,
+  anatomy and hair. Redraw Trace without adventuring gear in the studio movement costume:
+  plain matte warm taupe fitted sleeveless athletic top high round neckline, wide
+  straps, hem just above waist; opaque dark chocolate brown plain fitted athletic
+  shorts ending at mid-upper thigh. Bare hands, bare feet. No accessories, no equipment,
+  no shoes. Neutral relaxed upright stance with arms naturally lowered slightly clear
+  of torso. Visible elbows wrists knees ankles. Trace is a physically strong compact
+  28 year old adult woman, height 157 cm, 6.4 heads from anatomical crown under curls
+  to soles, sturdy legs, natural adult proportions, warm freckled tan skin, amber
+  eyes, short voluminous curly auburn bob, confident slight smile. Carefully preserve
+  first image''s mature face, curl silhouette, fine warm outlines and softly modeled
+  dimensional cel shading. TOP LEFT exact front, TOP RIGHT three quarter facing viewer
+  RIGHT, LOWER LEFT strict side profile facing viewer RIGHT, LOWER RIGHT straight
+  rear. Identical figure height, aligned soles per row, equal scale, clear margins
+  above hair and below toes, no cropping. No labels lines text or props.
+
+  '
+references:
+- ../../player/trace/trace-four-directions-main.png
+- trace-expressions-r1.png
+- ../../player/garam/garam-outfit-four-directions-v1.png
+report: trace-outfit-four-directions-r1
+review_sha256: d4fe59b89f7a0bd8b01fd2ccabc268d8b759351c8fd6bd9dc5b1ccee79d58fe6
+sha256: d8fea9b15106ca2523fd02a50c5acb0dfb4228de87af49c359da02f579fe4237
+source_mtime_ns: 1798430733887641814
