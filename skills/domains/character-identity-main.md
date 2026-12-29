@@ -2,7 +2,7 @@
 
 ## 대본 배역 성별 대조
 
-- 가람편은 `slime-lore/world/character-story/garam/writing/scenario-writing-guide.md`의 등장인물란과 가람편의 `cast/garam-cast-gender-main.md`를 확인한다. 기명·익명·무언 개인 배역마다 ID, 표시명, 설정 성별, 채택 원화, 근거와 장면을 기록한다. 지문과 불특정 군중은 제외한다.
+- 가람편은 `slime-workflow/skills/shared/slime-story-dialogue/references/writing-main.md`의 등장인물란과 가람편의 `cast/garam-cast-gender-main.md`를 확인한다. 기명·익명·무언 개인 배역마다 ID, 표시명, 설정 성별, 채택 원화, 근거와 장면을 기록한다. 지문과 불특정 군중은 제외한다.
 - 설정이 없으면 미확정으로 남긴다. 가람은 인물 설정에 명시된 남성이다. 원화의 체형 정보와 설정을 구분하고 이름·외모로 성별을 추정하지 않는다. 성별을 화자 키나 대사에 붙이지 않는다.
 - 앞뒤 장면·분기·재시도와 실명 전환 이력에서 동일 인물을 추적한다. 배역과 원화가 어긋나면 장면·단계와 화면 위치를 명시하고 대본·원화·현행 삽화·수정안을 함께 제시한다. 채택 전에는 원본을 유지한다.
 
