@@ -41,6 +41,14 @@
 - 연출 지시에는 시작 신호, 대상과 동작, 완료 조건, 다음 입력을 적는다. 카메라·효과음·배우 이동을 독자용 지문에 섞지 않는다. 동시에 일어나는 동작과 순차 동작을 구분하고, 구현 시 등록된 배우·모션·경로·삽화만 연결한다.
 - 분기마다 응답이 끝나는 지점과 합류 뒤에도 유지되는 사실을 대조한다. 삽화가 선택 결과를 앞서 보여 주지 않는지, 건너뛰거나 저장 후 복귀해도 필요한 조작이 남는지 확인한다. [재생과 저장 검수](#재생과-저장-검수)를 따른다.
 
+## 장면 원고 대조
+
+1. [장면 원고와 화면 지시](../../../../docs/story-editor/script-main.md#장면-원고와-화면-지시)를 기준으로 작품의 분류 등록부에서 장면 ID와 원본 경로를 찾는다. 가람편은 `slime-workflow`에서 `.venv/bin/python -m scripts.story_review --lookup CS-GARAM-SC0015`처럼 조회한다. 구간 원고와 해당 부의 사건 순서, [편성표](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/gameplay/party-composition.md)의 필수 동료·해제·길드 전환을 대조한다.
+2. `.venv/bin/python -m scripts.story_review --routes`의 장면·경로·화면 ID로 대사와 삽입 지문, 분기별 응답, 승리 조건을 확인한다. [공개 범위](../../../../docs/story-editor/illustration-main.md#범위별-조회)와 독립 동선을 구분한다. 가람편 제1부는 [대사 진행 기준](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/episodes/01-footprints.md#대사-진행-기준)에서 목격과 전달 범위를 확인한다.
+3. 선택 전후, 미완료 행동, 완료 후 재진입을 나눠 확인한다. 장면별 재개 지점과 인계 상태를 보존한다. 분량을 계산할 때는 [가정과 실측](../../../../docs/story-editor/gameplay-main.md#분량-산정)을 구분한다.
+4. 화면별 그림을 [소유 에피소드](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/illustrations/README.md)에서 찾아 구도와 공개 제한을 대조한다. 재제작 전에는 기존 요청과 현재 채택본을 비교한다. 미연결 후보나 보완 구도를 실행 중인 화면으로 간주하지 않는다.
+5. 공용 규칙과 조회 방법은 장면마다 복사하지 않는다. 경로만 정리할 때는 표의 행과 순서, 장면 ID, 화자, 대사, 재개 예외와 삽화 참조가 유지되는지 비교한다.
+
 ## 등록 장면 수정과 검수
 
 1. 캐릭터 스토리 편집기에서 원본을 선택한다. 현재 등록 범위는 0001~0035다. 0036은 별도 초안과 게임 검수본으로 유지한다. 대사 순서를 편집할 때 [DSL 바인딩](https://github.com/devchan64/slime-system-docs/blob/main/system/specifications/asset-content/SYS-0095-story-dsl.md#필드-실행-바인딩)의 저장 슬롯과 기존 행동 ID를 보존한다.
