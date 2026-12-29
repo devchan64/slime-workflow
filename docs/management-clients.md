@@ -538,6 +538,12 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 새 음악은 [MiniMax Music 3](/management/frame/music-minimax/)에서 생성합니다. 이전 생성기의 원본 제작 이력은 로컬에 보존합니다.
 
+### 가이드 기반 빌보드 생성
+
+1. 나무·바위·소품은 [MiniMax H3 빌보드 가이드 생성기](/management/frame/minimax-h3-billboard-generator/)에서 발밑 점유 칸과 긴 축의 방향에 맞는 규격을 고릅니다. 지붕과 출입면을 정렬해야 하는 결계탑·경비센터는 **건물 빌보드**로 분류하고 [MiniMax H3 건물 생성기](/management/frame/minimax-h3-building-generator/)에서 구조 가이드를 사용합니다.
+2. [기하 가이드와 원화](map-sprite-output-guide.md#야외-필드-보강용-빌보드와-건물)의 역할을 구분합니다. 대상과 재질을 입력한 뒤 선택한 규격의 참조 이미지와 최종 문구가 일치하는지 확인합니다. 건물은 [관리 도시와 종류에 따른 이력 태그](../skills/shared/slime-building-renewal/SKILL.md#minimax-이미지-생성-이력-태그)를 입력하고 접수 후 작업 ID와 태그를 대조합니다.
+3. 생성 원본에서 가이드 잔상과 잘림을 확인하고 게임용 투명 PNG를 실제 표시 크기로 검수합니다. 일반 빌보드는 [공용 빌보드 에셋 편집](#공용-빌보드-에셋-편집), 건물은 건물 에셋 관리에서 접지와 앵커를 확인합니다. 생성 완료와 등록·필드 발행 상태는 따로 기록합니다.
+
 ### 1×3 도복목 빌보드 가이드
 
 가이드 기반 빌보드 생성기의 `1×3 · 낮은 도복목`은 `1x3-fallen-log` 규격입니다. 타일 300×150의 2:1 투영과 높이 80~105 반원통을 사용하며 긴 축은 우상단에서 좌하단입니다. 선택 후 대상·재질을 입력하고 **가이드와 문구를 생성 입력에 적용**하여 기존 대기열로 생성합니다. 원본은 `generators/image/config/billboard-layouts/billboard-guide-1x3-fallen-log.png`에서 관리합니다.
