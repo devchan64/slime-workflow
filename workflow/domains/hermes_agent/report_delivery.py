@@ -122,7 +122,9 @@ def record_response(db, report_id, approved=0, rejected=0, memos=0):
 
 
 def queue_notice(thread_id, report_id, role, approved, rejected, memos, runner):
-    message = (f'검수 리포트 {report_id}의 새 응답은 승인 {approved}건, 반려 {rejected}건, 메모 변경 {memos}건입니다. '
+    summary = (f'승인 {approved}건, 반려 {rejected}건 중 메모가 있는 항목은 {memos}건입니다.'
+               if approved or rejected else f'확정된 항목의 메모 {memos}건이 변경됐습니다.')
+    message = (f'검수 리포트 {report_id}에서 {summary} '
                f'get_review_report로 최신 답변과 메모를 확인하세요. {ROLE_GUIDANCE[role]} '
                '이 알림은 서비스 재시작이나 별도 작업을 승인하지 않습니다.')
     binary = os.environ.get(CLI_ENV) or shutil.which(CLI_NAME) or str(Path.home() / '.local/bin' / CLI_NAME)

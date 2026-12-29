@@ -102,6 +102,32 @@ class ReportDeliveryTests(unittest.TestCase):
                 expected = dict(payload, notify_thread_id=self.thread) if command == 'hermes-report-create' else payload
                 self.assertEqual(expected, send.call_args.args[2])
 
+    def test_bulk_review_saves_eighteen_memos_but_sends_one_notice(self):
+        rows = [dict(id=f'item-{i}', question='private') for i in range(18)]
+        self.request['items'] = rows
+        self.call('create', **self.request, notify_thread_id=self.thread)
+        for row in rows:
+            self.call('memo', item_id=row['id'], memo='private note', memo_revision=0)
+            self.dispatch()
+        self.runner.assert_not_called()
+        self.assertEqual([], self.events())
+        self.call('answer', answers=[dict(id=row['id'], decision='rejected') for row in rows])
+        self.dispatch()
+        self.runner.assert_called_once()
+        event, = self.events()
+        self.assertEqual((0, 18, 18), (event['approved_count'], event['rejected_count'], event['memo_count']))
+        self.assertTrue(all(item['memo'] == 'private note' for item in self.call('get')['items']))
+
+    def test_partial_submission_counts_only_current_nonempty_memos(self):
+        self.call('create', **self.request, notify_thread_id=self.thread)
+        for key in 'abc':
+            self.call('memo', item_id=key, memo='private', memo_revision=0)
+        self.call('memo', item_id='a', memo='edited', memo_revision=1)
+        self.call('memo', item_id='b', memo='', memo_revision=1)
+        self.approve('a', 'b')
+        self.approve('c')
+        self.assertEqual([1, 1], [event['memo_count'] for event in self.events()])
+
     def test_pair_gets_rejections_and_changed_memos_without_private_text(self):
         coordinator = str(uuid4())
         self.call('create', **self.request, notify_thread_id=self.thread, coordinator_thread_id=coordinator)
@@ -111,11 +137,12 @@ class ReportDeliveryTests(unittest.TestCase):
             self.call('memo', item_id='a', memo='private conflict', memo_revision=1)
         self.call('answer', answers=[dict(id='d', decision='rejected')])
         self.approve('a')
+        self.call('memo', item_id='a', memo='private update', memo_revision=2)
         with ThreadPoolExecutor(2) as pool:
             list(pool.map(lambda _: self.dispatch(), range(2)))
         self.assertEqual(6, self.runner.call_count)
-        self.assertEqual([1, 1, 0, 0, 0, 0], [e['memo_count'] for e in self.events()])
-        self.assertEqual([0, 0, 1, 1, 0, 0], [e['rejected_count'] for e in self.events()])
+        self.assertEqual([0, 0, 1, 1, 1, 1], [e['memo_count'] for e in self.events()])
+        self.assertEqual([1, 1, 0, 0, 0, 0], [e['rejected_count'] for e in self.events()])
         self.assertEqual([self.thread, coordinator] * 3, [e['thread_id'] for e in self.events()])
         for call in self.runner.call_args_list:
             args = call.args[0]

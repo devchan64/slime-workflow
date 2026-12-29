@@ -186,7 +186,9 @@ def transition(report, command, payload, now):
     validate_id(payload['item_id'])
     item = items.get(payload['item_id'])
     if command == commands.REPORT_MEMO_COMMAND:
-        return save_review_memo(item, payload, now)
+        changed = save_review_memo(item, payload, now)
+        # 검토 화면 진입 시 항목마다 저장한다. 미응답 메모는 판정 묶음에 포함한다.
+        return changed and item['status'] != PENDING
     if command == commands.REPORT_CLAIM_COMMAND:
         if not item or item['status'] != APPROVED:
             raise ValueError('처리 전 승인 항목만 시작할 수 있습니다.')
@@ -300,11 +302,15 @@ def execute_review(command, payload, database=DATABASE):
                 return delivery.status(db, key)
             report = json.loads(row[0])
             if command != commands.REPORT_GET_COMMAND:
-                memo_changed = transition(report, command, payload, now)
+                notify_memo = transition(report, command, payload, now)
                 if command == commands.REPORT_ANSWER_COMMAND:
                     count = sum(answer['decision'] == APPROVED for answer in payload['answers'])
-                    delivery.record_response(db, key, approved=count, rejected=len(payload['answers']) - count)
-                elif memo_changed:
+                    answered = {answer['id'] for answer in payload['answers']}
+                    memo_count = sum(1 for item in report['items']
+                                     if item['id'] in answered and item.get(MEMO))
+                    delivery.record_response(db, key, approved=count, rejected=len(answered) - count,
+                                             memos=memo_count)
+                elif notify_memo:
                     delivery.record_response(db, key, memos=1)
                 db.execute('UPDATE reports SET body=? WHERE id=?', (json.dumps(report, ensure_ascii=False), key))
     return attach_comparisons(report)
