@@ -19,7 +19,7 @@ def prepare_membership_fixture(design_root, lore_root):
     """네 번째 장면은 두 번째 사건으로만 순서를 유지하며 이동할 수 있다."""
     register = design_root / STORY_REGISTER_PATH
     register.parent.mkdir(parents=True)
-    manuscript = lore_root / Path(STORY_REGISTER_PATH).parent
+    manuscript = lore_root / 'world/character-story/garam'
     (manuscript / 'scenes').mkdir(parents=True)
     guide = 'scenario.md'
     (manuscript / guide).write_text('# 예제 시나리오\n')
@@ -47,10 +47,10 @@ def prepare_membership_fixture(design_root, lore_root):
 class StoryMembershipIntegration(unittest.TestCase):
     def test_history_and_unadopted_reviews_are_read_only(self):
         config = dict(write_roots=['world'], excluded_roots=[], protected_paths=[])
-        for path in ('history/retired-id-map.md', 'reviews/pass-10/review-r1.md',
+        for path in ('garam/history/retired-id-map.md', 'mimyeong/reviews/notes.md', 'history/retired-id-map.md', 'reviews/pass-10/review-r1.md',
                      'illustrated-edition/episode-reviews/notes.md'):
             self.assertFalse(allow_document_write(config, 'world/character-story/' + path))
-        self.assertTrue(allow_document_write(config, 'world/character-story/scenes/CS-GARAM-SC0001.md'))
+        self.assertTrue(allow_document_write(config, 'world/character-story/garam/scenes/CS-GARAM-SC0001.md'))
 
     def test_archive_is_explicit_lookup_only(self):
         from generators.writer_agent.design_references import read_design_references
@@ -120,7 +120,7 @@ class StoryMembershipIntegration(unittest.TestCase):
     def test_generic_edits_cannot_restore_membership_tables(self):
         from generators.writer_agent.story_consistency import validate_story_document_change
 
-        path = 'world/character-story/scenes/CS-GARAM-SC0001.md'
+        path = 'world/character-story/garam/scenes/CS-GARAM-SC0001.md'
         text = '# CS-GARAM-SC0001 첫 장면\n\n본문\n'
         validate_story_document_change(path, text, text + '## 연출\n')
         with self.assertRaisesRegex(ValueError, '표제'):
@@ -128,7 +128,7 @@ class StoryMembershipIntegration(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '소속'):
             validate_story_document_change(path, text, text + '[CS-GARAM-EP00 공용 팔레트](old.md)\n')
         with self.assertRaisesRegex(ValueError, '목록'):
-            validate_story_document_change('world/character-story/scenes/guide.md', '# 연출\n',
+            validate_story_document_change('world/character-story/garam/scenes/guide.md', '# 연출\n',
                                            '# 연출\n[CS-GARAM-SC0001 첫 장면](CS-GARAM-SC0001.md)\n')
 
     def test_recover_membership_and_reject_obsolete_proposal(self):

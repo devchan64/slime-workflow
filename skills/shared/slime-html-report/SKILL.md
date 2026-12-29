@@ -41,7 +41,7 @@ description: SLIME 필드 조감도, 건물, 에셋, 문서, 스토리 삽화의
 
 ## 대상과 근거 확정
 
-1. 작업공간과 관련 저장소의 AGENTS.md를 읽는다. 사용자가 지정한 판본·에피소드·장면·인물을 우선한다. 가람편은 slime-lore/world/character-story 아래 illustrations, reading-order.md, reviews의 최신 해당 기록을 찾는다. 기존 visual-index-rN.html은 화면 구성 참고용이다. 이전 HTML의 집계나 판정을 새 결과로 복사하지 않는다.
+1. 작업공간과 관련 저장소의 AGENTS.md를 읽는다. 사용자가 지정한 판본·에피소드·장면·인물을 우선한다. 가람편은 slime-lore/world/character-story/garam 아래 illustrations, reading-order.md, reviews의 최신 해당 기록을 찾는다. 기존 visual-index-rN.html은 화면 구성 참고용이다. 이전 HTML의 집계나 판정을 새 결과로 복사하지 않는다.
 2. 주인공 ID와 실행 환경의 실제 발행 경로를 먼저 확인한다. 아래 경로는 slime-server 기준이다. 확인한 파일의 리비전 또는 SHA-256과 장면 ID를 기록한다.
 
    - **가람** — `ledger/story/garam-main.json`에서 `storyId=CS-GARAM`을 확인한다. slime-workflow에서 `.venv/bin/python -m workflow.common.story_episode --verify-files --json`으로 가람편 검수 경로와 등록 파일을 대조한다. 참조본이 없으면 해당 검증만 미확인으로 둔다.

@@ -119,7 +119,7 @@ SLIME에서는 소유 원고의 삽화 지침과 [제작 기준](../../../docs/s
 
 ## SLIME 프로젝트에서 자료 찾기
 
-SLIME 캐릭터 스토리 작업에서는 `$SLIME_SERVER_REFERENCE_ROOT/docs/design/world/character-story/classification.yaml`에서 대상과 순서를 확인하고, `slime-lore/world/character-story/`에서 해당 작품의 원고를 찾는다. `scenario.md`, `flow.md`, `characters.md`와 `scenario-writing-guide.md`, `dialogue-pilot-review.md`는 대상 작품에 적용되는 범위만 따른다.
+SLIME 캐릭터 스토리 작업에서는 `$SLIME_SERVER_REFERENCE_ROOT/docs/design/world/character-story/classification.yaml`에서 대상과 순서를 확인하고, `slime-lore/world/character-story/`의 작품별 폴더에서 원고를 찾는다. 가람편 분류표의 source는 `garam/` 기준이다. Git에는 고정 이름을 포함한 main만 추가한다. rN 검수본은 로컬에 보존하며 기존 루트의 검수 이력도 확인한다. `scenario.md`, `flow.md`, `characters.md`와 `scenario-writing-guide.md`, `dialogue-pilot-review.md`는 대상 작품에 적용되는 범위만 따른다.
 
 ## SLIME 원장 반영과 문서 대조
 

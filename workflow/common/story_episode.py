@@ -6,6 +6,8 @@ import re
 from collections import defaultdict
 from pathlib import Path
 
+from workflow.common.story_paths import GARAM_WORKSPACE_PATH
+
 import yaml
 
 
@@ -47,7 +49,7 @@ def reference_root():
 
 def published_pictures(root: Path) -> dict[str, str]:
     """오프닝 별칭도 실제 파일 ID로 대조한다. 배포본이 없는 작업공간은 보관 잠금을 쓴다."""
-    release = root.parents[2] / GAME_RELEASE
+    release = root.parents[len(GARAM_WORKSPACE_PATH.parts) - 1] / GAME_RELEASE
     if not release.is_file():
         return {}
     pictures = {}
@@ -145,7 +147,7 @@ def review_catalog(root, *, verify_files=False):
     if not any(locks.glob('ep*.yaml')):
         raise ValueError('삽화 잠금 보관본 누락')
     loader = getattr(yaml, 'CSafeLoader', yaml.SafeLoader)
-    assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[2] / 'slime-assets'))
+    assets = Path(os.environ.get('SLIME_ASSETS_ROOT', root.parents[len(GARAM_WORKSPACE_PATH.parts) - 1] / 'slime-assets'))
     catalog = assets / ASSET_CATALOG
     manifest = assets / ASSET_MANIFEST
     files = {}
@@ -206,7 +208,7 @@ def review_catalog(root, *, verify_files=False):
 
 def published_screen_pictures(root: Path) -> tuple[dict[tuple[str, str], str], dict[tuple[str, str], str], set[str]]:
     """보관 경로표 이후 다른 삽화를 재사용한 화면은 배포본의 명시적 연결만 따른다."""
-    release = root.parents[2] / GAME_RELEASE
+    release = root.parents[len(GARAM_WORKSPACE_PATH.parts) - 1] / GAME_RELEASE
     if not release.is_file():
         return {}, {}, set()
     bindings = {}
@@ -282,7 +284,7 @@ def story_routes(root, *, review_episode=None, replacements=None):
         data['archivedReview'] = {}
         if review_episode == ARCHIVED_REVIEW_EPISODE:
             archive = reference / 'prior.json'
-            official = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
+            official = Path(__file__).resolve().parents[3] / GARAM_WORKSPACE_PATH
             data['archivedReview'] = (json.loads(archive.read_bytes())
                                       if archive.is_file() and root.resolve() == official.resolve() else None)
     return data
@@ -402,7 +404,7 @@ def episode_display_titles(root: Path, archived: dict[str, str]) -> dict[str, st
 def episode_review(episode, root=None):
     if root is None:
         assets = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
-        root = assets.parent / 'slime-lore/world/character-story'
+        root = assets.parent / GARAM_WORKSPACE_PATH
     root = Path(root).resolve()
     episode = re.sub(r'^MS-S01-(?=EP[0-9]{2}$)', 'CS-GARAM-', episode)
     if not re.fullmatch(r'CS-GARAM-EP\d+', episode):
@@ -459,7 +461,7 @@ if __name__ == '__main__':
     parser.add_argument('--json', action='store_true')
     options = parser.parse_args()
     assets_root = Path(os.environ.get('SLIME_ASSETS_ROOT', Path(__file__).resolve().parents[3] / 'slime-assets'))
-    story_root = (assets_root.parent / 'slime-lore/world/character-story').resolve()
+    story_root = (assets_root.parent / GARAM_WORKSPACE_PATH).resolve()
     report = story_progress(story_root, verify_files=options.verify_files)
     if options.json:
         print(json.dumps(report, ensure_ascii=False, indent=2))

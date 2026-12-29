@@ -33,7 +33,7 @@ python3 -m workflow.domains.hermes_agent.documents.cli configure \
 | `--lore-document-root` · `lore_document_root` | `world/README.md` | 세계관 색인과 도시·사회·경제·생태·결정 기록을 읽는다. |
 | `--story-document-root` · `story_document_root` | `world/character-story/README.md` | 세계관 루트와 같은 경로를 지정한다. 쓰기 허용 범위에 포함된 기존 원고만 편집한다. |
 
-참조 자료는 읽기 전용이다. 스토리 편집을 별도로 연결하면 `world/character-story/`와 `world/stories/`의 기존 Markdown 원고를 수정할 수 있다. 신규 원고와 색인은 원고 저장소에서 관리한다. 검수본(`-rN.md`)과 보관 이력은 편집 대상에서 제외하며 `world/character-story/classification.yaml`은 기본 문서 루트에 유지한다. 자세한 경로 판정은 [문서 소유권과 쓰기 검사](../workflow/domains/hermes_agent/documents/documents.py)를 따른다.
+참조 자료는 읽기 전용이다. 스토리 편집을 별도로 연결하면 `world/character-story/`와 `world/stories/`의 기존 Markdown 원고를 수정할 수 있다. 신규 원고와 색인은 원고 저장소에서 관리한다. 검수본(`-rN.md`)과 보관 이력은 편집 대상에서 제외하며 `world/character-story/classification.yaml`은 기본 문서 루트에 유지한다. 자세한 경로 판정은 [문서 소유권과 쓰기 검사](../workflow/domains/hermes_agent/documents/documents.py)를 따른다. 가람편 등록부의 source는 원고 저장소의 `world/character-story/garam/` 기준이다.
 
 경로를 변경할 때는 설정·색인·작업 기록을 먼저 보존한다. 같은 논리 경로에 원본을 중복 배치하지 않는다. 기준 파일과 쓰기 범위를 확인한 뒤 **학습 · 색인 갱신**을 실행한다. `design-references`는 현재 문서의 명시적 링크를 조회하므로 이전 벡터 색인의 갱신 여부는 별도로 확인한다.
 

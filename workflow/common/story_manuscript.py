@@ -3,7 +3,8 @@ import os
 from pathlib import Path
 import re
 
-from workflow.common.story_review_log import ASSETS_ROOT, STORY
+from workflow.common.story_review_log import ASSETS_ROOT
+from workflow.common.story_paths import STORY_WORKSPACE_PATH
 
 MANUSCRIPT_ROUTE = '/management/assistant/story-manuscript/{story}'
 MANUSCRIPT_STORIES = frozenset({'meari', 'mimyeong', 'feinn', 'trace', 'signa'})
@@ -19,7 +20,7 @@ def read_manuscript(story: str) -> list[dict[str, str]]:
     """한 편 안에서 색인, 기본 대본, 색인 순서의 확장 장, 분량표 순으로 읽는다."""
     if story not in MANUSCRIPT_STORIES:
         raise ValueError('등록된 스토리를 선택하세요.')
-    folder = Path(os.environ.get(ASSETS_ROOT, DEFAULT_ASSETS)).resolve().parent / STORY / story
+    folder = Path(os.environ.get(ASSETS_ROOT, DEFAULT_ASSETS)).resolve().parent / STORY_WORKSPACE_PATH / story
     if folder.is_symlink():
         raise ValueError('원고 폴더 경로를 확인하세요.')
     documents = {}

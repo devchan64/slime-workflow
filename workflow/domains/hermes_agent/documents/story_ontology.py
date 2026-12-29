@@ -13,6 +13,9 @@ from .story_contract import ACTIVE_REGISTER_STATUS, REGISTER_LEVELS, SCENE_LEVEL
 from .documents import STORY_REGISTER_PATH, UniqueDocumentLoader, resolve_document_path
 import yaml
 
+from workflow.common.story_episode import renamed_scene_title
+from workflow.common.story_paths import GARAM_MANUSCRIPT
+
 
 STORY_HEADING_PATTERN = re.compile(r'^(#{1,3})[ \t]+([^\r\n]+)', re.MULTILINE)
 
@@ -91,7 +94,7 @@ def story_roots(workspace):
 
 def read_story_scene_graph(design_document_root):
     design_document_root, manuscript_root = story_roots(design_document_root)
-    story_directory = resolve_document_path(manuscript_root, 'world/character-story')
+    story_directory = resolve_document_path(manuscript_root, GARAM_MANUSCRIPT)
     story_register_path = resolve_document_path(design_document_root, STORY_REGISTER_PATH)
     story_register_bytes = story_register_path.read_bytes()
     story_register_record = yaml.load(story_register_bytes, Loader=UniqueDocumentLoader)
@@ -103,11 +106,15 @@ def read_story_scene_graph(design_document_root):
         path = resolve_document_path(story_directory, row['source'])
         raw = path.read_bytes()
         text = raw.decode('utf-8')
-        if text.partition('\n')[0].rstrip('\r') != f"# {identifier} {row['title']}":
-            raise ValueError(f'장면 표제 불일치 {identifier}')
+        title = row['title']
+        heading = text.partition('\n')[0].rstrip('\r')
+        expected = f"# {identifier} {title}"
+        # 참조본의 옛 이름은 에피소드 검수와 동일한 채택 대조표로만 변환한다.
+        if heading != expected:
+            title = renamed_scene_title(story_directory, row['source'], expected, heading, {identifier: title})
         start, end = index_manuscript_sections(text)[identifier]
         story_scene_records[identifier] = {
-            'event': row['parent_id'], 'order': row['order'], 'title': row['title'],
+            'event': row['parent_id'], 'order': row['order'], 'title': title,
             'source': path.relative_to(manuscript_root).as_posix(),
             'source_hash': sha256(raw).hexdigest(), 'start': start, 'end': end,
         }

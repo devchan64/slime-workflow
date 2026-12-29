@@ -4,18 +4,21 @@ import re
 
 import yaml
 
+from workflow.common.story_paths import GARAM_MANUSCRIPT
+
 from .documents import UniqueDocumentLoader, calculate_content_hash, resolve_document_path
 from .story_ontology import story_roots, STORY_REGISTER_PATH, index_manuscript_sections, read_story_scene_graph
 
 
 SCENE_LIST_LINK = re.compile(r'(?m)^\[(CS-GARAM-SC[0-9]{4}) [^\n]+?\]\(CS-GARAM-SC[0-9]{4}\.md\)$')
 SCENE_PARENT_LINK = re.compile(r'(?m)^\[(CS-GARAM-CH[0-9]+ [^\n]+?\]\([^)]+\) · \[CS-GARAM-EV[0-9]+|CS-GARAM-EP[0-9]+ 공용 팔레트)\b')
-SCENE_PATH = re.compile(r'world/character-story/scenes/(CS-GARAM-SC[0-9]{4})\.md')
+SCENE_DIRECTORY = GARAM_MANUSCRIPT + '/scenes/'
+SCENE_PATH = re.compile(re.escape(SCENE_DIRECTORY) + r'(CS-GARAM-SC[0-9]{4})\.md')
 
 
 def validate_story_document_change(path, before, after):
     """일반 편집과 장면 전용 편집에 같은 원본 경계를 적용한다."""
-    if not path.startswith('world/character-story/scenes/'):
+    if not path.startswith(SCENE_DIRECTORY):
         return
     match = SCENE_PATH.fullmatch(path)
     if not match:
@@ -33,7 +36,7 @@ def validate_story_document_change(path, before, after):
 def inspect_scene_membership_consistency(design_document_root):
     graph = read_story_scene_graph(design_document_root)
     register = resolve_document_path(story_roots(design_document_root)[0], STORY_REGISTER_PATH)
-    manuscript = resolve_document_path(story_roots(design_document_root)[1], 'world/character-story')
+    manuscript = resolve_document_path(story_roots(design_document_root)[1], GARAM_MANUSCRIPT)
     raw = register.read_bytes()
     if calculate_content_hash(raw) != graph['revision']:
         raise ValueError('검사 중 등록부 변경')
