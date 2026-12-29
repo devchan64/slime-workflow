@@ -4,6 +4,9 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from gui.ui_assets import resolve_review_ui_asset, REVIEW_STATIC_ASSETS
 from gui.review_routes import retired_review_notice
+from workflow.common.review_publication import (
+    CONSUMER_LOCKS, PublicationChanged, checked_publication, verify_publication,
+)
 from workflow.common.review_service import BUILD_ONLY, ensure_manager_root
 
 EXTERNAL_REVIEW = '--external-review'
@@ -333,8 +336,7 @@ def run_review_watch_mode(parsed_argument_values):
 def calculate_frontend_review_source_hash(frontend_repository_path):
     frontend_repository_path = Path(frontend_repository_path).resolve()
     source_file_paths = [frontend_repository_path/current_file_name for current_file_name in
-                         ('package.json', 'package-lock.json', 'map-assets.lock.yaml',
-                          'sprite-assets.lock.yaml', 'ui-assets.lock.yaml')]
+                         ('package.json', 'package-lock.json', *CONSUMER_LOCKS)]
     # 검수 번들이 공용 렌더러와 빌드 플러그인을 함께 포함하므로 변경을 캐시에 반영한다.
     for current_source_directory in ('src', 'review', 'packages', 'scripts'):
         source_file_paths.extend(sorted((frontend_repository_path/current_source_directory).rglob('*')))
@@ -403,7 +405,8 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
         except (OSError, ValueError, KeyError, TypeError) as current_validation_error:
             print(f'{datetime.now().isoformat()}/asset-review-server/ui-cache-invalid {current_bundle_path}: {current_validation_error}', flush=True)
             continue
-        publish_latest_review_record(ui_review_snapshot_root, source_hash_record)
+        with checked_publication(frontend_repository_path):
+            publish_latest_review_record(ui_review_snapshot_root, source_hash_record)
         return current_bundle_path
     print(f'{datetime.now().isoformat()}/asset-review-server/ui-build 프론트엔드 UI 검수 빌드를 생성합니다.', flush=True)
     # 재사용된 번들은 최신 경로가 아닐 수 있으므로 이 실행의 완료 로그만 사용한다.
@@ -411,6 +414,7 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
                                           stdout=subprocess.PIPE, text=True)
     print(current_build_result.stdout, end='', flush=True)
     current_build_result.check_returncode()
+    verify_publication(frontend_repository_path)
     completed_bundle_paths = [Path(current_output_line.split(BUNDLE_COMPLETION_MARKER, 1)[1])
                               for current_output_line in current_build_result.stdout.splitlines()
                               if BUNDLE_COMPLETION_MARKER in current_output_line]
@@ -426,8 +430,9 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
     snapshot_review_bundle(source_bundle_path, destination_bundle_path)
     load_ui_bundle(destination_bundle_path)
     source_record = {'sourceHash': source_hash_value, 'sourceRepository': str(frontend_repository_path), 'sourceBundle': str(source_bundle_path), 'snapshotBundle': str(destination_bundle_path)}
-    (snapshot_directory/SNAPSHOT_SOURCE_FILENAME).write_text(json.dumps(source_record, ensure_ascii=False, indent=2))
-    publish_latest_review_record(ui_review_snapshot_root, source_record)
+    with checked_publication(frontend_repository_path):
+        (snapshot_directory/SNAPSHOT_SOURCE_FILENAME).write_text(json.dumps(source_record, ensure_ascii=False, indent=2))
+        publish_latest_review_record(ui_review_snapshot_root, source_record)
     return destination_bundle_path
 
 
@@ -630,7 +635,12 @@ def run_review_server(parsed_argument_values, listener=None):
 if __name__ == '__main__':
     parsed_argument_values = parse_review_arguments()
     if os.environ.pop(BUILD_ONLY, None) == '1':
-        prepare_review_directory(parsed_argument_values)
+        try:
+            verify_publication(parsed_argument_values.frontend_repo)
+            prepare_review_directory(parsed_argument_values)
+        except PublicationChanged as error:
+            print(f'{datetime.now().isoformat()}/review/publication-changed {error}', flush=True)
+            sys.exit(os.EX_TEMPFAIL)
         sys.exit(0)
     if not parsed_argument_values.no_takeover and not os.environ.get('SLIME_REVIEW_PREPARED_RECORD'):
         from workflow.common.review_server_takeover import release_review_server_port

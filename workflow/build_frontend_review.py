@@ -4,6 +4,7 @@ import os
 import re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from workflow.common.review_publication import checked_publication
 from workflow.common.review_service import UI_ONLY, SOURCE, ENTRY
 from workflow.common.animation_labels import CHARACTER_NAMESPACE, add_character_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
@@ -418,7 +419,8 @@ def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=
             _render_frontend_review(frontend_repository_path, ui_bundle_directory, staged)
         else:
             render_ui_update(previous, ui_bundle_directory, staged, live)
-        publish_review(staged, live, ui_only=previous is not None)
+        with checked_publication(frontend_repository_path):
+            publish_review(staged, live, ui_only=previous is not None)
     return live
 
 
