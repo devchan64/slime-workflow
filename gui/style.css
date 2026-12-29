@@ -1522,3 +1522,21 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-markdown > :last-child {margin-bottom:0}
 .report-markdown pre {overflow:auto;padding:.75rem;background:var(--input-bg)}
 .report-markdown blockquote {margin-inline:0;padding-inline-start:1rem;border-inline-start:2px solid var(--line)}
+
+/* MiniMax 음악 이력에서는 선택 행동과 확인창 사이에 태그 편집기가 끼지 않게 한다. */
+.minimax-music-page .generator-history-selection {grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
+.minimax-music-page .generator-history-selection button {word-break:keep-all}
+.minimax-music-page .history-job-actions > .ui-control-panel,
+.minimax-music-page .history-job-actions > [role=status]:not(:empty),
+.minimax-music-page .music-queue-status {
+  order:7;display:grid;gap:.45rem;min-width:0;margin:0;padding:.8rem;
+  border:1px solid var(--accent);border-radius:.6rem;
+  background:color-mix(in srgb,var(--accent) 7%,var(--surface));overflow-wrap:anywhere;
+}
+.minimax-music-page .history-job-actions > .ui-control-panel :is(p,code) {margin:0}
+.minimax-music-page .history-job-actions > .ui-control-panel code {font-size:.875rem;color:var(--meta-ink)}
+.minimax-music-page .generator-history-selection > form.history-action-detail {order:11;display:flex;flex-wrap:wrap;align-items:end}
+.minimax-music-page .generator-history-selection > form.history-action-detail label {min-width:0;flex:1 1 12rem}
+.minimax-music-page .generator-history-selection > form.history-action-detail input {width:100%}
+.minimax-music-page .history-selected-actions > p,
+.minimax-music-page .history-job-actions > p:not([role=status]) {margin:0;color:var(--meta-ink);font-size:.875rem}
