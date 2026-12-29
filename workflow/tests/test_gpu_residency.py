@@ -76,7 +76,10 @@ class ResidencyTests(unittest.TestCase):
         job.mkdir(parents=True)
         if fail:(job/'fail').touch()
         cmd = [str(self.python),str(self.runner),'--job-dir',str(job)]
-        (job/'gpu-command.json').write_text(json.dumps(dict(command=cmd,service='minimax-h3-experiment')))
+        return self.start_executor(job, cmd, 'minimax-h3-experiment', free)
+
+    def start_executor(self, job, cmd, service, free):
+        (job/'gpu-command.json').write_text(json.dumps(dict(command=cmd,service=service)))
         (job/'status.json').write_text('{"status":"queued"}')
         env = dict(os.environ,PYTHONPATH=str(Path(__file__).resolve().parents[2]),SLIME_GPU_RESIDENCY='1')
         with (job/'worker.log').open('a') as log:
@@ -154,3 +157,74 @@ class ResidencyTests(unittest.TestCase):
         self.assertFalse(resident.claimable(record,'a','t',['priority','t'],task))
         self.assertFalse(resident.claimable(record,'a','t',['t'],dict(task,boot_id='other')))
         self.assertFalse(resident.claimable(dict(record,idle_until=0),'a','t',['t'],task))
+
+    def music_job(self, name, seed):
+        job = self.root / '.local/generation-history/music-minimax/jobs' / name
+        job.mkdir(parents=True)
+        request = dict(service='music-minimax', action='generate', model_id='fixture', seed=seed)
+        (job / 'request.json').write_text(json.dumps(request))
+        runner = self.root / 'generators/music/worker.py'
+        cmd = [str(self.python), '-u', str(runner), '--service', 'music-minimax', '--job-dir', str(job)]
+        return job, cmd
+
+    def prepare_music_fixture(self):
+        model = self.root / '.model/music/music-minimax'
+        model.mkdir(parents=True)
+        weights = model / 'weights'
+        weights.write_bytes(b'abc')
+        manifest = dict(model_id='fixture', files=[dict(path='weights', size=3)])
+        (model / 'prepared.json').write_text(json.dumps(manifest))
+        return weights
+
+    def test_music_reuses_pipeline_and_reads_next_seed(self):
+        self.prepare_music_fixture()
+        runner = self.root / 'generators/music/worker.py'
+        runner.parent.mkdir(parents=True)
+        runner.write_text("""
+import os, sys, time
+from pathlib import Path
+from generators.music import worker, runtime
+from workflow.common.gpu_residency import read, write_record_atomically
+def load(root):
+    with (root / 'loads').open('a') as log:
+        print('load', file=log)
+    return object()
+def generate(service, job):
+    runtime.load_minimax_music(job.parent)
+    request = read(job / 'request.json')
+    write_record_atomically(job / 'started.json', dict(pid=os.getpid(), seed=request['seed']))
+    time.sleep(.4)
+    write_record_atomically(job / 'status.json', dict(status='completed'))
+runtime._load_minimax_pipeline = load
+worker.execute_music_worker = generate
+worker.run_music_jobs('music-minimax', Path(sys.argv[-1]))
+""")
+        first, cmd = self.music_job('first', 7)
+        a, _ = self.start_executor(first, cmd, 'music-minimax', 45000)
+        pid = self.started(first)
+        second, cmd = self.music_job('second', 42)
+        b, _ = self.start_executor(second, cmd, 'music-minimax', 45000)
+        self.assertEqual(self.started(second), pid)
+        self.assertEqual(resident.read(second / 'started.json')['seed'], 42)
+        self.assertEqual((first.parent / 'loads').read_text().splitlines(), ['load'])
+        for proc, job in [(a, first), (b, second)]:
+            self.assertEqual(proc.wait(8), 0, (job / 'worker.log').read_text()[-800:])
+            self.assertEqual(resident.read(job / 'status.json')['status'], 'completed')
+        self.assertFalse(list((self.queue / 'active').glob('*.json')))
+
+    def test_music_rejects_prepare_changed_weights_and_nonstandard_command(self):
+        weights = self.prepare_music_fixture()
+        job, cmd = self.music_job('first', 7)
+        record = dict(service='music-minimax', command=cmd)
+        def key():
+            return resident.profile_key(self.root, job, record, 'vram')
+        original = key()
+        self.assertIsNotNone(original)
+        weights.write_bytes(b'xyz')
+        self.assertNotEqual(key(), original)
+        cmd.append('--extra')
+        self.assertIsNone(key())
+        cmd.pop()
+        path = job / 'request.json'
+        path.write_text(json.dumps(dict(resident.read(path), action='prepare')))
+        self.assertIsNone(key())

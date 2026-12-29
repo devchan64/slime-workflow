@@ -1,4 +1,9 @@
 """동일 모델의 연속 실행. GPU 예약 하나를 대기열 잠금 안에서 다음 실행기로 넘긴다."""
+from generators.music.audio_layout import MODEL_DIRECTORY, MUSIC_WORKER_PATH, REQUEST_FILENAME, music_worker_command
+from generators.music.preparation_versions import PREPARED_FILENAME
+from generators.music.service_constants import MINIMAX_MUSIC_SERVICE
+from workflow.common.management_commands import GENERATION_COMMAND_NAME
+from workflow.common.model_storage_layout import resolve_audio_model_directory
 from workflow.common.generation_storage import resolve_queue_storage
 import hashlib
 import json
@@ -25,29 +30,63 @@ from workflow.common.generation_records import write_record_atomically
 from workflow.common.gpu_chat_admission import hold_gpu_queue_lock
 
 IDLE_SECONDS = 30
-# 서비스별 고정 워커, 동시 상주에 필요한 최소 예약, 모델 신원 파일.
-PROFILES = {}
+RESIDENT_KEY_ENV = 'SLIME_GPU_RESIDENT_KEY'
+RESIDENCY_SWITCH = 'SLIME_GPU_RESIDENCY'
+RUNTIME_PYTHON = '.venv/bin/python'
+# MiniMax가 전체 모델을 GPU에 적재하는 기준이다. 여유가 적으면 기존 단일 작업 경로를 쓴다.
+PROFILES = {MINIMAX_MUSIC_SERVICE: (MUSIC_WORKER_PATH, 32 * 1024, ())}
+
+
+def music_model_identity(root, job, digest):
+    """가사와 시드는 매번 새로 입력한다. 준비 기록이나 가중치 파일이 바뀌면 인계하지 않는다."""
+    request = read(job / REQUEST_FILENAME)
+    if (request.get('service') != MINIMAX_MUSIC_SERVICE or request.get('action') != GENERATION_COMMAND_NAME
+            or request.get('offline_backup')):
+        return False
+    model = resolve_audio_model_directory(root / MODEL_DIRECTORY, MINIMAX_MUSIC_SERVICE)
+    prepared = (model / PREPARED_FILENAME).read_bytes()
+    manifest = json.loads(prepared)
+    if not manifest['files'] or request['model_id'] != manifest['model_id']:
+        return False
+    digest.update(prepared)
+    for entry in manifest['files']:
+        path = (model / entry['path']).resolve(strict=True)
+        if not path.is_relative_to(model.resolve()):
+            return False
+        stat = path.stat()
+        if stat.st_size != entry['size']:
+            return False
+        digest.update(repr((str(path), stat.st_dev, stat.st_ino, stat.st_ctime_ns)).encode())
+    return True
 
 
 def profile_key(root, job, command, domain):
     service = command.get('service')
-    if (service not in PROFILES or os.environ.get('SLIME_GPU_RESIDENCY') == '0'
+    if (service not in PROFILES or os.environ.get(RESIDENCY_SWITCH) == '0'
             or not hasattr(os, 'pidfd_open') or not hasattr(signal, 'pidfd_send_signal')):
         return None
     runner, _, manifests = PROFILES[service]
+    python = root / RUNTIME_PYTHON
+    expected = (music_worker_command(root, python, service, job) if service == MINIMAX_MUSIC_SERVICE
+                else [str(python), str(root / runner), '--job-dir', str(job)])
     if (job.parent != resolve_queue_storage(root, service) or not re.fullmatch(r'[\w-]+', job.name)
-            or job.resolve() != job or command['command'] != [str(root/'.venv/bin/python'), str(root/runner), '--job-dir', str(job)]):
+            or job.resolve() != job or command['command'] != expected):
         return None
     try:
         digest = hashlib.sha256()
+        if service == MINIMAX_MUSIC_SERVICE:
+            if not music_model_identity(root, job, digest):
+                return None
+        else:
+            manifests = (*manifests, 'generators/common/reference_video_worker.py')
         for path in [*sorted((root/runner).parent.glob('*.py')), *(root/p for p in manifests),
-                     root/'generators/common/reference_video_worker.py', Path(__file__), Path(__file__).with_name('gpu_job_queue.py')]:
+                     Path(__file__), Path(__file__).with_name('gpu_job_queue.py')]:
             digest.update(path.read_bytes())
         for name in ('ROCR_VISIBLE_DEVICES','HIP_VISIBLE_DEVICES','CUDA_VISIBLE_DEVICES',
                      'PYTORCH_CUDA_ALLOC_CONF','PYTORCH_ALLOC_CONF','HSA_OVERRIDE_GFX_VERSION'):
             digest.update(repr((name, os.getenv(name))).encode())
         return f'{service}:{domain}:{digest.hexdigest()}'
-    except OSError:
+    except (OSError, ValueError, KeyError, TypeError, AttributeError, RuntimeError):
         return None
 
 
@@ -146,7 +185,7 @@ def offer(path, process, key, tickets, pressure, root, domain):
 
 def run_resident_jobs(run_once, jobs):
     """공용 작업자 진입점. 이전 요청이 성공하고 실행기가 예약을 양도해야만 반복한다."""
-    key = os.environ.get('SLIME_GPU_RESIDENT_KEY')
+    key = os.environ.get(RESIDENT_KEY_ENV)
     if not key:
         return run_once()
     path = Path(os.environ['SLIME_GPU_RESERVATION_PATH'])

@@ -1429,9 +1429,9 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
             worker_environment_values = dict(os.environ, SLIME_GPU_RESERVATION_PATH=str(active_reservation_path.resolve()))
             if worker_process_token is not None:
                 worker_environment_values['SLIME_HERMES_PROCESS_TOKEN'] = worker_process_token
-            worker_environment_values.pop('SLIME_GPU_RESIDENT_KEY', None)
+            worker_environment_values.pop(residency.RESIDENT_KEY_ENV, None)
             if resident_key:
-                worker_environment_values['SLIME_GPU_RESIDENT_KEY'] = resident_key
+                worker_environment_values[residency.RESIDENT_KEY_ENV] = resident_key
             if generation_worker_process is None:
                 generation_worker_process = subprocess.Popen(generation_command_record['command'], start_new_session=True, env=worker_environment_values)
             else:

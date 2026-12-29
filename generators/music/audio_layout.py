@@ -21,3 +21,11 @@ def shared_model_root(model_root):
     if model_root.parent.name == AUDIO_RUNTIME_DIRECTORY:
         return model_root.parents[2] / MODEL_DIRECTORY
     return None
+
+
+MUSIC_WORKER_PATH = 'generators/music/worker.py'
+
+
+def music_worker_command(root, python, service, job):
+    """접수와 상주 모델 인계에서 같은 고정 실행 경로와 인자를 확인한다."""
+    return [str(python), '-u', str(root / MUSIC_WORKER_PATH), '--service', service, '--job-dir', str(job)]

@@ -8,6 +8,18 @@ from generators.music.runtime import load_minimax_music
 
 
 class MusicRuntimeLoadingTests(unittest.TestCase):
+    def test_resident_pipeline_does_not_survive_failure_or_leak_to_direct_jobs(self):
+        from generators.music.runtime import resident_minimax_pipeline
+        root = Path('/models/minimax')
+        with patch('generators.music.runtime._load_minimax_pipeline', side_effect=lambda _: object()) as load:
+            with self.assertRaises(InterruptedError), resident_minimax_pipeline():
+                first = load_minimax_music(root)
+                self.assertIs(load_minimax_music(root), first)
+                raise InterruptedError
+            self.assertIsNot(load_minimax_music(root), first)
+            self.assertIsNot(load_minimax_music(root), first)
+            self.assertEqual(load.call_count, 3)
+
     def test_local_components_load_without_remote_lookup(self):
         current_pipeline_mock = Mock(null_component_names=[])
         current_diffusers_mock = SimpleNamespace(ComponentsManager=Mock(),ModularPipeline=Mock())

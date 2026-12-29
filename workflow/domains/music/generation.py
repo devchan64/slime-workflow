@@ -119,7 +119,8 @@ class MusicGenerationManager:
 
     def build_music_worker_command(self,current_job_root):
         """현재 음악 서비스와 작업의 고정 실행 명령을 구성한다."""
-        return [str(self.runtime_python_path),'-u',str(WORKFLOW_ROOT_DIRECTORY/'generators/music/worker.py'),'--service',self.current_service_name,'--job-dir',str(current_job_root)]
+        from generators.music.audio_layout import music_worker_command
+        return music_worker_command(WORKFLOW_ROOT_DIRECTORY, self.runtime_python_path, self.current_service_name, current_job_root)
 
     def check_generation_preparation(self):
         """기존 준비 기록이 잘못된 요청은 GPU 예약 전에 거절한다. 최초 설치는 워커가 맡는다."""

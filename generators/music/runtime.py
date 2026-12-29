@@ -5,6 +5,8 @@ from generators.music.audio_layout import MUSIC_OUTPUT, WAV_FORMAT
 from generators.music.service_constants import ACE_STEP_SERVICE, MINIMAX_MUSIC_SERVICE
 import fcntl
 from contextlib import contextmanager
+from contextvars import ContextVar
+from functools import lru_cache
 from datetime import datetime
 import json
 import hashlib
@@ -107,7 +109,29 @@ def load_ace_step(current_model_root):
     return current_diffusion_handler,current_language_handler
 
 
+_resident_loader = ContextVar('minimax_resident_loader', default=None)
+
+
+@contextmanager
+def resident_minimax_pipeline():
+    """예약을 인계받는 단일 워커에서만 가중치를 보관한다. 실패·취소로 나가도 참조를 해제한다."""
+    loader = lru_cache(maxsize=1)(_load_minimax_pipeline)
+    token = _resident_loader.set(loader)
+    try:
+        yield
+    finally:
+        _resident_loader.reset(token)
+        loader.cache_clear()
+
+
 def load_minimax_music(current_model_root):
+    loader = _resident_loader.get()
+    if loader is None:
+        return _load_minimax_pipeline(current_model_root)
+    return loader(current_model_root)
+
+
+def _load_minimax_pipeline(current_model_root):
     import torch
     from diffusers import ComponentsManager, ModularPipeline
     from diffusers.hooks import apply_group_offloading

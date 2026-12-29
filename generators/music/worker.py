@@ -145,9 +145,20 @@ def execute_music_worker(current_service_name,current_job_root):
         write_record_atomically(current_job_root/WORKER_STATUS_FILENAME,{'status':current_final_status,'attempt':current_attempt_root.name})
 
 
+def run_music_jobs(service, job):
+    """상주 예약이 있는 MiniMax만 반복한다. 인계마다 새 작업 경로에서 입력과 실행 기록을 다시 연다."""
+    from workflow.common import gpu_residency
+    if service != MINIMAX_MUSIC_SERVICE or not os.environ.get(gpu_residency.RESIDENT_KEY_ENV):
+        return execute_music_worker(service, job)
+
+    from generators.music.runtime import resident_minimax_pipeline
+    with resident_minimax_pipeline():
+        gpu_residency.run_resident_jobs(lambda: execute_music_worker(service, Path(sys.argv[-1])), job.parent)
+
+
 if __name__ == '__main__':
     current_argument_parser = argparse.ArgumentParser(description=__doc__)
     current_argument_parser.add_argument('--service',choices=AUDIO_SERVICE_NAMES,required=True)
     current_argument_parser.add_argument('--job-dir',type=Path,required=True)
     current_argument_values = current_argument_parser.parse_args()
-    execute_music_worker(current_argument_values.service,current_argument_values.job_dir)
+    run_music_jobs(current_argument_values.service,current_argument_values.job_dir)
