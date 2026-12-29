@@ -9,3 +9,9 @@
 ## 익명 화자 번호
 
 스토리 전체에서 번호 하나는 한 사람만 쓴다. 가람편은 `slime-lore/world/character-story/garam/cast/garam-speakers-main.md`의 마지막 발급 번호 다음부터 배정한다. 역할명과 번호를 합친 화자 키가 인물 ID다. 직책·장면·분기·부상 상태가 달라져도 동일 인물은 역할명과 번호를 모두 유지한다. 무번호 발화와 번호 발화가 이어지면 대본에서 행동과 지시 대상을 먼저 확인하고 화자 키를 통일한 뒤 원화를 배정한다. 예를 들어 운송대원3이 다쳐도 화자 키는 운송대원3이고 부상은 지문으로 표현한다. 이전 번호와 역할명이 같다는 이유로 인물을 합치지 않는다. 번호는 화자 키에만 넣고 게임의 대화창과 지난 대사, 지문과 호칭에는 표시하지 않는다. 익명 전환 시 등록판과 실행본의 삽입 대사, 회상과 대체문구, 실명 명단과 배정표도 확인한다.
+
+## 스프라이트 등록 시트 대조
+
+[인간형 적의 공용 스프라이트](../../docs/story-human-enemies-main.md#공용-스프라이트)는 전투 외형 키로 찾고, 동료는 편성 ID와 등록 ID를 대조해 `slime-assets/ledger/actors/companion-<character_id>.yaml`에서 찾는다. 전투 외형 키가 같아도 배역 ID와 실명 인물의 전용 원화 배정은 유지한다.
+
+`sprite_action_bindings`의 상황·동작별 `animation_id`와 `sheet_version`으로 `sprite_sheet_versions`를 찾는다. 이 시트의 `image_id`와 `image_version`으로 `image_versions`의 원본 경로와 해시를 조회한다. 여러 판본이 같은 경로를 쓰므로 파일명이나 과거 등록 순서로 현재 판본을 결정하지 않는다.
