@@ -21,6 +21,16 @@ description: SLIME에서 원본 MP4를 MiniMax H3 Ref2VA에 입력해 기존 동
 - 상대 제거는 상대의 몸·검·그림자와 제거할 효과를 명시한다. 가람의 파지와 검끝 경로, 가려졌던 부분의 복원을 구분한다. 원본에서 두 검이 합쳐진 구간은 복원 결과를 별도 검수한다.
 - Turbo 사용 시 8스텝을 권장하고 사용자 설정을 우선한다. Motion Repair V2는 선택 사항이다. 보정 효과를 비교할 때는 다른 조건을 고정하고 적용 여부와 강도를 기록한다.
 
+## 원본 편집 프롬프트
+
+[공식 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/raw/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md)와 [단일 MP4 편집 예시](../../../workflow/generators/minimax_h3_ref2va/README.md#원본-영상에서-일부-대상을-지우는-편집)를 기준으로 다음 순서로 작성한다.
+
+1. `subject_definitions`에서 편집 원본과 추적할 대상을 한 줄씩 정의한다. 실제 출처와 인물의 위치·외형·소품을 연결한다.
+2. 직접 편집하는 단일 영상의 `summary`는 `[video editing] The target video is an edited version of <Video 1>.`로 시작하고 제거·유지할 요소를 명시한다.
+3. `retention_analysis`에서 라벨마다 역할과 적용 쇼트를 밝히고 `fully_preserved`, `partially_preserved`, `attribute_transfer`, `weak_reference` 중 해당 관계와 이유를 적는다. 원본 구도 일부 변경과 특정 인물의 동작 유지를 구별한다.
+4. `detailed_description`은 `[Shot 1]`부터 같은 라벨로 편집 후 보일 장면과 동작을 재생 순서대로 쓴다. 무음 작업은 `overall_soundscape`와 `non_diegetic_music`에 각각 `N/A`를 쓴다.
+5. 프롬프트만 비교할 때는 최초 원본의 해시, 참조 이미지와 순서, 해상도·프레임·시드·스텝·Turbo·보정 옵션을 이전 요청과 대조한다. 회차 태그와 프롬프트 외에 달라진 설정이 없는지 저장된 요청으로 확인한다. 형식 준수만으로 편집 성공을 판정하지 않는다.
+
 ## 접수와 대조
 
 편집 실행 요청이면 원본 MP4와 참조 순서를 확인해 접수한다. Hermes 제안에서 첨부가 필요하면 생성기 화면에서 원본을 연결한다. [이력 태그](../slime-ledger-edit/SKILL.md#에셋-한국어-라벨)와 편집 작업 ID를 원본 ID와 함께 기록한다. 검수만 요청하면 새 작업을 만들지 않는다.

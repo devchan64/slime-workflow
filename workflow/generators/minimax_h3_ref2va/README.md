@@ -30,6 +30,32 @@
 
 원본 편집 영상은 `<Video 1>`, 이미지 출처는 선택 순서대로 `<Picture 1>`, `<Picture 2>` 등으로 설명할 수 있습니다. 인물·화풍·동작 등 실제 참조할 대상은 `<Subject 1>`처럼 정의하고 출처와 관계를 직접 설명합니다. 예를 들어 원본 영상은 `<Video 1> is the source video for the target video edit.`로 지정할 수 있습니다. 이미지가 영상의 실제 첫 프레임이라는 의미를 자동으로 부여하지 않으며, 이미지가 제공하는 특징과 유지·변경 여부를 사용자가 결정합니다. 이 화면의 원본 오디오는 입력으로 사용되지 않으므로 오디오 복사·참조를 지정해도 원본 음원이 전달되지 않습니다. 각 표기의 특별한 토큰 처리 여부와 효과는 현재 실행 경로에서 검증되지 않았습니다. 기존 자유 형식 프롬프트는 상세 장면 입력란으로 복원됩니다.
 
+### 원본 영상에서 일부 대상을 지우는 편집
+
+[공식 Ref2VA 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/raw/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md)의 편집 형식을 사용합니다. 아래는 MP4 한 개만 사용한 가람 흘리기 r10의 입력 예시입니다. 화면에서는 항목명 아래의 내용만 각 입력란에 넣습니다. CLI에서는 전체를 하나의 프롬프트로 전달합니다.
+
+```text
+subject_definitions:
+<Video 1> is the source video for the target video edit.
+<Subject 1> is Garam in <Video 1>, the barefoot brown-haired swordsman on the right wearing a sleeveless taupe top and dark shorts, including his own two-handed longsword.
+
+summary:
+[video editing] The target video is an edited version of <Video 1>. Remove the blue-clad opponent, his entire sword, his shadow and all visual effects. Keep <Subject 1> performing the original movement alone against the clean white background.
+
+retention_analysis:
+<Video 1> (scene composition in [Shot 1]): partially_preserved - retain the static side camera, framing, white background and timing while replacing the opponent, his weapon and all impact effects with plain white space.
+<Subject 1> (appears in [Shot 1]): fully_preserved - retain Garam's original appearance, costume, proportions, position, footwork, grip, sword length, blade path and movement timing.
+
+detailed_description:
+[Shot 1] In the static full-body side view of <Video 1>, only <Subject 1>, the brown-haired swordsman on the right in a taupe top and dark shorts, stands barefoot facing left in the opening guard. The left side is clean white space into which his own sword extends. He deflects, steps forward, makes the same diagonal countercut and returns to guard in the original rhythm. Follow the blade attached to his hands continuously, including its full reach to the left. Restore any obscured portions as a single straight steel blade with a consistent length, intact crossguard and two hands on the grip. Keep the white background uniform wherever the other swordsman, his shadow or his blade appeared, including the entering and exiting blade tips. Maintain sharp outlines and steady lighting without contact flashes, sparks, radial lines, glow, trails, ghost blades or afterimages.
+
+overall_soundscape: N/A
+
+non_diegetic_music: N/A
+```
+
+대상 정의와 유지 관계는 라벨마다 한 줄씩 씁니다. 화면 구성 일부를 바꾸는 영상과 그대로 유지할 인물을 구분합니다. 특성을 다른 대상에 옮길 때는 `attribute_transfer`, 분위기나 구도만 느슨하게 참고할 때는 `weak_reference`를 씁니다. 이 표기는 모델에 보내는 텍스트이며 영역 마스크나 보존 강도 설정으로 동작하지 않습니다. 실제 결과에서 제거와 동작 보존을 각각 확인합니다.
+
 ## 임시 파일 경로
 
 접수 전 MP4 검사는 저장소의 `.tmp/minimax-h3-ref2va-validation/`에서 수행하며 검사 후 임시 사본을 삭제합니다. GPU 작업자는 PyTorch 초기화 전에 Python 임시 디렉터리와 `TMPDIR`, `TMP`, `TEMP`를 해당 실행의 `attempts/<시도 ID>/runtime-tmp/`로 설정합니다. 실제 설정 경로는 작업 로그의 ‘임시 작업 경로’에서 확인할 수 있습니다.
