@@ -34,7 +34,7 @@
 | [뿌리 오솔길](root-trail/README.md) | `root-trail` | [조감 v1](root-trail/root-trail-eagle-view-v1.png) · [세계관 삽화](root-trail/root-trail-world-scene-v1.png) | 2 |
 | [새벽 전망대](dawn-overlook/README.md) | `dawn-overlook` | [조감 main](dawn-overlook/dawn-overlook-eagle-eye-main.png) · [조망 원경 main](dawn-overlook/dawn-overlook-panorama-main.png) | 2 |
 | [식은 잿길](cinder-path/README.md) | `cinder-path` | [조감 v1](cinder-path/cinder-path-eagle-eye-v1.png) | 1 |
-| [안개 호수](mist-lake/README.md) | `mist-lake` | [세계관 삽화](mist-lake/mist-lake-world-scene-v1.png) | 1 |
+| [안개 호수](mist-lake/README.md) | `mist-lake` | [조감 main](mist-lake/mist-lake-eagle-eye-main.png) · [세계관 삽화](mist-lake/mist-lake-world-scene-v1.png) | 2 |
 | [옛 경계문터](old-boundary-gate/README.md) | `old-boundary-gate` | [조감 v1](old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | 1 |
 | [윗골](upper-valley/README.md) | `upper-valley` | [조감 main](upper-valley/upper-valley-eagle-eye-main.png) | 1 |
 | [은빛 습지](silver-marsh/README.md) | `silver-marsh` | [조감 v1](silver-marsh/silver-marsh-eagle-eye-v1.png) · [세계관 삽화](silver-marsh/silver-marsh-world-scene-v1.png) | 2 |

@@ -2,7 +2,22 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
+| [mist-lake-eagle-eye-main.png](mist-lake-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.mist-lake.eagle-eye` | main | `7f9f1c761ee0959c8c3b8a6499cc6343f1c8377a78fbc2642882d3d158cc0414` |
 | [mist-lake-world-scene-v1.png](mist-lake-world-scene-v1.png) | 세계관 장면: 안개 속 육상 길과 물 경계 | `baseline.field.mist-lake.world-scene` | v1 | `9c9e640d7a2be979e80c42253711a288f0a1a25bc0aaa3e75ad37dc0d928bd1c` |
+
+## 이글아이뷰 구도 설계표
+
+2026-12-29 검수 리포트 `field-eagle-gaps-r1`에서 승인한 ImageGen r2을 제작 기준으로 채택했다. 기존 세계관 장면과 게임 맵은 유지한다.
+
+797세대 slime-assets의 `assets/maps/field_tiles/mist-lake.yaml`과 `assets/maps/field_waypoints/mist-lake.yaml` 기준이다. 남동쪽 상공에서 내려다보며 북쪽은 화면 오른쪽 위다. 결계탑은 (16,16)에 있다. 중앙 결계탑과 건조대에서 호숫가로 이어지는 세 방향을 기준으로 삼는다. 탑의 세부 디자인은 별도 건물 기준을 따른다.
+
+| 출발 접점 | 방향·오프셋 | 화면 경계까지의 길 | 목적지·귀환 접점 |
+|---|---|---|---|
+| gate | 서 16 | 중앙 갈림길 → 왼쪽 위 초지 | meadow · gate-east |
+| mist-lake-to-reed-crossing | 북 16 | 중앙 갈림길 → 오른쪽 위 호숫가 | reed-crossing · reed-crossing-to-mist-lake |
+| mist-lake-to-silver-marsh | 동 16 | 중앙 갈림길 → 오른쪽 아래 물가 | silver-marsh · silver-marsh-to-mist-lake |
+
+## 이전 제작 기록
 
 ### 필드 화풍 2차 검수 채택본
 
