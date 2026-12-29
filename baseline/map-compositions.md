@@ -79,7 +79,7 @@
 | [뿌리 오솔길](field/root-trail/README.md) | — | [v1](field/root-trail/root-trail-eagle-view-v1.png) | [뿌리 아래 남은 옛 수레 홈](field/root-trail/root-trail-world-scene-v1.png) | — |
 | [바람 구릉](field/wind-hills/README.md) | — | [v1](field/wind-hills/wind-hills-eagle-view-v1.png) | [바람에 노출된 운반길](field/wind-hills/wind-hills-world-scene-v1.png) | — |
 | [이삭바람길](field/windrow-road/README.md) | — | [v1](field/windrow-road/windrow-road-eagle-eye-v1.png) | [과수원권에서 곡물권으로 이어지는 인계길](field/windrow-road/windrow-road-world-scene-v1.png) | — |
-| [새벽 전망대](field/dawn-overlook/README.md) | — | [v1](field/dawn-overlook/dawn-overlook-eagle-eye-v1.png) | — | — |
+| [새벽 전망대](field/dawn-overlook/README.md) | — | — | [조망 원경 main](field/dawn-overlook/dawn-overlook-panorama-main.png) | — |
 | [옛 경계문터](field/old-boundary-gate/README.md) | — | [v1](field/old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | — | — |
 
 ## 야외: 물과 마른 길의 경계

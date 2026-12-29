@@ -2,9 +2,9 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [dawn-overlook-eagle-eye-v1.png](dawn-overlook-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.dawn-overlook.eagle-eye` | v1 | `3c53bd0e637063f0d4eff1a03f012fa84916d3aecd8a52c9080f0bc569439d4e` |
+| [dawn-overlook-panorama-main.png](dawn-overlook-panorama-main.png) | 새벽 계곡 조망과 광원 참고 | `baseline.field.dawn-overlook.panorama` | main | `3c53bd0e637063f0d4eff1a03f012fa84916d3aecd8a52c9080f0bc569439d4e` |
 
-2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [dawn-overlook-eagle-eye-v1.png](dawn-overlook-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [dawn-overlook-panorama-main.png](dawn-overlook-panorama-main.png) — 기존 v1의 이미지 바이트를 유지하고 조망 원경 main으로 재분류했다. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
@@ -15,7 +15,7 @@
 - 검토: 암반과 침엽수, 새벽 산 경관이 보이고 인물·도시·문자는 없다. 썸네일을 따른 먼 수면과 절벽은 실제 필드에서의 조망·높이가 검증되지 않았다. 특정 도시나 맵 공개의 근거가 아니며
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
 
-## 이글아이뷰 원경 참고 v1
+## 이전 원경 참고 v1
 
 - 상태: 2026-12-16 사용자 채택. 기존 전망대 근경과 별도로 사용하는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_20-53-22-19c13edb`, 1536×1024 PNG. 직접 참조는 직전 전망대 보완본(SHA-256 `19c13edbe5998ffb0688e93a520e1b8bb43ac58b6b23878641911faae2aa4752`)과 세 표식 배치 설명도 `bearing-markers-layout.png`(SHA-256 `5fedcf7a2be7b466064f87b95fb297e18903b09a84b35f229ebc7b1614c70c67`)다.
