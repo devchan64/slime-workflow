@@ -5,8 +5,9 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from gui.ui_assets import resolve_review_ui_asset, REVIEW_STATIC_ASSETS
 from gui.review_routes import retired_review_notice
 from workflow.common.review_publication import (
-    CONSUMER_LOCKS, PublicationChanged, checked_publication, publication_read, verify_publication,
+    CONSUMER_LOCKS, PublicationChanged, checked_publication, publication_read,
 )
+from workflow.common.review_snapshot import SOURCE_GENERATION, review_snapshot
 from workflow.common.review_service import BUILD_ONLY, ensure_manager_root
 
 EXTERNAL_REVIEW = '--external-review'
@@ -349,6 +350,8 @@ def calculate_frontend_review_source_hash(frontend_repository_path):
 
 def ensure_frontend_ui_review_bundle(frontend_repository_path):
     ui_review_snapshot_root = Path(__file__).resolve().parents[1]/'.tmp'/BUNDLE_DIRECTORY
+    if SOURCE_GENERATION.get():
+        ui_review_snapshot_root = frontend_repository_path / '.local' / BUNDLE_DIRECTORY
     ui_review_snapshot_root.mkdir(parents=True, exist_ok=True)
     with (ui_review_snapshot_root/'.build.lock').open('a') as current_build_lock:
         fcntl.flock(current_build_lock, fcntl.LOCK_EX)
@@ -636,8 +639,9 @@ if __name__ == '__main__':
     parsed_argument_values = parse_review_arguments()
     if os.environ.pop(BUILD_ONLY, None) == '1':
         try:
-            verify_publication(parsed_argument_values.frontend_repo)
-            prepare_review_directory(parsed_argument_values)
+            with review_snapshot(parsed_argument_values.frontend_repo) as frozen:
+                parsed_argument_values.frontend_repo = frozen
+                prepare_review_directory(parsed_argument_values)
         except PublicationChanged as error:
             if error.__cause__ is not None:
                 traceback.print_exception(error.__cause__)

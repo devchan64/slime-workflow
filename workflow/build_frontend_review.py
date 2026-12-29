@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.review_publication import checked_publication, publication_read, verify_publication
+from workflow.common.review_snapshot import SOURCE_GENERATION, source_frontend
 from workflow.common.review_service import UI_ONLY, SOURCE, ENTRY
 from workflow.common.animation_labels import CHARACTER_NAMESPACE, add_character_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
@@ -34,6 +35,7 @@ except ImportError:
 
 UI_DIRECTORY = re.compile(r'ui-[a-f0-9]{16}')
 PUBLICATION_CHECK_INTERVAL = 25
+PUBLICATION_DIGEST = 'publicationDigest'
 SPRITE_INDEX = 'sprite-assets.json'
 MAP_DIRECTORY = 'isloon-map-review'
 MAP_INDEX = 'block-map-index.json'
@@ -434,7 +436,9 @@ def reusable_source(live: Path, frontend: Path) -> dict | None:
         return None
     try:
         source = json.loads((live / SOURCE).read_bytes())
-        if source['frontendRepository'] != str(frontend.resolve()) or not source['assets']:
+        if SOURCE_GENERATION.get() and source.get(PUBLICATION_DIGEST) != SOURCE_GENERATION.get():
+            return None
+        if source['frontendRepository'] != str(source_frontend(frontend).resolve()) or not source['assets']:
             return None
         if not source['pages'] or not all(isinstance(page.get('path'), str) for page in source['pages']):
             return None
@@ -641,7 +645,8 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
         existing_page_identifier_values={current_page_record['id'] for current_page_record in manager_page_records}
         manager_page_records.extend(current_page_record for current_page_record in DEFAULT_MANAGEMENT_TOOL_PAGE_RECORDS if current_page_record['id'] not in existing_page_identifier_values)
         write_manager(output_review_directory, {
-            'frontendRepository': str(frontend_repository_path),
+            'frontendRepository': str(source_frontend(frontend_repository_path)),
+            PUBLICATION_DIGEST: SOURCE_GENERATION.get(),
             'labelCatalog': {'path': LABEL_PATH, 'sha256': hashlib.sha256(
                 (frontend_repository_path.parent / LABEL_PATH).read_bytes()).hexdigest()},
             'assets': discovered_source_records,
