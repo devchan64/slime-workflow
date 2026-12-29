@@ -12,7 +12,7 @@ sys.dont_write_bytecode = True
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from workflow.common.management_launch_contract import (
     COMMAND_MODE, DOCTOR_MODE, GATEWAY_MODE,
-    GUI_MODE, HELP_MODE, HERMES_MCP_SCOPE,
+    GUI_MODE, REVIEW_MODE, HELP_MODE, HERMES_MCP_SCOPE,
     HERMES_OFFICIAL_SCOPE, LAUNCH_MODES, LEGACY_SCOPE,
     MCP_MODE, MODEL_MODE, SETUP_MODE,
     SETUP_SCOPES, SKILLS_MODE, SNAPSHOT_MODE,
@@ -25,6 +25,7 @@ from workflow.common.management_setup import prepare_management_environments
 SKILL_REGISTRATION_SCRIPT = 'workflow/common/skill_registration.py'
 LAUNCHER_MODE_SCRIPT_PATHS = {
     GUI_MODE: 'gui/serve.py',
+    REVIEW_MODE: 'review/service.py',
     GATEWAY_MODE: 'gateway/server.py',
     SNAPSHOT_MODE: 'workflow/maintenance/content_snapshot_worker.py',
 }
@@ -36,13 +37,13 @@ def build_management_launch_command(launcher_mode_name, forwarded_argument_value
     if not selected_python_path.is_file():
         raise ValueError(f'관리 런타임이 없습니다: {selected_python_path}. scripts/workflow.sh setup를 먼저 실행하세요.')
     selected_command_values = [str(selected_python_path), str(WORKFLOW_ROOT_DIRECTORY/LAUNCHER_MODE_SCRIPT_PATHS[launcher_mode_name])]
-    if launcher_mode_name==SNAPSHOT_MODE:
+    if launcher_mode_name in (SNAPSHOT_MODE, REVIEW_MODE):
         return selected_command_values + list(forwarded_argument_values)
     selected_port_variable = 'REVIEW_SERVER_PORT' if launcher_mode_name == GUI_MODE else 'MANAGEMENT_GATEWAY_PORT'
     if os.environ.get(selected_port_variable):
         selected_command_values.extend(['--port', os.environ[selected_port_variable]])
     if launcher_mode_name == GUI_MODE:
-        explicit_source_selected = any(current_argument_text.split('=', 1)[0] in ('--root', '--walking', '--frontend-repo') for current_argument_text in forwarded_argument_values)
+        explicit_source_selected = any(current_argument_text.split('=', 1)[0] in ('--root', '--walking', '--frontend-repo', '--external-review') for current_argument_text in forwarded_argument_values)
         if not explicit_source_selected and os.environ.get('FRONTEND_REPOSITORY_PATH'):
             selected_command_values.extend(['--frontend-repo', os.environ['FRONTEND_REPOSITORY_PATH']])
         if not any(current_argument_text in ('-h', '--help') for current_argument_text in forwarded_argument_values):
@@ -79,6 +80,7 @@ def run_management_launcher(command_argument_values=None):
 
   시작·상태
     start       게이트웨이와 워크플로 화면 시작
+    review      검수 한 번 실행 (--watch: 독립 검수 서비스)
     gui         워크플로 화면 실행 (--watch: 변경 감시)
     gateway     게이트웨이 단독 실행 (--watch: 변경 감시)
     snapshot    콘텐츠 스냅샷 작업 실행

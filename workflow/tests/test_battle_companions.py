@@ -111,3 +111,32 @@ class BattleCompanionTests(TestCase):
         (self.ledger / self.name).write_bytes(b'changed')
         with self.assertRaisesRegex(ValueError, '해시'):
             add_companion_labels({}, self.root)
+
+    def test_player_label_requires_active_matching_binding(self):
+        from workflow.common.animation_labels import add_character_labels
+        self.name = 'actors/player-guest.yaml'
+        self.profile[1] = 'player'
+        self.bindings[0][3] = 'character.guest.idle'
+        self.publish()
+        labels = {}
+        add_character_labels(labels, self.root)
+        self.assertEqual(labels, {'character.guest.idle': '손님 · 대기'})
+        self.profile[4] = True
+        self.publish()
+        labels = {}
+        add_character_labels(labels, self.root)
+        self.assertEqual(labels, {})
+
+    def test_pending_action_does_not_leak_into_published_labels(self):
+        from workflow.common.animation_labels import add_character_labels
+        self.publish()
+        key = 'character.guest.walk'
+        pending = {}
+        add_character_labels(pending, self.root, pending_id=key)
+        self.assertEqual(pending, {key: '손님 · 걷기'})
+        published = {}
+        add_character_labels(published, self.root)
+        self.assertNotIn(key, published)
+        custom = {key: '손님 · 이동'}
+        add_character_labels(custom, self.root, pending_id=key)
+        self.assertEqual(custom[key], '손님 · 이동')

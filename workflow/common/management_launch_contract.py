@@ -2,6 +2,7 @@
 
 SETUP_MODE = 'setup'
 GUI_MODE = 'gui'
+REVIEW_MODE = 'review'
 GATEWAY_MODE = 'gateway'
 SNAPSHOT_MODE = 'snapshot'
 DOCTOR_MODE = 'doctor'
@@ -30,6 +31,7 @@ WRITER_RUNTIME_SCOPE = 'writer-runtime'
 LAUNCH_MODES = (
     SETUP_MODE,
     GUI_MODE,
+    REVIEW_MODE,
     GATEWAY_MODE,
     SNAPSHOT_MODE,
     DOCTOR_MODE,

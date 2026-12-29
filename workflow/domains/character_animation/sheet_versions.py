@@ -69,10 +69,29 @@ def store_sheet_revision(folder, job, version, animation, image, source, previou
                 expectedMetadataSha256=previous_hash)
 
 
+def validate_sheet_label(root, identifier: str, source: dict) -> None:
+    """시트와 발행 요청을 쓰기 전에 검수 화면과 같은 표시명 규칙을 확인한다."""
+    from workflow.build_frontend_review import load_animation_labels, resolve_review_label
+    from workflow.common.animation_labels import (
+        ACTIONS, CHARACTER_NAMESPACE, NEW_PROFILE_NAME, UI_DIRECTORY, valid_profile_name,
+    )
+
+    labels = load_animation_labels(root / UI_DIRECTORY, pending_id=identifier)
+    if NEW_PROFILE_NAME in source:
+        name = source[NEW_PROFILE_NAME]
+        if not valid_profile_name(name):
+            raise ValueError('새 프로필에는 한국어 정식명이 필요합니다.')
+        parts = identifier.split('.')
+        if len(parts) == 3 and parts[0] == CHARACTER_NAMESPACE and parts[1] and parts[2] in ACTIONS:
+            labels.setdefault(identifier, f'{name} · {ACTIONS[parts[2]]}')
+    resolve_review_label(identifier, labels)
+
+
 def register_sheet(root, job, request, animation, image, source, paths, logical, ids):
     from .sprite_sheet_editor import (validate_sprite_frame_markers, write_new_sprite_transaction,
                                       write_sprite_asset_transaction)
 
+    validate_sheet_label(root, animation['animationId'], source)
     catalog = RegistrationEdit.open(root)
     lock = root.parent/'slime-frontend/sprite-assets.lock.yaml'
     registry = yaml.load(catalog.read_text(), Loader=RegistrationLoader)

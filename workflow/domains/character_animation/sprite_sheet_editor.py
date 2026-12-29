@@ -38,7 +38,7 @@ from workflow.common.asset_registrations import registration_edit, RegistrationE
 from workflow.common.animation_revisions import allocate_animation_revision
 from . import card_preview
 from functools import lru_cache
-from workflow.common.animation_labels import companion_index
+from workflow.common.animation_labels import LABEL_CATALOG, NEW_PROFILE_NAME, UI_DIRECTORY, companion_index
 import base64
 import json
 from .sheet_update_receipts import timed_lock
@@ -711,17 +711,17 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
             if sha256(current_metadata_bytes).hexdigest()!=current_metadata_record['sha256']:raise ValueError('애니메이션 메타데이터 해시 불일치')
             current_animation_lookup[current_metadata_path], animations_by_path[current_metadata_path] = _animation_index(current_metadata_bytes)
         image_ids = {image: [current_animation_lookup[path] for path in paths] for image, paths in metadata_by_image.items()}
-        from workflow.common.animation_labels import add_companion_labels, find_animation_label
+        from workflow.common.animation_labels import add_character_labels, find_animation_label
         from workflow.common.strict_yaml import UniqueConfigLoader
         import yaml
-        label_path = current_repository_path / 'assets/ui/animation-labels.yaml'
+        label_path = current_repository_path / UI_DIRECTORY / LABEL_CATALOG
         labels = {}
         if label_path.is_file() and label_path.resolve().is_relative_to(current_repository_path):
             catalog = yaml.load(label_path.read_text(), Loader=UniqueConfigLoader)
             labels = {row['animationId']: row['displayNameKo'] for row in catalog['animations']}
         items = []
         if not folder or folder.startswith('assets/characters/') and not folder.startswith('assets/characters/garam/'):
-            add_companion_labels(labels, current_repository_path)
+            add_character_labels(labels, current_repository_path)
         for path, record in current_sprite_records.items():
             ids = image_ids[path]
             names = [name for key in ids if (name := find_animation_label(key, labels))]
@@ -1459,7 +1459,7 @@ def register_new_companion_sprite(request):
     """동료 프로필의 대기·걷기·공격 시트를 신규 불변 버전으로 등록한다."""
     import re
     required = {'companion', 'action', 'version', 'source', 'payload', 'referenceBodyHeight', 'expectedBinding', 'alignmentReviewed'}
-    if not isinstance(request, dict) or (set(request) - {"rightsConfirmed"} - OPTIONS) not in (required, required | {'newProfileName'}):
+    if not isinstance(request, dict) or (set(request) - {"rightsConfirmed"} - OPTIONS) not in (required, required | {NEW_PROFILE_NAME}):
         raise ValueError('동료 신규 시트 등록 입력 오류')
     if request['alignmentReviewed'] is not True:
         raise ValueError('프레임 앵커와 신체 기준 높이 검수가 필요합니다.')
@@ -1477,9 +1477,9 @@ def register_new_companion_sprite(request):
         raise ValueError('신체 기준 높이 오류')
     expected = request['expectedBinding']
     context = companion_context(action)
-    creating = 'newProfileName' in request
+    creating = NEW_PROFILE_NAME in request
     if creating:
-        display = request['newProfileName']
+        display = request[NEW_PROFILE_NAME]
         if (action != IDLE_ACTION or expected is not None or not isinstance(display, str)
                 or not 1 <= len(display) <= 64 or not display.isprintable() or display.strip() != display):
             raise ValueError('최초 동료 대기 등록에는 유효한 표시 이름이 필요합니다.')
@@ -1503,7 +1503,7 @@ def register_new_companion_sprite(request):
         source_data = {'source': source, 'referenceBodyHeight': height,
                        'replaceBinding': [actor, context, action], 'expectedBinding': expected}
         if creating:
-            source_data['newProfileName'] = display
+            source_data[NEW_PROFILE_NAME] = display
         return register_sheet(asset_root, job, request, animation, image_bytes, source_data, paths, paths, ids)
 
 

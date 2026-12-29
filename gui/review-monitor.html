@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>검수 모니터</title>
+<style>
+body{background:#101820;color:#eaf2f8;font:16px/1.65 system-ui;margin:0}
+main{max-width:680px;margin:7vh auto;padding:24px}
+a{color:#85dfca}h1{font-size:26px}section{border:1px solid #405162;background:#182732;border-radius:12px;padding:24px}
+strong{font-size:22px;color:#85dfca}progress{display:block;width:100%;accent-color:#68cbb2;margin:16px 0}
+dl{display:grid;grid-template-columns:auto 1fr;gap:12px}dt,p{color:#b6c9d7}dd{text-align:right;margin:0}
+</style>
+<main>
+<a href="/">관리 화면으로</a>
+<h1>검수 모니터</h1>
+<section>
+<strong id="state" role="status">상태 확인 중</strong>
+<progress id="progress" aria-label="애니메이션 검수 진행률"></progress>
+<dl>
+<dt>애니메이션 검수</dt><dd id="count">—</dd>
+<dt>라벨 누락</dt><dd id="missing">—</dd>
+<dt>시작 시각</dt><dd id="start">—</dd>
+<dt>마지막 성공</dt><dd id="success">—</dd>
+</dl>
+<p id="notice"></p>
+</section>
+</main>
+<script>
+const states = {
+  offline: ['서비스 응답 없음', 'slime.sh에서 review의 실행 상태를 확인하세요.'],
+  waiting: ['대기 중', '검수 입력을 확인하고 있습니다.'],
+  building: ['빌드 중', '검수가 끝나면 새 결과를 게시합니다.'],
+  failed: ['빌드 실패', '이전 결과를 유지합니다. slime.sh에서 review 로그를 확인하세요.'],
+  ready: ['게시 완료', '입력 파일이 변경되면 검수를 다시 시작합니다.']
+}
+const field = id => document.getElementById(id)
+const date = value => value ? new Date(value).toLocaleString('ko-KR') : '—'
+async function refresh(){
+  let data = {}
+  try {
+    const response = await fetch('__STATUS_PATH__', {cache:'no-store'})
+    if(response.ok) data = await response.json()
+  } catch {}
+  const [title, note] = states[data.state] || states.offline
+  field('state').textContent = title
+  field('notice').textContent = note
+  field('count').textContent = data.total ? data.completed + ' / ' + data.total : '—'
+  field('missing').textContent = data.missingLabels ?? '—'
+  field('start').textContent = date(data.started)
+  field('success').textContent = date(data.lastSuccess)
+  const bar = field('progress')
+  bar.hidden = !data.started
+  if(data.total) {
+    bar.max = data.total
+    bar.value = data.completed
+  } else bar.removeAttribute('value')
+  setTimeout(refresh, 3000)
+}
+refresh()
+</script>
+</html>

@@ -267,6 +267,12 @@ class FrontendReviewTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, '해시 불일치'):
             load_animation_review(self.frontend_asset_root, self.animation_metadata_path)
 
+    def test_review_reports_missing_label_without_exposing_id(self):
+        missing = []
+        label = resolve_review_label('monster.unknown.idle', {}, report_missing=missing.append)
+        self.assertEqual(label, '한국어 라벨 미등록')
+        self.assertEqual(missing, ['monster.unknown.idle'])
+
     def test_companion_action_label_uses_one_unambiguous_name(self):
         labels = {'character.mire.idle': '미레 · 대기'}
         key = 'character.mire.attack'

@@ -8,7 +8,31 @@ import os
 from workflow.domains.character_animation.sprite_sheet_editor import write_new_sprite_transaction
 
 
+def write_label_catalog(root):
+    catalog = root / 'assets/ui/animation-labels.yaml'
+    catalog.parent.mkdir(parents=True)
+    catalog.write_text("""schemaVersion: 1
+animations:
+- {animationId: monster.slime.idle, displayNameKo: 슬라임 · 대기}
+- {animationId: monster.slime.attack, displayNameKo: 슬라임 · 공격}
+- {animationId: monster.slime.hurt, displayNameKo: 슬라임 · 피격}
+- {animationId: monster.slime.ready, displayNameKo: 슬라임 · 전투 준비}
+""")
+
+
 class SpriteNewTransactionTests(TestCase):
+    def test_missing_label_blocks_save_but_new_character_can_supply_name(self):
+        from workflow.domains.character_animation.sheet_versions import validate_sheet_label
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            write_label_catalog(root)
+            with self.assertRaisesRegex(ValueError, '한국어 라벨 누락'):
+                validate_sheet_label(root, 'monster.unknown.idle', {})
+            with self.assertRaisesRegex(ValueError, '한국어 정식명'):
+                validate_sheet_label(root, 'character.guest.idle', {'newProfileName': 'guest'})
+            validate_sheet_label(root, 'character.guest.idle', {'newProfileName': '손님'})
+
+
     def test_static_battle_pose_is_limited_to_approved_actor(self):
         from workflow.domains.character_animation import sprite_sheet_editor as editor
 
@@ -81,6 +105,7 @@ class SpriteNewTransactionTests(TestCase):
             current_assets = current_root / 'slime-assets'
             current_frontend = current_root / 'slime-frontend'
             current_assets.mkdir(); current_frontend.mkdir()
+            write_label_catalog(current_assets)
             (current_assets / 'registration-fixture.yaml').write_text('schema_version: 1\nassets: []\n')
             (current_frontend / 'sprite-assets.lock.yaml').write_text('schema_version: 1\nrepository: slime-assets\nfiles: []\n')
             current_buffer = BytesIO(); Image.new('RGBA', (8, 1), 'red').save(current_buffer, format='PNG')
@@ -140,6 +165,7 @@ class SpriteNewTransactionTests(TestCase):
         with TemporaryDirectory() as current_directory:
             current_root = Path(current_directory)
             current_assets = current_root / 'slime-assets'; current_assets.mkdir()
+            write_label_catalog(current_assets)
             current_frontend = current_root / 'slime-frontend'; current_frontend.mkdir()
             current_registry = current_assets / 'registration-fixture.yaml'
             current_lock = current_frontend / 'sprite-assets.lock.yaml'

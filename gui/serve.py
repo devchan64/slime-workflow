@@ -4,6 +4,10 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from gui.ui_assets import resolve_review_ui_asset, REVIEW_STATIC_ASSETS
 from gui.review_routes import retired_review_notice
+from workflow.common.review_service import BUILD_ONLY, ensure_manager_root
+
+EXTERNAL_REVIEW = '--external-review'
+EXTERNAL_MODE = 'external'
 from datetime import datetime
 from zoneinfo import ZoneInfo
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -124,10 +128,11 @@ def parse_review_arguments(command_argument_values=None):
     argument_value_parser.add_argument('--port',type=int,default=REVIEW_SERVER_PORT,help='워크플로 고정 포트 (8770만 허용)')
     argument_value_parser.add_argument('--ui-bundle',type=Path,help='프론트엔드에서 전달한 UI 검수 빌드 폴더')
     argument_value_parser.add_argument('--gateway-url',default=os.environ.get('SLIME_MANAGEMENT_GATEWAY_URL',DEFAULT_GATEWAY_ADDRESS),type=validate_gateway_address,help='독립 명령 게이트웨이 주소 (기본: 127.0.0.1:8771)')
+    source_argument_group.add_argument(EXTERNAL_REVIEW, action='store_true', help='별도 검수 서비스의 마지막 게시 결과 사용')
     argument_value_parser.add_argument('--watch',action='store_true',help='소스 변경 시 GUI만 재시작 (독립 게이트웨이·GPU 작업 유지)')
     argument_value_parser.add_argument('--no-takeover',action='store_true',help='포트가 점유되어 있으면 기존 프로세스를 종료하지 않고 실패')
     parsed_argument_values=argument_value_parser.parse_args(command_argument_values)
-    if not any((parsed_argument_values.root, parsed_argument_values.walking, parsed_argument_values.frontend_repo, parsed_argument_values.standing)):
+    if not any((parsed_argument_values.external_review, parsed_argument_values.root, parsed_argument_values.walking, parsed_argument_values.frontend_repo, parsed_argument_values.standing)):
         parsed_argument_values.frontend_repo=DEFAULT_FRONTEND_REPOSITORY
     if parsed_argument_values.ui_bundle and not parsed_argument_values.frontend_repo:
         argument_value_parser.error('--ui-bundle은 프론트엔드 워크플로 생성 모드에서 사용하세요.')
@@ -424,6 +429,8 @@ def prepare_review_directory(parsed_argument_values):
 
 def prepare_watched_review_directory(parsed_argument_values):
     current_prepared_record=os.environ.get('SLIME_REVIEW_PREPARED_RECORD')
+    if getattr(parsed_argument_values, 'external_review', False):
+        return ensure_manager_root(), EXTERNAL_MODE, current_prepared_record
     if os.environ.get('SLIME_REVIEW_REUSE_PREPARED')=='1':
         current_prepared_document=json.loads(Path(current_prepared_record).read_text())
         review_root_directory=Path(current_prepared_document['root'])
@@ -607,7 +614,7 @@ def run_review_server(parsed_argument_values, listener=None):
 
 if __name__ == '__main__':
     parsed_argument_values = parse_review_arguments()
-    if os.environ.pop('SLIME_REVIEW_BUILD_ONLY', None) == '1':
+    if os.environ.pop(BUILD_ONLY, None) == '1':
         prepare_review_directory(parsed_argument_values)
         sys.exit(0)
     if not parsed_argument_values.no_takeover and not os.environ.get('SLIME_REVIEW_PREPARED_RECORD'):

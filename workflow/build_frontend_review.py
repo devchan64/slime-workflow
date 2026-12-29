@@ -3,7 +3,7 @@ import sys
 import re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from workflow.common.animation_labels import CHARACTER_NAMESPACE, add_companion_labels, find_animation_label
+from workflow.common.animation_labels import CHARACTER_NAMESPACE, add_character_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
 from workflow.common.actor_ledger import read_actor_source, read_asset_bytes
@@ -83,7 +83,7 @@ def resolve_frontend_file(frontend_asset_root, requested_file_path):
     return resolved_file_path
 
 
-def load_animation_labels(frontend_asset_root):
+def load_animation_labels(frontend_asset_root, *, pending_id=None):
     label_catalog_path = resolve_frontend_file(frontend_asset_root, frontend_asset_root/'animation-labels.yaml')
     class UniqueLabelLoader(yaml.SafeLoader):
         pass
@@ -107,14 +107,21 @@ def load_animation_labels(frontend_asset_root):
         if not isinstance(display_label_text, str) or not display_label_text.strip() or display_label_text != display_label_text.strip() or not any('가' <= current_character_value <= '힣' for current_character_value in display_label_text) or any(ord(current_character_value) < 32 for current_character_value in display_label_text):
             raise ValueError(f'한글이 포함된 한 줄 displayNameKo가 필요합니다: {animation_identifier_text}')
         animation_label_lookup[animation_identifier_text] = display_label_text
-    add_companion_labels(animation_label_lookup, frontend_asset_root.parent.parent)
+    add_character_labels(animation_label_lookup, frontend_asset_root.parent.parent, pending_id=pending_id)
     return animation_label_lookup
 
 
-def resolve_review_label(identifier, labels):
+MISSING_LABEL_STAGE = 'missing-animation-label'
+
+
+def resolve_review_label(identifier, labels, *, report_missing=None):
     label = find_animation_label(identifier, labels)
     if label:
         return label
+    # 검수 화면만 누락을 표시하며 등록 검사는 계속 실패시킨다.
+    if report_missing is not None:
+        report_missing(identifier)
+        return '한국어 라벨 미등록'
     raise ValueError(f'한국어 라벨 누락: {identifier} / slime-assets/assets/ui/animation-labels.yaml')
 
 
@@ -479,7 +486,10 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
             if runtime_scale_metadata[ACTOR_KIND] not in (SCENERY_KIND, MONSTER_KIND):
                 runtime_scale_metadata['baseHeight'] = game_render_metrics['characterHeight'] * (game_render_metrics['restHeightRatio'] if runtime_scale_metadata[ACTOR_KIND] == REST_KIND else 1)
             animation_identifier_text = review_source_metadata['animationId']
-            review_source_metadata['displayNameKo'] = resolve_review_label(animation_identifier_text, animation_label_lookup)
+            review_source_metadata['displayNameKo'] = resolve_review_label(
+                animation_identifier_text, animation_label_lookup,
+                report_missing=lambda identifier: emit_review_trace(MISSING_LABEL_STAGE, identifier),
+            )
             page_identifier_text = f'animation-{animation_sequence_index+1}'
             destination_asset_directory = output_review_directory/page_identifier_text
             destination_asset_directory.mkdir()
