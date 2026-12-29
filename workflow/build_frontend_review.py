@@ -20,6 +20,11 @@ import tempfile
 import shutil
 import threading
 import traceback
+import subprocess
+from workflow.common.asset_contract import ASSET_ROOT_VARIABLE
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
+from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
+from workflow.domains.map_assets.source_contract import MAP_SOURCES_MATCHED
 import yaml
 try:
     from .link_review_file import link_or_copy_review_file
@@ -505,11 +510,28 @@ def publish_review(staged, live, *, ui_only=False):
         raise
 
 
+def check_review_map_inputs() -> None:
+    """전체 렌더 전에 불일치를 차단한다. 렌더 도중의 변경은 기존 맵 검증에서 다시 확인한다."""
+    from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
+
+    root = Path(os.environ.get(ASSET_ROOT_VARIABLE, DEFAULT_ASSET_REPOSITORY)).resolve()
+    lock = resolve_map_consumer_lock(root)
+    try:
+        result = inspect_hermes_map_sources(root, lock)
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f'맵 등록부 조회 실패 (종료 코드 {error.returncode}). 원장 발행 상태를 확인하세요.') from error
+    if result['status'] != MAP_SOURCES_MATCHED:
+        paths = result.get('mismatched_paths', [])
+        detail = ', '.join(paths) if paths else result['note']
+        raise ValueError(f'맵 원본·등록부·소비자 잠금 사전 검사 실패 ({lock}): {detail}')
+
+
 def _render_frontend_review(frontend_repository_path, ui_bundle_directory, output_review_directory):
     frontend_repository_path = frontend_repository_path.resolve()
     frontend_asset_root = frontend_repository_path.parent/'slime-assets/assets/ui'
     if not (frontend_repository_path/'package.json').is_file() or not frontend_asset_root.is_dir():
         raise ValueError('package.json과 인접 slime-assets/assets/ui가 있는 프론트엔드 저장소를 지정하세요.')
+    check_review_map_inputs()
     registered_sprite_root, locked_sprite_sources = load_review_sprite_sources(frontend_repository_path)
     animation_metadata_paths = [frontend_repository_path/current_relative_path for current_relative_path in sorted(locked_sprite_sources) if current_relative_path.endswith('.animation.json')]
     if not animation_metadata_paths:

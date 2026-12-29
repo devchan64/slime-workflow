@@ -51,6 +51,15 @@ def _resolve_thumbnail(map_id: str, thumbnail_id: str, record: dict, root, asset
     return path, provenance
 
 
+def validate_thumbnail_ids(map_ids, thumbnails: dict) -> None:
+    """활성 맵과 썸네일이 다르면 불완전한 목록 대신 양쪽의 차이를 보고한다."""
+    expected = set(map_ids)
+    missing = sorted(expected - thumbnails.keys())
+    extra = sorted(thumbnails.keys() - expected, key=str)
+    if missing or extra:
+        raise ValueError(f'썸네일 목록과 실제 맵 목록이 다릅니다. 누락 {missing}, 미사용 {extra}')
+
+
 def load_world_review_catalog():
     """DB 설정과 무관하게 등록된 월드맵 원본을 일관되게 조회한다."""
     from workflow.common.map_asset_sources import open_registered_map_source_snapshot
@@ -68,8 +77,9 @@ def build_world_asset_catalog():
         raise ValueError('월드맵 표시 원본과 실제 맵 목록이 다릅니다.')
     current_thumbnail_path,current_thumbnail_provenance = resolve_registered_asset(WORLD_THUMBNAIL_CATALOG_PATH,current_assets_root,current_asset_records,WORLD_ASSET_ROOT)
     current_thumbnail_document = yaml.load(current_thumbnail_path.read_text(),Loader=UniqueAssetYamlLoader)
-    if not isinstance(current_thumbnail_document,dict) or set(current_thumbnail_document)!={'schema_version','maps'} or type(current_thumbnail_document['schema_version']) is not int or current_thumbnail_document['schema_version']!=1 or not isinstance(current_thumbnail_document['maps'],dict) or set(current_thumbnail_document['maps'])!=set(current_map_identifiers):
-        raise ValueError('썸네일 목록과 실제 맵 목록이 다릅니다.')
+    if not isinstance(current_thumbnail_document,dict) or set(current_thumbnail_document)!={'schema_version','maps'} or type(current_thumbnail_document['schema_version']) is not int or current_thumbnail_document['schema_version']!=1 or not isinstance(current_thumbnail_document['maps'],dict):
+        raise ValueError('월드맵 썸네일 목록 형식 오류')
+    validate_thumbnail_ids(current_map_identifiers, current_thumbnail_document['maps'])
     current_provenance_records.append(current_thumbnail_provenance)
     current_world_nodes = []
     current_occupied_positions = set()

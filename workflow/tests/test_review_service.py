@@ -3,6 +3,7 @@ from tempfile import TemporaryDirectory
 import json
 import os
 import sys
+import subprocess
 import unittest
 from unittest.mock import patch
 
@@ -52,6 +53,43 @@ class ReviewServiceTests(unittest.TestCase):
                 service.watch(Path('/tmp/frontend'), service.ReviewStatus())
             self.assertEqual(build.call_count, 2)
             self.assertEqual([call.kwargs['ui_only'] for call in build.call_args_list], [False, True])
+
+    def test_manifest_then_consumer_lock_triggers_one_full_retry(self):
+        manifest = ('/tmp/slime-assets/ledger/manifest.yaml', b'a', 1)
+        lock = ('/tmp/consumer.yaml', b'b', 1)
+        ui = ('/tmp/frontend/src/ui/a.ts', b'c', 1)
+        snapshots = [(), (manifest,), (manifest, lock), (manifest, lock, ui), KeyboardInterrupt]
+        with (
+            patch.dict(os.environ, SLIME_MAP_CONSUMER_LOCK=lock[0], SLIME_ASSETS_ROOT='/tmp/slime-assets'),
+            patch.object(service.serve, 'snapshot_review_watch_paths', side_effect=snapshots) as read,
+            patch.object(service, 'build', autospec=True, side_effect=[1, 0]) as build,
+            patch.object(service.time, 'sleep'),
+            self.assertRaises(KeyboardInterrupt),
+        ):
+            service.watch(Path('/tmp/frontend'), service.ReviewStatus())
+        self.assertIn(Path(lock[0]), read.call_args.args[0])
+        self.assertEqual([call.kwargs['ui_only'] for call in build.call_args_list], [False, False])
+
+    def test_inconsistent_map_stops_before_sprite_processing(self):
+        mismatch = dict(status='mismatch', mismatched_paths=['assets/maps/sample.yaml'])
+        with TemporaryDirectory() as directory:
+            root = Path(directory)
+            frontend = root / 'frontend'
+            frontend.mkdir()
+            (frontend / 'package.json').touch()
+            (root / 'slime-assets/assets/ui').mkdir(parents=True)
+            with (
+                patch('workflow.domains.map_assets.source_consistency.inspect_hermes_map_sources',
+                      side_effect=[mismatch, subprocess.CalledProcessError(1, 'reader')]),
+                patch.object(builder, 'load_review_sprite_sources') as sprites,
+                patch.object(builder, 'publish_review') as publish,
+                patch.object(builder, 'WORKFLOW_REPO_ROOT', root),
+            ):
+                for detail in ('sample.yaml', '등록부 조회 실패'):
+                    with self.assertRaisesRegex(ValueError, detail):
+                        builder.build_frontend_review(frontend)
+                sprites.assert_not_called()
+                publish.assert_not_called()
 
     def test_child_receives_ui_mode_only_for_partial_build(self):
         with TemporaryDirectory() as directory:

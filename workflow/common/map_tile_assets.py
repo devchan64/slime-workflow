@@ -1,5 +1,5 @@
 """에셋 저장소에서 등록된 맵 타일 원본과 출처를 검증한다."""
-from workflow.common.asset_contract import ASSET_REPOSITORY_NAME, RETIRED_LIFECYCLE_STATUS
+from workflow.common.asset_contract import ASSET_ROOT_VARIABLE, ASSET_REPOSITORY_NAME, RETIRED_LIFECYCLE_STATUS
 from workflow.common.asset_registrations import RegistrationEdit
 from contextlib import contextmanager
 from contextvars import ContextVar
@@ -49,7 +49,7 @@ def registry_read_scope():
 
 
 def load_registered_tiles(asset_repository_path=None):
-    asset_repository_path = Path(asset_repository_path or os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY)).resolve()
+    asset_repository_path = Path(asset_repository_path or os.environ.get(ASSET_ROOT_VARIABLE, DEFAULT_ASSET_REPOSITORY)).resolve()
     # Always reopen the registry. A timestamp or size cannot detect all replacements.
     source = RegistrationEdit.open(asset_repository_path).read_text()
     snapshot = _registry_snapshot.get()

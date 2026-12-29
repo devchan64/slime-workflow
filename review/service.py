@@ -14,6 +14,8 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gui import serve
+from workflow.common.asset_contract import ASSET_ROOT_VARIABLE, ASSET_REPOSITORY_NAME
+from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.common.management_environment import resolve_management_ui_environment
 from workflow.common.review_service import (
     HOST, PORT, STATUS_PATH, BUILD_ONLY, UI_ONLY, BUILDING, FAILED, READY, WAITING, ROOT, last_publication,
@@ -34,7 +36,8 @@ INPUTS = (*UI_DIRECTORIES, 'packages', 'map-assets.lock.yaml', 'package.json', '
 WORKFLOW_INPUTS = ('gui/ui/map/vendor/field-renderer/manifest.yaml', 'workflow/build_map_review.py',
                    'workflow/build_frontend_review.py', 'workflow/import_ui_bundle.py',
                    'workflow/common/animation_labels.py', 'gui/serve.py')
-ASSET_INPUTS = ('slime-assets/ledger/manifest.yaml', 'slime-assets/assets/ui/animation-labels.yaml')
+ASSET_MANIFEST = 'ledger/manifest.yaml'
+LABELS = 'assets/ui/animation-labels.yaml'
 
 
 def timestamp():
@@ -85,6 +88,7 @@ def build(frontend: Path, status: ReviewStatus, *, ui_only: bool = False) -> int
                 except subprocess.TimeoutExpired:
                     child.kill()
     status.finish(code)
+    print(f'{timestamp()}/review/finish {json.dumps(status.data, ensure_ascii=False)}', flush=True)
     return code
 
 
@@ -99,8 +103,12 @@ def watch(frontend, status):
     """빌드 시작 시점과 비교해 빌드 중 변경을 다음 한 번의 실행으로 모은다."""
     paths = [frontend / name for name in INPUTS]
     paths.extend(ROOT / name for name in WORKFLOW_INPUTS)
-    paths.extend(frontend.parent / name for name in ASSET_INPUTS)
+    assets = Path(os.environ.get(ASSET_ROOT_VARIABLE, frontend.parent / ASSET_REPOSITORY_NAME)).resolve()
+    publication_paths = (assets / ASSET_MANIFEST, resolve_map_consumer_lock(assets))
+    paths.extend((*publication_paths, frontend.parent / ASSET_REPOSITORY_NAME / LABELS))
+    publication_names = {str(path) for path in publication_paths}
     digest_cache = {}
+    pending = None
     previous = None
     retry_at = None
     while True:
@@ -109,6 +117,13 @@ def watch(frontend, status):
         except FileNotFoundError:
             time.sleep(POLL_SECONDS)
             continue
+        # 원장과 잠금의 순차 발행을 묶되, UI 저장이 이어져도 대기를 연장하지 않는다.
+        publication = tuple(row for row in snapshot if row[0] in publication_names)
+        if previous is not None and publication != pending:
+            pending = publication
+            time.sleep(POLL_SECONDS)
+            continue
+        pending = publication
         if snapshot != previous or (retry_at is not None and time.monotonic() >= retry_at):
             changes = serve.collect_changed_review_paths(previous, snapshot) if previous is not None else []
             # 실패한 입력이 아직 발행되지 않았으므로 변경이 추가돼도 전체 재시도한다.

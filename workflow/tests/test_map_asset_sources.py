@@ -14,6 +14,11 @@ from workflow.common.map_tile_assets import registry_read_scope, load_registered
 from workflow.common.map_asset_http import read_map_asset_response
 
 WORKFLOW_REPOSITORY_ROOT = Path(__file__).resolve().parents[2]
+MAP_ROOT = WORKFLOW_REPOSITORY_ROOT.parent / 'slime-assets/assets/maps'
+WORLD_MAP = MAP_ROOT / 'world-map.yaml'
+CITY_LAYOUTS = MAP_ROOT / 'city_layouts'
+FIELD_WAYPOINTS = MAP_ROOT / 'field_waypoints'
+INDEX_FILE = 'index.yaml'
 
 
 def allow_extended_map_regression(current_test_function):
@@ -152,13 +157,18 @@ class MapAssetSourceTests(unittest.TestCase):
     @registry_read_scope()
     def test_guard_center_images_match_registered_regions(self):
         current_city_identifiers,current_map_identifiers = load_review_map_identifiers()
-        current_guard_count = 0
         for current_map_identifier in current_map_identifiers:
             if current_map_identifier in current_city_identifiers: continue
             current_response_bytes,_ = read_map_asset_response('/management/map-assets/maps/'+current_map_identifier)
             current_map_record = json.loads(current_response_bytes)
+            source = FIELD_WAYPOINTS / f'{current_map_identifier}.yaml'
+            gates = yaml.safe_load(source.read_bytes())['data']['connections']
+            self.assertCountEqual(
+                [guard['cityId'] for guard in current_map_record['guardCenters']],
+                [gate['target'] for gate in gates if gate['target'] in current_city_identifiers],
+                current_map_identifier,
+            )
             for current_guard_record in current_map_record['guardCenters']:
-                current_guard_count += 1
                 current_image_bytes,current_content_type = read_map_asset_response(current_guard_record['image'])
                 self.assertEqual(current_content_type,'image/png')
                 self.assertEqual(hashlib.sha256(current_image_bytes).hexdigest(),current_guard_record['provenance']['sha256'])
@@ -167,7 +177,6 @@ class MapAssetSourceTests(unittest.TestCase):
                 self.assertTrue(0<current_guard_record['renderPosition']['row']<current_map_record['rows']-1)
                 self.assertTrue(0<=current_guard_record['position']['column']<current_map_record['columns'])
                 self.assertTrue(0<=current_guard_record['position']['row']<current_map_record['rows'])
-        self.assertEqual(current_guard_count,9)
 
     def test_invalid_height_grid_and_stair_are_rejected(self):
         for current_map_record in (
@@ -282,8 +291,10 @@ class MapAssetSourceTests(unittest.TestCase):
     @registry_read_scope()
     def test_all_runtime_maps_and_new_city_materials_share_original_hashes(self):
         current_city_identifiers,current_map_identifiers = load_review_map_identifiers()
-        self.assertEqual(len(current_city_identifiers),5)
-        self.assertEqual(len(current_map_identifiers),30)
+        cities = [path.stem for path in CITY_LAYOUTS.glob('*.yaml') if path.name != INDEX_FILE]
+        world = yaml.safe_load(WORLD_MAP.read_bytes())['data']['maps']
+        self.assertCountEqual(current_city_identifiers, cities)
+        self.assertCountEqual(current_map_identifiers, world.keys())
         current_asset_root = WORKFLOW_REPOSITORY_ROOT.parent/'slime-assets'
         current_map_lock = yaml.safe_load((WORKFLOW_REPOSITORY_ROOT.parent/'slime-server/map-data.lock.yaml').read_text())
         current_locked_hashes = {current_file_record['path']:current_file_record['sha256'] for current_file_record in current_map_lock['files']}

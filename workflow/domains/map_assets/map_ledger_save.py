@@ -5,6 +5,7 @@ from workflow.common.content_storage import (
     CONTENT_STORAGE_VARIABLE, CONTENT_ORIGIN_VARIABLE, DATABASE_STORAGE_MODE, uses_content_database,
 )
 
+from workflow.common.asset_contract import ASSET_ROOT_VARIABLE
 from workflow.common.asset_registrations import registration_edit, RegistrationEdit
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from hashlib import sha256
@@ -21,7 +22,6 @@ from workflow.domains.map_assets.source_consistency import inspect_hermes_map_so
 from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_document
 
 
-ASSET_ROOT_VARIABLE = 'SLIME_ASSETS_ROOT'
 MAP_LEDGER_DIRECTORY = 'ledger/maps'
 MAP_CHANGES_PATH = '/internal/v1/content/map-changes'
 MAP_ASSET_DIRECTORY = 'assets/maps'

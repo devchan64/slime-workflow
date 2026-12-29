@@ -6,7 +6,17 @@ from unittest.mock import patch
 import yaml
 
 
+WORLD_MAP_PATH = Path(__file__).resolve().parents[3] / 'slime-assets/assets/maps/world-map.yaml'
+
+
 class MapReviewSourceAlignmentTests(unittest.TestCase):
+    def test_thumbnail_validation_reports_missing_and_unused_ids(self):
+        from workflow.domains.world_map.catalog import validate_thumbnail_ids
+        validate_thumbnail_ids(['a'], {'a': {}})
+        with self.assertRaisesRegex(ValueError, '누락 .*new.*미사용 .*old'):
+            validate_thumbnail_ids(['a', 'new'], {'old': {}, 'a': {}})
+
+
     def test_database_review_rejects_different_asset_source(self):
         from workflow.common.map_asset_sources import validate_review_bundle_map_sources
         with TemporaryDirectory() as current_directory_name:
@@ -86,7 +96,8 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
                 'workflow.domains.map_assets.database_client.execute_content_api_request',side_effect=AssertionError('DB 조회 금지')):
             current_menu_rows=load_review_map_menu()
         current_menu_by_id={current_menu_row['id']:current_menu_row for current_menu_row in current_menu_rows}
-        self.assertEqual(len(current_menu_rows),30)
+        world = yaml.safe_load(WORLD_MAP_PATH.read_bytes())['data']['maps']
+        self.assertCountEqual([row['id'] for row in current_menu_rows], world.keys())
         self.assertEqual(current_menu_by_id['stonewarm']['name'],current_document_records['map_names/stonewarm.yaml']['data']['ko'])
         self.assertEqual(current_menu_by_id['stonewarm']['kind'],'town')
 
@@ -274,7 +285,8 @@ class MapReviewSourceAlignmentTests(unittest.TestCase):
         with patch.dict(os.environ,{'SLIME_CONTENT_STORAGE':'database'}),patch(
                 'workflow.domains.map_assets.database_client.execute_content_api_request',side_effect=AssertionError('DB 조회 금지')):
             current_world_record=load_world_review_catalog()
-        self.assertEqual(len(current_world_record['maps']),30)
+        world = yaml.safe_load(WORLD_MAP_PATH.read_bytes())['data']['maps']
+        self.assertCountEqual([row['id'] for row in current_world_record['maps']], world.keys())
         self.assertTrue(any(current_record['source']=='assets/maps/world-map.yaml' for current_record in current_world_record['provenance']))
         self.assertTrue(all(current_record.get('version')!='database' for current_record in current_world_record['provenance']))
 
