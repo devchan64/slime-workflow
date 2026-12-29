@@ -1,8 +1,8 @@
 package: '@slime/field-renderer'
-version: '1.1.35'
+version: '1.1.36'
 source_repository: slime-engine
 source_path: src/field
-engine_version: '1.1.35'
+engine_version: '1.1.36'
 adapter_repository: slime-frontend
 adapter_path: packages/field-renderer
 engine: 'Phaser 3.90.0'
@@ -18,8 +18,8 @@ metrics:
   BUILDING_RENDER_BLOCK_HEIGHT: 40
   HUMAN_REST_HEIGHT_RATIO: 1
 files:
-  field-renderer.mjs: 1b3ddd208b779ca4a826af1664f0b74090bb27943b33354ce9c335248a6cc87c
-  town-renderer.mjs: c8140be08d493d8e1e2ff31024a2874c82c816b35bf009e375d9ed838d8d6801
+  field-renderer.mjs: 5c72f8eca47b0a9b20bfbc98fa9da73f579357f25ecb83240fdb679fbc959fa5
+  town-renderer.mjs: 6df8812751cffbc191730bef3bd6788950cc1310493ea9b93efa96609c05d184
   game-render-profile.mjs: 124e0d96ec0f8426444c54bb3bd9948759260e68062064d805c90653b3644c68
   phaser.mjs: 7162b8e9cd971ce5f53b7822c55d0348385caa08380784e94851a092997ea09d
   LICENSE.phaser.md: 080f3d5539e766bb556df5b8e86c4f5d581ece35c692b80956ca352b84d29134
