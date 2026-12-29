@@ -212,7 +212,7 @@ function SpritePreview({front,saveButton,headCoordinateDraft,setHeadCoordinateDr
     }
     if(fieldShadow){
       source.fieldShadow=normalizedShadow(fieldShadow) || original.runtimeDimensions.fieldShadow;
-      source.resolveMonsterFieldShadow=renderer?.resolveMonsterFieldShadow;
+      source.drawMonsterFieldShadow=renderer?.drawMonsterFieldShadow;
     }
     const message=renderSpritePreview("data:image/png;base64,"+image,rows.map(row=>fields.map(field=>row[field])),frame,
       playing,shadow,mode,bounds,fps,baseline,onion,singleClip?.clipId ?? clip,source,gameSize,referenceHeight,gameHeight,feet,restoredFeet,guide,el);
