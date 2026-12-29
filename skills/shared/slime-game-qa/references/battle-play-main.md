@@ -33,7 +33,26 @@
 - 프런트 프록시가 연결하는 실제 API와 워커가 수정한 대본을 읽는지 확인한다. 다른 포트의 컨테이너나 로컬 파일만 보고 실행 버전을 판단하지 않는다.
 - 새 전투인지 기존 전투 재접속인지 먼저 구분한다. 대본의 `battleActor`는 전투 생성 시 적 유닛의 `monsterTypeId`에 복사된다. 기존 전투는 재접속해도 이전 값이 유지될 수 있다.
 - 승인 범위에서 장면과 적별로 서버 응답의 외형 ID와 실제 화면을 대조한다. 같은 외형을 쓰는 적도 각각 확인한다. 확인을 위해 보존 대상 전투를 종료하거나 저장 데이터를 직접 수정하지 않는다.
-- 상세 진단은 세계관 저장소의 `slime-lore/world/character-story/garam/cast/human-enemy-sprite-plan.md`를 참고한다.
+- 서버에서 새 전투를 만들 때 `app/postgres_game_story.py`가 적별 `battleActor`를 전달하고 `app/postgres_game_battle_view.py`의 `story_opponent_appearance()`가 시트 ID를 해석한다. 인간형 적은 `appearance`와 `monsterTypeId`를 함께 대조한다.
+- 기존 전투는 플레이어의 `battleId`와 장면을 확인하고 저장된 적별 ID, 이름, 외형을 읽기 전용으로 비교한다. 이전 전투는 시트 ID가 `appearance`에만 저장될 수 있다. `monsterTypeId`가 없으면 저장된 `appearance`를 기준으로 시트 ID를 확인하고, 해석한 값과 응답이 다르면 전달 과정을 확인한다. 응답이 맞으면 프런트의 `src/game/battle/unitAppearance.ts`에서 `battleMonsterAppearance()`와 시트 로딩을 확인한다. 브라우저 검수는 사전 승인을 받은 범위에서만 진행한다.
+
+### 가람편 배포본의 적 외형 조회
+
+[상대 식별](../../../../docs/story-human-enemies-main.md#상대-식별) 절차에 따라 적별로 확인한다. SC0029의 경계조와 파기조는 공용 스프라이트 `guard`를 함께 쓴다. 같은 외형을 쓰는 두 적의 대상 선택이 분리되는지 확인한다.
+
+작업공간 루트에서 다음 명령으로 게임 배포본의 [실행 조건](../../slime-story-dialogue/references/gameplay-main.md#실행-조건-조회)에 포함된 상대를 조회한다. 장면, 조우, 이름, 외형 순이다. 미공개 장면은 별도로 검수한다.
+
+```sh
+python3 - <<'PY'
+import json
+with open("slime-server/ledger/story/garam-main.json", encoding="utf-8") as source:
+    scenes = json.load(source)["scenes"]
+for scene, row in scenes.items():
+    for encounter, data in row.get("bindings", {}).get("encounters", {}).items():
+        for actor in data.get("opponents", []):
+            print(scene, encounter, actor["ko"], actor.get("battleActor", "미지정"))
+PY
+```
 
 ## 일반 전투와 관전 액션의 키 비교
 
