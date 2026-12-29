@@ -42,7 +42,7 @@ async function confirmGpuQueueStart() {
     dialogElementValue.setAttribute('aria-labelledby', 'gpu-queue-confirmation-title');
     dialogElementValue.setAttribute('aria-modal', 'true');
     dialogElementValue.innerHTML =
-      '<h2 id="gpu-queue-confirmation-title">GPU 작업 대기열에 추가할까요?</h2><p>GPU가 사용 중이거나 대기 작업이 있습니다. 전체 대기열을 접수 순서로 확인해 현재 GPU 메모리로 실행 가능한 작업부터 처리합니다. 앞선 작업이 메모리를 기다려도 후순위 작업은 먼저 실행될 수 있습니다.</p><ul></ul><p><button type="button" data-answer="no">추가하지 않기</button><button type="button" data-answer="yes">대기열에 추가</button></p>';
+      '<h2 id="gpu-queue-confirmation-title">GPU 작업 대기열에 추가할까요?</h2><p>GPU가 사용 중이거나 대기 작업이 있습니다. 일반 GPU 작업은 한 번에 한 건씩 실행합니다. Hermes 모델만 메모리와 세션 조건을 충족하면 함께 실행할 수 있습니다.</p><ul></ul><p><button type="button" data-answer="no">추가하지 않기</button><button type="button" data-answer="yes">대기열에 추가</button></p>';
     const pendingListElement = dialogElementValue.querySelector('ul');
     for (const activeProcessRecord of activeGpuProcessValues) {
       const activeItemElement = dialogOwnerDocument.createElement('li');

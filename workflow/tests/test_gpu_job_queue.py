@@ -262,7 +262,7 @@ class GpuJobQueueTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 queue_module.select_ticket_after_resident_release(10, 100, 'vram', ['a'*32, 'a'*32], 20, 30)
 
-    def test_minimax_music_waits_for_previous_music_without_blocking_images(self):
+    def test_non_hermes_jobs_share_one_slot_even_with_spare_memory(self):
         import os
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -282,28 +282,21 @@ class GpuJobQueueTests(unittest.TestCase):
                 patch.object(queue_module, 'estimate_required_memory', return_value={'required_memory_mib':7000}),
             ):
                 select = queue_module.select_runnable_ticket
-                self.assertEqual(select(73000, 'vram', ['music-minimax']), image)
-                self.assertEqual(select(73000, 'vram', ['image']), music)
-                self.assertEqual(select(73000, 'vram', []), music)
-                self.assertIsNone(select(100, 'vram', ['music-minimax']))
+                for domain in ('vram', 'gtt'):
+                    for active in (['music-minimax'], ['image'], ['image', 'hermes-agent']):
+                        with self.subTest(domain=domain, active=active):
+                            self.assertIsNone(select(73000, domain, active))
+                    self.assertEqual(select(73000, domain, []), music)
+                    self.assertEqual(select(73000, domain, ['hermes-agent']), music)
+                    self.assertIsNone(select(6999, domain, ['hermes-agent']))
+                self.assertIsNone(select(73000, 'vram', active_kimodo_count=1))
+                self.assertIn(queue_module.GPU_GENERATION_WAIT, queue_module.GPU_QUEUE_PUBLIC_WAIT_MESSAGES)
 
-    def test_kimodo_concurrency_limit_does_not_block_other_images(self):
-        import os
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            kimodo = root / '.tmp/test/kimodo/job-1'
-            other = root / '.tmp/test/other/job-2'
-            kimodo.mkdir(parents=True)
-            other.mkdir(parents=True)
-            for job in (kimodo, other):
-                (job / 'gpu-command.json').write_text(json.dumps({'command':['python'], 'service':'image'}))
-            ticket = root / 'ticket.json'
-            ticket.write_text(json.dumps({'pid':os.getpid(), 'path':str(kimodo)}))
-            with patch.object(queue_module, 'WORKFLOW_ROOT_DIRECTORY', root), patch.object(queue_module, 'read_priority_tickets', return_value=[ticket]), patch.object(queue_module, 'estimate_required_memory', return_value={'required_memory_mib':1}):
-                self.assertEqual(queue_module.select_runnable_ticket(100,'vram',active_kimodo_count=1), ticket)
-                self.assertIsNone(queue_module.select_runnable_ticket(100,'vram',active_kimodo_count=2))
-                ticket.write_text(json.dumps({'pid':os.getpid(), 'path':str(other)}))
-                self.assertEqual(queue_module.select_runnable_ticket(100,'vram',active_kimodo_count=2), ticket)
+                # 일반 작업이 먼저 대기 중이어도 Hermes는 독립적으로 예약한다.
+                hermes = ticket('hermes-agent')
+                queue_module.read_priority_tickets.return_value.append(hermes)
+                self.assertEqual(select(73000, 'vram', ['image']), hermes)
+                self.assertIsNone(select(6999, 'vram', ['image']))
 
     def test_resume_extra_validation_runs_under_locks_and_preserves_failed_job(self):
         import fcntl
@@ -437,7 +430,7 @@ class GpuJobQueueTests(unittest.TestCase):
                         100, 'vram', available_host_memory_mib=memory), tickets[0])
 
 
-    def test_gpu_workers_share_capacity_in_both_directions(self):
+    def test_only_hermes_can_share_capacity_in_both_directions(self):
         import os
         with tempfile.TemporaryDirectory() as tmp:
             job = Path(tmp)
@@ -453,7 +446,8 @@ class GpuJobQueueTests(unittest.TestCase):
                                         ('minimax-h3-image', 'pixal-experiment')]:
                     with self.subTest(waiting=waiting, active=active):
                         (job / 'gpu-command.json').write_text(json.dumps({'command': ['worker'], 'service': waiting}))
-                        self.assertEqual(select(16, 'vram', [active]), ticket)
+                        expected = ticket if 'hermes-agent' in (waiting, active) else None
+                        self.assertEqual(select(16, 'vram', [active]), expected)
                         self.assertIsNone(select(15, 'vram', [active]))
                         self.assertIsNone(select(16, 'vram', ['management-setup']))
 
@@ -985,17 +979,29 @@ class GpuJobQueueTests(unittest.TestCase):
         self.assertFalse(path.exists())
         self.assertEqual(len(list((active.parent / 'recovered').glob('*-previous.json'))), 1)
 
-    def test_available_memory_admits_job_alongside_active_reservation(self):
-        active = queue_module.GPU_QUEUE_DIRECTORY/'active'
-        active.mkdir(parents=True)
+    def test_spare_memory_does_not_start_another_generator_until_release(self):
         import os
-        (active/'existing.json').write_text(json.dumps({'pid':os.getpid(),'required_memory_mib':4096}))
-        worker=Mock(returncode=0)
-        worker.poll.return_value=0
-        with patch.object(queue_module,'read_gpu_memory',return_value=(8151,4000)),patch.object(queue_module,'read_worker_memory',return_value=3000),patch.object(queue_module.subprocess,'Popen',return_value=worker) as launch:
-            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path),0)
+        active = queue_module.GPU_QUEUE_DIRECTORY / 'active'
+        active.mkdir(parents=True)
+        reservation = active / 'existing.json'
+        reservation.write_text(json.dumps({'pid':os.getpid(), 'service':'image', 'required_memory_mib':4096}))
+        worker = Mock(returncode=0)
+        worker.poll.return_value = 0
+
+        def release_after_wait(_):
+            status = json.loads((self.current_job_path / 'status.json').read_text())
+            self.assertGreater(status['available_memory_mib'], status['required_memory_mib'])
+            self.assertEqual(status['message'], queue_module.GPU_GENERATION_WAIT)
+            launch.assert_not_called()
+            reservation.unlink()
+
+        with (patch.object(queue_module, 'read_gpu_memory', return_value=(8151, 4000)),
+              patch.object(queue_module, 'read_worker_memory', return_value=3000),
+              patch.object(queue_module.time, 'sleep', side_effect=release_after_wait) as wait,
+              patch.object(queue_module.subprocess, 'Popen', return_value=worker) as launch):
+            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path), 0)
+            wait.assert_called_once()
             launch.assert_called_once()
-        self.assertEqual(len(list(active.glob('*.json'))),1)
 
     def test_reservation_prevents_oversubscription_before_model_load(self):
         active = queue_module.GPU_QUEUE_DIRECTORY/'active'
