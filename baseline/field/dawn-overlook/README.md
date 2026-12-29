@@ -2,9 +2,24 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
+| [dawn-overlook-eagle-eye-main.png](dawn-overlook-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.dawn-overlook.eagle-eye` | main | `15f8361e28e4e426b821d99a1e4dbee9df83571ca9c6731ba3bc8ba6c9941672` |
 | [dawn-overlook-panorama-main.png](dawn-overlook-panorama-main.png) | 새벽 계곡 조망과 광원 참고 | `baseline.field.dawn-overlook.panorama` | main | `3c53bd0e637063f0d4eff1a03f012fa84916d3aecd8a52c9080f0bc569439d4e` |
 
+2026-12-29 ImageGen으로 생성한 1536×1024 PNG r1을 사용자 승인으로 조감도 main에 채택했다. 생성 원본은 `exec-553e9b5f-198d-4593-9adb-46369e3279b8.png`다.
+
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [dawn-overlook-panorama-main.png](dawn-overlook-panorama-main.png) — 기존 v1의 이미지 바이트를 유지하고 조망 원경 main으로 재분류했다. 아래의 이전 제작 기록은 당시 원본 기준이다.
+
+## 이글아이뷰 구도 설계표
+
+북쪽을 화면 위로 두고 남쪽 상공에서 높은 사선으로 32×32 필드를 한 화면에 담는다. 기존 조망 원경은 색과 광원만 참고한다. 고정 시설은 (16,13)의 결계탑 한 곳이며 탑 세부 외형과 관리 도시는 미확인이다. 북쪽 침엽수 사이에서 고도 16의 암반으로 들어온다. 남쪽으로 갈수록 좁아지는 돌출부 아래로 초지와 굽은 물길이 이어진다. 남쪽에는 출구가 없다.
+
+근거는 slime-assets의 `assets/maps/field_tiles/dawn-overlook.yaml`, `assets/maps/terrain/maps/dawn-overlook.yaml`, `assets/maps/field_waypoints/{dawn-overlook,old-boundary-gate}.yaml`과 내장 브라우저의 지역 검수 화면이다. 이웃 지역 시설과 장면 한정 연출은 넣지 않는다.
+
+| 출발 접점 ID | 방향·오프셋 | 기준점 → 갈림길 → 화면 경계 | 목적지 ID·도착 접점 | 개방 조건·귀환로 | 확대 확인 위치·판정 |
+|---|---|---|---|---|---|
+| dawn-overlook-to-old-boundary-gate | 북쪽 16 | 탑 앞 암반 → 갈림길 없는 흙길 → 위쪽 중앙 | old-boundary-gate · old-boundary-gate-to-dawn-overlook | 별도 개방 조건 미기재, 같은 길로 귀환 | 상단 중앙의 숲 사이 길이 화면 끝까지 이어짐 · 통과 |
+
+원본 크기에서 북쪽 길 한 곳과 중앙 결계탑, 남쪽 절벽 끝, 하단 물길의 양쪽 둑을 확인했다. 다른 출구나 인물, 문자는 보이지 않는다. 그림은 실제 화면보다 침엽수가 빽빽하고 탑이 높다. 식생 밀도와 일출 조명은 미술 참고이며 좌표와 통행은 맵 원장을 따른다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
