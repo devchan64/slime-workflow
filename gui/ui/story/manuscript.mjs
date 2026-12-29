@@ -1,8 +1,10 @@
 export const garamStory = "garam";
+const saenyeokStory = "saenyeok";
+const legacySaenyeokStory = "mimyeong";
 export const storyLabels = Object.freeze({
   [garamStory]: "가람편",
   meari: "메아리편",
-  mimyeong: "새녘편",
+  [saenyeokStory]: "새녘편",
   feinn: "페인편",
   trace: "트레이스편",
   signa: "시그나편",
@@ -14,7 +16,8 @@ export const indexDocument = "scenario-main.md";
 
 export function manuscriptLocation(href) {
   const params = new URL(href).searchParams;
-  const story = params.get(storyQuery);
+  const requested = params.get(storyQuery);
+  const story = requested === legacySaenyeokStory ? saenyeokStory : requested;
   return {
     story: Object.hasOwn(storyLabels, story) ? story : garamStory,
     name: params.get(documentQuery) || indexDocument,

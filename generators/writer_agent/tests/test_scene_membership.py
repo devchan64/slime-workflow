@@ -47,7 +47,7 @@ def prepare_membership_fixture(design_root, lore_root):
 class StoryMembershipIntegration(unittest.TestCase):
     def test_history_and_unadopted_reviews_are_read_only(self):
         config = dict(write_roots=['world'], excluded_roots=[], protected_paths=[])
-        for path in ('garam/history/retired-id-map.md', 'mimyeong/reviews/notes.md', 'history/retired-id-map.md', 'reviews/pass-10/review-r1.md',
+        for path in ('garam/history/retired-id-map.md', 'saenyeok/reviews/notes.md', 'history/retired-id-map.md', 'reviews/pass-10/review-r1.md',
                      'illustrated-edition/episode-reviews/notes.md'):
             self.assertFalse(allow_document_write(config, 'world/character-story/' + path))
         self.assertTrue(allow_document_write(config, 'world/character-story/garam/scenes/CS-GARAM-SC0001.md'))

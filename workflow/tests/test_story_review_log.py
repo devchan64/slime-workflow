@@ -11,9 +11,10 @@ class ReviewLogTests(unittest.TestCase):
         temp = tempfile.TemporaryDirectory()
         self.addCleanup(temp.cleanup)
         self.root = Path(temp.name)
-        (self.root / 'reviews').mkdir()
-        (self.root / 'episodes').mkdir()
-        (self.root / 'episodes/02-example.md').touch()
+        self.story = self.root / 'slime-lore/world/character-story/garam'
+        self.logs = self.root / '.qa/garam/character-story/reviews'
+        (self.story / 'episodes').mkdir(parents=True)
+        (self.story / 'episodes/02-example.md').touch()
         self.query = {'episode': 'CS-GARAM-EP02'}
         self.payload = dict(self.query, source_hash=self.read()['source_hash'], note='장갑 확인')
 
@@ -22,6 +23,17 @@ class ReviewLogTests(unittest.TestCase):
 
     def append(self, **changes):
         return review_command(APPEND, self.payload | changes, root=self.root)
+
+    def test_only_append_creates_local_log_outside_manuscript(self):
+        self.assertFalse(self.logs.exists())
+        self.append()
+        self.assertFalse((self.story / 'reviews').exists())
+        self.assertIn('장갑 확인', self.read()['report'])
+
+    def test_link_to_manuscript_is_rejected(self):
+        (self.root / '.qa').symlink_to(self.story, target_is_directory=True)
+        with self.assertRaises(ValueError):
+            self.append()
 
     def test_stale_write_and_retry(self):
         first = self.append()
@@ -44,7 +56,7 @@ class ReviewLogTests(unittest.TestCase):
         with patch.object(Path, 'replace', side_effect=OSError), self.assertRaises(OSError):
             self.append(source_hash=first['source_hash'])
         self.assertEqual(self.read(), first)
-        self.assertEqual(len(list((self.root / 'reviews').iterdir())), 1)
+        self.assertEqual(len(list(self.logs.iterdir())), 1)
 
     def test_mcp_and_cli_share_review_commands(self):
         from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS

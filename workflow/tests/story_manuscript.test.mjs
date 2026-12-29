@@ -4,13 +4,14 @@ import {storyLabels, manuscriptLocation, manuscriptUrl, searchManuscripts} from 
 
 test("여섯 편 모두 가람편에서 선택한 에피소드와 창 설정을 보존한다", () => {
   const original = "https://example.org/management/frame/story-editor?episode=CS-GARAM-EP07&storyBundle=123";
-  assert.deepEqual(Object.keys(storyLabels), ["garam", "meari", "mimyeong", "feinn", "trace", "signa"]);
+  assert.deepEqual(Object.keys(storyLabels), ["garam", "meari", "saenyeok", "feinn", "trace", "signa"]);
   for (const story of Object.keys(storyLabels).slice(1)) {
     const name = "chapter-12-main.md";
     const link = manuscriptUrl(original, story, name);
     assert.deepEqual(manuscriptLocation(link), {story, name});
     assert.equal(manuscriptUrl(link, "garam"), original);
   }
+  assert.equal(manuscriptLocation(original + "&story=mimyeong").story, "saenyeok");
   assert.equal(manuscriptLocation(original + "&story=unknown").story, "garam");
 });
 

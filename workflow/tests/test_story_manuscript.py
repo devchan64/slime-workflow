@@ -34,6 +34,15 @@ class StoryManuscriptTests(TestCase):
         self.assertEqual([doc['name'] for doc in response.json()], [
             'scenario-main.md', 'part-00-main.md', 'stairs-main.md', 'channels-main.md', 'pacing-main.md'])
 
+    def test_saenyeok_and_legacy_key_read_the_same_adopted_story(self):
+        folder = self.folder.parent / 'saenyeok'
+        folder.mkdir()
+        (folder / 'scenario-main.md').write_text('# 새녘\n\n문서 버전: main\n')
+        for key in ('saenyeok', 'mimyeong'):
+            response = self.client.get(self.url + key)
+            self.assertEqual(response.status_code, 200)
+            self.assertEqual(response.json()[0]['title'], '새녘')
+
     def test_unknown_missing_or_unapproved_story_is_not_read(self):
         (self.folder / 'scenario-main.md').write_text('# 검수본\n문서 버전: r1')
         for key in ['garam', 'reviews', 'meari', 'signa']:

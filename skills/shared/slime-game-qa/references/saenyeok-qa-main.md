@@ -4,7 +4,7 @@
 
 ## 발행본과 경로
 
-- [제작 도구](../../../../tools/build_saenyeok_story.py)의 입력은 slime-lore의 `world/character-story/mimyeong`이다. [서버](../../../../../slime-server/app/saenyeok_story.py)가 읽는 slime-server의 `.local/saenyeok-story.json`에서 revision과 decisions를 확인한다. 비공개 입력이 있으면 slime-workflow에서 `python3 -m unittest -v workflow.tests.test_saenyeok_story`로 원고를 메모리에서 검사한다. 건너뛴 테스트는 미확인이다. 발행 명령은 실행하지 않는다. 재구성 결과와 실제 발행본, 접속한 환경의 관찰 결과를 구분한다.
+- [제작 도구](../../../../tools/build_saenyeok_story.py)의 입력은 slime-lore의 `world/character-story/saenyeok`이다. [서버](../../../../../slime-server/app/saenyeok_story.py)가 읽는 slime-server의 `.local/saenyeok-story.json`에서 revision과 decisions를 확인한다. 비공개 입력이 있으면 slime-workflow에서 `python3 -m unittest -v workflow.tests.test_saenyeok_story`로 원고를 메모리에서 검사한다. 건너뛴 테스트는 미확인이다. 발행 명령은 실행하지 않는다. 재구성 결과와 실제 발행본, 접속한 환경의 관찰 결과를 구분한다.
 - 현행 63장·713개 장면에서 경로별 673개 장면을 확인한다. 01.18에서 샘·불·별 면담 순서 6가지 중 하나를 선택한다. 면담과 5~7장의 밤이 교대로 이어지고 누적 순서에 맞는 대사가 나오는지 본다. 31.10의 위턱은 32.01~04, 아래턱은 32.05~08을 거쳐 32.09에 합류한다. 60.11의 ‘먼저 깨운다’는 61장, ‘함께 남는다’는 62장을 거쳐 63장으로 이어진다.
 - 24개 조합은 자동 검사 범위다. 선택 이력과 앞부분이 일치하는 첫 routes 항목에서 장면 순서를 읽는다. 공통 lines가 없으면 그 경로 인덱스의 variants를 대조한다. 63.06에서 앞선 선택의 흔적을 확인한다. 실플레이는 실제로 거친 조합만 보고한다.
 

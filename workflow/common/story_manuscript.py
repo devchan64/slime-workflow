@@ -7,7 +7,9 @@ from workflow.common.story_review_log import ASSETS_ROOT
 from workflow.common.story_paths import STORY_WORKSPACE_PATH
 
 MANUSCRIPT_ROUTE = '/management/assistant/story-manuscript/{story}'
-MANUSCRIPT_STORIES = frozenset({'meari', 'mimyeong', 'feinn', 'trace', 'signa'})
+SAENYEOK = 'saenyeok'
+LEGACY_STORY_KEYS = {'mimyeong': SAENYEOK}
+MANUSCRIPT_STORIES = frozenset({'meari', SAENYEOK, 'feinn', 'trace', 'signa'})
 DEFAULT_ASSETS = Path(__file__).resolve().parents[3] / 'slime-assets'
 INDEX_NAME = 'scenario-main.md'
 REFERENCE_NAMES = ('routes-main.md', 'pacing-main.md')
@@ -18,6 +20,7 @@ VERSION = re.compile(r'^문서 버전:\s*main\b', re.MULTILINE)
 
 def read_manuscript(story: str) -> list[dict[str, str]]:
     """한 편 안에서 색인, 기본 대본, 색인 순서의 확장 장, 분량표 순으로 읽는다."""
+    story = LEGACY_STORY_KEYS.get(story, story)
     if story not in MANUSCRIPT_STORIES:
         raise ValueError('등록된 스토리를 선택하세요.')
     folder = Path(os.environ.get(ASSETS_ROOT, DEFAULT_ASSETS)).resolve().parent / STORY_WORKSPACE_PATH / story

@@ -5,7 +5,7 @@ from unittest import TestCase, skipUnless
 from tools.build_saenyeok_story import compile_story
 from tools.build_saenyeok_fields import COMPANIONS, FORMATIONS, KIRAN, MAEL, YEOUL
 
-SOURCE = Path(__file__).resolve().parents[3] / "slime-lore/world/character-story/mimyeong"
+SOURCE = Path(__file__).resolve().parents[3] / "slime-lore/world/character-story/saenyeok"
 
 
 @skipUnless(SOURCE.is_dir(), "새녘편 채택 원고가 필요합니다.")

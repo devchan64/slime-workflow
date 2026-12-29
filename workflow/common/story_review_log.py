@@ -17,17 +17,19 @@ MAX_NOTE = 16000
 MAX_BYTES = 400000
 ASSETS_ROOT = 'SLIME_ASSETS_ROOT'
 EPISODES = 'episodes'
-REVIEWS = 'reviews'
+REVIEWS = Path('.qa/garam/character-story/reviews')
 LOG_NAME = 'ep{}-illustration-review-main.md'
 
 
-def log_path(episode, root):
+def log_path(episode, workspace: Path) -> Path:
+    """작품 원고로 에피소드를 확인하고 로컬 검수 폴더만 반환한다."""
+    root = workspace / GARAM_WORKSPACE_PATH
     match = re.fullmatch(EPISODE_PATTERN, episode) if isinstance(episode, str) else None
     if not match or not any((root / EPISODES).glob(match[1] + '-*.md')):
         raise ValueError('등록된 에피소드를 선택하세요.')
-    folder = root / REVIEWS
+    folder = workspace / REVIEWS
     path = folder / LOG_NAME.format(match[1])
-    if folder.is_symlink() or path.is_symlink():
+    if folder.resolve() != workspace.resolve() / REVIEWS or path.is_symlink():
         raise ValueError('검수 기록의 링크 경로를 사용할 수 없습니다.')
     return path
 
@@ -67,8 +69,12 @@ def review_command(command, payload, *, root=None):
         raise ValueError('검수 요청 필드를 확인하세요.')
     assets = Path(os.environ.get(ASSETS_ROOT, Path(__file__).resolve().parents[3] / 'slime-assets'))
     episode = payload['episode']
-    path = log_path(episode, root or assets.parent / GARAM_WORKSPACE_PATH)
-    descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+    path = log_path(episode, root or assets.parent)
+    if command == READ and not path.parent.exists():
+        return snapshot(episode, b'')
+    if command == APPEND:
+        path.parent.mkdir(parents=True, exist_ok=True)
+    descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX if command == APPEND else fcntl.LOCK_SH)
         previous = snapshot(episode, path.read_bytes() if path.exists() else b'')
