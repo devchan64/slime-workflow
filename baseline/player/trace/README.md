@@ -19,3 +19,7 @@
 [기본 복장 사방도](trace-outfit-four-directions-main.png)
 
 회갈색 민소매와 짙은 갈색 반바지를 입고 맨손과 맨발로 공통 동작을 제작한다. 사냥복과 장비는 [코스튬 파생 단계](../../../docs/character-baseline-body-first.md#플레이어-코스튬용-공통-동작)에서 적용한다.
+
+## 대화 초상화
+
+[사냥복 정면 초상화](trace-portrait-main.png) · trace-portrait-r1 승인본. 공용 대화창에서 트레이스가 발화할 때 사용한다.
