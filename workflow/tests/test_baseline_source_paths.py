@@ -59,6 +59,11 @@ EXTRAS_BY_ROLE = {
 RETIRED_EXTRAS_ROOTS = (BASELINE_SOURCE_ROOT / 'extras', BASELINE_SOURCE_ROOT / 'npc-extras')
 EXCLUSIVE_ROOTS = (SUPPORTING_ROOT, *MINOR_ROOTS)
 BATTLE_ONLY_NPC = 'guild-novice'
+ILLUSTRATION_SCOPE = 'illustration'
+ILLUSTRATION_ONLY_FIGURES = {
+    'manwol': ('만월', 'r3'),
+    'galpi': ('갈피', 'r2'),
+}
 RETIRED_WALK_NPCS = {'mire', 'raon'}
 SHARED_MINOR_ACTOR = 'eden'
 SHARED_ARTWORK = 'shared'
@@ -81,6 +86,30 @@ MINOR_MOTION_SOURCES = {
 
 
 class BaselineSourcePathTests(unittest.TestCase):
+    def test_illustration_figures_match_approved_full_body_art(self):
+        """동작 입력이 없는 삽화 전용 인물도 다른 배역의 등록 상태와 독립적으로 검사한다."""
+        index = NPC_INDEX.read_text(encoding='utf-8')
+        for character_id, (owner, revision) in ILLUSTRATION_ONLY_FIGURES.items():
+            with self.subTest(npc=character_id):
+                directory = KEY_FIGURES_ROOT / character_id
+                record = yaml.safe_load((directory / 'manifest.yaml').read_text(encoding='utf-8'))
+                self.assertEqual(record['character_id'], character_id)
+                self.assertEqual(record['exclusive_to'], owner)
+                self.assertEqual(record['reference_scope'], ILLUSTRATION_SCOPE)
+                self.assertEqual(record['status'], 'user_approved')
+                self.assertIn(f'](npc-key-figures/{character_id}/README.md)', index)
+
+                sheet = record['four_directions_reference']
+                stem = f'character-{character_id}-four-directions'
+                self.assertEqual(sheet['path'], f'{stem}-main.png')
+                self.assertEqual(record['path'], sheet['path'])
+                self.assertEqual(record['adopted_from'], f'review/{stem}-{revision}.png')
+                for path in (record['path'], record['adopted_from']):
+                    source = directory / path
+                    self.assertTrue(source.resolve().is_relative_to(directory))
+                    self.assertEqual(sha256(source.read_bytes()).hexdigest(), sheet['sha256'])
+                self.assertEqual(record['sha256'], sheet['sha256'])
+
     def test_npc_directories_match_approved_references(self):
         sources = {**MINOR_MOTION_SOURCES, **SUPPORTING_MOTION_SOURCES}
         for root in NPC_DOMAIN_ROOTS:
@@ -110,6 +139,8 @@ class BaselineSourcePathTests(unittest.TestCase):
                 current_image_references = []
                 if character_id == BATTLE_ONLY_NPC:
                     current_image_references.append(current_manifest_data['combat_side_reference'])
+                elif character_id in ILLUSTRATION_ONLY_FIGURES:
+                    self.assertEqual(current_manifest_data['reference_scope'], ILLUSTRATION_SCOPE)
                 else:
                     motion_inputs = current_manifest_data['field_motion_inputs']
                     current_image_references.append(motion_inputs['idle'])

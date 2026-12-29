@@ -1,0 +1,25 @@
+story: feinn
+character_id: manwol
+name: 만월
+version: r3
+status: review
+generator: ImageGen
+style: slime_common_art_style 1.5.0
+artifact: exec-fe06e6bc-69fe-409b-a750-47be531b0e39.png
+path: character-manwol-four-directions-r3.png
+sha256: 6cac896317f37b34e43f4e2bc9d50ae6496bef24e0806b0e808bc9cb152725a4
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+references:
+- path: character-manwol-four-directions-r1.png
+  sha256: 84d0a0acb368049c6c41b8f573c6583eb07a5f4060cf36dfdbe87ea4d8d1bd14
+- path: character-manwol-four-directions-r2.png
+  sha256: 8fc775cb75ad8ef7dc7c2ea20a2ac1fa5935ed8ea88a45deec4f6f2caaf02b6e
+- path: ../../../../../slime-workflow/baseline/mannequin/female-warrior-four-directions-6.5heads-v1.png
+  sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2

@@ -4,6 +4,13 @@
 
 [편성 기준](https://github.com/devchan64/slime-workflow/blob/main/docs/story-editor/illustration-main.md)과 [제작·채택 절차](https://github.com/devchan64/slime-workflow/blob/main/docs/story-illustration-rules.md)를 함께 적용한다.
 
+## 채택 외형 반영
+
+1. 작품의 외형 설정과 삽화 공통 지시에서 인물 ID별로 채택한 전신·복장 등 해당 부위의 `main`을 직접 연결한다. 검수 리비전과 해시는 제작 기록에 둔다. 나이·성별 등 원고가 밝히지 않은 작화 기준은 대사나 화자 설정으로 옮기지 않는다.
+2. 인물 이름으로 검색한 뒤 장면 순서대로 손·발·뒷모습, 무언 등장과 회상도 확인한다. 공통 설정에는 반복되는 특징과 본인 기준 좌우를 두고, 개별 컷에는 실제 보이는 특징과 소품을 쥐거나 놓는 시점을 적는다. 대사로만 언급한 사람이나 아직 공개하지 않은 증거는 그리지 않는다.
+3. 다인 컷에서는 같은 깊이와 바닥선에서 정수리·어깨선을 비교한다. 관찰자의 눈높이와 신장을 구분한다. 장면에 따라 달라지는 장비, 회상 진입과 현재 복귀, 앞뒤 컷의 손과 소품 주인을 대조한다. [페인편의 인물과 시점 전환](https://github.com/devchan64/slime-lore/blob/main/world/character-story/feinn/illustrations/README.md#화면과-인물)을 참고한다.
+4. 외형만 정리할 때는 장면·그림 ID, 최초 공개 조건과 재개 순서를 유지한다. 대체문이 실제 구도와 일치하는지 확인한다. 장면표에서 각 컷으로, 공개 단서에서 원고로, 외형 링크에서 채택 원본으로 이어지는지 검증한다. 지시 작성과 실제 삽화 제작·등록 상태를 구분한다.
+
 ## 삽화 제작 순서
 
 한 번만 등장하는 엑스트라는 현지 설정에 맞게 구성한다. 이름이 없어도 여러 컷에서 같은 사람으로 이어지면 고정 인물처럼 관리한다. 최초 등장부터 손·발·뒷모습까지 같은 참조 ID를 기록하고, 인물별 전신·복장과 화면에 노출할 부위를 구분한다. [프롤로그 저장고 포로](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/illustrations/00-prologue.md#저장고-포로-참조)처럼 후보와 기존 채택본이 다르면 이전 컷을 외형 기준으로 자동 재사용하지 않는다.

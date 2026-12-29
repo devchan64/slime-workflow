@@ -1,0 +1,41 @@
+schema_version: 1
+character_id: manwol
+name: 만월
+exclusive_to: 만월
+story: feinn
+version: main
+status: user_approved
+reference_scope: illustration
+path: character-manwol-four-directions-main.png
+sha256: 6cac896317f37b34e43f4e2bc9d50ae6496bef24e0806b0e808bc9cb152725a4
+adopted_from: review/character-manwol-four-directions-r3.png
+report: feinn-cast-r1
+generator: ImageGen
+body_proportion_reference:
+  path: ../../mannequin/female-warrior-four-directions-6.5heads-v1.png
+  sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2
+four_directions_reference:
+  path: character-manwol-four-directions-main.png
+  sha256: 6cac896317f37b34e43f4e2bc9d50ae6496bef24e0806b0e808bc9cb152725a4
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    art_style: slime_common_art_style 1.5.0
+    artifact: exec-fe06e6bc-69fe-409b-a750-47be531b0e39.png
+    source_manifest: review/manifest-r3.yaml
+  review:
+    revision: r3
+    illustration_height_cm: 168
+    front_y_px:
+      crown: 16
+      chin: 107
+      foot: 606
+      sole: 614
+    estimated_heads: 6.48
