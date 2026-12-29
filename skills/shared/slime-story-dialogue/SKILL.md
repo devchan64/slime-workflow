@@ -11,6 +11,8 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 ## 대본과 삽화 편성
 
+장면을 작성하거나 수정할 때는 [집필과 검증 절차](references/writing-main.md)에 따라 배역과 선행 사건, 분기 합류와 정보 공개 순서를 확인한다. 대본의 소유 경로와 선택·스킵·재개 동작은 [대본과 재생 기준](../../../docs/story-editor/script-main.md)을 따른다.
+
 대화 분량과 공개 조건은 [화면 편성 기준](../../../docs/story-editor/illustration-main.md)을 적용한다. 삽화를 지정하거나 생성할 때는 [삽화 준비와 연결 절차](references/illustration-main.md)에 따라 기존 원본을 먼저 찾고 표시 결과를 확인한다. 후보표와 검수 결과는 작업공간의 `.qa/`에 둔다.
 
 ## 인간형 적의 삽화 원화
@@ -125,7 +127,7 @@ SLIME에서는 소유 원고의 삽화 지침과 [제작 기준](../../../docs/s
 
 ## SLIME 프로젝트에서 자료 찾기
 
-SLIME 캐릭터 스토리 작업에서는 `$SLIME_SERVER_REFERENCE_ROOT/docs/design/world/character-story/classification.yaml`에서 대상과 순서를 확인하고, `slime-lore/world/character-story/`의 작품별 폴더에서 원고를 찾는다. 가람편 분류표의 source는 `garam/` 기준이다. `scenario.md`, `narrative/flow.md`, `cast/characters.md`와 `writing/scenario-writing-guide.md`, `writing/dialogue-pilot-review.md`는 대상 작품에 적용되는 범위만 따른다.
+SLIME 캐릭터 스토리 작업에서는 `$SLIME_SERVER_REFERENCE_ROOT/docs/design/world/character-story/classification.yaml`에서 대상과 순서를 확인하고, `slime-lore/world/character-story/`의 작품별 폴더에서 원고를 찾는다. 가람편 분류표의 source는 `garam/` 기준이다. `scenario.md`, `narrative/flow.md`, `cast/characters.md`와 `narrative/script-main.md`는 대상 작품에 적용되는 범위만 따른다.
 
 ## SLIME 원장 반영과 문서 대조
 
