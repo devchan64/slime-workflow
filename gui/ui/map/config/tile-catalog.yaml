@@ -71,7 +71,7 @@ tiles:
   - {id: dry-soil-branches, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-soil-v1.png}
   - {id: stonewarm-marble-paving, category: ground, asset: assets/tiles/terrain/road/marble-circular-road-v1.png}
   - {id: marble-circular-road, category: ground, asset: assets/tiles/terrain/road/marble-circular-road-v1.png}
-  - {id: dew, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
+  - {id: dew, category: ground, asset: assets/tiles/terrain/non-road/meadow-dew-grass-main.png}
   - {id: ash, category: ground, asset: assets/tiles/terrain/non-road/rock-ground-v1.png}
   - {id: moss, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
   - {id: leaf-litter, category: ground, asset: assets/tiles/terrain/non-road/orchard-soil-v1.png}
