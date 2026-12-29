@@ -10,6 +10,13 @@ images:
   sha256: 2cd1942a6ea9543b651a6c70acfcc0f326a420237f08ba600329699649b8bba2
   review_sha256: 0193dde17496baaf7da7c51ee349368bb9086dad4843b65c390e4a495d3cfe8d
   path: character-ttogagi-costume-main.png
+- role: face
+  report: saenyeok-speaker-portrait-r4
+  artifact: exec-d25808d6-708a-4394-9139-ce6fbb06b60b.png
+  sha256: 399d965a3ff32858f7a552d9e4ca67b0feb6f3d1dda938809dcf0f72aca5c410
+  review_sha256: 589e89283e4cb046a11ba42e2244e791ad4d1ca620ef45548dce467b4f2d3f49
+  path: character-ttogagi-face-main.png
+  adopted_from: character-ttogagi-face-r1.png
 character_id: ttogagi
 exclusive_to: 또각이
 status: user_approved

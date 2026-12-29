@@ -71,3 +71,6 @@
 | 끝 | [4방향 전신](kkeut/character-kkeut-costume-main.png) · [배역 기준](kkeut/README.md) · [기록](kkeut/manifest.yaml) |
 | 올 | [4방향 전신](ol/character-ol-costume-main.png) · [배역 기준](ol/README.md) · [기록](ol/manifest.yaml) |
 | 숨 | [4방향 전신](sum/character-sum-costume-main.png) · [배역 기준](sum/README.md) · [기록](sum/manifest.yaml) |
+| 그늘 | [4방향 전신](geuneul/character-geuneul-costume-main.png) · [배역 기준](geuneul/README.md) · [기록](geuneul/manifest.yaml) |
+| 매듭 | [4방향 전신](maedeup/character-maedeup-costume-main.png) · [배역 기준](maedeup/README.md) · [기록](maedeup/manifest.yaml) |
+| 굽이 | [4방향 전신](gubi/character-gubi-costume-main.png) · [배역 기준](gubi/README.md) · [기록](gubi/manifest.yaml) |

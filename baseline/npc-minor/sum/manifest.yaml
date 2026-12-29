@@ -10,6 +10,13 @@ images:
   sha256: 414bed107bb67f4759e89664d5201bb1e64ebb69aac0f3f05a1856a86814d00e
   review_sha256: 1683db87d0c694b6dc3a7d8116faec069926a5db4e12b7bc44da99d30a8637b6
   path: character-sum-costume-main.png
+- role: face
+  report: saenyeok-speaker-portrait-r3
+  artifact: exec-605cc8c4-facd-48fb-9f1f-afcd35ba1774.png
+  sha256: 0bb60db327c2cfaf9eb53a60426d5a75646235ffa942f8ccc0dccc9fd7af12bf
+  review_sha256: 4042a18cbe81fae46daa40f2c63f59e67625ab9a32ef3bd88b032377988193c5
+  path: character-sum-face-main.png
+  adopted_from: character-sum-face-r1.png
 character_id: sum
 exclusive_to: 숨
 status: user_approved

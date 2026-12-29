@@ -1,0 +1,18 @@
+actor: maedeup
+name: 매듭
+story: saenyeok
+version: main
+report: saenyeok-ch13-cast-r2
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-c54fd515-4391-4e41-b788-421508a665b5.png
+  sha256: 3c6fbf5f70c94d26c7a48cc8b3a64a979c1bc0f304a5399990f0b89283dc5ce7
+  review_sha256: c7658bc9caf842b97daf4f91017b177b121ab17381f61fda537ce1c9f3893956
+  path: character-maedeup-costume-main.png
+character_id: maedeup
+exclusive_to: 매듭
+status: user_approved
+path: character-maedeup-costume-main.png
+sha256: 3c6fbf5f70c94d26c7a48cc8b3a64a979c1bc0f304a5399990f0b89283dc5ce7
+adopted_from: character-maedeup-costume-r1.png

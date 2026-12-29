@@ -10,6 +10,13 @@ images:
   sha256: ba9e490523d6ec6a683e053d9d6ae8169d709d793a5f8da0250f92a36b2028e7
   review_sha256: a114ce33be383f1083fe35ac7b35863fd1719e56699f6160e1306475faba27c3
   path: character-kkeut-costume-main.png
+- role: face
+  report: saenyeok-speaker-portrait-r2
+  artifact: exec-fbdb18e2-8784-4d7e-8b7c-2816ec305d1e.png
+  sha256: f999015d5f9b656c99b4cf7450642b2da555a97e8a4a4e1811f36573e8cb8ff1
+  review_sha256: 0715f76279a4733e7221d130d9e6ef24e14e5d203ad7dbcfee8be29df650f813
+  path: character-kkeut-face-main.png
+  adopted_from: character-kkeut-face-r1.png
 character_id: kkeut
 exclusive_to: 끝
 status: user_approved

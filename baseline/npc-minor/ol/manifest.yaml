@@ -10,6 +10,13 @@ images:
   sha256: 665ad92cbc860e9498bdcc3abe58c900a725124626bc8841c04d78a0744896ab
   review_sha256: f4c2c1249ea953dd47f75c63fcdad0d96728f24737d9de15e1305ec651180f1d
   path: character-ol-costume-main.png
+- role: face
+  report: saenyeok-speaker-portrait-r4
+  artifact: exec-d1322b6e-ed91-443c-87f8-fe2ad9bbb3c6.png
+  sha256: 02f415ecb4a4bb266449c67a7d1dd10219ace6d33267929ec87ba4ce25f386d3
+  review_sha256: e4ca13f2fa8f3d2f0e63b3a85c75922d121e64297c06ae27346e80b734dc7e01
+  path: character-ol-face-main.png
+  adopted_from: character-ol-face-r1.png
 character_id: ol
 exclusive_to: 올
 status: user_approved

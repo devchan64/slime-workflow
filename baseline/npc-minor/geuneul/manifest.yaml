@@ -1,0 +1,18 @@
+actor: geuneul
+name: 그늘
+story: saenyeok
+version: main
+report: saenyeok-ch11-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-34437d10-f87c-476b-8720-6a89f15456e5.png
+  sha256: 1b8c2c2a9bde17b330484d2fb924017274b969375c591e53d2f59c13aaace1a9
+  review_sha256: f02638623da0b33391cacea5a50ef20f67ee329da89af2d5abba88a951fa91be
+  path: character-geuneul-costume-main.png
+character_id: geuneul
+exclusive_to: 그늘
+status: user_approved
+path: character-geuneul-costume-main.png
+sha256: 1b8c2c2a9bde17b330484d2fb924017274b969375c591e53d2f59c13aaace1a9
+adopted_from: character-geuneul-costume-r1.png

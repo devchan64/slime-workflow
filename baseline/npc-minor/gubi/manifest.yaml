@@ -1,0 +1,18 @@
+actor: gubi
+name: 굽이
+story: saenyeok
+version: main
+report: saenyeok-ch13-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-09717fe7-2197-487d-987a-c5e9a370afa3.png
+  sha256: b4b7be8f7f6cf1d822d2490c906fa55e4b07a9fc41c102c9e826a21ec23ac2fe
+  review_sha256: 9aff7280e88b2a6f43d40bd5a07d4b909cd20462df1e79ed2d6ccea2ce9d3828
+  path: character-gubi-costume-main.png
+character_id: gubi
+exclusive_to: 굽이
+status: user_approved
+path: character-gubi-costume-main.png
+sha256: b4b7be8f7f6cf1d822d2490c906fa55e4b07a9fc41c102c9e826a21ec23ac2fe
+adopted_from: character-gubi-costume-r1.png
