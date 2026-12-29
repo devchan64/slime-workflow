@@ -14,8 +14,9 @@ import time
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gui import serve
-from workflow.common.asset_contract import ASSET_ROOT_VARIABLE, ASSET_REPOSITORY_NAME
-from workflow.common.map_consumer_lock import resolve_map_consumer_lock
+from workflow.common.review_publication import (
+    EXPECTED_PUBLICATION, PublicationChanged, publication_digest, publication_guard, publication_paths,
+)
 from workflow.common.management_environment import resolve_management_ui_environment
 from workflow.common.review_service import (
     HOST, PORT, STATUS_PATH, BUILD_ONLY, UI_ONLY, BUILDING, FAILED, READY, WAITING, ROOT, last_publication,
@@ -31,13 +32,10 @@ MISSING_LABEL = '/frontend-review/missing-animation-label '
 RETRY_SECONDS = 60
 POLL_SECONDS = 2
 UI_DIRECTORIES = ('src', 'review')
-INPUTS = (*UI_DIRECTORIES, 'packages', 'map-assets.lock.yaml', 'package.json', 'package-lock.json', 'scripts',
-          'sprite-assets.lock.yaml', 'ui-assets.lock.yaml')
+INPUTS = (*UI_DIRECTORIES, 'packages', 'package.json', 'package-lock.json', 'scripts')
 WORKFLOW_INPUTS = ('gui/ui/map/vendor/field-renderer/manifest.yaml', 'workflow/build_map_review.py',
                    'workflow/build_frontend_review.py', 'workflow/import_ui_bundle.py',
                    'workflow/common/animation_labels.py', 'gui/serve.py')
-ASSET_MANIFEST = 'ledger/manifest.yaml'
-LABELS = 'assets/ui/animation-labels.yaml'
 
 
 def timestamp():
@@ -67,12 +65,14 @@ class ReviewStatus:
                          exitCode=code, lastSuccess=self.data['lastSuccess'] if code else finished)
 
 
-def build(frontend: Path, status: ReviewStatus, *, ui_only: bool = False) -> int:
+def build(frontend: Path, status: ReviewStatus, *, ui_only: bool = False, expected_publication: str | None = None) -> int:
     """빌드는 격리된 자식에서 수행한다. 종료 요청 시 실행 중인 빌드도 정리한다."""
     python = resolve_management_ui_environment() / 'bin/python'
     command = [str(python), str(BUILD_SCRIPT), FRONTEND_OPTION, str(frontend)]
     status.start()
     environment = {**os.environ, BUILD_ONLY: '1', UI_ONLY: '1' if ui_only else '0'}
+    if expected_publication:
+        environment[EXPECTED_PUBLICATION] = expected_publication
     with subprocess.Popen(command, env=environment, text=True,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, errors='replace') as child:
         try:
@@ -103,27 +103,32 @@ def watch(frontend, status):
     """빌드 시작 시점과 비교해 빌드 중 변경을 다음 한 번의 실행으로 모은다."""
     paths = [frontend / name for name in INPUTS]
     paths.extend(ROOT / name for name in WORKFLOW_INPUTS)
-    assets = Path(os.environ.get(ASSET_ROOT_VARIABLE, frontend.parent / ASSET_REPOSITORY_NAME)).resolve()
-    publication_paths = (assets / ASSET_MANIFEST, resolve_map_consumer_lock(assets))
-    paths.extend((*publication_paths, frontend.parent / ASSET_REPOSITORY_NAME / LABELS))
-    publication_names = {str(path) for path in publication_paths}
+    shared = publication_paths(frontend)
+    paths.extend(shared)
+    publication_names = {str(path) for path in shared}
     digest_cache = {}
-    pending = None
+    pending = ()
+    waiting = False
     previous = None
     retry_at = None
     while True:
         try:
             snapshot = serve.snapshot_review_watch_paths(paths, digest_cache=digest_cache)
-        except FileNotFoundError:
+            with publication_guard(frontend):
+                publication = tuple(row for row in snapshot if row[0] in publication_names)
+        except (FileNotFoundError, PublicationChanged) as error:
+            if not waiting:
+                print(f'{timestamp()}/review/wait {error}', flush=True)
+            waiting = True
+            pending = None
             time.sleep(POLL_SECONDS)
             continue
         # 원장과 잠금의 순차 발행을 묶되, UI 저장이 이어져도 대기를 연장하지 않는다.
-        publication = tuple(row for row in snapshot if row[0] in publication_names)
-        if previous is not None and publication != pending:
+        waiting = False
+        if publication != pending:
             pending = publication
             time.sleep(POLL_SECONDS)
             continue
-        pending = publication
         if snapshot != previous or (retry_at is not None and time.monotonic() >= retry_at):
             changes = serve.collect_changed_review_paths(previous, snapshot) if previous is not None else []
             # 실패한 입력이 아직 발행되지 않았으므로 변경이 추가돼도 전체 재시도한다.
@@ -138,8 +143,14 @@ def watch(frontend, status):
             for path in changes:
                 print(f'{timestamp()}/review/changed {json.dumps(path, ensure_ascii=False)}', flush=True)
             previous = snapshot
-            code = build(frontend, status, ui_only=ui_only)
-            retry_at = time.monotonic() + RETRY_SECONDS if code else None
+            expected = publication_digest(shared, {name: digest for name, digest, _ in publication})
+            code = build(frontend, status, ui_only=ui_only, expected_publication=expected)
+            if code == os.EX_TEMPFAIL:
+                # 발행 중단 후 같은 내용으로 돌아와도 UI 부분 빌드로 건너뛰지 않는다.
+                pending = None
+                retry_at = time.monotonic()
+            else:
+                retry_at = time.monotonic() + RETRY_SECONDS if code else None
         time.sleep(POLL_SECONDS)
 
 
