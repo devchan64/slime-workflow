@@ -285,6 +285,9 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         self.assertIn('tile-source-warning', map_review_template)
         self.assertIn('applied-tile-sources img', map_review_template)
 
+    def test_camera_keeps_visible_ground_inside_world_view(self):
+        self.run_map_probe('cameraBounds')
+
     def test_map_review_groups_controls_and_supports_keyboard_navigation(self):
         map_review_template = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.html').read_text(encoding='utf-8')
 

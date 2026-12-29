@@ -111,4 +111,19 @@ function sources() {
   render()
   assert.ok(!contents().some(n=>n.textContent===warning))
 }
-await ({height,actor,keyboard,selection,sources})[process.argv[2]]()
+function cameraBounds() {
+  const align=runInNewContext(section(field,'function alignReviewCamera','function updateSharedReviewCamera')+';alignReviewCamera')
+  const camera={
+    width:1280,height:720,originX:.5,originY:.5,
+    setZoom(value){this.zoom=value;return this},
+    centerOn(x,y){this.x=x;this.y=y}
+  }
+  for(const zoom of [.25,1,2]){
+    align(camera,zoom,-123,51)
+    assert.equal(camera.x-camera.width/(2*zoom),-123)
+    assert.equal(camera.y-camera.height/(2*zoom),51)
+    assert.equal(camera.x+camera.width/(2*zoom),-123+1280/zoom)
+    assert.equal(camera.y+camera.height/(2*zoom),51+720/zoom)
+  }
+}
+await ({cameraBounds,height,actor,keyboard,selection,sources})[process.argv[2]]()

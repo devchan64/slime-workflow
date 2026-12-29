@@ -250,10 +250,15 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
       if(record&&!positions.some(({point})=>Math.abs(point.x-record.center.x)<48&&Math.abs(point.y-record.center.y)<100))label(record.center,name);
      }
  }
+ // Phaser의 worldView와 지면 표시 범위가 일치하도록 카메라 중심을 기준으로 좌상단 좌표를 맞춘다.
+ function alignReviewCamera(camera,zoom,left,top){
+  camera.setZoom(zoom).centerOn(left+camera.width/(2*zoom),top+camera.height/(2*zoom));
+ }
  function updateSharedReviewCamera(currentViewSettings){
   if(currentExportInProgress)return;
   bufferScale=resizeReviewViewport(currentFieldGame,currentMapCanvas);
-  currentFieldScene.cameras.main.setOrigin(0,0).setZoom(currentViewSettings.scale*bufferScale).setScroll(-currentViewSettings.offsetX/currentViewSettings.scale,-currentViewSettings.offsetY/currentViewSettings.scale);
+  const {scale,offsetX,offsetY}=currentViewSettings;
+  alignReviewCamera(currentFieldScene.cameras.main,scale*bufferScale,-offsetX/scale,-offsetY/scale);
  }
  function drawTemporaryBillboard(currentPreview,currentMapRecord,currentCenter,currentOptions){
   if(!currentPreview)return;
@@ -287,7 +292,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    currentExportInProgress=true;
    try{
     currentFieldGame.scale.resize(Math.ceil(currentWorldWidth*currentExportScale),Math.ceil(currentWorldHeight*currentExportScale));
-    currentCameraObject.setZoom(currentExportScale).setScroll(currentMinimumX,currentMinimumY);
+    alignReviewCamera(currentCameraObject,currentExportScale,currentMinimumX,currentMinimumY);
     return await new Promise((resolveExportImage,rejectExportImage)=>{
      const currentExportTimeout=setTimeout(()=>rejectExportImage(Error('이미지 내보내기 시간이 초과되었습니다. 다시 시도하세요.')),MAP_EXPORT_TIMEOUT_MS);
      currentFieldGame.renderer.snapshot(currentSnapshotImage=>{
