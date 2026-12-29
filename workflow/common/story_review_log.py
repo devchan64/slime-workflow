@@ -5,6 +5,8 @@ import os
 import re
 from datetime import datetime, timezone
 from pathlib import Path
+
+from workflow.common.story_paths import GARAM_WORKSPACE_PATH
 from tempfile import NamedTemporaryFile
 
 READ = 'hermes-story-review-read'
@@ -14,7 +16,6 @@ EPISODE_PATTERN = r'^CS-GARAM-EP([0-9]{2})$'
 MAX_NOTE = 16000
 MAX_BYTES = 400000
 ASSETS_ROOT = 'SLIME_ASSETS_ROOT'
-STORY = Path('slime-lore/world/character-story')
 EPISODES = 'episodes'
 REVIEWS = 'reviews'
 LOG_NAME = 'ep{}-illustration-review-main.md'
@@ -66,7 +67,7 @@ def review_command(command, payload, *, root=None):
         raise ValueError('검수 요청 필드를 확인하세요.')
     assets = Path(os.environ.get(ASSETS_ROOT, Path(__file__).resolve().parents[3] / 'slime-assets'))
     episode = payload['episode']
-    path = log_path(episode, root or assets.parent / STORY)
+    path = log_path(episode, root or assets.parent / GARAM_WORKSPACE_PATH)
     descriptor = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
     try:
         fcntl.flock(descriptor, fcntl.LOCK_EX if command == APPEND else fcntl.LOCK_SH)

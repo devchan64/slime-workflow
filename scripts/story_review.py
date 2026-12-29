@@ -4,6 +4,8 @@ import json
 from hashlib import sha256
 from pathlib import Path
 
+from workflow.common.story_paths import GARAM_WORKSPACE_PATH
+
 import yaml
 
 from workflow.common.story_episode import GAME_RELEASE as GAME_RELEASE_PATH, asset_catalog, reference_root, story_routes
@@ -13,7 +15,7 @@ from workflow.domains.hermes_agent.documents.story_ontology import ordered_story
 
 WORKSPACE = Path(__file__).resolve().parents[2]
 GAME_RELEASE = WORKSPACE / GAME_RELEASE_PATH
-MANUSCRIPT = WORKSPACE / 'slime-lore/world/character-story'
+MANUSCRIPT = WORKSPACE / GARAM_WORKSPACE_PATH
 DESIGN_ROOT = 'docs/design'
 SCENE_LEVEL = 'scene'
 

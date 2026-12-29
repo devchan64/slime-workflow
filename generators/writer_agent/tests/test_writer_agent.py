@@ -209,7 +209,7 @@ class WriterAgentContracts(TestCase):
         docs = scan_workspace_documents(config)
         self.assertFalse(docs[city]['writable'])
         self.assertFalse(allow_document_write(config, 'world/cities/new.md'))
-        self.assertTrue(allow_document_write(config, 'world/character-story/scenes/new.md'))
+        self.assertTrue(allow_document_write(config, 'world/character-story/garam/scenes/new.md'))
         self.assertTrue(docs['world/main.md']['writable'])
         self.assertEqual(read_design_references(config, {'target': city})['total'], 2)
 

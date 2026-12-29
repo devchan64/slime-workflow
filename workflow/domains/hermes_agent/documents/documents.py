@@ -10,6 +10,7 @@ from .document_fields import (
 )
 from contextlib import contextmanager
 from hashlib import sha256
+from workflow.common.story_paths import CHARACTER_STORY
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import fcntl
@@ -145,9 +146,14 @@ def load_workspace_config(current_config_path=DEFAULT_WORKSPACE_CONFIG):
 def is_path_within(current_relative_path,current_root_values):
     return any(current_relative_path==current_root_value or current_relative_path.startswith(current_root_value.rstrip('/')+'/') for current_root_value in current_root_values)
 
+STORY_ARCHIVES = frozenset(('history', 'reviews', 'episode-reviews'))
+
+
 def is_story_archive(path):
-    return is_path_within(path, ('world/character-story/history', 'world/character-story/reviews',
-                                 'world/character-story/illustrated-edition/episode-reviews'))
+    """이관 전 검수 기록과 작품별 보관 폴더 모두 일반 집필에서 제외한다."""
+    return is_path_within(path, (CHARACTER_STORY,)) and any(
+        part in STORY_ARCHIVES for part in Path(path).parts[2:]
+    )
 
 
 # 운영자가 연결한 저장소에서 이관이 끝난 경로만 읽는다.
@@ -162,8 +168,8 @@ REFERENCE_ROOTS = {
 }
 
 
-STORY_DIRECTORIES = ('world/character-story', 'world/stories')
-STORY_REGISTER_PATH = 'world/character-story/classification.yaml'
+STORY_DIRECTORIES = (CHARACTER_STORY, 'world/stories')
+STORY_REGISTER_PATH = CHARACTER_STORY + '/classification.yaml'
 
 
 def document_owner(config, path):

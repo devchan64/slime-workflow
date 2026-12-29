@@ -3,6 +3,8 @@ import re
 
 import yaml
 
+from workflow.common.story_paths import GARAM_MANUSCRIPT
+
 from .story_contract import EVENT_LEVEL, ordered_scene_ids
 from .documents import UniqueDocumentLoader, calculate_content_hash, resolve_document_path
 from .story_ontology import story_roots, STORY_REGISTER_PATH, ordered_story_records, read_story_scene_evidence
@@ -20,7 +22,7 @@ def plan_scene_membership_sources(design_document_root, membership_edit_request)
     if any(current_scene_evidence[key] != membership_edit_request[key] for key in ('revision', 'source_hash')):
         raise ValueError('조회한 등록부 또는 원고 판본이 변경되었습니다.')
     register_path = resolve_document_path(story_roots(design_document_root)[0], STORY_REGISTER_PATH)
-    manuscript = resolve_document_path(story_roots(design_document_root)[1], 'world/character-story')
+    manuscript = resolve_document_path(story_roots(design_document_root)[1], GARAM_MANUSCRIPT)
     from .story_consistency import inspect_scene_membership_consistency
     existing_membership_report = inspect_scene_membership_consistency(design_document_root)
     if existing_membership_report['issues']:

@@ -11,7 +11,7 @@ from workflow.common.story_episode import (
     published_pictures, published_screen_pictures, resolve_locked_picture, story_progress, story_routes, verify_picture_file,
 )
 
-ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story'
+ROOT = Path(__file__).resolve().parents[3] / 'slime-lore/world/character-story/garam'
 
 
 class EpisodeDisplayTitleTest(TestCase):
@@ -43,7 +43,7 @@ class PictureReleaseTest(TestCase):
             release = Path(folder) / 'slime-server/ledger/story/garam-main.json'
             release.parent.mkdir(parents=True)
             release.write_text(json.dumps(dict(scenes={'scene': scene})))
-            pictures, narration, _ = published_screen_pictures(Path(folder) / 'lore/world/story')
+            pictures, narration, _ = published_screen_pictures(Path(folder) / 'slime-lore/world/character-story/garam')
         self.assertEqual(pictures, {('scene', 'go'): 'forest'})
         self.assertEqual(narration, {('scene', 'join.2'): 'forest'})
 
