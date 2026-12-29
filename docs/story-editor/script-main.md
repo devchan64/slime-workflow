@@ -10,8 +10,8 @@
 
 | 편집 항목 | 원본 |
 |---|---|
-| 분류·소속·순서와 제목 | [운영 등록부](https://github.com/devchan64/slime-server-private/blob/main/docs/design/world/character-story/classification.yaml)의 부모 ID와 order. 워크플로는 장면 순서를 보존할 수 있는 소속 이동만 허용한다. |
-| 대사·지문·선택·발생 조건·화면 연결 | [실행 대본](https://github.com/devchan64/slime-server-private/blob/main/ledger/character-story/README.md)의 해당 YAML. 저장 번호와 선택 응답 커서를 유지한다. 공개 범위는 [공개 종료 설정](https://github.com/devchan64/slime-server-private/blob/main/ledger/character-story/dialogue.ko.yaml)에서 확인한다. |
+| 분류·소속·순서와 제목 | [분류 조회](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/classification.md#분류-조회)에서 부모 ID와 `order`를 확인한다. 워크플로는 장면 순서를 보존할 수 있는 소속 이동만 허용한다. |
+| 대사·지문·선택·발생 조건·화면 연결 | 콘텐츠 편집 서비스의 실행 대본. 저장 번호와 선택 응답 커서를 유지한다. 공개 범위는 [배포본의 실행 조건](../../skills/shared/slime-story-dialogue/references/gameplay-main.md#실행-조건-조회)으로 확인한다. |
 | 기획과 연출 | [장면 MD](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/scenes)의 공간·인물·입력 의도·연출·재개 예외. 화면 ID로 실행 단계를 참조한다. |
 | 제작 지시 | [소유 에피소드](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/illustrations/README.md)의 제작 번호별 구도·인물·공개 제한. 장면별 예외와 미연결 예정 위치는 해당 장면에 둔다. |
 | 원본 파일·등록 버전·해시 | 에셋 저장소의 등록 원장. 서버 팔레트와 잠금 목록으로 실행에 채택한 버전을 확인한다. |
@@ -21,6 +21,24 @@
 ## 작성과 파일 기준
 
 장면 MD에는 요약·공간·진입 감정과 관계·종료 결과·재진입 예외를 적는다. 연출 지시에는 실행 화면 ID를 사용한다. 표시 문구와 분기 조건은 실행 YAML에서만 편집한다. 장면의 의미가 달라지면 기획 의도와 실행 결과를 함께 검토한다. [분류 기준](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/classification.md)에 따라 독립 파일과 등록부의 연결을 유지한다.
+
+## 장면 원고와 화면 지시
+
+장면 ID와 같은 이름의 파일은 한 장면의 원본이다. 범위형 파일에는 여러 장면에 걸친 사건의 흐름과 해당 구간에만 필요한 설정·제약을 둔다. 파일명에 두 범위가 있어도 중간에 다른 지역의 사건이 들어갈 수 있다. 실제 순서는 분류 등록부를 따른다.
+
+| 원고 항목 | 해석 |
+|---|---|
+| 공간과 경계·진입 감정 | 직전 사건에서 이어받은 위치, 소품, 관계와 인물이 아는 사실 |
+| 입력·완료 계약 | 진행에 필요한 행동과 완료 조건. 표시 문구와 재생 순서는 실행 대본에서 확인한다. |
+| 화면 순서·연출 | 각 행의 화면 ID에 적용할 지시. `—`는 추가 연출 지시가 없는 화면이다. 자동 분기와 사용자 입력을 구분한다. |
+| 종료 변화·재진입 | 다음 장면으로 전달할 결과와 재개할 위치. 저장 동작의 설계와 실제 구현 여부는 별도로 확인한다. |
+| 삽화 팔레트 | 해당 장면에서만 달라지는 구도·공개 시점·대체문과 연결 상태. 보완 구도나 재생성용 참조만으로 현재 그림을 교체하지 않는다. |
+
+`[A]`와 `[B]`는 집필용 경로 표기다. 플레이어에게는 「」 안의 선택문을 표시한다. 선택한 경로의 응답과 행동만 재생하며, 인물의 고정 결정은 플레이어의 선택 실패로 처리하지 않는다. 선택 전에 넘기면 미확정 선택으로, 행동 전에 넘기면 미완료 입력으로 돌아간다. 고정 연출의 요약은 선택을 대신하지 않는다. 재진입 시 완료한 조사·전투·인수·짐 정리·확인을 다시 요구하지 않는다.
+
+조우 이후의 그림은 승리한 경로에서만 공개한다. 실패·이탈·재시도는 [삽화별 기본 조건](illustration-main.md#삽화별-기본-조건)을 따른다. 구간 전체에 적용하는 제작 주석을 별도 플레이 행동으로 집계하지 않는다.
+
+[장면 원고 대조 절차](../../skills/shared/slime-story-dialogue/references/writing-main.md#장면-원고-대조)
 
 ## 공통 재생 설계
 
