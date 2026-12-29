@@ -1,0 +1,59 @@
+{
+  "names": {
+    "ridge-boar": "등성이 멧돼지",
+    "beast": "덤불송곳니",
+    "stone-crab": "돌껍질게",
+    "reed-crawler": "갈대등벌레",
+    "ash-fox": "잿빛여우"
+  },
+  "scenes": {
+    "10.11": [
+      "ridge-boar"
+    ],
+    "11.04": [
+      "beast",
+      "beast"
+    ],
+    "11.09": [
+      "stone-crab"
+    ],
+    "12.04": [
+      "beast",
+      "beast"
+    ],
+    "22.09": [
+      "reed-crawler"
+    ],
+    "24.02": [
+      "ash-fox",
+      "ash-fox"
+    ],
+    "27.04": [
+      "ridge-boar"
+    ],
+    "29.08": [
+      "reed-crawler"
+    ],
+    "34.06": [
+      "stone-crab",
+      "stone-crab"
+    ],
+    "35.05": [
+      "beast"
+    ],
+    "37.10": [
+      "ridge-boar"
+    ],
+    "41.06": [
+      "reed-crawler",
+      "reed-crawler"
+    ],
+    "50.02": [
+      "beast"
+    ],
+    "53.04": [
+      "beast",
+      "beast"
+    ]
+  }
+}

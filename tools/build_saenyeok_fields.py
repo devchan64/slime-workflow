@@ -2,9 +2,13 @@
 import json
 from pathlib import Path
 import sys
+from tempfile import NamedTemporaryFile
 
 TERRACE, RIDGE = "starwell-terrace", "dry-ridge"
 # 전용 필드의 신규 전투에만 쓰는 고정 전장.
+OPPONENTS = Path(__file__).with_name("saenyeok-opponents-main.json")
+OPPONENT_DIRECTORY = "story-opponents"
+SCENES, NAMES, BATTLE_STATS = "scenes", "names", "battleStats"
 LAYOUTS = Path(__file__).with_name("saenyeok-battlefields-main.json")
 SCENE_ARENAS = {
     "11.09": "saenyeok-11-09",
@@ -85,12 +89,33 @@ def field(key):
                 tiles=dict(rows=rows,objects=objects), connections=[gate], arenaSource="meadow" if town else "boar-ridge")
 
 
+def publish_opponents(target, stats):
+    """발행 전에 전장 누락과 미등록 종을 검사한다. 오류가 나면 기존 편성을 보존한다."""
+    raw = OPPONENTS.read_bytes()
+    ledger = json.loads(raw)
+    scenes = ledger[SCENES]
+    if scenes.keys() != SCENE_ARENAS.keys():
+        raise ValueError("전장과 적 편성의 장면 목록이 다릅니다.")
+    for scene, lineup in scenes.items():
+        if not isinstance(lineup, list) or not lineup:
+            raise ValueError(f"{scene} 적 편성이 비어 있습니다.")
+        for key in lineup:
+            if key not in stats or not isinstance(ledger[NAMES].get(key), str) or not ledger[NAMES][key].strip():
+                raise ValueError(f"{scene} 몬스터 종류와 표시 이름을 확인하세요.")
+    destination = target.parent / OPPONENT_DIRECTORY / OPPONENTS.name
+    destination.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(dir=destination.parent, delete=False) as stream:
+        stream.write(raw)
+    Path(stream.name).replace(destination)
+
+
 if __name__ == "__main__":
-    pack = dict(story="saenyeok", companions=COMPANIONS, formations=FORMATIONS, fields={key:field(key) for key in DECOR},
+    pack = dict(story="saenyeok", opponentLedger=True, companions=COMPANIONS, formations=FORMATIONS, fields={key:field(key) for key in DECOR},
                 battleStats={species:dict(hp=hp,attack=2,defense=0) for species,hp in (("ridge-boar",8),("ash-fox",6),("stone-crab",7),("beast",6),("reed-crawler",5))},
                 places=[dict(mapId=key,column=x,row=y) for key,x,y in LANDMARKS])
     pack["fields"][RIDGE].update(sceneArenas=SCENE_ARENAS, storyBattlefields=json.loads(LAYOUTS.read_bytes()))
     target = Path(sys.argv[1])
+    publish_opponents(target, pack[BATTLE_STATS])
     target.parent.mkdir(parents=True,exist_ok=True)
     target.with_suffix(".tmp").write_text(json.dumps(pack,ensure_ascii=False))
     target.with_suffix(".tmp").replace(target)
