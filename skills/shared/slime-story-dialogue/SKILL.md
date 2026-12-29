@@ -9,6 +9,10 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 원고를 정리하거나 채택할 때는 [캐릭터 스토리 원장 관리](../slime-ledger-edit/SKILL.md#캐릭터-스토리-원장-관리)를 따른다.
 
+## 장면 진행과 분량
+
+진입 조건·조사·미로·동료 편성이나 분량을 다룰 때는 [진행 검증 절차](references/gameplay-main.md)와 [공통 진행 기준](../../../docs/story-editor/gameplay-main.md)을 적용한다. 작품 원장에는 장면별 조건과 예외, 실제 산정 입력을 기록한다.
+
 ## 대본과 삽화 편성
 
 장면을 작성하거나 수정할 때는 [집필과 검증 절차](references/writing-main.md)에 따라 배역과 선행 사건, 분기 합류와 정보 공개 순서를 확인한다. 대본의 소유 경로와 선택·스킵·재개 동작은 [대본과 재생 기준](../../../docs/story-editor/script-main.md)을 따른다.

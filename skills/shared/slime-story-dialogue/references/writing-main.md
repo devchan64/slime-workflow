@@ -236,7 +236,7 @@
 
 ### 장면을 게임에 연결하는 제작 흐름
 
-이 절차는 장면의 집필부터 실행 검수까지의 작업 순서다. [장면 발생 조건](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/gameplay/scene-trigger-review.md)의 각 장면 행과 해당 원문의 입력·완료 계약을 작업 기준으로 삼고, 실행 방식은 [스토리 진행 명세](https://github.com/devchan64/slime-system-docs/blob/main/system/specifications/social-economy/SYS-0087-story-progression.md)를 따른다. 표에 계획을 적었다는 사실과 게임에 구현된 사실을 구분한다.
+이 절차는 장면의 집필부터 실행 검수까지의 작업 순서다. [장면 발생 조건](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/gameplay/scene-triggers-main.md)의 각 장면 행과 해당 원문의 입력·완료 계약을 작업 기준으로 삼고, 실행 방식은 [스토리 진행 명세](https://github.com/devchan64/slime-system-docs/blob/main/system/specifications/social-economy/SYS-0087-story-progression.md)를 따른다. 표에 계획을 적었다는 사실과 게임에 구현된 사실을 구분한다.
 
 1. **범위와 상태 확인:** 대상 씬·직전과 다음 씬, 선택 분기·동료·이미 남은 기록을 읽는다. 등록된 실행 대본과 선행 조건, 기존 검수 결과를 대조하고 확인된 사실·제작 결정·미정 의존성을 구분한다. 적 시점의 정보는 주인공의 현장 지식에 넣지 않는다.
 2. **진입과 달성 설계:** 직전 단계의 확정 결과와 새 장면의 발생 계기, 위치·행동·조사·선택·승리 조건을 별도로 적는다. 플레이어에게 현재 요구할 행동과 판정 결과를 구체화한다. 대화만 보는 장면도 허용하되 연속 반복을 피하고, 추가 행동은 장면의 상황과 성과에 연결한다. 분기는 선택한 경로만 수행해 공통 결과에 합류하며 미선택 경로의 기록을 만들지 않는다.
