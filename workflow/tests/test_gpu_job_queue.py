@@ -543,6 +543,45 @@ class GpuJobQueueTests(unittest.TestCase):
         current_memory_query_patch.start()
         self.addCleanup(current_memory_query_patch.stop)
 
+    def test_memory_query_retries_keep_ticket_until_valid_reservation(self):
+        observed_ticket_paths = []
+        def observe_retry_wait(interval):
+            observed_ticket_paths.append(queue_module.read_priority_tickets())
+            self.assertEqual(json.loads((self.current_job_path/'status.json').read_text())['status'], 'queued')
+
+        valid_memory_sample = (24000, 20000)
+        transient_query_error = queue_module.GpuObservationError('timeout')
+        with patch.object(queue_module, 'read_gpu_memory', side_effect=[
+                transient_query_error, valid_memory_sample, transient_query_error,
+                valid_memory_sample, valid_memory_sample]), patch.object(
+                queue_module.time, 'sleep', side_effect=observe_retry_wait), patch.object(
+                queue_module.subprocess, 'Popen', return_value=Mock(returncode=0, poll=Mock(return_value=0))) as launch:
+            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path), 0)
+        self.assertEqual(len(observed_ticket_paths), 2)
+        self.assertEqual(len(observed_ticket_paths[0]), 1)
+        self.assertEqual(*observed_ticket_paths)
+        launch.assert_called_once()
+
+    def test_cancel_during_timeout_does_not_retry_or_launch(self):
+        def cancel_waiting_ticket(interval):
+            (self.current_job_path/'cancel.request').touch()
+
+        with patch.object(queue_module.subprocess, 'run', side_effect=queue_module.subprocess.TimeoutExpired(
+                'amd-smi', 10)) as query, patch.object(queue_module.time, 'sleep', side_effect=cancel_waiting_ticket), patch.object(
+                queue_module.subprocess, 'Popen') as launch:
+            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path), 0)
+        query.assert_called_once()
+        launch.assert_not_called()
+        self.assertEqual(json.loads((self.current_job_path/'status.json').read_text())['status'], 'cancelled')
+
+    def test_memory_query_invalid_json_never_launches(self):
+        with patch.object(queue_module.subprocess, 'run', return_value=Mock(stdout='')) as query, patch.object(
+                queue_module.time, 'sleep'), patch.object(queue_module.subprocess, 'Popen') as launch:
+            self.assertEqual(queue_module.execute_queued_generation(self.current_job_path), 1)
+        self.assertEqual(query.call_count, queue_module.GPU_QUERY_FAILURE_LIMIT)
+        launch.assert_not_called()
+        self.assertIn('JSONDecodeError', (self.current_job_path/'status.json').read_text())
+
     def test_generator_runs_with_hermes_reservation_when_capacity_allows(self):
         import os
         current_active_root = queue_module.GPU_QUEUE_DIRECTORY / 'active'

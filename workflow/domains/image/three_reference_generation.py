@@ -103,6 +103,7 @@ def verify_reference_snapshots(current_job_root, current_request_record):
     if 'reference_snapshots' in current_request_record:
         if not isinstance(reference_snapshot_records, list) or len(reference_snapshot_records) != len(current_reference_names):
             raise ValueError('참조 사본 메타데이터 목록 오류')
+    verified_reference_hashes = []
     for current_reference_index, current_reference_name in enumerate(current_reference_names, 1):
         if current_reference_name != f'reference-{current_reference_index}.png':
             raise ValueError('참조 사본 경로 또는 순서 오류')
@@ -141,3 +142,5 @@ def verify_reference_snapshots(current_job_root, current_request_record):
             if current_reference_path.is_symlink():
                 raise ValueError('참조 사본 심볼릭 링크는 허용하지 않습니다.') from current_file_error
             raise ValueError('참조 사본 일반 파일을 확인할 수 없습니다.') from current_file_error
+        verified_reference_hashes.append(current_hash_object.hexdigest())
+    return tuple(verified_reference_hashes)

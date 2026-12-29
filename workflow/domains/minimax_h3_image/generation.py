@@ -1,10 +1,13 @@
 """H3 Image requests use the common image history and GPU queue."""
 from workflow.common.generation_storage import resolve_generation_index
 import json
-import re
 from pathlib import Path
 from urllib.parse import urlsplit
+from workflow.domains.minimax_h3_image.resume_duplicates import (
+    IMAGE_JOB_NAME_PATTERN, duplicate_image_warning, find_duplicate_images, reviewed_image_fingerprint,
+)
 
+from generators.minimax_h3_image.residency import IMAGE_WORKER_PATH
 from generators.minimax_h3_image.contracts import STORAGE, PYTHON, inspect_runtime, validate_request
 from workflow.domains.image.image_generation import ImageGenerationManager, MANAGER_HISTORY_ROOT
 from workflow.common.management_transport import send_management_json_response
@@ -17,7 +20,7 @@ class MiniMaxH3ImageManager(ImageGenerationManager):
         self.job_storage_root = STORAGE
 
     def select_generation_runner(self, saved_request_record=None):
-        return 'generators/minimax_h3_image/worker.py'
+        return IMAGE_WORKER_PATH
 
     def select_generation_python(self, saved_request_record=None):
         return PYTHON
@@ -40,7 +43,7 @@ class MiniMaxH3ImageManager(ImageGenerationManager):
         directory = Path(directory)
         root = Path(self.job_storage_root)
         if (root.is_symlink() or directory.is_symlink() or not directory.is_dir()
-                or not re.fullmatch(r"\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}-[a-f0-9]{8}", directory.name)
+                or not IMAGE_JOB_NAME_PATTERN.fullmatch(directory.name)
                 or directory.parent.resolve() != root.resolve()):
             raise ValueError('MiniMax 이미지 재개 작업 경로 오류')
         return directory
@@ -65,17 +68,35 @@ class MiniMaxH3ImageManager(ImageGenerationManager):
         directory = self._resume_directory(directory)
         result = preview_gpu_resume_records(directory, self.select_generation_service(), self._resume_command(directory),
                                              lambda _request: self._validate_resume_input(directory))
+        matching_image_jobs = find_duplicate_images(directory)
+        result['expected_resume_fingerprint'] = reviewed_image_fingerprint(
+            result['expected_resume_fingerprint'], matching_image_jobs)
+        if matching_image_jobs:
+            result['duplicate_warning'] = duplicate_image_warning(matching_image_jobs)
         return {'id': directory.name, 'service': 'minimax-h3-image', **result,
                 'note': '저장된 입력·참조·상태와 실행 명령을 확인했습니다. GPU 가용성은 별도입니다.'}
 
     def resume_reviewed_generation_job(self, directory, fingerprint):
-        from workflow.common.gpu_job_queue import resume_gpu_generation
+        from workflow.common.gpu_job_queue import fingerprint_resume_job_records, resume_gpu_generation
         directory = self._resume_directory(directory)
         command = self._resume_command(directory)
-        return resume_gpu_generation(directory, expected_resume_fingerprint=fingerprint,
+        original_resume_fingerprint = fingerprint_resume_job_records(directory)
+
+        def validate_reviewed_image(current_job_path):
+            self._validate_resume_input(current_job_path)
+            if reviewed_image_fingerprint(original_resume_fingerprint, find_duplicate_images(current_job_path)) != fingerprint:
+                raise ValueError('재개 기록 또는 동일 입력 작업 상태가 변경됐습니다. 다시 검토하세요.')
+
+        return resume_gpu_generation(directory, expected_resume_fingerprint=original_resume_fingerprint,
                                      expected_resume_service=self.select_generation_service(),
                                      expected_resume_command=command,
-                                     resume_validation_callback=lambda current: self._validate_resume_input(current))
+                                     resume_validation_callback=validate_reviewed_image)
+
+    def validate_generation_resume(self, selected_job_directory):
+        current_job_path = self._resume_directory(selected_job_directory)
+        self._validate_resume_input(current_job_path)
+        if find_duplicate_images(current_job_path):
+            raise ValueError('동일 입력 작업이 있습니다. 생성 재개 검토에서 확인하세요.')
 
     def enrich_generation_status(self, job_root, status):
         path = job_root / 'request.json'

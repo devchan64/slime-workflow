@@ -70,7 +70,7 @@ GPU_MEMORY_REQUIREMENTS['pixal-experiment'] = 65536  # 초기 실측 전 GPU 단
 GPU_MEMORY_REQUIREMENTS[MINIMAX_VIDEO_SERVICE] = 81920
 GPU_MEMORY_REQUIREMENTS[MINIMAX_REFERENCE_SERVICE] = 81920
 GPU_MEMORY_REQUIREMENTS['minimax-h3-experiment'] = 81920  # H3 최초 실행 전 보수적 GPU 단독 예약.
-GPU_MEMORY_REQUIREMENTS[MINIMAX_IMAGE_SERVICE] = 81920  # 이미지 모델 실측 전 단독 예약.
+GPU_MEMORY_REQUIREMENTS[MINIMAX_IMAGE_SERVICE] = residency.IMAGE_RESERVATION_MIB
 GPU_MEMORY_REQUIREMENTS[UNIRIG_EXPERIMENT_SERVICE] = 32768  # 초기 실측 전 보수적 단독 예약.
 # 공유 실행 환경을 변경하는 동안에만 새 작업 시작을 막는다.
 GPU_EXCLUSIVE_SERVICES = frozenset({'management-setup'})
@@ -78,6 +78,8 @@ GPU_MEMORY_REQUIREMENTS[PROMPT_TRANSLATION_SERVICE] = 32768  # 번역 후 작가
 # 음악 모델의 초기 예약값. 실제 관측 피크는 공용 메모리 이력이 갱신한다.
 GPU_MEMORY_REQUIREMENTS.update({MINIMAX_MUSIC_SERVICE:7000,'sfx-dasheng-audiogen':20000})
 GPU_POLL_INTERVAL = 2
+GPU_QUERY_FAILURE_LIMIT = 4
+GPU_MEMORY_QUERY_COMMAND = ('amd-smi', 'metric', '-m', '--json')
 GPU_GENERATION_WAIT = '다른 GPU 작업이 끝날 때까지 기다립니다. Hermes 모델만 함께 실행할 수 있습니다.'
 HERMES_RESIDENT_HOST_FLOOR_MIB = 12 * 1024  # Qwen 3.8 실측 약 9.6 GiB와 로딩 여유를 포함한 초기 추정.
 PRIORITY_ORDER_FILE = 'priority-order'
@@ -107,13 +109,28 @@ HERMES_PIDFD_GROUP_FLAG = 4  # Linux PIDFD_SIGNAL_PROCESS_GROUP
 # 고정 여유분 추가 차감은 단독 실행이 가능한 작업도 무기한 차단한다.
 
 
+class GpuObservationError(RuntimeError):
+    """예약을 결정할 수 없는 일시적 장치 조회 실패."""
+
+
+def query_gpu_memory_snapshot():
+    try:
+        query_result_record = subprocess.run(list(GPU_MEMORY_QUERY_COMMAND), capture_output=True,
+                                             text=True, check=True, timeout=10)
+        device_memory_values = json.loads(query_result_record.stdout)['gpu_data'][0]['mem_usage']
+        selected_memory_domain = select_gpu_memory_domain(device_memory_values)
+        total_memory_mib = int(device_memory_values[f'total_{selected_memory_domain}']['value'])
+        free_memory_mib = int(device_memory_values[f'free_{selected_memory_domain}']['value'])
+        if total_memory_mib <= 0 or free_memory_mib > total_memory_mib:
+            raise ValueError('GPU 메모리 범위 오류')
+        return selected_memory_domain, total_memory_mib, max(0, free_memory_mib)
+    except (subprocess.SubprocessError, OSError, ValueError, KeyError, IndexError,
+            TypeError, AttributeError, OverflowError) as query_failure_error:
+        raise GpuObservationError(type(query_failure_error).__name__) from query_failure_error
+
+
 def read_gpu_memory():
-    memory_query_result = subprocess.run(['amd-smi', 'metric', '-m', '--json'], capture_output=True, text=True, check=True, timeout=10)
-    current_memory_values = json.loads(memory_query_result.stdout)['gpu_data'][0]['mem_usage']
-    current_memory_domain = select_gpu_memory_domain(current_memory_values)
-    current_total_memory = int(current_memory_values[f'total_{current_memory_domain}']['value'])
-    current_free_memory = max(0, int(current_memory_values[f'free_{current_memory_domain}']['value']))
-    return current_total_memory, current_free_memory
+    return query_gpu_memory_snapshot()[1:]
 
 
 def select_gpu_memory_domain(current_memory_values):
@@ -122,8 +139,7 @@ def select_gpu_memory_domain(current_memory_values):
 
 
 def read_gpu_memory_domain():
-    current_memory_result = subprocess.run(['amd-smi', 'metric', '-m', '--json'], capture_output=True, text=True, check=True, timeout=10)
-    return select_gpu_memory_domain(json.loads(current_memory_result.stdout)['gpu_data'][0]['mem_usage'])
+    return query_gpu_memory_snapshot()[0]
 
 
 def read_host_available_memory():
@@ -1157,6 +1173,8 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
     current_memory_guard = None
     current_telemetry_recorder = None
     current_memory_domain = None
+    consecutive_query_failures = 0
+    pending_query_error = None
     try:
         with (GPU_QUEUE_DIRECTORY/'execution.lock').open('a') as gpu_execution_handle:
             while True:
@@ -1190,8 +1208,25 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                     write_record_atomically(generation_job_path/WORKER_STATUS_FILENAME,{'status':WORKER_QUEUED_STATE,'message':'GPU 대기열 순서를 확인할 수 없어 대기 중입니다. 기록을 확인하세요.'})
                     time.sleep(GPU_POLL_INTERVAL)
                     continue
-                current_memory_domain = read_gpu_memory_domain()
-                memory_total_value, memory_free_value = read_gpu_memory()
+                # 예약 잠금을 반환한 뒤에만 재시도한다. 기존 티켓과 취소·일시정지 처리를 유지한다.
+                if pending_query_error:
+                    consecutive_query_failures += 1
+                    failure_message_text = f'GPU 메모리 조회 실패 {consecutive_query_failures}/{GPU_QUERY_FAILURE_LIMIT} ({pending_query_error})'
+                    print(failure_message_text, flush=True)
+                    if consecutive_query_failures >= GPU_QUERY_FAILURE_LIMIT:
+                        raise GpuObservationError(failure_message_text) from pending_query_error
+                    write_record_atomically(generation_job_path / WORKER_STATUS_FILENAME, {
+                        'status': WORKER_QUEUED_STATE, 'queue_position': queue_position_value,
+                        'message': failure_message_text + ' · 기존 순서로 재시도합니다.'})
+                    pending_query_error = None
+                    time.sleep(GPU_POLL_INTERVAL)
+                    continue
+                try:
+                    current_memory_domain = read_gpu_memory_domain()
+                    memory_total_value, memory_free_value = read_gpu_memory()
+                except GpuObservationError as memory_query_error:
+                    pending_query_error = memory_query_error
+                    continue
                 resident_key = residency.profile_key(WORKFLOW_ROOT_DIRECTORY, generation_job_path, generation_command_record, current_memory_domain)
                 memory_estimate_record = estimate_required_memory(generation_command_record['service'], GPU_MEMORY_REQUIREMENTS[generation_command_record['service']], identify_execution_command(generation_command_record['command'], generation_job_path, current_memory_domain))
                 required_memory_value = memory_estimate_record['required_memory_mib']
@@ -1292,7 +1327,12 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                                     reservation_record.update(resident_state=RESIDENT_STOP_STATE, release_reason=RESIDENT_RELEASE_INCOMPATIBLE)
                                     write_record_atomically(reservation_path, reservation_record)
                         # 아직 사용하지 않은 예약분만 차감해 모델 로딩 여유를 확보한다.
-                        memory_total_value, memory_free_value = read_gpu_memory()
+                        try:
+                            memory_total_value, memory_free_value = read_gpu_memory()
+                        except GpuObservationError as memory_query_error:
+                            pending_query_error = memory_query_error
+                            continue
+                        consecutive_query_failures = 0
                         host_available_memory = read_host_available_memory()
                         unreserved_host_memory = max(0, host_available_memory - reserved_host_memory_value)
                         current_pool_available = calculate_gpu_pool_capacity(current_memory_domain,memory_free_value,unreserved_host_memory)
