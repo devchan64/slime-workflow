@@ -11,6 +11,9 @@ SCENES_PER_CHAPTER = 12
 SCENE = re.compile(r"^### (\d\d\.\d\d) · (.+)$", re.M)
 LINK = re.compile(r"\[([^\]]+)\]\(chapter-(\d\d)-main.md\)")
 DURATION = re.compile(r"^[\d /]+분$")
+CHOICE_MARKER = "[선택"
+CHOICE_LINE = re.compile(r"^\[선택 (\d\d\.\d\d)\] (.+)$")
+REQUIRES_CHOICE = "requiresChoice"
 DIALOGUE = re.compile(r"^\*\*(.+?)\*\*\s*(.+)$")
 SECTION = "## "
 FOOTER = "\n---\n"
@@ -138,11 +141,31 @@ def reading_lines(body):
         line = LINK.sub(lambda match: match[1], raw.strip())
         if not line or line.startswith(SECTION) or DURATION.fullmatch(line):
             continue
+        if line.startswith(CHOICE_MARKER):
+            condition = CHOICE_LINE.fullmatch(line)
+            if not condition:
+                raise ValueError(f"잘못된 지문 선택 조건 {line}")
+            yield dict(requiresChoice=condition[1], text=condition[2])
+            continue
         dialogue = DIALOGUE.fullmatch(line)
         if dialogue:
             yield dict(actor=dialogue[1], text=dialogue[2])
         else:
             yield dict(text=line)
+
+
+def validate_reading_choices(scenes):
+    """같은 선택지 묶음의 모든 경로에 지문이 있어야 한다. 이후의 선택은 참조할 수 없다."""
+    earlier_groups = {}
+    for key, scene in scenes.items():
+        conditions = [line[REQUIRES_CHOICE] for line in scene["lines"] if REQUIRES_CHOICE in line]
+        for target in conditions:
+            group = earlier_groups.get(target)
+            if not group or not group.issubset(conditions) or target >= key:
+                raise ValueError(f"{key} 선택 지문 누락 또는 잘못된 선행 선택 {target}")
+        options = set(scene.get("options", {}))
+        for option in options:
+            earlier_groups[option] = options
 
 
 def compile_story(source):
@@ -187,6 +210,7 @@ def compile_story(source):
         reached.update(targets)
     if set(scenes) - reached != {next(iter(scenes))}:
         raise ValueError("연결되지 않은 장면")
+    validate_reading_choices(scenes)
     bind_field_events(scenes)
     return scenes
 
