@@ -66,3 +66,11 @@ test('번역 이력에서 화면에 표시할 수 없는 언어 코드는 추가
     assert.deepEqual(historyInputAdditionalSettings({target_language}, 'prompt-translation'), {target_language});
   }
 });
+
+test("MiniMax 이미지 카드에 현재 태그만 표시한다", () => {
+  const imageHistoryService = "minimax-h3-image";
+  const originalImageRequest = {tag:"이슬온·첫빛탑·r1"};
+  assert.deepEqual(historyInputSummary(originalImageRequest,imageHistoryService).filter(value=>value.startsWith("태그 ")),["태그 이슬온·첫빛탑·r1"]);
+  assert.deepEqual(historyInputSummary({...originalImageRequest,history_tag:"수정"},imageHistoryService).filter(value=>value.startsWith("태그 ")),["태그 수정"]);
+  assert.deepEqual(historyInputSummary({...originalImageRequest,history_tag:""},imageHistoryService).filter(value=>value.startsWith("태그 ")),[]);
+});

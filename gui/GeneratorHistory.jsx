@@ -98,6 +98,7 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
   const [filter,setFilter]=useState("");
   const marker = page?.marker ?? null;
   const filteredByMarker = marker !== null;
+  const selectedHistoryTag = summariesForSelection => summariesForSelection?.history_tag ?? (service === managementServiceIds.minimaxH3Image ? summariesForSelection?.tag : undefined);
   const appliedCondition = <>{filteredByMarker && markerLabel(marker)}{filter ? <>{filteredByMarker && " · "}작업 ID 또는 태그 ‘<span style={{overflowWrap:"anywhere"}}>{filter}</span>’</> : !filteredByMarker && "전체 이력"}</>;
   const [pageSize,setPageSize]=useState(10);
   const [selected,setSelected]=useState(null);
@@ -332,7 +333,7 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
     return (<section ref={bottomDetailRef} tabIndex={-1} hidden={!visible} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{visible && <>
             {renderHistoryHeading(record.id,returnToHistory,"이력 목록으로")}
             {resultFirst && resultPanel}
-            <HistoryTagEditor key={record.id} service={service} id={record.id} value={summaries[record.id]?.history_tag} onSaved={updateHistoryTag}/>
+            <HistoryTagEditor key={record.id} service={service} id={record.id} value={selectedHistoryTag(summaries[record.id])} onSaved={updateHistoryTag}/>
             <div className="generator-history-actions">
               {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} aria-controls={job?.id===record.id ? `${resultPanelId}-input` : undefined} onClick={event=>{if(job?.id===record.id){event.currentTarget.focus();setJob(null);return;}perform(()=>showInput(record.id),historyErrorScope.input);}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
             </div>
@@ -343,7 +344,7 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
                 <button type="button" onClick={()=>perform(()=>restore(job.request,job),historyErrorScope.input)}>이 입력으로 생성하기</button>
               )}
             </section>}
-            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} tag={summaries[record.id]?.history_tag} allowPriority={allowPriority} onDeleted={deleted}
+            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} tag={selectedHistoryTag(summaries[record.id])} allowPriority={allowPriority} onDeleted={deleted}
               onJobStatus={updateJobStatus} onControlRefresh={()=>setResultRevision(value=>value+1)}/>}
             {renderSelectionAction?.(record)}
             {!resultFirst && resultPanel}

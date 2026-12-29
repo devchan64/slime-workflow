@@ -46,7 +46,8 @@ export function historyInputSummary(request, service = '') {
   const result = [];
   if (typeof request.history_tag === 'string' && request.history_tag.trim())
     result.push(`태그 ${request.history_tag.trim()}`);
-  if (typeof request.tag === 'string' && request.tag.trim() && request.tag.trim() !== service)
+  const imageTagEdited = service === managementServiceIds.minimaxH3Image && typeof request.history_tag === 'string';
+  if (!imageTagEdited && typeof request.tag === 'string' && request.tag.trim() && request.tag.trim() !== service)
     result.push(`태그 ${request.tag.trim()}`);
   if (
     Number.isInteger(request.width) &&

@@ -20,6 +20,21 @@ class MiniMaxH3ImageTests(unittest.TestCase):
         self.request = {'action': 'generate', 'prompt': 'a small red house', 'images': [],
                         'width': 1024, 'height': 1024, 'steps': 6, 'seed': 42}
 
+    def test_image_tag_restores_latest_edit_without_changing_prompt(self):
+        generation_job_id = '2026-11-26_12-00-00-12345678'
+        tagged_image_request = validate_request(dict(self.request, tag='  이슬온·첫빛탑·r1  '))
+        self.assertEqual(tagged_image_request['prompt_sha256'], validate_request(self.request)['prompt_sha256'])
+        with tempfile.TemporaryDirectory() as temporary_job_root:
+            saved_job_directory = Path(temporary_job_root) / generation_job_id
+            saved_job_directory.mkdir()
+            saved_image_request = dict(tagged_image_request, references=[], reference_snapshots=[])
+            (saved_job_directory / 'request.json').write_text(json.dumps(saved_image_request))
+            for expected_image_tag in ('이슬온·첫빛탑·r1', '첫빛탑·r2', ''):
+                if expected_image_tag != tagged_image_request['tag']:
+                    (saved_job_directory / 'history-tag.json').write_text(json.dumps({'tag': expected_image_tag}))
+                restored_image_request = load_saved_input(temporary_job_root, generation_job_id)['request']
+                self.assertEqual(restored_image_request.get('tag', ''), expected_image_tag)
+
     def test_service_request_and_queue_identity(self):
         manager = MiniMaxH3ImageManager()
         with patch('workflow.domains.minimax_h3_image.generation.inspect_runtime', return_value={'ready': True, 'generation_ready': True}):

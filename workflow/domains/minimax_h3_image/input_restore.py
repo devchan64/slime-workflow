@@ -1,5 +1,6 @@
 """Read and verify saved MiniMax image inputs without changing the job."""
 from generators.minimax_h3_image.sampling import saved_sampler
+from workflow.common.history_summaries import read_history_summary
 from workflow.common.gpu_job_contract import MINIMAX_IMAGE_SERVICE
 import base64
 import hashlib
@@ -41,6 +42,11 @@ def load_saved_input(root, job):
             raise ValueError('참조 이미지가 변경됐습니다.')
         images.append(base64.b64encode(data).decode('ascii'))
     request = {key: saved[key] for key in ('action', 'width', 'height', 'steps', 'seed')}
+    # 이력에서 지운 태그는 빈 값으로 남으므로 원본 태그를 되살리지 않는다.
+    saved_history_summary = read_history_summary(directory, MINIMAX_IMAGE_SERVICE)
+    current_image_tag = saved_history_summary.get('history_tag', saved_history_summary.get('tag'))
+    if current_image_tag:
+        request['tag'] = current_image_tag
     request['sampler'] = saved_sampler(saved)
     request['prompt'] = saved['user_prompt']
     request['images'] = images
