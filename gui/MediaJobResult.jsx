@@ -7,7 +7,7 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import GenerationProgress from "./GenerationProgress.jsx";
 import {ref2vaEncodingObservation} from "./generationProgressModel.mjs";
 import {validGenerationEstimate} from "./generationEstimate.mjs";
-import {isMediaResultStatus,mediaResultErrorMessage,mediaResultPendingMessage,validMediaResultDetails} from "./mediaResultValidation.mjs";
+import {musicQueuePosition,isMediaResultStatus,mediaResultErrorMessage,mediaResultPendingMessage,validMediaResultDetails} from "./mediaResultValidation.mjs";
 import {LiveRefreshControl,useLiveRefresh} from "./LiveRefresh.jsx";
 import JobIdentifier from "./JobIdentifier.jsx";
 import RecordFolder from "./RecordFolder.jsx";
@@ -82,13 +82,14 @@ function MediaJobResultForSelection({service,id,kind=mediaKind.video,children,fo
         }
         let estimate=validGenerationEstimate(response.job.estimate) ? response.job.estimate : null;
         setJob({...response.job,estimate});setCheckedAt(new Date());setError("");
-        let referenceEncoding=null, ramWait=null, numericRecovery=null, prepared=false;
+        let musicPosition=null, referenceEncoding=null, ramWait=null, numericRecovery=null, prepared=false;
         if(kind===mediaKind.audio || service===managementServiceIds.minimaxH3Ref2va || service===managementServiceIds.minimaxH3I2v){
           const optionalController=new AbortController();let optionalDeadline;
           const abortOptional=()=>optionalController.abort();
           controller.signal.addEventListener("abort",abortOptional,{once:true});
           try {
             const detail=await Promise.race([managementCommand(service,managementCommandIds.status,{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
+            if(service===managementServiceIds.musicMinimax)musicPosition=musicQueuePosition(detail,id,response.job.status);
             prepared=kind===mediaKind.audio && detail?.id===id && detail.status===generationStatus.completed && response.job.status===generationStatus.completed && detail.result?.prepared===true;
             if(service===managementServiceIds.minimaxH3I2v && detail?.id===id && detail.status===response.job.status && typeof detail.numericRecovery==="string")numericRecovery=detail.numericRecovery;
             if(service===managementServiceIds.minimaxH3I2v && detail?.status===generationStatus.queued)ramWait=detail.ram_wait;
@@ -98,7 +99,7 @@ function MediaJobResultForSelection({service,id,kind=mediaKind.video,children,fo
           finally{clearTimeout(optionalDeadline);controller.signal.removeEventListener("abort",abortOptional);}
         }
         if(!active || controller.signal.aborted)return;
-        setJob({...response.job,estimate,referenceEncoding,ramWait,numericRecovery,prepared});
+        setJob({...response.job,estimate,musicPosition,referenceEncoding,ramWait,numericRecovery,prepared});
 
       }catch(problem){if(active && !controller.signal.aborted)setError(mediaResultErrorMessage(problem,"작업 결과를 확인할 수 없습니다."));}
       finally{clearTimeout(deadline);if(active && !controller.signal.aborted){setAttemptedAt(new Date());setLoading(false);}}
@@ -123,6 +124,8 @@ function MediaJobResultForSelection({service,id,kind=mediaKind.video,children,fo
         <strong>실행 진단 및 복구</strong>
         <p role={job.status===generationStatus.failed ? "alert" : "status"}>{job.numericRecovery}</p>
       </section>}
+      {service===managementServiceIds.musicMinimax && job.status===generationStatus.queued && !error &&
+        <p className="music-queue-status" role="status"><strong>GPU 대기열 · {job.musicPosition ? `${job.musicPosition}번째` : "순서 확인 중"}</strong> 앞선 작업이 끝나고 메모리가 확보되면 자동으로 시작합니다.</p>}
       <p className="media-result-note" role="status">{inGenerator && kind===mediaKind.audio && typeof job.note==="string" ? job.note.replace(/^완료 결과와 상세 로그·분리 음원은 해당 생성기 이력에서 확인하세요\.\s*/,"") : job.note}</p>
       {!hideProgress && ([generationStatus.queued,generationStatus.running].includes(job.status) ? <GenerationProgress jobId={id} service={service} job={job} live={live} supportsProgress={kind===mediaKind.video} showQueryTime={false} referenceTime={checkedAt}/> : <details><summary>진행 정보 보기</summary><GenerationProgress jobId={id} service={service} job={job} supportsProgress={kind===mediaKind.video} showQueryTime={false} referenceTime={checkedAt}/></details>)}
       {kind===mediaKind.audio && job.result_status===mediaResultStatus.available && job.file_observation!==fileObservation.unavailable && <div className="media-audio-tracks">

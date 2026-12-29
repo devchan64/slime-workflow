@@ -344,7 +344,8 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
                 <button type="button" onClick={()=>perform(()=>restore(job.request,job),historyErrorScope.input)}>이 입력으로 생성하기</button>
               )}
             </section>}
-            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} tag={selectedHistoryTag(summaries[record.id])} allowPriority={allowPriority} onDeleted={deleted}
+            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} tag={selectedHistoryTag(summaries[record.id])}
+              resumeSummary={service===managementServiceIds.musicMinimax ? historyInputSummary(summaries[record.id],service).join(" · ") : undefined} allowPriority={allowPriority} onDeleted={deleted}
               onJobStatus={updateJobStatus} onControlRefresh={()=>setResultRevision(value=>value+1)}/>}
             {renderSelectionAction?.(record)}
             {!resultFirst && resultPanel}
