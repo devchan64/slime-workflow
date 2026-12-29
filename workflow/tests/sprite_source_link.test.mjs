@@ -115,3 +115,14 @@ test('인간형 적 걷기 시트는 영문 경로 대신 한국어 제목을 �
     assert.equal(sheetTitle(registeredWalkPath,'monsters · registered · '+enemyActorId+' · walk-v1 · sheet'),expectedWalkTitle);
   }
 });
+
+test('드렌의 공유 원본은 인간형 적 야외필드로, 조우 시트는 인간형 적 전투액션으로 분류한다',()=>{
+  for(const action of ['idle','walk']){
+    assert.equal(sheetCategory(`assets/characters/dren/animations/${action}/${action}-v1.png`),'humanEnemy');
+  }
+  for(const action of ['ready','attack','hurt']){
+    const path = `assets/sprites/monsters/registered/dren-enemy/${action}-main/sheet.png`;
+    assert.equal(sheetCategory(path),'humanEnemyBattle');
+    assert.match(sheetTitle(path),/^드렌 · /);
+  }
+});

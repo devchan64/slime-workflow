@@ -1,5 +1,5 @@
 import {spriteAction, sheetCategoryId} from './spriteSheetIds.mjs';
-import {sheetCategory} from './spriteSourceLink.mjs';
+import {sheetCategory, enemyKeyForCharacter, enemyDisplayName} from './spriteSourceLink.mjs';
 import {decode,convertIndexedToRgb} from 'fast-png';
 import * as gif from 'gifenc';
 
@@ -14,8 +14,9 @@ export const motionArea = Object.freeze({field:'field', battle:'battle'});
 export const facing = Object.freeze({left:'left', right:'right'});
 
 function actorKind(actor, path) {
+  if (sheetCategory(path).startsWith(sheetCategoryId.humanEnemy)) return '인간형 적';
   if (actor) return actor === PLAYER_ID ? '플레이어' : '동료';
-  return sheetCategory(path).startsWith(sheetCategoryId.humanEnemy) ? '인간형 적' : '몬스터';
+  return '몬스터';
 }
 
 export const labels={idle:'대기',walk:'걷기',ready:'전투 준비',attack:'공격',hurt:'피격',rest:'휴식'};
@@ -27,8 +28,10 @@ export function catalog(items){
     const monster=item.animationIds?.find(id=>id.startsWith(MONSTER_PREFIX))?.split('.')[1];
     if(!actor&&!monster)continue;
     const kind = actorKind(actor, item.path);
-    const key=kind+'/'+(actor||monster);
-    if(!groups.has(key))groups.set(key,{key,kind,name:actor?item.label.split(' · ')[0]:monster,items:[]});
+    const actorId = enemyKeyForCharacter(actor) ?? actor ?? monster;
+    const key = kind + '/' + actorId;
+    const name = enemyDisplayName(actorId) ?? (actor ? item.label.split(' · ')[0] : monster);
+    if(!groups.has(key))groups.set(key,{key,kind,name,items:[]});
     groups.get(key).items.push(item);
   }
   return [...groups.values()];

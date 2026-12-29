@@ -12,9 +12,19 @@ export const sheetCategoryNames = {
   effect: "이펙트 에셋",
 };
 
+// 실명 적의 야외 원본과 조우 키가 달라도 검수 목록에서는 같은 인물이다.
+const enemyCharacterKeys = new Map([['dren', 'dren-enemy']]);
+export function enemyKeyForCharacter(actor) {
+  return enemyCharacterKeys.get(actor);
+}
+
 const humanEnemyKoreanNames = new Map([
-  ["guard", "병사"], ["pursuer", "도적 추격자"], ["captain", "경비대장"], ["serk", "세르크"],
+  ["dren-enemy", "드렌"], ["guard", "병사"], ["pursuer", "도적 추격자"], ["captain", "경비대장"], ["serk", "세르크"],
 ]);
+
+export function enemyDisplayName(key) {
+  return Array.from(enemyCharacterKeys.values()).includes(key) ? humanEnemyKoreanNames.get(key) : undefined;
+}
 
 export function sheetSource(category){
   return category===sheetCategoryId.baseline || category===sheetCategoryId.baselineBattle ? sheetSourceId.baseline : sheetSourceId.assets;
@@ -34,7 +44,10 @@ export function sheetCategory(path="",source=sheetSourceId.assets){
       return battle ? sheetCategoryId.humanEnemyBattle : sheetCategoryId.humanEnemy;
     return battle ? sheetCategoryId.monsterBattle : sheetCategoryId.monster;
   }
-  return /\/(?:boxing|push-kick|heavy-slash|rising-slash|thrust|strong-strike|longsword-(?:slash|ready|hurt)|ready|attack|hurt)\//.test(path) ? sheetCategoryId.characterBattle : sheetCategoryId.character;
+  const battle = /\/(?:boxing|push-kick|heavy-slash|rising-slash|thrust|strong-strike|longsword-(?:slash|ready|hurt)|ready|attack|hurt)\//.test(path);
+  const character = path.match(/^assets\/characters\/([^/]+)\/animations\//)?.[1];
+  if (enemyKeyForCharacter(character)) return battle ? sheetCategoryId.humanEnemyBattle : sheetCategoryId.humanEnemy;
+  return battle ? sheetCategoryId.characterBattle : sheetCategoryId.character;
 }
 
 const registeredActionNames = new Map([
