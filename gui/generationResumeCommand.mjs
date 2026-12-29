@@ -9,6 +9,7 @@ const reviewedResumeServices = new Set([
   managementServiceIds.dwpose,
 ]);
 const fingerprintResumeServices = new Set([
+  managementServiceIds.musicMinimax,
   managementServiceIds.sfxDashengAudiogen,
   managementServiceIds.promptTranslation,
 ]);
