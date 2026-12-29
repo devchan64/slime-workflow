@@ -12,7 +12,7 @@ description: SLIME 공통 게임 QA, 로그인 리뷰, TUI review 서비스 로�
 | 요청 | 적용 절차 | 종료 기준 |
 |---|---|---|
 | 자료·코드 검수, 자동 실험 | 로그인 없이 해당 자료와 검사 도구를 사용한다. 대본 자체는 [대본 검수](../slime-story-dialogue/SKILL.md), 삽화 파일은 [삽화 검수](../slime-illustration-report/SKILL.md)를 따른다. | 자료·실험 결과만 보고하고 실플레이와 구분한다. |
-| 리뷰 로그 확인, review 8786 BUILDING | 아래 리뷰 서비스 로그 점검을 따른다. | 현재 진행 여부와 최근 실패·복구 근거를 보고한다. |
+| 리뷰 로그 확인, review 8786 BUILDING, UI 부분 빌드 검증 | 아래 리뷰 서비스 로그 점검을 따른다. | 현재 진행 여부와 최근 실패·복구 근거를 보고한다. |
 | 로그인 리뷰 | [로그인과 접속 복구](references/login-main.md) | 요청한 인증·캐릭터 선택·월드 진입 지점에서 마친다. |
 | 실제 플레이 | [계정과 접속 상태](references/login-main.md)를 확인하고 필요한 경우에만 로그인한다. 아래에서 해당 편과 기능을 선택한다. | 요청한 구간 또는 선택 경로의 종결과 저장 여부를 판정한다. |
 | 특정 상태 재현·관리자 기능 | [관리자 재현과 복구](references/admin-review-main.md) | 변경 전후와 복구하지 못한 상태를 보고한다. |
@@ -27,6 +27,16 @@ description: SLIME 공통 게임 QA, 로그인 리뷰, TUI review 서비스 로�
 2. `tail -n 80 .dev-tui/review.log`로 최근 단계를 확인한다. 필요하면 마지막 `/management-review/start`부터 오류 원문과 후속 종료 기록을 찾는다. heartbeat가 반복한 과거 로그는 제외한다.
 3. building이면 몇 초 뒤 다시 조회한다. 같은 started에서 completed/total과 실제 작업 로그의 변화를 비교한다. 초기 0/0이나 heartbeat만으로 정지·진행을 단정하지 않는다. started가 바뀌면 새 빌드로 구분한다.
 4. UI 빌드 종료 코드와 전체 발행 결과를 구분한다. state, lastSuccess, exitCode, missingLabels를 대조해 마지막 성공 시각과 현재 상태를 따로 보고한다. 반복 실행 원인은 [감시 및 재시도 조건](../../../review/service.py)과 로그로 확인되는 범위에서만 설명한다. 조회 실패 시 마지막 관측 시각과 확인하지 못한 항목을 밝힌다.
+
+### UI 부분 빌드 검증
+
+리뷰 로그를 확인할 때 최근 빌드 종류와 선택 이유를 함께 보고한다. 부분 빌드 검증을 요청받으면 다음 근거로 분기 선택과 발행 성공을 각각 판정한다.
+
+1. 마지막 `/management-review/start` 이후의 로그를 `/review/watch`부터 다음 watch 또는 재시작 직전까지 나눈다. heartbeat는 제외한다. 재시작 전 사례는 시각과 함께 별도로 표시한다.
+2. `/review/changed`의 경로와 개수를 대조한다. 직전 빌드 성공 후 프론트엔드 `src/`·`review/` 안에서만 내용이 바뀌면 `UI만 빌드`가 예상된다. 초기 실행, 실패 후 재시도, 원장·잠금 파일·공용 렌더러 등 공유 입력 변경은 전체 빌드가 정상이다.
+3. [발행 코드](../../../workflow/build_frontend_review.py)와 대조한다. 같은 구간에서 `/frontend-review/ui-bundle`을 확인하고 전체 빌드 전환 문구, `/frontend-review/asset`, `/frontend-review/tile-map-review`가 있는지 살핀다. 기존 산출물이 불완전해 전체 빌드로 전환했다면 그 이유를 보고한다. UI 전용 경로에서는 에셋 진행률 0/0과 `/frontend-review/complete` 생략이 가능하다.
+4. 해당 시작 시각과 일치하는 헬스체크에서 ready, exitCode 0, lastSuccess 갱신을 확인한다. 가능하면 `slime-workflow/.tmp/manager-current/manager-source.json`의 UI 경로가 로그의 번들명과 일치하는지 확인하고, 전후 맵·애니메이션 파일의 inode와 수정 시각을 비교한다. 번들 가져오기나 UI 명령 성공만 확인했다면 최종 발행은 미확인으로 남긴다. 소요 시간은 같은 실행의 started와 finished가 있을 때만 비교한다.
+5. 실제 UI 단독 사례가 없거나 근거가 부족하면 `slime-workflow`에서 `.venv/bin/python -m unittest workflow.tests.test_review_service`로 분기·자식 프로세스 전달·산출물 보존·전체 전환을 검증한다. 실제 번들로 추가 확인할 때는 발행본을 임시 폴더에 복사하고 빌더의 WORKFLOW_REPO_ROOT를 임시 루트로 지정한 뒤 `SLIME_REVIEW_UI_ONLY=1`을 해당 호출에만 설정해 해당 복사본에만 발행한다. UI 메뉴 교체와 기존 맵·애니메이션 보존 결과를 운영 중인 프로세스의 관측 결과와 구분한다. 검증을 위해 감시 파일이나 실제 발행본을 수정하지 않는다.
 
 ## QA 범위와 판정 (main)
 
