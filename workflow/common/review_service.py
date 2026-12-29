@@ -20,6 +20,7 @@ ROOT = Path(__file__).resolve().parents[2]
 LIVE = ROOT / '.tmp/manager-current'
 SOURCE = 'manager-source.json'
 ENTRY = 'preview.html'
+UI_ONLY = 'SLIME_REVIEW_UI_ONLY'
 BUILD_ONLY = 'SLIME_REVIEW_BUILD_ONLY'
 
 

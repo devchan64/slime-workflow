@@ -1,8 +1,10 @@
 """프론트엔드 에셋 계약을 읽어 독립적인 애니메이션 검수 스냅샷을 만든다."""
 import sys
+import os
 import re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
+from workflow.common.review_service import UI_ONLY, SOURCE, ENTRY
 from workflow.common.animation_labels import CHARACTER_NAMESPACE, add_character_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
@@ -24,6 +26,16 @@ try:
 except ImportError:
     from link_review_file import link_or_copy_review_file
 
+UI_DIRECTORY = re.compile(r'ui-[a-f0-9]{16}')
+SPRITE_INDEX = 'sprite-assets.json'
+MAP_DIRECTORY = 'isloon-map-review'
+MAP_INDEX = 'block-map-index.json'
+MAP_ENTRY = 'map-review.html'
+ANCHOR_PAGE = 'anchors.html'
+LABEL_PATH = 'slime-assets/assets/ui/animation-labels.yaml'
+MANAGER_TEMPLATE = 'frame-manager.html'
+PAGE_PLACEHOLDER = '__MANAGER_PAGES__'
+REVIEW_LOG = 'frontend-review.log'
 WORKFLOW_REPO_ROOT = Path(__file__).resolve().parents[1]
 REVIEW_DIRECTION_NAMES = ('down_left', 'down_right', 'up_left', 'up_right')
 REVIEW_IMAGE_SUFFIXES = {'.png', '.jpg', '.jpeg', '.webp'}
@@ -361,10 +373,8 @@ def load_animation_review(frontend_asset_root, animation_metadata_path):
 
 
 def generated_review_path(path):
-    import re
-    return path.name in {'preview.html', 'sprite-assets.json', 'manager-source.json',
-                         'frontend-review.log', 'isloon-map-review'} or bool(
-        re.fullmatch(r'(?:animation-\d+|ui-[a-f0-9]{16})', path.name))
+    return (path.name in {ENTRY, SPRITE_INDEX, SOURCE, REVIEW_LOG, MAP_DIRECTORY}
+            or bool(UI_DIRECTORY.fullmatch(path.name) or re.fullmatch(r'animation-\d+', path.name)))
 
 
 def clear_generated_review_files(output_review_directory):
@@ -394,23 +404,83 @@ def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=
     with tempfile.TemporaryDirectory(dir=live.parent, prefix='review-stage-') as tmp:
         staged = Path(tmp) / 'new'
         staged.mkdir()
-        _render_frontend_review(frontend_repository_path, ui_bundle_directory, staged)
-        publish_review(staged, live)
+        previous = None
+        if ui_bundle_directory and os.environ.get(UI_ONLY) == '1':
+            previous = reusable_source(live, frontend_repository_path)
+            if previous is None:
+                print('기존 검수 산출물이 불완전하여 전체 빌드로 전환합니다.', flush=True)
+        if previous is None:
+            _render_frontend_review(frontend_repository_path, ui_bundle_directory, staged)
+        else:
+            render_ui_update(previous, ui_bundle_directory, staged, live)
+        publish_review(staged, live, ui_only=previous is not None)
     return live
 
 
-def publish_review(staged, live):
+def reusable_source(live: Path, frontend: Path) -> dict | None:
+    """발행 잠금 안에서 동일 저장소의 맵과 애니메이션이 남아 있는지 확인한다."""
+    required = (live / SPRITE_INDEX, live / MAP_DIRECTORY / MAP_INDEX,
+                live / MAP_DIRECTORY / MAP_ENTRY, live / REVIEW_LOG)
+    if live.is_symlink() or not all(path.is_file() for path in required):
+        return None
+    try:
+        source = json.loads((live / SOURCE).read_bytes())
+        if source['frontendRepository'] != str(frontend.resolve()) or not source['assets']:
+            return None
+        if not source['pages'] or not all(isinstance(page.get('path'), str) for page in source['pages']):
+            return None
+        for index in range(1, len(source['assets']) + 1):
+            if not (live / f'animation-{index}' / ANCHOR_PAGE).is_file():
+                return None
+        return source
+    except (OSError, ValueError, TypeError, KeyError, AttributeError):
+        return None
+
+
+def write_manager(staged: Path, source: dict, styles: str):
+    template = resolve_review_ui_asset(MANAGER_TEMPLATE).read_text()
+    template = template.replace('</style>', '</style><style>'+styles+'</style>', 1)
+    pages = json.dumps(source['pages'], ensure_ascii=False).replace('<', '\\u003c')
+    (staged / ENTRY).write_text(template.replace(PAGE_PLACEHOLDER, pages))
+    (staged / SOURCE).write_text(json.dumps(source, ensure_ascii=False, indent=2))
+
+
+def render_ui_update(source: dict, bundle: Path, staged: Path, live: Path):
+    """기존 메뉴에서 번들 항목만 제자리 교체하고 라벨 경고를 상태 조회에 유지한다."""
+    from workflow.import_ui_bundle import import_ui_bundle
+
+    def trace(stage, message):
+        print(f'{datetime.now().isoformat()}/frontend-review/{stage} {message}', flush=True)
+
+    for line in (live / REVIEW_LOG).read_text().splitlines():
+        if f'/frontend-review/{MISSING_LABEL_STAGE} ' in line:
+            print(line, flush=True)
+    pages = []
+    replacement = import_ui_bundle(bundle, staged, trace)
+    for page in source['pages']:
+        if UI_DIRECTORY.fullmatch(page['path'].partition('/')[0]):
+            pages.extend(replacement)
+            replacement = []
+        else:
+            pages.append(page)
+    source['pages'] = pages + replacement
+    write_manager(staged, source, read_review_shared_styles())
+
+
+def publish_review(staged, live, *, ui_only=False):
     """빌드가 끝난 뒤에만 관리 대상 파일을 교체하고 메뉴를 마지막에 게시한다."""
     live.mkdir(exist_ok=True)
     if live.is_symlink():
         raise ValueError('검수 경로에 심볼릭 링크를 사용할 수 없습니다.')
     new = {p.name for p in staged.iterdir()}
-    if not {'manager-source.json', 'preview.html'} <= new or not all(
+    if not {SOURCE, ENTRY} <= new or not all(
             generated_review_path(p) for p in staged.iterdir()):
         raise ValueError('검수 산출물 구성을 확인하세요.')
     old = {p.name for p in live.iterdir() if generated_review_path(p)}
-    order = sorted(new - {'manager-source.json', 'preview.html'}) + [
-        'preview.html', 'manager-source.json'] + sorted(old - new)
+    if ui_only:
+        old = {name for name in old if name in {SOURCE, ENTRY} or UI_DIRECTORY.fullmatch(name)}
+    order = sorted(new - {SOURCE, ENTRY}) + [
+        ENTRY, SOURCE] + sorted(old - new)
     backup = staged.parent / 'previous'
     backup.mkdir()
     moved = []
@@ -444,7 +514,7 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
     animation_metadata_paths = [frontend_repository_path/current_relative_path for current_relative_path in sorted(locked_sprite_sources) if current_relative_path.endswith('.animation.json')]
     if not animation_metadata_paths:
         raise ValueError(f'애니메이션 메타데이터가 없습니다: {frontend_asset_root}')
-    execution_log_path = output_review_directory/'frontend-review.log'
+    execution_log_path = output_review_directory/REVIEW_LOG
     trace_write_lock = threading.Lock()
     heartbeat_stop_event = threading.Event()
     completed_asset_count = [0]
@@ -496,10 +566,10 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
             for source_image_path in source_image_paths:
                 link_or_copy_review_file(source_image_path, destination_asset_directory/source_image_path.name)
             rendered_page_text = anchor_template_text.replace('__FRAME_RECORDS__', json.dumps(review_frame_records, ensure_ascii=False).replace('<', '\\u003c')).replace('__SOURCE_METADATA__', json.dumps(review_source_metadata, ensure_ascii=False).replace('<', '\\u003c'))
-            (destination_asset_directory/'anchors.html').write_text(rendered_page_text)
+            (destination_asset_directory/ANCHOR_PAGE).write_text(rendered_page_text)
             sprite_asset_records.append({'id':'asset:'+animation_identifier_text,'label':review_source_metadata['displayNameKo']+' '+review_source_metadata['animationVersion'],'fps':1000/review_source_metadata['frameDurationMs'],'frames':[{**frame_record_value,'url':'/'+page_identifier_text+'/'+frame_record_value['image']} for frame_record_value in review_frame_records],'source':review_source_metadata})
             relative_metadata_path = animation_metadata_path.relative_to(frontend_repository_path).as_posix()
-            manager_page_records.append({'id': page_identifier_text, 'label': review_source_metadata['displayNameKo']+' · '+review_source_metadata['animationVersion'], 'path': page_identifier_text+'/anchors.html', 'anchorEditor': True, 'category': 'animation-tool', 'uiMode':'static', 'description':'React · '+animation_identifier_text+' · '+relative_metadata_path})
+            manager_page_records.append({'id': page_identifier_text, 'label': review_source_metadata['displayNameKo']+' · '+review_source_metadata['animationVersion'], 'path': page_identifier_text+'/'+ANCHOR_PAGE, 'anchorEditor': True, 'category': 'animation-tool', 'uiMode':'static', 'description':'React · '+animation_identifier_text+' · '+relative_metadata_path})
             discovered_source_records.append({'metadata': relative_metadata_path, 'displayNameKo': review_source_metadata['displayNameKo'], 'sha256': metadata_provenance_record['sha256'], 'sheets': review_source_metadata['sheets'], 'provenance': review_source_metadata['provenance']})
             completed_asset_count[0] += 1
             emit_review_trace('asset', relative_metadata_path)
@@ -512,17 +582,17 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
                     current_page_identifier = current_action_record['frames'][0]['url'].split('/')[1]
                     current_source_metadata = {**current_action_record['source'], 'actionReviews': character_action_records, 'defaultActionId': current_action_record['id']}
                     current_rendered_page = anchor_template_text.replace('__FRAME_RECORDS__', json.dumps(current_action_record['frames'], ensure_ascii=False).replace('<', '\\u003c')).replace('__SOURCE_METADATA__', json.dumps(current_source_metadata, ensure_ascii=False).replace('<', '\\u003c'))
-                    (output_review_directory/current_page_identifier/'anchors.html').write_text(current_rendered_page)
+                    (output_review_directory/current_page_identifier/ANCHOR_PAGE).write_text(current_rendered_page)
                 manager_page_records = [current_page_record for current_page_record in manager_page_records if current_page_record['id'] not in character_page_identifiers[1:]]
                 next(current_page_record for current_page_record in manager_page_records if current_page_record['id']==character_page_identifiers[0]).update(label=character_display_name+' · 애니메이션 통합 검수', description='React · 대기·휴식·걷기 · 방향 선택 · 동작별 좌표 편집·에셋 직접 적용')
-        (output_review_directory/'sprite-assets.json').write_text(json.dumps({'assets':sprite_asset_records},ensure_ascii=False))
+        (output_review_directory/SPRITE_INDEX).write_text(json.dumps({'assets':sprite_asset_records},ensure_ascii=False))
         if __package__:
             from .build_map_review import build_map_review
         else:
             from build_map_review import build_map_review
-        isloon_review_directory = build_map_review(output_root=output_review_directory/'isloon-map-review')
-        map_review_relative_path=isloon_review_directory.relative_to(output_review_directory).as_posix()+'/map-review.html'
-        map_index_record=json.loads((isloon_review_directory/'block-map-index.json').read_text(encoding='utf-8'))
+        isloon_review_directory = build_map_review(output_root=output_review_directory/MAP_DIRECTORY)
+        map_review_relative_path=isloon_review_directory.relative_to(output_review_directory).as_posix()+'/'+MAP_ENTRY
+        map_index_record=json.loads((isloon_review_directory/MAP_INDEX).read_text(encoding='utf-8'))
         for current_map_record in map_index_record:
             current_map_identifier=current_map_record['id']
             current_review_category, current_review_label = MAP_REVIEW_MENU[current_map_record['kind']]
@@ -541,10 +611,14 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
             manager_page_records.extend(import_ui_bundle(ui_bundle_directory, output_review_directory, emit_review_trace))
         existing_page_identifier_values={current_page_record['id'] for current_page_record in manager_page_records}
         manager_page_records.extend(current_page_record for current_page_record in DEFAULT_MANAGEMENT_TOOL_PAGE_RECORDS if current_page_record['id'] not in existing_page_identifier_values)
-        manager_template_text = resolve_review_ui_asset('frame-manager.html').read_text().replace('</style>', '</style><style>'+shared_review_styles+'</style>', 1)
-        (output_review_directory/'preview.html').write_text(manager_template_text.replace('__MANAGER_PAGES__', json.dumps(manager_page_records, ensure_ascii=False).replace('<', '\\u003c')))
-        (output_review_directory/'manager-source.json').write_text(json.dumps({'frontendRepository': str(frontend_repository_path), 'labelCatalog': {'path': 'slime-assets/assets/ui/animation-labels.yaml', 'sha256': hashlib.sha256((frontend_asset_root/'animation-labels.yaml').read_bytes()).hexdigest()}, 'assets': discovered_source_records, 'pages': manager_page_records}, ensure_ascii=False, indent=2))
-        emit_review_trace('complete', str(output_review_directory/'preview.html'))
+        write_manager(output_review_directory, {
+            'frontendRepository': str(frontend_repository_path),
+            'labelCatalog': {'path': LABEL_PATH, 'sha256': hashlib.sha256(
+                (frontend_repository_path.parent / LABEL_PATH).read_bytes()).hexdigest()},
+            'assets': discovered_source_records,
+            'pages': manager_page_records,
+        }, shared_review_styles)
+        emit_review_trace('complete', str(output_review_directory/ENTRY))
         return output_review_directory
     except Exception:
         emit_review_trace('failure', traceback.format_exc())

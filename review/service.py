@@ -16,7 +16,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from gui import serve
 from workflow.common.management_environment import resolve_management_ui_environment
 from workflow.common.review_service import (
-    HOST, PORT, STATUS_PATH, BUILD_ONLY, BUILDING, FAILED, READY, WAITING, ROOT, last_publication,
+    HOST, PORT, STATUS_PATH, BUILD_ONLY, UI_ONLY, BUILDING, FAILED, READY, WAITING, ROOT, last_publication,
 )
 
 FRONTEND_ENV = 'FRONTEND_REPOSITORY_PATH'
@@ -28,9 +28,11 @@ ASSET_PROGRESS = re.compile(r'/frontend-review/heartbeat assets=(\d+)/(\d+)')
 MISSING_LABEL = '/frontend-review/missing-animation-label '
 RETRY_SECONDS = 60
 POLL_SECONDS = 2
-INPUTS = ('src', 'review', 'packages', 'package.json', 'package-lock.json', 'scripts',
+UI_DIRECTORIES = ('src', 'review')
+INPUTS = (*UI_DIRECTORIES, 'packages', 'map-assets.lock.yaml', 'package.json', 'package-lock.json', 'scripts',
           'sprite-assets.lock.yaml', 'ui-assets.lock.yaml')
-WORKFLOW_INPUTS = ('workflow/build_frontend_review.py', 'workflow/import_ui_bundle.py',
+WORKFLOW_INPUTS = ('gui/ui/map/vendor/field-renderer/manifest.yaml', 'workflow/build_map_review.py',
+                   'workflow/build_frontend_review.py', 'workflow/import_ui_bundle.py',
                    'workflow/common/animation_labels.py', 'gui/serve.py')
 ASSET_INPUTS = ('slime-assets/ledger/manifest.yaml', 'slime-assets/assets/ui/animation-labels.yaml')
 
@@ -62,12 +64,13 @@ class ReviewStatus:
                          exitCode=code, lastSuccess=self.data['lastSuccess'] if code else finished)
 
 
-def build(frontend: Path, status: ReviewStatus) -> int:
+def build(frontend: Path, status: ReviewStatus, *, ui_only: bool = False) -> int:
     """빌드는 격리된 자식에서 수행한다. 종료 요청 시 실행 중인 빌드도 정리한다."""
     python = resolve_management_ui_environment() / 'bin/python'
     command = [str(python), str(BUILD_SCRIPT), FRONTEND_OPTION, str(frontend)]
     status.start()
-    with subprocess.Popen(command, env={**os.environ, BUILD_ONLY: '1'}, text=True,
+    environment = {**os.environ, BUILD_ONLY: '1', UI_ONLY: '1' if ui_only else '0'}
+    with subprocess.Popen(command, env=environment, text=True,
                           stdout=subprocess.PIPE, stderr=subprocess.STDOUT, errors='replace') as child:
         try:
             for line in child.stdout:
@@ -85,22 +88,42 @@ def build(frontend: Path, status: ReviewStatus) -> int:
     return code
 
 
+def only_ui_changed(frontend: Path, changes: list[str]) -> bool:
+    """잠금 파일, 공용 렌더러, 원장 등 공유 입력이 섞이면 전체를 다시 검증한다."""
+    roots = tuple(frontend / name for name in UI_DIRECTORIES)
+    return bool(changes) and all(any(Path(path).is_relative_to(root) for root in roots)
+                                 for path in changes)
+
+
 def watch(frontend, status):
     """빌드 시작 시점과 비교해 빌드 중 변경을 다음 한 번의 실행으로 모은다."""
     paths = [frontend / name for name in INPUTS]
     paths.extend(ROOT / name for name in WORKFLOW_INPUTS)
     paths.extend(frontend.parent / name for name in ASSET_INPUTS)
+    digest_cache = {}
     previous = None
     retry_at = None
     while True:
         try:
-            snapshot = serve.snapshot_review_watch_paths(paths)
+            snapshot = serve.snapshot_review_watch_paths(paths, digest_cache=digest_cache)
         except FileNotFoundError:
             time.sleep(POLL_SECONDS)
             continue
         if snapshot != previous or (retry_at is not None and time.monotonic() >= retry_at):
+            changes = serve.collect_changed_review_paths(previous, snapshot) if previous is not None else []
+            # 실패한 입력이 아직 발행되지 않았으므로 변경이 추가돼도 전체 재시도한다.
+            ui_only = retry_at is None and only_ui_changed(frontend, changes)
+            mode = 'UI만' if ui_only else '전체'
+            reason = '입력 변경'
+            if previous is None:
+                reason = '초기 실행'
+            elif retry_at is not None:
+                reason = '실패 후 재시도'
+            print(f'{timestamp()}/review/watch {mode} 빌드 ({reason}) 변경 {len(changes)}개', flush=True)
+            for path in changes:
+                print(f'{timestamp()}/review/changed {json.dumps(path, ensure_ascii=False)}', flush=True)
             previous = snapshot
-            code = build(frontend, status)
+            code = build(frontend, status, ui_only=ui_only)
             retry_at = time.monotonic() + RETRY_SECONDS if code else None
         time.sleep(POLL_SECONDS)
 

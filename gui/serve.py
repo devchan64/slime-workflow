@@ -170,7 +170,9 @@ def collect_review_watch_paths(parsed_argument_values):
         watch_paths.extend([Path(parsed_argument_values.walking).resolve(), Path(parsed_argument_values.standing).resolve()])
     return tuple(path for path in watch_paths if path.exists())
 
-def snapshot_review_watch_paths(watch_paths):
+def snapshot_review_watch_paths(watch_paths, *, digest_cache=None):
+    """독립 리뷰는 내용으로 비교한다. 기존 GUI 감시는 수정 시각 계약을 유지한다."""
+    next_cache = {}
     watched_file_records = []
     for current_root_path in watch_paths:
         current_file_paths = [current_root_path] if current_root_path.is_file() else current_root_path.rglob('*')
@@ -179,7 +181,20 @@ def snapshot_review_watch_paths(watch_paths):
                 continue
             if any(current_path_part.startswith('.') for current_path_part in current_file_path.relative_to(current_root_path if current_root_path.is_dir() else current_root_path.parent).parts):
                 continue
-            watched_file_records.append((str(current_file_path), current_file_path.stat().st_mtime_ns, current_file_path.stat().st_size))
+            stat = current_file_path.stat()
+            version = stat.st_mtime_ns
+            if digest_cache is not None:
+                identity = (stat.st_dev, stat.st_ino, stat.st_ctime_ns, stat.st_mtime_ns, stat.st_size)
+                cached = digest_cache.get(current_file_path)
+                if cached and cached[0] == identity:
+                    version = cached[1]
+                else:
+                    version = hashlib.sha256(current_file_path.read_bytes()).digest()
+                next_cache[current_file_path] = (identity, version)
+            watched_file_records.append((str(current_file_path), version, stat.st_size))
+    if digest_cache is not None:
+        digest_cache.clear()
+        digest_cache.update(next_cache)
     return tuple(sorted(watched_file_records))
 
 def collect_changed_review_paths(previous_source_snapshot,current_source_snapshot):
