@@ -126,3 +126,13 @@ test('드렌의 공유 원본은 인간형 적 야외필드로, 조우 시트는
     assert.match(sheetTitle(path),/^드렌 · /);
   }
 });
+
+test('총병과 중장 호위는 같은 인간형 적의 야외와 전투 동작으로 구분한다',()=>{
+  for(const [actor,name] of [['musketeer','총병'],['heavy-escort','중장 호위']]){
+    for(const action of ['idle','walk','ready','attack','hurt']){
+      const path = `assets/sprites/monsters/registered/${actor}/${action}-main/sheet.png`;
+      assert.equal(sheetCategory(path), ['idle','walk'].includes(action) ? 'humanEnemy' : 'humanEnemyBattle');
+      assert.ok(sheetTitle(path).startsWith(name+' · '));
+    }
+  }
+});

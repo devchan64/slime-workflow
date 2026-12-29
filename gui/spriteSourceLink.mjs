@@ -24,12 +24,13 @@ export function enemyKeyForCharacter(actor) {
 }
 
 const humanEnemyKoreanNames = new Map([
+  ["musketeer", "총병"], ["heavy-escort", "중장 호위"],
   ["barden-enemy", "바르덴"], ["sabel-enemy", "사벨"], ["orsen-enemy", "오르센"],
   ["dren-enemy", "드렌"], ["guard", "병사"], ["pursuer", "도적 추격자"], ["captain", "경비대장"], ["serk", "세르크"],
 ]);
 
 export function enemyDisplayName(key) {
-  return Array.from(enemyCharacterKeys.values()).includes(key) ? humanEnemyKoreanNames.get(key) : undefined;
+  return humanEnemyKoreanNames.get(key);
 }
 
 export function sheetSource(category){
