@@ -15,6 +15,25 @@ import {generationSourceStatusCommand} from "./generationSourceStatusCommand.mjs
 import {historyObserveRetry} from "./historyObserveRetry.mjs";
 
 /** 저장된 이력과 읽기 전용 원본 상태로 현재 작업을 관측한다. */
+// 순번을 조회하지 못해도 이미 확인한 작업 상태는 표시한다.
+async function readQueueTicket(service,id,signal){
+  try{
+    const ticket=await untilAborted(managementCommand(managementServiceIds.hermesAgent,
+      managementCommandIds.hermesPriorityPreview,{service,id},{signal}),signal);
+    if(ticket?.service===service && ticket.job_id===id &&
+      Number.isSafeInteger(ticket.queue_position) && Number.isSafeInteger(ticket.queue_count) &&
+      ticket.queue_position>0 && ticket.queue_position<=ticket.queue_count)return ticket;
+  }catch{
+    // 작업이 실행으로 넘어간 경우 다음 갱신에서 다시 확인한다.
+  }
+  return null;
+}
+
+function QueueDetails({ticket}){
+  const reason=typeof ticket?.wait_reason==='string' && ticket.wait_reason.trim();
+  return <p><strong>{ticket ? `대기 순번 ${ticket.queue_position} / ${ticket.queue_count}` : '대기 순번 확인 중'}</strong> · 대기 사유 {reason || '확인 중'}</p>;
+}
+
 export default function ActiveGeneratorProgress(props){
   return <ActiveGeneratorProgressForService key={props.service} {...props}/>;
 }
@@ -68,7 +87,9 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resu
               const response=await untilAborted(service===managementServiceIds.promptTranslation ? managementCommand(service,managementCommandIds.translationStatus,{id:row.id},{signal:controller.signal}) : managementCommand(managementServiceIds.hermesAgent,statusCommand,{service,job_id:row.id},{signal:controller.signal}),controller.signal);
               const job=service===managementServiceIds.promptTranslation ? (response?.id===row.id ? response.status : null) : (response?.service===service && response?.job_id===row.id ? response.job : null);
               if(!job || !Object.values(generationStatus).includes(job.status))throw new Error();
-              results[index]={id:row.id,job};
+              const queuedEdit=service===managementServiceIds.minimaxH3Ref2va && job.status===generationStatus.queued;
+              const ticket=queuedEdit ? await readQueueTicket(service,row.id,controller.signal) : null;
+              results[index]={id:row.id,job,queuedEdit,ticket};
             }catch{results[index]={id:row.id,error:true};}
           }
         }
@@ -92,7 +113,7 @@ function ActiveGeneratorProgressForService({service,revision=0,onOpenResult,resu
     {error && <p role="alert">{error}{records && (records.length ? ' 아래는 마지막 조회 결과입니다.' : ' 마지막 조회에서 표시할 진행 작업이 없었습니다.')}</p>}
     {truncated && <p role="status">일부 이력을 확인하지 못했습니다. 전체 이력에서 작업을 확인하세요.</p>}
     {records===null ? null : records.length===0 ? (!loading && !error && <p>{truncated ? '확인된 이력에 진행 중인 생성 작업이 없습니다.' : '진행 중인 생성 작업 없음'}</p>) : <GalleryList aria-label="진행 중인 생성 작업">{records.map(item=><GalleryListItem className="active-generator-job" key={item.id} itemRef={node=>{if(node)jobRefs.current.set(item.id,node);else jobRefs.current.delete(item.id);}}>
-      <div className="active-generator-job-heading"><JobIdentifier id={item.id} compact/>{item.job && <JobStatus state={item.job.status}/>}{resultHref
+      <div className="active-generator-job-heading"><JobIdentifier id={item.id} compact/>{item.job && <JobStatus state={item.job.status}/>}{item.queuedEdit ? <QueueDetails ticket={item.ticket}/> : resultHref
         ? <a href={resultHref(item.id)} target="_blank" rel="noopener" aria-label={item.id+" 작업 결과 보기 (새 탭)"}>작업 결과 보기 (새 탭)</a>
         : <button type="button" aria-label={item.id+" 작업 결과 보기"} onClick={()=>onOpenResult(item.id)}>작업 결과 보기</button>}</div>
       {item.error ? <p role="alert">이 작업의 현재 상태를 확인하지 못했습니다.</p> : <GenerationProgress jobId={item.id} service={service} job={{...item.job,estimate:validGenerationEstimate(item.job.estimate)?item.job.estimate:null}} supportsProgress={service!==managementServiceIds.promptTranslation} showQueryTime={false} referenceTime={checkedAt}/>}

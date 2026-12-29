@@ -26,6 +26,15 @@
 
 효과를 비교할 때는 원본 MP4·프롬프트·시드·생성 설정을 유지하고 참조 PNG만 교체합니다. 생성 후에는 첫 자세와 함께 중간 프레임의 대기 동작, 마지막 프레임에서 다음 루프로 이어지는 접지를 확인합니다.
 
+## H3-Vanish-Anything 객체 제거
+
+[배포 모델](https://huggingface.co/subash/H3-Vanish-Anything)의 사용 허가 범위를 확인하고 `h3_vanish_anything.safetensors`를 `.model/minimax-h3-motion-loras/`에 둡니다. 배포 리비전은 `9194e61a0784a65aa6c4577be4f64279b234dcfc`입니다. 모델 상태에서 크기를 검사하고 실행 직전에 [고정 SHA-256](vanish.py)을 대조합니다. 가중치는 저장소에 포함하지 않습니다.
+
+1. **편집 유형 → 객체 제거**를 선택하고 원본 MP4를 첨부합니다. 미리보기에서 해상도와 평균 FPS, 프레임 수를 확인합니다. 기존 작업은 기본적으로 꺼져 있습니다. CLI는 요청 JSON에 `"vanish_weight": 1.6`을 추가합니다. 끌 때는 키를 생략합니다.
+2. 제거 지시 칸에 `Remove the man in blue on the left, his sword and the sparks.`처럼 지울 대상과 위치를 한 문장으로 적습니다. 이때 항목명 없이 원문이 전달됩니다. 검수 화면에서 최종 문구와 강도를 확인합니다.
+3. 강도는 0 초과 2 이하입니다. 1.6부터 시작하고 잔여물이 있으면 2.0과 비교합니다. 첫 대조에서는 Turbo와 Motion Repair를 끕니다. 객체 제거 선택과 권장 설정 일괄 적용은 두 옵션을 끄고 강도 1.6과 시험 13스텝을 적용합니다. 이력 복원은 저장값을 유지합니다. 일반 편집과 모션 보정은 Turbo 8스텝으로 시작합니다. 배포자의 ComfyUI 예시는 시험 12회·최종 25회입니다. Diffusers의 모델 평가 횟수를 맞추려면 각각 13·26스텝을 선택합니다. 두 환경의 결과가 같다는 보장은 없습니다. 대기 중에는 현재 생성 작업에서 순번과 대기 사유를 확인합니다.
+4. 가려진 부분은 새로 그려집니다. 가람의 검과 상대 검이 교차한 지점, 손가락·검끝의 소실, 섬광 잔여물과 배경 흔들림을 원본과 대조합니다. 배포 예시는 BF16 기반이며 로컬 FP8 품질 및 다른 LoRA와의 결합은 별도 검증이 필요합니다.
+
 ## 프롬프트 작성
 
 [공식 Ref2VA 프롬프트 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md)는 참조 대상 정의(`subject_definitions`), 작업 요약(`summary`), 참조 유지 관계(`retention_analysis`), 상세 장면(`detailed_description`), 장면의 소리(`overall_soundscape`), 배경음악(`non_diegetic_music`)을 순서대로 작성하도록 안내합니다. 화면에서 항목별로 입력하면 비어 있지 않은 항목을 순서대로 합쳐 요청 검토와 이력에 표시합니다. 상세 장면만 필수이며, 단순한 지시도 사용할 수 있습니다. 소리와 음악 항목은 프롬프트에만 반영되며 출력 영상에는 음원이 포함되지 않습니다.

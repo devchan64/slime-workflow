@@ -151,6 +151,29 @@ class Ref2VAContractTest(unittest.TestCase):
                 with self.subTest(overrides=overrides), self.assertRaises(ValueError):
                     validate_request({**self.request, **overrides})
 
+    def test_vanish_optional_strength_and_input_restore(self):
+        import json
+        from workflow.domains.image.three_reference_generation import save_three_reference_inputs
+        from workflow.domains.minimax_h3_ref2va.input_restore import load_saved_input
+
+        job = '2026-11-24_22-18-44-dd9b846b'
+        with tempfile.TemporaryDirectory() as directory, patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
+            self.assertNotIn('vanish_weight', validate_request(self.request))
+            for weight in (0, -1, 2.1, True, None, '1.6', float('nan')):
+                with self.subTest(weight=weight), self.assertRaises(ValueError):
+                    validate_request(dict(self.request, vanish_weight=weight))
+            self.assertEqual(validate_request(dict(self.request, vanish_weight=2))['vanish_weight'], 2)
+            root = Path(directory)
+            target = root / job
+            target.mkdir()
+            request = validate_request(dict(self.request, vanish_weight=1.6, turbo=False, steps=12))
+            saved = save_video_input(target, save_three_reference_inputs(target, request))
+            (target/'request.json').write_text(json.dumps(saved))
+            restored = load_saved_input(root, job)['request']
+            self.assertEqual(restored['vanish_weight'], 1.6)
+            self.assertEqual(restored['prompt'], 'Remove the trail.')
+            self.assertFalse(restored['turbo'])
+
     def test_motion_repair_weight_and_restore(self):
         import json
         from workflow.domains.image.three_reference_generation import save_three_reference_inputs

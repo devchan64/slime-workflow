@@ -21,6 +21,10 @@ description: SLIME에서 원본 MP4를 MiniMax H3 Ref2VA에 입력해 기존 동
 - 상대 제거는 상대의 몸·검·그림자와 제거할 효과를 명시한다. 가람의 파지와 검끝 경로, 가려졌던 부분의 복원을 구분한다. 원본에서 두 검이 합쳐진 구간은 복원 결과를 별도 검수한다.
 - Turbo 사용 시 8스텝을 권장하고 사용자 설정을 우선한다. Motion Repair V2는 선택 사항이다. 보정 효과를 비교할 때는 다른 조건을 고정하고 적용 여부와 강도를 기록한다.
 
+## 객체 제거 전용 LoRA
+
+[H3-Vanish-Anything](../../../workflow/generators/minimax_h3_ref2va/README.md#h3-vanish-anything-객체-제거)을 선택하면 아래 일반 편집 서식 대신 위치와 제거 대상을 담은 짧은 영어 한 문장을 쓴다. 사용자 지정이 없으면 강도 1.6부터 비교한다. 원본을 보존하고 검처럼 겹친 물체가 함께 사라지지 않았는지 확인한다.
+
 ## 원본 편집 프롬프트
 
 [공식 가이드](https://huggingface.co/MiniMaxAI/MiniMax-H3/raw/main/docs/VIDEO_PROMPT_WRITING_GUIDE_ref_en.md)와 [단일 MP4 편집 예시](../../../workflow/generators/minimax_h3_ref2va/README.md#원본-영상에서-일부-대상을-지우는-편집)를 기준으로 다음 순서로 작성한다.

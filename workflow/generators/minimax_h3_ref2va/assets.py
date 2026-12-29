@@ -1,6 +1,7 @@
 """Ref2VA 가중치와 고정된 공식 구성의 준비 상태."""
 from generators.minimax_h3.runtime_contract import LOADER_REVISION
 from pathlib import Path
+from .vanish import vanish_ready
 from generators.minimax_h3.assets import FILES, current_files
 from workflow.generators.minimax_h3_ref2va.contracts import ROOT, PYTHON
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
@@ -40,7 +41,7 @@ def inspect_runtime():
         missing.append('변환 로더 리비전')
     turbo_path,turbo_size,_=REF_FILES[1]
     turbo_ready=not turbo_path.is_symlink() and turbo_path.is_file() and turbo_path.stat().st_size==turbo_size
-    return {'ready': not missing, 'missing': missing, 'turbo_ready':turbo_ready,
+    return {'ready': not missing, 'missing': missing, 'turbo_ready':turbo_ready, 'vanish_ready':vanish_ready(),
             'message': 'Ref2VA 파일 준비 완료 · 실행 시 SHA-256 검증' if not missing else '준비 필요: ' + ', '.join(missing)}
 
 
