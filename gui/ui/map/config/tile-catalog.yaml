@@ -80,7 +80,7 @@ tiles:
   - {id: mossy-ruin-ground, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
   - {id: dark-humus-ground, category: ground, asset: assets/tiles/terrain/non-road/wet-soil-ground-v1.png}
   - {id: cracked-dry-earth-ground, category: ground, asset: assets/tiles/terrain/non-road/orchard-soil-v1.png}
-  - {id: wildflower-meadow-ground, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
+  - {id: wildflower-meadow-ground, category: ground, asset: assets/tiles/terrain/non-road/field-flower-grass-main.png}
   - {id: shallow-reed-water-ground, category: ground, asset: assets/tiles/terrain/non-road/wet-soil-ground-v1.png}
   - {id: volcanic-ash-ground, category: ground, asset: assets/tiles/terrain/non-road/rock-ground-v1.png}
   - {id: round-fieldstone-ground, category: ground, asset: assets/tiles/terrain/non-road/rock-ground-v1.png}
