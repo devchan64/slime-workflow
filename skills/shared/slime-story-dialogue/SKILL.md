@@ -9,6 +9,10 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 원고를 정리하거나 채택할 때는 [캐릭터 스토리 원장 관리](../slime-ledger-edit/SKILL.md#캐릭터-스토리-원장-관리)를 따른다.
 
+## 배역과 외형
+
+[배역 분류와 재등장](../../domains/character-identity-main.md#배역-분류와-재등장)을 따라 서사 등급, 활동 범위와 공개 시점을 확인한다. [배역과 외형 기준](../../../docs/story-editor/cast-main.md)에 맞춰 작품별 인물 설정과 발화 근거를 갱신한다.
+
 ## 장면 진행과 분량
 
 진입 조건·조사·미로·동료 편성이나 분량을 다룰 때는 [진행 검증 절차](references/gameplay-main.md)와 [공통 진행 기준](../../../docs/story-editor/gameplay-main.md)을 적용한다. 작품 원장에는 장면별 조건과 예외, 실제 산정 입력을 기록한다.
