@@ -9,7 +9,7 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 ## 인간형 적의 삽화 원화
 
-무기를 꺼내는 지문과 전투 개시 시점은 [무장 판정](../../../docs/story-human-enemies-main.md#원화-선택과-판정)을 따른다.
+동료와 적의 장비는 [배역별 전투 장비](../slime-illustration-report/SKILL.md#배역별-전투-장비)에서 확인한다. 무기를 꺼내는 지문과 전투 개시 시점은 [무장 판정](../../../docs/story-human-enemies-main.md#원화-선택과-판정)을 따른다.
 
 조우 대본을 작성하거나 검수할 때 [분기별 전투 상대](../../../docs/story-human-enemies-main.md#상대-식별)와 삽화 속 행동 주체를 대조한다. 화자 키와 전투 키를 구분한다.
 
