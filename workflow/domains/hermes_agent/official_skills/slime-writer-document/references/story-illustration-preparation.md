@@ -55,7 +55,7 @@
 
 ## 캐릭터 스토리 삽화 생성 조건
 
-`illustrated-edition/editorial-guide.md`의 ‘삽화 생성 조건’을 따른다. 이미 등록된 원본과 완료 미등록본을 먼저 확인한다. 이전 보류 사유는 새 조건으로 다시 판정하되 이미 요청한 ID를 일괄 재제출하지 않는다.
+`slime-workflow/skills/shared/slime-story-dialogue/references/illustration-main.md`의 ‘삽화 생성 조건’을 따른다. 이미 등록된 원본과 완료 미등록본을 먼저 확인한다. 이전 보류 사유는 새 조건으로 다시 판정하되 이미 요청한 ID를 일괄 재제출하지 않는다.
 
 이슬온 원화 세 장은 생성 결과를 대조하는 시각적 검수 기준이다. 이 기준으로 생성 프롬프트의 버전을 지정하거나 원화 첨부를 요구하지 않는다. 장소·시간대·시점·인물은 해당 대본과 채택 원화를 따른다. 검수 항목은 `slime-workflow/prompts/common/art-style.md`를 따른다.
 

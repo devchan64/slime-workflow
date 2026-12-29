@@ -15,7 +15,7 @@ description: SLIME 필드 몬스터 배치·레벨링 및 콘텐츠·후원·대
 
 - 공통 색인과 작품 간 기획만 루트에 둔다. 인물별 외형·설정과 대본은 해당 작품에서 관리한다. 기존 작품 폴더는 `garam/`, `meari/`, `saenyeok/`, `feinn/`, `trace/`, `signa/`다. 여러 작품이 섞인 초기안을 분리할 때는 각 작품의 현행 대본과 채택 원화를 대조해 폐기된 설정을 되살리지 않는다.
 - 가람편은 인물·배역을 `cast/`, 사건·서사 흐름을 `narrative/`, 진행 조건·편성·분량을 `gameplay/`, 집필·편집 기준을 `writing/`에 둔다. 다른 작품에는 해당 작품의 색인과 구조를 따른다.
-- 가람편 분류표의 `source`는 `garam/` 기준이다. `README.md`, `scenario.md`, `scenes/`의 참조 계약과 장면 ID를 유지한다. 읽기 순서와 분류는 `reading-order.md`, `classification.md`에서, 사건 편성과 삽화는 `episodes/`, `illustrations/`, `illustrated-edition/`에서 찾는다.
+- 가람편 분류표의 `source`는 `garam/` 기준이다. `README.md`, `scenario.md`, `scenes/`의 참조 계약과 장면 ID를 유지한다. 읽기 순서와 분류는 `reading-order.md`, `classification.md`에서, 사건 편성과 삽화는 `episodes/`, `illustrations/`에서 찾는다.
 
 ### 채택과 검수 분리
 
