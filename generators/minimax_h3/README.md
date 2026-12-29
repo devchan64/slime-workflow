@@ -76,8 +76,9 @@ MiniMax H3 영상 작업은 투영층, 토큰 정제 및 Transformer 블록, 어
 
 ## 영상 길이
 
-- **선택 길이:** 22·39·56·90프레임(약 0.92·1.63·2.33·3.75초, 실험), 73·107프레임(약 3.04·4.46초) 또는 124\~345프레임을 17프레임 간격으로 선택합니다. 24fps에서 약 5.17\~14.38초입니다.
-- **길이 제한:** [모델 카드](https://huggingface.co/MiniMaxAI/MiniMax-H3)는 4\~15초를 명시하지만, 현재 [Diffusers 파이프라인](https://huggingface.co/docs/diffusers/main/en/api/pipelines/minimax_h3)은 5\~15초와 `17n+5` 프레임 정렬을 적용합니다. 22·39·56·73·90프레임은 공식 모델 카드의 4초 미만이고, 107프레임은 카드의 4초 이상이나 Diffusers의 5초 미만입니다. 생성기에서는 73·107프레임을 정식 옵션으로 취급하고 22·39·56·90프레임은 실험 옵션으로 유지합니다. 여섯 길이 모두 실행 시 해당 작업에 한해 Diffusers 최소 길이 검사를 완화합니다. 73프레임의 GPU 실행과 결과 품질은 아직 검증되지 않았습니다. 107프레임에서 실제 GPU 생성과 재생을 확인한 조합은 위 검증 기록에 정리했습니다. 이외의 과거 짧은 실험 이력은 조회만 가능합니다.
+- **간단한 동작에 승인된 길이**는 자체 생성·검수로 사용 가능성을 확인한 39·56·73·90·107프레임입니다. 24fps에서 각각 약 1.63·2.33·3.04·3.75·4.46초입니다. 한 번의 베기처럼 시작과 끝이 분명한 동작은 필요한 준비·타점·복귀가 담기는 길이를 고릅니다. 22프레임(약 0.92초)은 실험 옵션입니다.
+- **긴 동작**은 124\~345프레임을 17프레임 간격으로 선택할 수 있습니다(약 5.17\~14.38초). 여러 인물의 움직임을 구별하기 어려우면 긴 후보와 비교합니다. 길이를 늘려도 접촉이나 반격 시점이 정확해진다는 보장은 없습니다.
+- **공식 규격과 로컬 실행**을 구분합니다. [모델 카드](https://huggingface.co/MiniMaxAI/MiniMax-H3)는 4\~15초, [Diffusers 파이프라인](https://huggingface.co/docs/diffusers/main/en/api/pipelines/minimax_h3)은 24fps, 5\~15초와 `17n+5` 정렬을 명시합니다. 로컬 생성기는 22·39·56·73·90·107프레임 요청에 한해 최소 길이 검사를 완화합니다. 공식 최소 길이에 맞추기 위해 승인된 짧은 요청을 임의로 늘리지 않습니다.
 
 기록된 GPU 성공 사례와 다른 길이·모드의 결과는 별도 검증이 필요하며, 메모리 부족이나 실행 실패가 발생할 수 있습니다.
 
@@ -128,6 +129,16 @@ Turbo 설정은 선택 사항이며 생략한 기존 요청·이력은 Turbo 사
 ## 프롬프트 작성
 
 [MiniMax 공식 프롬프트 가이드](https://github.com/MiniMax-AI/MiniMax-H3/blob/main/.agents/skills/h3-prompt-writing/references/base-en.txt)는 첫 이미지 기반 생성에서 **첫 이미지의 구도와 자세 → 동작 시작 → 이어지는 동작 → 마무리 자세** 순서로 묘사하도록 안내합니다. 이미지에서 유지할 인물, 의상, 소품, 위치를 밝히고 카메라와 동작의 순서도 구체적으로 적습니다. 동시에 일어나야 하는 동작은 그 관계를 직접 설명합니다.
+
+### 첫·마지막 이미지 사이의 동작
+
+[공식 FL2VA 가이드 §3.2·§4.2](https://huggingface.co/MiniMaxAI/MiniMax-H3/blob/main/docs/VIDEO_PROMPT_WRITING_GUIDE_base_en.md)에 따라 한 쇼트 안에서 시작 자세, 눈에 보이는 변화, 끝 자세로 돌아오는 과정을 순서대로 씁니다. 두 인물이 함께 움직이면 한쪽의 어떤 행동에 상대가 언제 반응하는지 밝힙니다.
+
+영상 길이는 설정에서 고릅니다. 첫·마지막 이미지의 자동 시점 안내는 유지합니다. 한 쇼트 안의 동작별 프레임 번호나 초 단위 구간표는 설계와 결과 검수에 씁니다. 생성기가 중간 자세를 지정 프레임에 고정하는 기능은 없습니다. 장면 전환용 시각 표기를 개별 동작에 붙이지 않습니다.
+
+**쳐내기와 되베기 예시** — 장면·동작 입력란에 아래처럼 작성합니다. 상대의 검이 밀려나 빈틈이 생기는 순간과 반격을 연결합니다.
+
+> [Shot 1] The camera holds a static full-body side view. Garam stands on the right facing left in the opening guard. A swordsman in blue enters from the left and cuts diagonally down with both hands. Garam snaps his blade outward, knocking the incoming blade clear of the center line. As the opening appears, Garam immediately steps in and cuts diagonally down through the gap. Blue pulls back as the countercut starts, then retreats out of frame. Garam returns to the original guard. Both blades stay sharply defined, without trails, flashes or impact effects.
 
 ### 고정 카메라
 
