@@ -129,6 +129,12 @@ const isFieldMapReview=currentMapRecord.safeTown===false;
 const currentMapRenderOptions=resolveMapRenderOptions(currentMapRecord);
 const currentSafeVisualRecords=isFieldMapReview?await fetchMapReviewRecord('field-safe-visuals.json'):{};
 if(isFieldMapReview)document.querySelector('#status').textContent='필드 결계 이미지 불러오는 중';
+const managedFieldTowers=new Map();
+for(const [currentVisualName,currentVisualRecord] of Object.entries(currentSafeVisualRecords)){
+ for(const currentFieldId of currentVisualRecord.fields??[]){
+  managedFieldTowers.set(currentFieldId,{key:currentVisualName,properties:currentVisualRecord.properties});
+ }
+}
 const currentSafeVisualImages=await loadMapResourceImages(Object.entries(currentSafeVisualRecords).map(([currentVisualName,currentVisualRecord])=>({key:currentVisualName,url:new URL(currentVisualRecord.image,import.meta.url).href})),{signal:currentMapLoadController.signal});
 if(document.querySelector('#show-safe-boundary'))document.querySelector('#show-safe-boundary').closest('label').hidden=!isFieldMapReview;
 if(currentMapRecord.guardCenters?.length)document.querySelector('#status').textContent='경비병 이미지 불러오는 중';
@@ -267,6 +273,8 @@ function renderAppliedTileSourceList(){
  }
  const currentStructureList=document.querySelector('#applied-structure-list');currentStructureList.replaceChildren();
  for(const [currentVisualName,currentVisualRecord] of Object.entries(currentSafeVisualRecords)){
+  if(currentVisualRecord.fields && !currentVisualRecord.fields.includes(currentMapRecord.id))continue;
+  if(currentVisualName===TOWER_VISUAL && managedFieldTowers.has(currentMapRecord.id))continue;
   const currentVisualItem=document.createElement('li'),currentVisualThumbnail=document.createElement('img'),currentVisualLabel=document.createElement('span');
   currentVisualThumbnail.width=42;currentVisualThumbnail.height=42;currentVisualThumbnail.src=new URL(currentVisualRecord.image,import.meta.url).href;currentVisualThumbnail.alt=currentVisualRecord.name??(currentVisualName===TOWER_VISUAL?'결계탑 원본':'결계 오러 원본');
   currentVisualLabel.textContent=currentVisualThumbnail.alt+' · '+currentVisualRecord.sourceSize.join('×');
@@ -321,7 +329,7 @@ function renderSharedReviewMap(currentFitRequested,currentOptionOverrides={}){
  }
  const currentRenderOptions={edges:readReviewOption('edges'),tileEdges:readReviewOption('tile-edges'),blockedAreas:readReviewOption('blocked-areas'),scale:currentScaleValue,offsetX:currentOffsetX,offsetY:currentOffsetY,character:readReviewOption('show-character'),characterCell:currentCharacterCell,temporaryBillboard:currentTemporaryBillboard,...(storyFrame?{character:false,storyFrame}:{}),...currentOptionOverrides};
  if(isFieldMapReview){
-  currentSharedFieldView.render(currentFieldFrame,currentMapRecord,{...currentRenderOptions,safe:readReviewOption('show-safe-boundary'),shadowProfile:currentDisplayOptions['shadow-profile']});
+  currentSharedFieldView.render(currentFieldFrame,currentMapRecord,{...currentRenderOptions,managedTower:managedFieldTowers.get(currentMapRecord.id),safe:readReviewOption('show-safe-boundary'),shadowProfile:currentDisplayOptions['shadow-profile']});
  }else{
   currentSharedFieldView.renderTown(currentMapRecord,{...currentRenderOptions,rotation:currentCameraRotation},projectBlockVertex);
   renderAppliedTileSourceList();

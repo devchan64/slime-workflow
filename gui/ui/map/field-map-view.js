@@ -381,7 +381,10 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      if(!currentObjectCell)throw Error('지형지물 배치 좌표가 맵 범위를 벗어났습니다.');
      const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,currentObjectCell.center,currentFieldFrame.options);
      const currentObjectDepth=resolveFieldSceneryDepth(currentObjectRecord,currentMapRecord,currentFieldFrame.options);
-     const currentSceneryResult=drawFieldSceneryObject(currentFieldScene,currentObjectRecord,currentObjectPlacement.screen,currentObjectDepth,'safe-tower',{...currentFieldFrame.options,shadowSurface:currentMapRecord});
+     const currentManagedTower=currentObjectRecord.kind===reviewObject.wardTower ? currentViewSettings.managedTower : undefined;
+     const currentVisualRecord=currentManagedTower ? {...currentObjectRecord,...currentManagedTower.properties} : currentObjectRecord;
+     const currentTowerTexture=currentManagedTower ? SAFE_TEXTURE_PREFIX+currentManagedTower.key : 'safe-tower';
+     const currentSceneryResult=drawFieldSceneryObject(currentFieldScene,currentVisualRecord,currentObjectPlacement.screen,currentObjectDepth,currentTowerTexture,{...currentFieldFrame.options,shadowSurface:currentMapRecord});
      if(currentObjectRecord.kind===reviewObject.decoration)currentSceneryResult.setData('mapEditorObjectRecord',currentObjectRecord);
     }
     const guardBoundsByGate=new Map();

@@ -10,7 +10,7 @@ import yaml
 from PIL import Image
 from workflow.common.review_asset_publication import publish_review_image_asset
 from workflow.common.generation_records import write_record_atomically
-from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_tile, resolve_registered_sprite, validate_registered_tile_inventory
+from workflow.common.map_tile_assets import UniqueAssetYamlLoader, resolve_registered_asset, load_registered_tiles, resolve_registered_tile, resolve_registered_sprite, validate_registered_tile_inventory
 
 WORKFLOW_ROOT_DIRECTORY=Path(__file__).resolve().parents[1]
 GAME_TILE_SOURCE_SIZE=256
@@ -138,6 +138,39 @@ def load_current_texture_records(validate_complete_inventory=True):
     return exported_texture_records
 
 
+WARD_TOWER_CATALOG = 'assets/ui/ward-towers.yaml'
+WARD_TOWER_DIRECTORY = 'assets/buildings'
+WARD_TOWER_VISUAL_FIELDS = ('anchorX', 'anchorY', 'displayWidthAdjustment', 'displayHeightAdjustment')
+
+
+def build_managed_tower_visuals(texture_output_directory):
+    """관리 도시가 지정된 필드끼리 한 장의 등록 이미지를 공유한다."""
+    current_asset_catalog = load_registered_tiles()
+    current_catalog_path, _ = resolve_registered_asset(WARD_TOWER_CATALOG, *current_asset_catalog, 'assets/ui')
+    current_tower_catalog = yaml.load(current_catalog_path.read_text(), Loader=UniqueAssetYamlLoader)
+    current_tower_styles = current_tower_catalog['styles']
+    current_management_cities = current_tower_catalog['maps']
+    if current_tower_catalog['schema_version'] != 1 or not set(current_management_cities.values()) <= current_tower_styles.keys():
+        raise ValueError('관리 도시 결계탑 설정 오류')
+    managed_tower_visuals = {}
+    for current_city_id, current_tower_style in current_tower_styles.items():
+        current_tower_key = f'tower-{current_city_id}'
+        if not re.fullmatch(r'[a-z][a-z0-9-]*', current_city_id) or current_tower_style['path'] != f'{WARD_TOWER_DIRECTORY}/ward-{current_tower_key}-main.png':
+            raise ValueError('결계탑 관리 도시와 이미지 경로 불일치')
+        current_source_path, current_source_provenance = resolve_registered_sprite(current_tower_style['path'], current_asset_catalog)
+        current_output_path = texture_output_directory / current_source_path.name
+        shutil.copy2(current_source_path, current_output_path)
+        with Image.open(current_source_path) as current_source_image:
+            current_source_size = list(current_source_image.size)
+        managed_tower_visuals[current_tower_key] = {
+            'image': 'textures/' + current_output_path.name + '?v=' + current_source_provenance['sha256'],
+            'name': current_city_id + ' 결계탑', 'sourceSize': current_source_size, 'provenance': current_source_provenance,
+            'fields': [field_map_id for field_map_id, managing_city_id in current_management_cities.items() if managing_city_id == current_city_id],
+            'properties': {visual_field_name: current_tower_style[visual_field_name] for visual_field_name in WARD_TOWER_VISUAL_FIELDS},
+        }
+    return managed_tower_visuals
+
+
 def build_field_safe_visual_records(texture_output_directory):
     """필드맵 검수에서 게임과 같은 결계탑·외곽 오러를 그릴 수 있게 등록 원본을 게시한다."""
     safe_tower_source_path, safe_tower_provenance = resolve_registered_sprite('assets/buildings/ward-tower-v1.png')
@@ -150,6 +183,7 @@ def build_field_safe_visual_records(texture_output_directory):
         safe_tower_size=list(safe_tower_image.size)
         safe_aura_size=list(safe_aura_image.size)
     current_visual_records = {
+        **build_managed_tower_visuals(texture_output_directory),
         'tower':{'image':'textures/'+safe_tower_output_path.name+'?v='+safe_tower_provenance['sha256'],'sourceSize':safe_tower_size,'provenance':safe_tower_provenance},
         'aura':{'image':'textures/'+safe_aura_output_path.name+'?v='+safe_aura_provenance['sha256'],'sourceSize':safe_aura_size,'provenance':safe_aura_provenance},
     }
