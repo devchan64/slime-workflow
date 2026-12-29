@@ -1,0 +1,18 @@
+actor: goim
+name: 고임
+story: saenyeok
+version: main
+report: saenyeok-dream-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-29b81fee-0081-45e6-b4ce-dfcb457d3de1.png
+  sha256: cd51c34c906891a9d60e8406aac460a94c75e3abf9a07bb01ab9ab1c8a3ae8b2
+  review_sha256: 6b2ca31cc887439927f918c3e4fc7851dcb03df34f84009285f58ea46fc6755a
+  path: character-goim-costume-main.png
+character_id: goim
+exclusive_to: 고임
+status: user_approved
+path: character-goim-costume-main.png
+sha256: cd51c34c906891a9d60e8406aac460a94c75e3abf9a07bb01ab9ab1c8a3ae8b2
+adopted_from: character-goim-costume-r1.png

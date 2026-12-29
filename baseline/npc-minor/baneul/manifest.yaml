@@ -1,0 +1,18 @@
+actor: baneul
+name: 바늘
+story: saenyeok
+version: main
+report: saenyeok-ch06-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-5d5be8ca-9cab-421e-aef9-38b73c090fad.png
+  sha256: af4daa909e3f80b465eb58a02c31e5b3f2c687bb46f2c962def0073f91db9a27
+  review_sha256: 9d1ad0276145fff1cb081706dfffa050b56e8764433a1f1eeeec0b00c6b1662b
+  path: character-baneul-costume-main.png
+character_id: baneul
+exclusive_to: 바늘
+status: user_approved
+path: character-baneul-costume-main.png
+sha256: af4daa909e3f80b465eb58a02c31e5b3f2c687bb46f2c962def0073f91db9a27
+adopted_from: character-baneul-costume-r1.png

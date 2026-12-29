@@ -63,3 +63,7 @@
 | 희끗 | [4방향 전신](huikkeut/character-huikkeut-costume-main.png) · [배역 기준](huikkeut/README.md) · [기록](huikkeut/manifest.yaml) |
 | 볼샘 | [4방향 전신](bolsaem/character-bolsaem-costume-main.png) · [배역 기준](bolsaem/README.md) · [기록](bolsaem/manifest.yaml) |
 | 달무리 | [4방향 전신](dalmuri/character-dalmuri-costume-main.png) · [턱 흉터](dalmuri/character-dalmuri-chin-main.png) · [배역 기준](dalmuri/README.md) · [기록](dalmuri/manifest.yaml) |
+| 고임 | [4방향 전신](goim/character-goim-costume-main.png) · [배역 기준](goim/README.md) · [기록](goim/manifest.yaml) |
+| 서리 | [4방향 전신](seori/character-seori-costume-main.png) · [배역 기준](seori/README.md) · [기록](seori/manifest.yaml) |
+| 바늘 | [4방향 전신](baneul/character-baneul-costume-main.png) · [배역 기준](baneul/README.md) · [기록](baneul/manifest.yaml) |
+| 틈 | [4방향 전신](teum/character-teum-costume-main.png) · [배역 기준](teum/README.md) · [기록](teum/manifest.yaml) |

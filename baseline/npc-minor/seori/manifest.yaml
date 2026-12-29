@@ -1,0 +1,18 @@
+actor: seori
+name: 서리
+story: saenyeok
+version: main
+report: saenyeok-dream-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-aa19f585-7ac7-4496-8526-8bd3a8659aa5.png
+  sha256: a159ff944332a2c9c3c2d38e4518ec623759da255c204731608e5995b5128f64
+  review_sha256: dd79e5ab6f22eeccb64a872b1c255e28d500e4a3e83e5b8c761fc72f94ebab98
+  path: character-seori-costume-main.png
+character_id: seori
+exclusive_to: 서리
+status: user_approved
+path: character-seori-costume-main.png
+sha256: a159ff944332a2c9c3c2d38e4518ec623759da255c204731608e5995b5128f64
+adopted_from: character-seori-costume-r1.png

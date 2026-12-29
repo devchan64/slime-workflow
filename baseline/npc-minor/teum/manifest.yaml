@@ -1,0 +1,18 @@
+actor: teum
+name: 틈
+story: saenyeok
+version: main
+report: saenyeok-ch06-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-2e08d45b-cf23-4c56-b057-bcf25f921cd6.png
+  sha256: 3693ab31932700ef95e1008b6965dfd97734f23d2813e1d541d8298371cdcbfe
+  review_sha256: b07df487e7c261621b4797597171d21f366a3dd0fcf1d36913d401a584ba795f
+  path: character-teum-costume-main.png
+character_id: teum
+exclusive_to: 틈
+status: user_approved
+path: character-teum-costume-main.png
+sha256: 3693ab31932700ef95e1008b6965dfd97734f23d2813e1d541d8298371cdcbfe
+adopted_from: character-teum-costume-r1.png
