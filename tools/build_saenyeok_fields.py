@@ -4,8 +4,11 @@ from pathlib import Path
 import sys
 
 TERRACE, RIDGE = "starwell-terrace", "dry-ridge"
-# 전용 필드의 신규 전투에만 쓰는 고정 전장. 돌껍질게 두 장면은 별도 검수까지 기본 전장을 유지한다.
+# 전용 필드의 신규 전투에만 쓰는 고정 전장.
+LAYOUTS = Path(__file__).with_name("saenyeok-battlefields-main.json")
 SCENE_ARENAS = {
+    "11.09": "saenyeok-11-09",
+    "34.06": "saenyeok-34-06",
     "10.11": "boar-ridge-field-1",
     "11.04": "boar-ridge-field-3",
     "12.04": "boar-ridge-field-3",
@@ -86,7 +89,7 @@ if __name__ == "__main__":
     pack = dict(story="saenyeok", companions=COMPANIONS, formations=FORMATIONS, fields={key:field(key) for key in DECOR},
                 battleStats={species:dict(hp=hp,attack=2,defense=0) for species,hp in (("ridge-boar",8),("ash-fox",6),("stone-crab",7),("beast",6),("reed-crawler",5))},
                 places=[dict(mapId=key,column=x,row=y) for key,x,y in LANDMARKS])
-    pack["fields"][RIDGE].update(sceneArenas=SCENE_ARENAS)
+    pack["fields"][RIDGE].update(sceneArenas=SCENE_ARENAS, storyBattlefields=json.loads(LAYOUTS.read_bytes()))
     target = Path(sys.argv[1])
     target.parent.mkdir(parents=True,exist_ok=True)
     target.with_suffix(".tmp").write_text(json.dumps(pack,ensure_ascii=False))

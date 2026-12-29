@@ -75,6 +75,75 @@ def route(chapters, order, ledge, ending):
     return result
 
 
+# 지문만 변경한 판본 쌍에 한정한다. 다른 원고가 발행되면 호환 승인을 상속하지 않는다.
+PROGRESS_COMPATIBILITY = {
+    "d2a2214e4d8ac8c6032447f862a4e216f27b62e89ec03ac25c2637605512e74a": [
+        "dd5b6049682fbbe34d8371d3c63e1dec0b2b8aa1a726a17502b9905ca1283f5b",
+    ],
+}
+MEETING_SYMBOLS = "샘불별"
+MEETING_NARRATION = {'07.02': [('첫 모임이 샘이면 휘파람 반대편 삼각 구멍에서 실을 건져 고리를 돌리고, 불이면 물받이 아래 반달 홈의 알을 혀 밑에 끼우며, 별이면 흰 선 안쪽 문턱을 '
+            '베고 원에 입김을 더한다.',
+            0,
+            ('휘파람 반대편 삼각 구멍에서 실을 건져 고리를 돌린다.',
+             '물받이 아래 반달 홈의 알을 혀 밑에 끼운다.',
+             '흰 선 안쪽 문턱을 베고 원에 입김을 더한다.')),
+           ('샘은 실에서 나는 소리를 좇아 구멍을, 불은 물받이에서 굴린 알로 반달 홈 끝을, 별은 원 위로 그림자가 멎는 곳에서 흰 선 밑의 홈을 찾는다.',
+            1,
+            ('실에서 나는 소리를 좇아 구멍을 찾는다.',
+             '물받이에서 굴린 알로 반달 홈 끝을 찾는다.',
+             '원 위로 그림자가 멎는 곳에서 흰 선 밑의 홈을 찾는다.'))],
+ '07.15': [('마지막 모임이 샘이면 끝의 휘파람, 불이면 목울대의 움직임, 별이면 턱을 닦는 손을 짚는다.',
+            2,
+            ('끝의 휘파람을 짚는다.', '끝의 목울대 움직임을 짚는다.', '끝이 턱을 닦는 손을 짚는다.'))],
+ '14.06': [('마지막이 샘이면 관을 닫고 건조실과 물가에서 입을 다문 채 들린 휘파람의 방향을 찾는다. 불이면 마룻바닥 아래 굴러가는 작은 돌과 목에서만 들리는 소리를 '
+            '손등으로 가른다. 별이면 찬 창과 데운 잔에 턱을 대었다 떼고 숨을 멈춘 뒤 원이 남는 시간을 견준다. 해당 조사 하나만 수행한다.',
+            2,
+            ('관을 닫고 건조실과 물가에서 입을 다문 채 들린 휘파람의 방향을 찾는다.',
+             '마룻바닥 아래 굴러가는 작은 돌과 목에서만 들리는 소리를 손등으로 가른다.',
+             '찬 창과 데운 잔에 턱을 대었다 떼고 숨을 멈춘 뒤 원이 남는 시간을 견준다.'))],
+ '33.06': [('첫 모임이 샘이면 푸른 실 위로 물이 흐르고 불이면 반달이 가는 선을 그으며 별이면 흰 선에 종이 귀가 걸린다. 해당 선 한 곳을 따라 물이 솟는 곳까지 '
+            '이동한다.',
+            0,
+            ('푸른 실 위로 물이 흐른다. 실을 따라 물이 솟는 곳까지 이동한다.',
+             '반달이 가는 선을 그린다. 그 선을 따라 물이 솟는 곳까지 이동한다.',
+             '흰 선에 종이 귀가 걸린다. 흰 선을 따라 물이 솟는 곳까지 이동한다.'))],
+ '39.04': [('불이 첫째면 입구 물받이, 둘째면 반달 홈, 마지막이면 혀 밑 알이 물을 가르는 자리로 간다.',
+            '불',
+            ('입구 물받이로 간다.', '반달 홈으로 간다.', '혀 밑 알이 물을 가르는 자리로 간다.'))],
+ '40.04': [('샘이 입구라면 실을 감은 고리, 가운데면 당긴 문 아래의 실, 마지막이면 목덜미 옆의 고리가 출발점이다.',
+            '샘',
+            ('실을 감은 고리가 출발점이다.', '당긴 문 아래의 실이 출발점이다.', '목덜미 옆의 고리가 출발점이다.'))],
+ '47.02': [('별이 입구면 흰 선을 따라 그림자 끝에서 돌아서고 가운데면 문턱의 홈 위로 올라가며 마지막이면 목에 감긴 원을 떼어 위로 든다.',
+            '별',
+            ('흰 선을 따라 그림자 끝에서 돌아선다.', '문턱의 홈 위로 올라간다.', '목에 감긴 원을 떼어 위로 든다.'))],
+ '48.04': [('샘이 첫 모임이면 입구 삼각 구멍으로 안을 살피고, 둘째면 안으로 휘어진 실을 풀며, 마지막이면 목의 세 점 사이에 바람을 보낸다.',
+            '샘',
+            ('입구 삼각 구멍으로 안을 살핀다.', '안으로 휘어진 실을 푼다.', '목의 세 점 사이에 바람을 보낸다.'))],
+ '55.01': [('샘이면 푸른 실이 닿는 두 점, 불이면 물받이로 모이는 두 길, 별이면 흰 선 양끝에 서로 다른 손이 있다.',
+            0,
+            ('푸른 실이 닿는 두 점에 서로 다른 손이 있다.', '물받이로 모이는 두 길에 서로 다른 손이 있다.', '흰 선 양끝에 서로 다른 손이 있다.'))],
+ '60.09': [('실이 풀리거나 물받이가 엎어지거나 흰 선이 갈라지는 변화 중 해당하는 하나가 보인다.',
+            0,
+            ('실이 풀린다.', '물받이가 엎어진다.', '흰 선이 갈라진다.'))],
+ '62.02': [('입구가 샘이면 푸른 실을 아래로 내리고 불이면 물받이를 든 채 별이면 흰 선을 따라 옆걸음한다.',
+            0,
+            ('푸른 실을 아래로 내린다.', '물받이를 든 채 돌아간다.', '흰 선을 따라 옆걸음한다.'))]}
+
+
+def render_meeting(key, line, order):
+    """숫자는 모임 순번, 문자는 해당 모임이 열린 순서를 기준으로 지문을 고른다."""
+    for original, selector, alternatives in MEETING_NARRATION.get(key, ()):
+        if original not in line:
+            continue
+        if isinstance(selector, int):
+            index = MEETING_SYMBOLS.index(order[selector])
+        else:
+            index = order.index(selector)
+        line = line.replace(original, alternatives[index])
+    return line
+
+
 def render(key, line, order, ledge, ending):
     """제작 지시와 다른 경로의 기억은 플레이어에게 내보내지 않는다."""
     if line.startswith("|"):
@@ -85,6 +154,7 @@ def render(key, line, order, ledge, ending):
         return ""
     if key == DECISIONS[2] and "](chapter-" in line:
         return line.split(" [")[0]
+    line = render_meeting(key, line, order)
     sentences = re.split(r"(?<=\.) ", line)
     if key in LEDGE_TEXT and "위턱" in line:
         parts = LEDGE_TEXT[key]
@@ -162,7 +232,10 @@ def compile_story(source):
         raise ValueError("어느 경로에서도 도달할 수 없는 장면")
     game = dict(decisions=DECISIONS, scenes=scenes, routes=routes, initial=[OBSERVE], atlas=build_map(scenes), **bind_events(scenes))
     fingerprint.update(json.dumps(game, sort_keys=True, ensure_ascii=False).encode())
-    return dict(revision=fingerprint.hexdigest(), **game)
+    revision = fingerprint.hexdigest()
+    if revision in PROGRESS_COMPATIBILITY:
+        game.update(compatibleProgressRevisions=PROGRESS_COMPATIBILITY[revision].copy())
+    return dict(revision=revision, **game)
 
 
 if __name__ == "__main__":
