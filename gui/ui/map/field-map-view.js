@@ -389,7 +389,9 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
       if(!currentFrameCell)throw Error('경비센터 지면 렌더 셀이 없습니다.');
       return currentFrameCell.center;
      });
-     const currentGuardDepth=resolveFieldSurfaceDepth(currentGuardPlacement.position,currentMapRecord,currentFieldFrame.options);
+     // 게임과 같이 네 점유 칸 중 가장 앞쪽 지면 위에 기단 전체를 그린다.
+     const currentGuardDepth=Math.max(...currentGuardPlacement.cells.map(cell=>
+      resolveFieldSurfaceDepth(cell,currentMapRecord,currentFieldFrame.options)));
      const currentGuardImage=currentFieldScene.add.image(currentGuardCenter.x+currentGuardRecord.offsetX,currentGuardCenter.y+currentGuardRecord.offsetY,currentGuardRecord.path).setOrigin(currentGuardRecord.anchorX,currentGuardRecord.anchorY).setDepth(currentGuardDepth+FIELD_REVIEW_TOWER_DEPTH);
      applyTerrainAmbientTint(currentGuardImage,currentMapRecord);
      currentGuardImage.setScale(currentFieldFrame.options.tileWidth*GUARD_CENTER_FOOTPRINT_SIZE/currentGuardImage.width);

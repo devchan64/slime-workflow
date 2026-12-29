@@ -111,6 +111,19 @@ function sources() {
   render()
   assert.ok(!contents().some(n=>n.textContent===warning))
 }
+function guardDepth() {
+  const code=section(field,'const currentGuardDepth=', 'const currentGuardImage=')
+  const cells=[{x:0,y:0},{x:1,y:0},{x:0,y:1},{x:1,y:1}]
+  for(const dx of [-1,1])for(const dy of [-1,1]){
+    const depth=runInNewContext(code+';currentGuardDepth',{
+      currentGuardPlacement:{position:{x:.5,y:.5},cells},
+      currentMapRecord:{},currentFieldFrame:{options:{}},
+      resolveFieldSurfaceDepth:({x,y})=>100+dx*x+dy*y
+    })
+    assert.equal(depth,100+Math.max(dx,0)+Math.max(dy,0))
+  }
+}
+
 function cameraBounds() {
   const align=runInNewContext(section(field,'function alignReviewCamera','function updateSharedReviewCamera')+';alignReviewCamera')
   const camera={
@@ -126,4 +139,4 @@ function cameraBounds() {
     assert.equal(camera.y+camera.height/(2*zoom),51+720/zoom)
   }
 }
-await ({cameraBounds,height,actor,keyboard,selection,sources})[process.argv[2]]()
+await ({guardDepth,cameraBounds,height,actor,keyboard,selection,sources})[process.argv[2]]()
