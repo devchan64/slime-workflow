@@ -1,5 +1,5 @@
 import {applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
-import {resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
+import {resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
 import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phaser.mjs';
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
@@ -293,6 +293,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    try{
     currentFieldGame.scale.resize(Math.ceil(currentWorldWidth*currentExportScale),Math.ceil(currentWorldHeight*currentExportScale));
     alignReviewCamera(currentCameraObject,currentExportScale,currentMinimumX,currentMinimumY);
+    updateWaypointLabels(currentFieldScene,currentFieldWaypointObjects);
     return await new Promise((resolveExportImage,rejectExportImage)=>{
      const currentExportTimeout=setTimeout(()=>rejectExportImage(Error('이미지 내보내기 시간이 초과되었습니다. 다시 시도하세요.')),MAP_EXPORT_TIMEOUT_MS);
      currentFieldGame.renderer.snapshot(currentSnapshotImage=>{
@@ -304,6 +305,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    }finally{
     currentFieldGame.scale.resize(currentCameraState.width,currentCameraState.height);
     currentCameraObject.setZoom(currentCameraState.zoom).setScroll(currentCameraState.x,currentCameraState.y);
+    updateWaypointLabels(currentFieldScene,currentFieldWaypointObjects);
     currentMapCanvas.style.width='100%';currentMapCanvas.style.height='100%';
     currentExportInProgress=false;
    }
@@ -382,6 +384,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentSceneryResult=drawFieldSceneryObject(currentFieldScene,currentObjectRecord,currentObjectPlacement.screen,currentObjectDepth,'safe-tower',{...currentFieldFrame.options,shadowSurface:currentMapRecord});
      if(currentObjectRecord.kind===reviewObject.decoration)currentSceneryResult.setData('mapEditorObjectRecord',currentObjectRecord);
     }
+    const guardBoundsByGate=new Map();
     for(const currentGuardRecord of currentMapRecord.guardCenters??[]){
      const currentGuardPlacement=resolveGuardDisplayPlacement(currentGuardRecord.position,currentMapRecord);
      const currentGuardCenter=projectGuardDisplayCenter(currentGuardPlacement,currentCell=>{
@@ -395,16 +398,22 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentGuardImage=currentFieldScene.add.image(currentGuardCenter.x+currentGuardRecord.offsetX,currentGuardCenter.y+currentGuardRecord.offsetY,currentGuardRecord.path).setOrigin(currentGuardRecord.anchorX,currentGuardRecord.anchorY).setDepth(currentGuardDepth+FIELD_REVIEW_TOWER_DEPTH);
      applyTerrainAmbientTint(currentGuardImage,currentMapRecord);
      currentGuardImage.setScale(currentFieldFrame.options.tileWidth*GUARD_CENTER_FOOTPRINT_SIZE/currentGuardImage.width);
+     const {column,row}=currentGuardRecord.position;
+     guardBoundsByGate.set(`${column},${row}`,currentGuardImage.getBounds());
     }
     for(const currentConnectionRecord of currentMapRecord.connections??[]){
      const currentWaypointCell=findFieldCell(currentConnectionRecord);
      if(!currentWaypointCell)throw Error('웨이포인트가 맵 범위를 벗어났습니다.');
-     currentFieldWaypointObjects.push(drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointCell.center.x,currentWaypointCell.center.y).setDepth(mapAnnotationDepth(currentMapRecord)));
+     const {column,row}=currentConnectionRecord;
+     const guardBounds=guardBoundsByGate.get(`${column},${row}`);
+     const marker=drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointCell.center.x,currentWaypointCell.center.y,guardBounds);
+     currentFieldWaypointObjects.push(marker.setDepth(mapAnnotationDepth(currentMapRecord)));
     }
     if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;const cell=findFieldCell(p);if(!cell)throw Error('임시 빌보드 좌표가 맵 범위를 벗어났습니다.');drawTemporaryBillboard(p,currentMapRecord,cell.center,currentFieldFrame.options);}
     mountTerrainEffectLayer(currentFieldScene,{...currentMapRecord,effectTextureKeys:GAME_EFFECT_KEYS},currentCellPosition=>findFieldCell(currentCellPosition)?.center);
     currentRenderSignature=currentNextSignature;
    }
+   updateWaypointLabels(currentFieldScene,currentFieldWaypointObjects);
    const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentViewSettings.storyFrame&&currentViewSettings.scale,currentMapRecord.ambientTint]);
    if(currentActorSignature!==currentFieldActorSignature){
     for(const currentActorObject of currentFieldActorObjects)if(currentActorObject.scene)currentActorObject.destroy();

@@ -111,6 +111,24 @@ function sources() {
   render()
   assert.ok(!contents().some(n=>n.textContent===warning))
 }
+function guardLabels() {
+  const code=section(field,'const guardBoundsByGate=', 'if(currentViewSettings.temporaryBillboard)')
+  const position={column:0,row:16}
+  const bounds={top:10,bottom:55,centerX:35,width:60}
+  const image={setOrigin(){return this},setDepth(){return this},setScale(){},getBounds(){return bounds},width:256}
+  const calls=[]
+  runInNewContext(code,{
+    currentMapRecord:{guardCenters:[{position,offsetX:0,offsetY:0}],connections:[{column:16,row:0},position]},
+    currentFieldScene:{add:{image:()=>image}},currentFieldFrame:{options:{tileWidth:80}},
+    currentFieldWaypointObjects:[],FIELD_REVIEW_TOWER_DEPTH:1,GUARD_CENTER_FOOTPRINT_SIZE:2,
+    resolveGuardDisplayPlacement:()=>({cells:[position]}),projectGuardDisplayCenter:()=>({x:10,y:20}),
+    resolveFieldSurfaceDepth:()=>10,applyTerrainAmbientTint(){},mapAnnotationDepth:()=>42,
+    findFieldCell:cell=>({center:{x:cell.column,y:cell.row}}),
+    drawWaypoint(scene,gate,x,y,obstacle){calls.push([x,y,obstacle]);return image}
+  })
+  assert.deepEqual(calls,[[16,0,undefined],[0,16,bounds]])
+}
+
 function guardDepth() {
   const code=section(field,'const currentGuardDepth=', 'const currentGuardImage=')
   const cells=[{x:0,y:0},{x:1,y:0},{x:0,y:1},{x:1,y:1}]
@@ -139,4 +157,4 @@ function cameraBounds() {
     assert.equal(camera.y+camera.height/(2*zoom),51+720/zoom)
   }
 }
-await ({guardDepth,cameraBounds,height,actor,keyboard,selection,sources})[process.argv[2]]()
+await ({guardLabels,guardDepth,cameraBounds,height,actor,keyboard,selection,sources})[process.argv[2]]()

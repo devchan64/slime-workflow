@@ -285,6 +285,9 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         self.assertIn('tile-source-warning', map_review_template)
         self.assertIn('applied-tile-sources img', map_review_template)
 
+    def test_only_the_matching_exit_uses_guard_bounds(self):
+        self.run_map_probe('guardLabels')
+
     def test_guard_center_draws_above_all_four_tiles_after_rotation(self):
         self.run_map_probe('guardDepth')
 
