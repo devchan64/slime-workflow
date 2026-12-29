@@ -2,7 +2,21 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
+| [crystal-cut-eagle-eye-main.png](crystal-cut-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.crystal-cut.eagle-eye` | main | `02ee0dc077b52f13d6492228db13522959f99ca221fe8adcaedcf96c5ac5ee56` |
 | [crystal-cut-world-scene-v1.png](crystal-cut-world-scene-v1.png) | 세계관 장면: 석영 줄기와 통과로 · r5 채택 | `baseline.field.crystal-cut.world-scene` | v1 | `f71e508db66afaea623736c72dfb52c1e8083941888cb8045202603c51610c50` |
+
+## 이글아이뷰 구도 설계표
+
+2026-12-29 검수 리포트 `field-eagle-gaps-r1`에서 승인한 ImageGen r1을 제작 기준으로 채택했다. 기존 세계관 장면과 게임 맵은 유지한다.
+
+797세대 slime-assets의 `assets/maps/field_tiles/crystal-cut.yaml`과 `assets/maps/field_waypoints/crystal-cut.yaml` 기준이다. 남동쪽 상공에서 내려다보며 북쪽은 화면 오른쪽 위다. 결계탑은 (16,16)에 있다. 석영 맥과 상단 순환로, 두 갈래 통과로를 기준으로 삼는다. 세부 샛길은 단순화했다. 원장의 중앙 결계탑은 그림에서 생략됐으며 위치와 존치는 원장을 따른다.
+
+| 출발 접점 | 방향·오프셋 | 화면 경계까지의 길 | 목적지·귀환 접점 |
+|---|---|---|---|
+| crystal-cut-to-broken-quarry | 남 16 | 중앙 갈림길 → 왼쪽 아래 협곡 | broken-quarry · broken-quarry-to-crystal-cut |
+| crystal-cut-to-dry-creek | 동 16 | 중앙 갈림길 → 오른쪽 아래 협곡 | dry-creek · dry-creek-to-crystal-cut |
+
+## 이전 제작 기록
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. 조감도 v1은 채택 후 폐기했다. 관리 ID `baseline.field.crystal-cut.eagle-eye`, 폐기 당시 SHA-256 `764fefaa421bdfe7825e4d8f680389e1a1006a35d8768bee5e25d9c2fdbe153a`. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

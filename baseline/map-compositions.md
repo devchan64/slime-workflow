@@ -111,7 +111,7 @@
 |---|---|---|---|---|
 | [맷돌등성이](field/mill-ridge/README.md) | — | [v1](field/mill-ridge/mill-ridge-eagle-view-v1.png) | [맷돌을 살피는 돌턱 길](field/mill-ridge/mill-ridge-world-scene-v1.png) | — |
 | [식은 잿길](field/cinder-path/README.md) | — | [v1](field/cinder-path/cinder-path-eagle-eye-v1.png) | — | — |
-| [결정 절개지](field/crystal-cut/README.md) | — | — | [석영 줄기와 통과로](field/crystal-cut/crystal-cut-world-scene-v1.png) | — |
+| [결정 절개지](field/crystal-cut/README.md) | — | [조감 main](field/crystal-cut/crystal-cut-eagle-eye-main.png) | [석영 줄기와 통과로](field/crystal-cut/crystal-cut-world-scene-v1.png) | — |
 | [깨진 채석장](field/broken-quarry/README.md) | — | [v1](field/broken-quarry/broken-quarry-eagle-eye-v1.png) | — | — |
 
 ## 같은 구도의 버전 비교
