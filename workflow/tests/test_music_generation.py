@@ -335,6 +335,29 @@ class MusicGenerationTests(unittest.TestCase):
             self.assertEqual(audio_resume_operations.read_hermes_audio_resume_receipt('resume_lock_error_123'),{'state':'not_found','request_id':'resume_lock_error_123'})
             current_resume_mock.assert_not_called()
 
+    def test_cancelled_minimax_resume_requires_confirmation_after_preview(self):
+        from workflow.common.management_gateway import identify_management_command
+        manager = self.current_music_service
+        job = self.create_test_job('cancelled')
+        command = manager.build_music_worker_command(job)
+        write_record_atomically(job / 'gpu-command.json', {'command': command, 'service': 'music-minimax'})
+        payload = {'id': job.name}
+        method, route = resolve_management_command('music-minimax', 'resume-preview', payload)
+        self.assertEqual((method, route), ('POST', '/music-minimax/resume/preview'))
+        service, action, params = identify_management_command(route, method, payload)
+        self.assertEqual((service, action), ('music-minimax', 'resume-preview'))
+        with (patch.object(manager, 'check_generation_preparation'),
+              patch('workflow.domains.music.generation.resume_gpu_generation') as resume):
+            preview = manager.execute_music_command(action, params)
+            self.assertEqual(preview['status'], 'cancelled')
+            self.assertEqual(preview['resume_availability'], 'available')
+            resume.assert_not_called()
+            fingerprint = preview['expected_resume_fingerprint']
+            confirmed = dict(payload, expected_resume_fingerprint=fingerprint)
+            manager.execute_music_command('resume', confirmed)
+            resume.assert_called_once_with(job, expected_resume_fingerprint=fingerprint,
+                                           expected_resume_service=service, expected_resume_command=command)
+
     def test_music_resume_preview_rechecks_records_without_dispatch(self):
         from workflow.common.management_gateway import identify_management_command
         current_job_root=self.create_test_job('failed')
