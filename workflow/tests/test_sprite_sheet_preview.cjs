@@ -210,7 +210,7 @@ for(const [height,count,halfWidth] of [[40,1,240],[80,1,120],[120,2,160]]){
 currentAssertModule.strictEqual(groundTileGuide(null,240,40),null);
 currentAssertModule.strictEqual(groundTileGuide(metrics,240,0),null);
 
-// 프레임별 앵커가 달라도 타일과 두 그림자 타원은 같은 배치점을 공유한다.
+// 프레임별 앵커가 달라도 타일과 엔진의 그림자 타원은 같은 배치점을 공유한다.
 const ellipses=[],vertices=[];
 currentCanvasContext.ellipse=(...args)=>ellipses.push(args);
 currentCanvasContext.moveTo=(x,y)=>vertices.push([x,y]);
@@ -218,11 +218,18 @@ currentAnchorCalls=[];
 const layer={width:44,height:22,alpha:.2};
 renderCurrentPreview('tile',currentFrameRows,1,false,true,'크롭',null,6,false,false,'',{
  tileMetrics:metrics,fieldShadow:{kind:'air',width:1.1,height:.55},
- resolveMonsterFieldShadow:()=>({color:0,outer:layer,core:layer}),
+ drawMonsterFieldShadow(graphics,point,profile,height){
+   currentAssertModule.strictEqual(profile.kind,'air');
+   currentAssertModule.ok(height>0);
+   for(const scale of [1,.75,.5]){
+     graphics.fillStyle(0,layer.alpha);
+     graphics.fillEllipse(point.x,point.y,layer.width*scale,layer.height*scale);
+   }
+ },
  animation:{frames:[{frameId:'first'}]},runtimeDimensions:{bodyReference:{frameId:'first',headY:87}}
 },true,240,40);
 const [ax,ay]=currentAnchorCalls[0];
-currentAssertModule.deepStrictEqual(ellipses.map(e=>e.slice(0,2)),[[ax,ay],[ax,ay]]);
+currentAssertModule.deepStrictEqual(ellipses.map(e=>e.slice(0,2)),[[ax,ay],[ax,ay],[ax,ay]]);
 currentAssertModule.deepStrictEqual(vertices[0],[ax-40,ay]);
 
 // 투명 영역은 매 프레임 비우고 검수 배경을 이미지에 굽지 않는다.

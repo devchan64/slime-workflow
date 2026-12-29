@@ -419,29 +419,28 @@ export default function renderSpriteSheetPreview(
       if (
         currentShadowEnabled &&
         currentSourceRecord.fieldShadow &&
-        currentSourceRecord.resolveMonsterFieldShadow
+        currentSourceRecord.drawMonsterFieldShadow
       ) {
-        const shadow = currentSourceRecord.resolveMonsterFieldShadow(
-          currentSourceRecord.fieldShadow,
-          currentEffectiveHeight * currentDrawScale,
-        );
-        currentCanvasContext.save();
-        currentCanvasContext.fillStyle = '#' + shadow.color.toString(16).padStart(6, '0');
-        for (const layer of [shadow.outer, shadow.core]) {
-          currentCanvasContext.globalAlpha = layer.alpha;
-          currentCanvasContext.beginPath();
-          currentCanvasContext.ellipse(
-            currentAnchorLeft,
-            currentAnchorTop,
-            layer.width / 2,
-            layer.height / 2,
-            0,
-            0,
-            Math.PI * 2,
-          );
-          currentCanvasContext.fill();
+        // 엔진에서 계산한 각 타원의 좌표와 합성 농도를 Canvas에 그대로 전달한다.
+        const context = currentCanvasContext;
+        context.save();
+        try {
+          const opacity = context.globalAlpha;
+          currentSourceRecord.drawMonsterFieldShadow({
+            fillStyle(color, alpha) {
+              context.fillStyle = '#' + color.toString(16).padStart(6, '0');
+              context.globalAlpha = opacity * alpha;
+            },
+            fillEllipse(x, y, width, height) {
+              context.beginPath();
+              context.ellipse(x, y, width / 2, height / 2, 0, 0, Math.PI * 2);
+              context.fill();
+            },
+          }, {x: currentAnchorLeft, y: currentAnchorTop},
+          currentSourceRecord.fieldShadow, currentEffectiveHeight * currentDrawScale);
+        } finally {
+          context.restore();
         }
-        currentCanvasContext.restore();
       }
       if (currentShadowEnabled && !currentSourceRecord.fieldShadow) {
         const radiusX = currentOriginalRow[2] * currentDrawScale * 0.24;
