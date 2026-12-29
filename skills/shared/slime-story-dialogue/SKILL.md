@@ -21,6 +21,8 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 [배역 분류와 재등장](../../domains/character-identity-main.md#배역-분류와-재등장)을 따라 서사 등급, 활동 범위와 공개 시점을 확인한다. [배역과 외형 기준](../../../docs/story-editor/cast-main.md)에 맞춰 작품별 인물 설정과 발화 근거를 갱신한다.
 
+인물 원화를 채택해 외형 설정과 삽화 지시를 맞출 때는 [전신 베이스라인 등록](../slime-extra-management/SKILL.md#삽화용-전신-베이스라인-등록)과 [채택 외형 반영](references/illustration-main.md#채택-외형-반영)을 요청 범위에 따라 적용한다.
+
 ## 장면 진행과 분량
 
 진입 조건·조사·미로·동료 편성이나 분량을 다룰 때는 [진행 검증 절차](references/gameplay-main.md)와 [공통 진행 기준](../../../docs/story-editor/gameplay-main.md)을 적용한다. 작품 원장에는 장면별 조건과 예외, 실제 산정 입력을 기록한다.

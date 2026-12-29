@@ -13,7 +13,7 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 구분 | 원본 경로 | 인물 수 |
 |---|---|---:|
 | 동행 인물 | [npc-companions/](npc-companions/) | 4 |
-| 주요 사건 인물 | [npc-key-figures/](npc-key-figures/README.md) | 5 |
+| 주요 사건 인물 | [npc-key-figures/](npc-key-figures/README.md) | 7 |
 | 지역 인물 | [npc-regional/](npc-regional/) | 13 |
 | 길드 대여 동료 | [npc-guild/](npc-guild/README.md) | 1 |
 | 조연 | [npc-supporting/](npc-supporting/README.md) | 14 |
@@ -28,14 +28,14 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 
 ## 인물과 배역별 제작 기록
 
-동행·사건·지역 인물과 길드 대여 동료 23명과 필드 동작 기준이 있는 조연 3명, 실명 단역 9명의 제작 기록을 정리했다. 나머지 실명 단역은 [실명 단역 목록](npc-minor-main.md)에서 확인한다.
+동행·사건·지역 인물과 길드 대여 동료 25명과 필드 동작 기준이 있는 조연 3명, 실명 단역 9명의 제작 기록을 정리했다. 나머지 실명 단역은 [실명 단역 목록](npc-minor-main.md)에서 확인한다.
 
 이름을 누르면 현행 제작 기록이 열린다. 등록 ID와 현재 폴더명이 다른 10명만 괄호에 `등록 ID → 폴더명`을 표시했다.
 
 | 분류 | 인원 | 현재 이름과 경로 |
 |---|---:|---|
 | 동행 인물 | 4 | [미레](npc-companions/mire/README.md) · [라온](npc-companions/raon/README.md) · [세온](npc-companions/seon/README.md) · [테사](npc-companions/tesa/README.md) |
-| 주요 사건 인물 | 5 | [카일](npc-key-figures/kyle/README.md) (`doyun` → `kyle`) · [에드란](npc-key-figures/edran/README.md) · [오르센](npc-key-figures/orsen/README.md) · [사벨](npc-key-figures/sabel/README.md) · [세르크](npc-key-figures/serk/README.md) |
+| 주요 사건 인물 | 7 | [카일](npc-key-figures/kyle/README.md) (`doyun` → `kyle`) · [에드란](npc-key-figures/edran/README.md) · [오르센](npc-key-figures/orsen/README.md) · [사벨](npc-key-figures/sabel/README.md) · [세르크](npc-key-figures/serk/README.md) · [만월](npc-key-figures/manwol/README.md) · [갈피](npc-key-figures/galpi/README.md) |
 | 지역 인물 | 13 | [토빈](npc-regional/tobin/README.md) (`damho` → `tobin`) · [키란](npc-regional/kieran/README.md) (`eungyeol` → `kieran`) · [볼커](npc-regional/volker/README.md) (`goram` → `volker`) · [하제](npc-regional/haje/README.md) · [리네](npc-regional/rine/README.md) (`harin` → `rine`) · [이레크](npc-regional/irek/README.md) · [이솔](npc-regional/isol/README.md) · [베라](npc-regional/vera/README.md) (`jiseo` → `vera`) · [나린](npc-regional/narin/README.md) · [로미](npc-regional/romi/README.md) · [시루](npc-regional/siru/README.md) · [니카](npc-regional/nika/README.md) (`suan` → `nika`) · [샛별](npc-regional/saetbyeol/README.md) (`yeonsu` → `saetbyeol`) |
 | 조연 | 3 | [유나](npc-supporting/yuna/README.md) · [줄리안](npc-supporting/julian/README.md) (`jiwan` → `julian`) · [마엘](npc-supporting/mael/README.md) |
 | 길드 대여 동료 | 1 | [초보 길드원](npc-guild/guild-novice/README.md) |

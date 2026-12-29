@@ -1,0 +1,41 @@
+schema_version: 1
+character_id: galpi
+name: 갈피
+exclusive_to: 갈피
+story: feinn
+version: main
+status: user_approved
+reference_scope: illustration
+path: character-galpi-four-directions-main.png
+sha256: 8efe4c0ed170f87f7f4e247d310e4b3f628d05d090b4b36840ee192d0d6300a8
+adopted_from: review/character-galpi-four-directions-r2.png
+report: feinn-cast-r1
+generator: ImageGen
+body_proportion_reference:
+  path: ../../mannequin/male-body-four-directions-6.7heads-v1.png
+  sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+four_directions_reference:
+  path: character-galpi-four-directions-main.png
+  sha256: 8efe4c0ed170f87f7f4e247d310e4b3f628d05d090b4b36840ee192d0d6300a8
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    status: user_approved
+    art_style: slime_common_art_style 1.5.0
+    artifact: exec-705435a7-fec6-4f9b-9de2-b8a20005262e.png
+    source_manifest: review/manifest-r2.yaml
+  review:
+    revision: r2
+    illustration_height_cm: 172
+    front_y_px:
+      crown: 20
+      chin: 109
+      foot: 602
+      sole: 610
+    estimated_heads: 6.54
