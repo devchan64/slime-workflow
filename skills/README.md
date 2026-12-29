@@ -15,6 +15,8 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 | 인물 식별 | [동일인과 화자 키](domains/character-identity-main.md) | 분기별 배역 ID, 설정 근거와 원화 불일치 |
 | 배역 분류 | [서사 등급과 배역 교체](domains/character-role-main.md) | 실명 필요성, 재사용 범위와 집계 대상 |
 | 인간형 적 | [상대·무장·전투 원화 대조](../docs/story-human-enemies-main.md) | 장면별 전투 키와 무장, 등록 요청 시 임시 시트 여부 |
+| 영상 생성 | [slime-video-generation](shared/slime-video-generation/SKILL.md) | 원화·텍스트에서 새 동작 생성 및 검수 (FL2VA) |
+| 영상 편집 | [slime-video-editing](shared/slime-video-editing/SKILL.md) | 기존 MP4의 동작을 참조해 장면 수정 및 비교 (Ref2VA) |
 | 종 선정 | [몬스터 생태](domains/monster-ecology-main.md) | 종·장소·행동 근거와 보류 사유. 포즈 제작에는 외형과 동작만 전달 |
 | 필드 편성 | [필드 배치](domains/field-placement-main.md) | 배치·조우별 변경안과 버전, 보호 중인 채널 |
 | 전투필드 검수 | [전투필드 검수](shared/slime-battlefield-review/SKILL.md) | 장면·영역별 재현 조건, 고저·빌보드·우회 경로와 검증 범위 |
@@ -78,7 +80,7 @@ Python 3.10 이상과 PyYAML을 준비한다. 아래 명령은 `slime-workflow` 
 
 | 원본 폴더 | 적용 대상 | 현재 스킬 |
 |---|---|---|
-| [shared/](shared/) | 세 도구 공통 | `slime-code-onboarding`, `slime-story-dialogue`, `slime-extra-management`, `slime-illustration-report`, `slime-ledger-edit`, `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-qa`, `slime-building-renewal`, `slime-human-enemy-baseline`, `slime-sprite-pose`, `slime-environment-art`, `slime-minimax-bgm` |
+| [shared/](shared/) | 세 도구 공통 | `slime-code-onboarding`, `slime-story-dialogue`, `slime-extra-management`, `slime-illustration-report`, `slime-ledger-edit`, `agent-hub-to-app-chat`, `hermes-instruct`, `openai-event-credit-balance`, `slime-game-qa`, `slime-building-renewal`, `slime-human-enemy-baseline`, `slime-sprite-pose`, `slime-video-generation`, `slime-video-editing`, `slime-environment-art`, `slime-minimax-bgm` |
 | [codex-antigravity/](codex-antigravity/) | Codex와 Antigravity | `antigravity-collaboration`, `openai-credit-image-generation` |
 | [hermes/](hermes/) | Hermes 전용 | 위 두 스킬의 Hermes 전용 지침 |
 | [codex/](codex/) | Codex 전용 | 비어 있음 |

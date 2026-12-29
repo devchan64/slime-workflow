@@ -1,0 +1,4 @@
+interface:
+  display_name: "SLIME 영상 생성"
+  short_description: "원화와 텍스트로 새 동작을 설계하고 FL2VA 생성 결과를 검수합니다"
+  default_prompt: "$slime-video-generation 스킬로 가람의 준비 원화에서 쳐내기와 반격이 이어지는 영상 지시문을 작성해 줘."

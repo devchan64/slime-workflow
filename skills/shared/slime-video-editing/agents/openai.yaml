@@ -1,0 +1,4 @@
+interface:
+  display_name: "SLIME 영상 편집"
+  short_description: "원본 MP4의 동작을 살려 Ref2VA로 수정하고 편집 전후를 비교합니다"
+  default_prompt: "$slime-video-editing 스킬로 원본 MP4에서 가람의 동작을 유지하고 상대와 충돌 효과를 제거하는 편집안을 준비해 줘."
