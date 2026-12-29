@@ -9,6 +9,10 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 원고를 정리하거나 채택할 때는 [캐릭터 스토리 원장 관리](../slime-ledger-edit/SKILL.md#캐릭터-스토리-원장-관리)를 따른다.
 
+## 사건과 서사 연속성
+
+사건을 추가하거나 순서를 바꿀 때는 [서사 연속성 기준](../../../docs/story-editor/narrative-main.md)과 [사건별 검증 절차](references/writing-main.md#사건과-지역-장의-연속성)를 따른다. 앞선 선택과 인계 결과를 후속 장면까지 대조한다.
+
 ## 배역과 외형
 
 [배역 분류와 재등장](../../domains/character-identity-main.md#배역-분류와-재등장)을 따라 서사 등급, 활동 범위와 공개 시점을 확인한다. [배역과 외형 기준](../../../docs/story-editor/cast-main.md)에 맞춰 작품별 인물 설정과 발화 근거를 갱신한다.
