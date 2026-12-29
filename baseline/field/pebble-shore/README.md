@@ -2,7 +2,22 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
+| [pebble-shore-eagle-eye-main.png](pebble-shore-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.pebble-shore.eagle-eye` | main | `01f7626cb575b1a4cf1d15ed7cfb4c1305e45f37bc013ade6250ea21c1140a44` |
 | [pebble-shore-world-scene-v1.png](pebble-shore-world-scene-v1.png) | 세계관 장면: 둥근 돌과 호숫가 마른 길 | `baseline.field.pebble-shore.world-scene` | v1 | `035d50dbb0a90395b9b2ab0ac577d69d57a39e16337cc20cb298262380b8707c` |
+
+## 이글아이뷰 구도 설계표
+
+2026-12-29 검수 리포트 `field-eagle-gaps-r2`에서 승인한 ImageGen r3을 제작 기준으로 채택했다. 반려된 r2의 호수 횡단로를 없애고 길과 물 사이에 풀과 조약돌이 이어지도록 했다. 중앙 결계탑은 위치만 참고한다.
+
+남동쪽 상공에서 내려다본 구도다. 화면 아래에 호수가 있고 북쪽은 오른쪽 위다. 접점과 탑 위치는 slime-assets의 `assets/maps/field_waypoints/pebble-shore.yaml`과 `assets/maps/field_tiles/pebble-shore.yaml`을 따른다.
+
+| 출발 접점 | 방향·오프셋 | 화면 경계까지의 길 | 목적지·귀환 접점 |
+|---|---|---|---|
+| pebble-shore-to-silver-marsh | 북 16 | 중앙 탑 옆 → 오른쪽 위 초지 | silver-marsh · silver-marsh-to-pebble-shore |
+| pebble-shore-to-dry-creek | 남 16 | 중앙 갈림길 → 왼쪽 호숫길 | dry-creek · dry-creek-to-pebble-shore |
+| pebble-shore-to-brine-bank | 동 16 | 중앙 갈림길 → 오른쪽 호숫길 | brine-bank · brine-bank-to-pebble-shore |
+
+## 이전 제작 기록
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 재제작한 조감도는 폐기했다. 관리 ID `baseline.field.pebble-shore.eagle-eye`, 버전 `v1`, SHA-256 `61fed3c209c7cbf9d3ef73b0a30be779f5cb7ac133b1db345f725207ddffff55`. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

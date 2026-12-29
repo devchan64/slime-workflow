@@ -89,7 +89,7 @@
 | [안개 호수](field/mist-lake/README.md) | — | [조감 main](field/mist-lake/mist-lake-eagle-eye-main.png) | [안개 속 육상 길과 물 경계](field/mist-lake/mist-lake-world-scene-v1.png) | — |
 | [흰소금벌](field/salt-flat/README.md) | — | [v1](field/salt-flat/salt-flat-eagle-view-v1.png) | [소금 껍질과 얕은 염수의 건조선](field/salt-flat/salt-flat-world-scene-v1.png) | — |
 | [짠물둔덕](field/brine-bank/README.md) | — | [v1](field/brine-bank/brine-bank-eagle-view-v1.png) | [젖은 포대를 옮기는 마른 둔덕](field/brine-bank/brine-bank-world-scene-v1.png) | 이전 원화는 지역 README의 이력 참조 |
-| [조약돌 물가](field/pebble-shore/README.md) | — | — | [둥근 돌과 호숫가 마른 길](field/pebble-shore/pebble-shore-world-scene-v1.png) | — |
+| [조약돌 물가](field/pebble-shore/README.md) | — | [조감 main](field/pebble-shore/pebble-shore-eagle-eye-main.png) | [둥근 돌과 호숫가 마른 길](field/pebble-shore/pebble-shore-world-scene-v1.png) | — |
 | [은빛 습지](field/silver-marsh/README.md) | — | [v1](field/silver-marsh/silver-marsh-eagle-eye-v1.png) | [갈대 사이 작은 수면과 마른 길](field/silver-marsh/silver-marsh-world-scene-v1.png) | — |
 | [곡창들](field/granary-flats/README.md) | — | [v1](field/granary-flats/granary-flats-eagle-eye-v1.png) | [밭길이 배수로를 건너는 지점](field/granary-flats/granary-flats-world-scene-v1.png) | — |
 | [갈대 여울](field/reed-crossing/README.md) | — | [v1](field/reed-crossing/reed-crossing-eagle-eye-v1.png) | [호위 지점](field/reed-crossing/reed-crossing-escort-v1.png) · [인계터 2장](field/reed-crossing/README.md#갈대-여울-인계터) · [중계소 7장](field/reed-crossing/README.md#수로-중계소) · [빈 적재장 3장](field/reed-crossing/README.md#빈-적재장) | — |
