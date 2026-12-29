@@ -38,14 +38,13 @@ export function QueueJobControls({service,id,queued}) {
 
 function SelectedHistoryDeletionForJob({service,id,tag,resumeSummary,onDeleted,onJobStatus,onControlRefresh,allowPriority=false,controlsOnly=false}) {
   const mounted=useRef(false),deleteButton=useRef(null),reviewRef=useRef(null);
-  const priorityHelp=useId(),deleteHelp=useId(),confirmHelp=useId();
+  const deleteHelp=useId(),confirmHelp=useId();
   const [state,setState]=useState(null),[error,setError]=useState("");
   const [revision,setRevision]=useState(0);
   const [controlActive,setControlActive]=useState(false),[priorityActive,setPriorityActive]=useState(false);
   const [review,setReview]=useState(false),[ack,setAck]=useState(false),[busy,setBusy]=useState(false);
-  const musicHistory=!controlsOnly && service===managementServiceIds.musicMinimax;
-  const showPriority=allowPriority && (!musicHistory || state===generationStatus.queued);
-  const showDelete=!controlsOnly && (!musicHistory || canDeleteHistoryJob(state) || review || busy);
+  const showPriority=allowPriority && state===generationStatus.queued;
+  const showDelete=!controlsOnly && (canDeleteHistoryJob(state) || review || busy);
   const live=useLiveRefresh(()=>setRevision(value=>value+1),!busy && [generationStatus.queued,generationStatus.running].includes(state));
   const setDeleteButton=useCallback(node=>{deleteButton.current=node;live.ref(node);},[live.ref]);
   useEffect(()=>{
@@ -92,15 +91,14 @@ function SelectedHistoryDeletionForJob({service,id,tag,resumeSummary,onDeleted,o
   }
   return <section ref={controlsOnly ? live.ref : undefined} className="history-selected-actions" aria-label="선택 작업 관리">
     {controlsOnly && <p className="history-action-detail" role="status">작업 상태 · {({queued:"대기",running:"실행 중",completed:"완료",paused:"일시 정지",cancelled:"취소",failed:"실패"})[state] || state || (error?"확인 실패":"조회 중")}</p>}
-    <GeneratorJobControls resumeSummary={resumeSummary} service={service} id={id} state={state} showLog={controlsOnly} showUnavailable={!controlsOnly} resumeEnabled disabled={busy || review || priorityActive} onInteractionChange={setControlActive} onResumeAccepted={status=>{
+    <GeneratorJobControls resumeSummary={resumeSummary} service={service} id={id} state={state} showLog={controlsOnly} historyLayout={!controlsOnly} resumeEnabled disabled={busy || review || priorityActive} onInteractionChange={setControlActive} onResumeAccepted={status=>{
         setState(status);
         onJobStatus?.(id,status);
       }}
       refresh={()=>{setRevision(value=>value+1);onControlRefresh?.(id);}}
-      renderPriority={showPriority ? controlsDisabled=>state === generationStatus.queued ?
-        <JobPriority inline disabled={busy || review || controlActive} onInteractionChange={setPriorityActive} key={service+"/"+id} service={service} id={id} call={(command,payload)=>managementCommand(managementServiceIds.hermesAgent,"hermes-"+command,payload)}/> :
-        <button className="history-action-priority" type="button" disabled aria-describedby={priorityHelp}>우선 실행 검토</button> : null}/>
-    {showPriority && <p className="history-action-detail" id={priorityHelp}>{state===null ? "현재 작업 상태를 확인해야 우선 실행을 검토할 수 있습니다." : state===generationStatus.queued ? "대기 순서는 검토할 때 다시 확인합니다." : "우선 실행은 대기 중인 작업에서 사용할 수 있습니다."}</p>}
+      renderPriority={showPriority ? ()=>
+        <JobPriority inline disabled={busy || review || controlActive} onInteractionChange={setPriorityActive} key={service+"/"+id} service={service} id={id} call={(command,payload)=>managementCommand(managementServiceIds.hermesAgent,"hermes-"+command,payload)}/> : null}/>
+    {showPriority && <p className="history-action-detail">대기 순서는 검토할 때 다시 확인합니다.</p>}
     {showDelete && <>
     <button ref={setDeleteButton} className="history-action-delete" type="button" disabled={busy || review || controlActive || priorityActive || !canDeleteHistoryJob(state)} aria-describedby={deleteHelp} onClick={()=>{setReview(true);setAck(false);requestAnimationFrame(()=>reviewRef.current?.focus());}}>선택 이력 삭제 검토</button>
     <p className="history-action-detail" id={deleteHelp}>{busy ? "삭제 요청을 처리하고 있습니다." : review ? "삭제 확인을 마치거나 취소하세요." : controlActive || priorityActive ? "열린 작업 제어를 마치거나 취소하세요." : state===null ? "선택 작업의 상태를 확인할 수 있어야 삭제할 수 있습니다." : canDeleteHistoryJob(state) ? "삭제 전에 대상과 범위를 확인합니다." : state===generationStatus.canceled ? "이 취소 상태는 현재 이력 정리에서 지원하지 않아 삭제할 수 없습니다." : state===observationStatus.unknown ? "기록된 작업 상태를 확인할 수 없어 삭제할 수 없습니다." : "종료된 작업만 삭제할 수 있습니다. 종료 후 다시 확인하세요."}</p>

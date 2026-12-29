@@ -1,3 +1,5 @@
+import HistoryDetailPanel from "./HistoryDetailPanel.jsx";
+import {GalleryDetailButton} from "./GalleryCard.jsx";
 import { proposalKind, writerMode } from './generationProposalIds.mjs';
 import { hermesConversationUrl } from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
@@ -105,10 +107,10 @@ export default function WriterPage({embedded=false,session:embeddedSession=""}={
     {busy && <p id={searchStatusId} role="status">이력을 검색하고 있습니다.{(matches || recent) && (jobs.length ? " 아래는 이전 조회 결과입니다." : " 이전 조회 결과는 0건이었습니다.")}</p>}
     {!busy && matches && query!==searchedQuery && <p role="status">검색어가 변경되었습니다. {matches.length ? "아래 결과는 이전 검색 조건으로 조회했습니다." : "이전 검색 결과는 0건이었습니다."} {query.trim()?"이력 검색":"전체 이력 검색"}을 눌러 적용하세요.</p>}
     {matches || recent ? <div className="writer-history-table"><RecordGallery records={{title:"작가 실행 기록",emptyMessage:busy || noticeError || (matches && query!==searchedQuery) ? "마지막 조회에서 표시할 작업이 없었습니다." : matches ? searchedQuery.trim() ? "조회한 검색어와 일치하는 작업이 없습니다." : "조회한 작업 이력이 없습니다." : "최근 작업 기록이 없습니다.",summary:(matches?"검색 결과 ":"최근 기록 ")+jobs.length+"건",columns:["작업 ID","작업","상태","요약"],
-      rows:jobs.map(job=>[<><JobIdentifier id={job.id} compact/><button type="button" disabled={busy} aria-describedby={busy ? searchStatusId : undefined} onClick={event=>{resultTrigger.current=event.currentTarget;if(selected===job.id)focusResult();else select(job.id);}}>작업 보기</button></>,writerModeLabel(job.mode),writerStageLabel(job.stage),job.summary || job.error])}}/></div> : <p>최근 기록을 확인하지 못했습니다. 준비 상태를 다시 확인하거나 전체 이력을 검색하세요.</p>}
+      rows:jobs.map(job=>[<><JobIdentifier id={job.id} compact/><GalleryDetailButton itemName={"작업 ID "+job.id} disabled={busy} aria-describedby={busy ? searchStatusId : undefined} onClick={event=>{resultTrigger.current=event.currentTarget;if(selected===job.id)focusResult();else select(job.id);}}/></>,writerModeLabel(job.mode),writerStageLabel(job.stage),job.summary || job.error])}}/></div> : <p>최근 기록을 확인하지 못했습니다. 준비 상태를 다시 확인하거나 전체 이력을 검색하세요.</p>}
     {notice && <p role={noticeError ? "alert" : "status"}>{notice}</p>}
     {noticeError && notice.includes("문서 폴더") && <WriterWorkspaceHelp/>}</div>
-    {selected && <div ref={resultRef} tabIndex={-1} aria-label="선택한 작가 작업"><button type="button" onClick={closeResult}>결과 닫기</button><WriterResult key={selected} id={selected} onDeleted={(id,{restoreFocus}={})=>{select("");setRecent(rows=>rows?.filter(row=>row.id!==id) ?? null);setMatches(rows=>rows?.filter(row=>row.id!==id) ?? null);setNotice(id+" 기록을 휴지통으로 이동했습니다.");if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body)searchButton.current?.focus();});}}/></div>}
+    {selected && <HistoryDetailPanel panelRef={resultRef} jobId={selected} onClose={closeResult} result={<WriterResult key={selected} id={selected} onDeleted={(id,{restoreFocus}={})=>{select("");setRecent(rows=>rows?.filter(row=>row.id!==id) ?? null);setMatches(rows=>rows?.filter(row=>row.id!==id) ?? null);setNotice(id+" 기록을 휴지통으로 이동했습니다.");if(restoreFocus)requestAnimationFrame(()=>{if(document.activeElement===document.body)searchButton.current?.focus();});}}/>}/>}
     </GeneratorSectionCard>
   </article></main>;
 }

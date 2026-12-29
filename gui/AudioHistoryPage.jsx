@@ -106,7 +106,6 @@ export default function AudioHistoryPage({ service: legacyService, session: prov
       <div ref={historyRef}>
         <GeneratorHistory
           allowMarkerFilter
-          resultFirst={service === managementServiceIds.musicMinimax}
           card
           allowPriority
           showInputs

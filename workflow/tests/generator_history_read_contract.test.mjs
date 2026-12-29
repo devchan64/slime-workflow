@@ -25,7 +25,7 @@ test('MiniMax 이미지 이력 관리는 이미지 원본 상태를 조회한다
 
 test('이력 상세 복귀는 같은 카드에 초점을 돌리고 카드가 없으면 검색창을 사용한다',()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- const method=source.slice(source.indexOf('  function returnToHistory()'),source.indexOf('  function renderHistoryHeading(',source.indexOf('  function returnToHistory()')));
+ const method=source.slice(source.indexOf('  function returnToHistory()'),source.indexOf('  function renderDetail(',source.indexOf('  function returnToHistory()')));
  for(const scenario of ['original','direct','stale','missing']){
   let focused='',closed=false;const id='job-a';
   const selectedCard={dataset:{historyId:id},querySelector:()=>({focus:()=>focused='card'})};
@@ -189,9 +189,8 @@ test('이력 접기는 열린 결과를 보존하고 다시 열 때 필요한 �
 
 test('이력 밖 결과 영역도 결과 초점 이동 대상으로 연결된다',()=>{
  const source=readFileSync(new URL('../../gui/GeneratorHistory.jsx',import.meta.url),'utf8');
- for(const label of ['이력 밖 선택 결과','이력 범위 밖 선택 결과']){
-  assert.ok(source.includes(`ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="${label}"`));
- }
+ assert.match(source,/currentLookup\.error \|\| resultOutside/);
+ assert.match(source,/<HistoryDetailPanel key=\{resultId\} jobId=\{resultId\} panelRef=\{resultPanelRef\}/);
  const effect=source.slice(source.indexOf('  useEffect(()=>{\n    if(!resultId){focusOpenedResult.current=false;return;}'),source.indexOf('  useEffect(()=>{\n    if(!resultId)return;\n    cancelList();'));
  let frame,focused=0;const body={},document={body,activeElement:body};
  const context=vm.createContext({managementRequestPaths,...managementRequestIds, document,focusOpenedResult:{current:true},resultId:'job',resultLookup:{id:'job',error:'찾지 못했습니다'},resultPanelRef:{current:{isConnected:true,focus:()=>focused++}},useEffect:fn=>fn(),requestAnimationFrame:fn=>(frame=fn,1),cancelAnimationFrame:()=>{}});

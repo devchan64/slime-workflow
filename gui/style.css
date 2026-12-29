@@ -521,7 +521,7 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .action-button {display:grid;justify-items:start;gap:.35rem;margin:.5rem 0}.action-button p {color:var(--muted);font-size:.85rem;overflow-wrap:anywhere}
 
 /* 선택 행동은 같은 크기로 정렬하고 확인·사유는 바로 아래에 표시한다. */
-.generator-history-selection:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8.5rem),1fr));gap:.5rem}
+.generator-history-selection:not([hidden]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr));gap:.5rem}
 .history-detail-heading {grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.5rem}
 .history-detail-heading h3 {display:flex;align-items:baseline;flex-wrap:wrap;gap:.4rem;min-width:0;margin:0}
 .history-detail-heading code {font-size:.875rem;font-weight:normal;color:var(--meta-ink);overflow-wrap:anywhere}
@@ -1461,7 +1461,8 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 @media(min-width:980px){
   .target-review > .battlefield-controls {overflow-y:auto;max-height:100%;align-content:start;overscroll-behavior:contain;padding-right:.35rem}
 }
-.minimax-music-page .generator-history-selection > .history-inline-result {order:0}
+.generator-history-selection > .history-inline-result {order:0}
+.generator-history-list > .generator-history-selection,.history-detail-message {grid-column:1/-1;min-width:0}
 .audio-generator-page .music-caption-review {white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem;overflow:auto}
 
 /* 리포트 목록과 항목별 검수 */
@@ -1523,20 +1524,19 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-markdown pre {overflow:auto;padding:.75rem;background:var(--input-bg)}
 .report-markdown blockquote {margin-inline:0;padding-inline-start:1rem;border-inline-start:2px solid var(--line)}
 
-/* MiniMax 음악 이력에서는 선택 행동과 확인창 사이에 태그 편집기가 끼지 않게 한다. */
-.minimax-music-page .generator-history-selection {grid-template-columns:repeat(auto-fit,minmax(min(100%,10rem),1fr))}
-.minimax-music-page .generator-history-selection button {word-break:keep-all}
-.minimax-music-page .history-job-actions > .ui-control-panel,
-.minimax-music-page .history-job-actions > [role=status]:not(:empty),
-.minimax-music-page .music-queue-status {
+/* 생성 이력에서는 선택 행동과 확인창 사이에 태그 편집기가 끼지 않게 한다. */
+.generator-history-selection .history-job-actions button {word-break:keep-all}
+.generator-history-selection .history-job-actions > .ui-control-panel,
+.generator-history-selection .history-job-actions > [role=status]:not(:empty),
+.media-queue-status {
   order:7;display:grid;gap:.45rem;min-width:0;margin:0;padding:.8rem;
   border:1px solid var(--accent);border-radius:.6rem;
   background:color-mix(in srgb,var(--accent) 7%,var(--surface));overflow-wrap:anywhere;
 }
-.minimax-music-page .history-job-actions > .ui-control-panel :is(p,code) {margin:0}
-.minimax-music-page .history-job-actions > .ui-control-panel code {font-size:.875rem;color:var(--meta-ink)}
-.minimax-music-page .generator-history-selection > form.history-action-detail {order:11;display:flex;flex-wrap:wrap;align-items:end}
-.minimax-music-page .generator-history-selection > form.history-action-detail label {min-width:0;flex:1 1 12rem}
-.minimax-music-page .generator-history-selection > form.history-action-detail input {width:100%}
-.minimax-music-page .history-selected-actions > p,
-.minimax-music-page .history-job-actions > p:not([role=status]) {margin:0;color:var(--meta-ink);font-size:.875rem}
+.generator-history-selection .history-job-actions > .ui-control-panel :is(p,code) {margin:0}
+.generator-history-selection .history-job-actions > .ui-control-panel code {font-size:.875rem;color:var(--meta-ink)}
+.generator-history-selection > form.history-action-detail {order:11;display:flex;flex-wrap:wrap;align-items:end}
+.generator-history-selection > form.history-action-detail label {min-width:0;flex:1 1 12rem}
+.generator-history-selection > form.history-action-detail input {width:100%}
+.generator-history-selection .history-selected-actions > p,
+.generator-history-selection .history-job-actions > p:not([role=status]) {margin:0;color:var(--meta-ink);font-size:.875rem}

@@ -44,7 +44,7 @@ export function mediaResultErrorMessage(problem,fallback){
 }
 
 // 선택이 바뀌거나 이미 실행된 경우 직전 조회의 대기 순서를 표시하지 않는다.
-export function musicQueuePosition(detail, id, state) {
+export function mediaQueuePosition(detail, id, state) {
   if (state !== generationStatus.queued || detail?.id !== id || detail.status !== state) return null;
   return Number.isSafeInteger(detail.queue_position) && detail.queue_position > 0 ? detail.queue_position : null;
 }

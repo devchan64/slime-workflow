@@ -1,3 +1,4 @@
+import HistoryDetailPanel from "./HistoryDetailPanel.jsx";
 import {managementRequestPaths} from './managementPaths.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import HistoryMarkerButton from "./HistoryMarkerButton.jsx";
@@ -82,7 +83,7 @@ export default function GeneratorHistory(props){
   return <GeneratorHistoryForService key={props.service} {...props}/>;
 }
 
-function GeneratorHistoryForService({allowMarkerFilter=false,service, statusCommand, restore, showInputs=Boolean(restore), inspectResult, openResult, renderResult, resultFirst=false, readJob, readJobWithSignal, allowPriority=false, onSelectedDeleted, card=false, resultId='', externalResultId='', onCloseResult, footer, renderSelectionAction, toggleResult=false, emptyMessage, emptySearchMessage}) {
+function GeneratorHistoryForService({allowMarkerFilter=false,service, statusCommand, restore, showInputs=Boolean(restore), inspectResult, openResult, renderResult, readJob, readJobWithSignal, allowPriority=false, onSelectedDeleted, card=false, resultId='', externalResultId='', onCloseResult, footer, renderSelectionAction, toggleResult=false, emptyMessage, emptySearchMessage}) {
   const resultPanelId=useId(),searchErrorId=useId(),paginationHintId=useId(),busyId=useId();
   const detailsRef=useRef(null),selectedRef=useRef(null),resultPanelRef=useRef(null),focusOpenedResult=useRef(false),focusTimer=useRef(null),historyEpoch=useRef(0),mounted=useRef(true);
   const bottomDetailRef = useRef(null);
@@ -325,32 +326,33 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
       (trigger?.isConnected && trigger.closest('[data-history-id]')?.dataset.historyId===selectedId ? trigger : card?.querySelector('.history-item-toggle') || searchRef.current)?.focus();
     });
   }
-  function renderHistoryHeading(id, close, label) {
-    return <header className="history-detail-heading"><h3>작업 상세 <code>{id}</code></h3>{close && <button type="button" onClick={close}>{label}</button>}</header>;
+  function renderDetail(record) {
+    return <HistoryDetailPanel jobId={record.id} panelRef={bottomDetailRef}
+      panelId={`${resultPanelId}-${record.id}`} onClose={returnToHistory}
+      result={renderResult?.(record.id,returnToHistory)} resultRevision={resultRevision}>
+      <HistoryTagEditor key={record.id} service={service} id={record.id} value={selectedHistoryTag(summaries[record.id])} onSaved={updateHistoryTag}/>
+      <div className="generator-history-actions">
+        {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} aria-controls={job?.id===record.id ? `${resultPanelId}-input` : undefined} onClick={event=>{if(job?.id===record.id){event.currentTarget.focus();setJob(null);return;}perform(()=>showInput(record.id),historyErrorScope.input);}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
+      </div>
+      {busy && busyInSelection && <p id={busyId} className="history-action-detail" role="status">이력 요청을 처리하고 있습니다.</p>}
+      {errorScope===historyErrorScope.input && error && <p className="history-input-error" role="alert">{error}{!/다시\s*(시도|조회|검색)/.test(error) && " · 입력 상태를 확인한 후 다시 시도하세요."}</p>}
+      {job?.id===record.id && <section id={`${resultPanelId}-input`} ref={inputReviewRef} tabIndex={-1} aria-label="불러온 입력 확인" className="history-action-detail"><HistoryInputPreview request={job.request} service={service} jobId={job.id}/>
+        {restore && (
+          <button type="button" onClick={()=>perform(()=>restore(job.request,job),historyErrorScope.input)}>이 입력으로 생성하기</button>
+        )}
+      </section>}
+      {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} tag={selectedHistoryTag(summaries[record.id])}
+        resumeSummary={historyInputSummary(summaries[record.id],service).join(" · ")} allowPriority={allowPriority} onDeleted={deleted}
+        onJobStatus={updateJobStatus} onControlRefresh={()=>setResultRevision(value=>value+1)}/>}
+      {renderSelectionAction?.(record)}
+    </HistoryDetailPanel>;
   }
-  function renderDetail(record, visible) {
-    const resultPanel=visible && renderResult && <div tabIndex={-1} aria-label={"선택 이력의 작업 결과 · "+record.id} className="history-action-detail history-inline-result" key={resultRevision}>{renderResult(record.id,returnToHistory)}</div>;
-    return (<section ref={bottomDetailRef} tabIndex={-1} hidden={!visible} id={`${resultPanelId}-${record.id}`} className="generator-history-selection" aria-label={"선택 이력 · "+record.id}>{visible && <>
-            {renderHistoryHeading(record.id,returnToHistory,"이력 목록으로")}
-            {resultFirst && resultPanel}
-            <HistoryTagEditor key={record.id} service={service} id={record.id} value={selectedHistoryTag(summaries[record.id])} onSaved={updateHistoryTag}/>
-            <div className="generator-history-actions">
-              {showInputs && <button className="history-action-input" type="button" aria-expanded={job?.id===record.id} aria-controls={job?.id===record.id ? `${resultPanelId}-input` : undefined} onClick={event=>{if(job?.id===record.id){event.currentTarget.focus();setJob(null);return;}perform(()=>showInput(record.id),historyErrorScope.input);}}>{job?.id===record.id ? '입력 접기' : '입력 보기'}<span className="generator-visually-hidden"> · 작업 ID {record.id}</span></button>}
-            </div>
-            {busy && busyInSelection && <p id={busyId} className="history-action-detail" role="status">이력 요청을 처리하고 있습니다.</p>}
-            {errorScope===historyErrorScope.input && error && <p className="history-input-error" role="alert">{error}{!/다시\s*(시도|조회|검색)/.test(error) && " · 입력 상태를 확인한 후 다시 시도하세요."}</p>}
-            {job?.id===record.id && <section id={`${resultPanelId}-input`} ref={inputReviewRef} tabIndex={-1} aria-label="불러온 입력 확인" className="history-action-detail"><HistoryInputPreview request={job.request} service={service} jobId={job.id}/>
-              {restore && (
-                <button type="button" onClick={()=>perform(()=>restore(job.request,job),historyErrorScope.input)}>이 입력으로 생성하기</button>
-              )}
-            </section>}
-            {onSelectedDeleted && <SelectedHistoryDeletion key={service+"/"+record.id} service={service} id={record.id} tag={selectedHistoryTag(summaries[record.id])}
-              resumeSummary={service===managementServiceIds.musicMinimax ? historyInputSummary(summaries[record.id],service).join(" · ") : undefined} allowPriority={allowPriority} onDeleted={deleted}
-              onJobStatus={updateJobStatus} onControlRefresh={()=>setResultRevision(value=>value+1)}/>}
-            {renderSelectionAction?.(record)}
-            {!resultFirst && resultPanel}
-          </>}</section>);
-  }
+  const outsideDetail=currentLookup && !currentLookup.loading && (currentLookup.error || resultOutside) &&
+    <HistoryDetailPanel key={resultId} jobId={resultId} panelRef={resultPanelRef}
+      onClose={(onCloseResult || toggleResult) && closeOutsideResult}
+      message={currentLookup.error || "선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다."}
+      onRetry={currentLookup.error ? retryResultLookup : undefined}
+      result={renderResult?.(resultId,closeOutsideResult)}/>;
   return <details ref={detailsRef} className={`generator-history${card ? ' generator-section-card' : ''}`} onToggle={toggleHistory}><summary>{card ? <><span className="generator-section-card-heading" role="heading" aria-level="2">생성 이력</span><span className="generator-section-card-summary">{historySummary}</span></> : <>생성 이력 · {historySummary}</>}</summary>
     {busy && !busyInSelection && <p id={busyId} role="status">이력 요청을 처리하고 있습니다.</p>}
     <fieldset className={card ? 'generator-section-card-body' : undefined} aria-label="생성 이력 조회와 선택" disabled={busy} aria-describedby={busy ? busyId : undefined}>
@@ -369,7 +371,6 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
       {error && errorScope!==historyErrorScope.pagination && (!selected || errorScope!==historyErrorScope.input) && <p id={searchErrorId} role="alert">{error}</p>}
       {!page && !busy && !error && !resultId && <p>이력 조회를 눌러 작업 목록을 확인하세요.</p>}
       {resultId && resultLookup?.id===resultId && resultLookup.loading && <p role="status">선택한 작업을 이력에서 찾고 있습니다.</p>}
-      {resultId && resultLookup?.id===resultId && resultLookup.error && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 밖 선택 결과">{renderHistoryHeading(resultId,toggleResult && closeOutsideResult,"결과 닫기")}<p role="alert">{resultLookup.error}</p><button type="button" onClick={retryResultLookup}>이력에서 다시 찾기</button>{renderResult?.(resultId,closeOutsideResult)}</section>}
       {page && <>
         {busy && !busyInSelection ? <p role="status">이력 조회 중입니다. 마지막 조회 조건은 {appliedCondition}입니다.</p> : query.trim()!==filter && <p role="status">현재 목록의 조회 조건은 {appliedCondition}입니다. 변경한 검색어를 적용하려면 이력 조회를 누르세요.</p>}
         {externalResultId && !page.records.some(record=>record.id===externalResultId) && <p role="status">열린 작업 결과는 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>}
@@ -379,7 +380,7 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
         {summaryNotice && <p role="status">{summaryNotice}</p>}
         {markerError && <p role="alert">{markerError}</p>}
         {page.records.length===0 && !error && !(busy && !busyInSelection) && query.trim()===filter && <p>{filter || filteredByMarker ? <>{appliedCondition} 검색 결과가 없습니다. {emptySearchMessage || "전체 이력으로 돌아가려면 검색 초기화를 누르세요."}</> : (emptyMessage || "조회된 이력이 없습니다. 작업을 생성하면 이력이 표시됩니다.")}</p>}
-        <GalleryLayout className="generator-history-list">{page.records.map(record=><GalleryCard key={record.id} id={record.id} className="generator-history-item" data-history-id={record.id} data-selected={selected?.id===record.id ? "true" : undefined}
+        <GalleryLayout className="generator-history-list">{page.records.map(record=><React.Fragment key={record.id}><GalleryCard id={record.id} className="generator-history-item" data-history-id={record.id} data-selected={selected?.id===record.id ? "true" : undefined}
           preview={<>
             <HistoryImage key={record.id} service={service} record={record} summary={summaries[record.id]} unavailable={Boolean(summaryNotice)} revision={summaryVersion}/><span className="history-card-content"><span className="history-card-heading"><JobStatus state={record.recorded_status}/>{selected?.id===record.id && <span className="history-card-selected">상세 열림</span>}{recordedTime(record.id) && <span>{recordedTime(record.id)}</span>}</span>{historyInputSummary(summaries[record.id],service).length>0 && <span className="history-card-summary">{historyInputSummary(summaries[record.id],service).join(" · ")}</span>}{hasCompletedVideoPreview(service, record.recorded_status, summaries[record.id]) && <VideoFileSize inline url={`/${service}/jobs/${encodeURIComponent(record.id)}/attempts/${summaries[record.id].image_attempt}/preview.mp4`}/>}</span>
 
@@ -390,10 +391,11 @@ function GeneratorHistoryForService({allowMarkerFilter=false,service, statusComm
             aria-current={selected?.id===record.id ? "true" : undefined}
             aria-controls={selected?.id===record.id ? `${resultPanelId}-${record.id}` : undefined}
             onClick={event=>openBottomDetail(record, event.currentTarget)}
-          /><HistoryMarkerButton id={record.id} marked={summaries[record.id]?.marked} saving={markerBusy===record.id} unknown={typeof summaries[record.id]?.marked!=='boolean'} unavailable={Boolean(summaryNotice)} disabled={Boolean(markerBusy)} onClick={()=>toggleHistoryMarker(record)}/></div>}/>)}</GalleryLayout>
-        {selected && renderDetail(selected, true)}
-        {resultId && resultLookup?.id===resultId && !resultLookup.loading && !resultLookup.error && !page.records.some(record=>record.id===resultId) && <section ref={resultPanelRef} tabIndex={-1} className="history-action-detail" aria-label="이력 범위 밖 선택 결과">{renderHistoryHeading(resultId,onCloseResult && closeOutsideResult,"결과 닫기")}<p>선택한 작업이 현재 이력 검색 또는 페이지 범위 밖에 있습니다.</p>{renderResult?.(resultId,closeOutsideResult)}</section>}
+          /><HistoryMarkerButton id={record.id} marked={summaries[record.id]?.marked} saving={markerBusy===record.id} unknown={typeof summaries[record.id]?.marked!=='boolean'} unavailable={Boolean(summaryNotice)} disabled={Boolean(markerBusy)} onClick={()=>toggleHistoryMarker(record)}/></div>}/>
+          {selected?.id===record.id && renderDetail(record)}
+        </React.Fragment>)}</GalleryLayout>
       </>}
+    {outsideDetail}
     </fieldset>
     {footer && <div className="generator-section-card-body">{footer}</div>}
   </details>;

@@ -49,12 +49,12 @@ test("결과 상태는 작업 실행 상태나 알 수 없는 값과 구분한�
   for (const value of ["completed", "running", "unknown", null]) assert.equal(isMediaResultStatus(value), false);
 });
 
-test('음악 재개 대기 순서는 같은 작업의 최신 대기 상태에서만 표시한다',async()=>{
-  const {musicQueuePosition}=await import('../../gui/mediaResultValidation.mjs');
+test('미디어 작업 대기 순서는 같은 작업의 최신 대기 상태에서만 표시한다',async()=>{
+  const {mediaQueuePosition}=await import('../../gui/mediaResultValidation.mjs');
   const detail={id:'music',status:'queued',queue_position:2};
-  assert.equal(musicQueuePosition(detail,'music','queued'),2);
-  assert.equal(musicQueuePosition(detail,'other','queued'),null);
-  assert.equal(musicQueuePosition(detail,'music','running'),null);
+  assert.equal(mediaQueuePosition(detail,'music','queued'),2);
+  assert.equal(mediaQueuePosition(detail,'other','queued'),null);
+  assert.equal(mediaQueuePosition(detail,'music','running'),null);
   for(const queue_position of [0,-1,1.2,'2',null])
-    assert.equal(musicQueuePosition({...detail,queue_position},'music','queued'),null);
+    assert.equal(mediaQueuePosition({...detail,queue_position},'music','queued'),null);
 });
