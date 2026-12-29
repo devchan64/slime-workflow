@@ -14,6 +14,10 @@ import io
 import os
 from types import SimpleNamespace
 from workflow.common.static_review_registry import retired_design_review
+from workflow.common.review_service import MONITOR_PATH, STATUS_PATH, ROOT, read_status
+
+MONITOR_TEMPLATE = ROOT / 'gui/review-monitor.html'
+STATUS_PLACEHOLDER = '__STATUS_PATH__'
 from urllib.parse import parse_qs
 import json
 from pathlib import Path
@@ -130,6 +134,16 @@ def build_management_application(current_handler_class, current_root_path, curre
         if not result['image']:
             raise HTTPException(404, '완료된 이미지가 없습니다.')
         return FileResponse(directory / 'openai-image.png', media_type='image/png', headers={'Cache-Control':'no-store', 'X-Content-Type-Options':'nosniff'})
+
+    @current_root_application.get(MONITOR_PATH)
+    def review_monitor():
+        from starlette.responses import HTMLResponse
+        page = MONITOR_TEMPLATE.read_text().replace(STATUS_PLACEHOLDER, STATUS_PATH)
+        return HTMLResponse(page, headers={'Cache-Control': 'no-store'})
+
+    @current_root_application.get(STATUS_PATH)
+    def review_status():
+        return JSONResponse(read_status(), headers={'Cache-Control': 'no-store'})
 
     @current_root_application.get('/management/minimax-policy')
     def minimax_policy():

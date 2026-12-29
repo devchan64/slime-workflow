@@ -131,10 +131,15 @@ EOF
 ./scripts/workflow.sh gateway --watch
 
 # 터미널 2: 워크플로 GUI
-./scripts/workflow.sh gui --watch
+./scripts/workflow.sh gui --watch --external-review
+
+# 터미널 3에서 검수 서비스 실행
+./scripts/workflow.sh review --watch
 ```
 
-초기 빌드 중에는 포트가 열려도 응답이 늦을 수 있다. GUI 로그에 Application startup complete가 표시된 뒤 아래 명령으로 최종 HTTP 200을 확인한다.
+작업공간의 `./slime.sh`에서도 `review`를 독립 실행한다. [검수 모니터](http://127.0.0.1:8770/management/frame/review-monitor/)와 [상태 JSON](http://127.0.0.1:8786/management/review-health)에서 진행률·라벨 누락 수·마지막 성공 시각을 확인한다. HTTP 200은 서비스 응답을 뜻하며 게시 성공은 `state=ready`로 확인한다. 실패하면 이전 발행본을 유지하고 입력 변경 또는 60초 후에 재시도한다. 빌드 중 변경은 다음 빌드에 모은다. `--watch` 없이 review를 실행하면 한 번만 빌드한다.
+
+GUI의 `--external-review`는 첫 발행 전에도 기본 메뉴를 제공하며 프런트엔드 소스 감시와 검수 빌드를 생략한다. 기존 통합 빌드 방식과 독립 검수를 동시에 실행하지 않는다. GUI 로그에 Application startup complete가 표시된 뒤 아래 명령으로 최종 HTTP 200을 확인한다.
 
 ```bash
 curl -fsSL -o /dev/null -w '%{http_code}\n' http://127.0.0.1:8770/

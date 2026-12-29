@@ -1,5 +1,6 @@
 """운영 대화와 관리 메뉴가 공유하는 도구 카탈로그."""
 import json
+from workflow.common.review_service import MONITOR_ID, MONITOR_PATH
 from generators.music.service_constants import is_unregistered_music_service
 from urllib.parse import quote
 from workflow.common.static_review_registry import retired_design_review
@@ -79,7 +80,10 @@ REACT_REVIEW_PATHS['story-editor'] = '/management/frame/story-editor/'
 NATIVE_MANAGEMENT_APPLICATIONS |= {'story-editor'}
 REACT_REVIEW_PATHS['battlefield-renderer'] = '/management/frame/battlefield-renderer/'
 NATIVE_MANAGEMENT_APPLICATIONS |= {'battlefield-renderer'}
+REACT_REVIEW_PATHS[MONITOR_ID] = MONITOR_PATH
 DEFAULT_PAGE_RECORDS=(
+    {'id': MONITOR_ID, 'label': '검수 모니터', 'path': MONITOR_PATH, 'category': 'game-ui',
+     'uiMode': 'react', 'description': '검수 빌드 진행률·라벨 누락·마지막 게시 시각'},
     {'id':'battlefield-renderer','label':'전투필드 렌더러 테스트','path':REACT_REVIEW_PATHS['battlefield-renderer'],'category':'game-ui','uiMode':'react','description':'소형·중형·대형 몬스터 비교 · 대상 선택과 타깃 마커·발밑 링 검수'},
     {'id':'story-editor','label':'캐릭터 스토리 편집기','path':REACT_REVIEW_PATHS['story-editor'],'category':MAP_REVIEW_CATEGORY,'uiMode':'react','description':'스토리 DSL 대본 편집 · 단계 실행 · 분기와 중단점 검수'},
     *({'id': f'minimax-h3-{name}-generator', 'label': f'MiniMax H3 {label} 생성기', 'path': MINIMAX_PROFILE_PATHS[f'minimax-h3-{name}-generator'], 'category': 'image-generation', 'uiMode': 'react', 'description': f'{label} 프롬프트 · MiniMax 이미지 이력 공유'} for name, label in MINIMAX_IMAGE_PROFILES.items()),
