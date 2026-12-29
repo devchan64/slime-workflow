@@ -3,6 +3,7 @@ from contextlib import ExitStack, contextmanager
 import fcntl
 from hashlib import sha256
 import os
+import subprocess
 from pathlib import Path
 
 from workflow.common.asset_contract import (
@@ -82,3 +83,18 @@ def checked_publication(frontend: Path):
         if publication_digest(paths, hashes) != expected:
             raise PublicationChanged('감시 이후 원장 또는 소비자 입력 변경')
         yield
+
+
+@contextmanager
+def publication_read(frontend: Path):
+    """긴 판독 동안 발행자를 막지 않고, 실패한 판독도 같은 입력에서 실행됐는지 확인한다."""
+    verify_publication(frontend)
+    try:
+        yield
+    except (ValueError, FileNotFoundError, subprocess.CalledProcessError) as failure:
+        try:
+            verify_publication(frontend)
+        except PublicationChanged as changed:
+            raise changed from failure
+        raise
+    verify_publication(frontend)

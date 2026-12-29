@@ -5,7 +5,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from gui.ui_assets import resolve_review_ui_asset, REVIEW_STATIC_ASSETS
 from gui.review_routes import retired_review_notice
 from workflow.common.review_publication import (
-    CONSUMER_LOCKS, PublicationChanged, checked_publication, verify_publication,
+    CONSUMER_LOCKS, PublicationChanged, checked_publication, publication_read, verify_publication,
 )
 from workflow.common.review_service import BUILD_ONLY, ensure_manager_root
 
@@ -410,11 +410,11 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
         return current_bundle_path
     print(f'{datetime.now().isoformat()}/asset-review-server/ui-build 프론트엔드 UI 검수 빌드를 생성합니다.', flush=True)
     # 재사용된 번들은 최신 경로가 아닐 수 있으므로 이 실행의 완료 로그만 사용한다.
-    current_build_result = subprocess.run(['npm', 'run', 'build:review'], cwd=frontend_repository_path,
-                                          stdout=subprocess.PIPE, text=True)
-    print(current_build_result.stdout, end='', flush=True)
-    current_build_result.check_returncode()
-    verify_publication(frontend_repository_path)
+    with publication_read(frontend_repository_path):
+        current_build_result = subprocess.run(['npm', 'run', 'build:review'], cwd=frontend_repository_path,
+                                              stdout=subprocess.PIPE, text=True)
+        print(current_build_result.stdout, end='', flush=True)
+        current_build_result.check_returncode()
     completed_bundle_paths = [Path(current_output_line.split(BUNDLE_COMPLETION_MARKER, 1)[1])
                               for current_output_line in current_build_result.stdout.splitlines()
                               if BUNDLE_COMPLETION_MARKER in current_output_line]
@@ -639,6 +639,8 @@ if __name__ == '__main__':
             verify_publication(parsed_argument_values.frontend_repo)
             prepare_review_directory(parsed_argument_values)
         except PublicationChanged as error:
+            if error.__cause__ is not None:
+                traceback.print_exception(error.__cause__)
             print(f'{datetime.now().isoformat()}/review/publication-changed {error}', flush=True)
             sys.exit(os.EX_TEMPFAIL)
         sys.exit(0)
