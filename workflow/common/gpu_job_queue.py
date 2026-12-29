@@ -78,7 +78,7 @@ GPU_MEMORY_REQUIREMENTS[PROMPT_TRANSLATION_SERVICE] = 32768  # 번역 후 작가
 # 음악 모델의 초기 예약값. 실제 관측 피크는 공용 메모리 이력이 갱신한다.
 GPU_MEMORY_REQUIREMENTS.update({MINIMAX_MUSIC_SERVICE:7000,'sfx-dasheng-audiogen':20000})
 GPU_POLL_INTERVAL = 2
-KIMODO_MAX_CONCURRENT_JOBS = 2
+GPU_GENERATION_WAIT = '다른 GPU 작업이 끝날 때까지 기다립니다. Hermes 모델만 함께 실행할 수 있습니다.'
 HERMES_RESIDENT_HOST_FLOOR_MIB = 12 * 1024  # Qwen 3.8 실측 약 9.6 GiB와 로딩 여유를 포함한 초기 추정.
 PRIORITY_ORDER_FILE = 'priority-order'
 PRIORITY_MEMORY_WAIT = '앞선 우선 작업의 GPU 메모리를 확보하기 위해 신규 실행을 보류합니다.'
@@ -89,7 +89,7 @@ GPU_QUEUE_PUBLIC_WAIT_MESSAGES = frozenset((
     'GPU 대기열 순서를 확인할 수 없어 대기 중입니다. 기록을 확인하세요.',
     'GPU 대기열 예약을 확인하는 중입니다.', '대기열 실행 조건을 확인할 수 없어 대기 중입니다.',
     '실행 중인 GPU 예약을 확인할 수 없어 대기 중입니다.',
-    'Kimodo 동시 실행 한도(2개)에 도달해 시스템 메모리 보호를 위해 대기 중입니다.',
+    GPU_GENERATION_WAIT,
     '공유 실행 환경 설치가 끝나기를 기다리는 중입니다.',
     'Qwen 적재에 필요한 시스템 메모리와 보호 여유가 부족해 대기 중입니다.',
     '실행 중인 Hermes 작업의 세션을 확인할 수 없어 대기 중입니다.',
@@ -588,16 +588,6 @@ def read_hermes_queue_session(job_directory):
         return None
 
 
-def is_kimodo_queue_job(job_directory):
-    """Kimodo와 다른 image 서비스를 기존 작업 경로로 구분한다."""
-    try:
-        path = Path(job_directory)
-        root = resolve_queue_storage(WORKFLOW_ROOT_DIRECTORY, 'kimodo')
-        return path.is_absolute() and path.parent == root and not path.is_symlink() and path.resolve().parent == root.resolve()
-    except (OSError, TypeError, ValueError, RuntimeError):
-        return False
-
-
 def is_registered_minimax_report(directory):
     """원 MiniMax 작업과 일치하는 보고서 작성만 상주 모델 반환 대상으로 허용한다."""
     try:
@@ -627,13 +617,16 @@ def is_hermes_resident_job(waiting_job_directory):
     return Path(waiting_job_directory).parent == WORKFLOW_ROOT_DIRECTORY / '.local/hermes-agent/residents'
 
 
-def minimax_music_slot_busy(service: str, active_services) -> bool:
-    """모델을 두 번 적재하면 VRAM이 남아도 호스트 RAM 보호가 작동하므로 MiniMax 음악만 직렬화한다."""
-    return service == MINIMAX_MUSIC_SERVICE and MINIMAX_MUSIC_SERVICE in active_services
+def gpu_generation_slot_busy(service: str, active_services) -> bool:
+    """일반 GPU 작업은 서비스 전체에서 한 건만 예약한다. Hermes는 별도 세션 검사를 거친다."""
+    return service != HERMES_SERVICE_NAME and any(active != HERMES_SERVICE_NAME for active in active_services)
 
 
 def select_runnable_ticket(available_memory_mib, current_memory_domain=None, active_service_names=(), active_hermes_sessions=None, active_kimodo_count=0, available_host_memory_mib=None, *, memory_barriers: list[Path] | None = None):
     """실행 가능한 첫 작업을 고른다. 메모리만 부족한 우선 티켓은 뒤 작업의 신규 예약을 막는다."""
+    # 이전 호출자가 Kimodo 수만 넘겨도 일반 작업 한 건으로 계산한다.
+    if active_kimodo_count and GPU_IMAGE_SERVICE not in active_service_names:
+        active_service_names = [*active_service_names, GPU_IMAGE_SERVICE]
     if GPU_EXCLUSIVE_SERVICES.intersection(active_service_names) or 'unreadable' in active_service_names:
         return None
     try:
@@ -685,15 +678,11 @@ def select_runnable_ticket(available_memory_mib, current_memory_domain=None, act
         if not isinstance(waiting_command_record,dict) or not isinstance(waiting_command_record.get('service'),str) or waiting_command_record['service'] not in GPU_MEMORY_REQUIREMENTS or not isinstance(waiting_command_record.get('command'),list):
             return None
         waiting_service = waiting_command_record['service']
-        if minimax_music_slot_busy(waiting_service, active_service_names):
-            continue
-        if waiting_service in residency.PROFILES and waiting_service in active_service_names and os.getenv('SLIME_GPU_RESIDENCY') != '0':
+        if gpu_generation_slot_busy(waiting_service, active_service_names):
             continue
         if (current_memory_domain == GPU_MEMORY_VRAM and available_host_memory_mib is not None
                 and waiting_service == HERMES_SERVICE_NAME and is_hermes_resident_job(waiting_job_directory)
                 and available_host_memory_mib < HERMES_RESIDENT_HOST_FLOOR_MIB):
-            continue
-        if waiting_service == GPU_IMAGE_SERVICE and is_kimodo_queue_job(waiting_job_directory) and active_kimodo_count >= KIMODO_MAX_CONCURRENT_JOBS:
             continue
         active_hermes_count = active_service_names.count(HERMES_SERVICE_NAME)
         if active_hermes_count and waiting_service == HERMES_SERVICE_NAME:
@@ -757,11 +746,11 @@ def select_ticket_after_resident_release(current_available_memory_mib, released_
             or released_host_available_mib < current_host_available_mib):
         raise ValueError('상주 모델 반환 후 대기열 자원 정보 오류')
     current_runnable_ticket = select_runnable_ticket(current_available_memory_mib, current_memory_domain,
-        [HERMES_SERVICE_NAME] * len(resident_session_identifiers), resident_session_identifiers, 0, current_host_available_mib)
+        [HERMES_SERVICE_NAME] * len(resident_session_identifiers), resident_session_identifiers, available_host_memory_mib=current_host_available_mib)
     if current_runnable_ticket is not None:
         return None
     released_runnable_ticket = select_runnable_ticket(released_available_memory_mib, current_memory_domain,
-        [], [], 0, released_host_available_mib)
+        [], [], available_host_memory_mib=released_host_available_mib)
     if released_runnable_ticket is None:
         return None
     released_ticket_record = json.loads(read_bounded_gpu_observation_bytes(released_runnable_ticket, 65536)[0])
@@ -1229,7 +1218,6 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                         idle_candidate = None
                         other_idle = []
                         active_hermes_sessions = []
-                        active_kimodo_count = 0
                         try:
                             current_reservation_paths=list_gpu_queue_record_paths(active_reservation_directory)
                         except OSError:
@@ -1277,8 +1265,6 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                                 reservation_command_record = {}
                             reservation_service = reservation_record.get('service') or reservation_command_record.get('service') or 'unknown'
                             active_service_names.append(reservation_service)
-                            if reservation_service == GPU_IMAGE_SERVICE and (reservation_job_directory is None or is_kimodo_queue_job(reservation_job_directory)):
-                                active_kimodo_count += 1
                             if reservation_service == HERMES_SERVICE_NAME:
                                 active_hermes_sessions.append(read_hermes_queue_session(reservation_job_directory) if reservation_job_directory else None)
                                 if current_memory_domain == GPU_MEMORY_VRAM and reservation_job_directory and is_hermes_resident_job(reservation_job_directory):
@@ -1315,12 +1301,10 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                         wait_message = '대기열 실행 조건을 확인할 수 없어 대기 중입니다.'
                         if 'unreadable' in active_service_names:
                             wait_message = '실행 중인 GPU 예약을 확인할 수 없어 대기 중입니다.'
-                        elif minimax_music_slot_busy(generation_command_record['service'], active_service_names):
-                            wait_message = '시스템 RAM 보호를 위해 앞선 MiniMax 음악 작업이 끝나기를 기다립니다.'
-                        elif generation_command_record['service'] == GPU_IMAGE_SERVICE and is_kimodo_queue_job(generation_job_path) and active_kimodo_count >= KIMODO_MAX_CONCURRENT_JOBS:
-                            wait_message = 'Kimodo 동시 실행 한도(2개)에 도달해 시스템 메모리 보호를 위해 대기 중입니다.'
                         elif GPU_EXCLUSIVE_SERVICES.intersection(active_service_names):
                             wait_message = '공유 실행 환경 설치가 끝나기를 기다리는 중입니다.'
+                        elif gpu_generation_slot_busy(generation_command_record['service'], active_service_names):
+                            wait_message = GPU_GENERATION_WAIT
                         elif (current_memory_domain == GPU_MEMORY_VRAM and generation_command_record['service'] == HERMES_SERVICE_NAME
                                 and is_hermes_resident_job(generation_job_path) and available_host_memory < HERMES_RESIDENT_HOST_FLOOR_MIB):
                             wait_message = 'Qwen 적재에 필요한 시스템 메모리와 보호 여유가 부족해 대기 중입니다.'
@@ -1369,7 +1353,7 @@ def execute_locked_generation(generation_job_path, recovery_ticket=None, recover
                         memory_barriers = []
                         selected_ticket = select_runnable_ticket(
                             admission_memory, current_memory_domain, admission_services, active_hermes_sessions,
-                            active_kimodo_count, available_host_memory, memory_barriers=memory_barriers,
+                            available_host_memory_mib=available_host_memory, memory_barriers=memory_barriers,
                         )
                         if memory_barriers and memory_barriers[0] in queued_ticket_values[:queue_position_value - 1]:
                             wait_message = PRIORITY_MEMORY_WAIT
