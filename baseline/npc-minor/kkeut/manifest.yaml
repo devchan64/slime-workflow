@@ -1,0 +1,18 @@
+actor: kkeut
+name: 끝
+story: saenyeok
+version: main
+report: saenyeok-ch06-cast-r2
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-49b2e8ea-47a4-42dc-8b25-cc867d90be5a.png
+  sha256: ba9e490523d6ec6a683e053d9d6ae8169d709d793a5f8da0250f92a36b2028e7
+  review_sha256: a114ce33be383f1083fe35ac7b35863fd1719e56699f6160e1306475faba27c3
+  path: character-kkeut-costume-main.png
+character_id: kkeut
+exclusive_to: 끝
+status: user_approved
+path: character-kkeut-costume-main.png
+sha256: ba9e490523d6ec6a683e053d9d6ae8169d709d793a5f8da0250f92a36b2028e7
+adopted_from: character-kkeut-costume-r1.png

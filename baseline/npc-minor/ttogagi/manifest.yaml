@@ -1,0 +1,18 @@
+actor: ttogagi
+name: 또각이
+story: saenyeok
+version: main
+report: saenyeok-ch06-cast-r2
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-32712fe7-09e8-4b5b-a286-a838be4484fc.png
+  sha256: 2cd1942a6ea9543b651a6c70acfcc0f326a420237f08ba600329699649b8bba2
+  review_sha256: 0193dde17496baaf7da7c51ee349368bb9086dad4843b65c390e4a495d3cfe8d
+  path: character-ttogagi-costume-main.png
+character_id: ttogagi
+exclusive_to: 또각이
+status: user_approved
+path: character-ttogagi-costume-main.png
+sha256: 2cd1942a6ea9543b651a6c70acfcc0f326a420237f08ba600329699649b8bba2
+adopted_from: character-ttogagi-costume-r1.png
