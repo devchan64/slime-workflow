@@ -25,7 +25,7 @@ SLIME 이미지의 검수본 저장과 채택·재채택은 [자료 버전 규�
 
 ## SLIME 이미지 작업
 
-스토리 삽화는 [준비·생성·검수 범위](../../docs/story-illustration-rules.md#다음-삽화-준비)를 먼저 확인한다. 화풍, 이슬온, 운송대, 결계탑은 [장면별 검수](../../docs/story-image-review.md)를 따른다. 채택본 등록과 교체는 [원장 편집](../shared/slime-ledger-edit/SKILL.md)으로 진행한다.
+스토리 삽화는 [준비·생성·검수 범위](../../docs/story-illustration-rules.md#다음-삽화-준비)를 먼저 확인한다. [스토리 삽화의 질감 기준](story-art-texture-main.md)을 적용해 장면에 있는 재질의 차이를 생성 지시에 담고, 결과는 납품 크기와 원본 배율에서 각각 확인한다. 화풍, 이슬온, 운송대, 결계탑은 [장면별 검수](../../docs/story-image-review.md)를 따른다. 채택본 등록과 교체는 [원장 편집](../shared/slime-ledger-edit/SKILL.md)으로 진행한다.
 
 소품 중심 컷은 [동작과 소품 상태](../../docs/story-image-review.md#동작의-주체와-소품-상태)를 대조한다. 이전 설정에서 삭제된 단서와 주변 소품을 구분하고, 착용한 물건과 벗어 둔 물건의 좌우·수량·접촉 위치를 생성 전후에 확인한다.
 
