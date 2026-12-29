@@ -38,7 +38,7 @@
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
-스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-lore/world/character-story/garam/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
+스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-lore/world/character-story/garam/gameplay/scene-trigger-review.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 

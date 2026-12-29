@@ -4,7 +4,7 @@
 
 [공통 원화 관리 기준](../npc-catalog/README.md)에서 실명 단역과 익명 엑스트라의 구분, 원화 선택, 명명과 이력 관리 방법을 확인한다.
 
-가람편의 서사 등급은 `slime-lore/world/character-story/garam/character-roles-main.md`의 조연과 실명 단역 명단에서 확인한다. [가람편 실명 전용 원화](../npc-main.md#가람편-실명-전용-원화)는 해당 인물에게만 배정한다.
+가람편의 서사 등급은 `slime-lore/world/character-story/garam/cast/character-roles-main.md`의 조연과 실명 단역 명단에서 확인한다. [가람편 실명 전용 원화](../npc-main.md#가람편-실명-전용-원화)는 해당 인물에게만 배정한다.
 
 ## 실명 필요성과 배역 교체 검토
 

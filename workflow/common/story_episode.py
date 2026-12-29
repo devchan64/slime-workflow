@@ -21,7 +21,7 @@ EPISODE_PREFIX = 'CS-GARAM-EP'
 EPISODE_TITLE_ROW = re.compile(
     r'^\|[ \t]*CS-GARAM-PT([0-9]{2})[ \t]*\|[ \t]*\[([^\]\n]+)\]\(', re.MULTILINE
 )
-CHARACTER_NAMES = 'garam-character-names-main.md'
+CHARACTER_NAMES = 'cast/garam-character-names-main.md'
 NAME_ROW = re.compile(r'^\| ([^| ]+) \| ([^| ]+) \| `[^|]+` \|$', re.MULTILINE)
 SCENE_SOURCE = re.compile(r'scenes/(CS-GARAM-SC[0-9]{4})\.md')
 ASSET_MANIFEST = Path('ledger/manifest.yaml')

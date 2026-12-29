@@ -1,11 +1,13 @@
 ---
 name: slime-story-dialogue
-description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스토리를 기획한다. 캐릭터 스토리 구현, 신규 필드별 이글아이뷰·고저·빌보드와 장면 행동 연결에도 사용한다. 이야기의 에피소드와 대본을 검수하고 대사·지문의 말투, 문장 호흡, 감정선과 복선 회수를 살펴 문학적 보강안을 제시한다. 삽화 공통 검수 기준과 순차 검수 계획을 세우거나 인물 교체와 키 비교·신체 비율 검수, 캐릭터 일관성·베이스라인 적합성, 화풍·질감·연속성, 삽화의 서사적 필요성, 캐릭터 감정 전달, 유사 구도 반복과 전환 시점을 검토할 때도 사용한다. 특정 장면의 제안 반영, 수정 대본에 맞춘 설정·연출 문서 정리에도 사용한다.
+description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스토리를 기획한다. 캐릭터 스토리 구현, 신규 필드별 이글아이뷰·고저·빌보드와 장면 행동 연결에도 사용한다. 이야기의 에피소드와 대본을 검수하고 대사·지문의 말투, 문장 호흡, 감정선과 복선 회수를 살펴 문학적 보강안을 제시한다. 삽화 공통 검수 기준과 순차 검수 계획을 세우거나 인물 교체와 키 비교·신체 비율 검수, 캐릭터 일관성·베이스라인 적합성, 화풍·질감·연속성, 삽화의 서사적 필요성, 캐릭터 감정 전달, 유사 구도 반복과 전환 시점을 검토할 때도 사용한다. 특정 장면의 제안 반영, 작품별 원고 이관과 설정·연출 문서 정리에도 사용한다.
 ---
 
 # 캐릭터 작명과 스토리 기획·검토
 
 문서 버전: main
+
+원고를 정리하거나 채택할 때는 [캐릭터 스토리 원장 관리](../slime-ledger-edit/SKILL.md#캐릭터-스토리-원장-관리)를 따른다.
 
 ## 인간형 적의 삽화 원화
 
@@ -119,7 +121,7 @@ SLIME에서는 소유 원고의 삽화 지침과 [제작 기준](../../../docs/s
 
 ## SLIME 프로젝트에서 자료 찾기
 
-SLIME 캐릭터 스토리 작업에서는 `$SLIME_SERVER_REFERENCE_ROOT/docs/design/world/character-story/classification.yaml`에서 대상과 순서를 확인하고, `slime-lore/world/character-story/`의 작품별 폴더에서 원고를 찾는다. 가람편 분류표의 source는 `garam/` 기준이다. Git에는 고정 이름을 포함한 main만 추가한다. rN 검수본은 로컬에 보존하며 기존 루트의 검수 이력도 확인한다. `scenario.md`, `flow.md`, `characters.md`와 `scenario-writing-guide.md`, `dialogue-pilot-review.md`는 대상 작품에 적용되는 범위만 따른다.
+SLIME 캐릭터 스토리 작업에서는 `$SLIME_SERVER_REFERENCE_ROOT/docs/design/world/character-story/classification.yaml`에서 대상과 순서를 확인하고, `slime-lore/world/character-story/`의 작품별 폴더에서 원고를 찾는다. 가람편 분류표의 source는 `garam/` 기준이다. `scenario.md`, `narrative/flow.md`, `cast/characters.md`와 `writing/scenario-writing-guide.md`, `writing/dialogue-pilot-review.md`는 대상 작품에 적용되는 범위만 따른다.
 
 ## SLIME 원장 반영과 문서 대조
 

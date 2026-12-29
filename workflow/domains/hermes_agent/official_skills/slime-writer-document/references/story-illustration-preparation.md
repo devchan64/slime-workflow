@@ -32,7 +32,7 @@
 
 ## 전수 준비
 
-1. `git rev-parse '<기준>^{commit}'`으로 기준을 고정하고 `git show '<SHA>:<경로>'`로 등록부·편성·실행 대본을 같은 리비전에서 읽는다. `classification.yaml`의 parent_id와 order로 부·장·사건·장면을 순회하고 각 장면 ID를 실행 대본과 대조한다. 정식 종료는 `ledger/character-story/dialogue.ko.yaml`의 `releaseEnd`로 결정한다. 검수 대본·리허설은 번호가 같아도 설정 경로와 제목을 대조해 별개로 유지한다. 장별 원고와 `continuity.md`를 공개 시점과 등장 상태의 근거로 연결한다.
+1. `git rev-parse '<기준>^{commit}'`으로 기준을 고정하고 `git show '<SHA>:<경로>'`로 등록부·편성·실행 대본을 같은 리비전에서 읽는다. `classification.yaml`의 parent_id와 order로 부·장·사건·장면을 순회하고 각 장면 ID를 실행 대본과 대조한다. 정식 종료는 `ledger/character-story/dialogue.ko.yaml`의 `releaseEnd`로 결정한다. 검수 대본·리허설은 번호가 같아도 설정 경로와 제목을 대조해 별개로 유지한다. 장별 원고와 `narrative/continuity.md`를 공개 시점과 등장 상태의 근거로 연결한다.
 2. 실행 YAML의 분기와 저장 단계별로 대사·지문·선택 응답과 삽화 별칭을 확인한다. 잠금 파일과 팔레트로 실제 사용 버전을 찾는다. 화면 ID는 장면·분기 안에서만 해석한다. 연결 화면 수와 고유 원화 수를 따로 센다. 과거 판정표와 화면 집계는 현행 사용 근거에서 제외한다.
 3. 사용 버전과 `slime-assets/ledger/catalog/story-*.yaml`의 등록 경로·관리 ID·해시를 대조한다. 실제 바이트는 `hashlib.sha256(path.read_bytes()).hexdigest()`, 이미지 규격은 Pillow `Image.open()`과 `load()`로 확인한다. 사용처가 확인되지 않은 등록 항목은 미분류 목록으로 두고, 파일 누락·해시 불일치·규격 차이 역시 자동 재생성 대상이 아닌 확인 대기로 표시한다. 등록 원본의 소유 에피소드는 등록 정보를 기준으로 읽고, 본문에 언급된 비교 장면을 모두 해당 원화의 사용처로 세지 않는다.
 4. 현재 사용 횟수는 실행 YAML의 도달 가능한 경로에서 계산한다. `additional-cuts.md`와 `remaining-art.md`의 구도·대체문은 제작 지시로만 읽는다. 과거 검수 연결·미연결 지정·재사용 표시는 현재 사용 횟수에서 제외한다. 당시 화면 ID가 없으면 커밋과 `파일:행`을 기록하고 임의 ID를 만들지 않는다. 비교용 링크를 실제 사용으로 세지 않는다. 같은 원본을 다시 쓰는 화면은 새 제작 컷이 아니지만, 같은 장면·화면 ID라도 분기·공개 조건·구도·대체문이 다르면 합치지 않는다.

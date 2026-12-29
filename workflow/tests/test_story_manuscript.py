@@ -59,7 +59,8 @@ class RenamedTitleTests(TestCase):
 
         with TemporaryDirectory() as directory:
             root = Path(directory)
-            (root / 'garam-character-names-main.md').write_text('| 도윤 | 카일 | `npc-key-figures/kyle/` |\n')
+            (root / 'cast').mkdir()
+            (root / 'cast/garam-character-names-main.md').write_text('| 도윤 | 카일 | `npc-key-figures/kyle/` |\n')
             args = (root, 'scenes/CS-GARAM-SC0059.md', '# CS-GARAM-SC0059 도윤의 이름')
             titles = {'CS-GARAM-SC0059': '도윤의 이름'}
             self.assertEqual(renamed_scene_title(*args, '# CS-GARAM-SC0059 카일의 이름', titles), '카일의 이름')

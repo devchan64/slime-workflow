@@ -46,7 +46,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 - [slime-story-dialogue](shared/slime-story-dialogue/SKILL.md)는 에피소드와 대본 검수, 대사·지문의 문학적 보강, 삽화의 감정 전달과 유사 구도 반복 검토, 선택한 수정안 반영, 장면별 설정·연출 문서 대조를 담당한다.
 - [slime-extra-management](shared/slime-extra-management/SKILL.md)는 조연·실명 단역·엑스트라의 서사 등급 구분, 재등장 조사, 공통·전용 원화 판정, 재사용과 장면 배치, 동작 수요 및 채택 목록을 관리한다.
 - [slime-html-report](shared/slime-html-report/SKILL.md)는 필드·건물·에셋·문서·삽화의 HTML 비교표를 준비하고 채택 승인 절차를 안내한다.
-- [slime-ledger-edit](shared/slime-ledger-edit/SKILL.md)는 콘텐츠·에셋 DB 선택, 중지 시 원장 편집, 재시작 전후 리비전 추적과 발행 검증을 담당한다. 건물·캐릭터·맵·시트·작가 스킬은 대상별 편집 조건을 담당한다.
+- [slime-ledger-edit](shared/slime-ledger-edit/SKILL.md)는 콘텐츠·에셋 DB 선택, 중지 시 원장 편집, 재시작 전후 리비전 추적과 발행 검증을 담당한다. [캐릭터 스토리 원장 관리](shared/slime-ledger-edit/SKILL.md#캐릭터-스토리-원장-관리)에서 작품별 경로와 채택본 추적 범위를 확인한다. 건물·캐릭터·맵·시트·작가 스킬은 대상별 편집 조건을 담당한다.
 - 이미지 생성의 도구별 실행 절차는 각 스킬에 둔다. [화풍과 장면별 검수](../docs/story-image-review.md)와 [삽화 재사용 및 번호 관리](../docs/story-illustration-rules.md)는 공통 문서에서만 갱신한다. Hermes의 공식 배포본과 작업용 진입점은 호출 환경이 달라 이름을 유지한다.
 
 ## 게임 배경음악
