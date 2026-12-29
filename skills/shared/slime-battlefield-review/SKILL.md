@@ -1,6 +1,6 @@
 ---
 name: slime-battlefield-review
-description: SLIME 전투필드 검수·보강, 8770 웹 검수기와 게임 렌더러 일치 확인, 장면·야외맵 재현, 자연스러운 등고선과 빌보드 구성, 이동 금지 구역을 이용한 전술 경로 비교에 사용한다.
+description: SLIME 전투필드 검수·보강, 야외 조우 영역별 전장 선택과 도달성 전수 검사, 실전 결과 저장·복귀 확인, 8770 웹 검수기와 게임 렌더러 일치 확인, 장면·야외맵 재현, 자연스러운 등고선과 빌보드 구성, 이동 금지 구역을 이용한 전술 경로 비교에 사용한다.
 ---
 
 # 전투필드 검수 (main)
@@ -10,6 +10,8 @@ description: SLIME 전투필드 검수·보강, 8770 웹 검수기와 게임 렌
 1. 작업공간과 대상 저장소 지침, [생성 규칙](../../../docs/tools/battlefield-generation.md), [배경 기준](../../../docs/tools/battlefield-backgrounds.md), [필드 원화](../../domains/field-art-main.md)를 읽는다. 해당 지역의 `slime-system-docs/world/battlefields/` 기록과 스토리라면 `slime-lore` 장면 원고에서 시각·장소·진입 방향·행동의 근거를 찾는다. 이전 검수의 미확인 항목을 이어받는다.
 2. `slime-assets/assets/maps/` 아래 야외 지형 `terrain/maps/`, 배치 `field_tiles/`, `battlefield_encounters.yaml`의 mapRegions와 mapBattlefields, `terrain/index.yaml`과 `terrain/battlefields/`를 대조한다. 0부터 센 (열, 행)으로 몬스터 현 위치와 영역 경계 양쪽을 기록한다. 위치 없는 스토리는 선두 위치, 고정 지정은 해당 ID를 우선한다. 저장 전투의 스냅샷은 신규 조우와 분리한다.
 3. 영역별 두 후보와 고정 전장을 따로 적는다. 같은 전장을 공유하는 지역도 각각 대조한다. [후보 비교 사례](references/comparison-main.md)를 읽고 장면에서 반드시 보여야 할 지형·식생·진입로와 후보 간 전술 차이를 먼저 적는다.
+
+영역별 조우, 여러 지도 전수 검사 또는 실전 재검을 요청받으면 [전수 검사와 중단 후 재개](references/audit-main.md)를 먼저 읽는다. 전장 원본 수와 지도별 조우 연결 수를 구분하고, 검수 중 원본이 바뀐 범위는 다시 검사한다.
 
 ## 1차 웹 검수
 
@@ -31,6 +33,6 @@ description: SLIME 전투필드 검수·보강, 8770 웹 검수기와 게임 렌
 
 ## 재검과 기록
 
-원장 변경 전 [원장 편집](../slime-ledger-edit/SKILL.md)을 적용한다. 채택 전에는 rN 후보를 분리한다. [필드 실험](../slime-game-qa/references/field-simulation.md)과 [실제 전투](../slime-game-qa/references/battle-play-main.md)는 권한 범위에서 같은 편성·좌표로 반복한다.
+원장 변경 전 [원장 편집](../slime-ledger-edit/SKILL.md)을 적용한다. 채택 전에는 rN 후보를 분리한다. [필드 실험](../slime-game-qa/references/field-simulation.md)과 [실제 전투](../slime-game-qa/references/battle-play-main.md)는 권한 범위에서 같은 편성과 출발 조건으로 재검한다. 배회와 선공으로 달라지는 실제 조우 좌표는 매번 별도로 기록한다.
 
 비공개 기록에 장면 ID → 맵·좌표 → 영역·후보 ID → 버전·편성·시점 → 조작 → 기대와 관찰 → 변경 전후 경로·비용 → 증거를 남긴다. 데이터, 웹 화면, 실제 조우별로 통과·실패·차단·미확인을 구분하고 누락한 후보와 배율을 명시한다.
