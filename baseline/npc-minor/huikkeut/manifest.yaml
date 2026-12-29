@@ -1,0 +1,18 @@
+actor: huikkeut
+name: 희끗
+story: saenyeok
+version: main
+report: saenyeok-huikkeut-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-e0cb9d55-f272-4813-be74-41c81af08d7c.png
+  sha256: c2e3c59cb405092482649a1e488f691e96e1e0b780a374b3d5963e088d4183fb
+  review_sha256: ec7ff7c3559ac8e1dccdeed5576bd52bc572f22be75b6a1520a2836274c10d6a
+  path: character-huikkeut-costume-main.png
+character_id: huikkeut
+exclusive_to: 희끗
+status: user_approved
+path: character-huikkeut-costume-main.png
+sha256: c2e3c59cb405092482649a1e488f691e96e1e0b780a374b3d5963e088d4183fb
+adopted_from: character-huikkeut-costume-r1.png

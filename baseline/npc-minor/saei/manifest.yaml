@@ -1,0 +1,18 @@
+actor: saei
+name: 새이
+story: saenyeok
+version: main
+report: saenyeok-glass-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-620de760-9f7f-495f-9d6c-742573c4fa5a.png
+  sha256: e63fe1a037d0f60ec069cabf9482223fbf8c5c8632d1b055d9c05e7a5a6ff589
+  review_sha256: 454ae529c72b21da10eb017dca51965172163fc323d1af9942f5d7baf5a9fba7
+  path: character-saei-costume-main.png
+character_id: saei
+exclusive_to: 새이
+status: user_approved
+path: character-saei-costume-main.png
+sha256: e63fe1a037d0f60ec069cabf9482223fbf8c5c8632d1b055d9c05e7a5a6ff589
+adopted_from: character-saei-costume-r1.png

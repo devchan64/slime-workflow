@@ -1,10 +1,14 @@
-# 가람편 일반 단역
+# 일반 단역
 
 문서 버전: main
 
 [실명 단역 전체 색인](../npc-minor-main.md) · [전용 배정표](../npc-minor-main.md#전용-원화-이관)
 
-36명 모두 전용 원화를 쓴다. 특정 지역에 고정하지 않은 실명 단역이다. 벤의 전신과 야외 원화는 한 인물의 용도별 자료다.
+[새녘편 전용 원화](#새녘편-전용-원화)
+
+## 가람편
+
+가람편 36명 모두 전용 원화를 쓴다. 특정 지역에 고정하지 않은 실명 단역이다. 벤의 전신과 야외 원화는 한 인물의 용도별 자료다.
 
 ## 전용 원화
 
@@ -48,3 +52,14 @@
 | 제프 | [남성 현장 점검 담당 / 갈색 조끼·점검표](jeff/field-inspector-four-directions-main.png) · [채택 기록](jeff/manifest.yaml) · [원본 r11](jeff/jeff-four-directions-r11.png) |
 
 [다미](dami/README.md)와 [이든](eden/README.md)의 등록된 초상화와 동작 입력은 유지한다.
+
+## 새녘편 전용 원화
+
+| 인물 | 원화와 제작 기록 |
+|---|---|
+| 귀접이 | [4방향 전신](gwijeopi/character-gwijeopi-costume-main.png) · [오른쪽 귀](gwijeopi/character-gwijeopi-right-ear-main.png) · [배역 기준](gwijeopi/README.md) · [기록](gwijeopi/manifest.yaml) |
+| 초승 | [4방향 전신](choseung/character-choseung-costume-main.png) · [배역 기준](choseung/README.md) · [기록](choseung/manifest.yaml) |
+| 새이 | [4방향 전신](saei/character-saei-costume-main.png) · [배역 기준](saei/README.md) · [기록](saei/manifest.yaml) |
+| 희끗 | [4방향 전신](huikkeut/character-huikkeut-costume-main.png) · [배역 기준](huikkeut/README.md) · [기록](huikkeut/manifest.yaml) |
+| 볼샘 | [4방향 전신](bolsaem/character-bolsaem-costume-main.png) · [배역 기준](bolsaem/README.md) · [기록](bolsaem/manifest.yaml) |
+| 달무리 | [4방향 전신](dalmuri/character-dalmuri-costume-main.png) · [턱 흉터](dalmuri/character-dalmuri-chin-main.png) · [배역 기준](dalmuri/README.md) · [기록](dalmuri/manifest.yaml) |

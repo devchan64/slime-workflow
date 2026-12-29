@@ -1,0 +1,18 @@
+actor: choseung
+name: 초승
+story: saenyeok
+version: main
+report: saenyeok-glass-cast-r2
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-4e5ec64d-0a3b-40b8-8d2d-7feaff056640.png
+  sha256: 092a7d9cbbb9bd0f34075d31f8e56e606b246c32e0e9b33501668ccda184b231
+  review_sha256: 0498ddeaa7669d6c44c8a8b2fff0c1d54f394638c0085b208e57fc6d0ce14a63
+  path: character-choseung-costume-main.png
+character_id: choseung
+exclusive_to: 초승
+status: user_approved
+path: character-choseung-costume-main.png
+sha256: 092a7d9cbbb9bd0f34075d31f8e56e606b246c32e0e9b33501668ccda184b231
+adopted_from: character-choseung-costume-r2.png

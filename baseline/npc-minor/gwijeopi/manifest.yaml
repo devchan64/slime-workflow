@@ -1,0 +1,24 @@
+actor: gwijeopi
+name: 귀접이
+story: saenyeok
+version: main
+report: saenyeok-glass-cast-r2
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-11cca149-319b-4047-8f37-2055ff51fc8b.png
+  sha256: 7176a6b837e9e0efb0753509ce7e24d20e9d72c97b01e8e95783e8b42675554c
+  review_sha256: a0a9d68890e20f7bfe04e2dff77aa4040825f519b083edc98075e1a30046b469
+  path: character-gwijeopi-costume-main.png
+- role: right-ear
+  artifact: exec-b749717c-bf90-46fc-9bbe-72edf1449946.png
+  sha256: 6e66e5d0e14ab01c2d9cc96b40386e3ef581f058771f29ddd52539579038e27b
+  review_sha256: 5626e699c45e8bb2dac5e55cd69ce2066d9cbc79aa8af1229b53c92590f12854
+  path: character-gwijeopi-right-ear-main.png
+  report: saenyeok-gwijeopi-r1
+character_id: gwijeopi
+exclusive_to: 귀접이
+status: user_approved
+path: character-gwijeopi-costume-main.png
+sha256: 7176a6b837e9e0efb0753509ce7e24d20e9d72c97b01e8e95783e8b42675554c
+adopted_from: character-gwijeopi-costume-r2.png
