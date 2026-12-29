@@ -16,7 +16,7 @@ transform: 기존 준비 자세에 위쪽과 오른쪽 256px 여백을 둔 영�
 service: minimax-h3-i2v
 first_last_reference_jobs:
   guard: 2026-12-28_13-04-25-5a415022
-  parry: 2026-12-28_13-04-25-ecd517e5
+  parry: 2026-12-29_08-17-16-ffe0fcbb
   turn-cut: 2026-12-28_13-04-25-bc045ee1
   disengage: 2026-12-28_13-04-26-568676da
   point: 2026-12-28_22-01-31-6173ea9d
