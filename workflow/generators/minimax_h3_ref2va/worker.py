@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
+from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD, VANISH_PATH, VANISH_SHA256, validate_vanish_file
 from generators.minimax_h3.runtime_contract import (
     CPU_DEVICE,
     GPU_DEVICE,
@@ -41,6 +42,8 @@ def use_video_only_decode(pipe):
 
 
 def validate(request):
+ if VANISH_FIELD in request:
+  validate_vanish_file(verify_hash=True)
  for path,size,digest in [*current_files(FILES)[1:6],REF_FILES[0],*([REF_FILES[1]] if request.get('turbo',True) else [])]:
   if path.is_symlink() or not path.is_file() or path.stat().st_size!=size:raise ValueError(f'파일 준비 오류: {path}')
   with path.open('rb') as f:
@@ -98,24 +101,31 @@ def execute(job,attempt,request,metrics):
     a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.default.weight')
     if len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0] or getattr(old,'in_features',None)!=a.shape[1] or getattr(old,'out_features',None)!=b.shape[0]:raise ValueError(f'LoRA 차원 불일치: {name}')
     setattr(parent,leaf,LoRALinear(old,a.clone().to(GPU_DEVICE),b.clone().to(GPU_DEVICE),alpha/a.shape[0]))
- motion_count=0;motion_weight=request.get('motion_repair_weight',0)
- if motion_weight:
+ def apply_comfy_adapter(path,strength,label):
+  if not strength:
+   return 0
+  target_count=0
   from core.inference.video_minimax_h3_comfy import h3_comfy_key_map
-  with safe_open(str(MOTION_REPAIR),framework='pt',device=CPU_DEVICE) as f:
-   keys=list(f.keys());suffix='.lora_A.weight';motion_names=sorted(k[:-len(suffix)] for k in keys if k.endswith(suffix))
-   if not motion_names or len(motion_names)*2!=len(keys):raise ValueError('Motion Repair LoRA 키 구성 오류')
-   for name in motion_names:
+  with safe_open(str(path),framework='pt',device=CPU_DEVICE) as f:
+   keys=list(f.keys());suffix='.lora_A.weight';adapter_names=sorted(k[:-len(suffix)] for k in keys if k.endswith(suffix))
+   if not adapter_names or len(adapter_names)*2!=len(keys):raise ValueError(f'{label} LoRA 키 구성 오류')
+   for name in adapter_names:
     a=f.get_tensor(name+suffix);b=f.get_tensor(name+'.lora_B.weight')
-    if not name.startswith('diffusion_model.') or len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0]:raise ValueError('Motion Repair LoRA 차원 오류')
+    if not name.startswith('diffusion_model.') or len(a.shape)!=2 or len(b.shape)!=2 or b.shape[1]!=a.shape[0]:raise ValueError(f'{label} LoRA 차원 오류')
     for mapped,rows in h3_comfy_key_map(name.removeprefix('diffusion_model.')+'.weight',b.shape):
      parent_name,_,leaf=mapped.removesuffix('.weight').rpartition('.');parent=model.get_submodule(parent_name);old=getattr(parent,leaf)
      part=torch.cat([b[start:start+length] for start,length in rows]) if rows else b
-     if old.in_features!=a.shape[1] or old.out_features!=part.shape[0]:raise ValueError(f'Motion Repair LoRA 차원 불일치: {mapped}')
-     setattr(parent,leaf,LoRALinear(old,a.clone().to(GPU_DEVICE),part.clone().to(GPU_DEVICE),float(motion_weight)))
-     motion_count+=1
-  if motion_count!=312:raise ValueError(f'Motion Repair LoRA 대상 수 불일치: {motion_count}')
+     if old.in_features!=a.shape[1] or old.out_features!=part.shape[0]:raise ValueError(f'{label} LoRA 차원 불일치: {mapped}')
+     setattr(parent,leaf,LoRALinear(old,a.clone().to(GPU_DEVICE),part.clone().to(GPU_DEVICE),float(strength)))
+     target_count+=1
+  if target_count!=312:raise ValueError(f'{label} LoRA 대상 수 불일치: {target_count}')
+  return target_count
+ motion_weight=request.get('motion_repair_weight',0)
+ motion_count=apply_comfy_adapter(MOTION_REPAIR,motion_weight,'Motion Repair')
+ vanish_weight=request.get(VANISH_FIELD,0)
+ vanish_count=apply_comfy_adapter(VANISH_PATH,vanish_weight,'H3-Vanish-Anything')
  pipe.update_components(transformer_ref=model)
- write_record_atomically(attempt/'runtime-environment.json',{'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':LOADER_REVISION,'memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'Diffusers native reference normalization','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
+ write_record_atomically(attempt/'runtime-environment.json',{VANISH_FIELD:vanish_weight,'vanish_targets':vanish_count,'vanish_sha256':VANISH_SHA256 if vanish_count else None,'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':LOADER_REVISION,'memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'Diffusers native reference normalization','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
  from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3ImageReference, MiniMaxH3VideoReference
  from workflow.common.video_attachment_verification import verify_saved_video_attachments
  verify_saved_video_attachments(job,request,('edit_video',))

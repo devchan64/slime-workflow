@@ -1,4 +1,5 @@
 """MiniMax H3 영상 편집을 공용 관리·GPU 대기열 계약에 연결한다."""
+from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD, validate_vanish_file
 from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
 from workflow.common.selective_generation_cleanup import SelectiveGenerationCleanup
 from workflow.common.video_attachment_verification import verify_saved_video_attachments
@@ -28,6 +29,8 @@ class MiniMaxH3Ref2VAManager(SelectiveGenerationCleanup, ReferenceVideoGeneratio
         validate_runtime()
         if saved_request_record is not None and saved_request_record.get('turbo',True) and not inspect_runtime().get('turbo_ready',False):
             raise ValueError('Ref2VA Turbo LoRA 파일을 준비한 뒤 다시 시도하세요.')
+        if saved_request_record and VANISH_FIELD in saved_request_record:
+            validate_vanish_file()
         if saved_request_record and saved_request_record.get('motion_repair_weight', 0):
             from generators.minimax_h3.contracts import ROOT
             path=ROOT/'.model/minimax-h3-motion-loras/Motion_Repair_V2.safetensors'

@@ -1,4 +1,5 @@
 """MiniMax H3 Ref2VA 영상 편집 입력과 저장 사본 계약."""
+from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD
 from generators.minimax_h3.video_contract import DIFFUSERS_STEPS, EDIT_VIDEO_FILENAME
 from workflow.common.management_commands import GENERATION_COMMAND_NAME
 from workflow.common.generation_storage import resolve_generation_paths
@@ -65,10 +66,14 @@ def validate_video_content(data):
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != GENERATION_COMMAND_NAME:
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{VANISH_FIELD,'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != GENERATION_COMMAND_NAME:
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
     if type(request.get('text_encoder_offload',False)) is not bool:
         raise ValueError('텍스트 인코더 해제 설정을 확인하세요.')
+    if VANISH_FIELD in request:
+        strength = request[VANISH_FIELD]
+        if type(strength) not in (int, float) or not 0 < strength <= 2:
+            raise ValueError("Vanish 강도는 0 초과 2 이하로 입력하세요.")
     weight=request.get('motion_repair_weight',0)
     if type(weight) not in (int,float) or not 0 <= weight <= 1:
         raise ValueError('Motion Repair 강도는 0~1이어야 합니다.')
