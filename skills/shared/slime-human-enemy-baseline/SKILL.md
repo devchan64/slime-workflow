@@ -9,7 +9,7 @@ description: SLIME 엑스트라·에피소드 인물·플레이어·동료·NPC�
 
 등록·교체 시 [공통 원장 편집 절차](../slime-ledger-edit/SKILL.md)로 소유 DB와 리비전을 확인하고, 저장 후 발행 결과를 대조한다.
 
-시트 후보 발급과 재채택에는 [자료 버전 규칙](../../../AGENTS.md#자료-버전-규칙)을 따르고 등록 이력과 원본 영수증을 보존한다. 동료·몬스터 시트는 `character-animation sheet-register`의 `version: test`로 회차를 발급하고 채택 시 동일한 입력에 `version: main`과 발급받은 `candidateVersion`을 전달한다. 등록부의 불변 버전은 보존한다.
+시트 후보 발급과 재채택에는 [자료 버전 규칙](../../../AGENTS.md#자료-버전-규칙)을 따르고 등록 이력과 원본 영수증을 보존한다. 동료·몬스터 시트는 `character-animation sheet-register`의 `version: test`로 회차를 발급하고 채택 시 동일한 입력에 `version: main`과 발급받은 `candidateVersion`을 전달한다. 등록부의 불변 버전은 보존한다. 채택 시트 등록과 머리·발 기준점 갱신에는 [스프라이트 발행과 리뷰 빌드 충돌 예방](../slime-ledger-edit/SKILL.md#스프라이트-발행과-리뷰-빌드-충돌-예방)을 적용한다.
 
 slime-workflow의 `docs/character-baseline-body-first.md`에서 ‘전신과 야외 대기 검수’를 읽는다. 조연·실명 단역은 [등급별 목록](../../../baseline/README.md#실명-인물과-엑스트라)에 연결된 제작 기록, 그 밖의 NPC는 `baseline/npc-<분류>/<경로명>/manifest.yaml`, 익명 적은 `baseline/npc-enemy-extras/manifest.json`에서 현재 채택 파일과 해시를 확인한다.
 

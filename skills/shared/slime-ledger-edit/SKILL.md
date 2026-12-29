@@ -25,6 +25,15 @@ description: SLIME 필드 몬스터 배치·레벨링 및 콘텐츠·후원·대
 - 동기화 중에는 완료 판정을 보류한다. 불일치가 지속되면 경로와 세대, 요청 ID를 남기고 소유 서비스의 복구 절차를 따른다. 검수 빌드 실패만으로 재저장하거나 잠금·해시를 직접 고치지 않는다.
 - 도시·야외 맵을 추가하거나 폐기할 때는 활성 도시·필드 인덱스의 ID 합집합을 `assets/maps/world-map.yaml`의 `data.maps`, `assets/ui/world-map/thumbnails.yaml`의 `maps`와 대조한다. 누락·미사용 ID를 나누고 썸네일 등록 ID·버전·파일 해시를 확인한다. 일반 리뷰 발행과 월드맵 조회는 따로 검증한다.
 
+## 스프라이트 발행과 리뷰 빌드 충돌 예방
+
+1. **저장 기준을 맞춘다.** 대기·걷기 연속 등록과 머리·발 기준점 보정은 동작이 달라도 배우 원장·매니페스트·소비자 잠금을 공유할 수 있다. 병행 세션의 배우 ID·동작·변경 경로를 대조해 제출 순서를 조율한다. 제출 직전 에셋 DB 세대, 제공되는 대상 리비전·선택 버전과 PNG·메타데이터 해시를 다시 읽는다. 선행 변경이 있으면 해당 발행을 확인하고 최신 시트에 이번 차이만 다시 계산한다. 이미 반영된 앵커 보정량을 중복 가산하지 않는다.
+2. **접수와 발행을 나눈다.** [등록 회차](../../../workflow/domains/character_animation/sheet_versions.py)의 `confirmed: false`는 후보 저장이다. `sheet-register` 응답이 끊기면 작업 기록·회차 영수증과 대상 등록 결과를 대조한다. [기준점 갱신](../../../docs/management-clients.md#걷기-시트-보정과-저장-확인)은 기존 요청 ID가 있을 때만 `sheet-update`에 같은 `requestId`·`path`와 `statusOnly: true`를 보내 [완료 기록](../../../workflow/domains/character_animation/sheet_update_receipts.py)을 읽는다. `pending`·`unknown`·`unconfirmed`는 미확인이다. 맵 접수 조회를 시트에 쓰거나 결과가 불명확한 변경을 재제출하지 않는다.
+3. **원장 발행을 확인한다.** `map-assets database-status` 또는 인증된 `GET /internal/v1/content/status`에서 `tableLedger.pending_transactions`가 0이고 `last_error`가 없으며 `published_hash`가 발행 매니페스트 해시와 일치하는지 확인한다. 최상위 `pending`은 소비 파일 전달 상태다. `sprite-ready.json`이 사라졌다는 사실만으로 발행을 확정하지 않는다. 대기가 지속되면 워커 오류와 전달 상태를 확인하고 전달 기록을 삭제하지 않는다.
+4. **같은 발행본을 따라간다.** `character-animation sheet-search`와 `sheet-image`로 대상 동작을 다시 연다. PNG와 애니메이션 메타데이터(예: `sheet.animation.json`) 각각의 경로·버전·SHA-256을 등록부와 대조한다. 배우 원장의 선택 버전·클립·바인딩과 기준 신장·머리·발 앵커를 확인한다. 좌표만 보정했다면 PNG 해시와 프레임 순서·시간은 유지돼야 한다. 프런트엔드 `sprite-assets.lock.yaml`의 두 파일 경로와 해시를 확인하고 불일치하면 등록·발행 단계부터 추적한다.
+5. **소비자 결과를 확인한다.** 갱신 작업에서는 발행 확인 뒤 `slime-frontend`에서 `npm run prepare:sprite-assets`로 배우 잠금과 생성 모듈을 갱신하고 `npm run check:sprite-assets`로 검사한다. `actor-ledger.lock.yaml`의 원장 해시, `src/game/animation/ledger.generated.ts`와 해당 배우 카탈로그의 선택 시트·프로필을 대조한다. 검사 명령도 로컬 생성 모듈을 쓸 수 있으므로 로그 조회만 요청받으면 실행하지 않는다. 검사 전후 세대·발행 해시가 달라지면 결과를 보류하고 안정된 최신 발행본에서 3단계부터 다시 확인한다. 원본·잠금·생성물을 직접 고치거나 검사를 우회하지 않는다.
+6. **리뷰 복구를 별도로 판정한다.** [공용 판독기](../../../workflow/common/map_tile_assets.py)의 ‘미등록 맵 타일’ 문구만으로 맵 오류로 분류하지 않는다. 실패 경로와 호출부가 `resolve_registered_sprite`인지 확인하고 신규 시트 미등록, 배우 원장 해시 불일치, 애니메이션 등록본과 소비자 잠금 차이를 구분한다. [리뷰 서비스 로그](../slime-game-qa/SKILL.md#리뷰-서비스-로그-점검)에서 해당 발행 이후 전체 빌드의 종료를 확인한다. 시간대만으로 변경 주체를 단정하지 않는다.
+
 ## 채택본의 경로 변경
 
 - 기존 `v1`은 열람·검수 중 유지한다. 수정 저장하거나 재채택하는 자료만 `main`으로 전환한다. 고정 파일명은 본문이나 관리 기록에 표시한다. 등록부의 불변 키·버전과 과거 리비전은 보존한다.
