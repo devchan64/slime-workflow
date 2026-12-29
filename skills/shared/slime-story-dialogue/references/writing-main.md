@@ -12,7 +12,7 @@
 
 ## 대본의 배역 성별 기록
 
-기명 인물과 익명 단역 모두 첫 등장 전에 [가람편 대본 배역 성별표](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/cast/garam-cast-gender-main.md)에 등록한다. 장면 대본의 등장인물란에 아래 항목을 적고 재등장·선택지·재시도에서는 같은 ID의 기록을 참조한다. 무언 배역과 전투 전후에만 보이는 개별 인물도 포함한다.
+기명 인물과 익명 엑스트라 모두 첫 등장 전에 [가람편 대본 배역 성별표](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/cast/garam-cast-gender-main.md)에 등록한다. 장면 대본의 등장인물란에 아래 항목을 적고 재등장·선택지·재시도에서는 같은 ID의 기록을 참조한다. 무언 배역과 전투 전후에만 보이는 개별 인물도 포함한다.
 
 | 배역 ID | 표시명 | 설정 성별 | 삽화 기준 원화 | 근거와 적용 장면 |
 |---|---|---|---|---|
@@ -22,7 +22,7 @@
 - 무명에서 기명으로 전환할 때 기존 ID와 근거를 함께 남긴다. 성별은 집필용 정보다. 화자 키·화면 이름·대사에 덧붙이지 않는다.
 - 삽화 지시에는 화면 위치와 행동을 배역 ID에 연결한다. 성별이나 원화가 상충하면 해당 컷과 근거를 검수표에 올리고, 승인 전까지 기존 대본과 그림을 유지한다.
 
-대사를 쓸 때는 [인물별 말투 기준](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/cast/characters.md#가람편-인물별-말투-기준)에서 상대별 말높이와 호칭을 먼저 확인한다. 같은 역할의 엑스트라는 번호별로 대사를 모아 읽고 장면이 이어질 때 말투가 유지되는지 살핀다.
+대사를 쓸 때는 [인물별 말투 기준](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/cast/characters.md#가람편-인물별-말투-기준)에서 상대별 말높이와 호칭을 먼저 확인한다. [역할명 화자의 대사](../../../domains/character-identity-main.md#역할명-화자의-대사)에 따라 같은 역할의 엑스트라도 번호별로 발화를 모아 상대와 상황에 맞는 말높이가 이어지는지 확인한다.
 
 ## 대본과 연출 지시 작성
 
@@ -53,7 +53,7 @@
 
 가람편은 [장면 사이의 인과](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/narrative/script-main.md#장면-사이의-인과)를 대조한다.
 
-수정한 문구는 [등록 대본](https://github.com/devchan64/slime-server-private/blob/main/ledger/character-story/dialogue.ko.yaml) 또는 [장면별 미리보기](https://github.com/devchan64/slime-server-private/blob/main/ledger/character-story/preview/README.md)와 `scenes/CS-GARAM-SCNNNN.md`에서 대조한다. 등록 대본은 `script.steps`와 `bindings.narration`을 모두 읽는다. 삽입 대사의 화면 번호는 원래 단계 ID 뒤에 1부터 붙인다. 미리보기는 `data.steps`를 읽는다. 화면별 삽화 지시와 현행 독서본에 같은 문구가 있으면 함께 맞춘다. 과거 검수 시점의 수치는 이력으로 남긴다.
+가람편은 `slime-server/ledger/story/garam-main.json`의 `scenes`에서 장면 ID를 찾아 작품 원고 `scenes/CS-GARAM-SCNNNN.md`와 대조한다. `script.steps`와 해당 장면에 있는 `bindings.narration`에서 발화별 `actor`와 `text`를 함께 읽는다. 삽입 대사의 화면 번호는 원래 단계 ID 뒤에 1부터 붙인다. 미리보기는 `data.steps`를 읽는다. 화면별 삽화 지시와 현행 독서본에 같은 문구가 있으면 함께 맞춘다. 과거 검수 시점의 수치는 이력으로 남긴다.
 
 문구만 고칠 때는 선택 ID, 다음 단계, 저장 슬롯, 삽화 참조가 그대로인지 비교한다. 이동 시점이 달라지면 [이벤트 미로 재생과 저장 검수](#이벤트-미로-재생과-저장-검수)까지 확인한다. 파일에 등록된 장면 수와 정식 진행 범위는 따로 보고한다.
 
@@ -305,8 +305,8 @@
 
 1. 장면 ID와 단계 ID를 기준으로 선택 직전 대사, 분기별 응답, 합류 직후 대사를 읽는다. 화면에 나타난 인물과 실제로 말을 듣는 사람을 구분한다. 지문은 시점 인물이 보거나 들을 수 있는 정보와 그때의 행동을 맞춘다.
 2. [인물별 말투 기준](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/cast/characters.md#가람편-인물별-말투-기준)에서 화자 → 청자 방향으로 호칭과 어미를 찾는다. 예를 들어 첫 계약에서 라온이 가람에게 반말을 해도 가람은 존대로 답할 수 있다. 외침 뒤에는 같은 상대에게 쓰던 말높이가 돌아오는지 본다.
-3. 가람은 화자 키 `주인공`을 유지한다. 이름이 밝혀진 인물은 설정상의 이름을 쓴다. 역할명 화자는 [화자 표기와 연기](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/cast/characters.md#화자-표기와-연기)에 따라 동일 인물의 발화를 묶는다. SC0288에서 떠나는 작업자145와 남는 작업자146의 대답을 바꾸지 않는다. SC0010–0012의 포로1은 한 사람이며 초상화 키와 삽화 참조를 함께 확인한다.
-4. 저장 단계의 대사와 `bindings.narration`의 삽입 발화를 실제 재생 결과와 비교한다. 정식 장면은 `ledger/character-story/dialogue/CS-GARAM-SC번호.yaml`, 후속 검수는 해당 preview 또는 rehearsal 파일을 따른다. [화면 글자 수](https://github.com/devchan64/slime-workflow/blob/main/docs/story-editor/illustration-main.md#한국어-대화창-교정용-글자-수)를 경로별로 확인한다.
+3. 가람은 화자 키 `주인공`을 유지한다. 실명 NPC의 대본 키와 이름 공개 전 화면 표시명은 [화자와 공개 시점](../../../../docs/story-editor/cast-main.md#화자와-공개-시점)에 따라 구분한다. 역할명 화자는 [화자 표기와 연기](https://github.com/devchan64/slime-lore/blob/main/world/character-story/garam/cast/characters.md#화자-표기와-연기)에 따라 동일 인물의 발화를 묶는다. SC0288에서 떠나는 작업자145와 남는 작업자146의 대답을 바꾸지 않는다. SC0010–0012의 포로1은 한 사람이며 초상화 키와 삽화 참조를 함께 확인한다.
+4. 저장 단계의 대사와 `bindings.narration`의 삽입 발화를 실제 재생 결과와 비교한다. 정식 장면은 [배포본과 원고 대조 절차](#장면-사이의-개연성-검수)를 따르고 후속 검수는 해당 preview 또는 rehearsal 파일을 따른다. [화면 글자 수](https://github.com/devchan64/slime-workflow/blob/main/docs/story-editor/illustration-main.md#한국어-대화창-교정용-글자-수)를 경로별로 확인한다.
 
 ## 가람편 진행 검증 예시
 
