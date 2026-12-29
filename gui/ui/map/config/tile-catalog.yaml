@@ -95,11 +95,11 @@ tiles:
   - {id: marsh-reed-clumps, category: ground, asset: assets/tiles/terrain/non-road/wet-soil-ground-v1.png}
   - {id: stonewarm-granite-paving, category: ground, asset: assets/tiles/terrain/road/granite-slab-road-v1.png}
 
-  - {id: golden-grain-field-v1, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
+  - {id: golden-grain-field-v1, category: ground, asset: assets/tiles/terrain/non-road/golden-grain-field-main.png}
 
-  - {id: tilled-furrows-v1, category: ground, asset: assets/tiles/terrain/non-road/orchard-soil-v1.png}
+  - {id: tilled-furrows-v1, category: ground, asset: assets/tiles/terrain/non-road/tilled-furrows-main.png}
 
-  - {id: farm-embankment-v1, category: ground, asset: assets/tiles/terrain/non-road/orchard-soil-v1.png}
+  - {id: farm-embankment-v1, category: ground, asset: assets/tiles/terrain/non-road/field-flower-grass-main.png}
   - {id: fallen-orchard-fruit-v1, category: ground, asset: assets/tiles/terrain/non-road/orchard-soil-v1.png}
 
   - {id: wind-swept-grass-v1, category: ground, asset: assets/tiles/terrain/non-road/orchard-grass-v1.png}
