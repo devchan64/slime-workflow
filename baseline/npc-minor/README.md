@@ -69,3 +69,5 @@
 | 틈 | [4방향 전신](teum/character-teum-costume-main.png) · [배역 기준](teum/README.md) · [기록](teum/manifest.yaml) |
 | 또각이 | [4방향 전신](ttogagi/character-ttogagi-costume-main.png) · [배역 기준](ttogagi/README.md) · [기록](ttogagi/manifest.yaml) |
 | 끝 | [4방향 전신](kkeut/character-kkeut-costume-main.png) · [배역 기준](kkeut/README.md) · [기록](kkeut/manifest.yaml) |
+| 올 | [4방향 전신](ol/character-ol-costume-main.png) · [배역 기준](ol/README.md) · [기록](ol/manifest.yaml) |
+| 숨 | [4방향 전신](sum/character-sum-costume-main.png) · [배역 기준](sum/README.md) · [기록](sum/manifest.yaml) |

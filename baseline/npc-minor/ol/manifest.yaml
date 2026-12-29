@@ -1,0 +1,18 @@
+actor: ol
+name: 올
+story: saenyeok
+version: main
+report: saenyeok-ch06-cast-r3
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-e4db81df-e621-4868-a614-42f67e82a0d3.png
+  sha256: 665ad92cbc860e9498bdcc3abe58c900a725124626bc8841c04d78a0744896ab
+  review_sha256: f4c2c1249ea953dd47f75c63fcdad0d96728f24737d9de15e1305ec651180f1d
+  path: character-ol-costume-main.png
+character_id: ol
+exclusive_to: 올
+status: user_approved
+path: character-ol-costume-main.png
+sha256: 665ad92cbc860e9498bdcc3abe58c900a725124626bc8841c04d78a0744896ab
+adopted_from: character-ol-costume-r1.png

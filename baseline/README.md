@@ -13,7 +13,7 @@
 | [조연](npc-supporting/README.md) | 14 | 0 | 14 |
 | [실명 단역](npc-minor-main.md) | 60 ([지역 고정 24명](npc-minor-main.md#지역-고정-단역) 포함) | 0 | 60 |
 
-새녘편에서 추가한 [일반 단역 12명](npc-minor/README.md#새녘편-전용-원화)은 모두 전용 원화를 쓴다.
+새녘편에서 추가한 [일반 단역 14명](npc-minor/README.md#새녘편-전용-원화)은 모두 전용 원화를 쓴다.
 
 [유형·용도별 채택본](npc-catalog/extras-main.md)에서 기존 외형을 먼저 찾는다. [재사용 정책과 이름 규칙](npc-catalog/README.md)을 따른다.
 

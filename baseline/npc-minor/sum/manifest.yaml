@@ -1,0 +1,18 @@
+actor: sum
+name: 숨
+story: saenyeok
+version: main
+report: saenyeok-ch06-cast-r3
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-2310a30e-398d-48e8-a82e-1a869de6aaf1.png
+  sha256: 414bed107bb67f4759e89664d5201bb1e64ebb69aac0f3f05a1856a86814d00e
+  review_sha256: 1683db87d0c694b6dc3a7d8116faec069926a5db4e12b7bc44da99d30a8637b6
+  path: character-sum-costume-main.png
+character_id: sum
+exclusive_to: 숨
+status: user_approved
+path: character-sum-costume-main.png
+sha256: 414bed107bb67f4759e89664d5201bb1e64ebb69aac0f3f05a1856a86814d00e
+adopted_from: character-sum-costume-r1.png
