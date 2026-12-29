@@ -15,7 +15,7 @@ description: SLIME 필드 몬스터 배치·레벨링 및 콘텐츠·후원·대
 
 - 공통 색인과 작품 간 기획만 루트에 둔다. 인물별 외형·설정과 대본은 해당 작품에서 관리한다. 기존 작품 폴더는 `garam/`, `meari/`, `saenyeok/`, `feinn/`, `trace/`, `signa/`다. 여러 작품이 섞인 초기안을 분리할 때는 각 작품의 현행 대본과 채택 원화를 대조해 폐기된 설정을 되살리지 않는다.
 - 공용 배역 분류와 외형 기준은 `docs/story-editor/cast-main.md`, 화자와 원화 대조 절차는 `skills/domains/character-identity-main.md`에서 관리한다. 가람편은 인물·배역을 `cast/`, 사건·서사 흐름을 `narrative/`, 진행 조건·편성·분량을 `gameplay/`에 둔다. 가람편의 사건 흐름은 `narrative/flow.md`, 정보와 인계 조건은 `narrative/continuity.md`, 장면별 대본 조건은 `narrative/script-main.md`에 둔다. 공용 서사 기준은 `docs/story-editor/narrative-main.md`, 검증 절차는 `slime-story-dialogue/references/writing-main.md`에서 관리한다. 공용 진행·편성·분량 산정 기준은 `docs/story-editor/gameplay-main.md`, 확인 절차는 `slime-story-dialogue/references/gameplay-main.md`에 둔다. 공용 집필 절차는 `slime-story-dialogue`, 대본·재생 규칙은 `docs/story-editor/script-main.md`에서 관리한다. 다른 작품에는 해당 작품의 색인과 구조를 따른다.
-- 가람편 분류표의 `source`는 `garam/` 기준이다. `README.md`, `scenario.md`, `scenes/`의 참조 계약과 장면 ID를 유지한다. 읽기 순서와 분류는 `reading-order.md`, `classification.md`에서, 사건 편성과 삽화는 `episodes/`, `illustrations/`에서 찾는다.
+- 가람편 분류표의 `source`는 `garam/` 기준이다. `README.md`, `scenario.md`, `scenes/`의 참조 계약과 장면 ID를 유지한다. 읽기 순서와 분류는 `reading-order.md`, `classification.md`에서, 부별 줄거리와 사건 연결은 `episodes/`, 원화와 공개 조건은 `illustrations/`에 둔다. [공용 편성 기준](../../../docs/story-editor/narrative-main.md#에피소드-편성)과 [편성 확인 절차](../slime-story-dialogue/references/writing-main.md#에피소드-편성-확인)는 작품별 원장에 복제하지 않는다.
 
 ### 채택과 검수 분리
 
