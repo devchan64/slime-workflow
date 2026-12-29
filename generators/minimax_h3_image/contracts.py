@@ -31,6 +31,13 @@ def current_files():
     return tuple((current_encoder_path() if path == ENCODER else path, size) for path, size in FILES)
 
 
+def image_runtime_files():
+    return (PYTHON, RUNTIME / 'backend/core/inference/diffusion_minimax_h3_image.py',
+            BASE / 'model_index.json', BASE / 'pdd_config.json', BASE / 'transformer/config.json',
+            BASE / 'vae/config.json', BASE / 'tokenizer/tokenizer.json',
+            BASE / 'processor/preprocessor_config.json', ENCODER_BASE / 'text_encoder/config.json')
+
+
 def inspect_runtime():
     try:
         records = current_files()
@@ -38,10 +45,7 @@ def inspect_runtime():
         return {'ready': False, 'generation_ready': False, 'missing': [str(error)], 'message': '준비 필요: ' + str(error)}
     missing = [str(path.relative_to(ROOT)) for path, size in records
                if path.is_symlink() or not path.is_file() or path.stat().st_size != size]
-    for path in (PYTHON, RUNTIME / 'backend/core/inference/diffusion_minimax_h3_image.py',
-                 BASE / 'model_index.json', BASE / 'pdd_config.json', BASE / 'transformer/config.json',
-                 BASE / 'vae/config.json', BASE / 'tokenizer/tokenizer.json',
-                 BASE / 'processor/preprocessor_config.json', ENCODER_BASE / 'text_encoder/config.json'):
+    for path in image_runtime_files():
         if not path.is_file():
             missing.append(str(path.relative_to(ROOT)))
     return {'ready': not missing, 'generation_ready': not missing, 'missing': missing,

@@ -1,4 +1,5 @@
 """동일 모델의 연속 실행. GPU 예약 하나를 대기열 잠금 안에서 다음 실행기로 넘긴다."""
+from generators.minimax_h3_image.residency import IMAGE_RESERVATION_MIB, IMAGE_WORKER_PATH, image_model_identity
 from generators.music.audio_layout import MODEL_DIRECTORY, MUSIC_WORKER_PATH, REQUEST_FILENAME, music_worker_command
 from generators.music.preparation_versions import PREPARED_FILENAME
 from generators.music.service_constants import MINIMAX_MUSIC_SERVICE
@@ -17,6 +18,7 @@ import sys
 import time
 
 from workflow.common.gpu_job_contract import (
+    MINIMAX_IMAGE_SERVICE,
     RESIDENT_RELEASE_QUEUE,
     RESIDENT_IDLE_STATE,
     RESIDENT_RUNNING_STATE,
@@ -34,7 +36,10 @@ RESIDENT_KEY_ENV = 'SLIME_GPU_RESIDENT_KEY'
 RESIDENCY_SWITCH = 'SLIME_GPU_RESIDENCY'
 RUNTIME_PYTHON = '.venv/bin/python'
 # MiniMax가 전체 모델을 GPU에 적재하는 기준이다. 여유가 적으면 기존 단일 작업 경로를 쓴다.
-PROFILES = {MINIMAX_MUSIC_SERVICE: (MUSIC_WORKER_PATH, 32 * 1024, ())}
+PROFILES = {
+    MINIMAX_MUSIC_SERVICE: (MUSIC_WORKER_PATH, 32 * 1024, ()),
+    MINIMAX_IMAGE_SERVICE: (IMAGE_WORKER_PATH, IMAGE_RESERVATION_MIB, ()),
+}
 
 
 def music_model_identity(root, job, digest):
@@ -67,6 +72,9 @@ def profile_key(root, job, command, domain):
         return None
     runner, _, manifests = PROFILES[service]
     python = root / RUNTIME_PYTHON
+    if service == MINIMAX_IMAGE_SERVICE:
+        from generators.common.setup_rocm import ROCM_PYTHON_EXECUTABLE, WORKSPACE_DIRECTORY
+        python = root / ROCM_PYTHON_EXECUTABLE.relative_to(WORKSPACE_DIRECTORY)
     expected = (music_worker_command(root, python, service, job) if service == MINIMAX_MUSIC_SERVICE
                 else [str(python), str(root / runner), '--job-dir', str(job)])
     if (job.parent != resolve_queue_storage(root, service) or not re.fullmatch(r'[\w-]+', job.name)
@@ -77,6 +85,8 @@ def profile_key(root, job, command, domain):
         if service == MINIMAX_MUSIC_SERVICE:
             if not music_model_identity(root, job, digest):
                 return None
+        elif service == MINIMAX_IMAGE_SERVICE:
+            digest.update(repr(image_model_identity()).encode())
         else:
             manifests = (*manifests, 'generators/common/reference_video_worker.py')
         for path in [*sorted((root/runner).parent.glob('*.py')), *(root/p for p in manifests),

@@ -78,3 +78,31 @@ class MiniMaxImageResumeTests(unittest.TestCase):
             launch.assert_not_called()
         self.assertEqual(result.read_bytes(), b'previous result')
         self.assertEqual(json.loads((self.job/'status.json').read_text())['status'], 'failed')
+
+    def test_duplicate_requires_current_review_and_allows_intentional_repeat(self):
+        import shutil
+        previous_review_record = self.manager.preview_generation_resume(self.job)
+        duplicate_job_path = self.job.parent/'2026-12-04_07-27-28-bb0dc83f'
+        shutil.copytree(self.job, duplicate_job_path)
+        with patch('workflow.common.gpu_job_queue.launch_gpu_process') as launch:
+            for current_job_state in ('queued', 'running', 'completed'):
+                (duplicate_job_path/'status.json').write_text(json.dumps({'status': current_job_state}))
+                with self.assertRaisesRegex(ValueError, '동일 입력'):
+                    self.manager.resume_reviewed_generation_job(self.job, previous_review_record['expected_resume_fingerprint'])
+                previous_review_record = self.manager.preview_generation_resume(self.job)
+                self.assertIn(duplicate_job_path.name, previous_review_record['duplicate_warning'])
+            launch.assert_not_called()
+            with self.assertRaisesRegex(ValueError, '동일 입력'):
+                self.manager.validate_generation_resume(self.job)
+            self.manager.resume_reviewed_generation_job(self.job, previous_review_record['expected_resume_fingerprint'])
+            launch.assert_called_once()
+
+    def test_changed_seed_or_reference_is_distinct(self):
+        import shutil
+        duplicate_job_path = self.job.parent/'2026-12-04_07-27-28-bb0dc83f'
+        shutil.copytree(self.job, duplicate_job_path)
+        (duplicate_job_path/'status.json').write_text('{"status":"queued"}')
+        saved_image_request = json.loads((self.job/'request.json').read_text())
+        for changed_input_record in ({**saved_image_request, 'seed': 43}, {**saved_image_request, 'references': [], 'reference_snapshots': []}):
+            (duplicate_job_path/'request.json').write_text(json.dumps(changed_input_record))
+            self.assertNotIn('duplicate_warning', self.manager.preview_generation_resume(self.job))
