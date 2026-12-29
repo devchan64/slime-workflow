@@ -28,3 +28,21 @@ test('미리보기의 빈 칸과 숫자 변환에서 제외하는 두 속성을 
   assert.equal(billboardEditValue('displayHeight', '', {preview: true}), NaN);
   assert.equal(billboardEditValue('displayHeight', ''), 0);
 });
+
+import {isNumericBillboardField} from '../../gui/billboardNumberInput.mjs';
+import {projectedBillboardWidth} from '../../gui/billboardShadowFit.mjs';
+import {buildBillboardShadowPolygon} from '../../gui/ui/map/vendor/field-renderer/field-renderer.mjs';
+
+test('그림자 형태는 문자열로 보존하고 자동 맞춤은 공용 렌더러의 투영 폭을 따른다', () => {
+  assert.equal(isNumericBillboardField('shadowShape'), false);
+  for (const currentShadowShape of ['circle','rectangle',undefined]) {
+    assert.equal(billboardEditValue('shadowShape', currentShadowShape, {preview:true}), currentShadowShape);
+    assert.equal(billboardEditValue('shadowShape', currentShadowShape), currentShadowShape);
+    const currentShadowPolygon = buildBillboardShadowPolygon(2, 1, {x:0,y:0}, {
+      tileWidth:160, tileHeight:80, shadowShape:currentShadowShape,
+    });
+    const projectedHorizontalCoordinates = currentShadowPolygon.map(point=>point.x);
+    const projectedShadowWidth = Math.max(...projectedHorizontalCoordinates)-Math.min(...projectedHorizontalCoordinates);
+    assert.ok(Math.abs(projectedShadowWidth - projectedBillboardWidth(2,1,currentShadowShape)) < .4);
+  }
+});

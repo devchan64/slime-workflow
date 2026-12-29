@@ -1,7 +1,7 @@
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import {BILLBOARD_GRADIENT_DEFAULTS} from "./ui/map/vendor/field-renderer/field-renderer.mjs";
 import {
-  anchorFields, billboardEditValue, billboardField, billboardNumberInput, footprintFields, gradientFields,
+  anchorFields, billboardShapeLabels, billboardEditValue, billboardField, billboardNumberInput, footprintFields, gradientFields,
   offsetFields, scaleFields, shadowScaleMinimum, isTileAnchorMode, isNumericBillboardField,
 } from "./billboardNumberInput.mjs";
 import BillboardHistory from "./BillboardHistory.jsx";
@@ -16,7 +16,7 @@ import ResultTable from "./ResultTable.jsx";
 import {billboardSaveNotice, isCompletedBillboardReceipt, receiptLabel} from "./billboardSaveNotice.mjs";
 
 export const billboardPropertyLabels={anchorX:"앵커 X",anchorY:"앵커 Y",displayHeight:"표시 높이",billboardPlacementAnchor:"배치 기준",groundFootprintColumns:"점유 열",groundFootprintRows:"점유 행",
-  shadowOffsetColumn:"그림자 열 이동",shadowOffsetRow:"그림자 행 이동",shadowScaleX:"그림자 가로 배율",shadowScaleY:"그림자 세로 배율",
+  shadowShape:"그림자 형태",shadowOffsetColumn:"그림자 열 이동",shadowOffsetRow:"그림자 행 이동",shadowScaleX:"그림자 가로 배율",shadowScaleY:"그림자 세로 배율",
   shadowGradientStart:"그림자 시작 배율",shadowLengthRatio:"그림자 길이",shadowOpacity:"그림자 최대 농도",
   billboardBlocksMovement:"통행 차단"};
 const labels=billboardPropertyLabels;
@@ -46,11 +46,25 @@ export function BillboardMapReview({preview}){
   }}/></div>;
 }
 
+function formatBillboardProperty(property, value) {
+  if (property === billboardField.shadowShape) return billboardShapeLabels[value] ?? "기존 둥근 사각형";
+  return String(value ?? "");
+}
+
+export function BillboardShapeField({value, onChange}) {
+  return <label>그림자 형태
+    <select value={value ?? ""} onChange={event => onChange(event.target.value)}>
+      {value == null && <option value="" disabled>기존 둥근 사각형</option>}
+      {Object.entries(billboardShapeLabels).map(([shape, label]) => <option key={shape} value={shape}>{label}</option>)}
+    </select>
+  </label>;
+}
+
 export function BillboardReviewSummary({result}){
   const change=result.changes[0];
   return <><p>에셋: {change.texture}</p><ResultTable table={{title:"속성 변경",summary:result.note,columns:["속성","기존","변경 후"],
     rows:Object.entries(change.after).filter(([key,value])=>value!==change.before[key])
-      .map(([key,value])=>[labels[key] || key,String(change.before[key] ?? ""),String(value)])}}/>
+      .map(([key,value])=>[labels[key] || key,formatBillboardProperty(key,change.before[key]),formatBillboardProperty(key,value)])}}/>
     <BillboardMapReview preview={result}/>
   </>;
 }
@@ -231,7 +245,9 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
       <div className="billboard-edit-layout">
         <BillboardGroundPreview source={source} edits={edits} invalidInputs={invalidNumericEdits} onFit={editFields}/>
         <div className="ui-option-grid billboard-properties-grid">
-          {Object.keys(labels).filter(key=>key!==billboardField.billboardBlocksMovement).map(key=>key===billboardField.billboardPlacementAnchor ?
+          {Object.keys(labels).filter(key=>key!==billboardField.billboardBlocksMovement).map(key=>key===billboardField.shadowShape ?
+            <BillboardShapeField key={key} value={properties[key]} onChange={value=>edit(key,value)}/>
+            : key===billboardField.billboardPlacementAnchor ?
             <div key={key} className="billboard-placement-field"><label>배치 기준<select disabled={automaticPlacement} aria-describedby={automaticPlacement ? placementReasonId : undefined} value={automaticPlacement?(Number(properties.anchorY)<0.5?"top":"bottom"):(properties.billboardPlacementAnchor ?? "")} onChange={e=>edit(billboardField.billboardPlacementAnchor,e.target.value)}>
         <option value="" disabled>미지정</option><option value="top">위쪽</option><option value="bottom">아래쪽</option></select></label>
               {automaticPlacement && <small id={placementReasonId}>앵커에 따라 자동 설정됩니다.</small>}

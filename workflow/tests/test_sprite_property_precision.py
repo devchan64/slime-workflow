@@ -14,3 +14,18 @@ class SpritePropertyPrecisionTests(unittest.TestCase):
     def test_invalid_values_do_not_round_into_valid_range(self):
         for current_invalid_value in (16.001,float('nan'),True):
             with self.assertRaises(ValueError):normalize_sprite_property_precision(dict(anchorX=current_invalid_value,anchorY=0,billboardAnchorMode='tile-intersection'))
+
+    def test_shadow_shape_survives_editor_and_map_projection(self):
+        from workflow.domains.map_assets.editor import EDITOR_MUTABLE_FIELDS
+        from workflow.common.sprite_display_properties import apply_sprite_display_properties
+        self.assertIn('shadowShape', EDITOR_MUTABLE_FIELDS)
+        current_base_properties = dict(anchorX=0, anchorY=0, displayHeight=50, groundFootprintColumns=1,
+                                       groundFootprintRows=1, shadowLengthRatio=.45)
+        for current_shadow_shape in ('circle', 'rectangle'):
+            current_map_data = {'objects': [{'textureKey': 'test-grass'}]}
+            current_shared_properties = normalize_sprite_property_precision(
+                dict(current_base_properties, shadowShape=current_shadow_shape))
+            apply_sprite_display_properties(current_map_data, {'test-grass': current_shared_properties})
+            self.assertEqual(current_map_data['objects'][0]['shadowShape'], current_shadow_shape)
+        with self.assertRaises(ValueError):
+            normalize_sprite_property_precision(dict(current_base_properties, shadowShape='triangle'))

@@ -1,3 +1,13 @@
+import { billboardShadowShapes } from "./billboardNumberInput.mjs";
+
+// 지면 열·행을 화면 X축으로 투영한 전체 폭이다. 미지정 원본만 둥근 모서리를 보정한다.
+export function projectedBillboardWidth(columns, rows, shape) {
+  const referenceTileWidth = 160;
+  if (shape === billboardShadowShapes.ellipse) return referenceTileWidth * Math.hypot(columns, rows) / 2;
+  const cornerRadiusTiles = shape === billboardShadowShapes.rectangle ? 0 : Math.min(columns, rows) * 0.35 / 2;
+  return referenceTileWidth * ((columns + rows) / 2 - cornerRadiusTiles * (2 - Math.sqrt(2)));
+}
+
 // workflow/common/billboard_shadow_fit.py와 같은 알파 경계 및 투영 기준.
 export function fitBillboardShadow(image, values, version) {
   const canvas = document.createElement("canvas");
@@ -25,8 +35,7 @@ export function fitBillboardShadow(image, values, version) {
   const spread = total / (peak * width);
   const target = 0.95 + Math.min(0.25, transparency * spread * 0.5);
   const columns = Number(values.groundFootprintColumns), rows = Number(values.groundFootprintRows);
-  const radius = Math.min(columns, rows) * 0.35 / 2;
-  const projectedWidth = 160 * ((columns + rows) / 2 - radius * (2 - Math.sqrt(2)));
+  const projectedWidth = projectedBillboardWidth(columns, rows, values.shadowShape);
   const scale = width * Number(values.displayHeight) / canvas.height * target / projectedWidth;
   const legacy = version !== 2;
   const limit = (value, min) => Number(Math.max(min, Math.min(4, value)).toFixed(legacy ? 2 : 6));

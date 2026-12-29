@@ -1,6 +1,6 @@
 import GeneratorSectionCard from './GeneratorSectionCard.jsx';
-import { billboardNumberInput } from './billboardNumberInput.mjs';
-import { BillboardNumericField } from './BillboardProperties.jsx';
+import { billboardNumberInput, billboardShadowShapes } from './billboardNumberInput.mjs';
+import { BillboardNumericField, BillboardShapeField } from './BillboardProperties.jsx';
 import React, { useEffect, useId, useMemo, useState } from 'react';
 import BillboardGroundPreview from './BillboardGroundPreview.jsx';
 
@@ -10,6 +10,7 @@ const defaults = {
   displayHeight: 320,
   groundFootprintColumns: 2,
   groundFootprintRows: 2,
+  shadowShape: billboardShadowShapes.ellipse,
   shadowOffsetColumn: 0,
   shadowOffsetRow: 0,
   shadowScaleX: 1,
@@ -75,6 +76,8 @@ export default function BillboardCandidatePreview() {
       {url && (
         <>
           <div className="billboard-properties-grid">
+            <BillboardShapeField value={values.shadowShape}
+              onChange={shadowShape => setValues(previous => ({ ...previous, shadowShape }))} />
             {fieldsWithLimits.map(({ key, label, limits, invalid }) => (
               <BillboardNumericField
                 key={key}

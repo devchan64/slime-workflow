@@ -5,6 +5,7 @@ export const billboardField = Object.freeze({
   billboardPlacementAnchor: "billboardPlacementAnchor",
   groundFootprintColumns: "groundFootprintColumns",
   groundFootprintRows: "groundFootprintRows",
+  shadowShape: "shadowShape",
   shadowOffsetColumn: "shadowOffsetColumn",
   shadowOffsetRow: "shadowOffsetRow",
   shadowScaleX: "shadowScaleX",
@@ -13,6 +14,12 @@ export const billboardField = Object.freeze({
   shadowLengthRatio: "shadowLengthRatio",
   shadowOpacity: "shadowOpacity",
   billboardBlocksMovement: "billboardBlocksMovement",
+});
+
+export const billboardShadowShapes = Object.freeze({ellipse: "circle", rectangle: "rectangle"});
+export const billboardShapeLabels = Object.freeze({
+  [billboardShadowShapes.ellipse]: "타원형",
+  [billboardShadowShapes.rectangle]: "사각형",
 });
 
 export const footprintFields = Object.freeze([billboardField.groundFootprintColumns, billboardField.groundFootprintRows]);
@@ -29,7 +36,7 @@ export function isTileAnchorMode(mode) {
 }
 
 export function isNumericBillboardField(key) {
-  return !key.startsWith(BILLBOARD_PREFIX);
+  return key !== billboardField.shadowShape && !key.startsWith(BILLBOARD_PREFIX);
 }
 
 export function shadowScaleMinimum(key, version) {
@@ -58,7 +65,7 @@ export function billboardNumberInput(key, {tileAnchor, shadowVersion} = {}) {
 
 // 미등록 속성도 기존 숫자 변환을 거친다. 미리보기에서는 빈 칸을 0으로 표시하지 않는다.
 export function billboardEditValue(key, raw, {preview = false} = {}) {
-  if (key === billboardField.billboardBlocksMovement || key === billboardField.billboardPlacementAnchor) return raw;
+  if (key === billboardField.shadowShape || key === billboardField.billboardBlocksMovement || key === billboardField.billboardPlacementAnchor) return raw;
   if (preview && raw === '') return NaN;
   return Number(raw);
 }

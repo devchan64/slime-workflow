@@ -19,7 +19,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 import yaml
-from workflow.common.sprite_display_properties import validate_sprite_display_properties, calculate_billboard_blocking_state, calculate_billboard_intersection_properties
+from workflow.common.sprite_display_properties import SHADOW_SHAPE_FIELD, validate_sprite_display_properties, calculate_billboard_blocking_state, calculate_billboard_intersection_properties
 from workflow.maintenance.sync_billboard_catalog import build_catalog_reference, load_unique_yaml_document
 
 FIELD_TILE_DIRECTORY = 'field_tiles'
@@ -31,7 +31,8 @@ EDITOR_REQUIRED_FIELDS = {
     *MOVEMENT_FIELDS, ANCHOR_X, ANCHOR_Y, 'displayHeight',
     'shadowOffsetColumn', 'shadowOffsetRow', 'shadowScaleX', 'shadowScaleY',
 }
-EDITOR_MUTABLE_FIELDS = EDITOR_REQUIRED_FIELDS | EDITOR_GRADIENT_FIELDS | {PLACEMENT_ANCHOR}
+EDITOR_OPTIONAL_SHADOW_FIELDS = EDITOR_GRADIENT_FIELDS | {SHADOW_SHAPE_FIELD}
+EDITOR_MUTABLE_FIELDS = EDITOR_REQUIRED_FIELDS | EDITOR_OPTIONAL_SHADOW_FIELDS | {PLACEMENT_ANCHOR}
 EDITOR_STORAGE_DIRECTORY = Path(__file__).resolve().parents[3]/'.tmp/map-asset-editor'
 
 
@@ -101,7 +102,7 @@ def prepare_editor_changes(current_request_payload,current_asset_root=None):
         if not isinstance(current_input_values,dict) or not current_input_values or set(current_input_values)-EDITOR_MUTABLE_FIELDS:raise ValueError('수정할 속성 필드 오류')
         current_original_values=current_property_document['data'].get(current_texture_key)
         if current_original_values is None:
-            if set(current_input_values) - EDITOR_GRADIENT_FIELDS != EDITOR_REQUIRED_FIELDS:
+            if set(current_input_values) - EDITOR_OPTIONAL_SHADOW_FIELDS != EDITOR_REQUIRED_FIELDS:
                 raise ValueError('최초 등록에는 앵커·점유·높이·그림자·통행 속성을 모두 지정하세요.')
             current_original_values={ANCHOR_MODE: INTERSECTION,'shadowCoordinateVersion':2,'shadowSizeVersion':2}
         validate_placement_override(current_original_values, current_input_values)
