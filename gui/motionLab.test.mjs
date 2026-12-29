@@ -67,10 +67,12 @@ test('필드 대기·휴식과 전투 준비·공격을 사용 위치에 따라 
   assert.equal(motionScope({action:'idle',path:'assets/sprites/monsters/registered/guard/ready-v1/sheet.png'}),'battle');
 });
 
-test('드렌은 야외와 전투 등록 순서에 관계없이 인간형 적 한 명으로 표시한다',()=>{
-  const field = {path:'assets/characters/dren/animations/walk/walk-v1.png',label:'드렌 · 걷기'};
-  const battle = {path:'assets/sprites/monsters/registered/dren-enemy/ready-main/sheet.png',animationIds:['monster.dren-enemy.ready']};
-  for(const items of [[field,battle],[battle,field]]){
-    assert.deepEqual(catalog(items),[{key:'인간형 적/dren-enemy',kind:'인간형 적',name:'드렌',items}]);
-  }
-});
+for (const [actor,name] of [['dren','드렌'],['barden','바르덴'],['sabel','사벨'],['orsen','오르센']]) {
+  test(`${name}의 야외와 전투 시트가 등록 순서와 관계없이 인간형 적 한 명으로 표시된다`,()=>{
+    const field = {path:`assets/characters/${actor}/animations/walk/walk-v1.png`,label:`${name} · 걷기`};
+    const battle = {path:`assets/sprites/monsters/registered/${actor}-enemy/ready-main/sheet.png`,animationIds:[`monster.${actor}-enemy.ready`]};
+    for(const items of [[field,battle],[battle,field]]){
+      assert.deepEqual(catalog(items),[{key:`인간형 적/${actor}-enemy`,kind:'인간형 적',name,items}]);
+    }
+  });
+}

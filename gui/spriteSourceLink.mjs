@@ -13,12 +13,18 @@ export const sheetCategoryNames = {
 };
 
 // 실명 적의 야외 원본과 조우 키가 달라도 검수 목록에서는 같은 인물이다.
-const enemyCharacterKeys = new Map([['dren', 'dren-enemy']]);
+const enemyCharacterKeys = new Map([
+  ['dren', 'dren-enemy'],
+  ['barden', 'barden-enemy'],
+  ['sabel', 'sabel-enemy'],
+  ['orsen', 'orsen-enemy'],
+]);
 export function enemyKeyForCharacter(actor) {
   return enemyCharacterKeys.get(actor);
 }
 
 const humanEnemyKoreanNames = new Map([
+  ["barden-enemy", "바르덴"], ["sabel-enemy", "사벨"], ["orsen-enemy", "오르센"],
   ["dren-enemy", "드렌"], ["guard", "병사"], ["pursuer", "도적 추격자"], ["captain", "경비대장"], ["serk", "세르크"],
 ]);
 
