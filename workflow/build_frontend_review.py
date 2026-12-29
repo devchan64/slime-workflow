@@ -4,7 +4,7 @@ import os
 import re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from workflow.common.review_publication import checked_publication
+from workflow.common.review_publication import checked_publication, publication_read, verify_publication
 from workflow.common.review_service import UI_ONLY, SOURCE, ENTRY
 from workflow.common.animation_labels import CHARACTER_NAMESPACE, add_character_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
@@ -33,6 +33,7 @@ except ImportError:
     from link_review_file import link_or_copy_review_file
 
 UI_DIRECTORY = re.compile(r'ui-[a-f0-9]{16}')
+PUBLICATION_CHECK_INTERVAL = 25
 SPRITE_INDEX = 'sprite-assets.json'
 MAP_DIRECTORY = 'isloon-map-review'
 MAP_INDEX = 'block-map-index.json'
@@ -416,7 +417,8 @@ def _build_frontend_review_locked(frontend_repository_path, ui_bundle_directory=
             if previous is None:
                 print('기존 검수 산출물이 불완전하여 전체 빌드로 전환합니다.', flush=True)
         if previous is None:
-            _render_frontend_review(frontend_repository_path, ui_bundle_directory, staged)
+            with publication_read(frontend_repository_path):
+                _render_frontend_review(frontend_repository_path, ui_bundle_directory, staged)
         else:
             render_ui_update(previous, ui_bundle_directory, staged, live)
         with checked_publication(frontend_repository_path):
@@ -563,6 +565,9 @@ def _render_frontend_review(frontend_repository_path, ui_bundle_directory, outpu
         discovered_source_records = []
         sprite_asset_records = []
         for animation_sequence_index, animation_metadata_path in enumerate(animation_metadata_paths):
+            # 긴 렌더링 중 세대가 바뀌면 남은 시트를 읽기 전에 임시 결과를 버린다.
+            if animation_sequence_index % PUBLICATION_CHECK_INTERVAL == 0:
+                verify_publication(frontend_repository_path)
             relative_metadata_path = animation_metadata_path.relative_to(frontend_repository_path).as_posix()
             registered_metadata_path, metadata_provenance_record = locked_sprite_sources[relative_metadata_path]
             review_frame_records, review_source_metadata, source_image_paths = load_animation_review(registered_sprite_root, registered_metadata_path)

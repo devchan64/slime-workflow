@@ -31,6 +31,7 @@ ASSET_PROGRESS = re.compile(r'/frontend-review/heartbeat assets=(\d+)/(\d+)')
 MISSING_LABEL = '/frontend-review/missing-animation-label '
 RETRY_SECONDS = 60
 POLL_SECONDS = 2
+CONFLICT_STABLE_POLLS = 3
 UI_DIRECTORIES = ('src', 'review')
 INPUTS = (*UI_DIRECTORIES, 'packages', 'package.json', 'package-lock.json', 'scripts')
 WORKFLOW_INPUTS = ('gui/ui/map/vendor/field-renderer/manifest.yaml', 'workflow/build_map_review.py',
@@ -61,7 +62,10 @@ class ReviewStatus:
         finished = timestamp()
         if not code:
             self.data = dict(self.data, completed=self.data['total'])
-        self.data = dict(self.data, state=FAILED if code else READY, finished=finished,
+        state = FAILED if code else READY
+        if code == os.EX_TEMPFAIL:
+            state = WAITING
+        self.data = dict(self.data, state=state, finished=finished,
                          exitCode=code, lastSuccess=self.data['lastSuccess'] if code else finished)
 
 
@@ -111,6 +115,8 @@ def watch(frontend, status):
     waiting = False
     previous = None
     retry_at = None
+    interrupted = False
+    stable_polls = 0
     while True:
         try:
             snapshot = serve.snapshot_review_watch_paths(paths, digest_cache=digest_cache)
@@ -127,8 +133,15 @@ def watch(frontend, status):
         waiting = False
         if publication != pending:
             pending = publication
+            stable_polls = 0
             time.sleep(POLL_SECONDS)
             continue
+        # 연속 발행 직후에는 공유 입력이 안정될 때까지 기다린다. UI 저장은 카운트를 초기화하지 않는다.
+        if interrupted:
+            stable_polls += 1
+            if stable_polls < CONFLICT_STABLE_POLLS:
+                time.sleep(POLL_SECONDS)
+                continue
         if snapshot != previous or (retry_at is not None and time.monotonic() >= retry_at):
             changes = serve.collect_changed_review_paths(previous, snapshot) if previous is not None else []
             # 실패한 입력이 아직 발행되지 않았으므로 변경이 추가돼도 전체 재시도한다.
@@ -137,6 +150,8 @@ def watch(frontend, status):
             reason = '입력 변경'
             if previous is None:
                 reason = '초기 실행'
+            elif interrupted:
+                reason = '발행 변경 후 재시도'
             elif retry_at is not None:
                 reason = '실패 후 재시도'
             print(f'{timestamp()}/review/watch {mode} 빌드 ({reason}) 변경 {len(changes)}개', flush=True)
@@ -145,7 +160,8 @@ def watch(frontend, status):
             previous = snapshot
             expected = publication_digest(shared, {name: digest for name, digest, _ in publication})
             code = build(frontend, status, ui_only=ui_only, expected_publication=expected)
-            if code == os.EX_TEMPFAIL:
+            interrupted = code == os.EX_TEMPFAIL
+            if interrupted:
                 # 발행 중단 후 같은 내용으로 돌아와도 UI 부분 빌드로 건너뛰지 않는다.
                 pending = None
                 retry_at = time.monotonic()
