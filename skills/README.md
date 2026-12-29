@@ -17,6 +17,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 | 인간형 적 | [상대·무장·전투 원화 대조](../docs/story-human-enemies-main.md) | 장면별 전투 키와 무장, 등록 요청 시 임시 시트 여부 |
 | 종 선정 | [몬스터 생태](domains/monster-ecology-main.md) | 종·장소·행동 근거와 보류 사유. 포즈 제작에는 외형과 동작만 전달 |
 | 필드 편성 | [필드 배치](domains/field-placement-main.md) | 배치·조우별 변경안과 버전, 보호 중인 채널 |
+| 전투필드 검수 | [전투필드 검수](shared/slime-battlefield-review/SKILL.md) | 장면·영역별 재현 조건, 고저·빌보드·우회 경로와 검증 범위 |
 | 난이도 비교 | [전투 밸런스](shared/slime-game-qa/references/balance-main.md) | 동일 조건으로 비교한 승률과 승리 비용. 수치 변경은 별도 요청으로 처리 |
 | 캐릭터 스토리 구현 | [장면과 필드 연결](domains/character-story-implementation-main.md) | 분기·저장 검증, 필드별 이글아이뷰와 게임 연결 기록 |
 | 공통 게임 QA | [스토리](shared/slime-game-qa/references/story-play-main.md) · [전투](shared/slime-game-qa/references/battle-play-main.md) | 일반 플레이와 관리자 재현을 구분한 관찰 결과, 수정 후 재현 조건 |

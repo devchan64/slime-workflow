@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validBattlefieldState,battlefieldLoadFailed,sameBattlefieldState,readBattlefieldMap,updateBattlefieldMap} from '../../gui/battlefieldState.mjs';
+import {outdoorReviewUrl,validBattlefieldState,battlefieldLoadFailed,sameBattlefieldState,readBattlefieldMap,updateBattlefieldMap} from '../../gui/battlefieldState.mjs';
 import {readFileSync} from 'node:fs';
 
 test('전투필드 상태의 선택 목록과 현재 선택 및 표시 값을 확인한다',()=>{
@@ -43,4 +43,11 @@ test('공식 맵을 주소에 보존하고 맵을 바꿀 때 이전 전투필드
  assert.equal(sample.searchParams.has('field'),false);
  assert.equal(readBattlefieldMap('http://localhost/review?map=../other'),'');
  assert.throws(()=>updateBattlefieldMap(selected.href,'../other'));
+});
+
+test('야외 복귀 링크는 선택한 맵만 전달하고 미연결 필터와 전장 ID를 제거한다',()=>{
+  const source='http://localhost/?map=unassigned&field=old&locale=ko';
+  const back=outdoorReviewUrl(source,'unassigned');
+  assert.equal(back.search,'?locale=ko&mapKind=field');
+  assert.equal(outdoorReviewUrl(source,'meadow').searchParams.get('map'),'meadow');
 });

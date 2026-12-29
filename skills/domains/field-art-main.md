@@ -31,6 +31,7 @@
 
 - `battlefield_encounters.yaml`의 `data.mapBattlefields`에서 원 필드와 전장 ID를 연결하고 `terrain/battlefields/<전장ID>.yaml`을 읽는다. 전용 전장은 실제 조우의 참조를 확인한다. 같은 지역의 여러 전장은 각각 격자 크기, 지면, 고저, 장애물, 양 진영 시작 칸과 접근로를 비교한다.
 - 원 필드에서 전투가 벌어질 구역을 정해 바닥색·지형·식생을 이어 간다. 전장 원화에는 전투 공간 전체와 고저 경계가 보이게 하고 양쪽 시작 구역과 이동 통로에 시각적 여백을 둔다. 위치 표식과 이동 불가 표시는 검수용 별도 레이어에 둔다.
+- 전장별 비교와 보강은 [전투필드 검수](../shared/slime-battlefield-review/SKILL.md)를 따른다.
 - `allySpawns`·`enemySpawns`와 장애물·장식의 겹침을 검사한다. 실제 편성별 시작 칸과 체급, 접근·우회 가능 여부, 지형 비용을 점검한다. 장식만으로 통행 불가를 추정하지 않는다. [필드 전투 실험](../shared/slime-game-qa/references/field-simulation.md)과 [전투 화면 검수](../shared/slime-game-qa/references/battle-play-main.md)에서 이동 표시, 선택 대상, 공격·피격 가림을 따로 확인한다.
 
 ## 원화에서 개별 에셋으로

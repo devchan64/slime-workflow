@@ -208,16 +208,16 @@ def _preview_gate_position(board: dict, gate: dict) -> tuple[int, int]:
 
 
 def field_movement_policy(current_asset_root: Path, current_terrain_codes: dict) -> tuple[frozenset[str], str | None]:
-    """서버 참조본을 읽기만 한다. 서버가 없는 독립 편집 환경에서만 기존 차단 목록을 사용한다."""
+    """맵 잠금 소유 서버의 비용 정책을 사용한다. 잠금이 없는 독립 환경에서는 참조본을 읽는다."""
     configured_server_root = os.environ.get(SERVER_REFERENCE_VARIABLE)
-    current_server_root = (
-        Path(configured_server_root) if configured_server_root
-        else resolve_map_consumer_lock(current_asset_root).parent
-    )
+    consumer_lock = resolve_map_consumer_lock(current_asset_root)
+    current_server_root = consumer_lock.parent
+    if configured_server_root and not consumer_lock.is_file():
+        current_server_root = Path(configured_server_root)
     try:
         current_policy_bytes = (current_server_root / TERRAIN_COST_DOCUMENT).read_bytes()
     except FileNotFoundError as error:
-        if configured_server_root or (current_server_root / SERVER_LEDGER_DIRECTORY).is_dir():
+        if consumer_lock.is_file() or configured_server_root or (current_server_root / SERVER_LEDGER_DIRECTORY).is_dir():
             raise ValueError('서버 참조본에 지형 비용 원장이 없습니다.') from error
         return MAP_BLOCKED_TERRAIN_NAMES, None
     current_policy_document = yaml.load(current_policy_bytes, Loader=UniqueMapSourceLoader)

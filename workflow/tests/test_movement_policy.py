@@ -70,6 +70,19 @@ class MapMovementPolicyTests(TestCase):
             if current_input_revision == current_editor_revision:
                 self.assertEqual(json.loads(next_policy_revision)['generation'], 1)
 
+    def test_split_studio_reads_costs_from_map_consumer(self):
+        self.write_movement_policy({'boulder'})
+        lock = self.current_server_root / 'map-data.lock.yaml'
+        lock.touch()
+        with patch.dict(os.environ, {'SLIME_MAP_CONSUMER_LOCK': str(lock),
+                                     'SLIME_SERVER_REFERENCE_ROOT': str(self.current_server_root / 'reference')}):
+            blocked, digest = map_sources.field_movement_policy(self.current_server_root, self.current_terrain_codes)
+            self.assertEqual(blocked, {'tree-base', 'boulder'})
+            self.assertTrue(digest)
+            self.current_policy_path.unlink()
+            with self.assertRaises(ValueError):
+                map_sources.field_movement_policy(self.current_server_root, self.current_terrain_codes)
+
     def test_configured_missing_or_invalid_source_does_not_fall_back(self):
         with self.assertRaises(ValueError):
             map_sources.field_movement_policy(self.current_server_root, self.current_terrain_codes)

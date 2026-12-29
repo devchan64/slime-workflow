@@ -59,3 +59,16 @@ export function updateBattlefieldMap(currentLocation, currentMapIdentifier) {
   currentUpdatedLocation.searchParams.delete('field');
   return currentUpdatedLocation;
 }
+
+export const UNASSIGNED_MAP = 'unassigned';
+const MAP_REVIEW_PATH = '/management/frame/map-review/';
+const MAP_KIND_QUERY = 'mapKind';
+const OUTDOOR_MAP_KIND = 'field';
+
+// 미연결은 전장 목록 필터이므로 야외 맵 ID로 넘기지 않는다.
+export function outdoorReviewUrl(location, selectedMap) {
+  const url = updateBattlefieldMap(location, selectedMap === UNASSIGNED_MAP ? '' : selectedMap);
+  url.pathname = MAP_REVIEW_PATH;
+  url.searchParams.set(MAP_KIND_QUERY, OUTDOOR_MAP_KIND);
+  return url;
+}

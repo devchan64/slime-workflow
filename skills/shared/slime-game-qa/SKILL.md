@@ -46,6 +46,8 @@ description: SLIME 공통 게임 QA, 로그인 리뷰, TUI review 서비스 로�
 
 ## QA 범위와 판정 (main)
 
+전투필드의 장면 재현과 지형·배치 검수는 [전투필드 검수](../slime-battlefield-review/SKILL.md)를 따른다.
+
 야외·도시·전투 필드는 [필드별 제작 기준](../../domains/field-art-main.md#필드별-구성)에 따라 원화와 실제 지형·출구·빌보드·건물·전장 배치를 대조한다. 스토리 신규 지역은 [장면 연결과 진행 조건](../../domains/character-story-implementation-main.md)도 확인한다.
 
 테스트용 1프레임 애니메이션 시트가 있으면 [임시 시트 관리](../slime-sprite-pose/SKILL.md#테스트용-1프레임-시트-관리)에 따라 교체 목록을 대조하고 미검수 동작을 남긴다.
