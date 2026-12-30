@@ -106,6 +106,7 @@
 | [이삭바람길](field/windrow-road/README.md) | — | [v1](field/windrow-road/windrow-road-eagle-eye-v1.png) | [과수원권에서 곡물권으로 이어지는 인계길](field/windrow-road/windrow-road-world-scene-v1.png) | — |
 | [새벽 전망대](field/dawn-overlook/README.md) | — | [조감 main](field/dawn-overlook/dawn-overlook-eagle-eye-main.png) | [조망 원경 main](field/dawn-overlook/dawn-overlook-panorama-main.png) | — |
 | [옛 경계문터](field/old-boundary-gate/README.md) | — | [v1](field/old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | — | — |
+| [옛 중계로](field/jaeul-road/README.md) | — | [조감 main](field/jaeul-road/jaeul-road-eagle-eye-main.png) | — | — |
 
 ## 야외: 물과 마른 길의 경계
 

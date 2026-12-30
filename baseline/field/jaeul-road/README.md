@@ -1,0 +1,19 @@
+# 옛 중계로 필드 참조 이미지
+
+| 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
+|---|---|---|---|---|
+| [jaeul-road-eagle-eye-main.png](jaeul-road-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.jaeul-road.eagle-eye` | main | `ad02e5e59e101c1a777f843417dac5e529dde1eb927dbf0d4933fc4f34362fee` |
+
+## 이글아이뷰 제작 기준
+
+검수 리포트 `field-city-eagle-r1`의 `jaeul-road`에서 승인된 ImageGen r1을 채택했다. 생성 원본은 `exec-24467e86-4783-4e0e-83d2-d5b92b3514ec.png`이다.
+
+남쪽 상공에서 내려다보며 화면 위가 북쪽이다. 검수 당시 slime-assets의 `assets/maps/` 아래 `field_tiles/jaeul-road.yaml`과 `field_waypoints/jaeul-road.yaml`을 기준으로 삼았다. 탑 서쪽 수레와 짐터에서 동서로 큰길이 이어집니다. 동쪽 붉은 지붕 옆으로 길이 열리고, 남쪽 수로행 갈래는 밧줄 말뚝 사이로 내려갑니다.
+
+중앙 결계탑은 (16, 16)에 있다. 건물 외형과 실제 배치는 기존 원장을 유지한다.
+
+| 출발 접점 | 방향·목적지 | 출발 좌표 | 경계까지의 길 | 상대 귀환 접점과 도착 좌표 | 원본 확대 |
+|---|---|---|---|---|---|
+| `jaeul-road-to-salt-flat` | 서 흰소금벌 | (0, 16) | 탑 → 짐터 앞 → 왼쪽 | `salt-flat-to-jaeul-road` (31, 4) | 통과 |
+| `jaeul-road-to-jaeul` | 동 재울 | (31, 16) | 탑 → 경비센터 앞 → 오른쪽 | `jaeul-to-jaeul-road` (0, 10) | 통과 |
+| `jaeul-road-to-jaeul-sluice` | 남 재울 지하 수로 | (24, 31) | 탑 → 동쪽 갈림길 → 밧줄 사이 → 아래 | `jaeul-sluice-to-jaeul-road` (24, 0) | 통과 |

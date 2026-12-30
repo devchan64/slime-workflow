@@ -36,6 +36,7 @@
 | [식은 잿길](cinder-path/README.md) | `cinder-path` | [조감 v1](cinder-path/cinder-path-eagle-eye-v1.png) | 1 |
 | [안개 호수](mist-lake/README.md) | `mist-lake` | [조감 main](mist-lake/mist-lake-eagle-eye-main.png) · [세계관 삽화](mist-lake/mist-lake-world-scene-v1.png) | 2 |
 | [옛 경계문터](old-boundary-gate/README.md) | `old-boundary-gate` | [조감 v1](old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | 1 |
+| [옛 중계로](jaeul-road/README.md) | `jaeul-road` | [조감 main](jaeul-road/jaeul-road-eagle-eye-main.png) | 1 |
 | [윗골](upper-valley/README.md) | `upper-valley` | [조감 main](upper-valley/upper-valley-eagle-eye-main.png) | 1 |
 | [은빛 습지](silver-marsh/README.md) | `silver-marsh` | [조감 v1](silver-marsh/silver-marsh-eagle-eye-v1.png) · [세계관 삽화](silver-marsh/silver-marsh-world-scene-v1.png) | 2 |
 | [이끼 공터](moss-clearing/README.md) | `moss-clearing` | [조감 v1](moss-clearing/moss-clearing-eagle-eye-v1.png) · [세계관 삽화](moss-clearing/moss-clearing-world-scene-v1.png) | 2 |
