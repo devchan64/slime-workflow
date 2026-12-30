@@ -99,14 +99,26 @@ class SaenyeokReleaseTest(TestCase):
             self.assertGreater(len(data["tiles"]["objects"]), 1)
 
 
-class RidgeTrailTests(TestCase):
+class StoryPathTests(TestCase):
     def test_trail_connects_west_gate_to_all_ridge_stops_without_scenery(self):
-        from tools.build_saenyeok_fields import DIRT, LANDMARKS, RIDGE, field
+        from tools.build_saenyeok_fields import DIRT, RIDGE
 
-        tiles = field(RIDGE)["tiles"]
+        reached = self.assert_connected_path(RIDGE, DIRT, (0, 15))
+        # 오픈월드 전용 동쪽 출구가 연장하는 마지막 육지 칸이다.
+        self.assertIn((30, 15), reached)
+
+    def test_terrace_links_east_gate_and_stops_around_the_spring(self):
+        from tools.build_saenyeok_fields import STONE, TERRACE
+
+        self.assert_connected_path(TERRACE, STONE, (31, 15))
+
+    def assert_connected_path(self, map_id, surface, gate):
+        from tools.build_saenyeok_fields import LANDMARKS, field
+
+        tiles = field(map_id)["tiles"]
         trail = {(x, y) for y, row in enumerate(tiles["rows"])
-                 for x, ground in enumerate(row) if ground == DIRT}
-        pending = [(0, 15)]
+                 for x, ground in enumerate(row) if ground == surface}
+        pending = [gate]
         reached = set()
         while pending:
             x, y = pending.pop()
@@ -116,11 +128,10 @@ class RidgeTrailTests(TestCase):
             pending.extend([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)])
 
         self.assertEqual(trail, reached)
-        stops = {(x, y) for key, x, y in LANDMARKS if key == RIDGE}
+        stops = {(x, y) for key, x, y in LANDMARKS if key == map_id}
         self.assertTrue(stops <= reached)
-        # 오픈월드 전용 동쪽 출구가 연장하는 마지막 육지 칸이다.
-        self.assertIn((30, 15), reached)
         for item in tiles["objects"]:
             if item["kind"] == "decoration":
                 pos = item["position"]
                 self.assertNotIn((pos["column"], pos["row"]), trail)
+        return reached
