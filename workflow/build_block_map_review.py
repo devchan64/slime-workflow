@@ -17,6 +17,9 @@ GAME_TILE_SOURCE_SIZE=256
 GROUND_TILE_SOURCE_SIZE=128
 DECAL_CATEGORY = 'decal'
 MAP_FILE_PREFIX = '/management/map-assets/files/'
+BACKGROUND_DIRECTORY = 'assets/backgrounds'
+MAP_BACKDROP = BACKGROUND_DIRECTORY + '/meadow-backdrop-v1.webp'
+BACKDROP_PUBLIC_NAME = 'map-backdrop'
 GROUND_TILE_PREFIX = 'assets/tiles/terrain/'
 ROAD_TILE_PREFIX = GROUND_TILE_PREFIX + 'road/'
 WAYPOINT_GUIDE_ID = 'image.effects.waypoint-guide.loop'
@@ -220,7 +223,10 @@ def build_block_map_review(output_directory_path):
     if not exported_map_records:
         raise ValueError('검수할 도시맵이 없습니다.')
     (output_directory_path/'block-map-index.json').write_text(json.dumps(exported_map_records,ensure_ascii=False))
-    (output_directory_path/'block-render-profile.json').write_text(json.dumps({'blockHeight':town_block_height}))
+    backdrop, _ = resolve_registered_asset(MAP_BACKDROP, *load_registered_tiles(), BACKGROUND_DIRECTORY)
+    published = publish_review_image_asset(backdrop, texture_output_directory, BACKDROP_PUBLIC_NAME)
+    profile = {'blockHeight': town_block_height, 'backdrop': published.relative_to(output_directory_path).as_posix()}
+    (output_directory_path/'block-render-profile.json').write_text(json.dumps(profile))
     (output_directory_path/'block-materials.json').write_text(json.dumps(current_material_record['materials']))
     # 등록 원본을 직접 제공하며 이미지 사본을 만들지 않는다.
     exported_texture_records=load_current_texture_records(validate_complete_inventory=True)

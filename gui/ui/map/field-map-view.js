@@ -1,6 +1,8 @@
 import {applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
+import {createBackdrop,fitMapBackdrop,MAP_BACKGROUND_COLOR} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
+import {projectSurfaceCell} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phaser.mjs';
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
@@ -156,7 +158,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  const currentReadyPromise=new Promise((currentResolveValue,currentRejectValue)=>{currentResolveReady=currentResolveValue;currentRejectReady=currentRejectValue;});
  const currentInitialSize=readReviewViewportSize(currentMapCanvas);
  let bufferScale=currentInitialSize.scale;
- const currentFieldGame=new Phaser.Game({type:Phaser.WEBGL,canvas:currentMapCanvas,width:currentInitialSize.width,height:currentInitialSize.height,scale:{mode:Phaser.Scale.NONE,zoom:1/bufferScale},render:{antialias:true,pixelArt:false,roundPixels:false},transparent:true,banner:false,audio:{noAudio:true},input:{mouse:false,touch:false,keyboard:false},scene:{create(){currentFieldScene=this;currentResolveReady();}}});
+ const currentFieldGame=new Phaser.Game({type:Phaser.WEBGL,canvas:currentMapCanvas,width:currentInitialSize.width,height:currentInitialSize.height,scale:{mode:Phaser.Scale.NONE,zoom:1/bufferScale},render:{antialias:true,pixelArt:false,roundPixels:false},backgroundColor:MAP_BACKGROUND_COLOR,banner:false,audio:{noAudio:true},input:{mouse:false,touch:false,keyboard:false},scene:{create(){currentFieldScene=this;currentResolveReady();}}});
  function disposeSharedFieldReview(){
   if(currentReviewDisposed)return;
   currentReviewDisposed=true;
@@ -251,6 +253,15 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      }
  }
  // Phaser의 worldView와 지면 표시 범위가 일치하도록 카메라 중심을 기준으로 좌상단 좌표를 맞춘다.
+ // 배경은 지형과 함께 다시 만들고 검수 카메라는 전체 보기와 자유 이동을 유지한다.
+ function drawMapBackdrop(map,project){
+  const camera=currentFieldScene.cameras.main;
+  const image=createBackdrop(currentFieldScene);
+  const {scrollX,scrollY}=camera;
+  fitMapBackdrop(image,camera,map,resolveMapTileSize(map),project,map.id);
+  // Phaser의 setBounds가 즉시 보정한 스크롤을 검수 좌표로 되돌린다.
+  camera.removeBounds().setScroll(scrollX,scrollY);
+ }
  function alignReviewCamera(camera,zoom,left,top){
   camera.setZoom(zoom).centerOn(left+camera.width/(2*zoom),top+camera.height/(2*zoom));
  }
@@ -353,6 +364,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    const currentNextSignature=JSON.stringify([currentMapRecord.id,currentMapRecord.ambientTint,currentMapRecord.terrainEffects,currentFieldFrame.options.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.safe,currentViewSettings.temporaryBillboard]);
    if(currentNextSignature!==currentRenderSignature){
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
+    drawMapBackdrop(currentMapRecord,cell=>projectSurfaceCell(cell,currentMapRecord,currentFieldFrame.options));
     currentFieldActorSignature='';currentFieldActorObjects=[];currentFieldWaypointObjects=[];
     if(currentViewSettings.blockedAreas){
      const currentCellCenters=new Map(currentFieldFrame.cells.map(currentCellRecord=>[`${currentCellRecord.cell.column},${currentCellRecord.cell.row}`,currentCellRecord.center]));
@@ -438,6 +450,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    const currentDepthPosition=currentCellPosition=>resolveFieldSurfaceDepth(currentCellPosition,currentMapRecord,{...FIELD_RENDER_METRICS,rotation:currentViewSettings.rotation});
    if(currentMapSignature!==currentTownMapSignature){
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
+    drawMapBackdrop(currentMapRecord,currentProjectPosition);
     currentAppliedBuildingTextures=new Set();
     currentTownActorObjects=[];currentTownMeshObjects=[];currentTownWaypointObjects=[];currentTownActorSignature='';
     const currentTileDimensions=resolveMapTileSize(currentMapRecord);

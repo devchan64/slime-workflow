@@ -1,6 +1,6 @@
 import {brushTool, installMapBrushControls} from './map-brush-controls.js';
 import {installSourceSizePreview} from './source-size-preview.js';
-import {resolveCityTileTextures,selectFieldRoadFrame,resolveFieldTerrainFrame,collectTerrainTextureSources,collectMapTextureSources,collectMapResourceKeys,loadMapResourceImages} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
+import {BACKDROP_KEY,resolveCityTileTextures,selectFieldRoadFrame,resolveFieldTerrainFrame,collectTerrainTextureSources,collectMapTextureSources,collectMapResourceKeys,loadMapResourceImages} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {ACTOR_CONTACT_SHADOW_CONTRACT} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
 import {createFieldReviewFrame,pickFieldReviewCell,pickFieldReviewSurface} from './field-map-renderer.js';
 import {findBridgeSurface,resolveMapRenderOptions,FIELD_RENDER_METRICS,projectSurfaceCell,canTraverseBridgeEdge,prepareBridgeTraversalSurface} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
@@ -152,7 +152,7 @@ const currentTextureRecords=await fetchMapReviewRecord(MAP_TEXTURE_CATALOG_PATH)
 const currentResourceKeys=collectMapResourceKeys(currentMapRecord,isFieldMapReview?'field':'town');
 const currentGameTextureSources=collectMapTextureSources();
 window.mapReviewPickerSources=currentTerrainCodes=>Object.fromEntries(Object.values(currentTerrainCodes).map(currentTerrainName=>[currentTerrainName,currentGameTextureSources['terrain-source-'+resolveFieldTerrainFrame(currentTerrainName,currentMapRecord.id)]]));
-const currentSelectedTextureRecords={};
+const currentSelectedTextureRecords={[BACKDROP_KEY]:{path:blockRenderProfile.backdrop}};
 const currentSelectedGameKeys={};
 const SCENERY_ID_PREFIX = 'image.scenery.';
 const BOULDER_TERRAIN = 'boulder';

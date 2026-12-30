@@ -345,6 +345,7 @@ assert.equal(currentSourceList.children[1].children[1].children[0].children[0].c
         current_script_source=r"""
 const assert=require('node:assert/strict');
 const TERRAIN_DEPTH={actor:1,overlay:2},MAP_BUFFER_WIDTH=1280,MAP_BUFFER_HEIGHT=960;
+const MAP_BACKGROUND_COLOR="#0d1d28";
 const currentEventHandlers=new Map();
 const window={addEventListener:(name,callback)=>currentEventHandlers.set(name,callback),removeEventListener:name=>currentEventHandlers.delete(name)};
 let currentDestroyCount=0,currentBootCallback,currentFailAtlas=false;

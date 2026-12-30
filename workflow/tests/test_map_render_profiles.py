@@ -123,6 +123,30 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
     def test_block_map_review_uses_shared_render_height(self):
         self.run_map_probe('height', (self.review_output() / 'block-render-profile.json').read_text())
 
+    def test_game_backdrop_is_published_and_supported_by_all_review_maps(self):
+        output = self.review_output()
+        profile = json.loads((output / 'block-render-profile.json').read_text())
+        original = WORKFLOW_ROOT.parent / 'slime-assets/assets/backgrounds/meadow-backdrop-v1.webp'
+        self.assertEqual((output / profile['backdrop']).read_bytes(), original.read_bytes())
+        menu = json.loads((output / 'block-map-index.json').read_text())
+        maps = [entry['id'] for entry in menu if entry['kind'] in ('town', 'field')]
+        self.assertTrue(maps)
+        self.run_town_resolver("""
+          const {createBackdrop,fitMapBackdrop,MAP_BACKGROUND_COLOR}=town.namespace;
+          assert.equal(MAP_BACKGROUND_COLOR,'#0d1d28');
+          const camera={width:800,height:600,zoom:1,setBounds(){}};
+          const image={width:800,height:600,displayWidth:800,displayHeight:600,
+            setDepth(){return this},setPosition(){return this},setScale(){return this},
+            setTint(value){this.tint=value},setAlpha(value){this.alpha=value}};
+          const scene={textures:{exists:()=>true},add:{image:()=>image}};
+          for(const id of """ + json.dumps(maps) + """){
+            fitMapBackdrop(createBackdrop(scene),camera,{columns:32,rows:32},
+              {width:80,height:40},()=>({x:0,y:0}),id);
+            assert.ok(Number.isInteger(image.tint),id);
+            assert.equal(image.alpha,0.5);
+          }
+        """)
+
     def test_map_review_uses_game_character_effect_rules(self):
         template = (WORKFLOW_ROOT / 'gui/ui/map/block-map-review.html').read_text()
         self.assertNotIn('캐릭터 외곽 강조', template)
