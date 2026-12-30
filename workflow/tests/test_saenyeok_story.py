@@ -110,6 +110,12 @@ class SaenyeokReleaseTest(TestCase):
                 self.assertEqual((battles, inquiries), (14, 9))
                 self.assertEqual(bag, set(self.book["items"]) | set(self.book["skills"]))
 
+    def test_battle_size_matches_regular_encounters(self):
+        from tools.build_saenyeok_fields import battle_stats
+        sizes = {key: value["sizeClass"] for key, value in battle_stats().items()}
+        self.assertEqual(sizes, {"stone-crab": "small", "reed-crawler": "small",
+                                 "ridge-boar": "medium", "ash-fox": "medium", "beast": "medium"})
+
     def test_field_pack_links_every_stop_to_a_real_coordinate(self):
         from tools.build_saenyeok_fields import LANDMARKS, RIDGE, TERRACE, field
         maps = {key: field(key) for key in (TERRACE, RIDGE)}
