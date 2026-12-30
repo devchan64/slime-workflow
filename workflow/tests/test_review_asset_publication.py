@@ -17,7 +17,7 @@ class ReviewAssetPublicationTests(unittest.TestCase):
         from workflow import serve
         current_source_tree = ast.parse(Path(serve.__file__).read_text())
         current_handler_class = next(current_source_node for current_source_node in ast.walk(current_source_tree) if isinstance(current_source_node, ast.ClassDef) and current_source_node.name == 'ReviewRequestHandler')
-        current_handler_class.body = [current_method_node for current_method_node in current_handler_class.body if isinstance(current_method_node, ast.FunctionDef) and current_method_node.name in ('__init__', 'send_head', 'end_headers', 'list_directory')]
+        current_handler_class.body = [current_method_node for current_method_node in current_handler_class.body if isinstance(current_method_node, ast.FunctionDef) and current_method_node.name in ('__init__', 'send_head', 'send_response', 'end_headers', 'list_directory')]
         current_compiled_tree = ast.fix_missing_locations(ast.Module(body=[current_handler_class], type_ignores=[]))
         with tempfile.TemporaryDirectory() as current_directory_name:
             current_root_path = Path(current_directory_name)
@@ -41,6 +41,20 @@ class ReviewAssetPublicationTests(unittest.TestCase):
                         self.assertEqual(current_http_response.getheader('Content-Type'), 'image/png')
                         self.assertEqual(current_http_response.getheader('X-Content-Type-Options'), 'nosniff')
                         self.assertEqual(current_http_response.getheader('Cross-Origin-Resource-Policy'), 'same-origin')
+                        self.assertEqual(current_http_response.getheader('Cache-Control'), 'no-store')
+                        versioned = 'ui-1234567890abcdef/assets/forest.png'
+                        image = current_root_path / versioned
+                        image.parent.mkdir(parents=True)
+                        image.write_bytes(current_source_path.read_bytes())
+                        for path, status, policy in (
+                            (versioned, 200, 'private, max-age=31536000, immutable'),
+                            (versioned + '.png', 404, 'no-store'),
+                        ):
+                            current_http_client.request('GET', '/' + path)
+                            response = current_http_client.getresponse()
+                            response.read()
+                            self.assertEqual(response.status, status)
+                            self.assertEqual(response.getheader('Cache-Control'), policy)
                     finally:
                         current_http_client.close()
                 finally:
