@@ -17,7 +17,7 @@ source:
   artifact: exec-6df62962-cc6a-4aa0-a888-3079dd2b7bcd.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-fighter/platform-lookout-four-directions/platform-lookout-four-directions-r1.png
+    private_revision: platform-lookout-four-directions-r1.png
     sha256: 16e28d2f15b5a0befcd987bbb31b0d2ff817e8be86368b8e9bc6ca0295d46945
     role: 적재대 상투 무장조원 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.72
 reference_id: cs-garam-ep03-platform-lookout-four-directions
 approved_on: '2026-12-26'
-adopted_from: platform-lookout-four-directions-r2.png
+adopted_from: r2

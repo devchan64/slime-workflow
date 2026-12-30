@@ -17,7 +17,7 @@ source:
   artifact: exec-4d38966c-4fea-4b1d-b2f3-51a301425b86.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/sandal-returner-four-directions/sandal-returner-four-directions-r1.png
+    private_revision: sandal-returner-four-directions-r1.png
     sha256: 1f4a98940cbba27b5aa483f0389e6cd964c95818f4e700fff2e948c233680fd2
     role: 짚신 돌려주는 뒷사람 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.8
 reference_id: cs-garam-ep03-sandal-returner-four-directions
 approved_on: '2026-12-26'
-adopted_from: sandal-returner-four-directions-r2.png
+adopted_from: r2

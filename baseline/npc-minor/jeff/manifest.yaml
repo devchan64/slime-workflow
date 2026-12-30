@@ -21,7 +21,7 @@ source:
   artifact: exec-23cd0709-407e-4da6-89fd-8889a8ab6d77.png
   inputs:
   - index: 1
-    path: baseline/npc-minor/jeff/jeff-four-directions-r10.png
+    private_revision: jeff-four-directions-r10.png
     sha256: e57349d6d7a3a6b4007560ef6504134fcd1b81f986a9b3700496a8124a7e61ca
     role: 제프 남성 외형
   - index: 2
@@ -53,4 +53,4 @@ oblique_review: 오른쪽 허리에 점검표와 필기구를 착용한다. 사�
 gender: 남성
 role: 실명 단역 · 현장 표지 점검 담당
 approved_on: '2026-12-28'
-adopted_from: jeff-four-directions-r11.png
+adopted_from: r11

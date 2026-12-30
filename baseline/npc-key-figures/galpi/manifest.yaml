@@ -8,7 +8,7 @@ status: user_approved
 reference_scope: illustration
 path: character-galpi-four-directions-main.png
 sha256: 8efe4c0ed170f87f7f4e247d310e4b3f628d05d090b4b36840ee192d0d6300a8
-adopted_from: review/character-galpi-four-directions-r2.png
+adopted_from: r2
 report: feinn-cast-r1
 generator: ImageGen
 body_proportion_reference:
@@ -29,7 +29,7 @@ four_directions_reference:
     status: user_approved
     art_style: slime_common_art_style 1.5.0
     artifact: exec-705435a7-fec6-4f9b-9de2-b8a20005262e.png
-    source_manifest: review/manifest-r2.yaml
+    source_manifest_sha256: dad6a849dfc9df45f10f2d3f6a6c5d40af7fc3c0c1b62474d339607688dc33ca
   review:
     revision: r2
     illustration_height_cm: 172

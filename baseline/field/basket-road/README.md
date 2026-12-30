@@ -10,4 +10,4 @@
 
 ## 제작 이력
 
-- [r1](basket-road-eagle-eye-r1.png) · ImageGen 33e72f50-33c0-4d1f-af7c-7d790a8daf20 · SHA-256 `43dfcb23e22c4bd9f7fa03a7f2b06f4dd58bd7f048f0266e65c27ce373313437`
+- r1 · ImageGen 33e72f50-33c0-4d1f-af7c-7d790a8daf20 · SHA-256 `43dfcb23e22c4bd9f7fa03a7f2b06f4dd58bd7f048f0266e65c27ce373313437`

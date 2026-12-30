@@ -17,7 +17,7 @@ source:
   artifact: exec-4533c308-8200-4c6a-8a62-9f90eb8bee5e.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/salt-gate-spearman-four-directions/salt-gate-spearman-four-directions-r1.png
+    private_revision: salt-gate-spearman-four-directions-r1.png
     sha256: 208dd54546ff46e913e35fb2d1ab9b2d95b752eb25a7381b20167c6ffbccf707
     role: 소금여울 문간 창병 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.71
 reference_id: cs-garam-ep03-salt-gate-spearman-four-directions
 approved_on: '2026-12-26'
-adopted_from: salt-gate-spearman-four-directions-r2.png
+adopted_from: r2

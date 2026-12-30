@@ -16,7 +16,7 @@ source:
   artifact: exec-dfbae66d-b00c-4f4b-a210-92e8170e25ce.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/city-clerk-four-directions/city-clerk-four-directions-r1.png
+    private_revision: city-clerk-four-directions-r1.png
     sha256: 4a054c7743642cce93919862490f52a731847071b85628238515f1c2a1fbd42a
     role: 도시 인수 담당 r1 외형과 복장
   - index: 2
@@ -44,4 +44,4 @@ range_heads:
 - 6.6
 reference_id: cs-garam-ep03-city-clerk-four-directions
 approved_on: '2026-12-26'
-adopted_from: city-clerk-four-directions-r2.png
+adopted_from: r2

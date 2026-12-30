@@ -6,7 +6,7 @@ exclusive_to: 페인
 height_cm: 175
 four_directions_reference:
   path: feinn-four-directions-main.png
-  adopted_from: feinn-light-armor-four-directions-r6.png
+  adopted_from: r6
   sha256: a35069498d677dbe91c6ac1de546d44c3cc7ad7bb7d60c84f7496b151948c6f4
   width: 1254
   height: 1254

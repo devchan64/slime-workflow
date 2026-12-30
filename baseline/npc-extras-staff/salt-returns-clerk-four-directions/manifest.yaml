@@ -16,7 +16,7 @@ source:
   artifact: exec-c7bef84a-265d-4451-93fe-5ce0413de27e.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/salt-returns-clerk-four-directions/salt-returns-clerk-four-directions-r1.png
+    private_revision: salt-returns-clerk-four-directions-r1.png
     sha256: fab092df8870fa9f731e6eac84f9e629d7e1d1c2b64b6d5e4fcf64a3a0ac9de1
     role: 소금여울 반품 검수 담당 이전본 외형과 복장
   - index: 2
@@ -44,4 +44,4 @@ range_heads:
 - 6.8
 reference_id: cs-garam-ep03-salt-returns-clerk-four-directions
 approved_on: '2026-12-26'
-adopted_from: salt-returns-clerk-four-directions-r2.png
+adopted_from: r2

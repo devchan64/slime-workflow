@@ -17,7 +17,7 @@ source:
   artifact: exec-78d567de-3bc7-47f5-aeae-119c5273f42f.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/blue-scarf-carrier-four-directions/blue-scarf-carrier-four-directions-r1.png
+    private_revision: blue-scarf-carrier-four-directions-r1.png
     sha256: 8e4fdf5cd4c974229bf795708669b3367d5686b2ee0ec1c2a3e67115624fd6d8
     role: 푸른 목수건 운송인 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.99
 reference_id: cs-garam-ep03-blue-scarf-carrier-four-directions
 approved_on: '2026-12-26'
-adopted_from: blue-scarf-carrier-four-directions-r2.png
+adopted_from: r2

@@ -17,7 +17,7 @@ source:
   artifact: exec-6d4eda97-5d87-41e0-97e3-c7c7b9d32e10.png
   inputs:
   - index: 1
-    path: baseline/npc-minor/gustav/red-scarf-carrier-four-directions-r1.png
+    private_revision: red-scarf-carrier-four-directions-r1.png
     sha256: e717f9e2f0e4d456c2e852dd201c4210a4512a766ff683927dd173c4efc3bde1
     role: 붉은 목수건 운송인 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.83
 reference_id: cs-garam-ep03-red-scarf-carrier-four-directions
 approved_on: '2026-12-26'
-adopted_from: red-scarf-carrier-four-directions-r2.png
+adopted_from: r2

@@ -16,7 +16,7 @@ source:
   artifact: exec-531b9936-f200-47ac-802e-44d24e9a1305.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/sandal-recipient-four-directions/sandal-recipient-four-directions-r2.png
+    private_revision: sandal-recipient-four-directions-r2.png
     sha256: 02d76460f3737281577b130ca7471281aa4f35bef7f2f09c686b867520306330
     role: 짚신 돌려받는 짐꾼 이전본 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.78
 reference_id: cs-garam-ep03-sandal-recipient-four-directions
 approved_on: '2026-12-26'
-adopted_from: sandal-recipient-four-directions-r3.png
+adopted_from: r3

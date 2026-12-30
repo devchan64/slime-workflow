@@ -17,7 +17,7 @@ source:
   artifact: exec-d2711e83-9cee-412c-9b1a-1d48b585d7ee.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/gate-worker-four-directions/gate-worker-four-directions-r1.png
+    private_revision: gate-worker-four-directions-r1.png
     sha256: dfc9e7a84f7f1f0d011d63e2ef1df5734e71c7c8e24aa42db696a663bde495c4
     role: 콧수염 문간 인부 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.51
 reference_id: cs-garam-ep03-gate-worker-four-directions
 approved_on: '2026-12-26'
-adopted_from: gate-worker-four-directions-r2.png
+adopted_from: r2

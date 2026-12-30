@@ -17,7 +17,7 @@ source:
   artifact: exec-0b6dab87-759b-44e2-a26d-2d694f867702.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/table-sash-four-directions/table-sash-four-directions-r1.png
+    private_revision: table-sash-four-directions-r1.png
     sha256: 7a9bc5af4f00559972cce9bd6653f3c17f245ad2494acc73f24617a7e95f3936
     role: 천 허리띠 콧수염 주민 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.74
 reference_id: cs-garam-ep03-table-sash-four-directions
 approved_on: '2026-12-26'
-adopted_from: table-sash-four-directions-r2.png
+adopted_from: r2

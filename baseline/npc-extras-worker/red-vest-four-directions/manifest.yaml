@@ -17,7 +17,7 @@ source:
   artifact: exec-e2da43f5-8ae1-4da8-850f-97d1a2d34d04.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/red-vest-four-directions/red-vest-four-directions-r1.png
+    private_revision: red-vest-four-directions-r1.png
     sha256: 7b219967e7a72aa0ebd4b7e322b421b989f517a8127ea5ff361fc3c22af1cf72
     role: 붉은 조끼 동료 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.96
 reference_id: cs-garam-ep03-red-vest-four-directions
 approved_on: '2026-12-26'
-adopted_from: red-vest-four-directions-r2.png
+adopted_from: r2

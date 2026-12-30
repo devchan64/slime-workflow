@@ -17,7 +17,7 @@ source:
     sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
   - path: ../../geumulko-four-directions-main.png
     sha256: 3930277b28ed84bc55173dab6c7c75f1a1c98d80af260a6bcc43a00183000faf
-  - path: geumulko-boot-r1.png
+  - private_revision: geumulko-boot-r1.png
     sha256: 330266d75502aa5ad01289771fa741ec790f8d2ce8de641f46917c656fd2036f
   prompt_sha256: 873f86122476e85e01b29b6c1cc6a998514bffa715358bead13899983dd07c09
 measurement: geumulko-boot-r2 · Y 26/109/569 px · 6.5등신 · 정면 561 px · +0, +10, +9
@@ -26,7 +26,7 @@ views:
 - 우측 ¾
 - 우측 측면
 - 후면
-adopted_from: geumulko-boot-r2.png
+adopted_from: r2
 approval_report: trace-workwear-four-r1
 approval_item: geumulko-boot
 choice_id: adopt-r2

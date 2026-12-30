@@ -17,7 +17,7 @@ source:
   artifact: exec-53bfe2fe-97d1-49f8-aa75-4421bd54086a.png
   inputs:
   - index: 1
-    path: baseline/npc-minor-conditional/dren/ochre-sash-man-four-directions/ochre-sash-man-four-directions-r1.png
+    private_revision: ochre-sash-man-four-directions-r1.png
     sha256: 69452cc3997c5c9c62deec347279474450cee7b8878bcc6c35ad0f6e269b878e
     role: 황토색 허리띠 남성 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.88
 reference_id: cs-garam-ep03-ochre-sash-man-four-directions
 approved_on: '2026-12-26'
-adopted_from: ochre-sash-man-four-directions-r2.png
+adopted_from: r2

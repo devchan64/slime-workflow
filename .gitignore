@@ -33,3 +33,10 @@ __pycache__/
 
 # 엑스트라 검수본은 로컬에서만 보관
 /baseline/character-story/extras-reviews/
+
+# 채택 전 자료는 작업공간 .qa/baseline-revisions/에서만 관리한다.
+/baseline/**/*-r[0-9]*.*
+/baseline/**/*-r[0-9]*/
+/baseline/**/review/
+/baseline/**/revisions/
+/baseline/**/history/

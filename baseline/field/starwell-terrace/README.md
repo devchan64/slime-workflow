@@ -1,6 +1,6 @@
 # 별우물 (main)
 
-[이글아이뷰](starwell-terrace-eagle-eye-main.png) · [제작본 r1](starwell-terrace-eagle-eye-r1.png) · ImageGen 338bb215-c3e8-4cb5-a3e2-519060049fc3
+[이글아이뷰](starwell-terrace-eagle-eye-main.png) · 제작본 r1 · ImageGen 338bb215-c3e8-4cb5-a3e2-519060049fc3
 
 위가 북쪽이다. 01.01 북서쪽 야간 관측실 (7,5)에서 돌계단과 샘터를 지나 동북쪽 기록실과 길드로 이어진다. 10.09 수금막 (28,15) 동쪽 출구 (31,15)가 마른 능선의 서쪽 출구 (0,15)로 이어진다. 남쪽 마중의 집 문은 외부 이동 경로가 아니다. 북쪽 고도 2, 수목과 바위 13곳.
 

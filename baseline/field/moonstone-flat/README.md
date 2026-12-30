@@ -10,7 +10,7 @@
 
 ## 제작 이력
 
-- [r1](moonstone-flat-eagle-eye-r1.png) · ImageGen c67e4784-2b09-4b36-9566-b9809b1f7520 · SHA-256 `a9f8207fb8e7b246481d85e160593452986d9a93ea1693f6df8b6fd3f47b66f4`
-- [r2](moonstone-flat-eagle-eye-r2.png) · ImageGen 6204a85a-15c5-47df-9770-341b3f0e4750 · SHA-256 `2ce6783462239a752398f0c2d61f8f306fd4165693f34fc067985adb45efdc37`
+- r1 · ImageGen c67e4784-2b09-4b36-9566-b9809b1f7520 · SHA-256 `a9f8207fb8e7b246481d85e160593452986d9a93ea1693f6df8b6fd3f47b66f4`
+- r2 · ImageGen 6204a85a-15c5-47df-9770-341b3f0e4750 · SHA-256 `2ce6783462239a752398f0c2d61f8f306fd4165693f34fc067985adb45efdc37`
 
 r2에서 남쪽 길을 없애고 서쪽 진입로를 분명하게 했다.

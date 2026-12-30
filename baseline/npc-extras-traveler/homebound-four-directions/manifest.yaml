@@ -17,7 +17,7 @@ source:
   artifact: exec-24a99c38-0baa-4102-9956-237bd4ab4764.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-traveler/homebound-four-directions/homebound-four-directions-r1.png
+    private_revision: homebound-four-directions-r1.png
     sha256: 3068ac07537b4e9c550b96ee581bee0fa309e9b163b7ce733f2e7c01f5d9e6ae
     role: 귀환자 r1 외형과 복장
   - index: 2
@@ -48,4 +48,4 @@ range_heads:
 - 6.73
 reference_id: cs-garam-ep03-homebound-four-directions
 approved_on: '2026-12-26'
-adopted_from: homebound-four-directions-r2.png
+adopted_from: r2

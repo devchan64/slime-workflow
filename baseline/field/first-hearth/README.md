@@ -10,4 +10,4 @@
 
 ## 제작 이력
 
-- [r1](first-hearth-eagle-eye-r1.png) · ImageGen af9245a8-0455-4e1a-b3db-ec901f44eabd · SHA-256 `578a14f5b97db872d27bc923b85267a7c27bd6ef90da85843f54f73f3458bfe4`
+- r1 · ImageGen af9245a8-0455-4e1a-b3db-ec901f44eabd · SHA-256 `578a14f5b97db872d27bc923b85267a7c27bd6ef90da85843f54f73f3458bfe4`

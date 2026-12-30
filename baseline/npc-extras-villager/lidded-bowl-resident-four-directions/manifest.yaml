@@ -17,7 +17,7 @@ source:
   artifact: exec-63714ad6-4458-47ce-a45e-5e71914dce8e.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/lidded-bowl-resident-four-directions/lidded-bowl-resident-four-directions-r1.png
+    private_revision: lidded-bowl-resident-four-directions-r1.png
     sha256: ed8107ce86d95247ffef77aa96e3e0d05c8b309e4390e306dd3f52392db61d2d
     role: 뚜껑 그릇 주민 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.83
 reference_id: cs-garam-ep03-lidded-bowl-resident-four-directions
 approved_on: '2026-12-26'
-adopted_from: lidded-bowl-resident-four-directions-r2.png
+adopted_from: r2

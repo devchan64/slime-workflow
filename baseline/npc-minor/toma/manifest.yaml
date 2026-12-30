@@ -20,7 +20,7 @@ source:
   artifact: exec-f441e94a-d1f5-4a11-9ab0-f883e07d344a.png
   inputs:
   - index: 1
-    path: baseline/npc-minor/toma/grain-representative-four-directions-r1.png
+    private_revision: grain-representative-four-directions-r1.png
     sha256: e87f9b42fe698ce0854e70d946d737322a44ea5d76b9550d2a97964acd48b4ad
     role: 기존 채택 외형
   - index: 2
@@ -65,4 +65,4 @@ measurement: 머리카락·모자·굽을 제외한 추정치. 오차 범위에�
 oblique_review: 붉은 목수건과 왼쪽 허리 매듭, 굵은 팔과 편안한 미소를 유지했다. 사선에서 양발 접지와 걷은 소매를 확인했다. 후면
   왼발 뒤축에 수선 자국이 보이나 굽의 편마모는 약해 발자국 장면에서는 추가 강조가 필요하다.
 approved_on: '2026-12-28'
-adopted_from: toma-four-directions-r2.png
+adopted_from: r2

@@ -17,7 +17,7 @@ source:
   artifact: exec-9d144924-eb5a-4883-a740-e0bfd6b5dd53.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/grain-cart-beard-four-directions/grain-cart-beard-four-directions-r1.png
+    private_revision: grain-cart-beard-four-directions-r1.png
     sha256: 4c675cfb5d676bb2814998f98a6116407fb15d26ed096e0459d6709529972f2c
     role: 수레 옆 회색 수염 주민 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.99
 reference_id: cs-garam-ep03-grain-cart-beard-four-directions
 approved_on: '2026-12-26'
-adopted_from: grain-cart-beard-four-directions-r2.png
+adopted_from: r2

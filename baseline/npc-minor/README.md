@@ -46,10 +46,10 @@
 | 잭 | [여행자 / 붉은 숄·가죽끈](jack/extra-traveler-red-shawl-four-directions-main.png) · [기록](jack/manifest.yaml) |
 | 빈센트 | [일꾼 / 어두운 머리띠·갈색 앞치마](vincent/extra-worker-dark-band-four-directions-main.png) · [기록](vincent/manifest.yaml) |
 | 올리버 | [일꾼 / 밝은 머리띠·붉은 앞치마](oliver/extra-worker-red-apron-light-band-four-directions-main.png) · [기록](oliver/manifest.yaml) |
-| 토마 | [수레 인수자 / 붉은 목수건·짧은 조끼](toma/grain-representative-four-directions-main.png) · [채택 기록](toma/manifest.yaml) · [원본 r2](toma/toma-four-directions-r2.png) |
+| 토마 | [수레 인수자 / 붉은 목수건·짧은 조끼](toma/grain-representative-four-directions-main.png) · [채택 기록](toma/manifest.yaml) · 원본 r2 |
 | 그렉 | [일꾼 / 흰 머리띠·갈색 앞치마](greg/extra-worker-white-band-brown-apron-four-directions-main.png) · [기록](greg/manifest.yaml) |
-| 렌 | [관측팀 대원 / 넓은 챙모자·사선 가방끈](ren/extra-staff-wide-hat-strap-four-directions-main.png) · [채택 기록](ren/manifest.yaml) · [원본 r4](ren/ren-four-directions-r4.png) |
-| 제프 | [남성 현장 점검 담당 / 갈색 조끼·점검표](jeff/field-inspector-four-directions-main.png) · [채택 기록](jeff/manifest.yaml) · [원본 r11](jeff/jeff-four-directions-r11.png) |
+| 렌 | [관측팀 대원 / 넓은 챙모자·사선 가방끈](ren/extra-staff-wide-hat-strap-four-directions-main.png) · [채택 기록](ren/manifest.yaml) · 원본 r4 |
+| 제프 | [남성 현장 점검 담당 / 갈색 조끼·점검표](jeff/field-inspector-four-directions-main.png) · [채택 기록](jeff/manifest.yaml) · 원본 r11 |
 
 [다미](dami/README.md)와 [이든](eden/README.md)의 등록된 초상화와 동작 입력은 유지한다.
 

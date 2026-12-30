@@ -17,7 +17,7 @@ source:
   artifact: exec-b37bab77-fbf7-41ae-842f-b3cd3365a900.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/counter-red-scarf-four-directions/counter-red-scarf-four-directions-r1.png
+    private_revision: counter-red-scarf-four-directions-r1.png
     sha256: 9344f38843bca0b732ed3e88a0789f24771017c5086ba87c247e0436869bfd22
     role: 붉은 목도리 창병 이전본 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.27
 reference_id: cs-garam-ep03-counter-red-scarf-four-directions
 approved_on: '2026-12-26'
-adopted_from: counter-red-scarf-four-directions-r2.png
+adopted_from: r2

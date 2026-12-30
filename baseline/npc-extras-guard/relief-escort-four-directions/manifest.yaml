@@ -17,7 +17,7 @@ source:
   artifact: exec-caade12a-1723-4b64-b3e1-df16e90693c6.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/relief-escort-four-directions/relief-escort-four-directions-r1.png
+    private_revision: relief-escort-four-directions-r1.png
     sha256: b111151719569a71a80a532e99d3795d9b8f368605081ffbc543a444096964ad
     role: 교대 호위 r1 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.72
 reference_id: cs-garam-ep03-relief-escort-four-directions
 approved_on: '2026-12-26'
-adopted_from: relief-escort-four-directions-r2.png
+adopted_from: r2

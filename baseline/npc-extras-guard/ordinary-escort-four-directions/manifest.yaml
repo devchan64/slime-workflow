@@ -17,7 +17,7 @@ source:
   artifact: exec-5185e3dd-995c-41ba-a9af-def68fc64ff5.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/ordinary-escort-four-directions/ordinary-escort-four-directions-r1.png
+    private_revision: ordinary-escort-four-directions-r1.png
     sha256: 67bdad23829462857d271403b31b00e8c366feab824e74b3a524ff794f6e02b8
     role: 상투 일반 호위 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 7.38
 reference_id: cs-garam-ep03-ordinary-escort-four-directions
 approved_on: '2026-12-26'
-adopted_from: ordinary-escort-four-directions-r3.png
+adopted_from: r3

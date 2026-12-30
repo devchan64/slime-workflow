@@ -3,7 +3,7 @@ status: user_approved
 subject: 교차 끈 작업자
 reference_id: cs-garam-ep06-chanho-four-directions
 approved_on: '2026-12-27'
-adopted_from: chanho-four-directions-r5.png
+adopted_from: r5
 path: cross-strap-loader-four-directions-main.png
 sha256: 7c9290d05b1cedecfc4921b625eef636fe724391d59ed20fda4cb856c6bd9d52
 dimensions_px:

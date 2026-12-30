@@ -17,7 +17,7 @@ source:
   artifact: exec-d0f4df2d-ef29-483b-8665-1dccc925a18e.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/barrel-worker-four-directions/barrel-worker-four-directions-r1.png
+    private_revision: barrel-worker-four-directions-r1.png
     sha256: 815d7c930b080d1658a827e5eed5f56cd18360d73c3c162c8cb38dd66f8f56b3
     role: 통 운반 일꾼 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.75
 reference_id: cs-garam-ep03-barrel-worker-four-directions
 approved_on: '2026-12-26'
-adopted_from: barrel-worker-four-directions-r2.png
+adopted_from: r2

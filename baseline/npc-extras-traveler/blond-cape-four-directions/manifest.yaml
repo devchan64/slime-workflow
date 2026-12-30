@@ -17,7 +17,7 @@ source:
   artifact: exec-04de0127-7008-4feb-8e9b-9a73b720bcab.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-traveler/blond-cape-four-directions/blond-cape-four-directions-r1.png
+    private_revision: blond-cape-four-directions-r1.png
     sha256: 197917da40ed900b052ca49b224eff5a39e4498e4d0653d0663b301314c164d9
     role: 금발 망토 청년 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.58
 reference_id: cs-garam-ep03-blond-cape-four-directions
 approved_on: '2026-12-26'
-adopted_from: blond-cape-four-directions-r2.png
+adopted_from: r2

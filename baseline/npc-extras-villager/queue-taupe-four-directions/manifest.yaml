@@ -17,7 +17,7 @@ source:
   artifact: exec-102c9282-8a3d-40b2-81f4-6438f8f25c6a.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/queue-taupe-four-directions/queue-taupe-four-directions-r1.png
+    private_revision: queue-taupe-four-directions-r1.png
     sha256: 95df35d559d8461eaba3fed1cda9cab294b07f417c7b69350f3260a3ac682c96
     role: 갈색 튜닉 수령인 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.73
 reference_id: cs-garam-ep03-queue-taupe-four-directions
 approved_on: '2026-12-26'
-adopted_from: queue-taupe-four-directions-r2.png
+adopted_from: r2

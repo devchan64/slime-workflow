@@ -17,7 +17,7 @@ source:
   artifact: exec-df54fd3a-2ebd-49f8-bb8b-8cdb635ca216.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-fighter/gate-low-ponytail-four-directions/gate-low-ponytail-four-directions-r1.png
+    private_revision: gate-low-ponytail-four-directions-r1.png
     sha256: 32c8f54977f53c88197d5b0c8f75a1fc2c0db12650a0902f144d786f6012ad47
     role: 문 앞 묶음머리 남성 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.85
 reference_id: cs-garam-ep03-gate-low-ponytail-four-directions
 approved_on: '2026-12-26'
-adopted_from: gate-low-ponytail-four-directions-r2.png
+adopted_from: r2

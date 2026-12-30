@@ -17,7 +17,7 @@ source:
   artifact: exec-618af975-7ea7-4d83-84c1-69509641f12a.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/salt-brown-apron-four-directions/salt-brown-apron-four-directions-r1.png
+    private_revision: salt-brown-apron-four-directions-r1.png
     sha256: 721ebcfc6264189ccf9ad49d5b45d999d7aed5595bd77f4e30c48bbbd7e9981e
     role: 갈색 앞치마 작업자 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.84
 reference_id: cs-garam-ep03-salt-brown-apron-four-directions
 approved_on: '2026-12-26'
-adopted_from: salt-brown-apron-four-directions-r2.png
+adopted_from: r2

@@ -17,7 +17,7 @@ source:
   artifact: exec-168c0e24-0658-4292-8792-939225127ef0.png
   inputs:
   - index: 1
-    path: baseline/npc-minor/pax/empty-bowl-resident-four-directions-r1.png
+    private_revision: empty-bowl-resident-four-directions-r1.png
     sha256: be4513d9b235fe261068e62c1d2db523907292e6b933fb3724ec143a0a939f68
     role: 빈 그릇 주민 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 7.11
 reference_id: cs-garam-ep03-empty-bowl-resident-four-directions
 approved_on: '2026-12-26'
-adopted_from: empty-bowl-resident-four-directions-r2.png
+adopted_from: r2

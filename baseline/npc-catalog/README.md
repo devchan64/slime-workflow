@@ -42,10 +42,10 @@
 - 용도는 목록의 기존 표현을 우선한다. 첫 용도는 대표 용도이고 나머지는 재사용 제안이다. ‘조건’은 배치 전 확인할 사항이다. 실제 배역과 장면 연결은 소유 원장에서 관리한다.
 - 관리명은 공용 목록에서만 관리한다. 기존 제작명은 검색용으로 남기고 기존 폴더명, reference_id, 제작 기록, 배우 ID는 유지한다. 관리명을 런타임 키로 쓰지 않는다.
 - 신규 공용 외형은 `baseline/npc-extras-<유형>/extra-<유형>-<특징>-four-directions/`에 둔다. 유형 코드는 주민 villager, 여행자 traveler, 운송인 carrier, 일꾼 worker, 담당자 staff, 경비 guard, 무장조 fighter를 쓴다. 예를 들어 `extra-guard-ponytail-brown-kerchief-four-directions`처럼 소문자와 하이픈으로 작성한다. 최초 부여한 식별자는 분류가 바뀌어도 유지한다.
-- 검수본은 기존 규칙대로 r 번호를 이어 간다. 사용자 채택 시에만 목록에 main PNG 링크를 추가하거나 기존 행을 갱신한다. 관리명과 링크가 각각 유일하고 각 링크의 파일 해시가 같은 폴더의 manifest.yaml과 일치하는지 확인한다.
+- 검수본은 [비공개 이력](../README.md#채택본과-비공개-검수-이력)에서 r 번호를 이어 간다. 사용자 채택 시에만 목록에 main PNG 링크를 추가하거나 기존 행을 갱신한다. 관리명과 링크가 각각 유일하고 각 링크의 파일 해시가 같은 폴더의 manifest.yaml과 일치하는지 확인한다.
 
 ## 원본 보관과 이관
 
-[공용 엑스트라](../npc-extras-main.md)의 원본 경로는 `baseline/npc-extras-<유형>/<외형 ID>/`다. 조연과 일반 단역의 전용 원본과 이력은 각각 `baseline/npc-supporting/<경로명>/`, `baseline/npc-minor/<경로명>/`에서 관리한다. [지역 고정 단역](../npc-minor-main.md#지역-고정-단역)의 전용 원본은 상시 검토 `baseline/npc-minor-regular/<경로명>/`와 조건부 `baseline/npc-minor-conditional/<경로명>/`로 나눈다.
+[공용 엑스트라](../npc-extras-main.md)의 원본 경로는 `baseline/npc-extras-<유형>/<외형 ID>/`다. 조연과 일반 단역의 전용 채택본과 공개 원장은 각각 `baseline/npc-supporting/<경로명>/`, `baseline/npc-minor/<경로명>/`에서 관리한다. [지역 고정 단역](../npc-minor-main.md#지역-고정-단역)의 전용 원본은 상시 검토 `baseline/npc-minor-regular/<경로명>/`와 조건부 `baseline/npc-minor-conditional/<경로명>/`로 나눈다.
 
 과거 검수본의 리비전과 제작 당시 해시를 보존한다. 작품별 등급 변경은 해당 작품의 배정에만 반영한다. 오픈월드와 다른 캐릭터 스토리에서도 같은 인물 ID로 원본을 참조한다. 공통 원본은 이동하지 않는다. 전용 인물은 검색용으로 목록에 남겨도 공용 폴더에 복제하지 않는다.

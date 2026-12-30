@@ -16,7 +16,7 @@ source:
   artifact: exec-330e2d2c-a280-4f41-abe5-e9bf0dcad688.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-traveler/bowl-returnee-four-directions/bowl-returnee-four-directions-r1.png
+    private_revision: bowl-returnee-four-directions-r1.png
     sha256: 643691e7ac0242eb98c262870c22de88e962820109545554fe41fe3b55e5e296
     role: 붉은 소매 귀환자 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.7
 reference_id: cs-garam-ep03-bowl-returnee-four-directions
 approved_on: '2026-12-26'
-adopted_from: bowl-returnee-four-directions-r2.png
+adopted_from: r2

@@ -33,10 +33,10 @@
 | 잭 | SC0171·0172 | 철수한 신호대 담당 | [여행자 / 붉은 숄·가죽끈](npc-minor/jack/extra-traveler-red-shawl-four-directions-main.png) · [기록](npc-minor/jack/manifest.yaml) |
 | 빈센트 | SC0213·0214 | 미수금 작업자 | [일꾼 / 어두운 머리띠·갈색 앞치마](npc-minor/vincent/extra-worker-dark-band-four-directions-main.png) · [기록](npc-minor/vincent/manifest.yaml) |
 | 올리버 | SC0215·0216 | 대패를 회수한 목공 | [일꾼 / 밝은 머리띠·붉은 앞치마](npc-minor/oliver/extra-worker-red-apron-light-band-four-directions-main.png) · [기록](npc-minor/oliver/manifest.yaml) |
-| 토마 | SC0220 | 시험로 수레 인수자 | [수레 인수자 / 붉은 목수건·짧은 조끼](npc-minor/toma/grain-representative-four-directions-main.png) · [채택 기록](npc-minor/toma/manifest.yaml) · [원본 r2](npc-minor/toma/toma-four-directions-r2.png) |
+| 토마 | SC0220 | 시험로 수레 인수자 | [수레 인수자 / 붉은 목수건·짧은 조끼](npc-minor/toma/grain-representative-four-directions-main.png) · [채택 기록](npc-minor/toma/manifest.yaml) · 원본 r2 |
 | 그렉 | SC0224·0225 | 마지막 대피 인부 | [일꾼 / 흰 머리띠·갈색 앞치마](npc-minor/greg/extra-worker-white-band-brown-apron-four-directions-main.png) · [기록](npc-minor/greg/manifest.yaml) |
-| 렌 | SC0317·0320 | 관측팀 대원 | [관측팀 대원 / 넓은 챙모자·사선 가방끈](npc-minor/ren/extra-staff-wide-hat-strap-four-directions-main.png) · [채택 기록](npc-minor/ren/manifest.yaml) · [원본 r4](npc-minor/ren/ren-four-directions-r4.png) |
-| 제프 | SC0349·0355 | 현지 담당 | [남성 현장 점검 담당 / 갈색 조끼·점검표](npc-minor/jeff/field-inspector-four-directions-main.png) · [채택 기록](npc-minor/jeff/manifest.yaml) · [원본 r11](npc-minor/jeff/jeff-four-directions-r11.png) |
+| 렌 | SC0317·0320 | 관측팀 대원 | [관측팀 대원 / 넓은 챙모자·사선 가방끈](npc-minor/ren/extra-staff-wide-hat-strap-four-directions-main.png) · [채택 기록](npc-minor/ren/manifest.yaml) · 원본 r4 |
+| 제프 | SC0349·0355 | 현지 담당 | [남성 현장 점검 담당 / 갈색 조끼·점검표](npc-minor/jeff/field-inspector-four-directions-main.png) · [채택 기록](npc-minor/jeff/manifest.yaml) · 원본 r11 |
 
 이든의 [초상화와 동작 제작 기록](npc-minor/eden/README.md)은 인물 폴더에서 유지한다.
 

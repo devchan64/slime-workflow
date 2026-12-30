@@ -17,7 +17,7 @@ source:
   artifact: exec-8f55f754-2f94-419f-8e4f-1bcd76410909.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/side-road-porter-four-directions/side-road-porter-four-directions-r1.png
+    private_revision: side-road-porter-four-directions-r1.png
     sha256: 3584681dc0e3e2ca55a72712825d9ee2e4e0c95c6fa2fef12e483a6d37dcec30
     role: 옆길 짐꾼 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.95
 reference_id: cs-garam-ep03-side-road-porter-four-directions
 approved_on: '2026-12-26'
-adopted_from: side-road-porter-four-directions-r2.png
+adopted_from: r2

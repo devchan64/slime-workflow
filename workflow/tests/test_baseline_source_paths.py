@@ -1,6 +1,7 @@
 """플레이어와 NPC의 제작 원본 경로를 원장 및 채택 기록과 대조한다."""
 from hashlib import sha256
 from pathlib import Path
+import re
 import unittest
 
 import yaml
@@ -15,7 +16,12 @@ GUILD_ROOT = BASELINE_SOURCE_ROOT / 'npc-guild'
 LEGACY_ROLE_ROOT = BASELINE_SOURCE_ROOT / 'npc-roles'
 COMPANION_ROOT = BASELINE_SOURCE_ROOT / 'npc-companions'
 TEMPORARY_SHEET_INDEX = BASELINE_SOURCE_ROOT / 'temporary-sheets-main.md'
-TEMPORARY_COMPANIONS = {'kiran', 'yeoul'}
+TEMPORARY_COMPANIONS = {
+    'kiran': 'fbc5419070467d6372d938737b201d53adc16ea6d6a30fc6fd6a999f33755ef9',
+    'yeoul': '30c73abc544cd11d465e8e5e74b595b1cf916f5c8c56ec5f13143a487b8776cb',
+}
+PRIVATE_DIRECTORIES = {'review', 'revisions', 'history'}
+REVISION_NAME = re.compile(r'(?:^|-)r[0-9]+(?:[.-]|$)')
 SHEET_DIRECTORY = 'sprite-sheets'
 NPC_DOMAIN_ROOTS = (
     COMPANION_ROOT,
@@ -99,6 +105,15 @@ MINOR_MOTION_SOURCES = {
 
 
 class BaselineSourcePathTests(unittest.TestCase):
+    def test_baseline_excludes_private_revisions_even_when_git_ignored(self):
+        """생성 직후의 미추적 후보도 잡기 위해 Git 색인과 별개로 검사한다."""
+        candidates = [
+            path.relative_to(BASELINE_SOURCE_ROOT).as_posix()
+            for path in BASELINE_SOURCE_ROOT.rglob('*')
+            if REVISION_NAME.search(path.name) or path.name in PRIVATE_DIRECTORIES
+        ]
+        self.assertEqual(sorted(candidates), [])
+
     def test_illustration_figures_match_approved_full_body_art(self):
         """동작 입력이 없는 삽화 전용 인물도 다른 배역의 등록 상태와 독립적으로 검사한다."""
         index = NPC_INDEX.read_text(encoding='utf-8')
@@ -116,11 +131,10 @@ class BaselineSourcePathTests(unittest.TestCase):
                 stem = f'character-{character_id}-four-directions'
                 self.assertEqual(sheet['path'], f'{stem}-main.png')
                 self.assertEqual(record['path'], sheet['path'])
-                self.assertEqual(record['adopted_from'], f'review/{stem}-{revision}.png')
-                for path in (record['path'], record['adopted_from']):
-                    source = directory / path
-                    self.assertTrue(source.resolve().is_relative_to(directory))
-                    self.assertEqual(sha256(source.read_bytes()).hexdigest(), sheet['sha256'])
+                self.assertEqual(record['adopted_from'], revision)
+                source = directory / record['path']
+                self.assertTrue(source.resolve(strict=True).is_relative_to(directory))
+                self.assertEqual(sha256(source.read_bytes()).hexdigest(), sheet['sha256'])
                 self.assertEqual(record['sha256'], sheet['sha256'])
 
     def test_temporary_companion_sheets_match_adopted_revisions(self):
@@ -131,11 +145,9 @@ class BaselineSourcePathTests(unittest.TestCase):
                 root = COMPANION_ROOT / actor
                 sheets = root / SHEET_DIRECTORY
                 main = sheets / f'{actor}-idle-down-right-main.png'
-                revision = sheets / f'{actor}-idle-down-right-r1.png'
                 self.assertFalse(sheets.is_symlink())
                 self.assertTrue(main.resolve(strict=True).is_relative_to(root))
-                self.assertTrue(revision.resolve(strict=True).is_relative_to(root))
-                self.assertEqual(sha256(main.read_bytes()).digest(), sha256(revision.read_bytes()).digest())
+                self.assertEqual(sha256(main.read_bytes()).hexdigest(), TEMPORARY_COMPANIONS[actor])
                 link = main.relative_to(BASELINE_SOURCE_ROOT).as_posix()
                 rows = [row for row in index.splitlines() if f']({link})' in row]
                 self.assertEqual(len(rows), 1)

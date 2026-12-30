@@ -4,7 +4,7 @@ status: user_approved
 subject: 일꾼 / 흰 머리띠·갈색 앞치마
 reference_id: cs-garam-ep04-dongcheol-four-directions
 approved_on: '2026-12-27'
-adopted_from: dongcheol-four-directions-r3.png
+adopted_from: r3
 path: extra-worker-white-band-brown-apron-four-directions-main.png
 sha256: 21e779e43bda5094e02bcf94b23f1a26787a11ad0c9cb8a81cb5b7e81eda1f07
 dimensions_px:

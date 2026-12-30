@@ -8,7 +8,7 @@ status: user_approved
 reference_scope: illustration
 path: character-manwol-four-directions-main.png
 sha256: 6cac896317f37b34e43f4e2bc9d50ae6496bef24e0806b0e808bc9cb152725a4
-adopted_from: review/character-manwol-four-directions-r3.png
+adopted_from: r3
 report: feinn-cast-r1
 generator: ImageGen
 body_proportion_reference:
@@ -29,7 +29,7 @@ four_directions_reference:
     status: user_approved
     art_style: slime_common_art_style 1.5.0
     artifact: exec-fe06e6bc-69fe-409b-a750-47be531b0e39.png
-    source_manifest: review/manifest-r3.yaml
+    source_manifest_sha256: 2f13da78d09975819ccae53e3783ad426b71a150f7275caa801ae70af77b6e45
   review:
     revision: r3
     illustration_height_cm: 168

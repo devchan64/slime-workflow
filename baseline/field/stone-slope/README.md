@@ -10,7 +10,7 @@
 
 ## 제작 이력
 
-- [r1](stone-slope-eagle-eye-r1.png) · ImageGen 0358df80-b5b6-49c0-9e82-c6fa0b8c30ec · SHA-256 `e15867bd78de52ad051464c821956315c40dbebac8120550c15b1b38768c4a6a`
-- [r2](stone-slope-eagle-eye-r2.png) · ImageGen fd1bb3bd-b155-42ae-b7c1-5c216602afa2 · SHA-256 `1cbf8cc5a437c01e6122fb224f842198b4b4c7de9567317f61660099048e0a8f`
+- r1 · ImageGen 0358df80-b5b6-49c0-9e82-c6fa0b8c30ec · SHA-256 `e15867bd78de52ad051464c821956315c40dbebac8120550c15b1b38768c4a6a`
+- r2 · ImageGen fd1bb3bd-b155-42ae-b7c1-5c216602afa2 · SHA-256 `1cbf8cc5a437c01e6122fb224f842198b4b4c7de9567317f61660099048e0a8f`
 
 r2에서 남쪽 길을 없애고 서쪽 진입로를 분명하게 했다.

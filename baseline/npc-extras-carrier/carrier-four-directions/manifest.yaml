@@ -17,7 +17,7 @@ source:
   artifact: exec-25ee8881-372f-4d0a-8d32-d055c526751b.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/carrier-four-directions/carrier-four-directions-r2.png
+    private_revision: carrier-four-directions-r2.png
     sha256: 0a43aefa144e23757db2578cec1595bd11788d5142056bfaee503cc5753c4336
     role: r2 외형과 복장
   - index: 2
@@ -54,4 +54,4 @@ range_heads:
 - 6.57
 reference_id: cs-garam-ep03-carrier-four-directions
 approved_on: '2026-12-26'
-adopted_from: carrier-four-directions-r3.png
+adopted_from: r3

@@ -17,7 +17,7 @@ source:
   artifact: exec-4cfc9783-2cf7-4387-a94f-1f96cbcb91db.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/resident-four-directions/resident-four-directions-r2.png
+    private_revision: resident-four-directions-r2.png
     sha256: 87c41bf61c7c4b524165d7043e58aad347484fb706080fc96de6851d0e704695
     role: r2 외형과 복장
   - index: 2
@@ -77,4 +77,4 @@ range_heads:
 - 6.64
 reference_id: cs-garam-ep03-resident-four-directions
 approved_on: '2026-12-26'
-adopted_from: resident-four-directions-r3.png
+adopted_from: r3

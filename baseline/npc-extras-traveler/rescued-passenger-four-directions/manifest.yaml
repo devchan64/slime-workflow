@@ -17,7 +17,7 @@ source:
   artifact: exec-08c8cf2c-2306-4a52-a5b2-ac8e01d95508.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-traveler/rescued-passenger-four-directions/rescued-passenger-four-directions-r2.png
+    private_revision: rescued-passenger-four-directions-r2.png
     sha256: bc88e29a1e2f7e4b913461094bd68029898938800dc3343dea485113d431bb0d
     role: 감금 수레 구조자 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.82
 reference_id: cs-garam-ep03-rescued-passenger-four-directions
 approved_on: '2026-12-26'
-adopted_from: rescued-passenger-four-directions-r3.png
+adopted_from: r3

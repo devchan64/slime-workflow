@@ -16,7 +16,7 @@ source:
   artifact: exec-4d20f84f-63fd-494c-a256-a15315953adc.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/cart-coworker-four-directions/cart-coworker-four-directions-r1.png
+    private_revision: cart-coworker-four-directions-r1.png
     sha256: 40c35118a04552584f05e9c2d56fa9a0aa5a92667f45d419ba73a9798e8bba7f
     role: 소매 걷는 동료 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 7.02
 reference_id: cs-garam-ep03-cart-coworker-four-directions
 approved_on: '2026-12-26'
-adopted_from: cart-coworker-four-directions-r2.png
+adopted_from: r2

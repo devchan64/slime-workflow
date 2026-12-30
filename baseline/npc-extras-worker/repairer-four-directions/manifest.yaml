@@ -16,7 +16,7 @@ source:
   artifact: exec-4634a014-062e-4e10-90a8-573cac18e576.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/repairer-four-directions/repairer-four-directions-r1.png
+    private_revision: repairer-four-directions-r1.png
     sha256: 3fc7dae1c77d54eeb6f003c478724566cd02e4b55c6b1bb357f74a7c30d1d200
     role: 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.68
 reference_id: cs-garam-ep03-repairer-four-directions
 approved_on: '2026-12-26'
-adopted_from: repairer-four-directions-r2.png
+adopted_from: r2

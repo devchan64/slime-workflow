@@ -17,7 +17,7 @@ source:
   artifact: exec-38dafe65-da7e-47f4-b56e-033a56556380.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/shawl-resident-four-directions/shawl-resident-four-directions-r1.png
+    private_revision: shawl-resident-four-directions-r1.png
     sha256: d6ddb95c4948ce18048a305168a645c9aa9cd97729cc4983bbc81a44719fb255
     role: 은발 주민 r1 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.84
 reference_id: cs-garam-ep03-shawl-resident-four-directions
 approved_on: '2026-12-26'
-adopted_from: shawl-resident-four-directions-r2.png
+adopted_from: r2

@@ -26,7 +26,7 @@ source:
     sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
     role: 체형·관절·방향
   - index: 2
-    path: geumulko-four-directions-r3.png
+    private_revision: geumulko-four-directions-r3.png
     sha256: d5cc829218877129d74693b941c09712a96255a585dde8a2d938917468992eba
     role: 동일인 얼굴·복장·비율 비교
   prompt_sha256: 98dea00c98ae151c9cea4d4e65c6706cf93561e6df77cef4f44db316fb9f34dc
@@ -46,7 +46,7 @@ front_y_uncertainty_px:
 - 1
 - 1
 - 2
-adopted_from: geumulko-four-directions-r4.png
+adopted_from: r4
 approval_report: trace-cast-four-r1
 approval_item: geumulko
 answered_at: '2026-12-30T01:08:10.724409+00:00'

@@ -17,7 +17,7 @@ source:
   artifact: exec-a96cf0f6-1003-4fe8-9a72-e8c1c6ff856b.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/grain-store-worker-four-directions/grain-store-worker-four-directions-r1.png
+    private_revision: grain-store-worker-four-directions-r1.png
     sha256: fc23fdeae0c86adcd369b7d2b8ddc634f2acf96754c6d0602e67a4ecd2bc17b2
     role: 곡온벌 창고 작업자 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.8
 reference_id: cs-garam-ep03-grain-store-worker-four-directions
 approved_on: '2026-12-26'
-adopted_from: grain-store-worker-four-directions-r2.png
+adopted_from: r2

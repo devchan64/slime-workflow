@@ -17,7 +17,7 @@ source:
   artifact: exec-05ae5a2a-3f19-4ae8-b246-af08525d9d7e.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/warehouse-hand-four-directions/warehouse-hand-four-directions-r1.png
+    private_revision: warehouse-hand-four-directions-r1.png
     sha256: 5c050abfbd372df96d4e1eed4ceda42d9fa33477ac1d434969faca71527cf544
     role: 팔짱 낀 창고 일꾼 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 7.01
 reference_id: cs-garam-ep03-warehouse-hand-four-directions
 approved_on: '2026-12-26'
-adopted_from: warehouse-hand-four-directions-r2.png
+adopted_from: r2

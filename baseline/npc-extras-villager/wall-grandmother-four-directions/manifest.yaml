@@ -17,7 +17,7 @@ source:
   artifact: exec-bffbada4-c581-4c87-8387-b0664e619117.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/wall-grandmother-four-directions/wall-grandmother-four-directions-r1.png
+    private_revision: wall-grandmother-four-directions-r1.png
     sha256: 2e708656b1688de8bbed49d41954ee2507e889249e0042bf60f9a464ef9f08b6
     role: 돌담 할머니 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 7.0
 reference_id: cs-garam-ep03-wall-grandmother-four-directions
 approved_on: '2026-12-26'
-adopted_from: wall-grandmother-four-directions-r2.png
+adopted_from: r2

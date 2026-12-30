@@ -17,7 +17,7 @@ source:
   artifact: exec-450c9e33-ef99-4475-8437-1c5f8d051f8d.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-traveler/ponytail-backpacker-four-directions/ponytail-backpacker-four-directions-r1.png
+    private_revision: ponytail-backpacker-four-directions-r1.png
     sha256: 9ab49233b2ab0996037fb176aba31854a45a96dc811c1a659031a266761acf4b
     role: 높은 묶음머리 배낭 주민 이전본 외형과 복장
   - index: 2
@@ -48,4 +48,4 @@ range_heads:
 - 6.99
 reference_id: cs-garam-ep03-ponytail-backpacker-four-directions
 approved_on: '2026-12-26'
-adopted_from: ponytail-backpacker-four-directions-r2.png
+adopted_from: r2

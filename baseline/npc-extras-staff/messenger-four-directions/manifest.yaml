@@ -17,7 +17,7 @@ source:
   artifact: exec-610eddfd-19f2-46f7-a8fc-ddc4feb919d5.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/messenger-four-directions/messenger-four-directions-r1.png
+    private_revision: messenger-four-directions-r1.png
     sha256: 5dcf1a2f98e26c449917f8ac383baa22826137841f637e33de80a45da1e63c3c
     role: 연락인 r1 외형과 복장
   - index: 2
@@ -48,4 +48,4 @@ range_heads:
 - 6.69
 reference_id: cs-garam-ep03-messenger-four-directions
 approved_on: '2026-12-26'
-adopted_from: messenger-four-directions-r2.png
+adopted_from: r2

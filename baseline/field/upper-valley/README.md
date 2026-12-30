@@ -10,4 +10,4 @@
 
 ## 제작 이력
 
-- [r1](upper-valley-eagle-eye-r1.png) · ImageGen 2cedb948-6f58-4e14-b0bf-26bfd9cd82a1 · SHA-256 `d6b09bdc1b40b76c0e3172b32a2ef37dd47bfabb7e767d0a3975e7e6033c0279`
+- r1 · ImageGen 2cedb948-6f58-4e14-b0bf-26bfd9cd82a1 · SHA-256 `d6b09bdc1b40b76c0e3172b32a2ef37dd47bfabb7e767d0a3975e7e6033c0279`

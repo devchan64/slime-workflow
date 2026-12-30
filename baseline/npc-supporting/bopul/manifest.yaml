@@ -26,7 +26,7 @@ source:
     sha256: 2fd6b0bca73ef034ec7c63466c4e7a77e5150f4808452183fe83328499b6ca03
     role: 체형·관절·방향
   - index: 2
-    path: bopul-four-directions-r1.png
+    private_revision: bopul-four-directions-r1.png
     sha256: fc64c7bad406dba7ef95f936fd6aefac3a0d6300eaed874e62aa3ee244ba65bf
     role: 동일인 얼굴·복장·비율 비교
   prompt_sha256: 8374fe9dad81519b5313cab0c81d52fd3677043be2f1b1e41d5e2c296fb1150d
@@ -46,7 +46,7 @@ front_y_uncertainty_px:
 - 1
 - 1
 - 2
-adopted_from: bopul-four-directions-r2.png
+adopted_from: r2
 approval_report: trace-cast-four-r1
 approval_item: bopul
 answered_at: '2026-12-30T01:08:10.724409+00:00'

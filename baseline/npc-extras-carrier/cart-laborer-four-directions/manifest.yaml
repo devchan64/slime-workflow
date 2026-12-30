@@ -16,7 +16,7 @@ source:
   artifact: exec-dee92320-7977-4be0-bb64-d240264c2b27.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/cart-laborer-four-directions/cart-laborer-four-directions-r1.png
+    private_revision: cart-laborer-four-directions-r1.png
     sha256: 04def112fea0ae00a4861196119fcb1eda2c0d5c54365af8cb09e5f10fb936a8
     role: 흰 두건 수레 인부 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 7.23
 reference_id: cs-garam-ep03-cart-laborer-four-directions
 approved_on: '2026-12-26'
-adopted_from: cart-laborer-four-directions-r2.png
+adopted_from: r2

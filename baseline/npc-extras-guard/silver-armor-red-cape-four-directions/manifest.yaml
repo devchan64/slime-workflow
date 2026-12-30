@@ -3,7 +3,7 @@ status: user_approved
 subject: 은색 갑옷·붉은 망토 호위
 reference_id: cs-garam-ep05-gitae-four-directions
 approved_on: '2026-12-27'
-adopted_from: gitae-four-directions-r1.png
+adopted_from: r1
 path: silver-armor-red-cape-four-directions-main.png
 sha256: b98aaabe2077c8e246af04dc010f569ec59b10941b79186f8d23bbab9f8a5c80
 dimensions_px:

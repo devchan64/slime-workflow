@@ -17,7 +17,7 @@ source:
   artifact: exec-47e1a6f1-9463-4cf9-8ecf-df0689f93dbe.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/forestry-four-directions/forestry-four-directions-r1.png
+    private_revision: forestry-four-directions-r1.png
     sha256: c098c61c28ab3fe797ca302f4636b1d8df113e152adca24fbc2f98970f8df0e4
     role: 외형과 복장
   - index: 2
@@ -49,4 +49,4 @@ range_heads:
 - 6.67
 reference_id: cs-garam-ep03-forestry-four-directions
 approved_on: '2026-12-26'
-adopted_from: forestry-four-directions-r2.png
+adopted_from: r2

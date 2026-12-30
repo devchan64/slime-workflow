@@ -17,7 +17,7 @@ source:
   artifact: exec-92e195d2-7625-4c60-82a0-40e8fd82228a.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/counter-brown-hood-four-directions/counter-brown-hood-four-directions-r1.png
+    private_revision: counter-brown-hood-four-directions-r1.png
     sha256: d9207f6e5e05e5b38a4e1d3dca2f1160b4fee0e35df7dd3b6fd1b52305eb53c1
     role: 갈색 후드 창병 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.84
 reference_id: cs-garam-ep03-counter-brown-hood-four-directions
 approved_on: '2026-12-26'
-adopted_from: counter-brown-hood-four-directions-r2.png
+adopted_from: r2

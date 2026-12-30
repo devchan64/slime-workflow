@@ -17,7 +17,7 @@ source:
   artifact: exec-5b3cccb0-5141-4aee-8cda-013a2ab8625a.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/table-burgundy-youth-four-directions/table-burgundy-youth-four-directions-r2.png
+    private_revision: table-burgundy-youth-four-directions-r2.png
     sha256: c71e9437d27708750a92743c92e617e574e6856beff28eab511f17fd0c2c376f
     role: 자주색 조끼 청년 이전본 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 7.03
 reference_id: cs-garam-ep03-table-burgundy-youth-four-directions
 approved_on: '2026-12-26'
-adopted_from: table-burgundy-youth-four-directions-r3.png
+adopted_from: r3

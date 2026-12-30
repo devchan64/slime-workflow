@@ -26,7 +26,7 @@ source:
     sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
     role: 체형·관절·방향
   - index: 2
-    path: deotbom-four-directions-r3.png
+    private_revision: deotbom-four-directions-r3.png
     sha256: 383a40f4e7291acdb52711b090872fc94268d36ecc54e88a80dac1c064733f3f
     role: 동일인 얼굴·복장·비율 비교
   prompt_sha256: 6be521c3e35fa320be68a2f37bb51f94a712678d7c057dc2d8460908c036c385
@@ -46,7 +46,7 @@ front_y_uncertainty_px:
 - 1
 - 1
 - 2
-adopted_from: deotbom-four-directions-r4.png
+adopted_from: r4
 approval_report: trace-cast-four-r1
 approval_item: deotbom
 answered_at: '2026-12-30T01:08:10.724409+00:00'

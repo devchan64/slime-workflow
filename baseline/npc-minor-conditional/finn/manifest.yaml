@@ -17,7 +17,7 @@ source:
   artifact: exec-e5c838a8-e367-4a26-8789-dfccd88db125.png
   inputs:
   - index: 1
-    path: baseline/npc-minor-conditional/finn/green-kerchief-four-directions-r1.png
+    private_revision: green-kerchief-four-directions-r1.png
     sha256: d21b39d778fef695084d3843d64da6a3292aeec1172a5a8532cc825a572a2ccb
     role: 녹색 두건 일꾼 이전본 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 7.05
 reference_id: cs-garam-ep03-green-kerchief-four-directions
 approved_on: '2026-12-26'
-adopted_from: green-kerchief-four-directions-r2.png
+adopted_from: r2

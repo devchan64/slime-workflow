@@ -17,7 +17,7 @@ source:
   artifact: exec-548dbc93-cc12-4ecd-ac0a-16720376f0a8.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/queue-guide-four-directions/queue-guide-four-directions-r1.png
+    private_revision: queue-guide-four-directions-r1.png
     sha256: 182b2d15f0ae2a78ac7c91e8044687c4a7830eebd49c08f021fe7e4234ef2d60
     role: 붉은 후드 대기열 안내인 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 7.08
 reference_id: cs-garam-ep03-queue-guide-four-directions
 approved_on: '2026-12-26'
-adopted_from: queue-guide-four-directions-r3.png
+adopted_from: r3

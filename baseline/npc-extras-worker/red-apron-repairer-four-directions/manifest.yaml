@@ -4,7 +4,7 @@ superseded_by: ../grain-store-worker-four-directions/manifest.yaml
 subject: 적갈색 앞치마 수선 담당
 reference_id: cs-garam-ep05-yeongsik-four-directions
 approved_on: '2026-12-27'
-adopted_from: yeongsik-four-directions-r1.png
+adopted_from: r1
 path: red-apron-repairer-four-directions-main.png
 sha256: 6dd48c9856f304098865af37e106d02d82349335307c4319a4f697db224e0faa
 dimensions_px:

@@ -17,7 +17,7 @@ source:
   artifact: exec-f5ec5642-c778-4020-a734-976484c9df28.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/blue-scarf-spearman-four-directions/blue-scarf-spearman-four-directions-r1.png
+    private_revision: blue-scarf-spearman-four-directions-r1.png
     sha256: a3b5afd67e0ee2dede47c1bc4763a1589af2c2ad86019954e8840486a88b955e
     role: 푸른 목수건 창병 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.76
 reference_id: cs-garam-ep03-blue-scarf-spearman-four-directions
 approved_on: '2026-12-26'
-adopted_from: blue-scarf-spearman-four-directions-r2.png
+adopted_from: r2

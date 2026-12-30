@@ -17,7 +17,7 @@ source:
   artifact: exec-0ac5a592-7468-44fc-8420-f67c958287d8.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/queue-indigo-four-directions/queue-indigo-four-directions-r1.png
+    private_revision: queue-indigo-four-directions-r1.png
     sha256: 2c6c7fbbe5acaf2072cf85c27de1841fd50d3e852828461018225cb91bb18c17
     role: 남색 옷 수령인 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.87
 reference_id: cs-garam-ep03-queue-indigo-four-directions
 approved_on: '2026-12-26'
-adopted_from: queue-indigo-four-directions-r2.png
+adopted_from: r2

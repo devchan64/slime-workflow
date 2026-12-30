@@ -16,7 +16,7 @@ source:
   artifact: exec-1a2730ed-c8f0-477f-9ad5-59494a843eb6.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/quilted-escort-four-directions/quilted-escort-four-directions-r1.png
+    private_revision: quilted-escort-four-directions-r1.png
     sha256: 516959aa39abff3825b985f3c0b99b4c0657a672125a96e73f4f9b566fb26658
     role: 누비 조끼 협력 호위 이전본 외형과 복장
   - index: 2
@@ -44,4 +44,4 @@ range_heads:
 - 7.16
 reference_id: cs-garam-ep03-quilted-escort-four-directions
 approved_on: '2026-12-26'
-adopted_from: quilted-escort-four-directions-r2.png
+adopted_from: r2

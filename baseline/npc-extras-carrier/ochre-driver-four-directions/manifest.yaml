@@ -17,7 +17,7 @@ source:
   artifact: exec-ea61d42c-5b98-4206-a4f4-dc3f30fb5b3f.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/ochre-driver-four-directions/ochre-driver-four-directions-r1.png
+    private_revision: ochre-driver-four-directions-r1.png
     sha256: f80ee88a2914d41e9cc795ff521d7eb7ffd2bcc07b6dc3b411ec8ab04943af57
     role: 황토색 조끼 마부 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 7.0
 reference_id: cs-garam-ep03-ochre-driver-four-directions
 approved_on: '2026-12-26'
-adopted_from: ochre-driver-four-directions-r2.png
+adopted_from: r2

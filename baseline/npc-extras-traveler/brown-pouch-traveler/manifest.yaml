@@ -3,7 +3,7 @@ status: user_approved
 subject: 갈색 주머니를 든 사람
 reference_id: cs-garam-ep03-jihu-four-directions
 approved_on: '2026-12-27'
-adopted_from: jihu-four-directions-r3.png
+adopted_from: r3
 path: brown-pouch-traveler-four-directions-main.png
 sha256: 7b7b2efa260b0069c9a738f86b6f5e6046d366edd25909db112f606991384d10
 dimensions_px:

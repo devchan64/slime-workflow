@@ -16,7 +16,7 @@ source:
   artifact: exec-9982e073-6d33-4558-ad20-24c867d2bef0.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-fighter/gate-dark-cowl-four-directions/gate-dark-cowl-four-directions-r1.png
+    private_revision: gate-dark-cowl-four-directions-r1.png
     sha256: d88ed0a6b9d7574f90daa72f5676b13d413a90dc57bbacc7270ab6de4268bad4
     role: 짙은 목도리 남성 이전본 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.85
 reference_id: cs-garam-ep03-gate-dark-cowl-four-directions
 approved_on: '2026-12-26'
-adopted_from: gate-dark-cowl-four-directions-r2.png
+adopted_from: r2

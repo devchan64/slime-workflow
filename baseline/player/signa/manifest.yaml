@@ -6,7 +6,7 @@ exclusive_to: 시그나
 height_cm: 165
 four_directions_reference:
   path: signa-four-directions-main.png
-  adopted_from: signa-four-directions-r3.png
+  adopted_from: r3
   sha256: 556fccd4e7a81fc0e4a20889b2e001d68c3172f115612d421f6e5875a3b00e3c
   width: 1254
   height: 1254

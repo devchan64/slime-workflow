@@ -16,7 +16,7 @@ source:
   artifact: exec-ef1b202b-1b65-4097-820c-6db69429f85e.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/gate-moustache-sentry-four-directions/gate-moustache-sentry-four-directions-r1.png
+    private_revision: gate-moustache-sentry-four-directions-r1.png
     sha256: 1e36b4182d74a2dff0fccb6f71302f6b4fca3a4832f1e6c5e3acca2fc12a145d
     role: 콧수염 성문 경비 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.83
 reference_id: cs-garam-ep03-gate-moustache-sentry-four-directions
 approved_on: '2026-12-26'
-adopted_from: gate-moustache-sentry-four-directions-r2.png
+adopted_from: r2

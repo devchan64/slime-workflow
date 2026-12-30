@@ -26,11 +26,11 @@ source:
     sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
     role: 체형·관절·방향
   - index: 2
-    path: bitjang-four-directions-r1.png
+    private_revision: bitjang-four-directions-r1.png
     sha256: 680fe15837d7435d2d2d67a59702f4ac49f76d05a3afbdf7a5b7464440e28fad
     role: 동일인 얼굴·복장·비율 비교
   - index: 3
-    path: bitjang-four-directions-r2.png
+    private_revision: bitjang-four-directions-r2.png
     sha256: b0fbd09da30c859d9311deaab3a4c3b9a30cdf17a005a407f397122491092f74
     role: 동일인 얼굴·복장·비율 비교
   prompt_sha256: fdd51c098e49e5b139027be75773dd07ad2e0cb2add6d53350f1950f0efab6a8
@@ -50,7 +50,7 @@ front_y_uncertainty_px:
 - 1
 - 1
 - 2
-adopted_from: bitjang-four-directions-r3.png
+adopted_from: r3
 approval_report: trace-cast-four-r1
 approval_item: bitjang
 answered_at: '2026-12-30T01:08:10.724409+00:00'

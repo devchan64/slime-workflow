@@ -17,7 +17,7 @@ source:
   artifact: exec-d5334f5e-468d-4431-b856-f452a8ca43a5.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/table-grey-beard-four-directions/table-grey-beard-four-directions-r1.png
+    private_revision: table-grey-beard-four-directions-r1.png
     sha256: d14a584e82e68c945a560defef172a18530fdc6d3e4bc238f2cf2c0107083b66
     role: 웃는 회색 수염 주민 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.94
 reference_id: cs-garam-ep03-table-grey-beard-four-directions
 approved_on: '2026-12-26'
-adopted_from: table-grey-beard-four-directions-r2.png
+adopted_from: r2

@@ -16,10 +16,10 @@ images:
   sha256: f999015d5f9b656c99b4cf7450642b2da555a97e8a4a4e1811f36573e8cb8ff1
   review_sha256: 0715f76279a4733e7221d130d9e6ef24e14e5d203ad7dbcfee8be29df650f813
   path: character-kkeut-face-main.png
-  adopted_from: character-kkeut-face-r1.png
+  adopted_from: r1
 character_id: kkeut
 exclusive_to: 끝
 status: user_approved
 path: character-kkeut-costume-main.png
 sha256: ba9e490523d6ec6a683e053d9d6ae8169d709d793a5f8da0250f92a36b2028e7
-adopted_from: character-kkeut-costume-r1.png
+adopted_from: r1

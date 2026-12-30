@@ -4,7 +4,7 @@ superseded_by: ../grain-store-worker-four-directions/manifest.yaml
 subject: 남색 셔츠 적재 담당
 reference_id: cs-garam-ep06-geonwoo-four-directions
 approved_on: '2026-12-27'
-adopted_from: geonwoo-four-directions-r2.png
+adopted_from: r2
 path: navy-apron-loader-four-directions-main.png
 sha256: f242be03adac4ceab651a48a0512e1e126838ab40cb95f57f287cf5ce7018510
 dimensions_px:

@@ -3,7 +3,7 @@ status: user_approved
 subject: 갈색 조끼 관측 담당
 reference_id: cs-garam-ep06-seonho-four-directions
 approved_on: '2026-12-27'
-adopted_from: seonho-four-directions-r1.png
+adopted_from: r1
 path: brown-vest-observer-four-directions-main.png
 sha256: 270f6fd649113e9700e437b88a0802dd41d87bc786216246751dcd439994d34d
 dimensions_px:

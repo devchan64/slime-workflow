@@ -16,10 +16,10 @@ images:
   sha256: 0bb60db327c2cfaf9eb53a60426d5a75646235ffa942f8ccc0dccc9fd7af12bf
   review_sha256: 4042a18cbe81fae46daa40f2c63f59e67625ab9a32ef3bd88b032377988193c5
   path: character-sum-face-main.png
-  adopted_from: character-sum-face-r1.png
+  adopted_from: r1
 character_id: sum
 exclusive_to: 숨
 status: user_approved
 path: character-sum-costume-main.png
 sha256: 414bed107bb67f4759e89664d5201bb1e64ebb69aac0f3f05a1856a86814d00e
-adopted_from: character-sum-costume-r1.png
+adopted_from: r1

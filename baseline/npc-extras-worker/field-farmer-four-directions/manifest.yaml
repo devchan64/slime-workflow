@@ -17,7 +17,7 @@ source:
   artifact: exec-d0d060e3-3dd0-4d92-8657-dca1e1ea9157.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/field-farmer-four-directions/field-farmer-four-directions-r2.png
+    private_revision: field-farmer-four-directions-r2.png
     sha256: bdf60e16c1ecc87aab4cd4183b661d3a4c0832c428842c919ce896198831514a
     role: 농작업자 이전본 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 7.1
 reference_id: cs-garam-ep03-field-farmer-four-directions
 approved_on: '2026-12-26'
-adopted_from: field-farmer-four-directions-r3.png
+adopted_from: r3

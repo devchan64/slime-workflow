@@ -17,7 +17,7 @@ source:
   artifact: exec-17bd3c20-840a-42ef-9108-7300209b47d8.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/salt-ponytail-escort-four-directions/salt-ponytail-escort-four-directions-r1.png
+    private_revision: salt-ponytail-escort-four-directions-r1.png
     sha256: c1331988a2ce61fca1e0c88d43f9d08bbe2d790e6a26dcf63ae27af0e2ffdb69
     role: 소금여울 묶음머리 호위 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.78
 reference_id: cs-garam-ep03-salt-ponytail-escort-four-directions
 approved_on: '2026-12-26'
-adopted_from: salt-ponytail-escort-four-directions-r2.png
+adopted_from: r2

@@ -6,7 +6,7 @@ exclusive_to: 메아리
 height_cm: 160
 four_directions_reference:
   path: meari-four-directions-main.png
-  adopted_from: meari-four-directions-r3.png
+  adopted_from: r3
   sha256: 277d44f5c6e3a47a5b90184e6818b243732a2d62529cccd85baffb3efc6ab3df
   width: 1254
   height: 1254

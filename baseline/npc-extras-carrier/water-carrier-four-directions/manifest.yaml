@@ -17,7 +17,7 @@ source:
   artifact: exec-cba9f709-32b9-4a30-9391-2d9f683464ff.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/water-carrier-four-directions/water-carrier-four-directions-r1.png
+    private_revision: water-carrier-four-directions-r1.png
     sha256: 0eaf83a9a70c0100c654f4cf2756e2b6efc0d9e58426eb7d9fd440309cb224e5
     role: 물지게꾼 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.81
 reference_id: cs-garam-ep03-water-carrier-four-directions
 approved_on: '2026-12-26'
-adopted_from: water-carrier-four-directions-r2.png
+adopted_from: r2

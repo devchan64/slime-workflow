@@ -10,4 +10,4 @@
 
 ## 제작 이력
 
-- [r1](rope-bank-eagle-eye-r1.png) · ImageGen 9e726e52-033a-4ed5-a4fb-77f0f2d4a597 · SHA-256 `b266c04c258b44eded225a738390778016e7b6b3faefd39bd1d498555d24f30a`
+- r1 · ImageGen 9e726e52-033a-4ed5-a4fb-77f0f2d4a597 · SHA-256 `b266c04c258b44eded225a738390778016e7b6b3faefd39bd1d498555d24f30a`

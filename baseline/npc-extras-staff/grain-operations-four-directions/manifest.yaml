@@ -16,7 +16,7 @@ source:
   artifact: exec-985e3095-7771-4a17-af89-62087a1b6cf2.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/grain-operations-four-directions/grain-operations-four-directions-r1.png
+    private_revision: grain-operations-four-directions-r1.png
     sha256: ade1506288230aa31a8e7a364c5d31cc57d62d767ec8aef526deb196aa85bb51
     role: 곡온벌 운영 담당 이전본 외형과 복장
   - index: 2
@@ -44,4 +44,4 @@ range_heads:
 - 6.68
 reference_id: cs-garam-ep03-grain-operations-four-directions
 approved_on: '2026-12-26'
-adopted_from: grain-operations-four-directions-r2.png
+adopted_from: r2

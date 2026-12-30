@@ -17,7 +17,7 @@ source:
   artifact: exec-d728b3e9-9bd4-4a50-b98d-18113ec4fd03.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/mill-foreman-four-directions/mill-foreman-four-directions-r1.png
+    private_revision: mill-foreman-four-directions-r1.png
     sha256: c6809fb79ce9804f56dc739af7442d81a649b5fb18ca5ca792975d0b4e516b17
     role: 흰 수염 작업조 담당 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 7.39
 reference_id: cs-garam-ep03-mill-foreman-four-directions
 approved_on: '2026-12-26'
-adopted_from: mill-foreman-four-directions-r2.png
+adopted_from: r2

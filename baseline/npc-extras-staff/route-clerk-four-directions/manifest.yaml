@@ -17,7 +17,7 @@ source:
   artifact: exec-5a8636b7-acf9-43da-8c00-be2b73fff8b5.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/route-clerk-four-directions/route-clerk-four-directions-r1.png
+    private_revision: route-clerk-four-directions-r1.png
     sha256: 63972a1dbf743e0281ba3c021b5bf60fef65761d9b1a1703cf64714087c12122
     role: 지도 확인 인수 담당 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 7.04
 reference_id: cs-garam-ep03-route-clerk-four-directions
 approved_on: '2026-12-26'
-adopted_from: route-clerk-four-directions-r2.png
+adopted_from: r2

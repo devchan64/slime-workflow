@@ -15,10 +15,10 @@ source:
   inputs:
   - path: ../../../bopul-four-directions-main.png
     sha256: 0d3b7a151d493abf2e7ffbf2745ca649e0ec2df3ca06c0035e19fa97616c531e
-  - path: ../bopul-boots-r1.png
+  - private_revision: bopul-boots-r1.png
     sha256: ed2f27e0af8f3b1e0463a047a7187ec192637f973c6109f1dbc1ced9df6d6074
   prompt_sha256: e9a87d42c7cd9516f3da6a4cfd75b6e22fdff5ff8bc46431d5fd15eb8c907c2c
-adopted_from: bopul-boots_detail-r1.png
+adopted_from: r1
 approval_report: trace-workwear-four-r1
 approval_item: bopul-boots-detail
 choice_id: adopt-r1

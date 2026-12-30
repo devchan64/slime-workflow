@@ -17,7 +17,7 @@ source:
   artifact: exec-da512bc4-2868-4243-9c95-6a001543bcc2.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/second-recipient-four-directions/second-recipient-four-directions-r1.png
+    private_revision: second-recipient-four-directions-r1.png
     sha256: 78a5ee7dac808ba26c56ba2d955df3da80a0b83c40f9a2087455832c5cff26c0
     role: 남색 셔츠 뒤 집단 담당 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.99
 reference_id: cs-garam-ep03-second-recipient-four-directions
 approved_on: '2026-12-26'
-adopted_from: second-recipient-four-directions-r2.png
+adopted_from: r2

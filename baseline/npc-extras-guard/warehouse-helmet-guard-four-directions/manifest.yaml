@@ -17,7 +17,7 @@ source:
   artifact: exec-1f740af3-741f-45c7-9c4c-e0c929e25943.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-guard/warehouse-helmet-guard-four-directions/warehouse-helmet-guard-four-directions-r1.png
+    private_revision: warehouse-helmet-guard-four-directions-r1.png
     sha256: ed490d52a028746c19af78cb97d011999b68e6615a6b106f11aca711955c4dab
     role: 창고 투구 경비 이전본 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.94
 reference_id: cs-garam-ep03-warehouse-helmet-guard-four-directions
 approved_on: '2026-12-26'
-adopted_from: warehouse-helmet-guard-four-directions-r2.png
+adopted_from: r2

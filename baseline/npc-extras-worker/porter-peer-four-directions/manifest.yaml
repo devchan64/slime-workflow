@@ -17,7 +17,7 @@ source:
   artifact: exec-b0248bf7-7980-4905-b638-ffa6cc10dde0.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/porter-peer-four-directions/porter-peer-four-directions-r1.png
+    private_revision: porter-peer-four-directions-r1.png
     sha256: 92ed329ea38b6d7705440ac060c7c55719c72817eac284dd3dffd564fdd82ca5
     role: 동료 r1 외형과 복장
   - index: 2
@@ -48,4 +48,4 @@ range_heads:
 - 6.96
 reference_id: cs-garam-ep03-porter-peer-four-directions
 approved_on: '2026-12-26'
-adopted_from: porter-peer-four-directions-r2.png
+adopted_from: r2

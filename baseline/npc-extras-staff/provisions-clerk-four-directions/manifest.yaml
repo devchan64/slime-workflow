@@ -17,7 +17,7 @@ source:
   artifact: exec-127e4dfa-3a0f-4941-91d8-f3c72c146185.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/provisions-clerk-four-directions/provisions-clerk-four-directions-r1.png
+    private_revision: provisions-clerk-four-directions-r1.png
     sha256: ffe86950019c6fa983f628129ce7f566b9e3908c044031fa8c95c84f02acc71f
     role: 귀환대 식량 담당 이전본 외형과 복장
   - index: 2
@@ -48,4 +48,4 @@ range_heads:
 - 7.12
 reference_id: cs-garam-ep03-provisions-clerk-four-directions
 approved_on: '2026-12-26'
-adopted_from: provisions-clerk-four-directions-r2.png
+adopted_from: r2

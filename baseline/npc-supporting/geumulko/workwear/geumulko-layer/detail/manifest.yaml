@@ -15,10 +15,10 @@ source:
   inputs:
   - path: ../../../geumulko-four-directions-main.png
     sha256: 3930277b28ed84bc55173dab6c7c75f1a1c98d80af260a6bcc43a00183000faf
-  - path: ../geumulko-layer-r1.png
+  - private_revision: geumulko-layer-r1.png
     sha256: 728c279120ff43245ce013d1defdea38144a6089408705dfe5f4a6bdac333349
   prompt_sha256: 386e99e2327577f51da1d8a9e0b5c49479972f723bcff6be54f8fffa081d95d7
-adopted_from: geumulko-layer_detail-r1.png
+adopted_from: r1
 approval_report: trace-workwear-four-r1
 approval_item: geumulko-layer-detail
 choice_id: adopt-r1

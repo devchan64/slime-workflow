@@ -17,7 +17,7 @@ source:
   artifact: exec-e4e06275-f064-4e9a-9830-1a3f77d4fa42.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/grain-porter-four-directions/grain-porter-four-directions-r1.png
+    private_revision: grain-porter-four-directions-r1.png
     sha256: 64b49ce5046703ae7f033b2a55b404e6e9d0adcf32c3bb58571fdada8d1df898
     role: 곡온벌 운송인 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 6.91
 reference_id: cs-garam-ep03-grain-porter-four-directions
 approved_on: '2026-12-26'
-adopted_from: grain-porter-four-directions-r2.png
+adopted_from: r2

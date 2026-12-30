@@ -16,7 +16,7 @@ source:
   artifact: exec-58dca9df-a672-4622-8ff7-7b126dfe1e30.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/grain-neighbor-four-directions/grain-neighbor-four-directions-r1.png
+    private_revision: grain-neighbor-four-directions-r1.png
     sha256: cebc7b5f8e79a08d8ae503056d32af771c9cc7c12dd8f822c00856581d25996f
     role: 곡식 포대 주민 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 7.11
 reference_id: cs-garam-ep03-grain-neighbor-four-directions
 approved_on: '2026-12-26'
-adopted_from: grain-neighbor-four-directions-r2.png
+adopted_from: r2

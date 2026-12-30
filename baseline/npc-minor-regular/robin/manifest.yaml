@@ -12,7 +12,7 @@ source:
   artifact: exec-7b7e3f3a-0104-4f40-9b55-346c4b8cdfc3.png
   inputs:
   - index: 1
-    path: slime-workflow/baseline/npc-minor-regular/robin/extra-carrier-silver-olive-cape-four-directions-r3.png
+    private_revision: extra-carrier-silver-olive-cape-four-directions-r3.png
     sha256: 94f2d4886a32a43717976952ea6c15c0966e91a065c9c8b1347b3b8f76cfae7c
     role: 외형과 복색
   - index: 2
@@ -41,4 +41,4 @@ range_heads:
 - 6.71
 review: 채택. 옆머리 곡선과 가르마로 두개골 상단을 추정하고 턱수염 끝 10px와 장화 밑창 6px를 제외했다. 우측 사선과 측면, 등 망토,
   금장 테두리와 원형 브로치, 손발 확인. 짐틀은 장면 소품으로 분리.
-adopted_from: extra-carrier-silver-olive-cape-four-directions-r4.png
+adopted_from: r4

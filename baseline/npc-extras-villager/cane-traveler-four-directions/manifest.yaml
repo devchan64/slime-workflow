@@ -16,7 +16,7 @@ source:
   artifact: exec-ece4b19a-5369-423b-bcbc-e1cc81486ecf.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/cane-traveler-four-directions/cane-traveler-four-directions-r1.png
+    private_revision: cane-traveler-four-directions-r1.png
     sha256: c4b6c31608e2deef6726fc56ae58e50f405882b8b715f13b33a33f0d8e23a062
     role: 지팡이 부상자 r1 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.92
 reference_id: cs-garam-ep03-cane-traveler-four-directions
 approved_on: '2026-12-26'
-adopted_from: cane-traveler-four-directions-r2.png
+adopted_from: r2

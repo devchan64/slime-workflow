@@ -10,4 +10,4 @@
 
 ## 제작 이력
 
-- [r1](white-ledge-eagle-eye-r1.png) · ImageGen b032f16b-2264-457b-bc17-d73678c08a87 · SHA-256 `95fcda7f4dae8b1adcc43b067233fd6052e3f9e6c4d7af76ad48767a263c833b`
+- r1 · ImageGen b032f16b-2264-457b-bc17-d73678c08a87 · SHA-256 `95fcda7f4dae8b1adcc43b067233fd6052e3f9e6c4d7af76ad48767a263c833b`

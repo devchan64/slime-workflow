@@ -17,7 +17,7 @@ source:
   artifact: exec-75fb9361-7a58-401f-8575-803d38a951fe.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-worker/kerchief-packer-four-directions/kerchief-packer-four-directions-r1.png
+    private_revision: kerchief-packer-four-directions-r1.png
     sha256: 583679988ebbb28c6317a29a5e8b42ba042b85ac4c844e76ea23dea5c37c8a8a
     role: 흰 두건 포장 담당 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 6.78
 reference_id: cs-garam-ep03-kerchief-packer-four-directions
 approved_on: '2026-12-26'
-adopted_from: kerchief-packer-four-directions-r2.png
+adopted_from: r2

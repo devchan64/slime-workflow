@@ -17,7 +17,7 @@ source:
   artifact: exec-aabab161-942e-4191-a3d1-51f9d6c2e0b4.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-villager/queue-sack-youth-four-directions/queue-sack-youth-four-directions-r1.png
+    private_revision: queue-sack-youth-four-directions-r1.png
     sha256: f635d16f32edfcd19c6b975df755d52f80a55b548b4b560ee10571a620339e8d
     role: 포대 청년 이전본 외형과 복장
   - index: 2
@@ -46,4 +46,4 @@ range_heads:
 - 7.03
 reference_id: cs-garam-ep03-queue-sack-youth-four-directions
 approved_on: '2026-12-26'
-adopted_from: queue-sack-youth-four-directions-r2.png
+adopted_from: r2

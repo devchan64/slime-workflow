@@ -17,7 +17,7 @@ source:
   artifact: exec-411126cf-7711-4c0c-bc7f-2bb74c66ac70.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-carrier/next-cart-driver-four-directions/next-cart-driver-four-directions-r1.png
+    private_revision: next-cart-driver-four-directions-r1.png
     sha256: 767508a4ec8823f0967f3b18fdcd110df5f378cc2d98badf6f85e8b6101c04f8
     role: 다음 수레 마부 이전본 외형과 복장
   - index: 2
@@ -45,4 +45,4 @@ range_heads:
 - 7.0
 reference_id: cs-garam-ep03-next-cart-driver-four-directions
 approved_on: '2026-12-26'
-adopted_from: next-cart-driver-four-directions-r2.png
+adopted_from: r2

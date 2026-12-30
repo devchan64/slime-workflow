@@ -17,7 +17,7 @@ source:
   artifact: exec-a3f47fee-b7a4-48ae-9430-08a114d3bb4a.png
   inputs:
   - index: 1
-    path: baseline/npc-extras-staff/handover-officer-four-directions/handover-officer-four-directions-r1.png
+    private_revision: handover-officer-four-directions-r1.png
     sha256: f59fcb7376d4caecc58d7e1f717e7a2949ff29a497bce314d3dde442e569b4bb
     role: 가죽 장갑 인수 담당 이전본 외형과 복장
   - index: 2
@@ -47,4 +47,4 @@ range_heads:
 - 6.79
 reference_id: cs-garam-ep03-handover-officer-four-directions
 approved_on: '2026-12-26'
-adopted_from: handover-officer-four-directions-r2.png
+adopted_from: r2
