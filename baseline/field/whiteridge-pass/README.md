@@ -1,0 +1,19 @@
+# 흰마루 고갯길 필드 참조 이미지
+
+| 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
+|---|---|---|---|---|
+| [whiteridge-pass-eagle-eye-main.png](whiteridge-pass-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.whiteridge-pass.eagle-eye` | main | `9c9912cf351fdb196f2583fb2d560060588dfdf1e9aca4b509fcf36e2a1039f6` |
+
+## 이글아이뷰 제작 기준
+
+검수 리포트 `field-city-eagle-r1`의 `whiteridge-pass`에서 승인된 ImageGen r1을 채택했다. 생성 원본은 `exec-fee61805-d5e9-4df1-885e-ecd00c04ed77.png`이다.
+
+남쪽 상공에서 내려다보며 화면 위가 북쪽이다. 검수 당시 slime-assets의 `assets/maps/` 아래 `field_tiles/whiteridge-pass.yaml`과 `field_waypoints/whiteridge-pass.yaml`을 기준으로 삼았다. 탑 아래 삼거리에서 좌우 고갯길과 남쪽 내리막이 보입니다. 북쪽 석회암 능선, 동쪽 짐터와 붉은 지붕의 위치를 확인한다.
+
+중앙 결계탑은 (16, 16)에 있다. 건물 외형과 실제 배치는 기존 원장을 유지한다.
+
+| 출발 접점 | 방향·목적지 | 출발 좌표 | 경계까지의 길 | 상대 귀환 접점과 도착 좌표 | 원본 확대 |
+|---|---|---|---|---|---|
+| `whiteridge-pass-to-salt-flat` | 남 흰소금벌 | (16, 31) | 탑 → 삼거리 → 아래 | `salt-flat-to-whiteridge-pass` (16, 0) | 통과 |
+| `whiteridge-pass-to-whiteridge` | 동 흰마루 | (31, 16) | 탑 → 짐터 아래 → 오른쪽 | `whiteridge-to-whiteridge-pass` (0, 20) | 통과 |
+| `whiteridge-pass-to-windknot-road` | 서 바람매듭 갈림길 | (0, 16) | 탑 → 삼거리 → 왼쪽 | `windknot-road-to-whiteridge-pass` (31, 16) | 통과 |

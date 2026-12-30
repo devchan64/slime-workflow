@@ -51,6 +51,7 @@
 | [토끼풀 언덕](clover-bank/README.md) | `clover-bank` | [조감 v1](clover-bank/clover-bank-eagle-eye-v1.png) · [세계관 삽화](clover-bank/clover-bank-world-scene-v1.png) | 2 |
 | [푸른 숲](grove/README.md) | `grove` | [조감 v1](grove/grove-eagle-view-v1.png) · [세계관 삽화](grove/grove-world-scene-v1.png) | 2 |
 | [풀무릎](reed-knee/README.md) | `reed-knee` | [조감 main](reed-knee/reed-knee-eagle-eye-main.png) | 1 |
+| [흰마루 고갯길](whiteridge-pass/README.md) | `whiteridge-pass` | [조감 main](whiteridge-pass/whiteridge-pass-eagle-eye-main.png) | 1 |
 | [흰소금벌](salt-flat/README.md) | `salt-flat` | [조감 v1](salt-flat/salt-flat-eagle-view-v1.png) · [세계관 삽화](salt-flat/salt-flat-world-scene-v1.png) | 2 |
 | [흰턱](white-ledge/README.md) | `white-ledge` | [조감 main](white-ledge/white-ledge-eagle-eye-main.png) | 1 |
 
