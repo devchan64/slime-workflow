@@ -11,6 +11,7 @@ from generators.minimax_h3.runtime_contract import (
 )
 from workflow.common.gpu_job_contract import WORKER_RUNNING_STATE, WORKER_STATUS_FILENAME
 from generators.minimax_h3.video_contract import (
+    ART_REFERENCE_MODE,
     BOTH_FRAMES,
     inference_steps,
     FIRST_FRAME,
@@ -53,6 +54,9 @@ def mux_preview_audio(attempt_root, frame_count, frame_rate):
 
 
 def validate(request):
+ if request.get('mode') == ART_REFERENCE_MODE:
+  from workflow.generators.minimax_h3_ref2va import worker as reference_worker
+  return reference_worker.validate(request)
  for path,size,digest in current_files(FILES):
   if path.is_symlink() or not path.is_file() or path.stat().st_size!=size:raise ValueError(f'파일 준비 오류: {path}')
   with path.open('rb') as f:
@@ -65,6 +69,11 @@ def validate(request):
    if hashlib.file_digest(f,'sha256').hexdigest()!=digest:raise ValueError('동작 LoRA 해시 불일치')
 
 def execute(job,attempt,request,metrics):
+ if request.get('mode') == ART_REFERENCE_MODE:
+  from workflow.generators.minimax_h3_ref2va import worker as reference_worker
+  from workflow.domains.minimax_h3.input_restore import restore_video_request
+  restore_video_request(job, request)
+  return reference_worker.execute(job, attempt, request, metrics, image_only_generation=True)
  files=current_files(FILES)
  import logging,torch,numpy as np
  retry=json.loads(os.environ[RETRY_PLAN_ENV]) if os.environ.get(ROLE_ENV)==RETRY_ROLE else {}

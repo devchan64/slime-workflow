@@ -27,6 +27,7 @@ export const videoFrameMode = Object.freeze({
   first: 'first',
   last: 'last',
   firstLast: 'first_last',
+  artReference: 'ref2va',
   text: 'text',
 });
 
@@ -86,4 +87,12 @@ export function usesFirstFrame(mode) {
 
 export function usesLastFrame(mode) {
   return mode === videoFrameMode.last || mode === videoFrameMode.firstLast;
+}
+
+export const maximumArtReferences = 9;
+export const minimumArtFrames = 39;
+
+export function validVideoReferenceCount(mode, count) {
+  if (mode === videoFrameMode.artReference) return count >= 1 && count <= maximumArtReferences;
+  return Object.hasOwn(frameImageCounts, mode) && frameImageCounts[mode] === count;
 }

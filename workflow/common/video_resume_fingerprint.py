@@ -1,5 +1,5 @@
 """영상 재개 검토에 쓰일 저장 요청과 모든 입력 파일의 지문."""
-from generators.minimax_h3.video_contract import REFERENCE_COUNTS
+from generators.minimax_h3.video_contract import FIRST_FRAME, valid_video_reference_count
 from workflow.common.gpu_job_contract import (
     MINIMAX_REFERENCE_SERVICE,
     MINIMAX_VIDEO_SERVICE,
@@ -71,10 +71,11 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
             ):
                 raise ValueError('실패·취소·일시정지 영상 작업만 재개를 검토할 수 있습니다.')
             if current_service_name == MINIMAX_VIDEO_SERVICE:
-                mode = saved_request_record.get('mode', 'first')
-                if not isinstance(mode, str) or mode not in REFERENCE_COUNTS:
-                    raise ValueError('MiniMax 영상 재개 입력 모드 오류')
-                expected_image_count = REFERENCE_COUNTS[mode]
+                mode = saved_request_record.get('mode', FIRST_FRAME)
+                references = saved_request_record.get('references')
+                if not isinstance(references, list) or not valid_video_reference_count(mode, len(references)):
+                    raise ValueError('MiniMax 영상 재개 입력 모드 또는 참조 이미지 목록 오류')
+                expected_image_count = len(references)
                 selected_field_names = ()
             elif current_service_name == MINIMAX_REFERENCE_SERVICE:
                 references = saved_request_record.get('references')

@@ -14,10 +14,11 @@ from workflow.common.video_result_files import enrich_video_result_status
 from workflow.common.queue_generation_telemetry import merge_generation_worker_metrics
 from workflow.common.video_job_recovery import normalize_recovered_video_metrics, recover_interrupted_video_job
 
+MINIMAX_REFERENCE_PROFILE = 'minimax-h3-ref2va'
 RESUME_PROFILES = {
     '/dwpose': DWPOSE_PREPARATION_PROFILE,
     '/minimax-h3-i2v': 'minimax-h3-i2v-licenses',
-    '/minimax-h3-ref2va': 'minimax-h3-ref2va',
+    '/minimax-h3-ref2va': MINIMAX_REFERENCE_PROFILE,
 }
 
 
@@ -42,18 +43,22 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
    raise ValueError('재개할 요청 기록의 일반 파일을 확인할 수 없습니다.')
   try:
    saved_request_record=json.loads(current_request_path.read_text())
-   verify_reference_snapshots(selected_job_directory,saved_request_record)
+   self.validate_resume_inputs(selected_job_directory,saved_request_record)
   except (KeyError,TypeError,IndexError) as current_record_error:
    raise ValueError('재개할 참조 사본 기록이 올바르지 않습니다.') from current_record_error
-  self.current_assets_validator()
   return saved_request_record
+ def validate_resume_inputs(self,selected_job_directory,saved_request_record):
+  verify_reference_snapshots(selected_job_directory,saved_request_record)
+  self.current_assets_validator()
  def fingerprint_generation_resume_inputs(self,selected_job_directory):
   from workflow.common.video_resume_fingerprint import fingerprint_video_resume_inputs
   return fingerprint_video_resume_inputs(selected_job_directory,self.route_prefix_value.lstrip('/'))
- def inspect_video_resume_availability(self):
+ def select_resume_profile(self,saved_request_record):
+  return RESUME_PROFILES.get(self.route_prefix_value)
+ def inspect_video_resume_availability(self,saved_request_record=None):
   from workflow.common.model_prepare_process import inspect_registered_preparation_strict
   from workflow.domains.image.image_generation import WORKFLOW_ROOT_PATH
-  profile = RESUME_PROFILES.get(self.route_prefix_value)
+  profile = self.select_resume_profile(saved_request_record)
   if profile is None:
    return RESUME_INPUT_UNKNOWN
   try:
@@ -115,7 +120,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
      final_fingerprint_value=self.fingerprint_generation_resume_inputs(selected_job_directory)
      if initial_fingerprint_value!=final_fingerprint_value:
       raise ValueError('영상 재개 검토 중 입력이 변경됐습니다.')
-     return {'service':self.route_prefix_value.lstrip('/'),'id':selected_job_directory.name,'status':final_fingerprint_value['status'],'expected_resume_fingerprint':final_fingerprint_value['fingerprint'],'resume_availability':self.inspect_video_resume_availability(),'note':'저장 입력을 검토한 시점의 결과이며 GPU 가용성과 접수는 별도입니다.'}
+     return {'service':self.route_prefix_value.lstrip('/'),'id':selected_job_directory.name,'status':final_fingerprint_value['status'],'expected_resume_fingerprint':final_fingerprint_value['fingerprint'],'resume_availability':self.inspect_video_resume_availability(saved_request_record),'note':'저장 입력을 검토한 시점의 결과이며 GPU 가용성과 접수는 별도입니다.'}
    except OSError as current_lock_error:
     raise ValueError('영상 실행 잠금을 확인할 수 없습니다.') from current_lock_error
  def resume_reviewed_generation_job(self,selected_job_directory,expected_fingerprint_value):
@@ -133,11 +138,11 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
    raise ValueError('영상 재개 작업 경로 오류')
   if not isinstance(expected_fingerprint_value,str) or not re.fullmatch(r'[a-f0-9]{64}',expected_fingerprint_value):
    raise ValueError('영상 재개 확인값 오류')
-  if self.inspect_video_resume_availability()!=RESUME_INPUT_AVAILABLE:
-   raise ValueError('영상 모델 준비가 진행 중이거나 준비 상태를 확인할 수 없습니다.')
   if self.fingerprint_generation_resume_inputs(selected_job_directory)['fingerprint']!=expected_fingerprint_value:
    raise ValueError('검토한 영상 재개 입력이 변경됐습니다.')
   saved_request_record=json.loads((selected_job_directory/WORKER_REQUEST_FILENAME).read_text())
+  if self.inspect_video_resume_availability(saved_request_record)!=RESUME_INPUT_AVAILABLE:
+   raise ValueError('영상 모델 준비가 진행 중이거나 준비 상태를 확인할 수 없습니다.')
   expected_command_values=[str(self.select_generation_python(saved_request_record)),str(WORKFLOW_ROOT_PATH/self.select_generation_runner(saved_request_record)),'--job-dir',str(selected_job_directory)]
   expected_service_value=self.select_generation_service(saved_request_record)
   def validate_locked_video_resume(current_locked_directory):
@@ -152,7 +157,7 @@ class ReferenceVideoGenerationManager(ImageGenerationManager):
    if self.fingerprint_generation_resume_inputs(current_locked_directory)['fingerprint']!=expected_fingerprint_value:
     raise ValueError('영상 재개 검증 중 입력이 변경됐습니다.')
   current_legacy_record={'command':expected_command_values,'service':expected_service_value}
-  with hold_registered_preparation_guard(WORKFLOW_ROOT_PATH,RESUME_PROFILES[self.route_prefix_value]):
+  with hold_registered_preparation_guard(WORKFLOW_ROOT_PATH,self.select_resume_profile(saved_request_record)):
    return resume_gpu_generation(selected_job_directory,legacy_command_record=current_legacy_record,expected_resume_service=expected_service_value,expected_resume_command=expected_command_values,resume_locked_preflight_callback=validate_locked_video_resume)
  def select_generation_runner(self,saved_request_record=None):
   return self.current_runner_path
