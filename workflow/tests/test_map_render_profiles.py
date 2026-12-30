@@ -226,6 +226,30 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
           assert.equal(draw(0,'grass'),undefined);
         """)
 
+    def test_waterknot_garden_display(self):
+        self.run_town_resolver("""
+          const {gardenDecorationDisplay,gardenHouseDisplay}=town.namespace;
+          const map={id:'waterknot',terrainRows:Array(26).fill('ddddddddddd'),terrainCodes:{d:'dry-soil-branches'}};
+          const screen={x:0,y:0},size={width:80,height:40};
+          for(const [row,textureKey,height,direction] of [
+            [24,'town-herb-planter-v1',66,1],[25,'town-reedhaven-water-mint-bush-v1',56,-1],
+          ]){
+            const object={position:{column:4,row},textureKey,displayHeight:100};
+            const {visual,anchor}=gardenDecorationDisplay(map,object,0,size,screen);
+            assert.equal(Math.round(visual.displayHeight),height);
+            assert.equal(anchor.x,direction*15.2);
+            assert.equal(anchor.y,-direction*7.6);
+            assert.equal(object.displayHeight,100);
+            assert.equal(visual.position,object.position);
+          }
+          const house={id:'waterknot-house-14',sprite:{anchorY:.91}};
+          const {sprite}=gardenHouseDisplay(map,house,0,size.width);
+          assert.ok(Math.abs(sprite.displayWidthAdjustment+54.4)<1e-6);
+          assert.equal(sprite.displayHeightAdjustment,sprite.displayWidthAdjustment);
+          assert.equal(sprite.anchorY,house.sprite.anchorY);
+          assert.equal(gardenHouseDisplay(map,house,1,size.width),house);
+        """)
+
     def compare_game_frames(self, checks):
         """상수와 분기를 함께 실행한다. 프레임 이름 비교에는 YAML의 이미지 경로를 사용하지 않는다."""
         terrain = WORKFLOW_ROOT.parent / 'slime-frontend/src/game/terrain'
