@@ -2,6 +2,7 @@
 import hashlib
 from pathlib import Path
 from PIL import Image
+from workflow.common.map_sprite_size import validate_map_sprite_size
 from workflow.common.map_tile_assets import load_registered_tiles
 from workflow.domains.map_assets.database_client import execute_content_api_request
 
@@ -25,6 +26,7 @@ def validate_billboard_registration(current_request_payload):
     with Image.open(current_image_path) as current_image_value:
         if current_image_value.size != (current_image_record['width'], current_image_record['height']) or 'A' not in current_image_value.getbands():
             raise ValueError('투명 PNG 원본 크기 오류')
+        validate_map_sprite_size(current_image_record['path'], *current_image_value.size, current_registry_entries)
 
 
 def register_billboard_asset(current_request_payload):

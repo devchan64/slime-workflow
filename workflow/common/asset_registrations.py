@@ -15,6 +15,7 @@ import sys
 from threading import local, Lock
 import yaml
 
+from workflow.common.map_sprite_size import validate_changed_map_sprites
 from workflow.common.strict_yaml import load_unique_mapping
 
 
@@ -79,6 +80,8 @@ def registration_changes(before, after):
         return indexed
     old, new = by_path(before), by_path(after)
     changed = sorted(path for path in old.keys() | new.keys() if old.get(path) != new.get(path))
+    # 기존 초과본을 한 건씩 교체할 수 있도록 이번에 등록할 활성 행만 검사한다.
+    validate_changed_map_sprites(changed, new)
     return {REGISTRATION_BEFORE:[old[p] for p in changed if p in old], REGISTRATION_AFTER:[new[p] for p in changed if p in new]}
 
 
