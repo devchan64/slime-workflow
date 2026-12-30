@@ -28,6 +28,28 @@ def allow_extended_map_regression(current_test_function):
 
 
 class MapAssetSourceTests(unittest.TestCase):
+    @patch('workflow.domains.map_assets.source_consistency.inspect_hermes_map_sources')
+    def test_review_reports_bounded_mismatch_without_rechecking(self, inspect_sources):
+        from workflow.common.map_asset_sources import require_matching_map_sources
+
+        inspect_sources.return_value = dict(status='mismatch', mismatched_files=23,
+                                           mismatched_paths=['first.yaml', 'second.yaml', 'third.yaml', 'fourth.yaml'])
+        with self.assertRaisesRegex(ValueError, '불일치 23건.*first.yaml.*third.yaml') as error:
+            require_matching_map_sources(MAP_ROOT, WORLD_MAP, '조회 차단')
+        self.assertNotIn('fourth.yaml', str(error.exception))
+        inspect_sources.assert_called_once_with(MAP_ROOT, WORLD_MAP)
+
+    @patch('workflow.domains.map_assets.source_consistency.inspect_hermes_map_sources')
+    def test_review_rejects_unavailable_sources_without_claiming_mismatch(self, inspect_sources):
+        from workflow.common.map_asset_sources import require_matching_map_sources
+
+        inspect_sources.return_value = dict(status='unavailable')
+        with self.assertRaisesRegex(ValueError, '^조회 차단$'):
+            require_matching_map_sources(MAP_ROOT, WORLD_MAP, '조회 차단')
+        inspect_sources.return_value = dict(status='matched')
+        require_matching_map_sources(MAP_ROOT, WORLD_MAP, '조회 차단')
+
+
     def test_battlefield_proxy_does_not_send_asset_credentials_to_game_service(self):
         from workflow.common.map_asset_http import read_map_asset_response
         with patch.dict(os.environ, {'SLIME_CONTENT_SERVICE_ORIGIN':'http://127.0.0.1:8791',

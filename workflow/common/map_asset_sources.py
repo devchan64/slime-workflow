@@ -1,6 +1,6 @@
 """에셋 저장소의 맵 YAML을 요청마다 검증해 검수 화면 데이터로 해석한다."""
 from workflow.domains.map_assets.editor_contract import FACILITY_KIND, RESIDENCE_KIND
-from workflow.domains.map_assets.source_contract import MAP_SOURCES_MATCHED, SPRITE_PROPERTIES_FILENAME
+from workflow.domains.map_assets.source_contract import MAP_SOURCES_MATCHED, MAP_SOURCES_MISMATCHED, SPRITE_PROPERTIES_FILENAME
 from workflow.common.content_storage import uses_content_database
 from workflow.common.asset_registrations import RegistrationEdit
 from workflow.common.sprite_display_properties import BUILDING_HEIGHT, BUILDING_ORIGIN, BUILDING_WIDTH
@@ -122,11 +122,21 @@ def build_registered_map_menu():
         for current_map_name in current_map_names]
 
 
-def _map_sources_match(asset_root: Path, consumer_lock: Path) -> bool:
-    """검수 도중 원본이 바뀔 수 있으므로 호출할 때마다 잠금과 등록부를 다시 대조한다."""
+MAP_MISMATCH_EXAMPLE_LIMIT = 3
+
+
+def require_matching_map_sources(asset_root: Path, consumer_lock: Path, failure_message: str) -> None:
+    """조회 전후 각각 한 번 검사하고 같은 검사 결과에서 불일치 경로를 발췌한다."""
     from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
 
-    return inspect_hermes_map_sources(asset_root, consumer_lock).get('status') == MAP_SOURCES_MATCHED
+    result = inspect_hermes_map_sources(asset_root, consumer_lock)
+    if result.get('status') == MAP_SOURCES_MATCHED:
+        return
+    if result.get('status') == MAP_SOURCES_MISMATCHED:
+        paths = result['mismatched_paths'][:MAP_MISMATCH_EXAMPLE_LIMIT]
+        examples = ', '.join(paths)
+        raise ValueError(f"{failure_message} 불일치 {result['mismatched_files']}건 중 {examples}. 맵 발행과 소비자 전달 상태를 확인하세요.")
+    raise ValueError(failure_message)
 
 
 @contextmanager
@@ -135,15 +145,15 @@ def open_registered_map_source_snapshot():
     current_assets_root,_=load_registered_tiles()
     current_registry_path=RegistrationEdit.open(current_assets_root)
     current_backend_lock=resolve_map_consumer_lock(current_assets_root)
-    if not _map_sources_match(current_assets_root, current_backend_lock):
-        raise ValueError('맵 원본·등록부·백엔드 잠금의 일치를 확인할 수 없습니다.')
+    require_matching_map_sources(current_assets_root, current_backend_lock, '맵 원본·등록부·백엔드 잠금의 일치를 확인할 수 없습니다.')
     current_metadata_bytes=(current_registry_path.read_bytes(),current_backend_lock.read_bytes())
     current_context_token=CURRENT_REVIEW_ASSET_SOURCE.set(True)
     try:
         yield
-        if (not _map_sources_match(current_assets_root, current_backend_lock)
-                or (current_registry_path.read_bytes(),current_backend_lock.read_bytes())!=current_metadata_bytes):
-            raise ValueError('맵 원본·등록부·백엔드 잠금이 조회 중 변경되었습니다.')
+        changed_message = '맵 원본·등록부·백엔드 잠금이 조회 중 변경되었습니다.'
+        require_matching_map_sources(current_assets_root, current_backend_lock, changed_message)
+        if (current_registry_path.read_bytes(), current_backend_lock.read_bytes()) != current_metadata_bytes:
+            raise ValueError(changed_message)
     finally:
         CURRENT_REVIEW_ASSET_SOURCE.reset(current_context_token)
 
@@ -161,8 +171,7 @@ def validate_review_bundle_map_sources(current_database_bundle):
     current_document_records=current_database_bundle.get('documents') if isinstance(current_database_bundle,dict) else None
     if not isinstance(current_document_records,dict) or not current_document_records:
         raise ValueError('맵 검수 DB 문서가 없습니다.')
-    if not _map_sources_match(current_asset_root, current_backend_lock):
-        raise ValueError('맵 원본·등록부·백엔드 잠금의 일치를 확인할 수 없습니다.')
+    require_matching_map_sources(current_asset_root, current_backend_lock, '맵 원본·등록부·백엔드 잠금의 일치를 확인할 수 없습니다.')
     from workflow.common.map_ledger import read_map_ledger, canonical_map_bytes
     current_published_ledger = read_map_ledger(current_asset_root)
     for current_relative_name,current_database_document in current_document_records.items():
@@ -181,8 +190,7 @@ def validate_review_bundle_map_sources(current_database_bundle):
                 raise ValueError('편집 문서가 발행된 맵 원장과 다릅니다: ' + current_relative_name)
     if current_published_ledger is not None and (current_asset_root/'ledger/manifest.yaml').read_bytes() != current_published_ledger[2]:
         raise ValueError('검수 중 맵 원장이 변경되었습니다.')
-    if not _map_sources_match(current_asset_root, current_backend_lock):
-        raise ValueError('맵 원본·등록부·백엔드 잠금이 검수 중 변경되었습니다.')
+    require_matching_map_sources(current_asset_root, current_backend_lock, '맵 원본·등록부·백엔드 잠금이 검수 중 변경되었습니다.')
 
 
 @registry_read_scope()
