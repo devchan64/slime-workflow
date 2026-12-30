@@ -29,6 +29,9 @@ TEXT_ONLY_SCENES = {"17.03", "41.09", "45.07"}
 TEXT_ONLY = "text-only"
 MEMORY = "63.06"
 PAPER_SCENE = "63.01"
+READING_BOOK = "63.08"
+ACTION_PREFIX = {61: "먼저 깨운 경우 ", 62: "남은 경우 "}
+SHARED_PREFIX = "양쪽 모두 "
 FINAL_SMILE = "63.11"
 PAPER_ORIGINAL = "새녘이 마당에서 함께 서명한 종이 또는 채택 뒤 남긴 별지를 자기 쪽에만 넣는다."
 PAPER_BY_CHAPTER = {
@@ -174,8 +177,8 @@ def render(key, line, order, ledge, ending):
         sentences = (sentences[:middle] if ledge == LEDGES[0] else [sentences[middle]]) + sentences[middle + 1:]
     if key == MEMORY and line.startswith("먼저 깨운 길"):
         return sentences[int(ending == "함께 남는다")]
-    if key == "63.08" and "먼저 깨운 경우" in line:
-        del sentences[2 if ending == "먼저 깨운다" else 1]
+    if key == READING_BOOK and ACTION_PREFIX[61] in line:
+        del sentences[2 if ENDINGS[ending] == 61 else 1]
     if key == "14.07" and line.startswith("샘불별은"):
         sentences = [ORDER_TEXT[order], *sentences[4:]]
     if key == "57.01" and "샘불별에서는" in line:
@@ -212,6 +215,17 @@ def paper_variants(lines, combinations):
         [dict(first, text=prefix + PAPER_BY_CHAPTER[ENDINGS[ending]]), *rest]
         for _, _, ending in combinations
     ]
+
+
+def show_reading_book_action(variants, combinations):
+    """경로 선택이 끝난 첫 지문에서만 원고의 분기 안내를 걷어 낸다."""
+    for lines, (_, _, ending) in zip(variants, combinations, strict=True):
+        first = lines[0]
+        prefix = ACTION_PREFIX[ENDINGS[ending]]
+        intro, action, closing = first["text"].split(". ")
+        if first["speaker"] or not action.startswith(prefix) or not closing.startswith(SHARED_PREFIX):
+            raise ValueError("63.08 분기 지문의 위치를 확인하세요.")
+        first.update(text=". ".join((intro, action.removeprefix(prefix), closing.removeprefix(SHARED_PREFIX))))
 
 
 def compile_story(source):
@@ -259,6 +273,7 @@ def compile_story(source):
     # 표시 전용 변경은 진행 그래프와 저장 요청 키를 바꾸지 않는다.
     paper = scenes[PAPER_SCENE]
     paper.update(variants=paper_variants(paper.pop("lines"), combinations))
+    show_reading_book_action(scenes[READING_BOOK]["variants"], combinations)
     # 새녘의 대답까지는 그림을 숨기고 문이 다시 열리는 지문에서 공개한다.
     ending = scenes[FINAL_SMILE]["lines"]
     if len(ending) != 5 or ending[-1]["speaker"]:
