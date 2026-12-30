@@ -5,7 +5,7 @@ import re
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.review_publication import checked_publication, publication_read, verify_publication
-from workflow.common.review_snapshot import SOURCE_GENERATION, source_frontend
+from workflow.common.review_snapshot import SOURCE_GENERATION, source_frontend, verify_review_maps
 from workflow.common.review_service import UI_ONLY, SOURCE, ENTRY
 from workflow.common.ui_bundle_cache import retain_review_bundle
 from workflow.common.ui_bundle_contract import BUNDLE_DIRECTORY
@@ -28,7 +28,6 @@ import subprocess
 from workflow.common.asset_contract import ASSET_ROOT_VARIABLE
 from workflow.common.map_consumer_lock import resolve_map_consumer_lock
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
-from workflow.domains.map_assets.source_contract import MAP_SOURCES_MATCHED
 import yaml
 try:
     from .link_review_file import link_or_copy_review_file
@@ -525,18 +524,9 @@ def publish_review(staged, live, *, ui_only=False):
 
 def check_review_map_inputs() -> None:
     """전체 렌더 전에 불일치를 차단한다. 렌더 도중의 변경은 기존 맵 검증에서 다시 확인한다."""
-    from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
-
     root = Path(os.environ.get(ASSET_ROOT_VARIABLE, DEFAULT_ASSET_REPOSITORY)).resolve()
     lock = resolve_map_consumer_lock(root)
-    try:
-        result = inspect_hermes_map_sources(root, lock)
-    except subprocess.CalledProcessError as error:
-        raise ValueError(f'맵 등록부 조회 실패 (종료 코드 {error.returncode}). 원장 발행 상태를 확인하세요.') from error
-    if result['status'] != MAP_SOURCES_MATCHED:
-        paths = result.get('mismatched_paths', [])
-        detail = ', '.join(paths) if paths else result['note']
-        raise ValueError(f'맵 원본·등록부·소비자 잠금 사전 검사 실패 ({lock}): {detail}')
+    verify_review_maps(root, lock)
 
 
 def _render_frontend_review(frontend_repository_path, ui_bundle_directory, output_review_directory):

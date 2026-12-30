@@ -167,6 +167,23 @@ def snapshot_environment(frontend, frozen, assets, lock, generation):
                 os.environ[name] = value
 
 
+def verify_review_maps(root: Path, lock: Path, generation: str | None = None) -> None:
+    """감시 세대의 파일 목록·해시 차이만 재시도한다. 조회 실패와 직접 빌드 오류는 그대로 보고한다."""
+    from workflow.domains.map_assets.source_consistency import inspect_hermes_map_sources
+    from workflow.domains.map_assets.source_contract import MAP_SOURCES_MATCHED, MAP_SOURCES_MISMATCHED
+
+    try:
+        result = inspect_hermes_map_sources(root, lock)
+    except subprocess.CalledProcessError as error:
+        raise ValueError(f'맵 등록부 조회 실패 (종료 코드 {error.returncode}). 원장 발행 상태를 확인하세요.') from error
+    if result['status'] != MAP_SOURCES_MATCHED:
+        paths = result.get('mismatched_paths', [])
+        detail = ', '.join(paths) if paths else result.get('note', '상세 경로 없음')
+        if generation and result['status'] == MAP_SOURCES_MISMATCHED:
+            raise PublicationChanged(f'맵 원본·등록부·소비자 잠금 동기화 대기 ({generation}): {detail}')
+        raise ValueError(f'맵 원본·등록부·소비자 잠금 사전 검사 실패 ({lock}): {detail}')
+
+
 @contextmanager
 def review_snapshot(frontend):
     """캡처 경계에서만 실시간 발행 상태를 확인한다. 이후 발행은 다음 감시 회차가 맡는다."""
@@ -205,5 +222,7 @@ def review_snapshot(frontend):
             raise
         verify_publication(frontend)
         with snapshot_environment(frontend, frozen, assets, lock, generation):
+            # UI 전용 빌드도 동일한 사본 검사를 통과해야 스냅샷으로 확정한다.
+            verify_review_maps(assets, lock, generation)
             print(f'{datetime.now().astimezone().isoformat()}/review/snapshot {generation}', flush=True)
             yield frozen

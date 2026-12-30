@@ -9,8 +9,12 @@ from unittest import TestCase
 from unittest.mock import patch
 
 from workflow import build_frontend_review as builder
+from workflow.domains.map_assets import source_consistency
 from workflow.common import review_publication as publication
 from workflow.common import review_snapshot as snapshot
+
+
+REAL_INSPECTION = source_consistency.inspect_hermes_map_sources
 
 
 class ReviewSnapshotTests(TestCase):
@@ -32,6 +36,9 @@ class ReviewSnapshotTests(TestCase):
             path.parent.mkdir(parents=True, exist_ok=True)
             path.write_bytes(b'A')
         self.image.write_bytes(b'a' * snapshot.CACHE_THRESHOLD)
+        self.inspection = self.enterContext(patch.object(
+            source_consistency, 'inspect_hermes_map_sources', return_value=dict(status='matched')
+        ))
         self.select_generation()
 
     def select_generation(self):
@@ -45,6 +52,51 @@ class ReviewSnapshotTests(TestCase):
         self.enterContext(patch.object(snapshot.subprocess, 'run'))
         self.enterContext(patch.object(snapshot.subprocess, 'check_output', return_value=tracked))
         return snapshot.review_snapshot(self.frontend)
+
+    def test_mixed_map_inputs_wait_before_snapshot_then_accept_synced_lock(self):
+        relative = 'assets/maps/city_layouts/sample.yaml'
+        source = self.assets / relative
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b'new city')
+        digest = sha256(source.read_bytes()).hexdigest()
+        entry = dict(path=relative, sha256=sha256(b'old city').hexdigest())
+        lock = dict(schema_version=1, repository='slime-assets', files=[entry])
+        self.paths[1].write_text(json.dumps(lock))
+        self.select_generation()
+        self.inspection.side_effect = REAL_INSPECTION
+        # 등록부 저장 형식만 격리하고 경로 집합과 SHA-256은 실제 사본에서 검사한다.
+        self.enterContext(patch.object(source_consistency.RegistrationEdit, 'open',
+                                       side_effect=lambda root: root / publication.MANIFEST_PATH))
+        records = {relative: dict(sha256=digest)}
+        self.enterContext(patch.object(source_consistency, 'load_registered_tiles',
+                                       side_effect=lambda root: (root, records)))
+        with patch('builtins.print') as log, self.assertRaisesRegex(publication.PublicationChanged, relative), self.capture():
+            self.fail('이전 잠금으로 빌드를 시작했습니다.')
+        log.assert_not_called()
+        assets, copied_lock = self.inspection.call_args.args
+        self.assertTrue(assets.is_relative_to(self.storage))
+        self.assertFalse(copied_lock.exists())
+        self.assertEqual(publication.publication_paths(self.frontend), self.paths)
+        entry.update(sha256=digest)
+        self.paths[1].write_text(json.dumps(lock))
+        self.select_generation()
+        # 잠금이 따라와도 등록부에 새 경로가 없으면 다음 발행까지 기다린다.
+        registration = records.pop(relative)
+        with self.assertRaisesRegex(publication.PublicationChanged, relative), self.capture():
+            self.fail('미등록 맵을 포함한 빌드를 시작했습니다.')
+        records[relative] = registration
+        with self.capture() as frozen:
+            self.assertTrue(frozen.exists())
+
+    def test_direct_build_without_watcher_reports_mismatch(self):
+        self.inspection.return_value = dict(status='mismatch', mismatched_paths=['sample.yaml'])
+        with self.assertRaisesRegex(ValueError, 'sample.yaml'):
+            builder.check_review_map_inputs()
+
+    def test_unreadable_map_inputs_are_not_retried_as_publication(self):
+        self.inspection.return_value = dict(status='unavailable', note='잠금 형식 오류')
+        with self.assertRaisesRegex(ValueError, '잠금 형식 오류'), self.capture():
+            self.fail('형식 오류를 무시했습니다.')
 
     def test_live_replacement_does_not_interrupt_render_or_final_publish(self):
         with self.capture() as frozen:
