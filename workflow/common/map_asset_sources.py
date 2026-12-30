@@ -16,10 +16,10 @@ from urllib.parse import urlencode
 from slime_engine.battlefield import TREE_BASE
 from slime_engine.terrain_costs import read_terrain_costs
 from slime_engine.bridges import validate_field_bridges
-from slime_engine.field import OBJECTS, tower_cells
+from slime_engine.field import OBJECTS, tower_cells, tower_start
 from slime_engine.terrain import ELEVATIONS, FIELD_BLOCKED_TILES, HEIGHT_MOVEMENT, field_blocked_cells, field_elevations
 from slime_engine.city import TERRAIN_CODES as MAP_CITY_TERRAIN_CODES, TERRAIN_ROWS, city_grid
-from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, rectangle_cells
+from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, board_cells, point, rectangle_cells
 from slime_engine.layout import CENTER, CONNECTIONS, DIRECTION, EAST, NORTH, SOUTH, TARGET, WEST, edge_position
 
 TILE_CATALOG_PATH = 'gui/ui/map/config/tile-catalog.yaml'
@@ -32,6 +32,8 @@ import yaml
 from workflow.common.map_tile_assets import registry_read_scope, load_registered_tiles, resolve_registered_asset
 
 START_POINT = 'startPoint'
+CHARACTER_START = 'characterStart'
+SAFE_TOWN = 'safeTown'
 TERRAIN_CODES = 'terrainCodes'
 FIELD_CODES_PATH = 'field_tiles/codes.yaml'
 MAP_BLOCKED_TERRAIN_NAMES = FIELD_BLOCKED_TILES | {TREE_BASE}
@@ -265,6 +267,18 @@ def _annotate_building_kind(building: dict) -> None:
         raise ValueError('등록되지 않은 건물 종류')
 
 
+def review_character_start(surface: dict, blocked: set[tuple[int, int]]) -> dict:
+    """결계 중심은 유지하고 야외 검수 인물만 서버의 귀환 칸에 배치한다."""
+    start = surface[START_POINT]
+    if surface[SAFE_TOWN]:
+        return start.copy()
+    walkable = set(board_cells(surface[COLUMNS], surface[ROWS])) - blocked
+    neighbor = tower_start(point(start), walkable)
+    if neighbor is None:
+        raise ValueError('결계탑 주변에 귀환 가능한 칸이 없습니다.')
+    return dict(column=neighbor[0], row=neighbor[1])
+
+
 def build_registered_map_review(map_identifier_value):
     current_source_catalog = load_registered_tiles()
     current_city_identifiers, current_map_identifiers = load_review_map_identifiers(current_source_catalog)
@@ -279,7 +293,7 @@ def build_registered_map_review(map_identifier_value):
         current_map_record.update(terrainMovementVersion=HEIGHT_MOVEMENT, ramps=[], elevationTiles=[])
         from workflow.domains.map_assets.terrain_ambient import validate_terrain_ambient_tint
         validate_terrain_ambient_tint(current_map_record)
-        current_map_record['safeTown'] = False
+        current_map_record[SAFE_TOWN] = False
         current_field_tile_data = read_map_source_data('field_tiles/'+map_identifier_value+'.yaml')
         current_map_record[TERRAIN_ROWS] = current_field_tile_data['rows']
         current_map_record['objects'] = current_field_tile_data.get('objects', [])
@@ -333,7 +347,7 @@ def build_registered_map_review(map_identifier_value):
         blocked_cells.update(tower_cells(current_map_record[OBJECTS]))
     else:
         current_map_record = read_map_source_data('city_layouts/'+map_identifier_value+'.yaml')
-        current_map_record['safeTown'] = True
+        current_map_record[SAFE_TOWN] = True
         current_map_record[TERRAIN_CODES] = MAP_CITY_TERRAIN_CODES
         blocked_cells, _ = city_grid(current_map_record)
         for current_building_record in current_map_record['buildings']:
@@ -349,6 +363,7 @@ def build_registered_map_review(map_identifier_value):
         (x, y) for x, y in collect_billboard_blocked_cells(current_map_record.get('objects', []))
         if 0 <= x < current_map_record[COLUMNS] and 0 <= y < current_map_record[ROWS]
     )
+    current_map_record[CHARACTER_START] = review_character_start(current_map_record, blocked_cells)
     current_map_record[BLOCKED] = [dict(column=x, row=y) for x, y in sorted(blocked_cells)]
     used_codes = set(''.join(current_map_record[TERRAIN_ROWS]))
     current_map_record[TERRAIN_CODES] = {

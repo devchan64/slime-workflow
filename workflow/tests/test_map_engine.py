@@ -9,6 +9,19 @@ from workflow.domains.world_map import catalog
 
 
 class MapEngineTests(TestCase):
+    def test_review_start_keeps_safe_center_and_skips_blocked_neighbors(self):
+        center = dict(column=1, row=1)
+        surface = dict(safeTown=False, startPoint=center.copy(), columns=3, rows=3)
+        blocked = {(1, 1)}
+        for x, y in [(1, 2), (2, 1), (1, 0), (0, 1)]:
+            self.assertEqual(maps.review_character_start(surface, blocked), dict(column=x, row=y))
+            blocked.add((x, y))
+        with self.assertRaisesRegex(ValueError, '귀환 가능한 칸'):
+            maps.review_character_start(surface, blocked)
+        self.assertEqual(surface['startPoint'], center)
+        self.assertEqual(maps.review_character_start(dict(surface, safeTown=True), set()), center)
+
+
     def test_world_position_rejects_boolean_coordinates_and_foreign_thumbnails(self):
         valid = dict(column=0, row=1, thumbnailId='image.ui.world-map.a')
         for change in (dict(column=False), dict(row=True), dict(thumbnailId='image.ui.world-map.b')):
@@ -77,6 +90,7 @@ class MapEngineTests(TestCase):
         sources = {
             'map_names/a.yaml': dict(ko='A'),
             'map_names/b.yaml': dict(ko='B'),
+            'map_spawns/a.yaml': dict(startPoint=dict(column=3, row=2), safeRadius=1),
             'terrain/maps/a.yaml': dict(columns=6, rows=4, blocked=[]),
             'field_tiles/a.yaml': dict(rows=['gggggg'] * 4),
             'field_tiles/codes.yaml': dict(g='grass'),

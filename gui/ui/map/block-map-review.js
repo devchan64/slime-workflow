@@ -292,7 +292,7 @@ function renderAppliedTileSourceList(){
  currentAppliedSourceSignature=currentNextSourceSignature;
 }
 renderAppliedTileSourceList();
-let currentCameraRotation=0,currentScaleValue=1,currentOffsetX=0,currentOffsetY=0,currentCharacterCell=currentMapRecord.startPoint;
+let currentCameraRotation=0,currentScaleValue=1,currentOffsetX=0,currentOffsetY=0,currentCharacterCell=currentMapRecord.characterStart??currentMapRecord.startPoint;
 const currentBlockedCells=new Set(currentMapRecord.blocked.map(currentCell=>`${currentCell.column},${currentCell.row}`));
 function projectBlockVertex(currentVertexPoint){let currentColumnValue=currentVertexPoint.column,currentRowValue=currentVertexPoint.row;for(let currentRotationIndex=0;currentRotationIndex<currentCameraRotation;currentRotationIndex++)[currentColumnValue,currentRowValue]=[-currentRowValue,currentColumnValue];return {x:(currentColumnValue-currentRowValue)*townHalfTileWidth,y:(currentColumnValue+currentRowValue)*townHalfTileHeight-(currentVertexPoint.height??0)-(currentMapRecord.elevations?.[Math.max(0,Math.min(currentMapRecord.rows-1,Math.floor(currentVertexPoint.row)))]?.[Math.max(0,Math.min(currentMapRecord.columns-1,Math.floor(currentVertexPoint.column)))]??0)*FIELD_RENDER_METRICS.elevationHeight}}
 function projectReviewCharacter(){return isFieldMapReview?projectSurfaceCell(currentCharacterCell,currentMapRecord,{...currentMapRenderOptions,rotation:currentCameraRotation}):projectBlockVertex(currentCharacterCell)}
