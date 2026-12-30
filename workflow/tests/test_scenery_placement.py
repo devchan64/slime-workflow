@@ -127,3 +127,18 @@ class FootprintContractTests(unittest.TestCase):
                 calculate_centered_footprint_cells(None, size, 1)
             with self.subTest(size=size), self.assertRaisesRegex(ValueError, '양의 정수'):
                 calculate_centered_footprint_cells(None, 1, size)
+
+
+class VersionedPlacementTests(unittest.TestCase):
+    def test_version_path_uses_registered_texture_name(self):
+        from unittest.mock import patch
+        from workflow.domains.map_assets.placement import validate_registered_scenery_images
+
+        path = 'assets/billboards/versions/' + 'a' * 64 + '.png'
+        record = dict(managementId='image.scenery.rock', source=dict(billboardTextureKey='rock'))
+        catalog = (None, {path: record})
+        with (patch('workflow.common.map_tile_assets.load_registered_tiles', return_value=catalog),
+              patch('workflow.common.map_tile_assets.resolve_registered_sprite', side_effect=FileNotFoundError) as resolve):
+            with self.assertRaises(FileNotFoundError):
+                validate_registered_scenery_images([dict(kind='decoration', textureKey='rock')], {}, 64, 32, [[0]])
+            resolve.assert_called_once_with(path, catalog)

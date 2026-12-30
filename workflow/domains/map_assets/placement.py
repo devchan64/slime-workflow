@@ -9,6 +9,7 @@ from slime_engine.geometry import COLUMN, ROW, point, rectangle_cells
 from workflow.common.sprite_display_properties import FOOTPRINT_COLUMNS, FOOTPRINT_ROWS, POSITION, TEXTURE_KEY
 
 
+BILLBOARD_TEXTURE_KEY = 'billboardTextureKey'
 SCENERY_WARNING = '통행 장식이 이동을 차단하거나 차단 칸과 겹칩니다.'
 PLACEMENT_WARNINGS = {
     PlacementIssue.UNKNOWN_ROLE: '알 수 없는 전장 배치 역할입니다.',
@@ -139,7 +140,7 @@ def validate_registered_scenery_images(current_object_records, current_property_
     for current_asset_path, current_asset_record in (current_source_catalog[1].items() if current_source_catalog else ()):
         if (current_asset_record.get('source', {}).get('lifecycle_status') != RETIRED_LIFECYCLE_STATUS
                 and (current_asset_record['managementId'].startswith('image.scenery.') or current_asset_path.startswith('assets/billboards/'))):
-            current_texture_name = Path(current_asset_path).stem
+            current_texture_name = current_asset_record.get('source', {}).get(BILLBOARD_TEXTURE_KEY, Path(current_asset_path).stem)
             if current_texture_name in current_texture_paths:
                 raise ValueError('지형지물 텍스처 ID 중복: ' + current_texture_name)
             current_texture_paths[current_texture_name] = current_asset_path
@@ -158,6 +159,8 @@ def validate_registered_scenery_images(current_object_records, current_property_
                 current_database_images[current_texture_key] = read_database_published_image(current_image_manifest[current_texture_key]['sha256'])[0]
             current_image_input = BytesIO(current_database_images[current_texture_key])
         else:
+            if current_texture_key not in current_texture_paths:
+                raise ValueError('지형지물 이미지 등록 누락: ' + current_texture_key)
             current_image_input, _ = resolve_registered_sprite(current_texture_paths[current_texture_key], current_source_catalog)
         with Image.open(current_image_input) as current_source_image:
             if current_object_record['kind'] == BILLBOARD_KIND:
