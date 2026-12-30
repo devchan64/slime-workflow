@@ -28,6 +28,13 @@ DECISIONS = ("01.18", "31.10", "60.11")
 TEXT_ONLY_SCENES = {"17.03", "41.09", "45.07"}
 TEXT_ONLY = "text-only"
 MEMORY = "63.06"
+PAPER_SCENE = "63.01"
+FINAL_SMILE = "63.11"
+PAPER_ORIGINAL = "새녘이 마당에서 함께 서명한 종이 또는 채택 뒤 남긴 별지를 자기 쪽에만 넣는다."
+PAPER_BY_CHAPTER = {
+    61: "새녘이 마당에서 함께 서명한 종이를 자기 쪽에만 넣는다.",
+    62: "새녘이 채택 뒤 남긴 별지를 자기 쪽에만 넣는다.",
+}
 SAMPLE_ORDER = "샘불별"
 RETURN = {"12.07", "24.06", "35.07", "50.07", "63.05"}
 FIRST_PARTY = "10.08"
@@ -195,6 +202,18 @@ def read_lines(key, content, route_key):
     return lines
 
 
+def paper_variants(lines, combinations):
+    """합류 시 원고의 두 경우 중 직전 장에서 가져온 문서만 보여 준다."""
+    first, *rest = lines
+    if not first["text"].endswith(PAPER_ORIGINAL):
+        raise ValueError("63.01 첫 지문과 분기별 종이 표현을 확인하세요.")
+    prefix = first["text"].removesuffix(PAPER_ORIGINAL)
+    return [
+        [dict(first, text=prefix + PAPER_BY_CHAPTER[ENDINGS[ending]]), *rest]
+        for _, _, ending in combinations
+    ]
+
+
 def compile_story(source):
     chapters, scenes = {}, {}
     combinations = list(itertools.product(ORDERS, LEDGES, ENDINGS))
@@ -238,6 +257,14 @@ def compile_story(source):
     if revision in PROGRESS_COMPATIBILITY:
         game.update(compatibleProgressRevisions=PROGRESS_COMPATIBILITY[revision].copy())
     # 표시 전용 변경은 진행 그래프와 저장 요청 키를 바꾸지 않는다.
+    paper = scenes[PAPER_SCENE]
+    paper.update(variants=paper_variants(paper.pop("lines"), combinations))
+    # 새녘의 대답까지는 그림을 숨기고 문이 다시 열리는 지문에서 공개한다.
+    ending = scenes[FINAL_SMILE]["lines"]
+    if len(ending) != 5 or ending[-1]["speaker"]:
+        raise ValueError("63.11 마지막 지문 위치를 확인하세요.")
+    for line in ending[:-1]:
+        line.update(picture=TEXT_ONLY)
     for scene_id in TEXT_ONLY_SCENES:
         scenes[scene_id].update(picture=TEXT_ONLY)
     return dict(revision=revision, **game)

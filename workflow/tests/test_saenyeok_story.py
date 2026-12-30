@@ -25,6 +25,19 @@ class SaenyeokReleaseTest(TestCase):
                 self.assertEqual(path[path.index(key) + 1], following)
                 self.assertNotIn("picture", scenes[following])
 
+    def test_reunion_mentions_only_the_selected_document(self):
+        variants = self.book["scenes"]["63.01"]["variants"]
+        expected = {"먼저 깨운다": "함께 서명한 종이를", "함께 남는다": "채택 뒤 남긴 별지를"}
+        for route, lines in zip(self.book["routes"], variants, strict=True):
+            text = lines[0]["text"]
+            self.assertIn(expected[route["choices"][-1]], text)
+            self.assertNotIn("또는", text)
+
+    def test_smile_is_revealed_after_the_last_reply(self):
+        lines = self.book["scenes"]["63.11"]["lines"]
+        self.assertEqual(lines[-2]["text"], "그때도 한 번은 얼굴 좀 봐 줘.")
+        self.assertEqual([line.get("picture") for line in lines], ["text-only"] * 4 + [None])
+
     def test_map_is_bidirectional_and_connected(self):
         atlas = self.book["atlas"]
         places = atlas["places"]
