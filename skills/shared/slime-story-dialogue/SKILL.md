@@ -29,6 +29,8 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 ## 장면 진행과 분량
 
+[작품 간 비교와 관측 기준](../../../docs/story-editor/observation-main.md)을 따른다. 통합을 계획할 때 기존 ID와 후보 묶음, 새 ID와 재개 지점의 대응을 남긴다.
+
 진입 조건·조사·미로·동료 편성이나 분량을 다룰 때는 [진행 검증 절차](references/gameplay-main.md)와 [공통 진행 기준](../../../docs/story-editor/gameplay-main.md)을 적용한다. 작품 원장에는 장면별 조건과 예외, 실제 산정 입력을 기록한다.
 
 ## 대본과 삽화 편성

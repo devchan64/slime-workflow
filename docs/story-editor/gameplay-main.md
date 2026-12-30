@@ -1,5 +1,7 @@
 # 캐릭터 스토리 진행과 분량 산정
 
+[작품 간 비교와 관측 기준](observation-main.md)에서 원고·실행본·플레이의 집계 단위와 보고 양식을 확인한다.
+
 문서 버전: main
 
 [집필·검증 절차](../../skills/shared/slime-story-dialogue/references/gameplay-main.md) · [대본과 재생](script-main.md)
