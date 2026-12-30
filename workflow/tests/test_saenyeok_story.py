@@ -39,13 +39,33 @@ class SaenyeokReleaseTest(TestCase):
 
     def test_reading_book_shows_the_chosen_action_without_branch_labels(self):
         actions = {
-            "먼저 깨운다": "여럿이 서명한 원고에서 새녘이 쓴 부탁만 떼어 개인 수첩에 넣는다.",
+            "먼저 깨운다": "다음 낭독집에 옮겨 적을 때 새녘이 쓴 부탁만 개인 수첩에 따로 적는다.",
             "함께 남는다": "당일 판을 건드리지 않고 다음 낭독집에는 실제 필자에게 직접 허락을 받도록 별지를 끼운다.",
         }
         variants = self.book["scenes"]["63.08"]["variants"]
         for route, lines in zip(self.book["routes"], variants, strict=True):
             action = actions[route["choices"][-1]]
             self.assertEqual(lines[0]["text"], f"관측실 아래 이름표를 거두고 다음 낭독집에 옮길 줄을 고른다. {action} 다음 번의 ‘새녘’ 칸은 비운다.")
+
+    def test_final_choice_only_reveals_selected_record(self):
+        scenes = self.book["scenes"]
+        for index, route in enumerate(self.book["routes"]):
+            _, _, ending = route["choices"]
+            with self.subTest(choices=route["choices"]):
+                record = scenes["63.06"]["variants"][index][0]["text"]
+                self.assertEqual("기도문과 집필자" in record, ending == "먼저 깨운다")
+                self.assertEqual("두 숨표" in record, ending == "함께 남는다")
+                self.assertEqual(record.count("베라가 그 기록 한 벌을 받아 든다."), 1)
+
+    def test_reader_access_and_common_actions_follow_selected_path(self):
+        scenes = self.book["scenes"]
+        for index, route in enumerate(self.book["routes"]):
+            with self.subTest(choices=route["choices"]):
+                reply = scenes["63.06"]["variants"][index][-1]
+                self.assertEqual(reply["speaker"], "새녘")
+                self.assertIn("글쓴이들 이름이 적힌 데까지요.", reply["text"])
+                for key in ("44.07", "48.05"):
+                    self.assertNotIn("두 경우 모두", scenes[key]["variants"][index][0]["text"])
 
     def test_smile_is_revealed_after_the_last_reply(self):
         lines = self.book["scenes"]["63.11"]["lines"]
