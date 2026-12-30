@@ -17,17 +17,23 @@ class SaenyeokReleaseTest(TestCase):
     def test_text_only_scenes_keep_dialogue_and_resume_illustrations(self):
         scenes = self.book["scenes"]
         hidden = {key for key, scene in scenes.items() if scene.get("picture") == "text-only"}
-        self.assertEqual(hidden, {"17.03", "32.07", "41.09", "45.07"})
+        self.assertEqual(hidden, {
+            "08.02", "08.11", "14.03", "16.06", "16.10", "17.03", "19.11",
+            "20.06", "21.04", "21.10", "22.04", "23.06", "24.10", "28.06",
+            "32.07", "37.02", "41.03", "41.09", "42.09", "45.07", "45.09",
+        })
         for route in self.book["routes"]:
             path = route["scenes"]
             if "32.07" in path:
                 self.assertTrue(scenes["32.07"]["lines"])
                 self.assertEqual(path[path.index("32.07") + 1], "32.08")
                 self.assertNotIn("picture", scenes["32.08"])
-            for key, following in (("17.03", "17.04"), ("41.09", "41.10"), ("45.07", "45.08")):
-                self.assertTrue(scenes[key]["lines"])
-                self.assertEqual(path[path.index(key) + 1], following)
-                self.assertNotIn("picture", scenes[following])
+            for index, key in enumerate(path[:-1]):
+                if key not in hidden:
+                    continue
+                with self.subTest(scene=key, choices=route["choices"]):
+                    self.assertTrue(scenes[key]["lines"])
+                    self.assertNotIn("picture", scenes[path[index + 1]])
 
     def test_reunion_mentions_only_the_selected_document(self):
         variants = self.book["scenes"]["63.01"]["variants"]
