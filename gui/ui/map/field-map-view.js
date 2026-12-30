@@ -1,7 +1,7 @@
 import {applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
-import {BACKDROP_KEY,createBackdrop,fitMapBackdrop,MAP_BACKGROUND_COLOR} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
+import {drawGardenTile,drawCourtyardBend,BACKDROP_KEY,createBackdrop,fitMapBackdrop,MAP_BACKGROUND_COLOR} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {projectSurfaceCell} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phaser.mjs';
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
@@ -456,19 +456,25 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     currentAppliedBuildingTextures=new Set();
     currentTownActorObjects=[];currentTownMeshObjects=[];currentTownWaypointObjects=[];currentTownActorSignature='';
     const currentTileDimensions=resolveMapTileSize(currentMapRecord);
+    const elevated=currentMapRecord.elevations?.some(row=>row.some(height=>height>0));
     for(let currentRowIndex=0;currentRowIndex<currentMapRecord.rows;currentRowIndex++)for(let currentColumnIndex=0;currentColumnIndex<currentMapRecord.columns;currentColumnIndex++){
      const currentCellPosition={column:currentColumnIndex,row:currentRowIndex};
      const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentRowIndex][currentColumnIndex]];
      const currentScreenPoint=currentProjectPosition(currentCellPosition),currentCellDepth=currentDepthPosition(currentCellPosition);
      const currentConnectionMask=connectedTerrain.has(currentTerrainName)?readReviewConnectionMask(currentCellPosition,currentMapRecord,currentTerrainName,currentViewSettings.rotation):0;
      const currentFrameName=resolveReviewTownFrame(currentMapRecord,currentTerrainName,currentCellPosition,currentConnectionMask);
-     if(currentMapRecord.elevations?.some(currentHeightRow=>currentHeightRow.some(currentHeightValue=>currentHeightValue>0))){
+     if(elevated){
       const currentTileTextures=resolveCityTileTextures(currentFieldScene,currentTerrainName,currentMapRecord.id,currentConnectionMask);
       drawFieldCellObjects(currentFieldScene,currentCellPosition,currentMapRecord,{...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,originX:0,originY:0,rotation:0},currentTileTextures,currentCellDepth,currentViewSettings.edges);
      }else{
-     if(!currentFieldScene.textures.get(TERRAIN_ATLAS).has(currentFrameName))throw Error('게임 타일 프레임 누락: '+currentFrameName);
-     currentFieldScene.add.image(currentScreenPoint.x,currentScreenPoint.y,TERRAIN_ATLAS,currentFrameName).setDisplaySize(currentTileDimensions.width,currentTileDimensions.height).setDepth(resolveCityGroundDepth(currentCellDepth,currentMapRecord)+TERRAIN_DEPTH.surface);
-     drawTownMaterialEdges(currentFieldScene,currentCellPosition,currentNeighborCell=>currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentNeighborCell.row][currentNeighborCell.column]],currentProjectPosition,currentNeighborPosition=>resolveCityGroundDepth(currentDepthPosition(currentNeighborPosition),currentMapRecord),TERRAIN_DEPTH.surface);
+      const groundDepth=resolveCityGroundDepth(currentCellDepth,currentMapRecord)+TERRAIN_DEPTH.surface;
+      const garden=drawGardenTile(currentFieldScene,currentMapRecord,currentCellPosition,currentTerrainName,
+        currentScreenPoint,currentTileDimensions,currentViewSettings.rotation,groundDepth);
+      if(garden)continue;
+      if(!currentFieldScene.textures.get(TERRAIN_ATLAS).has(currentFrameName))throw Error('게임 타일 프레임 누락: '+currentFrameName);
+      currentFieldScene.add.image(currentScreenPoint.x,currentScreenPoint.y,TERRAIN_ATLAS,currentFrameName)
+        .setDisplaySize(currentTileDimensions.width,currentTileDimensions.height).setDepth(groundDepth);
+      drawTownMaterialEdges(currentFieldScene,currentCellPosition,currentNeighborCell=>currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentNeighborCell.row][currentNeighborCell.column]],currentProjectPosition,currentNeighborPosition=>resolveCityGroundDepth(currentDepthPosition(currentNeighborPosition),currentMapRecord),TERRAIN_DEPTH.surface);
      }
     }
     if(currentViewSettings.blockedAreas)drawReviewBlockedAreas(currentFieldScene,currentMapRecord,currentProjectPosition,currentTileDimensions.width,currentTileDimensions.height);
@@ -476,9 +482,16 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentTilePosition={column:currentColumnIndex,row:currentRowIndex};
      drawReviewTileBoundary(currentFieldScene,currentProjectPosition(currentTilePosition),currentTileDimensions.width,currentTileDimensions.height,resolveCityGroundDepth(currentDepthPosition(currentTilePosition),currentMapRecord)+TERRAIN_DEPTH.surface+.01);
     }
-    for(const currentObjectRecord of currentMapRecord.objects??[]){
-     const currentObjectPlacement=resolveFieldSceneryPlacement(currentObjectRecord,currentProjectPosition(currentObjectRecord.position),{tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation});
-     drawFieldSceneryObject(currentFieldScene,currentObjectRecord,currentObjectPlacement.screen,resolveFieldSceneryDepth(currentObjectRecord,currentMapRecord,{tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation}),GAME_TOWER_TEXTURE,{tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation,shadowSurface:currentMapRecord});
+    const scenery=currentMapRecord.objects??[];
+    const options={tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation};
+    for(const object of scenery){
+     const center=currentProjectPosition(object.position);
+     const depth=resolveFieldSceneryDepth(object,currentMapRecord,options);
+     const bend=drawCourtyardBend(currentFieldScene,currentMapRecord,object,scenery,center,
+       currentTileDimensions,currentViewSettings.rotation,depth);
+     if(bend)continue;
+     const placement=resolveFieldSceneryPlacement(object,center,options);
+     drawFieldSceneryObject(currentFieldScene,object,placement.screen,depth,GAME_TOWER_TEXTURE,{...options,shadowSurface:currentMapRecord});
     }
     for(const currentBuildingRecord of currentMapRecord.buildings){
      const currentBuildingRegion=drawCityBuildingSprite(currentFieldScene,currentBuildingRecord,currentProjectPosition,currentDepthPosition,mapAnnotationDepth(currentMapRecord),false,currentMapRecord,currentViewSettings.rotation);

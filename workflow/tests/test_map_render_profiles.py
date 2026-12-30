@@ -172,6 +172,26 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         return subprocess.run(['node','--experimental-vm-modules','--input-type=module','-e',setup+script,str(module)],
                               capture_output=True,text=True,check=True,timeout=10).stdout
 
+    def test_town_adapter_replaces_only_planted_ground_and_connected_wall_ends(self):
+        self.run_town_resolver("""
+          const {drawGardenTile,drawCourtyardBend}=town.namespace;
+          const image={setDisplaySize(){return this},setDepth(value){this.depth=value;return this}};
+          const scene={textures:{exists:()=>true},add:{image:()=>image}};
+          const point={x:0,y:0},size={width:80,height:40};
+          const garden=(column)=>drawGardenTile(scene,{id:'waterknot'},{column,row:24},
+            'dry-soil-branches',point,size,0,12);
+          assert.equal(garden(5).depth,12);
+          assert.equal(garden(6),undefined);
+          assert.equal(garden(7).depth,12);
+          const wall=(column,row)=>({textureKey:'field-dry-wall-v1',position:{column,row}});
+          for(const [row,neighbor] of [[11,10],[14,15]]){
+            const end=wall(23,row);
+            const bend=objects=>drawCourtyardBend(scene,{id:'potpass'},end,objects,point,size,0,34);
+            assert.equal(bend([end]),undefined);
+            assert.equal(bend([end,wall(20,neighbor)]).depth,34);
+          }
+        """)
+
     def compare_game_frames(self, checks):
         """상수와 분기를 함께 실행한다. 프레임 이름 비교에는 YAML의 이미지 경로를 사용하지 않는다."""
         terrain = WORKFLOW_ROOT.parent / 'slime-frontend/src/game/terrain'
