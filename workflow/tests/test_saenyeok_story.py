@@ -97,3 +97,30 @@ class SaenyeokReleaseTest(TestCase):
             self.assertEqual(reverse["targetWaypointId"], gate["id"])
             self.assertGreater(len({v for row in data["terrain"]["elevations"] for v in row}), 1)
             self.assertGreater(len(data["tiles"]["objects"]), 1)
+
+
+class RidgeTrailTests(TestCase):
+    def test_trail_connects_west_gate_to_all_ridge_stops_without_scenery(self):
+        from tools.build_saenyeok_fields import DIRT, LANDMARKS, RIDGE, field
+
+        tiles = field(RIDGE)["tiles"]
+        trail = {(x, y) for y, row in enumerate(tiles["rows"])
+                 for x, ground in enumerate(row) if ground == DIRT}
+        pending = [(0, 15)]
+        reached = set()
+        while pending:
+            x, y = pending.pop()
+            if (x, y) in reached or (x, y) not in trail:
+                continue
+            reached.add((x, y))
+            pending.extend([(x - 1, y), (x + 1, y), (x, y - 1), (x, y + 1)])
+
+        self.assertEqual(trail, reached)
+        stops = {(x, y) for key, x, y in LANDMARKS if key == RIDGE}
+        self.assertTrue(stops <= reached)
+        # 오픈월드 전용 동쪽 출구가 연장하는 마지막 육지 칸이다.
+        self.assertIn((30, 15), reached)
+        for item in tiles["objects"]:
+            if item["kind"] == "decoration":
+                pos = item["position"]
+                self.assertNotIn((pos["column"], pos["row"]), trail)
