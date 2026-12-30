@@ -4,11 +4,23 @@ from pathlib import Path
 import sys
 from tempfile import NamedTemporaryFile
 
+import yaml
+
 TERRACE, RIDGE = "starwell-terrace", "dry-ridge"
 # 전용 필드의 신규 전투에만 쓰는 고정 전장.
 OPPONENTS = Path(__file__).with_name("saenyeok-opponents-main.json")
 OPPONENT_DIRECTORY = "story-opponents"
 SCENES, NAMES, BATTLE_STATS = "scenes", "names", "battleStats"
+ENCOUNTERS = Path(__file__).resolve().parents[2] / "slime-server/ledger/monster_encounters/entries"
+ENCOUNTER_STATS = {
+    "boar.yaml": ("ridge-boar", 8),
+    "fox.yaml": ("ash-fox", 6),
+    "crab.yaml": ("stone-crab", 7),
+    "aggro.yaml": ("beast", 6),
+    "crawler.yaml": ("reed-crawler", 5),
+}
+ENTRY_DATA, SPECIES_ID, SIZE_CLASS = "data", "speciesId", "sizeClass"
+SINGLE_CELL_SIZES = {"small", "medium"}
 LAYOUTS = Path(__file__).with_name("saenyeok-battlefields-main.json")
 SCENE_ARENAS = {
     "11.09": "saenyeok-11-09",
@@ -162,6 +174,18 @@ def field(key):
                 tiles=dict(rows=rows,objects=objects), connections=[gate], arenaSource="meadow" if town else "boar-ridge")
 
 
+def battle_stats(entries=ENCOUNTERS):
+    """일반 조우의 체급만 가져온다. 두 칸 이상을 차지하는 종은 전장 재검토 전까지 발행하지 않는다."""
+    stats = {}
+    for filename, (species, hp) in ENCOUNTER_STATS.items():
+        entry = yaml.safe_load((entries / filename).read_bytes())[ENTRY_DATA]
+        size = entry.get(SIZE_CLASS)
+        if entry.get(SPECIES_ID) != species or size not in SINGLE_CELL_SIZES:
+            raise ValueError(f"{filename}의 몬스터 종과 체급을 확인하세요.")
+        stats[species] = dict(hp=hp, attack=2, defense=0, sizeClass=size)
+    return stats
+
+
 def publish_opponents(target, stats):
     """발행 전에 전장 누락과 미등록 종을 검사한다. 오류가 나면 기존 편성을 보존한다."""
     raw = OPPONENTS.read_bytes()
@@ -184,7 +208,7 @@ def publish_opponents(target, stats):
 
 if __name__ == "__main__":
     pack = dict(story="saenyeok", opponentLedger=True, companions=COMPANIONS, formations=FORMATIONS, fields={key:field(key) for key in DECOR},
-                battleStats={species:dict(hp=hp,attack=2,defense=0) for species,hp in (("ridge-boar",8),("ash-fox",6),("stone-crab",7),("beast",6),("reed-crawler",5))},
+                battleStats=battle_stats(),
                 places=[dict(mapId=key,column=x,row=y) for key,x,y in LANDMARKS])
     pack["fields"][RIDGE].update(sceneArenas=SCENE_ARENAS, storyBattlefields=json.loads(LAYOUTS.read_bytes()))
     target = Path(sys.argv[1])
