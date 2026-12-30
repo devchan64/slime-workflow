@@ -420,6 +420,22 @@ require('node:module').registerHooks({resolve(specifier,context,next){
         current_test_result = subprocess.run(['node', '-e', current_script_source, str(current_loader_path)], capture_output=True, text=True, timeout=10)
         self.assertEqual(current_test_result.returncode, 0, current_test_result.stderr)
 
+    def test_backdrop_does_not_expand_export_bounds(self):
+        adapter = (Path(__file__).resolve().parents[2] / 'gui/ui/map/field-map-view.js').read_text()
+        collect = adapter[adapter.index('const currentExtentPoints='):adapter.index('const currentMinimumX=')]
+        script = """
+const assert=require('node:assert/strict');
+const BACKDROP_KEY='meadow-backdrop';
+const currentGroundPoints=[{x:0,y:0}];
+const currentFieldScene={children:{list:[
+  {visible:true,texture:{key:BACKDROP_KEY},getBounds(){throw Error('배경 경계 포함')}},
+  {visible:true,getBounds:()=>({left:1,top:2,right:3,bottom:4})},
+]}};
+""" + collect + """
+assert.deepEqual(currentExtentPoints,[{x:0,y:0},{x:1,y:2},{x:3,y:4}]);
+"""
+        subprocess.run(['node','-e',script],check=True,timeout=10)
+
     def test_resize_uses_parent_bounds_and_rejects_zero_area(self):
         current_adapter_source=(Path(__file__).resolve().parents[2]/'gui/ui/map/field-map-view.js').read_text()
         current_resize_source=current_adapter_source.split('function readReviewViewportSize',1)[1].split('/** 화면 컨트롤',1)[0]
