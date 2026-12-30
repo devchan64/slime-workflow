@@ -89,6 +89,10 @@ def route(chapters, order, ledge, ending):
 
 # 지문만 변경한 판본 쌍에 한정한다. 다른 원고가 발행되면 호환 승인을 상속하지 않는다.
 PROGRESS_COMPATIBILITY = {
+    "fb1bd6a794ff0cdd42350d9515648dfb61fb6c801169a86a7de23e0ae2f2590a": [
+        "d2a2214e4d8ac8c6032447f862a4e216f27b62e89ec03ac25c2637605512e74a",
+        "dd5b6049682fbbe34d8371d3c63e1dec0b2b8aa1a726a17502b9905ca1283f5b",
+    ],
     "d2a2214e4d8ac8c6032447f862a4e216f27b62e89ec03ac25c2637605512e74a": [
         "dd5b6049682fbbe34d8371d3c63e1dec0b2b8aa1a726a17502b9905ca1283f5b",
     ],
@@ -228,7 +232,20 @@ def show_reading_book_action(variants, combinations):
         first.update(text=". ".join((intro, action.removeprefix(prefix), closing.removeprefix(SHARED_PREFIX))))
 
 
+def restore_memory_handoff(variants, paragraph):
+    """저장 호환용 해시 계산 후, 선택된 기록 뒤에 원고의 공통 인계 지문을 복구한다."""
+    wake, stay, handoff = re.split(r"(?<=\.) ", paragraph)
+    if not wake.startswith("먼저 깨운 길") or not stay.startswith("함께 남은 길"):
+        raise ValueError("63.06 기록의 분기 순서를 확인하세요.")
+    for lines in variants:
+        first = lines[0]
+        if first["speaker"] or first["text"] not in (wake, stay):
+            raise ValueError("63.06 기록의 첫 지문을 확인하세요.")
+        first["text"] = " ".join((first["text"], handoff))
+
+
 def compile_story(source):
+    memory_paragraph = ""
     chapters, scenes = {}, {}
     combinations = list(itertools.product(ORDERS, LEDGES, ENDINGS))
     fingerprint = hashlib.sha256()
@@ -255,6 +272,8 @@ def compile_story(source):
                 scene.update(party=("키란", "마엘") if key == FIRST_PARTY else PARTY)
             if key in RETURN:
                 scene.update(disband=True)
+            if key == MEMORY:
+                memory_paragraph = content[0]
             variants = [read_lines(key, content, choice) for choice in combinations]
             if not variants[0]:
                 raise ValueError(key)
@@ -271,6 +290,7 @@ def compile_story(source):
     if revision in PROGRESS_COMPATIBILITY:
         game.update(compatibleProgressRevisions=PROGRESS_COMPATIBILITY[revision].copy())
     # 표시 전용 변경은 진행 그래프와 저장 요청 키를 바꾸지 않는다.
+    restore_memory_handoff(scenes[MEMORY]["variants"], memory_paragraph)
     paper = scenes[PAPER_SCENE]
     paper.update(variants=paper_variants(paper.pop("lines"), combinations))
     show_reading_book_action(scenes[READING_BOOK]["variants"], combinations)
