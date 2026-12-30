@@ -11,6 +11,24 @@ WORLD_ASSET_ROOT = 'assets/ui/world-map'
 WORLD_THUMBNAIL_CATALOG_PATH = WORLD_ASSET_ROOT + '/thumbnails.yaml'
 THUMBNAIL_DIRECTORY = WORLD_ASSET_ROOT + '/thumbnails'
 THUMBNAIL_ID_PREFIX = 'image.ui.world-map.'
+THUMBNAIL_ID = 'thumbnailId'
+# 게임 클라이언트 src/client/worldMap.ts와 동일한 공유 범위다. 원장에 명시한 경우에만 적용한다.
+SHARED_THUMBNAILS = {
+    'waterknot': 'reedhaven',
+    'potpass': 'stonewarm',
+    'moonstone-flat': 'dry-creek',
+    'rope-bank': 'clover-bank',
+    'reed-knee': 'reed-crossing',
+    'white-ledge': 'wind-hills',
+    'upper-valley': 'grove',
+    'stone-slope': 'broken-quarry',
+    'first-hearth': 'cinder-path',
+    'basket-road': 'mill-ridge',
+    'whiteridge-pass': 'wind-hills',
+    'whiteridge': 'stonewarm',
+    'windknot-road': 'windrow-road',
+    'windknot': 'reedhaven',
+}
 THUMBNAIL_EXTENSION = '.png'
 THUMBNAIL_SIZE = 256
 THUMBNAIL_FIELDS = {'managementId', 'version', 'path', 'sha256', 'width', 'height'}
@@ -19,12 +37,16 @@ THUMBNAIL_IDENTITY_FIELDS = ('managementId', 'version', 'sha256')
 
 def _display_position(map_id: str, node: dict) -> tuple[int, int]:
     """좌표의 정수 여부와 썸네일 소유 맵을 확인한다. 좌표 중복은 전체 목록에서 검사한다."""
+    permitted = {THUMBNAIL_ID_PREFIX + map_id}
+    if map_id in SHARED_THUMBNAILS:
+        permitted.add(THUMBNAIL_ID_PREFIX + SHARED_THUMBNAILS[map_id])
     if (
         not isinstance(node, dict)
-        or set(node) != {'column', 'row', 'thumbnailId'}
+        or set(node) != {'column', 'row', THUMBNAIL_ID}
         or type(node['column']) is not int
         or type(node['row']) is not int
-        or node['thumbnailId'] != THUMBNAIL_ID_PREFIX + map_id
+        or not isinstance(node[THUMBNAIL_ID], str)
+        or node[THUMBNAIL_ID] not in permitted
     ):
         raise ValueError('월드맵 표시 항목 형식 오류: ' + map_id)
     return node['column'], node['row']
@@ -51,13 +73,30 @@ def _resolve_thumbnail(map_id: str, thumbnail_id: str, record: dict, root, asset
     return path, provenance
 
 
-def validate_thumbnail_ids(map_ids, thumbnails: dict) -> None:
-    """활성 맵과 썸네일이 다르면 불완전한 목록 대신 양쪽의 차이를 보고한다."""
-    expected = set(map_ids)
+def validate_thumbnail_ids(owner_ids, thumbnails: dict) -> None:
+    """공유를 해석한 뒤 실제로 쓰는 원본의 누락과 미사용 항목을 함께 보고한다."""
+    expected = set(owner_ids)
     missing = sorted(expected - thumbnails.keys())
     extra = sorted(thumbnails.keys() - expected, key=str)
     if missing or extra:
-        raise ValueError(f'썸네일 목록과 실제 맵 목록이 다릅니다. 누락 {missing}, 미사용 {extra}')
+        raise ValueError(f'썸네일 목록과 월드맵이 참조하는 원본 목록이 다릅니다. 누락 {missing}, 미사용 {extra}')
+
+
+def _thumbnail_owners(nodes, thumbnails):
+    """전용 원본이 없다고 자동 대체하지 않는다. 공유 대상도 활성 맵의 전용 원본이어야 한다."""
+    owners = {}
+    positions = set()
+    for map_id, node in nodes.items():
+        position = _display_position(map_id, node)
+        if position in positions:
+            raise ValueError('월드맵 표시 좌표가 중복됩니다.')
+        positions.add(position)
+        owners[map_id] = node[THUMBNAIL_ID].removeprefix(THUMBNAIL_ID_PREFIX)
+    for map_id, owner in owners.items():
+        if owners.get(owner) != owner:
+            raise ValueError(f'월드맵 썸네일 소유 맵 오류: {map_id} → {owner}')
+    validate_thumbnail_ids(owners.values(), thumbnails)
+    return owners
 
 
 def load_world_review_catalog():
@@ -79,18 +118,14 @@ def build_world_asset_catalog():
     current_thumbnail_document = yaml.load(current_thumbnail_path.read_text(),Loader=UniqueAssetYamlLoader)
     if not isinstance(current_thumbnail_document,dict) or set(current_thumbnail_document)!={'schema_version','maps'} or type(current_thumbnail_document['schema_version']) is not int or current_thumbnail_document['schema_version']!=1 or not isinstance(current_thumbnail_document['maps'],dict):
         raise ValueError('월드맵 썸네일 목록 형식 오류')
-    validate_thumbnail_ids(current_map_identifiers, current_thumbnail_document['maps'])
+    thumbnail_owners = _thumbnail_owners(current_display_document['maps'], current_thumbnail_document['maps'])
     current_provenance_records.append(current_thumbnail_provenance)
     current_world_nodes = []
-    current_occupied_positions = set()
     for current_map_identifier in current_map_identifiers:
         current_display_node = current_display_document['maps'][current_map_identifier]
-        current_map_position = _display_position(current_map_identifier, current_display_node)
-        if current_map_position in current_occupied_positions: raise ValueError('월드맵 표시 좌표가 중복됩니다.')
-        current_occupied_positions.add(current_map_position)
-        current_thumbnail_record = current_thumbnail_document['maps'][current_map_identifier]
+        current_thumbnail_record = current_thumbnail_document['maps'][thumbnail_owners[current_map_identifier]]
         current_image_path, current_image_provenance = _resolve_thumbnail(
-            current_map_identifier, current_display_node['thumbnailId'], current_thumbnail_record,
+            current_map_identifier, current_display_node[THUMBNAIL_ID], current_thumbnail_record,
             current_assets_root, current_asset_records,
         )
         current_provenance_records.append(current_image_provenance)

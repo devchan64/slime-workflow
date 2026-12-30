@@ -44,7 +44,7 @@ description: SLIME 필드 몬스터 배치·레벨링 및 콘텐츠·후원·대
 
 - 발행 후 원장 문서 리비전과 실행 파일 내용을 대조한다. [맵 일치 검사](../../../workflow/domains/map_assets/source_consistency.py)로 맵 파일 집합과 원본·등록부·소비자 잠금의 SHA-256을 확인한다. 공식 잠금은 `slime-server/map-data.lock.yaml`이다. 별도 검수 잠금이 설정됐으면 대상 경로를 구분한다.
 - [발행 응답과 소비자 파일](../../../docs/management-clients.md#에셋-원장-발행과-소비자-파일)을 변경 대상별로 대조한다. DB 등록만 확인했거나 동기화 중이면 발행 완료 판정을 보류한다. 불일치가 지속되면 경로와 세대, 요청 ID를 남기고 소유 서비스의 복구 절차를 따른다. 검수 빌드 실패만으로 재저장하거나 잠금·해시를 직접 고치지 않는다.
-- 도시·야외 맵을 추가하거나 폐기할 때는 활성 도시·필드 인덱스의 ID 합집합을 `assets/maps/world-map.yaml`의 `data.maps`, `assets/ui/world-map/thumbnails.yaml`의 `maps`와 대조한다. 누락·미사용 ID를 나누고 썸네일 등록 ID·버전·파일 해시를 확인한다. 일반 리뷰 발행과 월드맵 조회는 따로 검증한다.
+- 도시·야외 맵을 추가하거나 폐기할 때는 활성 도시·필드 ID 합집합을 `assets/maps/world-map.yaml`의 `data.maps`와 대조한다. 썸네일은 [원본 대조 절차](../../../docs/map-sprite-output-guide.md#맵-모델링의-썸네일-참조)에 따라 공유를 해석한 원본 ID 집합과 `assets/ui/world-map/thumbnails.yaml`의 `maps`를 비교한다. 누락·미사용 ID를 나누고 썸네일 등록 ID·버전·파일 해시를 확인한다. 일반 리뷰 발행과 월드맵 조회는 따로 검증한다.
 
 ## 정적 빌보드·건물 등록 전 검사
 

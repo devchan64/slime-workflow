@@ -15,6 +15,28 @@ class MapEngineTests(TestCase):
             with self.subTest(change=change), self.assertRaisesRegex(ValueError, '표시 항목 형식 오류'):
                 catalog._display_position('a', valid | change)
 
+    def test_shared_thumbnail_requires_explicit_owner_and_registration(self):
+        owner = dict(column=0, row=0, thumbnailId='image.ui.world-map.reedhaven')
+        shared = dict(column=1, row=0, thumbnailId='image.ui.world-map.reedhaven')
+        nodes = dict(reedhaven=owner, waterknot=shared)
+        self.assertEqual(catalog._thumbnail_owners(nodes, {'reedhaven': {}}),
+                         {'reedhaven': 'reedhaven', 'waterknot': 'reedhaven'})
+        with self.assertRaisesRegex(ValueError, '소유 맵 오류'):
+            catalog._thumbnail_owners({'waterknot': shared}, {'reedhaven': {}})
+        with self.assertRaisesRegex(ValueError, '누락 .*reedhaven'):
+            catalog._thumbnail_owners(nodes, {})
+        with self.assertRaisesRegex(ValueError, '미사용 .*waterknot'):
+            catalog._thumbnail_owners(nodes, {'reedhaven': {}, 'waterknot': {}})
+        for invalid in ('image.ui.world-map.stonewarm', [], None):
+            with self.subTest(invalid=invalid), self.assertRaisesRegex(ValueError, '표시 항목 형식 오류'):
+                catalog._display_position('waterknot', dict(shared, thumbnailId=invalid))
+
+    def test_dedicated_thumbnail_never_falls_back_to_shared_art(self):
+        nodes = dict(waterknot=dict(column=0, row=0, thumbnailId='image.ui.world-map.waterknot'))
+        self.assertEqual(catalog._thumbnail_owners(nodes, {'waterknot': {}}), {'waterknot': 'waterknot'})
+        with self.assertRaisesRegex(ValueError, '누락 .*waterknot'):
+            catalog._thumbnail_owners(nodes, {'reedhaven': {}})
+
     def world(self, direction='east', row=0, reverse='west', **link):
         nodes = dict(a=dict(column=0, row=0), b=dict(column=4, row=row))
         sources = {
