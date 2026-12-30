@@ -1,0 +1,32 @@
+version: main
+status: user_approved
+character_id: geumulko
+exclusive_to: 그물코
+reference_scope: illustration
+artwork_type: prop_detail
+path: geumulko-layer-detail-main.png
+sha256: 80d3fe43d3479e7f2f0bbc3673ea0bed80a00569c9903509a398e94d4246d0d3
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  job: exec-a34607ff-d71c-49e3-bc3f-314b58c49a37
+  inputs:
+  - path: ../../../geumulko-four-directions-main.png
+    sha256: 3930277b28ed84bc55173dab6c7c75f1a1c98d80af260a6bcc43a00183000faf
+  - path: ../geumulko-layer-r1.png
+    sha256: 728c279120ff43245ce013d1defdea38144a6089408705dfe5f4a6bdac333349
+  prompt_sha256: 386e99e2327577f51da1d8a9e0b5c49479972f723bcff6be54f8fffa081d95d7
+adopted_from: geumulko-layer_detail-r1.png
+approval_report: trace-workwear-four-r1
+approval_item: geumulko-layer-detail
+choice_id: adopt-r1
+answered_at: '2026-12-30T02:08:35.637818+00:00'
+review_webp_sha256: a33d4a4c0bba7aa151a506559603b3fc21045c483c921c25547c7287dbf2936f
+four_directions_reference:
+  path: ../geumulko-layer-main.png
+  sha256: 728c279120ff43245ce013d1defdea38144a6089408705dfe5f4a6bdac333349
+scenes: '06.04'
+usage: 본인 왼쪽 어깨에 접어 꿰맨 천과 안에 넣은 보증 쪽 둘 및 수선용 천을 허리 주머니와 구분한다.
+priority: 벗은 상태와 내부 구조는 상세도, 착용 시 높이·방향·외곽은 채택 전신을 따른다.

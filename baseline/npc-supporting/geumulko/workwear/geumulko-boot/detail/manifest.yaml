@@ -1,0 +1,32 @@
+version: main
+status: user_approved
+character_id: geumulko
+exclusive_to: 그물코
+reference_scope: illustration
+artwork_type: prop_detail
+path: geumulko-boot-detail-main.png
+sha256: ae60ef11dcd96c0b04c83ff1507aa3d3b89a8cea1e3123694812c4feddb78215
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  job: exec-b0ac2b8b-831d-490e-9e17-ec74fd37c738
+  inputs:
+  - path: ../../../geumulko-four-directions-main.png
+    sha256: 3930277b28ed84bc55173dab6c7c75f1a1c98d80af260a6bcc43a00183000faf
+  - path: ../geumulko-boot-r1.png
+    sha256: 330266d75502aa5ad01289771fa741ec790f8d2ce8de641f46917c656fd2036f
+  prompt_sha256: 3c5fe7d4ee5cfc1536f09423694a1c7779c1d11f120090669ed447d08b475672
+adopted_from: geumulko-boot_detail-r1.png
+approval_report: trace-workwear-four-r1
+approval_item: geumulko-boot-detail
+choice_id: adopt-r1
+answered_at: '2026-12-30T02:08:35.637818+00:00'
+review_webp_sha256: 3933dd666fe9d6cd298d9123ed9f8a894b80fcd8dc0c43351573f72d1dc602ea
+four_directions_reference:
+  path: ../geumulko-boot-main.png
+  sha256: c28d8b0f74ee46ead690f33f080e84b6ed19614a17ec7f1500e4329465d93a15
+scenes: 14.05~15.05
+usage: 14.05는 원래 장화 손상, 15.01부터 본인 왼발에 대여품을 착용하고 15.05 반납 후 기본복으로 돌아간다. 왼발은 작화 기준이다.
+priority: 벗은 상태와 내부 구조는 상세도, 착용 시 높이·방향·외곽은 채택 전신을 따른다.

@@ -55,3 +55,14 @@ review_webp_sha256: 49f1069f3667ad12372708d177d8672924085af3234263805d14d28c48bc
 four_directions_reference:
   path: bopul-four-directions-main.png
   sha256: 0d3b7a151d493abf2e7ffbf2745ca649e0ec2df3ca06c0035e19fa97616c531e
+workwear:
+  bopul-boots:
+    path: workwear/bopul-boots/bopul-boots-main.png
+    sha256: ed2f27e0af8f3b1e0463a047a7187ec192637f973c6109f1dbc1ced9df6d6074
+    manifest: workwear/bopul-boots/manifest.yaml
+    scenes: 03.03~03.11
+  bopul-boots-detail:
+    path: workwear/bopul-boots/detail/bopul-boots-detail-main.png
+    sha256: 8115e8916c322cc2cd70cd1d3f2e79a121ec28bff71956248b3c5d750ef6842c
+    manifest: workwear/bopul-boots/detail/manifest.yaml
+    scenes: 03.03~03.11

@@ -55,3 +55,24 @@ review_webp_sha256: c24b7aa58f4ad7b48d036452f698c2ea1148a32f705a6a7cc37c8abe1684
 four_directions_reference:
   path: geumulko-four-directions-main.png
   sha256: 3930277b28ed84bc55173dab6c7c75f1a1c98d80af260a6bcc43a00183000faf
+workwear:
+  geumulko-layer:
+    path: workwear/geumulko-layer/geumulko-layer-main.png
+    sha256: 728c279120ff43245ce013d1defdea38144a6089408705dfe5f4a6bdac333349
+    manifest: workwear/geumulko-layer/manifest.yaml
+    scenes: '06.04'
+  geumulko-boot:
+    path: workwear/geumulko-boot/geumulko-boot-main.png
+    sha256: c28d8b0f74ee46ead690f33f080e84b6ed19614a17ec7f1500e4329465d93a15
+    manifest: workwear/geumulko-boot/manifest.yaml
+    scenes: 14.05~15.05
+  geumulko-layer-detail:
+    path: workwear/geumulko-layer/detail/geumulko-layer-detail-main.png
+    sha256: 80d3fe43d3479e7f2f0bbc3673ea0bed80a00569c9903509a398e94d4246d0d3
+    manifest: workwear/geumulko-layer/detail/manifest.yaml
+    scenes: '06.04'
+  geumulko-boot-detail:
+    path: workwear/geumulko-boot/detail/geumulko-boot-detail-main.png
+    sha256: ae60ef11dcd96c0b04c83ff1507aa3d3b89a8cea1e3123694812c4feddb78215
+    manifest: workwear/geumulko-boot/detail/manifest.yaml
+    scenes: 14.05~15.05

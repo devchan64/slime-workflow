@@ -1,0 +1,26 @@
+version: r1
+status: review
+character_id: geumulko
+exclusive_to: 그물코
+reference_scope: illustration
+artwork_type: four_directions
+path: geumulko-layer-r1.png
+sha256: 728c279120ff43245ce013d1defdea38144a6089408705dfe5f4a6bdac333349
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  job: exec-d3026ec7-c4b4-435d-9c6e-cfc2561e5fb9
+  inputs:
+  - path: ../../../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+  - path: ../../geumulko-four-directions-main.png
+    sha256: 3930277b28ed84bc55173dab6c7c75f1a1c98d80af260a6bcc43a00183000faf
+  prompt_sha256: d4a9e94973a25589373abbd6cbe0b921bc3993625f6700f9c1e6221d43e2b991
+measurement: geumulko-layer-r1 · Y 26/109/569 px · 6.5등신 · 정면 560 px · +1, +11, +9
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면

@@ -55,3 +55,9 @@ review_webp_sha256: 85beff9f16eabec2980c9dd6a5d23c9a6299f064b54c52fee0d03b2adcaf
 four_directions_reference:
   path: deotbom-four-directions-main.png
   sha256: 5084733ef6be14f28405d9f57a8bf16815b1da8c6c2cbf600ce2084754166d9f
+workwear:
+  deotbom-footwear:
+    path: workwear/deotbom-footwear/deotbom-footwear-main.png
+    sha256: 778b3c91cc476c1bc136fec2706b5cdccbc3f9ee7f2a0f2670a92944f38198b1
+    manifest: workwear/deotbom-footwear/manifest.yaml
+    scenes: 17.03 · 46.01

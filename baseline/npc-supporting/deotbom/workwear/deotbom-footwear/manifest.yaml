@@ -1,0 +1,38 @@
+version: main
+status: user_approved
+character_id: deotbom
+exclusive_to: 덧봄
+reference_scope: illustration
+artwork_type: four_directions
+path: deotbom-footwear-main.png
+sha256: 778b3c91cc476c1bc136fec2706b5cdccbc3f9ee7f2a0f2670a92944f38198b1
+dimensions_px:
+- 1254
+- 1254
+source:
+  generator: ImageGen
+  job: exec-6ec1147b-fff2-41f0-81be-c281d2539847
+  inputs:
+  - path: ../../../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+  - path: ../../deotbom-four-directions-main.png
+    sha256: 5084733ef6be14f28405d9f57a8bf16815b1da8c6c2cbf600ce2084754166d9f
+  prompt_sha256: 61801ce01c05ec910e9347442c093bdf1a02dfb1e6433d89647980f8e7201f4d
+measurement: deotbom-footwear-r1 · Y 24/113/596 px · 6.4등신 · 정면 588 px · +2, +12,
+  +10
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+adopted_from: deotbom-footwear-r1.png
+approval_report: trace-workwear-four-r1
+approval_item: deotbom-footwear
+choice_id: adopt-r1
+answered_at: '2026-12-30T02:08:35.637818+00:00'
+review_webp_sha256: a2e7d5bb9c536a453ad22270ac77efd054f16b9006ddd1261c078fe8be1d0860
+four_directions_reference:
+  path: deotbom-footwear-main.png
+  sha256: 778b3c91cc476c1bc136fec2706b5cdccbc3f9ee7f2a0f2670a92944f38198b1
+scenes: 17.03 · 46.01
+usage: 낮은 널과 바위에서 작업할 때 착용한다.

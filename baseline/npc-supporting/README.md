@@ -39,3 +39,14 @@
 | 그물코 | [4방향 전신](geumulko/geumulko-four-directions-main.png) · [기록](geumulko/manifest.yaml) | r4 |
 | 빗장 | [4방향 전신](bitjang/bitjang-four-directions-main.png) · [기록](bitjang/manifest.yaml) | r3 |
 | 덧봄 | [4방향 전신](deotbom/deotbom-four-directions-main.png) · [기록](deotbom/manifest.yaml) | r4 |
+
+### 장면별 작업복
+
+기본 전신은 유지한다. 착용 시 높이와 좌우는 아래 전신을 따르고, 벗은 소품과 내부 구조는 상세도를 따른다. 그물코의 대여품은 15.01부터 15.05 반납 전까지 왼발에 신는다. 14.05는 원래 장화의 손상 장면이다.
+
+| 인물 | 용도 | 장면 | 4방향 전신 | 소품 상세도 |
+|---|---|---|---|---|
+| 보풀 | 풀무릎 조사 장화 | 03.03~03.11 | [r1](bopul/workwear/bopul-boots/bopul-boots-main.png) · [기록](bopul/workwear/bopul-boots/manifest.yaml) | [r1](bopul/workwear/bopul-boots/detail/bopul-boots-detail-main.png) · [기록](bopul/workwear/bopul-boots/detail/manifest.yaml) |
+| 그물코 | 젖은 덧옷 | 06.04 | [r1](geumulko/workwear/geumulko-layer/geumulko-layer-main.png) · [기록](geumulko/workwear/geumulko-layer/manifest.yaml) | [r1](geumulko/workwear/geumulko-layer/detail/geumulko-layer-detail-main.png) · [기록](geumulko/workwear/geumulko-layer/detail/manifest.yaml) |
+| 그물코 | 대여 장화 | 14.05~15.05 | [r2](geumulko/workwear/geumulko-boot/geumulko-boot-main.png) · [기록](geumulko/workwear/geumulko-boot/manifest.yaml) | [r1](geumulko/workwear/geumulko-boot/detail/geumulko-boot-detail-main.png) · [기록](geumulko/workwear/geumulko-boot/detail/manifest.yaml) |
+| 덧봄 | 발목 작업화 | 17.03 · 46.01 | [r1](deotbom/workwear/deotbom-footwear/deotbom-footwear-main.png) · [기록](deotbom/workwear/deotbom-footwear/manifest.yaml) | — |
