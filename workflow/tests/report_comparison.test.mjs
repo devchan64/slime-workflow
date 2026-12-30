@@ -108,3 +108,14 @@ test('비교 로딩 중 모든 맞춤 승인안을 잠그고 완료 뒤에도 �
   const done=renderToStaticMarkup(React.createElement(entry.exports.ReportItem,{item:{...item,status:'done',choice_id:'second'}}));
   assert.match(done,/처리 완료 · 다음 구도/);
 });
+
+test('다른 페이지의 항목은 메모 초안을 유지할 수 있도록 숨기고 저장 오류가 난 항목을 알린다',async () => {
+  const item={id:'art-32',question:'후보 확인',status:'pending',memo:'기준 메모'};
+  const html=renderToStaticMarkup(React.createElement(entry.exports.ReportItem,{item,hidden:true,number:32}));
+  assert.match(html,/<li[^>]*hidden[^>]*data-item-id="art-32"/);
+  assert.match(html,/기준 메모/);
+  const errors=[];
+  const ok=await entry.exports.savePendingMemos(new Map([['art-32',async()=>false]]),id=>errors.push(id));
+  assert.equal(ok,false);
+  assert.deepEqual(errors,['art-32']);
+});

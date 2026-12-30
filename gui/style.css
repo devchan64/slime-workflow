@@ -1513,6 +1513,17 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-memo textarea {box-sizing:border-box;width:100%;resize:vertical;font:inherit;padding:.6rem}
 .report-memo > div {display:flex;align-items:center;flex-wrap:wrap;gap:.6rem;margin-top:.4rem}
 .report-memo [role=status] {font-size:.9em}
+.report-rows > li[hidden] {display:none}
+.report-rows > li:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.report-item-nav {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;background:var(--surface);padding-block:.5rem;border-block-end:1px solid var(--line)}
+.report-item-nav > div {min-width:0}
+.report-item-nav > div:first-child {flex:1 1 15rem}
+.report-item-nav select {min-width:0;max-width:100%;width:12rem;flex:1 1 12rem;text-overflow:ellipsis}
+.report-item-nav .gallery-results-bar {margin:0}
+.report-item-nav .gallery-page-hint:empty {display:none}
+@media (min-width:48rem) and (min-height:32rem) {
+  .report-item-nav {position:sticky;top:0;z-index:2}
+}
 .report-rows > li + li {border-block-start:1px solid var(--line)}
 .report-rows > li > :first-child {flex:1 1 22rem}
 .report-meta,.report-progress > span:not(.status-tag) {color:var(--muted)}

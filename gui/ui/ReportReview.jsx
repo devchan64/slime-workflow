@@ -5,6 +5,7 @@ import {managementCommand} from "../managementCommand.js";
 import {HERMES_AGENT_SERVICE} from "../hermesQueryCommands.mjs";
 import {requestErrorMessage} from "../requestError.mjs";
 import StatusTag from "../StatusTag.jsx";
+import ReportItemNavigation, {useReportItems} from "./ReportItemNavigation.jsx";
 import ReportList, {ReportProgress} from "./ReportList.jsx";
 import {listQuery, readListQuery, reportKey} from "./reportList.mjs";
 
@@ -27,14 +28,17 @@ const comparisonSides = {before:"변경 전", after:"후보"};
 const memoLimit = 2000;
 
 // 저장 중 다시 렌더링되면 등록된 콜백이 바뀌므로 검토 시작 시점의 목록을 사용한다.
-export async function savePendingMemos(memoSaves) {
-  for (const saveMemo of Array.from(memoSaves.values())) {
-    if (!await saveMemo()) return false;
+export async function savePendingMemos(memoSaves, onFailure) {
+  for (const [itemId, saveMemo] of Array.from(memoSaves)) {
+    if (!await saveMemo()) {
+      onFailure?.(itemId);
+      return false;
+    }
   }
   return true;
 }
 
-function ReviewMemo({reportId, item, reviewing, memoSaves}) {
+function ReviewMemo({reportId, item, reviewing, memoSaves, onMemoSaved}) {
   const [draft, setDraft] = useState(item.memo ?? "");
   const [saved, setSaved] = useState(item);
   const [saving, setSaving] = useState(false);
@@ -59,6 +63,7 @@ function ReviewMemo({reportId, item, reviewing, memoSaves}) {
       const updated = response.items.find(row => row.id === item.id);
       if (!updated || updated.memo !== draft) throw new Error("메모 저장 결과를 확인할 수 없습니다.");
       setSaved(updated);
+      onMemoSaved?.(updated);
       return true;
     } catch (problem) {
       setError(requestErrorMessage(problem));
@@ -98,7 +103,7 @@ export function ReportMarkdown({children}) {
   </div>;
 }
 
-export function ReportItem({reportId, item, note, value, reviewing, onChange, memoSaves}) {
+export function ReportItem({reportId, item, note, value, reviewing, onChange, memoSaves, onMemoSaved, hidden, number}) {
   const [loaded, setLoaded] = useState(new Set());
   const [failed, setFailed] = useState(false);
   const hasComparison = item.comparison !== undefined;
@@ -114,9 +119,9 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange, me
     ...option, disabled:reviewing || ((option.decision ?? option.value) === decision.approved && (waiting || unavailable)),
   }));
 
-  return <li>
+  return <li hidden={hidden} data-item-id={item.id} tabIndex={-1}>
     <div className="report-note">
-      <div className="report-question"><h3>{item.question}</h3><span className="report-meta">{item.id}</span></div>
+      <div className="report-question"><h3>{number && <span className="report-meta">{number} · </span>}{item.question}</h3><span className="report-meta">{item.id}</span></div>
       {(item.focus || note) && <section className="report-focus">
         <h4>검수할 지점</h4>
         {item.focus && <ReportMarkdown>{item.focus}</ReportMarkdown>}
@@ -143,10 +148,20 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange, me
         <SegmentedControl label={"판단 선택지 ("+item.id+")"} value={value} options={options} onChange={onChange}/>
       </div> :
       <StatusTag tone={itemTone[item.status]}>{statusLabels.get(item.status) ?? "상태 확인 필요"}{selected && " · "+selected.label}</StatusTag>}
-    <ReviewMemo reportId={reportId} item={item} reviewing={reviewing} memoSaves={memoSaves}/>
+    <ReviewMemo reportId={reportId} item={item} reviewing={reviewing} memoSaves={memoSaves} onMemoSaved={onMemoSaved}/>
     {item.result && <p className="report-result">{item.result}</p>}
   </li>;
 }
+
+// 처음부터 모든 문항의 마크다운과 사진을 만들지 않는다. 열어 본 문항은 초안과 로드 상태를 보존한다.
+const VisitedItem = React.memo(function VisitedItem({hidden, onSelect, ...props}) {
+  const [visited, setVisited] = useState(!hidden);
+  React.useLayoutEffect(() => {
+    if (!hidden) setVisited(true);
+  }, [hidden]);
+  if (hidden && !visited) return null;
+  return <ReportItem {...props} hidden={hidden} onChange={value => onSelect(props.item.id, value)}/>;
+});
 
 const tags = new Set("article section h1 h2 h3 h4 p br hr ul ol li dl dt dd strong em b i pre code blockquote table caption thead tbody tr th td details summary span div".split(" "));
 
@@ -208,6 +223,7 @@ export default function ReportReview() {
   const submitting = useRef(false);
   const sections = useMemo(() => id && data ? renderBody(data) : null, [id, data]);
   const answers = id && data ? selectedAnswers(data.items, choices) : [];
+  const navigation = useReportItems(id && data ? data.items : [], choices);
   const hasPending = id && data?.items.some(item => item.status === decision.pending);
 
   useEffect(() => {
@@ -235,22 +251,30 @@ export default function ReportReview() {
   }, [reviewing, message]);
 
   useEffect(() => {
-    if (!choices.size) return;
     function warnBeforeLeaving(event) {
+      if (!choices.size && !memoSaves.size) return;
       event.preventDefault();
       event.returnValue = true;
     }
     window.addEventListener("beforeunload", warnBeforeLeaving);
     return () => window.removeEventListener("beforeunload", warnBeforeLeaving);
-  }, [choices.size]);
+  }, [choices.size, memoSaves]);
 
-  function choose(itemId, value) {
-    const next = new Map(choices);
-    if (value === decision.pending) next.delete(itemId);
-    else next.set(itemId, value);
-    setChoices(next);
+  const updateMemo = React.useCallback(updated => {
+    setData(current => ({...current, items:current.items.map(item => item.id === updated.id ?
+      {...item, memo:updated.memo, memo_revision:updated.memo_revision} : item)}));
+  }, []);
+
+  const choose = React.useCallback((itemId, value) => {
+    navigation.remember(itemId);
+    setChoices(previous => {
+      const next = new Map(previous);
+      if (value === decision.pending) next.delete(itemId);
+      else next.set(itemId, value);
+      return next;
+    });
     setMessage("");
-  }
+  }, [navigation.remember]);
 
   async function reviewAnswers() {
     if (submitting.current || !answers.length) return;
@@ -258,7 +282,7 @@ export default function ReportReview() {
     setPreparing(true);
     setError("");
     try {
-      if (!await savePendingMemos(memoSaves)) {
+      if (!await savePendingMemos(memoSaves, navigation.reveal)) {
         setError("메모 저장을 완료하지 못했습니다. 항목별 저장 상태를 확인한 뒤 다시 검토하세요.");
         return;
       }
@@ -306,10 +330,13 @@ export default function ReportReview() {
         {sections.body.some(node => typeof node === "string" ? node.trim() : node) && <div className="report-body" tabIndex={0} role="region" aria-label="리포트 본문">{sections.body}</div>}
       </GeneratorSectionCard>
       <GeneratorSectionCard defaultOpen title="검수 항목" summary={answers.length ? "확정 전 "+answers.length+"건" : describeProgress(countProgress(data.items))}>
-        {hasPending && <p>선택한 항목만 확정됩니다. 미응답은 나중에 답변할 수 있습니다.</p>}
-        <ol className="report-rows">
-          {data.items.map(item => <ReportItem key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing || preparing} memoSaves={memoSaves}
-            value={choices.get(item.id) ?? decision.pending} onChange={value => choose(item.id, value)}/>)}
+        {hasPending && <p>검색 결과 밖과 다른 페이지에서 선택한 답변도 함께 검토합니다. 미응답은 나중에 답변할 수 있습니다.</p>}
+        <ReportItemNavigation navigation={navigation} choices={choices} disabled={reviewing || preparing} review={reviewAnswers}/>
+        {/* 페이지 밖의 초안과 저장 콜백은 답변 검토가 끝날 때까지 유지한다. */}
+        <ol className="report-rows" ref={navigation.list}>
+          {data.items.map((item,index) => <VisitedItem number={index+1} hidden={!navigation.visibleIds.has(item.id)}
+            onMemoSaved={updateMemo} key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing || preparing} memoSaves={memoSaves}
+            value={choices.get(item.id) ?? decision.pending} onSelect={choose}/>)}
         </ol>
         {!reviewing && error && <p role="alert">{error}</p>}
         {hasPending && !reviewing && <ActionButton buttonRef={triggerRef} variant="primary"
