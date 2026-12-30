@@ -52,6 +52,8 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 이 경로는 승인된 제작 자산을 식별자·버전·출처·해시와 함께 보관한다. 생성 후보와 게임 런타임 채택은 구분한다.
 
+- [페인편 대련 판정 장비](props/feinn-judging-main.png) · `baseline.props.feinn-judging` · `main` · ImageGen · `feinn-equipment-continuity-r1/feinn-judging` · SHA-256 `2d054ede98d84f46ec8b941a44da7a9d1864ba90df53e48c4a6b28281e8f248a`
+  - 가슴 유효 면에 닫힌 원과 옆끈의 열린 잔광을 구분한다. 판정석은 한 쌍이다. 57.12~58.02는 뒷덮개의 절개와 실 위치만 참조한다. 60.03의 옆끈은 교체한 덮개와 별개다.
 - [목재 기중기 4면 정투상도](props/quarry-wooden-derrick-orthographic-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 외형 기준. `baseline.props.quarry-wooden-derrick-orthographic` · `main` · Antigravity 제작, 회전판 위에 권양기를 배치한 정투상도 r4 채택 · 1024×1024 JPG · SHA-256 `f0093caa9239fcdcac77bafa130dc478b31d16f7ac1a5feb1e49a0b5d1a34418`
 - [목재 기중기 쿼터뷰](props/quarry-wooden-derrick-quarter-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 사선 외형 기준. `baseline.props.quarry-wooden-derrick-quarter` · `main` · Antigravity 제작, 정투상도 r4 기반 쿼터뷰 r13 채택 · 1024×1024 JPG · SHA-256 `0920cb88a522773456cb490c3d8c095ea882d4a4eb3dcd5afd7f0d63b5a90281`
 - [가람](player/garam/README.md)의 외형과 전투 시작 프레임, 동작은 `player/garam/`에 보관한다.
