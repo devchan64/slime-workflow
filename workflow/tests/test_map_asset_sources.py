@@ -255,6 +255,40 @@ class MapAssetSourceTests(unittest.TestCase):
         self.assertEqual(json.loads(first_response_bytes)['tile']['sha256'], 'before')
         self.assertEqual(json.loads(second_response_bytes)['tile']['sha256'], 'after')
 
+    def test_separate_map_requests_reuse_parsing_and_isolate_changes(self):
+        with TemporaryDirectory() as directory:
+            root=Path(directory)
+            path=root/'registry.yaml'
+            asset=dict(managementId='unique-cache-test',version='v1',path='tile',sha256='a'*64,source={'n':1})
+            text=yaml.safe_dump(dict(schema_version=1,assets=[asset]))
+            path.write_text(text)
+            with patch('workflow.common.map_tile_assets.RegistrationEdit.open',return_value=path), patch(
+                'workflow.common.map_tile_assets.yaml.load',wraps=yaml.load
+            ) as parse:
+                with registry_read_scope():
+                    load_registered_tiles(root)[1]['tile']['source']['n']=7
+                with registry_read_scope():
+                    self.assertEqual(load_registered_tiles(root)[1]['tile']['source']['n'],1)
+                self.assertEqual(parse.call_count,1)
+                path.write_text(text.replace('v1','v2'))
+                with registry_read_scope():
+                    self.assertEqual(load_registered_tiles(root)[1]['tile']['version'],'v2')
+                self.assertEqual(parse.call_count,2)
+
+    def test_image_request_copies_only_its_own_registry_entry(self):
+        assets=[dict(managementId=key,version='v1',path=key,sha256='b'*64,source={'x':1})
+                for key in ('ground','wall')]
+        with TemporaryDirectory() as directory, registry_read_scope():
+            root=Path(directory)
+            path=root/'registry.yaml'
+            path.write_text(yaml.safe_dump(dict(schema_version=1,assets=assets)))
+            with patch('workflow.common.map_tile_assets.RegistrationEdit.open',return_value=path):
+                _,records=load_registered_tiles(root,only_path='ground')
+                self.assertEqual(list(records),['ground'])
+                records['ground']['source']['x']=42
+                self.assertEqual(load_registered_tiles(root,only_path='unknown')[1],{})
+                self.assertEqual(load_registered_tiles(root)[1],{asset['path']:asset for asset in assets})
+
     def test_registry_scope_rechecks_content_and_isolates_mutations(self):
         with TemporaryDirectory() as directory, registry_read_scope():
             root = Path(directory)

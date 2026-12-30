@@ -18,12 +18,14 @@ import os
 import re
 from pathlib import Path
 import yaml
+from slime_engine.battlefield import TEXTURE_KEY
+from slime_engine.billboard import POSITION
 from slime_engine.bridges import validate_field_bridges
 from slime_engine.field import OBJECTS, field_blocked_edges, tower_cells, tower_start
 from slime_engine.geometry import BLOCKED, COLUMNS, ROWS, board_cells, point
 from slime_engine.layout import CONNECTIONS, DIRECTION
 from slime_engine.terrain import BRIDGES, ELEVATIONS, field_blocked_cells, is_map_elevation, reachable_cells
-from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset
+from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_asset, registry_read_scope
 from workflow.common.map_asset_sources import START_POINT, load_registered_map_review, normalize_field_surface_data, map_wall_tile_records, validate_map_cliff_overrides
 from workflow.common.map_asset_sources import FIELD_CODES_PATH, TERRAIN_POLICY_REVISION, field_movement_policy
 from workflow.common.sprite_display_properties import apply_sprite_display_properties, collect_billboard_blocked_cells
@@ -34,6 +36,8 @@ from workflow.maintenance.sync_billboard_catalog import load_unique_yaml_documen
 MAP_EDITOR_STORAGE_ROOT=Path(__file__).resolve().parents[3]/'.tmp/map-layout-editor'
 MAP_EDITOR_ALLOWED_COMMANDS=('map-edit-load','map-edit-preview','map-edit-save')
 MAP_EDITOR_SAVE_LOCK = threading.RLock()
+CLIFF_OVERRIDES = 'cliffOverrides'
+WALL = 'wall'
 
 
 def inspect_map_save_pending(current_marker_path):
@@ -105,6 +109,7 @@ def editor_movement_policy(current_asset_root, current_revision_hash):
     return current_allowed_codes, blocked_terrain_names, current_revision_hash
 
 
+@registry_read_scope()
 def load_map_editor_document(current_request_payload):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'map'}:raise ValueError('map ID만 지정하세요. 현재 야외필드 편집을 지원합니다.')
     current_asset_root,current_source_paths,current_documents,current_source_bytes,current_revision_hash=read_map_editor_snapshot(current_request_payload['map'])
@@ -148,6 +153,7 @@ def validate_field_connectivity(render: dict, terrain: dict, blocked: set[tuple[
     return len(reached)
 
 
+@registry_read_scope()
 def validate_map_editor_changes(current_request_payload):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)-{'terrainEffects','ambientTint'}!={'map','revision','cells','objects'}:raise ValueError('map·revision·cells·objects가 필요합니다.')
     current_asset_root,current_source_paths,current_documents,current_source_bytes,current_revision_hash=read_map_editor_snapshot(current_request_payload['map'])
@@ -163,9 +169,13 @@ def validate_map_editor_changes(current_request_payload):
     current_changed_cells=current_request_payload['cells']
     if not isinstance(current_changed_cells,list) or len(current_changed_cells)>current_column_count*current_row_count:raise ValueError('셀 변경 목록 오류')
     current_seen_positions=set();current_blocked_positions={tuple(current_position) for current_position in current_terrain_data['blocked']}
+    # 기존 순서를 유지하고 교체한 벽면만 입력 순서대로 끝에 붙인다.
+    wall_records = current_tile_data.get(CLIFF_OVERRIDES, [])
+    walls_by_cell = {point(item[POSITION]): item for item in wall_records}
+    wall_updates = {}
     changed_cell_count=0
     for current_cell_record in current_changed_cells:
-        if not isinstance(current_cell_record,dict) or set(current_cell_record) not in ({'column','row','tile','height','blocked'},{'column','row','tile','height','blocked','wall'}):raise ValueError('셀 변경 필드 오류')
+        if not isinstance(current_cell_record,dict) or set(current_cell_record) not in ({'column','row','tile','height','blocked'},{'column','row','tile','height','blocked',WALL}):raise ValueError('셀 변경 필드 오류')
         current_cell_column=current_cell_record['column'];current_cell_row=current_cell_record['row']
         if type(current_cell_column) is not int or type(current_cell_row) is not int or not 0<=current_cell_column<current_column_count or not 0<=current_cell_row<current_row_count:raise ValueError('셀 좌표 범위 오류')
         current_cell_position=(current_cell_column,current_cell_row)
@@ -177,24 +187,26 @@ def validate_map_editor_changes(current_request_payload):
             raise ValueError('타일·고도(0~20)·통행 차단 값 오류')
         if current_allowed_codes[current_cell_record['tile']] in blocked_terrain_names and not current_cell_record['blocked']:raise ValueError('차단 타일은 통행 차단을 켜세요.')
         position={'column':current_cell_column,'row':current_cell_row}
-        wall_changed=('wall' in current_cell_record and
-                      {'position':position,'textureKey':current_cell_record['wall']} not in current_tile_data.get('cliffOverrides',[]))
+        wall_changed = (WALL in current_cell_record and
+                        walls_by_cell.get(current_cell_position) !=
+                        {POSITION: position, TEXTURE_KEY: current_cell_record[WALL]})
         if (current_tile_data['rows'][current_cell_row][current_cell_column]!=current_cell_record['tile']
                 or current_terrain_data[ELEVATIONS][current_cell_row][current_cell_column]!=current_cell_record['height']
                 or (current_cell_position in current_blocked_positions)!=current_cell_record['blocked']
                 or wall_changed):
             changed_cell_count+=1
         if wall_changed:
-            current_wall_records=[current_wall_record for current_wall_record in current_tile_data.get('cliffOverrides',[]) if current_wall_record['position']!={'column':current_cell_column,'row':current_cell_row}]
-            current_wall_records.append({'position':{'column':current_cell_column,'row':current_cell_row},'textureKey':current_cell_record['wall']})
-            current_tile_data['cliffOverrides']=current_wall_records
+            wall_updates[current_cell_position] = {POSITION: position, TEXTURE_KEY: current_cell_record[WALL]}
         current_tile_row=list(current_tile_data['rows'][current_cell_row]);current_tile_row[current_cell_column]=current_cell_record['tile'];current_tile_data['rows'][current_cell_row]=''.join(current_tile_row)
         current_terrain_data[ELEVATIONS][current_cell_row][current_cell_column]=current_cell_record['height']
         if current_cell_record['blocked']:current_blocked_positions.add(current_cell_position)
         else:current_blocked_positions.discard(current_cell_position)
+    if wall_updates:
+        retained = [item for item in wall_records if point(item[POSITION]) not in wall_updates]
+        current_tile_data[CLIFF_OVERRIDES] = [*retained, *wall_updates.values()]
     # 원본 검사를 통과한 교량도 편집한 지면과 다시 대조해야 한다.
     validate_field_bridges(current_terrain_data)
-    validate_map_cliff_overrides(current_tile_data.get('cliffOverrides',[]),current_column_count,current_row_count)
+    validate_map_cliff_overrides(current_tile_data.get(CLIFF_OVERRIDES,[]),current_column_count,current_row_count)
     current_terrain_data['blocked']=[list(current_position) for current_position in sorted(current_blocked_positions,key=lambda current_position:(current_position[1],current_position[0]))]
     current_object_records=current_request_payload['objects']
     if not isinstance(current_object_records,list) or len(current_object_records)>1000:raise ValueError('빌보드 목록 오류')
@@ -240,7 +252,7 @@ def validate_map_editor_changes(current_request_payload):
         elevations=current_terrain_data[ELEVATIONS], terrainRows=current_tile_data[ROWS],
         objects=copy.deepcopy(current_tile_data['objects']),
     )
-    current_render_record['cliffOverrides']=copy.deepcopy(current_tile_data.get('cliffOverrides',[]))
+    current_render_record[CLIFF_OVERRIDES]=copy.deepcopy(current_tile_data.get(CLIFF_OVERRIDES,[]))
     apply_sprite_display_properties(current_render_record,current_property_data)
     current_render_record['spriteProperties']={current_record['textureKey']:current_property_data[current_record['textureKey']] for current_record in current_object_records}
     objects = current_render_record[OBJECTS]

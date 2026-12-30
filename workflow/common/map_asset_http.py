@@ -77,14 +77,16 @@ def read_map_asset_response(request_path_value):
         return json.dumps(load_world_review_catalog(),ensure_ascii=False).encode(),'application/json; charset=utf-8'
     if current_request_path.startswith('/management/map-assets/thumbnails/'):
         current_asset_name = current_request_path.removeprefix('/management/map-assets/thumbnails/')
-        current_asset_root,current_asset_records = load_registered_tiles()
-        current_asset_path,_ = resolve_registered_asset('assets/ui/world-map/thumbnails/'+current_asset_name,current_asset_root,current_asset_records,'assets/ui/world-map/thumbnails')
+        asset_path = 'assets/ui/world-map/thumbnails/'+current_asset_name
+        current_asset_root,current_asset_records = load_registered_tiles(only_path=asset_path)
+        current_asset_path,_ = resolve_registered_asset(asset_path,current_asset_root,current_asset_records,'assets/ui/world-map/thumbnails')
         if current_asset_path.suffix != '.png': raise ValueError('지원하지 않는 썸네일 형식')
         return current_asset_path.read_bytes(),'image/png'
     if current_request_path.startswith('/management/map-assets/billboards/'):
         current_asset_name = current_request_path.removeprefix('/management/map-assets/billboards/')
-        current_asset_root,current_asset_records = load_registered_tiles()
-        current_asset_path,_ = resolve_registered_asset('assets/billboards/'+current_asset_name,current_asset_root,current_asset_records,'assets/billboards')
+        asset_path = 'assets/billboards/'+current_asset_name
+        current_asset_root,current_asset_records = load_registered_tiles(only_path=asset_path)
+        current_asset_path,_ = resolve_registered_asset(asset_path,current_asset_root,current_asset_records,'assets/billboards')
         if current_asset_path.suffix != '.png': raise ValueError('지원하지 않는 빌보드 형식')
         return current_asset_path.read_bytes(),'image/png'
     if current_request_path == '/management/map-assets/textures':
@@ -96,13 +98,14 @@ def read_map_asset_response(request_path_value):
         return json.dumps(build_registered_map_review(current_map_identifier),ensure_ascii=False).encode(),'application/json; charset=utf-8'
     if current_request_path.startswith('/management/map-assets/structures/'):
         current_asset_name = current_request_path.removeprefix('/management/map-assets/structures/')
-        current_asset_root,current_asset_records = load_registered_tiles()
-        current_asset_path,_ = resolve_registered_asset('assets/buildings/'+current_asset_name,current_asset_root,current_asset_records,'assets/buildings')
+        asset_path = 'assets/buildings/'+current_asset_name
+        current_asset_root,current_asset_records = load_registered_tiles(only_path=asset_path)
+        current_asset_path,_ = resolve_registered_asset(asset_path,current_asset_root,current_asset_records,'assets/buildings')
         if current_asset_path.suffix != '.png': raise ValueError('지원하지 않는 구조물 형식')
         return current_asset_path.read_bytes(),'image/png'
     if current_request_path.startswith('/management/map-assets/files/'):
         current_asset_relative = current_request_path.removeprefix('/management/map-assets/files/')
-        current_asset_root,current_asset_records = load_registered_tiles()
+        current_asset_root,current_asset_records = load_registered_tiles(only_path=current_asset_relative)
         if current_asset_relative.startswith('assets/backgrounds/battle/'):
             current_asset_path,_ = resolve_registered_asset(current_asset_relative,current_asset_root,current_asset_records,'assets/backgrounds/battle')
         elif current_asset_relative.startswith('assets/sprites/effects/'):

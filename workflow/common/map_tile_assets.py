@@ -4,6 +4,8 @@ from workflow.common.asset_registrations import RegistrationEdit
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
+from functools import lru_cache
+from threading import Lock
 import hashlib
 from workflow.common.actor_ledger import read_asset_bytes
 import os
@@ -37,7 +39,7 @@ _registry_snapshot = ContextVar('map_registry_snapshot', default=None)
 
 @contextmanager
 def registry_read_scope():
-    # Reuse only the last parsed registry within a request or explicit read batch.
+    # 조회 범위에서는 검증된 등록부의 사본을 재사용할 수 있다.
     if _registry_snapshot.get() is not None:
         yield
         return
@@ -48,13 +50,40 @@ def registry_read_scope():
         _registry_snapshot.reset(token)
 
 
-def load_registered_tiles(asset_repository_path=None):
+def load_registered_tiles(asset_repository_path=None, *, only_path=None):
+    """이미지 한 장 요청은 해당 행만 복사한다. 원문 갱신과 해시 대조는 전체 조회와 같다."""
+    root, records = _registry_records(asset_repository_path)
+    if only_path is not None:
+        return root, {only_path: deepcopy(records[only_path])} if only_path in records else {}
+    return root, deepcopy(records) if _registry_snapshot.get() is not None else records
+
+
+def _registry_records(asset_repository_path):
     asset_repository_path = Path(asset_repository_path or os.environ.get(ASSET_ROOT_VARIABLE, DEFAULT_ASSET_REPOSITORY)).resolve()
     # Always reopen the registry. A timestamp or size cannot detect all replacements.
     source = RegistrationEdit.open(asset_repository_path).read_text()
     snapshot = _registry_snapshot.get()
     if snapshot and snapshot[:2] == (asset_repository_path, source):
-        return asset_repository_path, deepcopy(snapshot[2])
+        return asset_repository_path, snapshot[2]
+    if snapshot is None:
+        return asset_repository_path, _parse_registered_tiles(source)
+    # 병렬 이미지 요청이 같은 원문을 동시에 파싱하지 않도록 한다.
+    with _registry_parse_lock:
+        records = _cached_registered_tiles(source)
+    _registry_snapshot.set((asset_repository_path, source, records))
+    return asset_repository_path, records
+
+
+_registry_parse_lock = Lock()
+
+
+@lru_cache(maxsize=1)
+def _cached_registered_tiles(source):
+    """전체 원문이 같은 경우에만 파싱 결과를 공유한다. 반환한 원본은 외부로 노출하지 않는다."""
+    return _parse_registered_tiles(source)
+
+
+def _parse_registered_tiles(source):
     asset_registry_record = yaml.load(source, Loader=UniqueAssetYamlLoader)
     if not isinstance(asset_registry_record, dict) or set(asset_registry_record) != {'schema_version', 'assets'} or type(asset_registry_record['schema_version']) is not int or asset_registry_record['schema_version'] != 1 or not isinstance(asset_registry_record['assets'], list):
         raise ValueError('에셋 등록부 형식 오류')
@@ -72,9 +101,7 @@ def load_registered_tiles(asset_repository_path=None):
             raise ValueError('에셋 ID·버전 또는 경로 중복')
         registered_version_pairs.add(current_version_pair)
         registered_tile_records[current_asset_record['path']] = current_asset_record
-    if snapshot is not None:
-        _registry_snapshot.set((asset_repository_path, source, deepcopy(registered_tile_records)))
-    return asset_repository_path, registered_tile_records
+    return registered_tile_records
 
 
 def validate_registered_tile_inventory(asset_repository_path=None, registered_tile_records=None):

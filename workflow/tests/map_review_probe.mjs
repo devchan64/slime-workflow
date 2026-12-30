@@ -64,13 +64,13 @@ function keyboard() {
 }
 
 async function selection() {
-  const code=section(review,'const currentMapCatalog=', 'if(!selectedMapRecord)')
+  const code=section(review,'const currentRequestedKind=', 'if(!selectedMapRecord)')
   const catalog=[{id:'field',kind:'field'},{id:'first',kind:'town'},{id:'second',kind:'town'}]
   const label={hidden:false},button={hidden:false},options=[]
   const select={closest:()=>label,append:option=>options.push(option.value)}
   const location={search:'?map=second',href:'https://example.invalid/?map=second',assign(url){this.target=url}}
   await runInNewContext('(async()=>{'+code+'})()',{
-    URL,URLSearchParams,location,fetchMapReviewRecord:()=>catalog,
+    URL,URLSearchParams,location,currentMapCatalog:catalog,
     Option:class {constructor(name,value){this.value=value}},
     document:{querySelector:key=>({'#map-select':select,'#load-map':button})[key]}
   })

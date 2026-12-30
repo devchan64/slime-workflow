@@ -1585,5 +1585,19 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .map-components option {padding:.35rem}
 .map-components p {margin:0}
 @media (min-width: 64rem) {
-  .map-workspace:has(.map-components) {grid-template-columns:minmax(16rem,26%) minmax(0,1fr)}
+  .map-workspace:has(.map-sidebar) {grid-template-columns:minmax(16rem,26%) minmax(0,1fr)}
 }
+.map-sidebar,.map-batch,.map-batch label {display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;min-width:0}
+.map-batch p {margin:0}
+.map-batch :is(select,input) {width:100%;min-width:0;box-sizing:border-box;padding:.5rem;background:var(--surface);color:inherit;font:inherit;border:1px solid var(--line);border-radius:.5rem}
+.map-batch ol {max-height:10rem;overflow:auto;padding-left:1.5rem}
+.map-batch-toggle {display:flex;align-items:center;gap:.5rem;min-height:2.75rem;font-weight:600}
+.map-selection-overlay {position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+@media (min-width:64rem) {
+  .map-workspace .map-review-viewport {position:sticky;top:1rem}
+  .map-sidebar {height:85vh;overflow:auto;align-content:start;scrollbar-gutter:stable}
+}
+
+.map-review .map-canvas-panel {display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;min-width:0}
+.map-review :is(.map-canvas-panel fieldset,.map-view-controls) {scroll-margin-block-start:1rem}
+.map-review :is(.map-canvas-panel fieldset,.map-view-controls):focus-visible {outline:2px solid var(--accent);outline-offset:2px}

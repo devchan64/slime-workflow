@@ -74,6 +74,7 @@ def load_current_texture_records(validate_complete_inventory=True):
                        f'기준 {expected_size[0]}×{expected_size[1]}px')
         exported_texture_records[current_tile_record['id']] = {
             **tile_provenance_record,
+            'tileCategory': current_tile_record['category'],
             'path': MAP_FILE_PREFIX + asset + '?v=' + tile_provenance_record['sha256'],
             'source': asset,
             'sha256': hashlib.sha256(texture_source_path.read_bytes()).hexdigest(),

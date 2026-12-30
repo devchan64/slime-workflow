@@ -7,6 +7,8 @@ import unittest
 from unittest.mock import patch
 import yaml
 from workflow.domains.map_assets import map_editor
+from workflow.common.map_asset_sources import TERRAIN_COST_DOCUMENT
+from slime_engine.battlefield import MOVEMENT_TILES
 from workflow.common.management_gateway import MANAGEMENT_SERVICE_COMMANDS, MANAGEMENT_COMMAND_ROUTES
 
 class MapLayoutEditorTests(unittest.TestCase):
@@ -159,7 +161,15 @@ class MapLayoutEditorTests(unittest.TestCase):
             current_metadata_path.write_text(yaml.safe_dump({'assets' if current_metadata_path.name=='registration-fixture.yaml' else 'files':current_entries},sort_keys=False))
         self.current_metadata_paths[2].write_text('schema_version: 1\nfamilies: {}\nbillboards: []\n')
         self.current_render_record={'id':'sample','startPoint':{'column':1,'row':1},'terrainCodes':{'K':'angular-quarry-scree','H':'dirt-road'},'connections':[{'direction':'east','column':2,'row':1}]}
-        self.current_input_payload={'map':'sample','revision':'revision','cells':[{'column':0,'row':0,'tile':'H','height':1,'blocked':False}],'objects':[]}
+        policy = self.current_metadata_paths[1].parent / TERRAIN_COST_DOCUMENT
+        policy.parent.mkdir(parents=True,exist_ok=True)
+        cost = dict(baseCost=1, extraChanceBasisPoints=0, extraCost=0)
+        tiles = set(MOVEMENT_TILES.values()) | set(self.current_render_record['terrainCodes'].values())
+        rows = [dict(tileId=tile, walkable=True, fp=cost.copy(), ap=cost.copy()) for tile in sorted(tiles)]
+        policy.write_text(yaml.safe_dump(dict(data=dict(version=4, rollTarget='destination_tile', rows=rows))))
+        digest = hashlib.sha256(policy.read_bytes()).hexdigest()
+        revision = hashlib.sha256(('revision'+digest).encode()).hexdigest()
+        self.current_input_payload={'map':'sample','revision':revision,'cells':[{'column':0,'row':0,'tile':'H','height':1,'blocked':False}],'objects':[]}
         for current_patch_value in [patch.object(map_editor,'read_map_editor_snapshot',side_effect=self.read_test_snapshot),patch.object(map_editor,'load_registered_map_review',side_effect=lambda current_map_identifier:copy.deepcopy(self.current_render_record)),patch.object(map_editor,'MAP_EDITOR_STORAGE_ROOT',Path(self.current_temp_root.name)/'history'),patch.object(map_editor,'build_catalog_reference',return_value={'billboards':[]})]:current_patch_value.start();self.addCleanup(current_patch_value.stop)
     def read_test_snapshot(self,current_map_identifier):
         current_source_bytes={current_source_path:current_source_path.read_bytes() for current_source_path in self.current_source_paths+[self.current_property_path]}
@@ -416,6 +426,23 @@ class MapLayoutEditorTests(unittest.TestCase):
         for current_command_name in map_editor.MAP_EDITOR_ALLOWED_COMMANDS:
             self.assertIn(current_command_name,MANAGEMENT_SERVICE_COMMANDS['map-assets'])
             self.assertEqual(MANAGEMENT_COMMAND_ROUTES[current_command_name],('POST','/editor-'+current_command_name))
+    def test_batch_walls_keep_untouched_order_and_reject_duplicate_cells(self):
+        tiles=self.current_map_documents[0]
+        def wall(column,key):
+            return dict(position=dict(column=column,row=0),textureKey=key)
+        tiles['data']['cliffOverrides']=[wall(0,'stone'),wall(1,'stone')]
+        self.current_source_paths[0].write_text(yaml.safe_dump(tiles))
+        cells=[dict(column=x,row=0,tile='K',height=0,blocked=False,wall=key)
+               for x,key in [(2,'brick'),(0,'brick'),(1,'stone')]]
+        payload=dict(self.current_input_payload,cells=cells)
+        with patch('workflow.common.map_asset_sources.validate_map_cliff_texture',side_effect=lambda key:key):
+            _,result=map_editor.validate_map_editor_changes(payload)
+            self.assertEqual(result['cells'],2)
+            self.assertEqual(result['render']['cliffOverrides'],[wall(1,'stone'),wall(2,'brick'),wall(0,'brick')])
+            with self.assertRaisesRegex(ValueError,'중복 셀'):
+                map_editor.validate_map_editor_changes(dict(payload,cells=cells+cells))
+        self.assertEqual(yaml.safe_load(self.current_source_paths[0].read_text()),tiles)
+
     def test_wall_paint_preview_and_save_preserves_floor(self):
         current_wall_payload={**self.current_input_payload,'cells':[{'column':0,'row':0,'tile':'K','height':0,'blocked':False,'wall':'cliff-wall'}]}
         with patch('workflow.common.map_asset_sources.validate_map_cliff_texture',return_value='cliff-wall'):

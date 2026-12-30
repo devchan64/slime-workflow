@@ -185,6 +185,8 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   for(const {frameId,rect} of walk.frames)texture.add(frameId,0,rect.x,rect.y,rect.width,rect.height);
  }
  let currentRenderSignature='';
+ let renderedWalls;
+ const terrainObjects=new Map();
  let currentIndexedFieldFrame=null,currentCellsByPosition=new Map();
  let currentFieldActorSignature='';
  let currentFieldActorObjects=[];
@@ -352,20 +354,32 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    }
    return null;
   },
-  addEditorTextures(currentNewImages,currentNewGameKeys){
+  invalidateTerrain(){currentRenderSignature='';},
+  addEditorTextures(currentNewImages,currentNewGameKeys,{retainTerrain=false}={}){
    for(const [currentTextureName,currentTextureImage] of Object.entries(currentNewImages))if(!currentFieldScene.textures.exists(currentTextureName))currentFieldScene.textures.addImage(currentTextureName,currentTextureImage);
    for(const [currentGameTexture,currentCatalogKey] of Object.entries(currentNewGameKeys))if(!currentFieldScene.textures.exists(currentGameTexture))currentFieldScene.textures.addImage(currentGameTexture,currentNewImages[currentCatalogKey]);
-   currentRenderSignature='';
+   if(!retainTerrain)currentRenderSignature='';
   },
   removeTemporaryTexture(currentTextureName){if(currentFieldScene.textures.exists(currentTextureName))currentFieldScene.textures.remove(currentTextureName);},
   render(currentFieldFrame,currentMapRecord,currentViewSettings){
-   const surface={...currentMapRecord,...gameSurfacePolicy(currentMapRecord)};
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
+   const surface={...currentMapRecord,...gameSurfacePolicy(currentMapRecord)};
    updateSharedReviewCamera(currentViewSettings);
    if(currentIndexedFieldFrame!==currentFieldFrame){currentIndexedFieldFrame=currentFieldFrame;currentCellsByPosition=new Map(currentFieldFrame.cells.map(record=>[`${record.cell.column},${record.cell.row}`,record]));}
    const findFieldCell=position=>currentCellsByPosition.get(`${position.column},${position.row}`);
    const currentNextSignature=JSON.stringify([currentMapRecord.id,currentMapRecord.ambientTint,currentMapRecord.terrainEffects,currentFieldFrame.options.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.safe,currentViewSettings.temporaryBillboard]);
+   function drawTerrainCell(currentCellRecord){
+     const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentCellRecord.cell.row][currentCellRecord.cell.column]];
+     const currentConnectionMask=connectedTerrain.has(currentTerrainName)?readReviewConnectionMask(currentCellRecord.cell,currentMapRecord,currentTerrainName,currentFieldFrame.options.rotation):0;
+     const currentTileTextures=resolveFieldTileTextures(currentFieldScene,currentTerrainName,currentCellRecord.cell,currentMapRecord.id,currentConnectionMask,currentCellPosition=>currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentCellPosition.row][currentCellPosition.column]],currentMapRecord.groundOverrides??[],currentMapRecord.groundDecals??[],currentMapRecord.cliffTextureKey,currentMapRecord.cliffOverrides??[],surface,currentFieldFrame.options.rotation);
+     const currentRenderDepth=resolveFieldSurfaceDepth(currentCellRecord.cell,currentMapRecord,currentFieldFrame.options);
+     const objects=drawFieldCellObjects(currentFieldScene,currentCellRecord.cell,surface,currentFieldFrame.options,currentTileTextures,currentRenderDepth,currentViewSettings.edges);
+     terrainObjects.set(currentCellRecord,objects);
+     return currentRenderDepth;
+   }
+   const wallOverrides=currentMapRecord.cliffOverrides;
    if(currentNextSignature!==currentRenderSignature){
+    terrainObjects.clear();
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
     drawMapBackdrop(currentMapRecord,cell=>projectSurfaceCell(cell,currentMapRecord,currentFieldFrame.options));
     currentFieldActorSignature='';currentFieldActorObjects=[];currentFieldWaypointObjects=[];
@@ -375,11 +389,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     }
     const currentSafeCenter=rotateSurfacePosition(currentMapRecord.startPoint,currentFieldFrame.options.rotation);
     for(const currentCellRecord of currentFieldFrame.cells){
-     const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentCellRecord.cell.row][currentCellRecord.cell.column]];
-     const currentConnectionMask=connectedTerrain.has(currentTerrainName)?readReviewConnectionMask(currentCellRecord.cell,currentMapRecord,currentTerrainName,currentFieldFrame.options.rotation):0;
-     const currentTileTextures=resolveFieldTileTextures(currentFieldScene,currentTerrainName,currentCellRecord.cell,currentMapRecord.id,currentConnectionMask,currentCellPosition=>currentMapRecord.terrainCodes[currentMapRecord.terrainRows[currentCellPosition.row][currentCellPosition.column]],currentMapRecord.groundOverrides??[],currentMapRecord.groundDecals??[],currentMapRecord.cliffTextureKey,currentMapRecord.cliffOverrides??[],surface,currentFieldFrame.options.rotation);
-     const currentRenderDepth=resolveFieldSurfaceDepth(currentCellRecord.cell,currentMapRecord,currentFieldFrame.options);
-     drawFieldCellObjects(currentFieldScene,currentCellRecord.cell,surface,currentFieldFrame.options,currentTileTextures,currentRenderDepth,currentViewSettings.edges);
+     const currentRenderDepth=drawTerrainCell(currentCellRecord);
      if(currentViewSettings.tileEdges)drawReviewTileBoundary(currentFieldScene,currentCellRecord.center,currentFieldFrame.options.tileWidth,currentFieldFrame.options.tileHeight,currentRenderDepth+TERRAIN_DEPTH.surface+.01);
      if(currentViewSettings.safe){
       const currentViewCell=rotateSurfacePosition(currentCellRecord.cell,currentFieldFrame.options.rotation);
@@ -430,7 +440,17 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;const cell=findFieldCell(p);if(!cell)throw Error('임시 빌보드 좌표가 맵 범위를 벗어났습니다.');drawTemporaryBillboard(p,currentMapRecord,cell.center,currentFieldFrame.options);}
     mountTerrainEffectLayer(currentFieldScene,{...currentMapRecord,effectTextureKeys:GAME_EFFECT_KEYS},currentCellPosition=>findFieldCell(currentCellPosition)?.center);
     currentRenderSignature=currentNextSignature;
+   }else if(renderedWalls!==wallOverrides){
+    // 벽면 재질 비교에서는 카메라·배치·고도가 고정된다. 변경된 셀만 공용 렌더러로 다시 그린다.
+    const previous=new Map((renderedWalls??[]).map(item=>[findFieldCell(item.position),item.textureKey]));
+    const next=new Map((wallOverrides??[]).map(item=>[findFieldCell(item.position),item.textureKey]));
+    for(const record of new Set([...previous.keys(),...next.keys()])){
+     if(!record || previous.get(record)===next.get(record))continue;
+     for(const object of terrainObjects.get(record)??[])if(object.scene)object.destroy();
+     drawTerrainCell(record);
+    }
    }
+   renderedWalls=wallOverrides;
    updateWaypointLabels(currentFieldScene,currentFieldWaypointObjects);
    const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentViewSettings.storyFrame&&currentViewSettings.scale,currentMapRecord.ambientTint]);
    if(currentActorSignature!==currentFieldActorSignature){
@@ -448,8 +468,8 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   },
   readAppliedBuildingTextures(){return [...currentAppliedBuildingTextures].sort();},
   renderTown(currentMapRecord,currentViewSettings,currentProjectPosition){
-   const surface={...currentMapRecord,...gameSurfacePolicy(currentMapRecord)};
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
+   const surface={...currentMapRecord,...gameSurfacePolicy(currentMapRecord)};
    const currentMapSignature=JSON.stringify([currentMapRecord.id,currentViewSettings.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.temporaryBillboard]);
    const currentDepthPosition=currentCellPosition=>resolveFieldSurfaceDepth(currentCellPosition,currentMapRecord,{...FIELD_RENDER_METRICS,rotation:currentViewSettings.rotation});
    if(currentMapSignature!==currentTownMapSignature){

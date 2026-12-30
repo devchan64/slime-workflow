@@ -1,7 +1,8 @@
 import { brushTool } from './ui/map/map-brush-controls.js';
 import { draftAction, mapObjectKind } from './mapDraftIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
-import MapComponents from "./MapComponents.jsx";
+import MapSelectionPanel from "./MapSelectionPanel.jsx";
+import {billboardFactory,compareWallTiles} from "./mapBatch.mjs";
 import {mapComponents} from "./mapComponents.mjs";
 import MapPaletteEditor from "./MapPaletteEditor.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
@@ -15,6 +16,7 @@ import {validMapDraftPreview,mapDraftSaveReason,isMapCellDirty,invalidMapCellHei
 import usePageTitle from "./usePageTitle.js";
 import ConversationLink from "./ConversationLink.jsx";
 
+const mapLoadIdleTimeoutMs=90000;
 const terrainTools = new Set([brushTool.raise, brushTool.lower, brushTool.floor, brushTool.wall]);
 
 export function MapDraftFileInput({cellDirty,error,onFile,inputRef}){
@@ -66,6 +68,10 @@ export default function MapReview(){
   const [past,setPast]=useState([]),[future,setFuture]=useState([]);
   const [texture,setTexture]=useState(""),[objectId,setObjectId]=useState("");
   const [cellColumn,setCellColumn]=useState("0"),[cellRow,setCellRow]=useState("0");
+  const [comparison,setComparison]=useState(null);
+  const comparisonRequest=useRef(null);
+  const [batch,setBatch]=useState(false);
+  const overlay=useRef(null);
   const [editing,setEditing]=useState(false);
   const [billboardFile,setBillboardFile]=useState(null),[billboardColumn,setBillboardColumn]=useState('0'),[billboardRow,setBillboardRow]=useState('0'),[billboardHeight,setBillboardHeight]=useState('160'),[billboardPreview,setBillboardPreview]=useState(false);
   const [billboardProperties,setBillboardProperties]=useState('');
@@ -169,14 +175,8 @@ export default function MapReview(){
   },[cellDirty,unsafeAutosave,saving,saveUncertain,field]);
   const atCell=item=>cell && item.position.column===cell.column && item.position.row===cell.row;
   const selectedObject=placed.find(item=>item.id===objectId);
-  function makeBillboard(objects,column,row,textureKey){
-    const ids=new Set(objects.map(item=>item.id));
-    let number=1;
-    while(ids.has("editor-billboard-"+number))number++;
-    return {id:"editor-billboard-"+number,kind:mapObjectKind.decoration,textureKey,tileAnchor:"center",position:{column,row}};
-  }
   function addObject(event){
-    const object=makeBillboard(placed,cell.column,cell.row,texture);
+    const object=billboardFactory(placed)(cell,texture);
     applyDraft({...draft,objects:[...placed,object]},draftAction.edit,null,event);
   }
   function moveObject(event){
@@ -308,10 +308,34 @@ export default function MapReview(){
     finally{setReading(false);}
   }
   const [mapSize,setMapSize]=useState(null),[feedback,setFeedback]=useState("");
+  const viewControlsRef=useRef(null);
+  const mapChooserRef=useRef(null);
   const ready=Boolean(mapSize);
   const [componentView,setComponentView]=useState(null);
   // 렌더러가 적용한 초안만 색인한다. 검증 실패 시 이전 목록을 유지한다.
   const components=React.useMemo(()=>componentView ? mapComponents(componentView.read()) : [],[componentView,draft]);
+  const setSelectionMode=React.useCallback(enabled=>{
+    setBatch(enabled);
+    setBrush(brushTool.pan);
+  },[]);
+  useEffect(()=>()=>{comparisonRequest.current?.abort();},[]);
+  async function compareWalls(texture,selection){
+    if(reading || draft || comparisonRequest.current || comparison)return;
+    const plan=compareWallTiles(componentView.read(),selection,texture);
+    if(!plan.count){setFeedback("선택한 벽면이 이미 같은 타일입니다.");return;}
+    const controller=new AbortController();
+    comparisonRequest.current=controller;
+    setReading(true);
+    try{
+      await componentView.compareWalls(plan.overrides,texture,controller.signal);
+      setComparison({texture,count:plan.count});
+    }catch(error){if(!controller.signal.aborted)setFeedback(requestErrorMessage(error));}
+    finally{comparisonRequest.current=null;setReading(false);}
+  }
+  function restoreWalls(){
+    try{componentView.restoreWalls();setComparison(null);}
+    catch(error){setFeedback(requestErrorMessage(error));}
+  }
   function locateComponent(entry){
     try{componentView.locate(entry);}
     catch(error){setFeedback(requestErrorMessage(error));}
@@ -332,14 +356,14 @@ export default function MapReview(){
     const cancelDeadline=progressDeadline(window,"map-review-load-progress",()=>{
       timeoutStage=document.getElementById("status")?.textContent || "지도 초기화 중";
       controller.abort();
-    });
+    },mapLoadIdleTimeoutMs);
     setLoadError("");setMapSize(null);
     const url=new URL(location.href);
     url.searchParams.set("mapKind",field?"field":"town");
     history.replaceState(history.state,"",url);
     untilAborted(import(new URL("/isloon-map-review/block-map-review.js",location.origin).href),controller.signal).then(({mapGridSize,componentView})=>{
       if(active){setMapSize(mapGridSize);setComponentView(componentView);}
-    }).catch(error=>{if(active)setLoadError(timeoutStage ? "30초 동안 로딩 진행이 없어 중단했습니다. 마지막 단계 · "+timeoutStage : requestErrorMessage(error));}).finally(cancelDeadline);
+    }).catch(error=>{if(active)setLoadError(timeoutStage ? mapLoadIdleTimeoutMs/1000+"초 동안 로딩 진행이 없어 중단했습니다. 마지막 단계 · "+timeoutStage : requestErrorMessage(error));}).finally(cancelDeadline);
     return ()=>{active=false;cancelDeadline();controller.abort();};
   },[field]);
   useEffect(()=>{
@@ -350,9 +374,9 @@ export default function MapReview(){
   },[field,ready]);
   useEffect(()=>{
     if(!field || !ready)return;
-    window.mapReviewBrushTool=draft && !cellDirty ? brush : brushTool.pan;
+    window.mapReviewBrushTool=draft && !cellDirty && !batch ? brush : brushTool.pan;
     window.mapReviewBrushTexture=texture;window.mapReviewBrushTile=floor;window.mapReviewBrushWall=wall;
-  },[field,ready,brush,draft,floor,wall,texture,cellDirty]);
+  },[field,ready,brush,draft,floor,wall,texture,cellDirty,batch]);
   useEffect(()=>{if(!field || !ready)return;window.mapReviewBrushReadOnly=reading;return()=>{window.mapReviewBrushReadOnly=false;};},[field,ready,reading]);
   useEffect(()=>{
     const queue=window.mapReviewBrushQueue;
@@ -361,10 +385,11 @@ export default function MapReview(){
     try{
       const cells=new Map(draft.cells.map(item=>[[item.column,item.row].join(","),item]));
       let objects=[...draft.objects];
+      const makeBillboard=billboardFactory(objects);
       for(const {column,row,tool,tile,wall:wallTile,texture:asset,object:id} of stroke){
         if(tool===brushTool.place){
           if(!source.textures.includes(asset))throw new Error("배치할 빌보드 에셋을 선택하세요.");
-          objects.push(makeBillboard(objects,column,row,asset));
+          objects.push(makeBillboard({column,row},asset));
           continue;
         }
         if(tool===brushTool.delete){
@@ -430,23 +455,14 @@ export default function MapReview(){
         <a href={"/management/frame/map-review/?"+recoveryParams} target="_blank" rel="noopener noreferrer">새 탭에서 지도 검수 열기</a>
       </div>
     </section>}
-    <fieldset className="map-view-controls ui-control-panel" disabled={!ready} aria-describedby={!ready ? "status" : undefined}><legend>지도와 시점</legend>
+    <fieldset ref={mapChooserRef} className="map-view-controls ui-control-panel" disabled={!ready} aria-describedby={!ready ? "status" : undefined} tabIndex={-1}><legend>지도 선택과 내보내기</legend>
       <div className="ui-select-action"><label>맵 선택<select id="map-select" disabled={Boolean(draft) || reading} aria-describedby={mapSelectionReasons({draft,field,reading,saving})}/></label><button id="load-map" disabled={Boolean(draft) || reading} aria-describedby={mapSelectionReasons({draft,field,reading,saving})}>맵 불러오기</button></div>
       {draft && <p id="map-change-reason">현재 지도 초안이 열려 있습니다. 지도를 바꾸려면 초안을 저장하거나 초안 보관 및 복원에서 원본으로 되돌리세요.</p>}
       <section className="map-selection-row" hidden={field}><label>건물 선택<select id="building"><option value="">건물 선택</option></select></label></section>
-      <div className="ui-action-row" role="group" aria-label="지도 시점">
-        {[["zoom-out","축소"],["zoom-in","확대"],["actual-size","사람 중심 · 100%"]].map(([id,label])=><button key={id} id={id}>{label}</button>)}
-        <span className="action-value-pair"><button id="fit">전체 보기</button><output id="zoom-level" aria-label="현재 지도 배율" aria-live="polite"/></span>
-        <span id="zoom-minimum-help" className="generator-visually-hidden">최소 배율입니다.</span><span id="zoom-maximum-help" className="generator-visually-hidden">최대 배율입니다.</span>
-      </div>
-      <div className="ui-option-grid" role="group" aria-label="지도 표시 옵션">
-      {[["show-character","가람",true],["show-safe-boundary","결계탑 · 결계 오러",true],["edges","메시 경계",false],["tile-edges","타일 경계",false],["blocked-areas","이동금지 영역",false]].map(([id,label,checked])=>
-        <label key={id}><input type="checkbox" id={id} defaultChecked={checked} onChange={()=>window.mapReviewDisplayOptions(...["show-character","show-safe-boundary","edges"].map(key=>document.getElementById(key).checked),"contrast",document.getElementById("tile-edges").checked,document.getElementById("blocked-areas").checked)}/>{label}</label>)}
-      </div>
-      <div className="ui-action-row"><button onClick={exportImage}>전체 맵 PNG 내보내기</button><a id="map-export-download" hidden>PNG 다운로드</a></div>
+      <div className="ui-action-row"><button type="button" onClick={()=>focusMapSection(viewControlsRef)}>지도와 시점으로 이동</button><button onClick={exportImage}>전체 맵 PNG 내보내기</button><a id="map-export-download" hidden>PNG 다운로드</a></div>
     </fieldset>
     <p role="status" id="status">{loadError ? "지도 검수 화면을 불러오지 못했습니다." : "지도를 불러오는 중입니다."}</p>
-    <MapPaletteEditor disabled={Boolean(draft||saving||cellDirty)}/>
+    <MapPaletteEditor disabled={Boolean(draft||saving||cellDirty||comparison)}/>
     <details><summary>임시 빌보드 외형 검수</summary><fieldset disabled={!ready}><legend>임시 이미지 배치</legend>
       <p>이미지는 현재 화면에서만 표시되며 맵·에셋 등록과 통행 판정에는 반영되지 않습니다.</p>
       <label>투명 PNG 이미지<input type="file" accept="image/png" onChange={event=>setBillboardFile(event.target.files?.[0]||null)}/></label>
@@ -461,9 +477,9 @@ export default function MapReview(){
     {feedback && <p ref={feedbackRef} className="map-review-feedback" role="status" tabIndex={-1}>{feedback}</p>}
     <MapBrushErrors errors={brushErrors} onDismiss={event=>{if(document.activeElement===event.currentTarget)document.getElementById("map-title")?.focus();setBrushErrors([]);}}/>
     {field && reading && <p id={saving ? "map-saving-status" : "map-reading-status"} role="status">{saving ? "지도 저장 결과를 확인하고 있습니다." : "지도 조회 또는 초안 처리를 진행하고 있습니다."}</p>}
-    {field && <fieldset disabled={!ready || reading} aria-describedby={[!ready && "status",reading && (saving ? "map-saving-status" : "map-reading-status")].filter(Boolean).join(" ") || undefined}><legend>셀 검수</legend>
+    {field && <fieldset disabled={!ready || reading || !!comparison} aria-describedby={[!ready && "status",reading && (saving ? "map-saving-status" : "map-reading-status")].filter(Boolean).join(" ") || undefined}><legend>셀 검수</legend>
       {saveUncertain && <section aria-label="저장 결과 확인"><p>이전 저장 결과가 불확실합니다. 초안은 유지됩니다. 새로 검증하거나 원본 리비전을 조회해도 이전 저장의 완료 여부가 확인되는 것은 아닙니다.</p><button type="button" onClick={inspectSaveRevision}>현재 원본 리비전 확인</button></section>}
-      <label><input type="checkbox" checked={editing} aria-describedby={cellDirty ? "map-cell-pending-reason" : undefined} onChange={event=>{if(cellDirty){setFeedback("변경한 셀 입력을 먼저 검증하거나 셀 입력 취소를 선택하세요.");return;}window.mapReviewEditingEnabled=event.target.checked;setEditing(event.target.checked);setBrush(brushTool.pan);window.mapReviewSelectedCell=null;setCell(null);setCellOriginal(null);}}/>캐릭터 이동 대신 셀 선택</label>
+      <label><input type="checkbox" checked={editing} aria-describedby={cellDirty ? "map-cell-pending-reason" : undefined} onChange={event=>{if(cellDirty){setFeedback("변경한 셀 입력을 먼저 검증하거나 셀 입력 취소를 선택하세요.");return;}setBatch(false);window.mapReviewEditingEnabled=event.target.checked;setEditing(event.target.checked);setBrush(brushTool.pan);window.mapReviewSelectedCell=null;setCell(null);setCellOriginal(null);}}/>캐릭터 이동 대신 셀 선택</label>
       <p id="map-cell-selection-help">지도를 눌러 셀을 선택한 뒤 조회하거나, 아래 열·행을 입력해 바로 조회할 수 있습니다.</p>
       <button aria-describedby={["map-cell-selection-help",cellDirty && "map-cell-pending-reason"].filter(Boolean).join(" ")} onClick={()=>inspectCell()}>선택 셀 속성 조회</button>
       <form className="map-cell-inspect-form" onSubmit={event=>{event.preventDefault();inspectCell({column:Number(cellColumn),row:Number(cellRow)});}}>
@@ -494,7 +510,7 @@ export default function MapReview(){
       </details>}
       {storageNotice && <p role="status">{storageNotice}</p>}
       {unsafeAutosave && <p id="map-storage-failure">이동 전 초안을 저장하거나 JSON으로 내려받으세요.</p>}
-      {draft && <label>지도 드래그 도구<select value={brush} disabled={!editing || cellDirty} aria-describedby={cellDirty ? "map-cell-pending-reason" : !editing ? "map-brush-reason" : undefined} onChange={e=>setBrush(e.target.value)}>
+      {draft && <label>지도 드래그 도구<select value={brush} disabled={!editing || cellDirty} aria-describedby={cellDirty ? "map-cell-pending-reason" : !editing ? "map-brush-reason" : undefined} onChange={e=>{setBatch(false);setBrush(e.target.value);}}>
         <option value={brushTool.pan}>이동·셀 선택</option><option value={brushTool.floor} disabled={!source?.blocked_tile_codes}>바닥 칠하기</option><option value={brushTool.wall} disabled={!source?.wall_tiles?.length}>벽면 칠하기</option><option value={brushTool.raise}>높이 올리기</option><option value={brushTool.lower}>높이 내리기</option><option value={brushTool.place}>빌보드 배치</option><option value={brushTool.delete}>빌보드 삭제</option>
       </select></label>}
       {draft && !editing && <p id="map-brush-reason">드래그 도구를 사용하려면 셀 선택을 켜세요.</p>}
@@ -523,13 +539,44 @@ export default function MapReview(){
     </fieldset>}
     <p id="map-keyboard-help">지도에 초점을 둔 뒤 방향키로 화면 이동, Shift+방향키로 캐릭터 이동, +·−로 확대·축소, 0으로 전체 보기를 사용할 수 있습니다.{field && " 셀은 위의 열·행 입력으로도 조회할 수 있습니다."}</p>
     <div className="map-workspace">
-    {ready && componentView && <MapComponents entries={components} busy={reading || saving} cellDirty={cellDirty}
-      onLocate={locateComponent} onInspect={field ? entry=>inspectCell(entry.position,entry) : null}/>}
+    <div className="map-sidebar">
+      {ready && componentView && <MapSelectionPanel
+        view={componentView} entries={components} field={field} overlay={overlay}
+        active={batch} onMode={setSelectionMode} busy={reading || saving} dirty={cellDirty}
+        source={source} draft={draft} feedback={feedback} comparison={comparison}
+        onCompare={compareWalls} onRestore={restoreWalls} onLoad={point=>inspectCell(point)}
+        onApply={(next,event)=>applyDraft(next,draftAction.edit,null,event)}
+        onLocate={locateComponent} onInspect={entry=>{setBatch(false);inspectCell(entry.position,entry);}}/>}
+    </div>
+    <div className="map-canvas-panel">
+    <fieldset ref={viewControlsRef} tabIndex={-1} className="ui-control-panel" disabled={!ready} aria-describedby={!ready ? "status" : undefined}>
+      <legend>시점과 표시</legend>
+      <div className="ui-action-row" role="group" aria-label="지도 시점">
+        {[["zoom-out","축소"],["zoom-in","확대"],["actual-size","사람 중심 · 100%"]].map(([id,label])=><button key={id} id={id}>{label}</button>)}
+        <span className="action-value-pair"><button id="fit">전체 보기</button><output id="zoom-level" aria-label="현재 지도 배율" aria-live="polite"/></span>
+        <button type="button" onClick={()=>focusMapSection(mapChooserRef)}>지도 선택으로 이동</button>
+        <span id="zoom-minimum-help" className="generator-visually-hidden">최소 배율입니다.</span><span id="zoom-maximum-help" className="generator-visually-hidden">최대 배율입니다.</span>
+      </div>
+      <div className="ui-option-grid" role="group" aria-label="지도 표시 옵션">
+      {[["show-character","가람",true],["show-safe-boundary","결계탑 · 결계 오러",true],["edges","메시 경계",false],["tile-edges","타일 경계",false],["blocked-areas","이동금지 영역",false]].map(([id,label,checked])=>
+        <label key={id}><input type="checkbox" id={id} defaultChecked={checked} onChange={()=>window.mapReviewDisplayOptions(...["show-character","show-safe-boundary","edges"].map(key=>document.getElementById(key).checked),"contrast",document.getElementById("tile-edges").checked,document.getElementById("blocked-areas").checked)}/>{label}</label>)}
+      </div>
+    </fieldset>
     <div className="map-review-viewport">
       <canvas id="map" className="map-review-canvas" width="768" height="576" tabIndex="0" aria-label={title+" 지도"} aria-describedby="map-keyboard-help"/>
+      {field && <canvas ref={overlay} className="map-selection-overlay" aria-hidden="true"/>}
+    </div>
     </div>
     </div>
     {[["tile","지형 타일"],["building","건물 스프라이트"],["billboard","빌보드"],["structure","결계·경비 구조물"]].map(([id,label])=>
       <details key={id}><summary>{label} 원본</summary><div id={"applied-"+id+"-list"}/></details>)}
   </article>;
+}
+
+// 키보드 이용자도 같은 위치에서 다음 조작을 이어가도록 초점과 화면을 함께 옮긴다.
+function focusMapSection(sectionRef){
+  const section=sectionRef.current;
+  if(!section)return;
+  section.focus({preventScroll:true});
+  section.scrollIntoView({block:"start"});
 }

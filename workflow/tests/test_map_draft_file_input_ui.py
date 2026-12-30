@@ -61,6 +61,12 @@ function render(path){global.location=new URL('http://localhost'+path);return se
 const field=render('/management/assistant/field-map/');
 assert.match(field,/<p id="map-keyboard-help">.*Shift\\+방향키.*열·행 입력/);
 assert.match(field,/<canvas[^>]*aria-describedby="map-keyboard-help"/);
+for(const page of [field,render('/management/assistant/town-map/')]){
+  assert.ok(page.includes('지도와 시점으로 이동') && page.includes('지도 선택으로 이동'));
+  const panel=page.indexOf('class="map-canvas-panel"');
+  assert.ok(panel>0 && panel<page.indexOf('id="fit"') && page.indexOf('id="fit"')<page.indexOf('<canvas id="map"'));
+  assert.equal(page.match(/id="zoom-level"/g).length,1);
+}
 assert.match(field,/<p id="map-cell-selection-help">.*열·행을 입력/);
 assert.match(field,/<button aria-describedby="map-cell-selection-help"[^>]*>선택 셀 속성 조회<\\/button>/);
 const town=render('/management/assistant/town-map/');assert.match(town,/id="map-keyboard-help"/);assert.doesNotMatch(town,/열·행 입력으로도/);"""
