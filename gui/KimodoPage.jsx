@@ -1,3 +1,4 @@
+import { GeneratorPageNavigation } from './GeneratorPageNavigation.jsx';
 import { hermesConversationUrl } from './managementPaths.mjs';
 import KimodoHistoryPage,{kimodoHistoryUrl} from "./KimodoHistoryPage.jsx";
 import KimodoMultiviewReport from "./KimodoMultiviewReport.jsx";
@@ -68,7 +69,7 @@ function KimodoPageContent({embedded=false,session:embeddedSession="",initialInp
     sessionStorage.setItem(key,[sessionStorage.getItem(key),label+" "+value].filter(Boolean).join("\n"));
     location.assign(conversation);
   }
-  return <main className={"single-generator-shell"+(embedded ? "" : " generator-page-standalone-shell")}><article className="single-generator-page generator-page-common"><GeneratorPageIdentity service="kimodo" embedded={embedded} session={session} changelogCard/><GeneratorUsage generator="kimodo"/>{embedded ? <GeneratorSectionNavigation inputRef={generationRef} historyRef={historyRef} resultRef={resultRef} resultReady={Boolean(selectedJob)} openOnNavigate/> : <nav className="generator-section-navigation" aria-label="생성기 페이지 이동"><span aria-current="page">생성기 입력폼</span><a href={kimodoHistoryUrl(session)} target="_blank" rel="noopener">생성기 생성이력 (새 탭)</a></nav>}
+  return <main className={"single-generator-shell"+(embedded ? "" : " generator-page-standalone-shell")}><article className="single-generator-page generator-page-common"><GeneratorPageIdentity service="kimodo" embedded={embedded} session={session} changelogCard/><GeneratorUsage generator="kimodo"/>{embedded ? <GeneratorSectionNavigation inputRef={generationRef} historyRef={historyRef} resultRef={resultRef} resultReady={Boolean(selectedJob)} openOnNavigate/> : <GeneratorPageNavigation historyHref={kimodoHistoryUrl(session)} />}
     <GeneratorSectionCard title="모델 준비" summary={modelError ? "상태 조회 실패" : !model ? "상태 확인 중" : (model.generation_ready ?? model.ready) ? "준비 완료" : "준비 필요"}><ModelReadiness session={session} service="kimodo" manage onStatus={setModel} onError={setModelError}/><DownloadProgress service="kimodo"/></GeneratorSectionCard>
     <ActiveGeneratorProgress service="kimodo" revision={historyRevision+":"+selectedJob} onOpenResult={id=>embedded ? openGeneratorHistory(historyRef,id,setSelectedJob) : window.open(kimodoHistoryUrl(session,id),"_blank","noopener")}/>
     <GeneratorSectionCard title="생성 입력" summary={[imageStatus.checking && "참조 이미지 확인 중",imageStatus.error && "참조 이미지 확인 실패",imageStatus.previewError && "참조 미리보기 실패"].filter(Boolean).join(" · ") || "참조 이미지와 동작 설정"} defaultOpen>

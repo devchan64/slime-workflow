@@ -1,3 +1,4 @@
+import { GeneratorPageNavigation } from './GeneratorPageNavigation.jsx';
 import { generationQuery } from './generationProposalIds.mjs';
 import { MINI_MAX_VIDEO_HISTORY } from './generationHistoryRoutes.mjs';
 import { managementServiceIds } from './managementIds.mjs';
@@ -68,19 +69,7 @@ export default function MiniMaxVideoHistoryPage({ service: legacyService } = {})
   return (
     <article className="media-generator-page generator-page-common media-generator-standalone">
       <h1>MiniMax 영상 생성이력</h1>
-      <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
-        <a
-          href={
-            '/management/frame/' +
-            service +
-            '-generator/' +
-            (session ? '?' + new URLSearchParams({ session }) : '')
-          }
-        >
-          생성기 입력폼
-        </a>
-        <span aria-current="page">생성기 생성이력</span>
-      </nav>
+      <GeneratorPageNavigation formHref={'/management/frame/' + service + '-generator/' + (session ? '?' + new URLSearchParams({ session }) : '')} />
       <InvalidHistoryJobNotice />
       {serviceSelector}
       <p>선택한 생성기의 이력만 표시합니다.</p>

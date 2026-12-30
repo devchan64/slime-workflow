@@ -1,3 +1,4 @@
+import { GeneratorPageNavigation } from './GeneratorPageNavigation.jsx';
 import { generationQuery } from './generationProposalIds.mjs';
 import { DWPOSE_HISTORY } from './generationHistoryRoutes.mjs';
 import { readPoseOptions, DWPOSE_INPUT_ROOT } from './dwposeInputOptions.mjs';
@@ -55,16 +56,7 @@ export default function DwposeHistoryPage() {
   return (
     <article className="dwpose-page dwpose-standalone generator-page-common">
       <h1>DWPose 생성이력</h1>
-      <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
-        <a
-          href={
-            '/management/frame/dwpose-generator/' + (session ? '?' + new URLSearchParams({ session }) : '')
-          }
-        >
-          생성기 입력폼
-        </a>
-        <span aria-current="page">생성기 생성이력</span>
-      </nav>
+      <GeneratorPageNavigation formHref={'/management/frame/dwpose-generator/' + (session ? '?' + new URLSearchParams({ session }) : '')} />
       <StandaloneGeneratorHistory
         service="dwpose"
         readJob={readJob}

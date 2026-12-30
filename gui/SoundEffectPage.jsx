@@ -1,3 +1,4 @@
+import { GeneratorPageNavigation } from './GeneratorPageNavigation.jsx';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import AudioHistoryPage,{audioHistoryUrl} from "./AudioHistoryPage.jsx";
 import usePageTitle from "./usePageTitle.js";
@@ -194,7 +195,7 @@ function AudioGeneratorPage({embedded=false,session:embeddedSession=""}){
     <h1 className={embedded ? "embedded-page-title" : undefined}>{"Dasheng 효과음 생성"}</h1>
     <GeneratorChangelog generator={service} card/>
     <GeneratorSectionCard title="사용설명" summary="사용 방법과 제한 사항"><p>원하는 효과음을 설명하고 반복 구조가 필요하면 선택하세요. 길이는 자동 예측하며 결과는 16kHz WAV입니다. <a href="https://huggingface.co/mispeech/Dasheng-AudioGen">모델과 라이선스</a></p><p>모델 준비를 확인하고 생성 요청을 검토한 뒤 접수하세요. 작업 상태와 결과는 생성 이력에서 확인할 수 있습니다.</p></GeneratorSectionCard>
-    {embedded ? <GeneratorSectionNavigation inputRef={inputRegion} historyRef={historyRegion} resultRef={resultRegion} inputReady={Boolean(form)} resultReady={Boolean(job)} openOnNavigate/> : <nav className="generator-section-navigation" aria-label="생성기 페이지 이동"><span aria-current="page">생성기 입력폼</span><a href={audioHistoryUrl(service,session)} target="_blank" rel="noopener">생성기 생성이력 (새 탭)</a>{validGenerationJobId(job) && <a href={audioHistoryUrl(service,session,job)} target="_blank" rel="noopener">작업 이력 보기</a>}</nav>}
+    {embedded ? <GeneratorSectionNavigation inputRef={inputRegion} historyRef={historyRegion} resultRef={resultRegion} inputReady={Boolean(form)} resultReady={Boolean(job)} openOnNavigate/> : <GeneratorPageNavigation historyHref={audioHistoryUrl(service,session)} jobHref={validGenerationJobId(job) && audioHistoryUrl(service,session,job)} />}
     <GeneratorSectionCard title="모델 준비" summary={modelError ? "상태 조회 실패" : !model ? "상태 확인 중" : generationReady(model) ? "준비 완료" : "준비 필요"}>
       <ModelReadiness session={session} service={service} onStatus={setModel} onError={setModelError}/>
       <details ref={prepareDetails}><summary ref={prepareSummary}>모델 다운로드·준비</summary>

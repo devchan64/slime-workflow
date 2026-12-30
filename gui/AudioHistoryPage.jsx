@@ -1,3 +1,4 @@
+import { GeneratorPageNavigation } from './GeneratorPageNavigation.jsx';
 import { generationQuery } from './generationProposalIds.mjs';
 import { AUDIO_HISTORY } from './generationHistoryRoutes.mjs';
 import { managementServiceIds } from './managementIds.mjs';
@@ -85,19 +86,7 @@ export default function AudioHistoryPage({ service: legacyService, session: prov
       }
     >
       <h1>오디오 생성이력</h1>
-      <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
-        <a
-          href={
-            '/management/frame/' +
-            service +
-            '/' +
-            (session ? '?' + new URLSearchParams({ session }) : '')
-          }
-        >
-          생성기 입력폼
-        </a>
-        <span aria-current="page">생성기 생성이력</span>
-      </nav>
+      <GeneratorPageNavigation formHref={'/management/frame/' + service + '/' + (session ? '?' + new URLSearchParams({ session }) : '')} />
       <InvalidHistoryJobNotice />
       {serviceSelector}
       <p>

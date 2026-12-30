@@ -1,3 +1,4 @@
+import { GeneratorPageNavigation } from './GeneratorPageNavigation.jsx';
 import { generationQuery } from './generationProposalIds.mjs';
 import { MINI_MAX_IMAGE_HISTORY, imageHistoryForm } from './generationHistoryRoutes.mjs';
 import { minimaxProfiles } from './minimaxProfiles.mjs';
@@ -172,24 +173,9 @@ export default function MiniMaxImageHistoryPage({
   return (
     <article className="media-generator-page generator-page-common history-standalone">
       <h1>{title}</h1>
-      <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
-        <a href={form + (session ? '?' + new URLSearchParams({ session }) : '')}>생성기 입력폼</a>
-        <span aria-current="page">생성기 생성이력</span>
-        {job && (
-          <a
-            href={minimaxImageHistoryUrl(building, job, session, mannequin, profile)}
-            target="_blank"
-            rel="noopener"
-          >
-            선택한 작업 열기 (새 탭)
-          </a>
-        )}
-        {building && (
-          <a href="/management/frame/building-editor/" target="_blank" rel="noopener">
-            건물 검수 페이지 (새 탭)
-          </a>
-        )}
-      </nav>
+      <GeneratorPageNavigation formHref={form + (session ? '?' + new URLSearchParams({ session }) : '')}
+        jobHref={job && minimaxImageHistoryUrl(building, job, session, mannequin, profile)}
+        reviewHref={building && "/management/frame/building-editor/"} />
       <InvalidHistoryJobNotice />
       <p>MiniMax 이미지 생성기의 전체 이력을 함께 표시합니다.</p>
       <MiniMaxImageHistory

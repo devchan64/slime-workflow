@@ -1,3 +1,4 @@
+import { GeneratorPageNavigation } from './GeneratorPageNavigation.jsx';
 import { generationQuery } from './generationProposalIds.mjs';
 import { KIMODO_HISTORY } from './generationHistoryRoutes.mjs';
 import { hermesConversationUrl } from './managementPaths.mjs';
@@ -51,16 +52,7 @@ export default function KimodoHistoryPage() {
     <main className="single-generator-shell generator-page-standalone-shell">
       <article className="single-generator-page generator-page-common">
         <h1>Kimodo 생성이력</h1>
-        <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
-          <a
-            href={
-              '/management/frame/kimodo-generator/' + (session ? '?' + new URLSearchParams({ session }) : '')
-            }
-          >
-            생성기 입력폼
-          </a>
-          <span aria-current="page">생성기 생성이력</span>
-        </nav>
+        <GeneratorPageNavigation formHref={'/management/frame/kimodo-generator/' + (session ? '?' + new URLSearchParams({ session }) : '')} />
         <StandaloneGeneratorHistory
           service="kimodo"
           readJob={readJob}

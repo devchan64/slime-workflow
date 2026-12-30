@@ -26,7 +26,7 @@ import {requestErrorMessage} from "./requestError.mjs";
 import ReferenceImageInput, {verifyReferenceImage} from "./ReferenceImageInput.jsx";
 import {referenceImageError} from "./referenceImageValidation.mjs";
 import CardGallery from "./CardGallery.jsx";
-import {MiniMaxPageNavigation} from "./MiniMaxPageNavigation.jsx";
+import {GeneratorPageNavigation} from "./GeneratorPageNavigation.jsx";
 import {filterBuildingGuides} from "./buildingGuides.mjs";
 import {mannequinBodyCommon,mannequinBodyOptions,composeMannequinBodyPrompt} from "./mannequinBodyPrompt.mjs";
 
@@ -214,7 +214,7 @@ function MiniMaxH3ImageForm({embedded=false,session:embeddedSession="",initialIn
     <GeneratorPageIdentity service={pageService} embedded={embedded} session={session} changelogCard/>
     <GeneratorUsage generator={pageService}/>{building && <p>일반 MiniMax 이미지 생성기와 모델, 대기열 및 전체 이력을 공유합니다. 프롬프트는 입력한 그대로 전달하며 별도의 번역 기능을 사용하지 않습니다.</p>}{separatePages && <p>새 탭에서 이력을 열면 작성 중인 입력과 검토 내용이 유지됩니다. 현재 탭에서 이동하면 입력을 임시 보관합니다.</p>}
     {proposalScope && !reportReceipt && <MinimaxReportStatus receipt={receipt}/>}
-    {separatePages ? <MiniMaxPageNavigation historyHref={historyLink()} navigate={navigatePage} locked={busy || !!pending} reviewHref={building ? "/management/frame/building-editor/" : undefined}/> : <GeneratorSectionNavigation inputRef={formRef} historyRef={historyRef} resultRef={resultRef} resultReady={Boolean(job)} openOnNavigate/>}
+    {separatePages ? <GeneratorPageNavigation historyHref={historyLink()} navigate={navigatePage} locked={busy || !!pending} reviewHref={building ? "/management/frame/building-editor/" : undefined}/> : <GeneratorSectionNavigation inputRef={formRef} historyRef={historyRef} resultRef={resultRef} resultReady={Boolean(job)} openOnNavigate/>}
     <GeneratorSectionCard title="모델 준비" summary={modelError ? "상태 조회 실패" : !model ? "상태 확인 중" : model.generation_ready ? "준비 완료" : "준비 필요"}><ModelReadiness service={service} session={session} onStatus={updateModel} onError={setModelError}/></GeneratorSectionCard>
     <ActiveGeneratorProgress service={service} revision={revision} resultHref={separatePages ? historyLink : undefined} onOpenResult={id=>openGeneratorHistory(historyRef,id,setJob)}/>
     {error && !pending && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}

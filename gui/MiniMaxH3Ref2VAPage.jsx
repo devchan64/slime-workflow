@@ -8,7 +8,7 @@ import RatioField from "./RatioField.jsx";
 import HistoryTagInput from "./HistoryTagInput.jsx";
 import useMiniMaxSteps from "./useMiniMaxSteps.js";
 import MiniMaxVideoHistoryPage,{miniMaxVideoHistoryUrl} from "./MiniMaxVideoHistoryPage.jsx";
-import {MiniMaxPageNavigation} from "./MiniMaxPageNavigation.jsx";
+import {GeneratorPageNavigation} from "./GeneratorPageNavigation.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {generationProposalScope,readGenerationProposal} from "./generationProposal.mjs";
@@ -195,7 +195,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
     <GeneratorPageIdentity service={service} embedded={embedded} session={session} changelogCard/>
     <GeneratorUsage generator={service}/>
     {needsProposal && <div><p role="status">{receipt.state===receiptState.accepted ? '접수된 작업 '+receipt.job+' · 결과는 생성기 이력에서 확인하세요.' : receipt.state===receiptState.editing ? '대화 제안을 확인했습니다.' : receipt.state===receiptState.checking ? '접수 상태를 확인하고 있습니다.' : '접수 여부를 확인하세요.'}</p><button type="button" onClick={receipt.refresh}>접수 상태 새로고침</button></div>}
-    {!embedded ? <MiniMaxPageNavigation historyHref={miniMaxVideoHistoryUrl(service,undefined,session)} locked={busy || !!pending}/> : <GeneratorSectionNavigation inputRef={formRef} historyRef={historyRef} resultRef={resultRef} resultReady={Boolean(job)} openOnNavigate/>}
+    {!embedded ? <GeneratorPageNavigation historyHref={miniMaxVideoHistoryUrl(service,undefined,session)} locked={busy || !!pending}/> : <GeneratorSectionNavigation inputRef={formRef} historyRef={historyRef} resultRef={resultRef} resultReady={Boolean(job)} openOnNavigate/>}
     <GeneratorSectionCard title="모델 준비" summary={modelError ? '상태 조회 실패' : !model ? '상태 확인 중' : generationReady(model) ? '준비 완료' : '준비 필요'}><ModelReadiness service={service} session={session} onStatus={setModel} onError={setModelError}/></GeneratorSectionCard>
     <ActiveGeneratorProgress service={service} revision={revision+':'+job} onOpenResult={id=>{if(!embedded)window.open(miniMaxVideoHistoryUrl(service,id,session),"_blank","noopener");else openGeneratorHistory(historyRef,id,setJob);}}/>
     {error && <p role="alert">{error}</p>}{notice && <p role="status">{notice}</p>}{!embedded && <p>생성이력은 새 탭에서 열려 현재 입력을 유지합니다. {validVideoJobId(job) && <a href={miniMaxVideoHistoryUrl(service,job,session)} target="_blank" rel="noopener">작업 이력 보기</a>}</p>}
