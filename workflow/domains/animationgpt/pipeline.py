@@ -9,6 +9,15 @@ import subprocess
 from pathlib import Path
 
 from workflow.domains.animationgpt.inference import MOTIONGPT_REVISION
+from workflow.domains.animationgpt.contract import JOINTS, LEGACY_PYTHON
+
+INFERENCE_WORKER = 'workflow.domains.animationgpt.worker'
+MOTION_INFO = 'motion.json'
+POSE_DIRECTORY = 'pose'
+POSE_MANIFEST = 'pose/pose-export.json'
+RESULT_MANIFEST = 'result.json'
+RESULT_SCHEMA = 'animationgpt-pose-pipeline-v1'
+
 
 
 def validate_request(request):
@@ -42,10 +51,29 @@ def validate_upstream(source_root):
         raise ValueError('MotionGPT 소스 리비전을 확인할 수 없습니다.') from error
 
 
-def run_pipeline(request, output_dir, source_root, model_root):
+def run_inference(command, root, payload, check_cancel):
+    """취소 시 이 작업이 직접 시작한 추론 자식만 종료하고 회수한다."""
+    with subprocess.Popen(command, cwd=root, text=True, stdin=subprocess.PIPE,
+                          stdout=subprocess.PIPE, stderr=subprocess.PIPE) as child:
+        data = json.dumps(payload)
+        try:
+            while True:
+                check_cancel()
+                try:
+                    stdout, stderr = child.communicate(input=data, timeout=1)
+                    return subprocess.CompletedProcess(command, child.returncode, stdout, stderr)
+                except subprocess.TimeoutExpired:
+                    data = None
+        except BaseException:
+            child.kill()
+            child.communicate()
+            raise
+
+
+def run_pipeline(request, output_dir, source_root, model_root, *, report=None, check_cancel=None):
     """새 디렉터리에 관절 NPY와 포즈 영상 및 출처를 기록한다."""
     from workflow.common.animationgpt_model_download import ANIMATIONGPT_MODEL_DIRECTORY, inspect_animationgpt_model_files
-    from workflow.domains.joint_proportions.pose_export import export_pose, prepare_pose_frames, validate_pose_frame_count
+    from workflow.domains.joint_proportions.pose_export import OUTPUT_FPS, export_pose, validate_pose_frame_count
     import numpy as np
 
     values = validate_request(request)
@@ -57,31 +85,43 @@ def run_pipeline(request, output_dir, source_root, model_root):
         raise ValueError('기존 출력은 덮어쓰지 않습니다.')
     destination.mkdir(parents=True, exist_ok=False)
     root = Path(__file__).resolve().parents[3]
-    python = root / '.local/animationgpt-legacy/venv/bin/python'
+    python = root / LEGACY_PYTHON
     if not python.is_file():
         raise FileNotFoundError('AnimationGPT Python 3.10 실행 환경이 준비되지 않았습니다.')
     payload = {'prompt': values['prompt'], 'seed': values['seed'], 'source_root': str(Path(source_root).resolve()),
                'model_root': str(Path(model_root).resolve()), 'output': str(destination.resolve())}
-    process = subprocess.run([str(python), '-m', 'workflow.domains.animationgpt.worker'], input=json.dumps(payload),
-                             cwd=str(root), text=True, capture_output=True)
+    command = [str(python), '-m', INFERENCE_WORKER]
+    if report:
+        report(1)
+    if check_cancel:
+        process = run_inference(command, root, payload, check_cancel)
+        check_cancel()
+    else:
+        process = subprocess.run(command, input=json.dumps(payload), cwd=str(root), text=True, capture_output=True)
     if process.returncode:
         raise RuntimeError('AnimationGPT 추론 실패: ' + process.stderr[-4000:])
-    path = destination / 'joints.npy'
-    metadata = json.loads((destination / 'motion.json').read_text(encoding='utf-8'))
+    if report:
+        report(2)
+    path = destination / JOINTS
+    metadata = json.loads((destination / MOTION_INFO).read_text(encoding='utf-8'))
     joints = np.load(path, allow_pickle=False)
-    projected, _ = prepare_pose_frames(joints, metadata['fps'], values['yaw_degrees'], values['scale'], include_face=values['include_face'])
+    if joints.ndim != 3 or joints.shape[1:] != (22, 3) or not len(joints) or not np.isfinite(joints).all():
+        raise ValueError('22관절 좌표의 크기 또는 유한값 검증에 실패했습니다.')
+    if metadata['fps'] != 20 or metadata.get('frames', len(joints)) != len(joints):
+        raise ValueError('모션 길이 또는 FPS가 관절 데이터와 맞지 않습니다.')
+    # 투영 전에 길이를 검사해 5프레임 미만인 경우도 원본 관절을 제공한다.
     try:
-        validate_pose_frame_count(len(projected))
+        validate_pose_frame_count((len(joints)-1) * OUTPUT_FPS // metadata['fps'] + 1)
     except ValueError as error:
         pose, pose_error = None, str(error)
     else:
-        pose = export_pose(path, destination / 'pose', metadata['fps'], yaw_degrees=values['yaw_degrees'],
+        pose = export_pose(path, destination / POSE_DIRECTORY, metadata['fps'], yaw_degrees=values['yaw_degrees'],
                                 scale=values['scale'], include_face=values['include_face'], provenance=metadata)
         pose_error = None
-    record = {'schema': 'animationgpt-pose-pipeline-v1', 'request': values, 'motion': metadata,
+    record = {'schema': RESULT_SCHEMA, 'request': values, 'motion': metadata,
               'joints_file': path.name, 'joints_sha256': hashlib.sha256(path.read_bytes()).hexdigest(),
-              'pose_manifest': 'pose/pose-export.json' if pose else None,
+              'pose_manifest': POSE_MANIFEST if pose else None,
               'pose_segments': len(pose['files']) if pose else 0, 'pose_unavailable_reason': pose_error,
               'limitations': '관절과 투영 포즈만 생성합니다. 무기 궤적·가림·접지와 영상 품질은 보장하지 않습니다.'}
-    (destination / 'result.json').write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf-8')
+    (destination / RESULT_MANIFEST).write_text(json.dumps(record, ensure_ascii=False, indent=2), encoding='utf-8')
     return record

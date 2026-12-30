@@ -7,6 +7,7 @@ export const generatorPages=Object.freeze({
     'minimax-h3-'+name, Object.freeze({title: 'MiniMax H3 '+label+' 생성', changelog: 'minimax-h3-'+name+'-generator'})
   ])),
   dwpose:Object.freeze({title:'DWPose 이미지 추출',changelog:'dwpose-generator'}),
+  animationgpt:Object.freeze({title:'AnimationGPT 모션 생성기',changelog:'animationgpt-generator'}),
   kimodo:Object.freeze({title:'Kimodo 모션 생성기',changelog:'kimodo-generator'}),
   'minimax-h3-i2v':Object.freeze({title:'MiniMax H3 영상 생성 · FL2VA 프레임 지정 / Ref2VA 원화 참조',changelog:'minimax-h3-i2v-generator'}),
   'minimax-h3-ref2va':Object.freeze({title:'MiniMax H3 영상 편집',changelog:'minimax-h3-ref2va-generator'}),

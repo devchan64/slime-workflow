@@ -1,3 +1,4 @@
+import Sam2Panel from "./Sam2Panel.jsx";
 import VideoMaskEditor from './VideoMaskEditor.jsx';
 import Ref2vaSourceInfo from "./Ref2vaSourceInfo.jsx";
 import { generationQuery, generationView, proposalKind, videoProposalMode } from './generationProposalIds.mjs';
@@ -58,6 +59,7 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
   const session=embeddedSession || new URLSearchParams(location.search).get("session") || "";
   const [resolution,setResolution]=useState(outputResolutions[0]),[textEncoderOffload,setTextEncoderOffload]=useState(false);
   const [mask,setMask]=useState(null),[maskOpen,setMaskOpen]=useState(false);
+  const [samOpen,setSamOpen]=useState(false);
   const [historyTag,setHistoryTag]=useState("");
   const [width,height]=resolution.split("x").map(Number);
   const [frames,setFrames]=useState(124);
@@ -197,6 +199,10 @@ function MiniMaxH3Ref2VAPageContent({embedded=false,session:embeddedSession=""}=
       {file && <button type="button" onClick={removeVideo}>원본 영상 제거</button>}
       <Ref2vaSourceInfo file={file}/>
       <InputVideoPreview file={file} label="원본 영상"/>
+      <details open={samOpen} onToggle={e=>setSamOpen(e.currentTarget.open)}>
+        <summary>SAM 2.1 · 인물과 무기 분리</summary>
+        {samOpen && <Sam2Panel file={file} edit={mask} onImport={next=>{setMask(next);setMaskOpen(true);}}/>}
+      </details>
       {file && <details open={maskOpen} onToggle={event=>setMaskOpen(event.currentTarget.open)}>
         <summary>공용 마스크 편집 및 CPU 합성</summary>
         <p>마스크는 별도 파일로 저장합니다. 아래 영상 편집 요청에는 적용되지 않습니다.</p>

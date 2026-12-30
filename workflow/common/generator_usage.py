@@ -13,6 +13,7 @@ GENERATOR_USAGE_PATHS = {
     'minimax-h3-mannequin': ROOT / 'generators/minimax_h3_mannequin/README.md',
     'minimax-h3-building': ROOT / 'generators/minimax_h3_building/README.md',
     'minimax-h3-image': ROOT / 'generators/minimax_h3_image/README.md',
+    'animationgpt': ROOT / 'workflow/domains/animationgpt/README.md',
     'kimodo': ROOT / 'generators/kimodo/README.md',
 }
 

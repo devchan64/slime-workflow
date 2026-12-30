@@ -20,6 +20,7 @@ GENERATOR_CHANGELOG_PATHS = {
     'minimax-h3-mannequin-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/minimax_h3_mannequin/CHANGELOG.md',
     'minimax-h3-building-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/minimax_h3_building/CHANGELOG.md',
     'minimax-h3-image-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/minimax_h3_image/CHANGELOG.md',
+    'animationgpt-generator': WORKFLOW_ROOT_DIRECTORY / 'workflow/domains/animationgpt/CHANGELOG.md',
     'kimodo-generator': WORKFLOW_ROOT_DIRECTORY / 'generators/kimodo/CHANGELOG.md',
 }
 for name in MINIMAX_IMAGE_PROFILES:

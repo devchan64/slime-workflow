@@ -1,0 +1,4 @@
+interface:
+  display_name: "SLIME AnimationGPT 모션 생성"
+  short_description: "영어 전투 동작 설명으로 22관절 모션과 BODY18 포즈 영상을 생성하고 검수합니다"
+  default_prompt: "$slime-animationgpt 스킬로 한 걸음 나가 사선으로 베는 모션을 만들고 접지와 양손 간격을 확인해 줘."

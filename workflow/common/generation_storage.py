@@ -1,5 +1,7 @@
 """생성기 작업과 이력 색인을 서비스별로 함께 전환한다."""
 import re
+from workflow.domains.animationgpt.contract import SERVICE as ANIMATIONGPT_SERVICE
+from workflow.generators.sam2.contract import SERVICE as SAM2_SERVICE
 
 from generators.music.service_constants import AUDIO_SERVICE_NAMES
 
@@ -14,7 +16,7 @@ LEGACY_JOBS_DIRECTORY = LEGACY_ROOT + '/test'
 ARCHIVED_QWEN_LAYERED = 'qwen-image-layered'
 ARCHIVED_WAN_CONTROL = 'wan22-fun-control'
 
-GENERATION_SERVICE_NAMES = ('minimax-h3-image', 'minimax-h3-i2v', 'minimax-h3-ref2va',
+GENERATION_SERVICE_NAMES = (ANIMATIONGPT_SERVICE, SAM2_SERVICE, 'minimax-h3-image', 'minimax-h3-i2v', 'minimax-h3-ref2va',
                             'kimodo', 'dwpose', 'prompt-translation', *AUDIO_SERVICE_NAMES)
 # 기존 이력만 보관하는 서비스는 실행·미디어 허용 목록에 추가하지 않는다.
 ARCHIVED_HISTORY_NAMES = ('see-through', ARCHIVED_QWEN_LAYERED, 'flux-image', 'flux-building', 'flux-character', 'flux-expression',

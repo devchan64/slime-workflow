@@ -1018,7 +1018,7 @@ MiniMax가 참조하는 Hugging Face 캐시는 프로젝트의 `.cache/huggingfa
 
 모델 관리의 **AnimationGPT · 모델 파일**은 제3자 FP16 변환본과 토크나이저·통계, FLAN-T5 Base, 제작자 방식 가중치를 각각 고정 SHA-256으로 확인한다. GUI와 CLI `tools/manager.py model status animationgpt`, `tools/manager.py model prepare animationgpt`는 같은 게이트웨이를 사용한다. 파일이 없으면 설정된 Samba 백업을 먼저 확인한다. FP16·FLAN-T5는 백업이 없을 때 공급처에서 다운로드하며, 제작자 가중치는 검증된 백업이 없으면 준비에 실패한다. 기존 파일의 해시 불일치 시 덮어쓰지 않는다. Python 실행 환경과 무기 출력은 별도다. 준비 실패 로그는 `.local/model-preparation/animationgpt/worker.log`에 남는다.
 
-AnimationGPT 모델 관리는 전체 학습 데이터셋 대신 FP16 가중치, FLAN-T5 설정·토크나이저, MotionGPT 웹 UI의 정규화 통계 파일만 고정 해시로 받는다. 공식 데모는 데이터셋을 읽고 원본 체크포인트 및 별도 FLAN-T5 가중치를 기대한다. 파일만으로 실행하려면 별도 어댑터가 필요하며, 파일 준비가 정상 모션 생성이나 무기 포함 출력을 보장하지 않는다.
+AnimationGPT 모션 생성은 제작자 가중치와 FLAN-T5를 별도 Python 3.10 CPU 환경에서 사용한다. model-status의 generation_ready로 설치 상태를 확인한다. 전체 학습 데이터셋이 필요하지 않으며 무기 좌표는 출력하지 않는다.
 
 ### 헤르메스 MiniMax 우선 선택
 
@@ -1227,3 +1227,11 @@ MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달�
 - 기존 작업 묶음 등록은 워크플로 루트에서 `.venv/bin/python -m workflow.domains.agent_hub.image_delivery register 작업ID1 작업ID2`로 한다. 최대 32건이 모두 완료·실패·취소된 뒤 한 번 전달한다. 이미 개별 등록한 작업을 별도 묶음으로 등록하면 각각 독립된 알림이 생긴다.
 - `.venv/bin/python -m workflow.domains.agent_hub.image_delivery status`에서 현재 세션의 작업 ID, 상태, 상세, 마지막 확인 시각(Unix 초)을 조회한다.
 - 게이트웨이가 상태를 확인해 작업 ID와 종료 구분, 검수 지시만 `codex queue --thread … --message … --resume`으로 보낸다. 게이트웨이가 꺼져 있으면 다음 기동 후 확인한다. `waiting`은 대기, `queued`는 CLI 접수 성공이며 대화 재개를 보장하지 않는다. `unknown`은 전송 결과가 불명확해 자동 재시도를 중지한 상태다. 원래 대화를 확인한다.
+
+## SAM 2.1 영상 분리
+
+영상 편집기의 SAM 2.1 패널과 통합 CLI `sam2`는 공용 명령 게이트웨이와 작업 이력을 공유한다. [사용설명서](../workflow/generators/sam2/README.md)에서 모델, 입력 좌표, 실행과 결과 저장을 확인한다.
+
+## AnimationGPT 전투 모션 생성
+
+[AnimationGPT 모션 생성기](../workflow/domains/animationgpt/README.md)는 `/management/frame/animationgpt-generator/`와 통합 CLI `animationgpt`에서 같은 22관절 생성·상태·취소·이력·결과 다운로드 명령을 사용한다. 모델 준비 명령도 유지된다.

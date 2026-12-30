@@ -8,6 +8,7 @@ import AudioHistoryPage from "./AudioHistoryPage.jsx";
 import DwposeHistoryPage from "./DwposeHistoryPage.jsx";
 import KimodoHistoryPage from "./KimodoHistoryPage.jsx";
 import MiniMaxVideoHistoryPage from "./MiniMaxVideoHistoryPage.jsx";
+import AnimationGptPage from "./AnimationGptPage.jsx";
 import KimodoPage from "./KimodoPage.jsx";
 import BillboardCatalog from "./BillboardCatalog.jsx";
 import SpriteSheetEditor from "./SpriteSheetEditor.jsx";
@@ -39,6 +40,7 @@ import {createRoot} from "react-dom/client";
 
 const managementPageByPath = {
   "/management/frame/agent-hub": AgentHubPanel,
+  "/management/frame/animationgpt-generator": AnimationGptPage,
   "/management/frame/kimodo-generator": KimodoPage,
   "/management/frame/kimodo-history": KimodoHistoryPage,
   "/management/assistant/kimodo": KimodoPage,

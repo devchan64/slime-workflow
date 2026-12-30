@@ -1,0 +1,4 @@
+interface:
+  display_name: "SLIME 영상 대상 분리"
+  short_description: "SAM 2.1로 인물과 무기를 추적하고 투명 PNG와 마스크를 검수합니다"
+  default_prompt: "$slime-video-segmentation 스킬로 원본 영상에서 인물과 무기를 분리하고 교차 구간을 확인해 줘."

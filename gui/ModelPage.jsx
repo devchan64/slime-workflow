@@ -196,7 +196,7 @@ export default function ModelPage() {
     {service === managementServiceIds.minimaxH3Ref2vaLicenses && <p>공식 설정과 Turbo LoRA의 등록된 문서만 준비합니다. 제3자 변환 가중치의 출처는 별도 확인이 필요합니다.</p>}
     {service === managementServiceIds.minimaxH3ImageLicenses && <p>공식 이미지 모델과 해시가 일치하는 양자화 배포본, 공유 인코더의 등록된 문서를 준비합니다. 최초 다운로드 경로는 별도 확인이 필요합니다.</p>}
     {service === managementServiceIds.minimaxH3I2vLicenses && <p>영상 본체, 공유 인코더와 VAE, Turbo LoRA의 등록된 문서를 준비합니다. 그 밖의 파일 출처는 별도 확인이 필요합니다.</p>}
-    {service === managementServiceIds.animationGpt && <p>제3자 FP16 변환본, FLAN-T5 Base 및 제작자 방식 가중치를 준비합니다. 모델 파일은 합계 약 2.8 GiB이며, 제작자 가중치는 Samba 백업으로 복원합니다. <a href="https://huggingface.co/Kijai/AnimationGPT_pruned">FP16 출처와 라이선스</a> · Python 실행 환경과 무기 출력은 별도입니다.</p>}
+    {service === managementServiceIds.animationGpt && <p>제3자 FP16 변환본, FLAN-T5 Base 및 제작자 방식 가중치를 준비합니다. 모델 파일은 합계 약 2.8 GiB이며, 제작자 가중치는 Samba 백업으로 복원합니다. <a href="https://huggingface.co/Kijai/AnimationGPT_pruned">FP16 출처와 라이선스</a> · Python 실행 환경은 별도입니다. <a href="/management/frame/animationgpt-generator/">AnimationGPT 모션 생성기</a>에서 무기 좌표가 없는 22관절 동작을 만듭니다.</p>}
     {service && <ModelReadiness key={service} service={service} manage/>}
     {service === managementServiceIds.minimaxH3Image ? <p>이 모델은 워크플로 화면에서 다운로드할 수 없으며 다운로드 기록이 없습니다. 위 파일 상태를 확인하세요.</p> : service && <DownloadProgress key={"progress-" + service} service={service}/>}
     <ModelCatalog onCompare={(name, jobId) => setBackupSelection({name, jobId, focusAtStart:document.activeElement, request: Symbol()})}/>

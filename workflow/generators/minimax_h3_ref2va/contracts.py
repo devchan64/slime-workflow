@@ -60,7 +60,8 @@ def validate_video_content(data):
             width, height = int(capture.get(cv2.CAP_PROP_FRAME_WIDTH)), int(capture.get(cv2.CAP_PROP_FRAME_HEIGHT))
             if (width, height) not in SOURCE_RESOLUTIONS:
                 raise ValueError('입력 영상은 512×512, 768×512, 512×768, 768×768, 1024×1024 또는 1344×768이어야 합니다.')
-            validate_source_fps(capture.get(cv2.CAP_PROP_FPS))
+            fps = capture.get(cv2.CAP_PROP_FPS)
+            validate_source_fps(fps)
             count = 0
             while count <= 345:
                 ok, frame = capture.read()
@@ -71,6 +72,7 @@ def validate_video_content(data):
                 count += 1
             if not 22 <= count <= 345:
                 raise ValueError('입력 영상은 22~345프레임이어야 합니다.')
+            return width, height, fps, count
         finally:
             capture.release()
 

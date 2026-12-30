@@ -1637,3 +1637,17 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .map-review .map-canvas-panel {display:grid;grid-template-columns:minmax(0,1fr);gap:.5rem;min-width:0}
 .map-review :is(.map-canvas-panel fieldset,.map-view-controls) {scroll-margin-block-start:1rem}
 .map-review :is(.map-canvas-panel fieldset,.map-view-controls):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+
+.ag-motion .ag-actions, .ag-motion .ag-toggle {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .75rem;
+}
+.ag-motion .ag-actions { margin-block: .75rem; }
+.ag-motion .ag-toggle { width: 100%; justify-content: space-between; text-align: left; }
+.ag-motion .ag-record { margin-block: .75rem; overflow-wrap: anywhere; }
+.ag-motion .ag-record svg { display: block; }
+.ag-motion form fieldset { display: grid; gap: .8rem; min-width: 0; }
+.ag-motion form textarea { width: 100%; min-height: 6rem; resize: vertical; }
+.ag-motion .ag-actions input[type=number] { width: 7rem; }

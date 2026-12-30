@@ -316,6 +316,8 @@ def _bind_model_services():
 
 def _bind_generation_services(hermes_document_service):
     """등록부의 서비스 이름에 요청 처리기와 해당 서비스의 실제 기록 경로를 연결한다."""
+    from workflow.common.generation_storage import resolve_generation_paths
+    from workflow.generators.sam2 import contract as sam2_service_contract
     from workflow.domains.minimax_h3_image.generation import MiniMaxH3ImageManager
     from workflow.domains.character_animation.character_animation import CharacterAnimationManager
     from workflow.domains.character_animation.anchor_history import ANCHOR_HISTORY_ROOT, resolve_anchor_history_directory
@@ -337,6 +339,14 @@ def _bind_generation_services(hermes_document_service):
     }
     character_animation_service = CharacterAnimationManager()
     service_binding_records = _bind_model_services()
+    # SAM 2 명령은 공용 게이트웨이가 직접 처리하고, 기록 조회는 생성기와 같은 경로를 사용한다.
+    sam2_job_directory, _ = resolve_generation_paths(sam2_service_contract.ROOT, sam2_service_contract.SERVICE)
+    service_binding_records[sam2_service_contract.SERVICE] = bind_stored_management_service(
+        _decline_unregistered_route, sam2_job_directory
+    )
+    motion_service = management_command_registry.ANIMATIONGPT_MODEL_SERVICE
+    motion_jobs, _ = resolve_generation_paths(management_runtime_environment.WORKFLOW_ROOT_DIRECTORY, motion_service)
+    service_binding_records[motion_service] = bind_stored_management_service(_decline_unregistered_route, motion_jobs)
     service_binding_records[management_command_registry.WRITER_AGENT_SERVICE] = ManagementServiceBinding(
         hermes_document_service.handle_writer_request,
         hermes_document_service.workspace_config_path.parent,

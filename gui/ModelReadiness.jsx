@@ -36,7 +36,7 @@ export function modelReadinessText(service,status,error,hasStatusSummary=false) 
     else {
       const fileOnly = [
         managementServiceIds.minimaxH3Int8Encoder,
-        managementServiceIds.animationGpt,
+        ...(status.generation_ready==null ? [managementServiceIds.animationGpt] : []),
         managementServiceIds.writerAgent,
       ].includes(service);
       const summary = fileOnly

@@ -14,6 +14,20 @@ from workflow import gateway_server
 
 
 class ManagementRuntimeTests(unittest.TestCase):
+    def test_sam2_gateway_binding_uses_generation_history(self):
+        from workflow.common.generation_storage import resolve_generation_paths
+        from workflow.common.management_runtime import create_management_runtime
+        from workflow.generators.sam2 import contract as sam2_service_contract
+
+        current_runtime_manager = create_management_runtime()
+        self.addCleanup(current_runtime_manager.close_runtime_services)
+        service_binding_record = current_runtime_manager.service_binding_records['sam2']
+        expected_job_directory, _ = resolve_generation_paths(
+            sam2_service_contract.ROOT, sam2_service_contract.SERVICE
+        )
+        self.assertEqual(service_binding_record.record_storage_root, expected_job_directory)
+        self.assertFalse(service_binding_record.request_handler_callback(Mock()))
+
     def test_real_runtime_binds_model_download_status(self):
         from workflow.common.management_runtime import create_management_runtime
         current_runtime_manager = create_management_runtime()

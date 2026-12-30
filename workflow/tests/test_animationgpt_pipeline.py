@@ -20,7 +20,12 @@ if __name__ == '__main__':
     unittest.main()
 
 class AnimationGPTPipelineExecutionTest(unittest.TestCase):
-    def test_oversized_pose_length_preserves_generated_motion(self):
+    def test_invalid_pose_length_preserves_generated_motion(self):
+        for count in (4, 180):
+            with self.subTest(count=count):
+                self.check_preserved(count)
+
+    def check_preserved(self, count):
         import json
         import tempfile
         from pathlib import Path
@@ -32,7 +37,7 @@ class AnimationGPTPipelineExecutionTest(unittest.TestCase):
         def run_worker(*args, **kwargs):
             data = json.loads(kwargs['input'])
             destination = Path(data['output'])
-            points = np.zeros((180, 22, 3), dtype=np.float32)
+            points = np.zeros((count, 22, 3), dtype=np.float32)
             points[:, :, 1] = np.arange(22) / 22
             np.save(destination / 'joints.npy', points)
             (destination / 'motion.json').write_text(json.dumps({'fps': 20}), encoding='utf-8')

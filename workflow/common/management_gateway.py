@@ -2,6 +2,8 @@
 import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
+from workflow.generators.sam2 import contract as sam2
+from workflow.domains.animationgpt import contract as motion
 from workflow.common.management_service_contract import (
     AGENT_HUB_SERVICE, HUB_COMMAND_PREFIX, CHARACTER_ANIMATION_SERVICE,
     BUILDING_IMAGE_COMMANDS, BUILDING_REPLACE_COMMAND, BUILDING_REPLACE_PREVIEW_COMMAND,
@@ -121,7 +123,7 @@ DOWNLOAD_MODEL_COMMAND = 'download-model'
 HOST_IMAGE_SERVICE = 'openai-image'
 LIGHTX_RUNTIME_SERVICE = 'lightx2v-runtime'
 MINIMAX_ENCODER_SERVICE = 'minimax-h3-int8-encoder'
-ANIMATIONGPT_MODEL_SERVICE = 'animationgpt'
+ANIMATIONGPT_MODEL_SERVICE = motion.SERVICE
 CATALOG_OVERVIEW_COMMAND = 'catalog-overview'
 BACKUP_MODELS_COMMAND = 'backup-models'
 BACKUP_COMPARE_COMMAND = 'backup-compare'
@@ -196,7 +198,13 @@ MANAGEMENT_SERVICE_COMMANDS[MODEL_DOWNLOAD_SERVICE] = (
 MANAGEMENT_SERVICE_ROUTES[HERMES_MODEL_SERVICE] = '/hermes-model'
 MANAGEMENT_SERVICE_COMMANDS[HERMES_MODEL_SERVICE] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
 MANAGEMENT_SERVICE_ROUTES[ANIMATIONGPT_MODEL_SERVICE] = '/animationgpt'
-MANAGEMENT_SERVICE_COMMANDS[ANIMATIONGPT_MODEL_SERVICE] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
+MANAGEMENT_SERVICE_COMMANDS[ANIMATIONGPT_MODEL_SERVICE] = (
+    GENERATION_COMMAND_NAME, MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME, JOB_STATUS_COMMAND,
+    HISTORY_COMMAND_NAME, JOB_CANCEL_COMMAND, HISTORY_DELETE_COMMAND, HISTORY_RESET_COMMAND,
+    motion.EXPORT, motion.PREVIEW,
+)
+for motion_command in (motion.EXPORT, motion.PREVIEW):
+    MANAGEMENT_COMMAND_ROUTES[motion_command] = ('POST', '/' + motion_command)
 MANAGEMENT_SERVICE_ROUTES[MINIMAX_ENCODER_SERVICE] = '/minimax-h3-int8-encoder'
 MANAGEMENT_SERVICE_COMMANDS[MINIMAX_ENCODER_SERVICE] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va-licenses'] = '/minimax-h3-ref2va-licenses'
@@ -207,6 +215,13 @@ MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v-licenses'] = '/minimax-h3-i2v-licenses
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v-licenses'] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
 LICENSE_ONLY_SERVICES = ('minimax-h3-ref2va-licenses', 'minimax-h3-image-licenses', 'minimax-h3-i2v-licenses')
 VIDEO_GENERATION_COMMANDS = (HISTORY_DELETE_COMMAND, 'generate', JOB_STATUS_COMMAND, WORKER_LOGS_COMMAND, HISTORY_COMMAND_NAME, 'active', MODEL_STATUS_COMMAND, JOB_CANCEL_COMMAND, HISTORY_RESET_COMMAND)
+MANAGEMENT_SERVICE_ROUTES[sam2.SERVICE] = '/' + sam2.SERVICE
+MANAGEMENT_SERVICE_COMMANDS[sam2.SERVICE] = (
+    GENERATION_COMMAND_NAME, JOB_STATUS_COMMAND, HISTORY_COMMAND_NAME, JOB_CANCEL_COMMAND, sam2.EXPORT, sam2.MASKS, sam2.PREVIEW,
+    HISTORY_DELETE_COMMAND, HISTORY_RESET_COMMAND,
+)
+for sam_command in (sam2.EXPORT, sam2.MASKS, sam2.PREVIEW):
+    MANAGEMENT_COMMAND_ROUTES[sam_command] = ('POST', '/' + sam_command)
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-i2v'] = '/minimax-h3-i2v'
 MANAGEMENT_SERVICE_COMMANDS['minimax-h3-i2v'] = VIDEO_GENERATION_COMMANDS
 MANAGEMENT_SERVICE_ROUTES['minimax-h3-ref2va'] = '/minimax-h3-ref2va'
@@ -702,11 +717,11 @@ class ManagementCommandGateway:
         return True
 
 
-MANAGEMENT_COMMAND_DESCRIPTIONS = {}
+MANAGEMENT_COMMAND_DESCRIPTIONS = {sam2.SERVICE: 'SAM 2.1 CPU 영상 분리 · 대상별 마스크와 투명 PNG'}
 
 MANAGEMENT_COMMAND_DESCRIPTIONS[MODEL_DOWNLOAD_SERVICE]='공유 모델 다운로드와 Samba 백업 조회·비교·스냅샷 백업·검증 · JSON 입력은 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS[HERMES_MODEL_SERVICE]='Qwen3.8 27B IQ4_XS 모델 다운로드와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS[ANIMATIONGPT_MODEL_SERVICE]='AnimationGPT FP16·FLAN-T5 Base·제작자 가중치 준비와 SHA-256 검증'
+MANAGEMENT_COMMAND_DESCRIPTIONS[ANIMATIONGPT_MODEL_SERVICE]='AnimationGPT 모델 준비 · CPU 모션 생성 · 22관절과 BODY18 영상'
 MANAGEMENT_COMMAND_DESCRIPTIONS[MINIMAX_ENCODER_SERVICE]='MiniMax 공유 INT8 인코더의 Samba 복원과 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image-licenses']='MiniMax H3 Image 공식 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va-licenses']='MiniMax H3 Ref2VA 공식·Turbo 라이선스 문서 준비와 SHA-256 검증'
@@ -797,12 +812,19 @@ def _dispatch_gateway_request(
     """전용 명령만 여기서 JSON으로 응답한다. 일반 서비스는 어댑터를 통해 응답을 직접 작성한다."""
     from workflow.common.management_transport import send_management_json_response
 
-    if service_command_name == AGENT_HUB_SERVICE:
+    if service_command_name == sam2.SERVICE:
+        from workflow.generators.sam2.service import execute
+        command_response_data = execute(operation_command_name, command_payload_value)
+    elif service_command_name == AGENT_HUB_SERVICE:
         command_response_data = _execute_agent_hub_command(operation_command_name, command_payload_value, gateway_request_handler)
     elif service_command_name in LICENSE_ONLY_SERVICES:
         command_response_data = _execute_license_document_command(service_command_name, operation_command_name)
     elif service_command_name == ANIMATIONGPT_MODEL_SERVICE:
-        command_response_data = _execute_animationgpt_model_command(operation_command_name)
+        if operation_command_name in MODEL_MANAGEMENT_COMMANDS:
+            command_response_data = _execute_animationgpt_model_command(operation_command_name)
+        else:
+            from workflow.domains.animationgpt.service import execute
+            command_response_data = execute(operation_command_name, command_payload_value)
     elif service_command_name == HERMES_MODEL_SERVICE:
         command_response_data = _execute_hermes_model_command(operation_command_name)
     elif service_command_name == LIGHTX_RUNTIME_SERVICE:
@@ -927,6 +949,16 @@ def _execute_animationgpt_model_command(operation_command_name):
         'can_prepare': current_preparation_status != MODEL_PREPARATION_UNKNOWN,
         'message': 'FP16·FLAN-T5 Base·제작자 가중치 해시 검증 기록 확인 · 실행 환경은 별도' if model_files_ready else 'FP16·FLAN-T5 Base 또는 제작자 가중치 준비 필요 · 실행 환경은 별도',
     }
+    if model_files_ready:
+        from workflow.domains.animationgpt.service import ready
+        try:
+            ready()
+        except (OSError, ValueError) as error:
+            model_status_record.update(generation_ready=False, message=str(error))
+        else:
+            model_status_record.update(generation_ready=True, message='제작자 CPU 환경과 MotionGPT 리비전 확인')
+    else:
+        model_status_record.update(generation_ready=False)
     return add_license_status(model_status_record, ANIMATIONGPT_MODEL_SERVICE)
 
 
@@ -1346,6 +1378,32 @@ def _parse_gateway_arguments(service_command_name, command_argument_list):
             _add_review_arguments(review_command_parser, operation_command_name)
             continue
         operation_argument_parser=command_subparser_group.add_parser(operation_command_name)
+        if service_command_name == motion.SERVICE:
+            if operation_command_name == GENERATION_COMMAND_NAME:
+                operation_argument_parser.add_argument('--prompt', required=True, help='영어 동작 설명')
+                operation_argument_parser.add_argument('--seed', type=int, default=42)
+                operation_argument_parser.add_argument('--yaw', type=float, default=0, help='투영 각도 -180~180도')
+                operation_argument_parser.add_argument('--scale', type=float, default=.8, help='화면 비율 0.1~1')
+                operation_argument_parser.add_argument('--include-face', action='store_true', help='얼굴 기준점 추정')
+            if operation_command_name in (motion.EXPORT, motion.PREVIEW):
+                operation_argument_parser.add_argument('id')
+                if operation_command_name == motion.EXPORT:
+                    operation_argument_parser.add_argument('--output', type=Path, required=True, help='새 ZIP 파일')
+                continue
+        if service_command_name == sam2.SERVICE:
+            if operation_command_name == GENERATION_COMMAND_NAME:
+                operation_argument_parser.add_argument('--video', type=Path, required=True, help='24fps MP4 · 22~107프레임')
+                operation_argument_parser.add_argument('--points', type=Path, required=True, help='대상별 [[x,y,1 또는 0], …] 배열의 JSON 파일')
+            if operation_command_name in (sam2.EXPORT, sam2.MASKS, sam2.PREVIEW):
+                operation_argument_parser.add_argument('id')
+                if operation_command_name == sam2.EXPORT:
+                    operation_argument_parser.add_argument('--output', type=Path, required=True, help='새 ZIP 파일')
+                elif operation_command_name == sam2.PREVIEW:
+                    operation_argument_parser.add_argument('--frame', type=int, required=True, help='프레임 번호 (1부터)')
+                    operation_argument_parser.add_argument('--output', type=Path, required=True, help='새 투명 PNG 파일')
+                else:
+                    operation_argument_parser.add_argument('--object', type=int, required=True, help='대상 번호 (1부터)')
+                continue
         if service_command_name == HOST_IMAGE_SERVICE:
             from workflow.domains.hermes_agent.openai_image import SUPPORTED_IMAGE_QUALITIES, SUPPORTED_IMAGE_SIZES
             operation_argument_parser.add_argument('job_id', help='고정 작업 ID: YYYY-MM-DD_HH-MM-SS-<소문자 16진수 8자리>')
@@ -1392,7 +1450,7 @@ def _parse_gateway_arguments(service_command_name, command_argument_list):
         if operation_command_name in DETACHABLE_JOB_COMMANDS:
             operation_argument_parser.add_argument('--detach',action='store_true',help='작업 ID 출력 후 반환')
         if operation_command_name in GENERATION_INPUT_COMMANDS:
-            operation_argument_parser.add_argument('--tag',default='',help='생성 이력 구분 태그, 최대 80자')
+            operation_argument_parser.add_argument('--tag',required=service_command_name in (sam2.SERVICE, motion.SERVICE),default='',help='생성 이력 구분 태그, 최대 80자')
             if service_command_name in AUDIO_SERVICE_NAMES:
                 _add_audio_arguments(operation_argument_parser, service_command_name, command_argument_list)
         payload_file_help = _payload_file_help(service_command_name, operation_command_name)
@@ -1460,6 +1518,22 @@ def _build_audio_payload(command_argument_values):
 def _build_gateway_payload(service_command_name, command_argument_values):
     """파일 읽기와 입력 변환을 마친 뒤 전송할 본문만 반환한다."""
     operation_command_name = command_argument_values.command
+    if service_command_name == motion.SERVICE and operation_command_name == GENERATION_COMMAND_NAME:
+        args = command_argument_values
+        return dict(prompt=args.prompt, seed=args.seed, yaw_degrees=args.yaw, scale=args.scale,
+                    include_face=args.include_face, history_tag=args.tag)
+    if service_command_name == sam2.SERVICE:
+        args = command_argument_values
+        if operation_command_name == GENERATION_COMMAND_NAME:
+            from workflow.generators.minimax_h3_ref2va.contracts import MAX_VIDEO_BYTES
+            if args.video.stat().st_size > MAX_VIDEO_BYTES:
+                raise ValueError('27MiB 이하 MP4를 지정하세요.')
+            return dict(video=base64.b64encode(args.video.read_bytes()).decode(),
+                        objects=json.loads(args.points.read_text()), history_tag=args.tag)
+        if operation_command_name == sam2.PREVIEW:
+            return dict(id=args.id, frame=args.frame)
+        if operation_command_name == sam2.MASKS:
+            return dict(id=args.id, object=args.object)
     if service_command_name == GAME_ADMIN_SERVICE:
         return {
             review_field_name: getattr(command_argument_values, review_field_name)
@@ -1526,6 +1600,31 @@ def _require_video_history_tag(payload: dict, cli_tag: str) -> None:
     payload[VIDEO_HISTORY_TAG_FIELD] = validate_history_tag(tag)
 
 
+def export_cpu_archive(config, args, address):
+    import hashlib
+    import tempfile
+    if args.output.exists() or args.output.is_symlink():
+        raise ValueError('새 출력 파일을 지정하세요.')
+    checksum = hashlib.sha256()
+    with tempfile.TemporaryDirectory(dir=args.output.parent) as directory:
+        path = Path(directory) / config.ARCHIVE
+        with path.open('wb') as stream:
+            while True:
+                part = execute_management_command(config.SERVICE, config.EXPORT, dict(id=args.id, offset=stream.tell()), address)
+                data = base64.b64decode(part['data'], validate=True)
+                if not data or stream.tell() + len(data) > part['total']:
+                    raise ValueError('생성 결과 다운로드 크기가 맞지 않습니다.')
+                stream.write(data)
+                checksum.update(data)
+                if stream.tell() == part['total']:
+                    break
+        if checksum.hexdigest() != part['sha256']:
+            raise ValueError('생성 결과 다운로드 해시가 맞지 않습니다.')
+        os.link(path, args.output)
+    print(args.output)
+    return 0
+
+
 def execute_gateway_arguments(service_command_name, command_argument_list):
     """호스트 전용 작업은 로컬에서 끝내고 나머지는 공용 명령 경로로 전송한다."""
     command_argument_values = _parse_gateway_arguments(service_command_name, command_argument_list)
@@ -1541,6 +1640,9 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
         print(json.dumps(building_guides(), ensure_ascii=False, indent=2))
         return 0
 
+    for config in (sam2, motion):
+        if service_command_name == config.SERVICE and operation_command_name == config.EXPORT:
+            return export_cpu_archive(config, command_argument_values, server_base_address)
     command_payload_value = _build_gateway_payload(service_command_name, command_argument_values)
     if operation_command_name == REPORT_CREATE_COMMAND and isinstance(command_payload_value, dict):
         from workflow.domains.hermes_agent.report_delivery import with_session
@@ -1550,6 +1652,12 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
     command_response_value = execute_management_command(
         service_command_name, operation_command_name, command_payload_value, server_base_address
     )
+    if service_command_name == sam2.SERVICE and operation_command_name == sam2.PREVIEW:
+        png = base64.b64decode(command_response_value['png'], validate=True)
+        with command_argument_values.output.open('xb') as stream:
+            stream.write(png)
+        print(command_argument_values.output)
+        return 0
     if (service_command_name == MINIMAX_IMAGE_SERVICE and operation_command_name == GENERATION_COMMAND_NAME
             and command_argument_values.detach):
         from workflow.domains.agent_hub.image_delivery import bind_detached
