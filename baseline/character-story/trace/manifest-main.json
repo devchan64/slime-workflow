@@ -59,5 +59,40 @@
     ],
     "approval": "사용자 직접 채택",
     "scope": "삽화용 상대 크기 기준. 개별 원화는 외형과 구조 참조용으로 유지한다."
+  },
+  {
+    "name": "중형 잿빛여우와 소형 몬스터",
+    "path": "trace-props-fauna-main.png",
+    "sha256": "1ba316d50079e3a37b52eeeb1a16383b08249ba2b8d62959fb05a099cf558f21",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "1660ac3043681150ac791ce08b110213224ce44c5d0f5b86273c6b46fbd65bfa",
+      "4ff8d76dfa9d4674a6fbdbfa0cb618e8377ab693af377a553c585531977cf3a1",
+      "395456bead04df71aa32eae18305298b80e2018a6df4648a60f8996ae9b8fb7e"
+    ],
+    "approval": "사용자 직접 채택"
+  },
+  {
+    "name": "시험용 문·걸쇠·문턱",
+    "path": "trace-props-gate-main.png",
+    "sha256": "3a02ed32aa942662ea84719c69cd3f5a41544b88cdf94ab93368012864f1af7d",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "1660ac3043681150ac791ce08b110213224ce44c5d0f5b86273c6b46fbd65bfa"
+    ],
+    "approval": "사용자 직접 채택"
+  },
+  {
+    "name": "광주리·바구니와 인물",
+    "path": "trace-props-basket-main.png",
+    "sha256": "e6ef9ffe7088097769a946517e92148a564c1f1b29ca8e1f0b1152cf40c5e217",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "1660ac3043681150ac791ce08b110213224ce44c5d0f5b86273c6b46fbd65bfa"
+    ],
+    "approval": "사용자 직접 채택"
   }
 ]
