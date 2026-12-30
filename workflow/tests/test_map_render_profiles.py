@@ -207,6 +207,8 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
             assert.equal(samples.size,0);
             assert.equal(bend([end,wall(20,neighbor)]).depth,34);
             assert.ok(Math.min(...samples)<160 && Math.max(...samples)>200);
+            assert.equal(samples.has(156),row===11);
+            assert.equal(samples.has(146),row===11);
           }
         """)
 
