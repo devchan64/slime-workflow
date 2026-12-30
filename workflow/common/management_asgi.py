@@ -36,6 +36,7 @@ from generators.music.service_constants import (
 )
 from workflow.common.gpu_job_contract import HERMES_SERVICE_NAME
 
+MAP_REVIEW_INDEX = '/isloon-map-review/block-map-index.json'
 MAP_REVIEW_TOOL = 'map-review'
 MANAGEMENT_TOOL_QUERY = 'tool'
 MANAGEMENT_REVIEW_QUERY = 'review'
@@ -150,6 +151,15 @@ def build_management_application(current_handler_class, current_root_path, curre
         from workflow.common.minimax_policy import read_minimax_preference
         return JSONResponse({'minimax_preferred': read_minimax_preference()}, headers={'Cache-Control': 'no-store'})
 
+    def review_menu():
+        from workflow.common.map_asset_sources import with_story_menu
+        index = current_root_path / MAP_REVIEW_INDEX.lstrip('/')
+        return with_story_menu(json.loads(index.read_bytes())) if index.is_file() else []
+
+    @current_root_application.get(MAP_REVIEW_INDEX)
+    def review_map_index():
+        return JSONResponse(review_menu(), headers={'Cache-Control': 'no-store'})
+
     async def dispatch_management_request(current_request_scope, current_receive_call, current_send_call):
         current_request_path = current_request_scope['path']
         if current_request_scope['type'] == 'http' and current_request_scope.get('method') == 'GET' and current_request_path == GUI_HEALTH_PATH:
@@ -164,10 +174,8 @@ def build_management_application(current_handler_class, current_root_path, curre
                 and current_request_path.rstrip('/') in ('/management/frame/map-review', '/isloon-map-review/map-review.html')):
             kind = current_query_values.get('mapKind', [None])[0]
             if kind is None and current_query_values.get('map'):
-                index = current_root_path / 'isloon-map-review' / 'block-map-index.json'
-                if index.is_file():
-                    import json
-                    records = json.loads(index.read_text(encoding='utf-8'))
+                records = await asyncio.to_thread(review_menu)
+                if records:
                     kind = next((row['kind'] for row in records if row['id'] == current_query_values['map'][0]), None)
             surface = {'battle': 'battlefield', 'town': 'town-map', 'field': 'field-map'}.get(kind or 'field')
             if surface is None:

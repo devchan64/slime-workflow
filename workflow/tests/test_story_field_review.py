@@ -25,7 +25,7 @@ class StoryReviewTest(TestCase):
                 (packs / 'test.json').write_text(json.dumps(book))
                 self.assertEqual(sources.load_review_map_menu(), [])
                 self.assertEqual(sources.load_review_map_menu(include_story_fields=True), [
-                    dict(id='ridge', name='능선', kind='field', path='/management/map-assets/maps/ridge')
+                    dict(id='ridge', name='능선', kind='field', storyField=True, path='/management/map-assets/maps/ridge')
                 ])
                 with self.assertRaises(ValueError):
                     sources.story_review_fields(root, {'ridge'})
@@ -33,3 +33,5 @@ class StoryReviewTest(TestCase):
                 (packs / 'test.json').write_text(json.dumps(book))
                 with self.assertRaises(ValueError):
                     sources.story_review_fields(root, set())
+                (packs / 'test.json').unlink()
+                self.assertEqual(sources.with_story_menu([dict(id='ridge', storyField=True)]), [])

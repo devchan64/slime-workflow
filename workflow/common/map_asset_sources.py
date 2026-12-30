@@ -199,11 +199,20 @@ def load_review_map_menu(*, include_story_fields=False):
     """등록된 인덱스·이름을 DB 연결 없이 읽는다."""
     with open_registered_map_source_snapshot():
         menu = build_registered_map_menu()
-        if include_story_fields:
-            fields = story_review_fields(load_registered_tiles()[0], {item['id'] for item in menu})
-            for key, (spec, _) in fields.items():
-                menu.append(dict(id=key, name=spec['names']['ko'], kind=FIELD_MENU_KIND, path=MAP_REVIEW_PREFIX + key))
-        return menu
+        return with_story_menu(menu) if include_story_fields else menu
+
+
+def with_story_menu(menu):
+    """기존 검수 빌드에서도 서버 전용 필드의 추가·삭제·개명을 즉시 표시한다."""
+    from workflow.common.map_tile_assets import ASSET_ROOT_VARIABLE, DEFAULT_ASSET_REPOSITORY
+
+    root = Path(os.environ.get(ASSET_ROOT_VARIABLE, DEFAULT_ASSET_REPOSITORY)).resolve()
+    registered = [row for row in menu if not row.get('storyField')]
+    fields = story_review_fields(root, {row['id'] for row in registered})
+    for key, (spec, _) in fields.items():
+        registered.append(dict(id=key, name=spec['names']['ko'], kind=FIELD_MENU_KIND,
+                               path=MAP_REVIEW_PREFIX + key, storyField=True))
+    return registered
 
 
 def validate_review_bundle_map_sources(current_database_bundle):
