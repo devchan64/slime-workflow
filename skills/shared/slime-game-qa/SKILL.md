@@ -131,6 +131,8 @@ description: SLIME 공통 게임 QA, 로그인 리뷰, TUI review 서비스 로�
 
 ## 로그인 플레이의 시나리오·삽화 QA
 
+[공통 관리 ID 조회](../../../docs/story-editor/observation-main.md#네-작품의-관리-id-조회) · 진행 기록에 화면 번호와 관리 장면 ID, 소속 사건 ID를 병기한다. 로컬 실행 키 일치와 실제 방문을 구분한다. 실행본에 없는 장면은 원고만으로 플레이 완료 처리하지 않는다.
+
 [작품 간 비교와 관측 기준](../../../docs/story-editor/observation-main.md)을 따른다. 플레이 경로별 제목 전환과 필수 확인 입력을 구분하고 자동 재생·배속 유지 여부를 기록한다.
 
 [장면별 플레이와 판정](references/story-play-main.md)에서 경로별 기록, 대본·삽화 판정과 채택 후 재검증 절차를 확인한다.
