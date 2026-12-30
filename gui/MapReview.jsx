@@ -1,6 +1,8 @@
 import { brushTool } from './ui/map/map-brush-controls.js';
 import { draftAction, mapObjectKind } from './mapDraftIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
+import MapComponents from "./MapComponents.jsx";
+import {mapComponents} from "./mapComponents.mjs";
 import MapPaletteEditor from "./MapPaletteEditor.jsx";
 import React,{useEffect,useId,useRef,useState} from "react";
 
@@ -249,7 +251,7 @@ export default function MapReview(){
     }catch(error){setFeedback("원본 상태 조회 실패 · "+requestErrorMessage(error));}
     finally{setReading(false);}
   }
-  async function inspectCell(override=null){
+  async function inspectCell(override=null,component=null){
     if(readRequest.current || importRequest.current || savingRef.current)return;
     if(window.mapReviewBrushActive || window.mapReviewBrushBusy || window.mapReviewBrushQueue?.length){setFeedback("진행 중이거나 대기 중인 브러시 편집을 먼저 처리하세요.");return;}
     if(cellDirty){setFeedback("변경한 셀 입력을 먼저 검증하거나 셀 입력 취소를 선택하세요.");return;}
@@ -283,9 +285,23 @@ export default function MapReview(){
         ...(snapshot.terrain.terrainEffects?{terrainEffects:snapshot.terrain.terrainEffects}:{})};
         setDraft(current);
       }
-      const {column,row}=selected;
-      const nextCell={...originalCell,
+      // 탭 임시본을 복원하면 선택한 배치가 이동하거나 삭제됐을 수 있다.
+      const target=component ? mapComponents(componentView.read()).find(item=>item.key===component.key)?.position : selected;
+      if(!target)throw new Error("현재 초안에서 해당 구성물을 찾을 수 없습니다. 목록을 다시 확인하세요.");
+      const {column,row}=target;
+      const nextCell={...(component ? readMapCell(snapshot,map,target) : originalCell),
         ...current.cells.find(item=>item.column===column && item.row===row)};
+      if(component){
+        window.mapReviewSelectedCell=target;
+        const billboard=current.objects.find(item=>item.id===component.billboardId);
+        setObjectId(billboard?.id ?? "");
+        setCellColumn(String(column));
+        setCellRow(String(row));
+        window.mapReviewEditingEnabled=true;
+        setEditing(true);
+        setBrush(brushTool.pan);
+        requestAnimationFrame(()=>cellFormRef.current?.scrollIntoView({block:"nearest"}));
+      }
       cellFocusOrigin.current=focusAtStart;setCell(nextCell);setCellOriginal(nextCell);
       setFeedback("");
     }catch(error){feedbackFocusOrigin.current=focusAtStart;setFeedback(requestErrorMessage(error));requestAnimationFrame(()=>{if(document.activeElement===focusAtStart || document.activeElement===document.body)feedbackRef.current?.focus();});}
@@ -293,6 +309,13 @@ export default function MapReview(){
   }
   const [mapSize,setMapSize]=useState(null),[feedback,setFeedback]=useState("");
   const ready=Boolean(mapSize);
+  const [componentView,setComponentView]=useState(null);
+  // 렌더러가 적용한 초안만 색인한다. 검증 실패 시 이전 목록을 유지한다.
+  const components=React.useMemo(()=>componentView ? mapComponents(componentView.read()) : [],[componentView,draft]);
+  function locateComponent(entry){
+    try{componentView.locate(entry);}
+    catch(error){setFeedback(requestErrorMessage(error));}
+  }
   useEffect(()=>{if(reading || !cellFocusOrigin.current)return;const origin=cellFocusOrigin.current;cellFocusOrigin.current=null;if(document.activeElement===origin || document.activeElement===document.body)cellFormRef.current?.focus({preventScroll:true});},[reading,cell]);
   useEffect(()=>{if(reading || !feedback || !feedbackFocusOrigin.current)return;const origin=feedbackFocusOrigin.current;feedbackFocusOrigin.current=null;if(document.activeElement===origin || document.activeElement===document.body)feedbackRef.current?.focus();},[reading,feedback]);
   useEffect(()=>{if(!reading && feedback && restorePreviewFocus.current){restorePreviewFocus.current=false;restoreLostFocus(document,feedbackRef.current);}},[reading,feedback]);
@@ -314,8 +337,8 @@ export default function MapReview(){
     const url=new URL(location.href);
     url.searchParams.set("mapKind",field?"field":"town");
     history.replaceState(history.state,"",url);
-    untilAborted(import(new URL("/isloon-map-review/block-map-review.js",location.origin).href),controller.signal).then(({mapGridSize})=>{
-      if(active)setMapSize(mapGridSize);
+    untilAborted(import(new URL("/isloon-map-review/block-map-review.js",location.origin).href),controller.signal).then(({mapGridSize,componentView})=>{
+      if(active){setMapSize(mapGridSize);setComponentView(componentView);}
     }).catch(error=>{if(active)setLoadError(timeoutStage ? "30초 동안 로딩 진행이 없어 중단했습니다. 마지막 단계 · "+timeoutStage : requestErrorMessage(error));}).finally(cancelDeadline);
     return ()=>{active=false;cancelDeadline();controller.abort();};
   },[field]);
@@ -499,8 +522,12 @@ export default function MapReview(){
       {preview && <ActionButton reasons={[mapDraftSaveReason(preview)]} onClick={save}>검증된 초안 저장</ActionButton>}
     </fieldset>}
     <p id="map-keyboard-help">지도에 초점을 둔 뒤 방향키로 화면 이동, Shift+방향키로 캐릭터 이동, +·−로 확대·축소, 0으로 전체 보기를 사용할 수 있습니다.{field && " 셀은 위의 열·행 입력으로도 조회할 수 있습니다."}</p>
+    <div className="map-workspace">
+    {ready && componentView && <MapComponents entries={components} busy={reading || saving} cellDirty={cellDirty}
+      onLocate={locateComponent} onInspect={field ? entry=>inspectCell(entry.position,entry) : null}/>}
     <div className="map-review-viewport">
       <canvas id="map" className="map-review-canvas" width="768" height="576" tabIndex="0" aria-label={title+" 지도"} aria-describedby="map-keyboard-help"/>
+    </div>
     </div>
     {[["tile","지형 타일"],["building","건물 스프라이트"],["billboard","빌보드"],["structure","결계·경비 구조물"]].map(([id,label])=>
       <details key={id}><summary>{label} 원본</summary><div id={"applied-"+id+"-list"}/></details>)}

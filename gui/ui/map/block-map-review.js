@@ -17,6 +17,7 @@ const REVIEW_CLOSE_EVENT='pagehide';
 const standalone=new URL(import.meta.url).searchParams.has(STORY_MODULE_QUERY)
  ? null : await initializeMapReview(document,window,location);
 export const mapGridSize=standalone?.mapGridSize;
+export const componentView=standalone?.componentView;
 
 // 편집 도구와 문서 제목은 공유하지 않는다. 언마운트와 로딩 실패 모두 같은 정리 경로를 거친다.
 export async function mountStoryField(root,mapId,signal){
@@ -461,6 +462,21 @@ for(const currentActionName of Object.keys(currentCameraActions)){
 // 표준 UI는 상태만 전달하고 모든 렌더링·시점 갱신은 브라우저에서 수행한다.
 window.mapReviewSelectMap=selectReviewMap;
 window.mapReviewFocusBuilding=focusReviewBuilding;
+function centerReviewCell({column,row}){
+ const center=isFieldMapReview?projectSurfaceCell({column,row},currentMapRecord,{...currentMapRenderOptions,rotation:currentCameraRotation}):projectBlockVertex({column,row});
+ currentScaleValue=1;currentOffsetX=currentMapCanvas.clientWidth/2-center.x;currentOffsetY=currentMapCanvas.clientHeight/2-center.y;
+}
+const componentView={
+ read:()=>currentMapRecord,
+ locate({buildingId,position}){
+  if(buildingId)focusReviewBuilding(buildingId);
+  else{
+   centerReviewCell(position);
+   renderBlockMap();
+  }
+  currentMapCanvas.scrollIntoView({block:'nearest'});
+ }
+};
 window.mapReviewPreviewBillboard=(image,column,row,displayHeight,properties=null)=>{
  if(image===null){const previous=currentTemporaryBillboard;currentTemporaryBillboard=null;renderBlockMap();if(previous)currentSharedFieldView.removeTemporaryTexture(previous.textureKey);return;}
  if(!Number.isInteger(column)||!Number.isInteger(row)||column<0||row<0||column>=currentMapRecord.columns||row>=currentMapRecord.rows||!Number.isFinite(displayHeight)||displayHeight<=0||displayHeight>1000)throw Error('맵 범위의 좌표와 1–1000 높이를 입력하세요.');
@@ -471,8 +487,7 @@ window.mapReviewPreviewBillboard=(image,column,row,displayHeight,properties=null
  const textureKey='review-temporary-billboard-'+(++currentTemporaryBillboardSequence);
  currentSharedFieldView.addEditorTextures({[textureKey]:image},{});
  const previous=currentTemporaryBillboard;currentTemporaryBillboard={textureKey,column,row,displayHeight,properties};
- const center=isFieldMapReview?projectSurfaceCell({column,row},currentMapRecord,{...currentMapRenderOptions,rotation:currentCameraRotation}):projectBlockVertex({column,row});
- currentScaleValue=1;currentOffsetX=currentMapCanvas.clientWidth/2-center.x;currentOffsetY=currentMapCanvas.clientHeight/2-center.y;
+ centerReviewCell({column,row});
  try{renderBlockMap();if(previous)currentSharedFieldView.removeTemporaryTexture(previous.textureKey);}catch(error){currentTemporaryBillboard=previous;renderBlockMap();currentSharedFieldView.removeTemporaryTexture(textureKey);throw error;}
 };
 window.mapReviewDisplayOptions=(currentCharacterVisible,currentBoundaryVisible,currentEdgesVisible,currentShadowProfileName='contrast',currentTileEdgesVisible=false,currentBlockedVisible=false)=>{
@@ -593,5 +608,5 @@ function storyField(){
  };
 }
 
-return {mapGridSize,storyField};
+return {mapGridSize,storyField,componentView};
 }

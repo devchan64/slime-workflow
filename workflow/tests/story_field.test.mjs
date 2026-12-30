@@ -4,7 +4,7 @@ import {registerHooks} from 'node:module';
 
 // WebGL과 이미지 요청만 대체하고 지도 선택, 좌표 검사, 수명 관리는 배포 모듈을 실행한다.
 const rendererStub = `
-export const ACTOR_CONTACT_SHADOW_CONTRACT={},FIELD_RENDER_METRICS={},FIELD_SAFE_AURA_PROFILE={};
+export const BACKDROP_KEY='meadow-backdrop',ACTOR_CONTACT_SHADOW_CONTRACT={},FIELD_RENDER_METRICS={},FIELD_SAFE_AURA_PROFILE={};
 export const resolveMapRenderOptions=()=>({}),prepareBridgeTraversalSurface=map=>map;
 export const collectMapResourceKeys=()=>[],collectMapTextureSources=()=>({}),loadMapResourceImages=async()=>({});
 export const resolveCityTileTextures=null,selectFieldRoadFrame=null,resolveFieldTerrainFrame=null,

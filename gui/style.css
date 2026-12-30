@@ -1578,3 +1578,12 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .video-mask-editor button, .ref2va-modes button {min-height:44px;overflow-wrap:anywhere}
 .video-mask-editor button[aria-pressed=true], .ref2va-modes button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .ref2va-steps button {margin:0 .5rem .5rem 0}
+
+.map-workspace {display:grid;gap:1rem;min-width:0;align-items:start;grid-template-columns:minmax(0,1fr)}
+.map-components, .map-components label {display:grid;gap:.5rem;min-width:0;grid-template-columns:minmax(0,1fr)}
+.map-components :is(input,select) {box-sizing:border-box;width:100%;min-width:0;padding:.5rem;border:1px solid var(--line);border-radius:.5rem;background:var(--surface);color:inherit;font:inherit}
+.map-components option {padding:.35rem}
+.map-components p {margin:0}
+@media (min-width: 64rem) {
+  .map-workspace:has(.map-components) {grid-template-columns:minmax(16rem,26%) minmax(0,1fr)}
+}
