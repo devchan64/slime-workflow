@@ -33,6 +33,22 @@ class EpisodeDisplayTitleTest(TestCase):
 
 
 class PictureReleaseTest(TestCase):
+    def test_only_explicit_exclusions_allow_an_empty_frame(self):
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            source = root / 'illustrations/00-test.md'
+            source.parent.mkdir()
+            key = 'cs-garam-ep00-art-037'
+            header = f'### art-037\n\n`{key}`'
+            source.write_text(header + ' · 재생 및 제작 대상 제외\n')
+            excluded = set()
+            self.assertEqual(production_frames(root, excluded=excluded), {key: ''})
+            self.assertEqual(excluded, {key})
+            for invalid in (header, header + ' · 제외 검토', header.replace('ep00', 'ep01') + ' · 별도 제작 제외'):
+                source.write_text(invalid)
+                with self.assertRaises(EpisodeReviewError):
+                    production_frames(root)
+
     def test_hold_preserves_route_and_explicit_narration_picture(self):
         scene = dict(
             pictures={'road': dict(asset='forest')},
@@ -111,26 +127,28 @@ class EpisodeReviewTest(TestCase):
         self.assertNotIn('cs-garam-ep00-art-029-v1', review['assets'])
         self.assertNotIn('cs-garam-ep01-art-121-v1', review['assets'])
 
-    def test_reused_picture_at_relay_scene_boundary(self):
+    def test_text_only_at_relay_scene_boundary(self):
         rows = episode_review('CS-GARAM-EP01', ROOT)['rows']
         steps = {('CS-GARAM-SC0021', 'step-05'), ('CS-GARAM-SC0022', 'step-01')}
         images = {(row['scene'], row['screen']): row['asset'] for row in rows
                   if (row['scene'], row['screen']) in steps}
-        self.assertEqual(images, dict.fromkeys(steps, 'cs-garam-ep01-art-110-main'))
+        self.assertEqual(images, dict.fromkeys(steps, None))
 
-    def test_dami_call_keeps_the_previous_picture(self):
+    def test_dami_call_waits_for_threshold_picture(self):
         rows = episode_review('CS-GARAM-EP01', ROOT)['rows']
         images = {row['screen']: row['asset'] for row in rows if row['scene'] == 'CS-GARAM-SC0021'}
-        self.assertEqual(images['step-03.7'], 'cs-garam-ep01-art-026-main')
+        self.assertIsNone(images['step-03.7'])
         self.assertEqual(images['step-03.6'], images['step-03.7'])
-        self.assertEqual(images['step-03.8'], 'cs-garam-ep01-art-027-main')
+        self.assertIsNone(images['step-03.8'])
+        self.assertEqual(images['step-03.10'], 'cs-garam-ep01-art-109-main')
 
     def test_retired_pictures_follow_narration_and_parent_screen(self):
         rows = episode_review('CS-GARAM-EP01', ROOT)['rows']
         images = {(row['scene'], row['screen']): row['asset'] for row in rows}
         self.assertEqual(images['CS-GARAM-SC0021', 'step-03.10'], 'cs-garam-ep01-art-109-main')
-        self.assertEqual(images['CS-GARAM-SC0023', 'step-01.2'], 'cs-garam-ep01-art-036-main')
-        self.assertEqual(images['CS-GARAM-SC0024', 'step-04.8'], 'cs-garam-ep01-art-120-main')
+        self.assertIsNone(images['CS-GARAM-SC0023', 'step-01.2'])
+        self.assertIsNone(images['CS-GARAM-SC0023', 'step-05.10'])
+        self.assertIsNone(images['CS-GARAM-SC0024', 'step-04.8'])
 
     def test_prologue_battle_flow(self):
         rows = episode_review('CS-GARAM-EP00', ROOT)['rows']
@@ -173,15 +191,15 @@ class EpisodeReviewTest(TestCase):
 
     def test_cli_routes_use_published_version(self):
         rows = story_routes(ROOT)['routes']['CS-GARAM-SC0015']
-        self.assertEqual({row['asset'] for row in rows if row['screen'] == 'step-04.7'},
-                         {'cs-garam-ep01-art-093-main'})
+        self.assertEqual({row['asset'] for row in rows if row['screen'] == 'step-04.3'},
+                         {'cs-garam-ep01-art-002-main'})
 
     def test_published_picture_replaces_snapshot_in_rows_and_usage(self):
         review = episode_review('CS-GARAM-EP01', ROOT)
-        current = 'cs-garam-ep01-art-093-main'
-        self.assertNotIn('cs-garam-ep01-art-093-v1', review['assets'])
+        current = 'cs-garam-ep01-art-002-main'
+        self.assertNotIn('cs-garam-ep01-art-002-v1', review['assets'])
         self.assertTrue(review['assets'][current]['uses'])
-        self.assertTrue(any(row['screen'] == 'step-04.7' and row['asset'] == current
+        self.assertTrue(any(row['screen'] == 'step-04.3' and row['asset'] == current
                             for row in review['rows'] if row['scene'] == 'CS-GARAM-SC0015'))
 
     def test_missing_git_history_keeps_current_review(self):
@@ -211,13 +229,12 @@ class EpisodeReviewTest(TestCase):
             scenes.update(data['scenes'])
             total += len(data['rows'])
             paths.update((r['scene'], r['route']) for r in data['rows'])
-            missing = [r for r in data['rows'] if not r['asset']]
+            missing = [r for r in data['rows'] if not r['asset'] and not r.get('textOnly')]
             self.assertEqual(missing, [])
             if episode == 'CS-GARAM-EP00':
                 retreat = {(r['route'], r['screen']) for r in data['rows']
                            if r['asset'] == 'cs-garam-ep00-art-037-main'}
-                self.assertEqual(retreat, {('DSL-01', 'step-08'), ('DSL-02', 'step-08'),
-                                           ('DSL-01', 'approach'), ('DSL-01', 'step-01')})
+                self.assertEqual(retreat, set())
                 rescue = {(r['route'], r['screen']) for r in data['rows']
                           if r['scene'] == 'CS-GARAM-SC0005' and r['asset'] == 'cs-garam-ep00-art-036-main'}
                 self.assertEqual(rescue, {(route, screen) for route in ('DSL-01', 'DSL-02')
@@ -242,15 +259,20 @@ class EpisodeReviewTest(TestCase):
 
     def test_branch_pictures_and_victories(self):
         rows = episode_review('CS-GARAM-EP03', ROOT)['rows']
-        # 분기별 그림은 s07과 s09에서 끝나고 s11은 양쪽 모두 합류 그림이다.
+        # 공통 대본 구간 뒤에 그림이 다시 나오는 시점은 두 경로가 같다.
         pictures = {(r['route'], r['screen']): r['asset'] for r in rows
-                    if r['scene'] == 'CS-GARAM-SC0078' and r['screen'] in ('s07', 's09', 's11')}
+                    if r['scene'] == 'CS-GARAM-SC0078' and r['screen'] in ('s07', 's09', 's11', 's16')}
         self.assertEqual(pictures, {
-            ('DSL-01', 's07'): 'cs-garam-ep03-art-047-main',
-            ('DSL-02', 's09'): 'cs-garam-ep03-art-059-main',
-            ('DSL-01', 's11'): 'cs-garam-ep03-art-060-main',
-            ('DSL-02', 's11'): 'cs-garam-ep03-art-060-main',
+            ('DSL-01', 's07'): None, ('DSL-02', 's09'): None,
+            ('DSL-01', 's11'): None, ('DSL-02', 's11'): None,
+            ('DSL-01', 's16'): 'cs-garam-ep03-art-061-main',
+            ('DSL-02', 's16'): 'cs-garam-ep03-art-061-main',
         })
+        rows = episode_review('CS-GARAM-EP06', ROOT)['rows']
+        held = {r['route']: r['asset'] for r in rows
+                if r['scene'] == 'CS-GARAM-SC0371' and r['screen'] == 'answer'}
+        self.assertEqual(held, {'DSL-01': 'cs-garam-ep06-art-160-main',
+                                'DSL-02': 'cs-garam-ep06-art-162-main'})
         rows = episode_review('CS-GARAM-EP02', ROOT)['rows']
         self.assertTrue(any(r['scene'] == 'CS-GARAM-SC0037' and r['victory'] == 'entrance;exit'
                             for r in rows))
@@ -261,7 +283,8 @@ class EpisodeReviewTest(TestCase):
         self.assertIn(review_only, registered)
         self.assertNotIn(review_only, locked)
         expected = episode_review('CS-GARAM-EP01', ROOT)
-        self.assertEqual(expected['assets'][review_only]['uses'], [])
+        self.assertNotIn(review_only, expected['assets'])
+        self.assertEqual(set(expected['assets']), locked)
         original_open = Path.open
 
         def without_labels(path, *args, **kwargs):
@@ -277,40 +300,30 @@ class EpisodeReviewTest(TestCase):
         report = story_progress(ROOT)
         registered, locked = asset_catalog(ROOT)
         self.assertEqual(report['registered_versions'], len(registered))
-        # 폐기 이력은 남아 있지만 검수 화면에서는 실물이 있는 채택본만 선택할 수 있다.
-        for frame in ('cs-garam-ep03-art-281', 'cs-garam-ep05-art-001', 'cs-garam-ep07-art-001'):
-            self.assertNotIn(frame + '-v1', registered)
-            self.assertNotIn(frame + '-v1', locked)
-            self.assertIn(frame + '-main', locked)
-        self.assertEqual(report['published_only'], ['cs-garam-ep02-art-176-main'])
-        self.assertEqual(set(report['first']) | set(report['unused']) | set(report['published_only']), locked)
-        self.assertTrue(set(report['unused']).isdisjoint(report['published_only']))
-        # SC0180의 121번은 폐기되어 잠금 이력에만 남고 두 경로 모두 s26에서 122번으로 넘어간다.
-        self.assertIn('cs-garam-ep04-art-121-main', report['unused'])
-        for art, step in ((120, 's16'), (122, 's26')):
-            self.assertEqual(report['first'][f'cs-garam-ep04-art-{art}-main'], {
-                'CS-GARAM-SC0180/DSL-01': step,
-                'CS-GARAM-SC0180/DSL-02': step,
-            })
-        self.assertEqual(len(report['unused']), 143)
-        self.assertFalse(set(report['first']) & set(report['unused']))
-        self.assertEqual(len(report['first']), 2784)
+        # 제작 제외 원본은 등록 이력에만 남고 실행 잠금과 첫 노출에서 빠진다.
         published = {Path(filename).stem for filename in published_pictures(ROOT)}
-        self.assertEqual(set(report['unused']), locked - published)
-        self.assertEqual(set(report['first']), published - {'cs-garam-ep02-art-176-main'})
+        self.assertEqual(locked, published)
+        self.assertEqual(report['unused'], [])
+        self.assertEqual(report['published_only'], ['cs-garam-ep02-art-176-main'])
+        self.assertEqual(set(report['first']), published - set(report['published_only']))
+        self.assertIn('cs-garam-ep04-art-121-main', registered)
+        self.assertNotIn('cs-garam-ep04-art-121-main', locked)
+        self.assertEqual(report['first']['cs-garam-ep04-art-120-main'], {
+            'CS-GARAM-SC0180/DSL-01': 's16', 'CS-GARAM-SC0180/DSL-02': 's16',
+        })
         self.assertEqual(report['first']['cs-garam-ep05-art-658-main'], {
             'CS-GARAM-SC0270/DSL-01': 's01',
             'CS-GARAM-SC0270/DSL-02': 's01',
         })
         self.assertEqual(report['first']['cs-garam-ep00-art-001-main']['opening'], 'sunrise')
         prologue = report['episodes']['CS-GARAM-EP00']
-        self.assertEqual((prologue['planned'], prologue['registered'], prologue['percent']), (78, 78, 100.0))
+        self.assertEqual((prologue['planned'], prologue['registered'], prologue['percent']), (43, 43, 100.0))
         self.assertFalse(any('garam-ep00-' in key for key in report['unused']))
         excluded = set()
         frames = production_frames(ROOT, excluded=excluded)
-        expected = {f'cs-garam-ep00-art-{number:03}' for number in (13, 14, 15, 16, 40, 43, 44, 47, 54)}
-        self.assertEqual({key for key in excluded if key.startswith('cs-garam-ep00-')}, expected)
-        self.assertTrue(expected <= frames.keys())
+        self.assertIn('cs-garam-ep00-art-037', excluded)
+        self.assertEqual(frames.keys() - excluded, {key.rsplit('-', 1)[0] for key in published})
+        self.assertEqual(sum(row['planned'] for row in report['episodes'].values()), 614)
         self.assertEqual(sum(row['routes'] for row in report['episodes'].values()), 578)
 
     def test_infeasible_paths_keep_original_route_numbers(self):

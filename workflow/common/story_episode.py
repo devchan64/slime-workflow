@@ -34,6 +34,9 @@ STORY_PREFIX = 'cs-garam-'
 ASSET_MISMATCH = 'asset_mismatch'
 ARCHIVED_REVIEW_EPISODE = 'CS-GARAM-EP01'
 RETIRED_STATUS = 'retired'
+EXCLUDED_FRAME_LABELS = {'별도 제작 제외', '재생 및 제작 대상 제외'}
+FRAME_ID_LINE = re.compile(r'^`(cs-garam-ep\d+-art-\d+)`([^\n]*)', re.M)
+INSERTED_SCREEN = re.compile(r'(.+)\.\d+')
 
 
 class EpisodeReviewError(ValueError):
@@ -211,7 +214,7 @@ def review_catalog(root, *, verify_files=False):
 ScreenPictures = dict[tuple[str, str], str | None]
 
 
-def published_screen_pictures(root: Path) -> tuple[ScreenPictures, ScreenPictures, set[str]]:
+def published_screen_pictures(root: Path, *, holds=None) -> tuple[ScreenPictures, ScreenPictures, set[str]]:
     """보관 경로표 이후 다른 삽화를 재사용한 화면은 배포본의 명시적 연결만 따른다."""
     release = root.parents[len(GARAM_WORKSPACE_PATH.parts) - 1] / GAME_RELEASE
     if not release.is_file():
@@ -224,6 +227,8 @@ def published_screen_pictures(root: Path) -> tuple[ScreenPictures, ScreenPicture
         for screen, key in screens.items():
             # 분기 직후에는 경로마다 직전 그림이 달라 명시적 교체가 없다.
             if key == HOLD_PICTURE:
+                if holds is not None:
+                    holds.add((scene_id, screen))
                 continue
             bindings[scene_id, screen] = None if key == TEXT_ONLY else scene['pictures'][key]['asset']
         # 대사 화면은 단계별로 1부터 번호를 매긴다. 별도 검수 구도가 있는 화면은 보존한다.
@@ -273,19 +278,34 @@ def story_routes(root, *, review_episode=None, replacements=None):
     scenes = {p.stem for p in (root / 'scenes').glob('CS-GARAM-SC[0-9][0-9][0-9][0-9].md')}
     if scenes != set(data.pop('sceneIds')):
         raise ValueError('등록부 장면 불일치')
-    published, narration, active = published_screen_pictures(root)
+    holds = set()
+    published, narration, _ = published_screen_pictures(root, holds=holds)
     for scene, rows in data['routes'].items():
+        previous = {}
         for row in rows:
             asset = row['asset']
             screen = (scene, row['screen'])
-            # 대본 전용 지시가 있으면 보관본의 이전 그림이 다른 화면에서 사용 중이어도 지운다.
-            if (screen in published and published[screen] is None) or (screen in narration and narration[screen] is None):
-                row.update(asset=None, textOnly=True)
-            elif asset:
-                current = replacements.get(asset, asset)
-                if current not in active:
-                    current = narration.get(screen, current)
-                row['asset'] = published.get(screen, current)
+            # 합류 화면은 같은 경로의 직전 단계 기본 그림을 따른다. 삽입 지문의 개별 그림은 이어받지 않는다.
+            route = row['route']
+            if screen in holds and route in previous:
+                current = previous[route]
+            elif screen in published:
+                current = published[screen]
+            elif screen in narration:
+                current = narration[screen]
+            elif (inserted := INSERTED_SCREEN.fullmatch(row['screen'])) and (scene, inserted[1]) in published:
+                # 보관본에만 남은 발화 번호는 단계 기본값을 따른다. 이후 합류의 기준은 바꾸지 않는다.
+                current = published[scene, inserted[1]]
+            else:
+                row['asset'] = replacements.get(asset, asset)
+                continue
+            if screen in holds or screen in published:
+                previous[route] = current
+            row['asset'] = current
+            if current is None:
+                row[TEXT_ONLY_FLAG] = True
+            else:
+                row.pop(TEXT_ONLY_FLAG, None)
     for step, asset in data['opening'].items():
         data['opening'][step] = replacements.get(asset, asset)
     if review_episode:
@@ -308,20 +328,22 @@ def production_frames(root, *, excluded=None):
             if key in frames:
                 raise EpisodeReviewError('duplicate_frame', f'illustrations/{path.name}에서 {key} 제작 지시가 중복됐습니다. 같은 번호의 제목을 하나만 남겨 주세요.')
             # 제작 메모가 식별자보다 앞에 올 수 있다. 식별자 다음 구도만 읽는다.
-            descriptions = re.findall(r'^`(cs-garam-ep\d+-art-\d+)`([^\n]*)\n\n(.+)', entry[2], re.M)
-            if len(descriptions) != 1 or descriptions[0][0] != key:
+            identifiers = list(FRAME_ID_LINE.finditer(entry[2]))
+            identifier = identifiers[0] if len(identifiers) == 1 else None
+            labels = {label.strip() for label in identifier[2].split('·')} if identifier else set()
+            is_excluded = bool(labels & EXCLUDED_FRAME_LABELS)
+            description = re.match(r'\n\n(.+)', entry[2][identifier.end():]) if identifier else None
+            # 재생과 제작에서 제외한 번호는 구도 없이 기본 ID와 상태만 남길 수 있다.
+            if not identifier or identifier[1] != key or (not description and not is_excluded):
                 line = document.count('\n', 0, entry.start()) + 1
                 raise EpisodeReviewError(
                     'invalid_frame',
                     f'공통 삽화 검사 실패 · illustrations/{path.name} {line}행({entry[1]})에서 '
                     f'기본 ID 또는 구도 설명을 읽지 못했습니다. 기본 ID는 `{key}`로 한 번만 적고 '
                     '채택본 ID(-main)는 그 뒤에 따로 표시하세요. 한 줄을 비운 뒤 구도 설명을 적어 주세요.')
-            _, status, frame = descriptions[0]
-            # 구도 이력은 검증하되 명시적으로 제외된 번호만 등록률에서 뺀다.
-            labels = {label.strip() for label in status.split("·")}
-            if excluded is not None and labels & {"별도 제작 제외", "재생 및 제작 대상 제외"}:
+            if excluded is not None and is_excluded:
                 excluded.add(key)
-            frames[key] = frame
+            frames[key] = description[1] if description else ''
     return frames
 
 
@@ -422,13 +444,14 @@ def episode_review(episode, root=None):
     registered, locked, replacements = review_catalog(root)
     story = story_routes(root, replacements=replacements, review_episode=episode)
     titles, episodes, scene_titles = story['titles'], story['episodes'], story['scenes']
-    frames = production_frames(root)
+    excluded = set()
+    frames = production_frames(root, excluded=excluded)
     locked_keys = {asset.rsplit('-', 1)[0] for asset in locked}
     for asset in sorted(registered):
         key = asset.rsplit('-', 1)[0]
         if key in locked_keys and asset not in locked:
             continue
-        if key in frames:
+        if key in frames and key not in excluded:
             assets[asset] = dict(frame=frames[key], uses=[])
     if episode not in episodes:
         raise EpisodeReviewError('unknown_episode', '등록된 에피소드를 선택하세요.')
