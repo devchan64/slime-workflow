@@ -1,0 +1,57 @@
+version: main
+subject: 그물코
+status: user_approved
+sha256: 3930277b28ed84bc55173dab6c7c75f1a1c98d80af260a6bcc43a00183000faf
+front_y_estimate:
+- 26
+- 109
+- 569
+outer_bounds:
+- - 17
+  - 575
+- - 17
+  - 575
+- - 644
+  - 1213
+- - 646
+  - 1213
+measurement: Y 26 / 109 / 569 px · 6.5등신 · 정면 558 px, 사선·측면·후면 +0, +11, +9 px
+source:
+  generator: ImageGen
+  job: exec-fb99280f-c33e-41b6-9985-b9b6b3285ba6
+  inputs:
+  - index: 1
+    id: male-athletic-body
+    path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+    sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+    role: 체형·관절·방향
+  - index: 2
+    path: geumulko-four-directions-r3.png
+    sha256: d5cc829218877129d74693b941c09712a96255a585dde8a2d938917468992eba
+    role: 동일인 얼굴·복장·비율 비교
+  prompt_sha256: 98dea00c98ae151c9cea4d4e65c6706cf93561e6df77cef4f44db316fb9f34dc
+character_id: geumulko
+exclusive_to: 그물코
+path: geumulko-four-directions-main.png
+reference_scope: illustration
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+front_y_uncertainty_px:
+- 1
+- 1
+- 2
+adopted_from: geumulko-four-directions-r4.png
+approval_report: trace-cast-four-r1
+approval_item: geumulko
+answered_at: '2026-12-30T01:08:10.724409+00:00'
+choice_id: adopt-r4
+review_webp_sha256: c24b7aa58f4ad7b48d036452f698c2ea1148a32f705a6a7cc37c8abe1684f842
+four_directions_reference:
+  path: geumulko-four-directions-main.png
+  sha256: 3930277b28ed84bc55173dab6c7c75f1a1c98d80af260a6bcc43a00183000faf

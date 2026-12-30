@@ -1,0 +1,61 @@
+version: main
+subject: 빗장
+status: user_approved
+sha256: 46d1b90b60ae754d8b1ec4d9984faf18c36899dd9a2fcbcbee123912ffe82f8c
+front_y_estimate:
+- 24
+- 112
+- 589
+outer_bounds:
+- - 19
+  - 595
+- - 19
+  - 598
+- - 638
+  - 1226
+- - 639
+  - 1226
+measurement: Y 24 / 112 / 589 px · 6.4등신 · 정면 576 px, 사선·측면·후면 +3, +12, +11 px
+source:
+  generator: ImageGen
+  job: exec-3ed9438f-dd74-46c0-b071-fdb87a6d1759
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형·관절·방향
+  - index: 2
+    path: bitjang-four-directions-r1.png
+    sha256: 680fe15837d7435d2d2d67a59702f4ac49f76d05a3afbdf7a5b7464440e28fad
+    role: 동일인 얼굴·복장·비율 비교
+  - index: 3
+    path: bitjang-four-directions-r2.png
+    sha256: b0fbd09da30c859d9311deaab3a4c3b9a30cdf17a005a407f397122491092f74
+    role: 동일인 얼굴·복장·비율 비교
+  prompt_sha256: fdd51c098e49e5b139027be75773dd07ad2e0cb2add6d53350f1950f0efab6a8
+character_id: bitjang
+exclusive_to: 빗장
+path: bitjang-four-directions-main.png
+reference_scope: illustration
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+front_y_uncertainty_px:
+- 1
+- 1
+- 2
+adopted_from: bitjang-four-directions-r3.png
+approval_report: trace-cast-four-r1
+approval_item: bitjang
+answered_at: '2026-12-30T01:08:10.724409+00:00'
+choice_id: adopt-r3
+review_webp_sha256: 4080b0af7af847c6b7126ea1ebeba4c3654a4a64fc7c99a8896184effbc9b855
+four_directions_reference:
+  path: bitjang-four-directions-main.png
+  sha256: 46d1b90b60ae754d8b1ec4d9984faf18c36899dd9a2fcbcbee123912ffe82f8c

@@ -1,0 +1,44 @@
+version: r1
+subject: 빗장
+status: review
+sha256: 680fe15837d7435d2d2d67a59702f4ac49f76d05a3afbdf7a5b7464440e28fad
+front_y_estimate:
+- 15
+- 95
+- 589
+outer_bounds:
+- - 12
+  - 595
+- - 12
+  - 598
+- - 636
+  - 1226
+- - 636
+  - 1226
+measurement: Y 15 / 95 / 589 px · 7.2등신 · 정면 583 px, 사선·측면·후면 +3, +7, +7 px
+source:
+  generator: ImageGen
+  job: exec-f8874490-e365-4cca-bc34-12520c4bbb5b
+  inputs:
+  - index: 1
+    id: male-sturdy-body
+    path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+    sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+    role: 체형·관절·방향
+  prompt_sha256: 475f354f5a9eced252e912bd8bd45f48aeb83e282f11995d9922d35b921ce6dd
+character_id: bitjang
+exclusive_to: 빗장
+path: bitjang-four-directions-r1.png
+reference_scope: illustration
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+front_y_uncertainty_px:
+- 1
+- 1
+- 2

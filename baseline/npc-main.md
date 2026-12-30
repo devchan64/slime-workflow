@@ -16,7 +16,7 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 | 주요 사건 인물 | [npc-key-figures/](npc-key-figures/README.md) | 7 |
 | 지역 인물 | [npc-regional/](npc-regional/) | 13 |
 | 길드 대여 동료 | [npc-guild/](npc-guild/README.md) | 1 |
-| 조연 | [npc-supporting/](npc-supporting/README.md) | 14 |
+| 조연 | [npc-supporting/](npc-supporting/README.md) · [트레이스편 조연 4명](npc-supporting/README.md#트레이스편) | 18 |
 | 실명 단역 · 일반 | [npc-minor/](npc-minor/README.md) | 53 |
 | 지역 고정 단역 · 상시 검토 | [npc-minor-regular/](npc-minor-regular/README.md) | 14 |
 | 지역 고정 단역 · 조건부 | [npc-minor-conditional/](npc-minor-conditional/README.md) | 10 |

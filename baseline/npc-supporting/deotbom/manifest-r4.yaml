@@ -1,0 +1,48 @@
+version: r4
+subject: 덧봄
+status: review
+sha256: 5084733ef6be14f28405d9f57a8bf16815b1da8c6c2cbf600ce2084754166d9f
+front_y_estimate:
+- 24
+- 113
+- 595
+outer_bounds:
+- - 15
+  - 600
+- - 16
+  - 602
+- - 634
+  - 1230
+- - 636
+  - 1229
+measurement: Y 24 / 113 / 595 px · 6.4등신 · 정면 585 px, 사선·측면·후면 +1, +11, +8 px
+source:
+  generator: ImageGen
+  job: exec-7284116d-b4cb-4483-a9d2-a7c11dda904e
+  inputs:
+  - index: 1
+    id: female-broad-sturdy-body
+    path: ../../mannequin/female-broad-sturdy-four-directions-6.5heads-v1.png
+    sha256: d0943472c9340e3ec957797088fe34fa4d862e8560d8a33cd13e09e941b93815
+    role: 체형·관절·방향
+  - index: 2
+    path: deotbom-four-directions-r3.png
+    sha256: 383a40f4e7291acdb52711b090872fc94268d36ecc54e88a80dac1c064733f3f
+    role: 동일인 얼굴·복장·비율 비교
+  prompt_sha256: 6be521c3e35fa320be68a2f37bb51f94a712678d7c057dc2d8460908c036c385
+character_id: deotbom
+exclusive_to: 덧봄
+path: deotbom-four-directions-r4.png
+reference_scope: illustration
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+front_y_uncertainty_px:
+- 1
+- 1
+- 2

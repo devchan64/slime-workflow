@@ -28,3 +28,14 @@
 | 도미닉 | [4방향 전신](dominic/dominic-four-directions-main.png) · [기록](dominic/manifest.yaml) | `byeongho` |
 | 헬렌 | [4방향 전신](helen/helen-four-directions-main.png) · [기록](helen/manifest.yaml) | `myeonghui` |
 | 로이 | [4방향 전신](roy/roy-four-directions-main.png) · [기록](roy/manifest.yaml) | `jeonghun` |
+
+## 트레이스편
+
+삽화 전용 조연 4명의 채택본이다. 가람편 14명을 포함해 총 18명이다.
+
+| 인물 | 원화 | 채택 근거 |
+|---|---|---|
+| 보풀 | [4방향 전신](bopul/bopul-four-directions-main.png) · [기록](bopul/manifest.yaml) | r2 |
+| 그물코 | [4방향 전신](geumulko/geumulko-four-directions-main.png) · [기록](geumulko/manifest.yaml) | r4 |
+| 빗장 | [4방향 전신](bitjang/bitjang-four-directions-main.png) · [기록](bitjang/manifest.yaml) | r3 |
+| 덧봄 | [4방향 전신](deotbom/deotbom-four-directions-main.png) · [기록](deotbom/manifest.yaml) | r4 |

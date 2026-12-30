@@ -1,0 +1,57 @@
+version: main
+subject: 보풀
+status: user_approved
+sha256: 0d3b7a151d493abf2e7ffbf2745ca649e0ec2df3ca06c0035e19fa97616c531e
+front_y_estimate:
+- 23
+- 109
+- 574
+outer_bounds:
+- - 11
+  - 578
+- - 11
+  - 580
+- - 633
+  - 1209
+- - 633
+  - 1208
+measurement: Y 23 / 109 / 574 px · 6.4등신 · 정면 567 px, 사선·측면·후면 +2, +9, +8 px
+source:
+  generator: ImageGen
+  job: exec-07ae1e3c-fae0-4443-9585-17cbb8730ff6
+  inputs:
+  - index: 1
+    id: female-slim-body
+    path: ../../mannequin/female-slim-four-directions-6.7heads-v1.png
+    sha256: 2fd6b0bca73ef034ec7c63466c4e7a77e5150f4808452183fe83328499b6ca03
+    role: 체형·관절·방향
+  - index: 2
+    path: bopul-four-directions-r1.png
+    sha256: fc64c7bad406dba7ef95f936fd6aefac3a0d6300eaed874e62aa3ee244ba65bf
+    role: 동일인 얼굴·복장·비율 비교
+  prompt_sha256: 8374fe9dad81519b5313cab0c81d52fd3677043be2f1b1e41d5e2c296fb1150d
+character_id: bopul
+exclusive_to: 보풀
+path: bopul-four-directions-main.png
+reference_scope: illustration
+dimensions_px:
+- 1254
+- 1254
+views:
+- 정면
+- 우측 ¾
+- 우측 측면
+- 후면
+front_y_uncertainty_px:
+- 1
+- 1
+- 2
+adopted_from: bopul-four-directions-r2.png
+approval_report: trace-cast-four-r1
+approval_item: bopul
+answered_at: '2026-12-30T01:08:10.724409+00:00'
+choice_id: adopt-r2
+review_webp_sha256: 49f1069f3667ad12372708d177d8672924085af3234263805d14d28c48bc0a52
+four_directions_reference:
+  path: bopul-four-directions-main.png
+  sha256: 0d3b7a151d493abf2e7ffbf2745ca649e0ec2df3ca06c0035e19fa97616c531e
