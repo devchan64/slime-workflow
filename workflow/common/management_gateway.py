@@ -1550,6 +1550,10 @@ def execute_gateway_arguments(service_command_name, command_argument_list):
     command_response_value = execute_management_command(
         service_command_name, operation_command_name, command_payload_value, server_base_address
     )
+    if (service_command_name == MINIMAX_IMAGE_SERVICE and operation_command_name == GENERATION_COMMAND_NAME
+            and command_argument_values.detach):
+        from workflow.domains.agent_hub.image_delivery import bind_detached
+        bind_detached(command_response_value)
     if operation_command_name in PALETTE_EXPORT_COMMANDS:
         command_response_value = export_palette_response(
             command_argument_values, command_payload_value, command_response_value, server_base_address

@@ -1205,3 +1205,11 @@ MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달�
 ## 리포트 검수
 
 [HTML 리포트 검수와 MCP·CLI 계약](report-review-main.md)에서 항목별 승인과 처리 결과 기록 절차를 확인한다.
+
+### MiniMax H3 이미지 완료 후 Codex 대화로 복귀
+
+로컬 Codex에서 `minimax-h3-image generate --detach`를 실행하면 CLI가 접수 ID와 호출 프로세스의 `CODEX_THREAD_ID`를 연결하고 바로 반환한다. 세션 ID가 없는 호출, 미리보기, GUI 요청에는 적용하지 않는다. 생성 영수증은 그대로 유지한다. 알림 등록 오류가 나면 생성 요청을 반복하지 말고 같은 세션에서 기존 ID를 등록한다.
+
+- 기존 작업 묶음 등록은 워크플로 루트에서 `.venv/bin/python -m workflow.domains.agent_hub.image_delivery register 작업ID1 작업ID2`로 한다. 최대 32건이 모두 완료·실패·취소된 뒤 한 번 전달한다. 이미 개별 등록한 작업을 별도 묶음으로 등록하면 각각 독립된 알림이 생긴다.
+- `.venv/bin/python -m workflow.domains.agent_hub.image_delivery status`에서 현재 세션의 작업 ID, 상태, 상세, 마지막 확인 시각(Unix 초)을 조회한다.
+- 게이트웨이가 상태를 확인해 작업 ID와 종료 구분, 검수 지시만 `codex queue --thread … --message … --resume`으로 보낸다. 게이트웨이가 꺼져 있으면 다음 기동 후 확인한다. `waiting`은 대기, `queued`는 CLI 접수 성공이며 대화 재개를 보장하지 않는다. `unknown`은 전송 결과가 불명확해 자동 재시도를 중지한 상태다. 원래 대화를 확인한다.
