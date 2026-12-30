@@ -4,6 +4,7 @@ import hashlib
 import itertools
 import json
 from pathlib import Path
+from copy import deepcopy
 import re
 from tempfile import NamedTemporaryFile
 
@@ -28,6 +29,13 @@ DECISIONS = ("01.18", "31.10", "60.11")
 TEXT_ONLY_SCENES = {"17.03", "32.07", "41.09", "45.07"}
 TEXT_ONLY = "text-only"
 MEMORY = "63.06"
+SPRING_MEETING = "02.03"
+WORKSHOP_REFLECTION = "03.07"
+FIRST_NIGHT = "05.01"
+INTERVIEW_ENVELOPE = "06.16"
+WORKSHOP_MEMORY = "57.01"
+ENVELOPE_CONDITION = "아직 샘을 찾기 전이라면 면담 자리까지 동행하고 이미 만났으면 마중이 찢은 종이의 남은 쪽을 가리킨다."
+FIRST_DAY_WORKSHOP = "첫날 판이 비치던 공방처럼"
 PAPER_SCENE = "63.01"
 READING_BOOK = "63.08"
 ACTION_PREFIX = {61: "먼저 깨운 경우 ", 62: "남은 경우 "}
@@ -244,6 +252,29 @@ def restore_memory_handoff(variants, paragraph):
         first["text"] = " ".join((first["text"], handoff))
 
 
+def show_interview_history(scenes, routes):
+    """세 밤의 실제 방문 순서에 맞춰 이미 본 단서와 공방 회상만 표시한다."""
+    envelope = scenes[INTERVIEW_ENVELOPE]
+    original = envelope.pop("lines")
+    if not original[0]["text"].endswith(ENVELOPE_CONDITION):
+        raise ValueError("06.16 샘 면담 조건을 확인하세요.")
+    prefix = original[0]["text"].removesuffix(ENVELOPE_CONDITION)
+    envelope["variants"] = []
+    for route, memory in zip(routes, scenes[WORKSHOP_MEMORY]["variants"], strict=True):
+        ids = route["scenes"]
+        lines = deepcopy(original)
+        if ids.index(SPRING_MEETING) < ids.index(INTERVIEW_ENVELOPE):
+            lines[0]["text"] = prefix + "마중이 찢은 종이의 남은 쪽을 가리킨다."
+        else:
+            lines[0]["text"] = prefix + "마중과 샘 면담 자리까지 동행한다."
+        envelope["variants"].append(lines)
+        if ids.index(WORKSHOP_REFLECTION) > ids.index(FIRST_NIGHT):
+            first = memory[0]
+            if first["text"].count(FIRST_DAY_WORKSHOP) != 1:
+                raise ValueError("57.01 공방 회상 위치를 확인하세요.")
+            first["text"] = first["text"].replace(FIRST_DAY_WORKSHOP, "반사판을 기울이던 공방처럼")
+
+
 def compile_story(source):
     memory_paragraph = ""
     chapters, scenes = {}, {}
@@ -290,6 +321,7 @@ def compile_story(source):
     if revision in PROGRESS_COMPATIBILITY:
         game.update(compatibleProgressRevisions=PROGRESS_COMPATIBILITY[revision].copy())
     # 표시 전용 변경은 진행 그래프와 저장 요청 키를 바꾸지 않는다.
+    show_interview_history(scenes, routes)
     restore_memory_handoff(scenes[MEMORY]["variants"], memory_paragraph)
     paper = scenes[PAPER_SCENE]
     paper.update(variants=paper_variants(paper.pop("lines"), combinations))

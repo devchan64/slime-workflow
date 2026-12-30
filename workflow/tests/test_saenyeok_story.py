@@ -47,11 +47,18 @@ class SaenyeokReleaseTest(TestCase):
             action = actions[route["choices"][-1]]
             self.assertEqual(lines[0]["text"], f"관측실 아래 이름표를 거두고 다음 낭독집에 옮길 줄을 고른다. {action} 다음 번의 ‘새녘’ 칸은 비운다.")
 
-    def test_final_choice_only_reveals_selected_record(self):
+    def test_interview_and_final_choice_only_reveal_seen_evidence(self):
         scenes = self.book["scenes"]
         for index, route in enumerate(self.book["routes"]):
-            _, _, ending = route["choices"]
+            order, _, ending = route["choices"]
             with self.subTest(choices=route["choices"]):
+                envelope = scenes["06.16"]["variants"][index][0]["text"]
+                self.assertEqual("찢은 종이" in envelope, not order.endswith("샘"))
+                self.assertEqual("면담 자리까지 동행" in envelope, order.endswith("샘"))
+                memory = scenes["57.01"]["variants"][index][0]["text"]
+                self.assertEqual("첫날" in memory, order.startswith("불"))
+                self.assertEqual("반사판을 기울이던" in memory, not order.startswith("불"))
+                self.assertEqual("바늘이 둘째 밤" in memory, order == "샘불별")
                 record = scenes["63.06"]["variants"][index][0]["text"]
                 self.assertEqual("기도문과 집필자" in record, ending == "먼저 깨운다")
                 self.assertEqual("두 숨표" in record, ending == "함께 남는다")
