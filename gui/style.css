@@ -1542,5 +1542,7 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .generator-history-selection .history-job-actions > p:not([role=status]) {margin:0;color:var(--meta-ink);font-size:.875rem}
 
 .ref2va-modes {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem}
-.ref2va-modes button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 14%,transparent)}
+.video-mask-editor fieldset {min-width:0;margin:0;padding:.5rem;display:grid;gap:.65rem;grid-template-columns:minmax(0,1fr)}
+.video-mask-editor button, .ref2va-modes button {min-height:44px;overflow-wrap:anywhere}
+.video-mask-editor button[aria-pressed=true], .ref2va-modes button[aria-pressed=true] {box-shadow:inset 0 0 0 2px var(--accent);font-weight:700;background:color-mix(in srgb,var(--accent) 14%,transparent)}
 .ref2va-steps button {margin:0 .5rem .5rem 0}

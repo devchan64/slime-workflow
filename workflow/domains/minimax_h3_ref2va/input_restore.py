@@ -1,5 +1,6 @@
 """Ref2VA 작업의 저장 입력을 무결성 확인 후 복원한다."""
 from workflow.generators.minimax_h3_ref2va.attention_backend import BACKEND_FIELD, backend_name
+from workflow.common.video_masks import MASK_FIELD, read_snapshot
 from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD
 from generators.minimax_h3.video_contract import DIFFUSERS_STEPS, EDIT_VIDEO_FILENAME, inference_steps
 import base64
@@ -52,5 +53,8 @@ def load_saved_input(root, job):
     request['steps'] = inference_steps(saved)
     request['step_convention'] = DIFFUSERS_STEPS
     request.update(images=images, edit_video=base64.b64encode(content).decode('ascii'))
+    edit = read_snapshot(directory, saved)
+    if edit is not None:
+        request[MASK_FIELD] = edit
     validate_request(request)
     return {'id': job, 'request': request}
