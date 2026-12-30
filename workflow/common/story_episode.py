@@ -13,6 +13,8 @@ import yaml
 
 GAME_RELEASE = Path('slime-server/ledger/story/garam-main.json')
 HOLD_PICTURE = 'hold'
+TEXT_ONLY = 'text-only'
+TEXT_ONLY_FLAG = 'textOnly'
 MAIN_SUFFIX = '-main'
 LEGACY_SUFFIX = '-v1'
 ARCHIVED_ROUTES = 'routes.json'
@@ -206,7 +208,10 @@ def review_catalog(root, *, verify_files=False):
     return {Path(filename).stem for filename in registered}, effective, replacements
 
 
-def published_screen_pictures(root: Path) -> tuple[dict[tuple[str, str], str], dict[tuple[str, str], str], set[str]]:
+ScreenPictures = dict[tuple[str, str], str | None]
+
+
+def published_screen_pictures(root: Path) -> tuple[ScreenPictures, ScreenPictures, set[str]]:
     """보관 경로표 이후 다른 삽화를 재사용한 화면은 배포본의 명시적 연결만 따른다."""
     release = root.parents[len(GARAM_WORKSPACE_PATH.parts) - 1] / GAME_RELEASE
     if not release.is_file():
@@ -220,7 +225,7 @@ def published_screen_pictures(root: Path) -> tuple[dict[tuple[str, str], str], d
             # 분기 직후에는 경로마다 직전 그림이 달라 명시적 교체가 없다.
             if key == HOLD_PICTURE:
                 continue
-            bindings[scene_id, screen] = scene['pictures'][key]['asset']
+            bindings[scene_id, screen] = None if key == TEXT_ONLY else scene['pictures'][key]['asset']
         # 대사 화면은 단계별로 1부터 번호를 매긴다. 별도 검수 구도가 있는 화면은 보존한다.
         for step, lines in scene.get('bindings', {}).get('narration', {}).items():
             if not isinstance(lines, list):
@@ -229,7 +234,7 @@ def published_screen_pictures(root: Path) -> tuple[dict[tuple[str, str], str], d
                 picture = line.get('picture') or screens.get(step)
                 if picture and picture != HOLD_PICTURE:
                     screen = f'{step}.{index}'
-                    narration[scene_id, screen] = scene['pictures'][picture]['asset']
+                    narration[scene_id, screen] = None if picture == TEXT_ONLY else scene['pictures'][picture]['asset']
     return bindings, narration, set(document.get('assets', {}))
 
 
@@ -272,9 +277,12 @@ def story_routes(root, *, review_episode=None, replacements=None):
     for scene, rows in data['routes'].items():
         for row in rows:
             asset = row['asset']
-            if asset:
+            screen = (scene, row['screen'])
+            # 대본 전용 지시가 있으면 보관본의 이전 그림이 다른 화면에서 사용 중이어도 지운다.
+            if (screen in published and published[screen] is None) or (screen in narration and narration[screen] is None):
+                row.update(asset=None, textOnly=True)
+            elif asset:
                 current = replacements.get(asset, asset)
-                screen = (scene, row['screen'])
                 if current not in active:
                     current = narration.get(screen, current)
                 row['asset'] = published.get(screen, current)
@@ -329,7 +337,7 @@ def pending_frames(root, routes, frames):
         table = text.split('**미연결 제작 후보**', 1)[1].strip().split('\n\n', 1)[0].splitlines()
         if len(table) < 3 or table[:2] != ['| 소유 구도 | 검수 경로 | 예정 화면 |', '|---|---|---|']:
             raise ValueError(f'{scene} 미연결 제작 후보 표 오류')
-        screens = {(row['route'], row['screen']): row['asset'] for row in rows}
+        screens = {(row['route'], row['screen']): row['asset'] for row in rows if not row.get(TEXT_ONLY_FLAG)}
         for line in table[2:]:
             match = pattern.fullmatch(line)
             if not match:

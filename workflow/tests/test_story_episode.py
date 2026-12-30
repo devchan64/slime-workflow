@@ -36,16 +36,17 @@ class PictureReleaseTest(TestCase):
     def test_hold_preserves_route_and_explicit_narration_picture(self):
         scene = dict(
             pictures={'road': dict(asset='forest')},
-            bindings=dict(illustrations=dict(screens={'join': 'hold', 'go': 'road'}),
-                          narration={'join': [{}, {'picture': 'road'}], 'go': [{'picture': 'hold'}]}),
+            bindings=dict(illustrations=dict(screens={'join': 'hold', 'go': 'road', 'pause': 'text-only'}),
+                          narration={'join': [{}, {'picture': 'road'}], 'go': [{'picture': 'hold'}, {'picture': 'text-only'}], 'pause': [{}, {'picture': 'road'}]}),
         )
         with TemporaryDirectory() as folder:
             release = Path(folder) / 'slime-server/ledger/story/garam-main.json'
             release.parent.mkdir(parents=True)
             release.write_text(json.dumps(dict(scenes={'scene': scene})))
             pictures, narration, _ = published_screen_pictures(Path(folder) / 'slime-lore/world/character-story/garam')
-        self.assertEqual(pictures, {('scene', 'go'): 'forest'})
-        self.assertEqual(narration, {('scene', 'join.2'): 'forest'})
+        self.assertEqual(pictures, {('scene', 'go'): 'forest', ('scene', 'pause'): None})
+        self.assertEqual(narration, {('scene', 'join.2'): 'forest', ('scene', 'go.2'): None,
+                                     ('scene', 'pause.1'): None, ('scene', 'pause.2'): 'forest'})
 
     old = 'ep01/cs-garam-ep01-art-093-v1.webp'
     main = 'ep01/cs-garam-ep01-art-093-main.webp'
