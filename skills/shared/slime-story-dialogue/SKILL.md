@@ -78,7 +78,7 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 기존 지역을 다시 연결하거나 장거리 귀환을 설계할 때 [기존 장소 변경과 호송](../../domains/character-story-implementation-main.md#기존-장소-변경과-호송)을 적용한다. 신규 회차의 장비를 바꾸면 [시작 장비](../../domains/character-story-implementation-main.md#시작-장비)를 함께 검증한다.
 
-원고에서 입력마다 공개할 대사·지문과 삽화 전환, 선택지 공개 시점을 짚는다. 화면 검수가 승인되면 [대본 전개와 좁은 화면](../slime-game-qa/references/story-play-main.md#대본-전개와-좁은-화면) 기준으로 가람식 단계별 진행과 장면 일괄 표시를 구분하고 조작 접근성을 확인한다.
+원고에서 입력마다 공개할 대사·지문과 삽화 전환, 선택지 공개 시점을 짚는다. 화면 검수가 승인되면 [대본 전개와 좁은 화면](../slime-character-story-qa/references/story-play-main.md#대본-전개와-좁은-화면) 기준으로 가람식 단계별 진행과 장면 일괄 표시를 구분하고 조작 접근성을 확인한다.
 
 캐릭터 스토리 화면·조작부·익명 초상화를 구현하거나 스토리를 게임에 연결하고 신규 지역을 추가할 때 [캐릭터 스토리 구현 절차](../../domains/character-story-implementation-main.md)를 적용한다. 필드별 원화와 실제 지형·빌보드·경로를 따로 검증한다.
 

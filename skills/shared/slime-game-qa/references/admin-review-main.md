@@ -14,7 +14,7 @@
 |---|---|---|
 | 가람 | 제공된 장면과 단계를 선택한다. 장면 변경과 맵 이동을 각각 확인한다. | `review-story`는 `CS-GARAM-SC` 뒤 네 자리 숫자와 1 이상의 step만 받는다. `review-preset`은 guard·pursuit만 지원한다. |
 | 트레이스 | 단계 선택을 지원하면 첫 단계에서 대상 맵의 지정 좌표 또는 시작 위치로 이동했는지 확인한다. | 트레이스 장면 ID를 직접 지정할 수 없다. 맵 이동만으로 장면 진행을 대신하지 않는다. |
-| 새녘 | 지역 선택 목록은 가람·트레이스만 지원한다. 새녘의 전용 장면 이동은 제공 여부를 확인하기 전까지 사용하지 않는다. | 전용 장면 지정과 프리셋이 없다. [새녘 경로](saenyeok-qa-main.md)에 따라 진행한다. |
+| 새녘 | 지역 선택 목록은 가람·트레이스만 지원한다. 새녘의 전용 장면 이동은 제공 여부를 확인하기 전까지 사용하지 않는다. | 전용 장면 지정과 프리셋이 없다. [새녘 경로](../../slime-character-story-qa/references/saenyeok-qa-main.md)에 따라 진행한다. |
 
 단계 목록이 없으면 메뉴에서 완료 장면 재생이 제공되는지 확인한다. 선택지가 없거나 잠긴 경우 미지원과 일시 차단을 구분한다. 공통 상태 조회·HP·맵 명령은 대상 캐릭터와 서버가 허용하는 범위에서만 사용한다. 가람 장면 ID로 다른 편을 대신하지 않는다.
 
@@ -24,7 +24,7 @@
 
 1. `list_management_gateway_commands(service="game-admin")`으로 지원 여부를 확인한다. `execute_management_gateway_command`의 service는 `game-admin`, command는 아래 명령명, payload는 JSON 객체다. 기존 MCP가 서비스를 모르면 같은 게이트웨이의 CLI를 사용한다. `slime-workflow`에서 `.venv/bin/python tools/manager.py command game-admin review-ready`로 시작한다.
 2. [계정 상태 조회](login-main.md) 후 `after`의 account, active, currentStory, returnMap, mapId, position, hp, maxHp, fp, sceneId, step, replayActive, party, reserved, battle을 비공개 기록에 남긴다. MCP는 result 안을 확인한다. 기존 지역 검수나 임시 재생의 소유·복구 기준이 불분명하면 변경하지 않는다. 접속 중에는 조회만 한다. 변경은 임시 게임 세션을 사용하므로 다른 세션을 대체하지 않는다. 파티·조우 준비·전투 중에는 변경이 제한되며 도주는 해당 전투 ID를 확인한다.
-3. 창고 전투는 [가람편 재현 조건](garam-qa-main.md#창고-전투-재현)을 확인한다. 다른 편에는 해당 프리셋을 쓰지 않는다.
+3. 창고 전투는 [가람편 재현 조건](../../slime-character-story-qa/references/garam-qa-main.md#창고-전투-재현)을 확인한다. 다른 편에는 해당 프리셋을 쓰지 않는다.
 4. 개별 명령은 계정 외에 `review-map`은 mapId, `review-health`는 hp, `review-story`는 sceneId와 화면 기준 step(1부터), `review-flee`는 최신 battleId를 받는다. `review-heal`과 `review-restore`는 계정만 받는다. CLI에서는 --map-id, --scene-id, --battle-id로 쓴다. 도주는 실제 손실 규칙이 적용된다. 파티·조우 준비·전투 잠금은 게임 규칙을 따른다.
 5. Vite·게임 API·Worker·관리 API·로그인 리스너 전체 재기동에 명시적 동의를 받은 경우에만 `review-restart`에 `{"confirm":"restart-local-game"}`을 전달한다. 같은 탭에서 중단 안내, 입력 잠금, 자동 복구, 전후 라운드·HP·AP·행동 이력과 다음 명령 처리를 대조한다. 중단 화면을 보려면 CLI를 비동기로 실행하고 완료 결과까지 회수한다. 브라우저 로그인 중 별도의 검수 로그인이나 프리셋으로 전투를 재생성하지 않는다.
 6. 각 변경의 작업 ID와 결과를 기록한다. 실패·시간 초과 시 아래 절차로 실제 반영 지점부터 확인한다.

@@ -24,7 +24,9 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 | 캐릭터 스토리 구현 | [장면과 필드 연결](domains/character-story-implementation-main.md) | 분기·저장 검증, 필드별 이글아이뷰와 게임 연결 기록 |
 | 에셋 등록·발행 | [저장 경로 결정](shared/slime-ledger-edit/SKILL.md#저장-경로-결정) · [소비자 파일](../docs/management-clients.md#에셋-원장-발행과-소비자-파일) | 소유 DB, 요청 ID, 세대·리비전과 발행 해시 |
 | 리뷰 빌드 | [리뷰 로그 판정](shared/slime-game-qa/SKILL.md#리뷰-서비스-로그-점검) | 전체·부분 빌드 구분, 입력 해시, 게시 결과와 후속 발행 여부 |
-| 공통 게임 QA | [스토리](shared/slime-game-qa/references/story-play-main.md) · [전투](shared/slime-game-qa/references/battle-play-main.md) | 일반 플레이와 관리자 재현을 구분한 관찰 결과, 수정 후 재현 조건 |
+| 공통 게임 QA | [범위와 판정](shared/slime-game-qa/SKILL.md#qa-범위와-판정-main) · [전투](shared/slime-game-qa/references/battle-play-main.md) | 일반 플레이와 관리자 재현을 구분한 관찰 결과, 수정 후 재현 조건 |
+| 캐릭터 스토리 QA | [작품별 진행과 완결](shared/slime-character-story-qa/SKILL.md) · [대본과 삽화](shared/slime-character-story-qa/references/story-play-main.md) | 분기·저장·재개와 스토리 전투 검수 결과 |
+| 오픈월드 QA | [기능별 판정](shared/slime-open-world-qa/SKILL.md) · [시즌 경계와 복구](shared/slime-open-world-qa/references/open-world-main.md#시즌-경계와-복구) | 월드·채널·시즌별 실적과 정산·승계 검증 결과 |
 | 삽화 검수 | [전달 방식](../docs/story-image-review.md#검수-html-저장과-전달) · [항목별 승인](../docs/report-review-main.md) | 컷 ID와 후보 리비전, 선택 항목과 승인 범위 |
 | 외부 도구 | [협업](domains/antigravity-main.md) · [크레딧 이미지](domains/image-credit-main.md) | 요청별 회신 또는 생성 결과와 미확인 항목 |
 
@@ -42,7 +44,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 ## 원장 편집과 역할 구분
 
-- [로그인 플레이 QA](shared/slime-game-qa/SKILL.md#로그인-플레이의-시나리오삽화-qa)에서 플레이 경로별 대본 흐름과 재미, 삽화 지시·연결·생성·질감, 캐릭터 일관성을 확인하고 수정 구간을 다시 플레이한다.
+- [로그인 플레이 QA](shared/slime-character-story-qa/SKILL.md#로그인-플레이의-시나리오삽화-qa)에서 플레이 경로별 대본 흐름과 재미, 삽화 지시·연결·생성·질감, 캐릭터 일관성을 확인하고 수정 구간을 다시 플레이한다.
 - [필드 전투 실험](shared/slime-game-qa/references/field-simulation.md)에서 맵·전장·조우·스폰 인원과 파티를 선택해 서버 자동 전투 결과를 비교한다.
 
 - [slime-story-dialogue](shared/slime-story-dialogue/SKILL.md)는 에피소드와 대본 검수, 대사·지문의 문학적 보강, 삽화의 감정 전달과 유사 구도 반복 검토, 선택한 수정안 반영, 채택 외형과 장면별 삽화 지시 대조를 담당한다.
@@ -118,7 +120,7 @@ python3 -m unittest -b workflow.tests.test_skill_registration   # 등록 도구�
 
 ## 로컬 게임 검수 계정
 
-[공통 게임 QA](shared/slime-game-qa/SKILL.md)에서 검수 범위를 선택한다. [로그인 리뷰](shared/slime-game-qa/references/login-main.md)는 계정·인증·접속 복구를 담당한다. 일반 플레이에서는 같은 캐릭터의 진행을 유지하고 검수 목적에 맞게 관리자 메뉴로 필요한 상태를 구성할 수 있다.
+[공통 게임 QA](shared/slime-game-qa/SKILL.md)에서 검수 범위를 선택한다. [로그인 리뷰](shared/slime-game-qa/references/login-main.md)는 계정·인증·접속 복구를 담당한다. 일반 플레이에서는 같은 캐릭터의 진행을 유지하고 [수치 회복과 관리자 조작 범위](shared/slime-game-qa/references/admin-review-main.md#수치-회복)를 따른다.
 
 서버 장애로 접속이 끊기면 준비 상태를 확인한 뒤 재접속한다. 검수 기록에는 계정별 역할, 조정 전후 값, 복구 여부, 남은 전투 상태와 실제 화면에서 확인한 범위를 적는다. 브라우저 검수 사전 승인과 개인·운영 계정 보호 규칙은 유지한다.
 
