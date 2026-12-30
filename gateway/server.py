@@ -45,7 +45,12 @@ def create_gateway_request_handler(dispatch_runtime_request):
                     current_health_record['agent_hub_mcp'] = ('ready' if len(current_mcp_runtime.children) == 2 and all(child.poll() is None for child in current_mcp_runtime.children) else 'unavailable')
                 if os.environ.get(STACK_TOKEN_ENV):
                     current_health_record['launch_token'] = os.environ[STACK_TOKEN_ENV]
-                send_management_json_response(self, 200, current_health_record)
+                from workflow.common.management_gateway import CLIENT_DISCONNECT_ERRORS
+                try:
+                    send_management_json_response(self, 200, current_health_record)
+                except CLIENT_DISCONNECT_ERRORS:
+                    # 기동 대기 중 제한 시간이 지난 상태 조회에는 응답을 재전송하지 않는다.
+                    self.close_connection = True
                 return
             if self.command == 'GET' and request_route_path == '/management/hermes-gpu-queue':
                 from workflow.domains.hermes_agent.management_observer import read_hermes_queue_snapshot

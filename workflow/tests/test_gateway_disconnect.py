@@ -20,6 +20,41 @@ class DisconnectHandler:
 
 
 class GatewayDisconnectTest(unittest.TestCase):
+    def health_handler(self):
+        from gateway.server import create_gateway_request_handler
+        handler_type = create_gateway_request_handler(MagicMock())
+        handler = object.__new__(handler_type)
+        handler.command = 'GET'
+        handler.path = '/management/health'
+        handler.server = MagicMock(agent_hub_mcp=None, minimax_preferred=False)
+        handler.close_connection = False
+        handler.send_response = MagicMock()
+        handler.send_header = MagicMock()
+        handler.end_headers = MagicMock()
+        handler.wfile = MagicMock()
+        return handler
+
+    @patch('gateway.server.validate_management_http_request')
+    def test_health_disconnect_closes_without_retry(self, validate):
+        for error in (BrokenPipeError, ConnectionResetError, ConnectionAbortedError):
+            for during_headers in (True, False):
+                with self.subTest(error=error, headers=during_headers):
+                    handler = self.health_handler()
+                    send = handler.end_headers if during_headers else handler.wfile.write
+                    send.side_effect = error()
+                    handler.do_GET()
+                    handler.send_response.assert_called_once_with(200)
+                    self.assertTrue(handler.close_connection)
+                    self.assertEqual(handler.wfile.write.call_count, int(not during_headers))
+
+    @patch('gateway.server.validate_management_http_request')
+    def test_health_other_io_failure_still_propagates(self, validate):
+        handler = self.health_handler()
+        handler.wfile.write.side_effect = OSError('unexpected')
+        with self.assertRaisesRegex(OSError, 'unexpected'):
+            handler.do_GET()
+
+
     @patch('workflow.common.management_gateway.validate_loopback_request_host', return_value='http://127.0.0.1:8771')
     def test_disconnected_success_does_not_send_second_response(self, _validate):
         handler = DisconnectHandler()
