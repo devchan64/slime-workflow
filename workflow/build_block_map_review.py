@@ -219,7 +219,7 @@ def build_block_map_review(output_directory_path):
     texture_output_directory.mkdir(exist_ok=True)
     (output_directory_path/'field-safe-visuals.json').write_text(json.dumps(build_field_safe_visual_records(texture_output_directory),ensure_ascii=False))
     from workflow.common.map_asset_sources import load_review_map_menu
-    exported_map_records=load_review_map_menu()
+    exported_map_records=load_review_map_menu(include_story_fields=True)
     if not exported_map_records:
         raise ValueError('검수할 도시맵이 없습니다.')
     (output_directory_path/'block-map-index.json').write_text(json.dumps(exported_map_records,ensure_ascii=False))
@@ -283,7 +283,7 @@ def build_block_map_review(output_directory_path):
 
 def build_registered_map_review(map_identifier_value, current_validate_placement=True):
     from workflow.common.map_asset_sources import load_registered_map_review
-    current_map_record = load_registered_map_review(map_identifier_value)
+    current_map_record = load_registered_map_review(map_identifier_value, include_story_fields=True)
     current_safe_town=current_map_record.get('safeTown')
     if type(current_safe_town) is not bool:raise ValueError('검수 맵의 도시 구분이 올바르지 않습니다.')
     if current_validate_placement and not current_safe_town:

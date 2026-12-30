@@ -120,7 +120,7 @@ def build_registered_map_menu():
     current_source_catalog=load_registered_tiles()
     current_city_names,current_map_names=load_review_map_identifiers(current_source_catalog)
     return [{'id':current_map_name,'name':read_registered_map_data('map_names/'+current_map_name+'.yaml',[],current_source_catalog)['ko'],
-        'kind':'town' if current_map_name in current_city_names else 'field','path':'/management/map-assets/maps/'+current_map_name}
+        'kind':'town' if current_map_name in current_city_names else FIELD_MENU_KIND,'path':MAP_REVIEW_PREFIX+current_map_name}
         for current_map_name in current_map_names]
 
 
@@ -163,10 +163,47 @@ def open_registered_map_source_snapshot():
         CURRENT_REVIEW_ASSET_SOURCE.reset(current_context_token)
 
 
-def load_review_map_menu():
+STORY_FIELD_DIRECTORY = Path('.local/story-fields')
+STORY_PACK_PATTERN = '*.json'
+MAP_REVIEW_PREFIX = '/management/map-assets/maps/'
+FIELD_MENU_KIND = 'field'
+
+
+def story_review_fields(asset_root, registered):
+    """서버 전용 지역의 지도만 조회한다. 요청 ID로 파일 경로를 만들지 않는다."""
+    import re
+
+    lock = resolve_map_consumer_lock(asset_root)
+    reference = os.environ.get(SERVER_REFERENCE_VARIABLE)
+    root = Path(reference) if reference and not lock.is_file() else lock.parent
+    directory = root / STORY_FIELD_DIRECTORY
+    fields = {}
+    if directory.is_symlink():
+        raise ValueError('전용 지역 디렉터리 링크 오류')
+    for path in sorted(directory.glob(STORY_PACK_PATTERN)):
+        if path.is_symlink() or not path.is_file():
+            raise ValueError('전용 지역 파일 오류')
+        raw = path.read_bytes()
+        book = json.loads(raw)
+        if book['story'] != path.stem or not book['places'] or not isinstance(book['fields'], dict):
+            raise ValueError('전용 지역 등록 오류')
+        provenance = dict(path=path.relative_to(root).as_posix(), sha256=hashlib.sha256(raw).hexdigest())
+        for key, spec in book['fields'].items():
+            if not re.fullmatch(r'[a-z0-9]+(?:-[a-z0-9]+)*', key) or key in registered or key in fields:
+                raise ValueError('전용 지역 ID 오류 또는 중복')
+            fields[key] = (spec, provenance)
+    return fields
+
+
+def load_review_map_menu(*, include_story_fields=False):
     """등록된 인덱스·이름을 DB 연결 없이 읽는다."""
     with open_registered_map_source_snapshot():
-        return build_registered_map_menu()
+        menu = build_registered_map_menu()
+        if include_story_fields:
+            fields = story_review_fields(load_registered_tiles()[0], {item['id'] for item in menu})
+            for key, (spec, _) in fields.items():
+                menu.append(dict(id=key, name=spec['names']['ko'], kind=FIELD_MENU_KIND, path=MAP_REVIEW_PREFIX + key))
+        return menu
 
 
 def validate_review_bundle_map_sources(current_database_bundle):
@@ -199,10 +236,10 @@ def validate_review_bundle_map_sources(current_database_bundle):
 
 
 @registry_read_scope()
-def load_registered_map_review(map_identifier_value):
+def load_registered_map_review(map_identifier_value, *, include_story_fields=False):
     """검수 데이터와 이미지 참조는 등록 에셋 원본을 사용한다."""
     with open_registered_map_source_snapshot():
-        return build_registered_map_review(map_identifier_value)
+        return build_registered_map_review(map_identifier_value, include_story_fields=include_story_fields)
 
 
 def _preview_gate_position(board: dict, gate: dict) -> tuple[int, int]:
@@ -279,22 +316,45 @@ def review_character_start(surface: dict, blocked: set[tuple[int, int]]) -> dict
     return dict(column=neighbor[0], row=neighbor[1])
 
 
-def build_registered_map_review(map_identifier_value):
+def build_registered_map_review(map_identifier_value, *, include_story_fields=False):
     current_source_catalog = load_registered_tiles()
     current_city_identifiers, current_map_identifiers = load_review_map_identifiers(current_source_catalog)
-    if map_identifier_value not in current_map_identifiers: raise ValueError('검수 대상 맵 ID가 아닙니다.')
     source_provenance_records = []
-    read_map_source_data = lambda relative_source_path: read_registered_map_data(relative_source_path,source_provenance_records,current_source_catalog)
-    current_name_record = read_map_source_data('map_names/'+map_identifier_value+'.yaml')
+    def read_map_source_data(path):
+        return read_registered_map_data(path, source_provenance_records, current_source_catalog)
+
+    story_fields = {}
+    if map_identifier_value not in current_map_identifiers:
+        if include_story_fields:
+            story_fields = story_review_fields(current_source_catalog[0], current_map_identifiers)
+        if map_identifier_value not in story_fields:
+            raise ValueError('검수 대상 맵 ID가 아닙니다.')
+        spec, provenance = story_fields[map_identifier_value]
+        source_provenance_records.append(provenance)
+        current_name_record = spec['names']
+    else:
+        current_name_record = read_map_source_data('map_names/'+map_identifier_value+'.yaml')
     if map_identifier_value not in current_city_identifiers:
-        current_map_record = read_map_source_data('terrain/maps/'+map_identifier_value+'.yaml')
+        if story_fields:
+            from workflow.common.sprite_display_properties import apply_sprite_display_properties, validate_sprite_display_properties
+            current_map_record = spec['terrain']
+            current_field_tile_data = spec['tiles']
+            properties = validate_sprite_display_properties(read_map_source_data(SPRITE_PROPERTIES_FILENAME))
+            apply_sprite_display_properties(current_field_tile_data, properties)
+            center = dict(column=current_map_record[COLUMNS] // 2, row=current_map_record[ROWS] // 2)
+            spawn = dict(startPoint=center, safeRadius=1)
+            waypoints = dict(connections=spec[CONNECTIONS])
+        else:
+            current_map_record = read_map_source_data('terrain/maps/'+map_identifier_value+'.yaml')
+            current_field_tile_data = read_map_source_data('field_tiles/'+map_identifier_value+'.yaml')
+            spawn = read_map_source_data('map_spawns/'+map_identifier_value+'.yaml')
+            waypoints = read_map_source_data(FIELD_WAYPOINT_PATH.format(map_identifier_value))
         normalize_field_surface_data(current_map_record)
         # 기존 응답의 빈 연결 필드는 클라이언트 계약 호환을 위해 유지한다.
         current_map_record.update(terrainMovementVersion=HEIGHT_MOVEMENT, ramps=[], elevationTiles=[])
         from workflow.domains.map_assets.terrain_ambient import validate_terrain_ambient_tint
         validate_terrain_ambient_tint(current_map_record)
         current_map_record[SAFE_TOWN] = False
-        current_field_tile_data = read_map_source_data('field_tiles/'+map_identifier_value+'.yaml')
         current_map_record[TERRAIN_ROWS] = current_field_tile_data['rows']
         current_map_record['objects'] = current_field_tile_data.get('objects', [])
         from workflow.domains.map_assets.terrain_effects import validate_terrain_effect_records
@@ -320,14 +380,13 @@ def build_registered_map_review(map_identifier_value):
         current_map_record['cliffOverrides'] = validate_map_cliff_overrides(current_field_tile_data.get('cliffOverrides', []),current_map_record['columns'],current_map_record['rows'])
         current_map_record['cliffTextureKey'] = validate_map_cliff_texture(current_field_tile_data.get('cliffTextureKey', 'cliff-wall'))
         current_map_record[TERRAIN_CODES] = read_map_source_data(FIELD_CODES_PATH)
-        current_map_record.update(read_map_source_data('map_spawns/'+map_identifier_value+'.yaml'))
+        current_map_record.update(spawn)
         current_map_record['buildings'] = []
         from workflow.common.guard_center_assets import load_guard_center_visuals
         current_guard_catalog,current_guard_provenance = load_guard_center_visuals(current_source_catalog)
         current_map_record['guardCenterProvenance'] = current_guard_provenance
         current_map_record[GUARD_CENTERS] = []
         current_map_record[CONNECTIONS] = []
-        waypoints = read_map_source_data(FIELD_WAYPOINT_PATH.format(map_identifier_value))
         for gate in waypoints[CONNECTIONS]:
             x, y = _preview_gate_position(current_map_record, gate)
             current_map_record[CONNECTIONS].append(dict(gate, column=x, row=y))
@@ -356,6 +415,10 @@ def build_registered_map_review(map_identifier_value):
                                     current_building_record[BUILDING_WIDTH], current_building_record[BUILDING_HEIGHT])
             blocked_cells.update(cells)
     for current_connection_record in current_map_record.get('connections',[]):
+        target = current_connection_record[TARGET]
+        if target in story_fields:
+            current_connection_record['targetName'] = story_fields[target][0]['names']['ko']
+            continue
         current_connection_record['targetName'] = read_map_source_data('map_names/'+current_connection_record['target']+'.yaml')['ko']
     current_map_record.update(id=map_identifier_value,name=current_name_record['ko'],provenance=source_provenance_records)
     from workflow.common.sprite_display_properties import collect_billboard_blocked_cells
