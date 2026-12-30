@@ -14,6 +14,17 @@ class SaenyeokReleaseTest(TestCase):
     def setUpClass(cls):
         cls.book = compile_story(SOURCE)
 
+    def test_text_only_scenes_keep_dialogue_and_resume_illustrations(self):
+        scenes = self.book["scenes"]
+        hidden = {key for key, scene in scenes.items() if scene.get("picture") == "text-only"}
+        self.assertEqual(hidden, {"17.03", "41.09", "45.07"})
+        for route in self.book["routes"]:
+            path = route["scenes"]
+            for key, following in (("17.03", "17.04"), ("41.09", "41.10"), ("45.07", "45.08")):
+                self.assertTrue(scenes[key]["lines"])
+                self.assertEqual(path[path.index(key) + 1], following)
+                self.assertNotIn("picture", scenes[following])
+
     def test_map_is_bidirectional_and_connected(self):
         atlas = self.book["atlas"]
         places = atlas["places"]

@@ -25,6 +25,8 @@ NIGHTS = {5: ("샘", "불", "별"), 6: ("샘불", "샘별", "불샘", "불별", 
 LEDGES = ("위턱", "아래턱")
 ENDINGS = {"먼저 깨운다": 61, "함께 남는다": 62}
 DECISIONS = ("01.18", "31.10", "60.11")
+TEXT_ONLY_SCENES = {"17.03", "41.09", "45.07"}
+TEXT_ONLY = "text-only"
 MEMORY = "63.06"
 SAMPLE_ORDER = "샘불별"
 RETURN = {"12.07", "24.06", "35.07", "50.07", "63.05"}
@@ -235,6 +237,9 @@ def compile_story(source):
     revision = fingerprint.hexdigest()
     if revision in PROGRESS_COMPATIBILITY:
         game.update(compatibleProgressRevisions=PROGRESS_COMPATIBILITY[revision].copy())
+    # 표시 전용 변경은 진행 그래프와 저장 요청 키를 바꾸지 않는다.
+    for scene_id in TEXT_ONLY_SCENES:
+        scenes[scene_id].update(picture=TEXT_ONLY)
     return dict(revision=revision, **game)
 
 
