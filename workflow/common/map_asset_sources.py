@@ -133,9 +133,12 @@ def require_matching_map_sources(asset_root: Path, consumer_lock: Path, failure_
     if result.get('status') == MAP_SOURCES_MATCHED:
         return
     if result.get('status') == MAP_SOURCES_MISMATCHED:
-        paths = result['mismatched_paths'][:MAP_MISMATCH_EXAMPLE_LIMIT]
-        examples = ', '.join(paths)
-        raise ValueError(f"{failure_message} 불일치 {result['mismatched_files']}건 중 {examples}. 맵 발행과 소비자 전달 상태를 확인하세요.")
+        # 상세 내역이 없는 불일치도 조회를 차단하고 호출부의 오류 문구를 유지한다.
+        paths = result.get('mismatched_paths')
+        count = result.get('mismatched_files')
+        if isinstance(paths, list) and paths and type(count) is int and count > 0:
+            examples = ', '.join(paths[:MAP_MISMATCH_EXAMPLE_LIMIT])
+            raise ValueError(f"{failure_message} 불일치 {count}건 중 {examples}. 맵 발행과 소비자 전달 상태를 확인하세요.")
     raise ValueError(failure_message)
 
 
