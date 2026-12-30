@@ -28,6 +28,9 @@ SHARED_THUMBNAILS = {
     'whiteridge': 'stonewarm',
     'windknot-road': 'windrow-road',
     'windknot': 'reedhaven',
+    'jaeul-road': 'broken-quarry',
+    'jaeul': 'stonewarm',
+    'jaeul-sluice': 'crystal-cut',
 }
 THUMBNAIL_EXTENSION = '.png'
 THUMBNAIL_SIZE = 256
