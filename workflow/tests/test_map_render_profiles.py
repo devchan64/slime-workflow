@@ -192,6 +192,20 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
           }
         """)
 
+    def test_town_renderer_draws_potpass_stairs_on_both_slopes(self):
+        self.run_town_resolver("""
+          const {drawCityDetails}=town.namespace;
+          const map={id:'potpass',elevations:[[2,0,0],[1,1,2],[0,2,2]]};
+          const image={setDepth(d){this.depth=d;return this},fillStyle(){return this},fillPoints(){}};
+          const scene={add:{graphics:()=>image}};
+          const draw=(column,kind)=>drawCityDetails(scene,map,{column,row:1},kind,
+            {x:40,y:20},{width:80,height:40},0,100);
+          assert.equal(draw(0,'stone').depth,101);
+          assert.equal(draw(1,'paving').depth,101);
+          assert.equal(draw(2,'stone'),undefined);
+          assert.equal(draw(0,'grass'),undefined);
+        """)
+
     def compare_game_frames(self, checks):
         """상수와 분기를 함께 실행한다. 프레임 이름 비교에는 YAML의 이미지 경로를 사용하지 않는다."""
         terrain = WORKFLOW_ROOT.parent / 'slime-frontend/src/game/terrain'
