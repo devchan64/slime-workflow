@@ -18,6 +18,8 @@ GAME_RELEASE = WORKSPACE / GAME_RELEASE_PATH
 MANUSCRIPT = WORKSPACE / GARAM_WORKSPACE_PATH
 DESIGN_ROOT = 'docs/design'
 SCENE_LEVEL = 'scene'
+STORY_PREFIX = 'CS-'
+GARAM_ID = 'CS-GARAM'
 
 
 def check_editor_image(asset):
@@ -53,6 +55,11 @@ def select_records(records, identifier):
 
 def review(identifier=None, include_routes=False):
     """발행을 수행하지 않는다. 경로 조회 시 원고·분류·검수본의 장면 집합을 대조한다."""
+    if identifier and not identifier.startswith(GARAM_ID) and identifier.startswith(STORY_PREFIX):
+        from scripts.story_index import build, lookup
+        if include_routes:
+            raise ValueError('검수 경로 조회는 가람편만 지원합니다.')
+        return {'index': lookup(build(), identifier)}
     register = reference_root() / DESIGN_ROOT / STORY_REGISTER_PATH
     records = ordered_story_records(yaml.load(register.read_bytes(), Loader=UniqueDocumentLoader), MANUSCRIPT)
     selected = select_records(records, identifier)
