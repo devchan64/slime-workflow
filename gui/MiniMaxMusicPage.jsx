@@ -1,3 +1,4 @@
+import { GeneratorPageNavigation } from './GeneratorPageNavigation.jsx';
 import {MUSIC_GENERATION_ACTION, MUSIC_PREPARATION_ACTION, buildMusicReviewPayload, readSavedMusicInput} from "./minimaxMusicReview.mjs";
 import React,{useEffect,useRef,useState} from "react";
 import SegmentedControl from "./SegmentedControl.jsx";
@@ -128,10 +129,7 @@ function MusicForm({session,restore}){
   return <article className="audio-generator-page generator-page-common audio-standalone">
     <GeneratorPageIdentity service={service} session={session} withNavigation changelogCard/>
     <GeneratorUsage generator={service}/>
-    <nav className="generator-section-navigation" aria-label="생성기 페이지 이동">
-      <span aria-current="page">생성기 입력폼</span>
-      <a href={historyUrl()} target="_blank" rel="noopener">생성기 생성이력 (새 탭)</a>
-    </nav>
+    <GeneratorPageNavigation historyHref={historyUrl()} />
     <GeneratorSectionCard title="모델 준비" summary={ready?"준비 완료":model?"준비 필요":"상태 확인"} defaultOpen>
       <ModelReadiness session={session} service={service} onStatus={setModel}/>
       {model?.can_prepare && !ready && <ActionButton disabled={locked} onClick={event=>{

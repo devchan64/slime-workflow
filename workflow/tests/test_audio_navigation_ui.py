@@ -65,7 +65,8 @@ class AudioNavigationUiTests(unittest.TestCase):
             else:
                 self.assertIn('aria-label="생성기 페이지 이동"',markup)
                 self.assertIn('/management/frame/audio-history/?service=',markup)
-                self.assertIn('생성기 생성이력 (새 탭)',markup)
+                self.assertIn('생성 이력',markup)
+                self.assertIn('<small>새 탭</small>',markup)
 
 
 

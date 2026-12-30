@@ -24,7 +24,7 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
                     const legacy=server.renderToStaticMarkup(React.createElement(Page));
                     assert.ok(legacy.includes('aria-label="생성기 페이지 이동"'),'legacy opens standalone history');
                     assert.ok(legacy.includes('href="'+process.argv[4]+'?session=test"'),'legacy keeps its original service and session');
-                    if(process.argv[1].includes('MiniMaxH3')){global.location.search='?view=history&session=test';const view=server.renderToStaticMarkup(React.createElement(Page));assert.ok(view.includes('<span aria-current="page">생성기 생성이력</span>'),'legacy history view uses standalone history');assert.ok(!view.includes('aria-label="생성 입력"'),'legacy history view excludes generation form');}
+                    if(process.argv[1].includes('MiniMaxH3')){global.location.search='?view=history&session=test';const view=server.renderToStaticMarkup(React.createElement(Page));assert.ok(view.includes('<span aria-current="page">생성 이력</span>'),'legacy history view uses standalone history');assert.ok(!view.includes('aria-label="생성 입력"'),'legacy history view excludes generation form');}
                     const embedded=server.renderToStaticMarkup(React.createElement(Page,{embedded:true,session:'test'}));
                     assert.ok(embedded.includes('aria-label="생성기 영역 이동"'),'embedded form keeps its own navigation');assert.ok(embedded.includes('class="generator-history'),'embedded form retains history component');"""
                     subprocess.run(['node','-e',script,str(bundle),export,other_service,form],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
@@ -33,6 +33,7 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
     def test_history_input_links_keep_session_for_each_generator_family(self):
         gui=Path(__file__).resolve().parents[2]/'gui'
         cases=[('MiniMaxImageHistoryPage.jsx','?form=building&session=abc','/management/frame/minimax-h3-building-generator/?session=abc'),
+               ('MiniMaxImageHistoryPage.jsx','?form=billboard&session=abc','/management/frame/minimax-h3-billboard-generator/?session=abc'),
                ('MiniMaxImageHistoryPage.jsx','?form=mannequin&session=abc','/management/frame/minimax-h3-mannequin-generator/?session=abc'),
                ('MiniMaxVideoHistoryPage.jsx','?service=minimax-h3-ref2va&session=abc','/management/frame/minimax-h3-ref2va-generator/?session=abc'),
                ('AudioHistoryPage.jsx','?service=music-minimax&session=abc','/management/frame/music-minimax/?session=abc'),
@@ -45,7 +46,9 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
                     subprocess.run([str(gui/'node_modules/.bin/esbuild'),source,'--bundle','--platform=node','--format=cjs','--external:react','--external:react-dom','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
                     script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict'),Page=require(process.argv[1]).default;
                     global.location={search:process.argv[2],pathname:'/',href:'http://localhost/'+process.argv[2]};global.window={location:global.location};global.sessionStorage={getItem:()=>null};
-                    const html=server.renderToStaticMarkup(React.createElement(Page));assert.ok(html.includes('href="'+process.argv[3]+'"'),'input link must retain the session');assert.ok(html.includes('<span aria-current="page">생성기 생성이력</span>'),'current history must not reset selection');
+                    const html=server.renderToStaticMarkup(React.createElement(Page));assert.equal(html.split('aria-label="생성기 페이지 이동"').length,2);
+                    assert.ok(html.includes('class="ui-segmented-track"'));
+                    assert.ok(html.includes('href="'+process.argv[3]+'"'),'input link must retain the session');assert.ok(html.includes('<span aria-current="page">생성 이력</span>'),'current history must not reset selection');
                     global.location.search=process.argv[2]+'&job=invalid';const invalid=server.renderToStaticMarkup(React.createElement(Page));assert.ok(invalid.includes('작업 ID를 확인할 수 없습니다.'),'invalid job must be explained');"""
                     subprocess.run(['node','-e',script,str(bundle),query,expected],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})
 
@@ -59,7 +62,7 @@ class SeparatedGeneratorNavigationTests(unittest.TestCase):
                     subprocess.run([str(gui/'node_modules/.bin/esbuild'),source,'--bundle','--platform=node','--format=cjs','--external:react','--external:react-dom','--outfile='+str(bundle)],cwd=gui,check=True,capture_output=True)
                     script="""const React=require('react'),server=require('react-dom/server'),assert=require('node:assert/strict'),Page=require(process.argv[1]).default;
                       global.location={search:'?session=test',pathname:'/',href:'http://localhost/?session=test'};global.window={location:global.location};global.sessionStorage={getItem:()=>null};
-                      const standalone=server.renderToStaticMarkup(React.createElement(Page));assert.ok(standalone.includes(process.argv[2]),'standalone history link');assert.ok(standalone.includes('target="_blank"'),'draft-preserving tab');assert.ok(standalone.includes('<span aria-current="page">생성기 입력폼</span>'),'current form does not reload and lose the draft');assert.ok(!standalone.includes('aria-label="생성기 영역 이동"'));assert.ok(!standalone.includes('class="generator-history'),'standalone form excludes history component');
+                      const standalone=server.renderToStaticMarkup(React.createElement(Page));assert.ok(standalone.includes(process.argv[2]),'standalone history link');assert.ok(standalone.includes('target="_blank"'),'draft-preserving tab');assert.ok(standalone.includes('<span aria-current="page">입력폼</span>'),'current form does not reload and lose the draft');assert.ok(!standalone.includes('aria-label="생성기 영역 이동"'));assert.ok(!standalone.includes('class="generator-history'),'standalone form excludes history component');
                       const embedded=server.renderToStaticMarkup(React.createElement(Page,{embedded:true,session:'test'}));assert.ok(embedded.includes('aria-label="생성기 영역 이동"'),'embedded navigation');assert.ok(embedded.includes('class="generator-history'),'embedded history component');
                       global.location.search='?job=2026-11-24_11-17-24-15f79014';const legacy=server.renderToStaticMarkup(React.createElement(Page));assert.ok(legacy.includes('aria-label="생성기 페이지 이동"'),'legacy job link retains history');assert.ok(legacy.includes('생성 이력'),'legacy history');"""
                     subprocess.run(['node','-e',script,str(bundle),expected,source],cwd=gui,check=True,capture_output=True,text=True,env={**os.environ,'NODE_PATH':str(gui/'node_modules')})

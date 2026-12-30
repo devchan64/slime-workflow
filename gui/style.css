@@ -916,6 +916,27 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .generator-section-navigation > span {font-weight:700;margin-right:.25rem}
 .generator-section-navigation > button {margin:0}
 .generator-section-navigation > small {flex-basis:100%;color:var(--muted);font-size:.8rem}
+.generator-page-navigation {
+  display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;min-width:0;font-size:.9rem
+}
+.generator-page-navigation .ui-segmented-track {width:min(100%,24rem);gap:3px}
+.generator-page-navigation .ui-segmented-track > * {
+  display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:.25rem;
+  min-height:var(--control-height);padding:.25rem;border-radius:.45rem;
+  color:var(--ink);text-decoration:none;font-weight:600;line-height:1.35;word-break:keep-all
+}
+.generator-page-navigation .ui-segmented-track [aria-current="page"] {
+  background:var(--accent);color:var(--canvas);font-weight:700
+}
+.generator-page-navigation .ui-segmented-track a:hover {background:var(--control)}
+.generator-page-navigation .ui-segmented-track a:focus-visible {outline:2px solid var(--ink);outline-offset:1px}
+.generator-page-navigation .ui-icon {width:1em;height:1em}
+.generator-page-navigation small {color:var(--muted)}
+.generator-page-navigation > small {flex-basis:100%}
+.generator-page-navigation > button {margin:0}
+@media (forced-colors:active) {
+  .generator-page-navigation [aria-current="page"] {outline:2px solid Highlight;outline-offset:-3px}
+}
 [data-generator-navigation-focus]:focus {outline:2px solid var(--accent);outline-offset:3px}
 .minimax-image-review:focus {outline:2px solid var(--accent);outline-offset:3px}
 .generator-page-common :is([aria-label="선택한 Kimodo 작업 결과"]) {padding:.8rem;border:1px solid var(--line);border-radius:.6rem;min-width:0;overflow-wrap:anywhere}
