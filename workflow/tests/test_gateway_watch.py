@@ -157,6 +157,7 @@ class GatewayWatchTests(unittest.TestCase):
             with (patch.object(gateway_watch, 'WORKFLOW_ROOT_DIRECTORY', root),
                   patch.object(management_process, 'WORKFLOW_ROOT_DIRECTORY', root),
                   patch.object(gateway_watch, 'GATEWAY_WATCH_SETTLE_SECONDS', 0),
+                  patch.object(gateway_watch, 'gateway_binding_error', return_value=None),
                   patch.object(gateway_watch.time, 'sleep') as wait,
                   patch.object(gateway_watch, 'run_logged_management_command', side_effect=[failure, False]) as run,
                   contextlib.redirect_stdout(io.StringIO())):
@@ -168,6 +169,37 @@ class GatewayWatchTests(unittest.TestCase):
                 gateway_watch.run_gateway_watch_mode(9871)
                 wait.assert_called_once()
                 self.assertEqual(run.call_count, 2)
+
+    def test_binding_check_detects_missing_service_without_starting_workers(self):
+        from workflow.common import management_runtime
+        from workflow.domains.hermes_agent.service import HermesServiceManager
+        with (patch.dict(management_runtime.MANAGEMENT_SERVICE_ROUTES, {'unbound': '/unbound'}),
+              patch.object(HermesServiceManager, 'start_chat_queue_dispatcher') as dispatcher):
+            with self.assertRaisesRegex(ValueError, 'missing=.*unbound'):
+                gateway_watch.validate_gateway_bindings()
+            dispatcher.assert_not_called()
+
+    def test_watch_keeps_child_until_valid_stable_change(self):
+        def monitor_child(command, logger, check):
+            self.assertFalse(check())  # 연결 누락
+            self.assertFalse(check())  # 같은 입력은 재검사하지 않는다.
+            self.assertFalse(check())  # 검사 중 다시 편집됨
+            self.assertTrue(check())   # 마지막 변경본 검증 완료
+            return False
+
+        snapshots = ['initial', 'missing', 'missing', 'edited', 'final', 'final', 'final']
+        with (patch.object(gateway_watch, 'ManagementLaunchLogger') as logger,
+              patch.object(gateway_watch, 'snapshot_gateway_watch_paths', side_effect=snapshots),
+              patch.object(gateway_watch, 'GATEWAY_WATCH_SETTLE_SECONDS', 0),
+              patch.object(gateway_watch, 'gateway_binding_error', side_effect=['missing', None, None]) as validate,
+              patch.object(gateway_watch, 'run_logged_management_command', side_effect=monitor_child)):
+            gateway_watch.run_gateway_watch_mode(9871)
+            self.assertEqual(validate.call_count, 3)
+            logger.return_value.emit_launch_trace.assert_called_with(gateway_watch.BINDING_CHECK_LOG_EVENT, '재시작 보류 · missing')
+
+    def test_check_timeout_holds_restart(self):
+        with patch.object(subprocess, 'run', side_effect=subprocess.TimeoutExpired(['check'], 15)):
+            self.assertTrue(gateway_watch.gateway_binding_error(None))
 
     def test_failed_start_does_not_loop_or_hide_error(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name, patch.object(management_process, 'WORKFLOW_ROOT_DIRECTORY', Path(temporary_directory_name)), patch.object(gateway_watch, 'run_logged_management_command', side_effect=subprocess.CalledProcessError(1, ['gateway'])) as run_command_mock, contextlib.redirect_stdout(io.StringIO()), contextlib.redirect_stderr(io.StringIO()):

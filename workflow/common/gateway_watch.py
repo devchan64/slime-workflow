@@ -10,6 +10,9 @@ from workflow.common.management_environment import WORKFLOW_ROOT_DIRECTORY
 from workflow.common.management_process import ManagementLaunchLogger, run_logged_management_command
 
 MISSING_GENERATOR_EXIT = 75
+BINDING_CHECK_MODULE = 'workflow.common.gateway_watch'
+BINDING_CHECK_TIMEOUT_SECONDS = 15
+BINDING_CHECK_LOG_EVENT = 'preflight'
 GATEWAY_WATCH_SETTLE_SECONDS = .5
 GATEWAY_WATCH_SOURCE_SUFFIXES = frozenset(('.py', '.yaml', '.yml', '.json'))
 GATEWAY_WATCH_IGNORED_DIRECTORIES = frozenset(('__pycache__', 'node_modules', 'ui', 'tests'))
@@ -54,6 +57,37 @@ def snapshot_gateway_watch_paths(watched_source_paths):
     return tuple(sorted(source_snapshot_records))
 
 
+def validate_gateway_bindings(writer_workspace_config=None):
+    """실제 등록 경로를 사용하되 HTTP 서버, 채팅 디스패처와 GPU 스케줄러는 시작하지 않는다."""
+    from workflow.common import management_runtime
+    from workflow.domains.hermes_agent.documents.management import HermesDocumentManager
+    from workflow.domains.hermes_agent.service import HermesServiceManager
+
+    documents = HermesDocumentManager(writer_workspace_config) if writer_workspace_config else HermesDocumentManager()
+    bindings = management_runtime._bind_generation_services(documents)
+    hermes = HermesServiceManager(document_service=documents)
+    management_runtime._bind_runtime_services(bindings, hermes)
+    management_runtime.ManagementServiceRuntime(bindings, documents.handle_writer_request, documents.close_writer_worker)
+
+
+def gateway_binding_error(writer_workspace_config):
+    """감시기 모듈 캐시와 분리해 변경본을 검사한다. 검사 실패는 기존 자식의 종료 사유가 아니다."""
+    command = [sys.executable, '-B', '-m', BINDING_CHECK_MODULE]
+    if writer_workspace_config is not None:
+        command.append(str(Path(writer_workspace_config).absolute()))
+    try:
+        result = subprocess.run(
+            command, cwd=WORKFLOW_ROOT_DIRECTORY, capture_output=True,
+            text=True, errors='replace', timeout=BINDING_CHECK_TIMEOUT_SECONDS,
+        )
+    except (OSError, subprocess.TimeoutExpired) as error:
+        return str(error)
+    if result.returncode:
+        detail = result.stderr.strip()
+        return detail.splitlines()[-1] if detail else f'exit={result.returncode}'
+    return None
+
+
 def run_gateway_watch_mode(server_port_number, writer_workspace_config=None, minimax_preferred=False):
     gateway_command_values = [sys.executable, str(WORKFLOW_ROOT_DIRECTORY/'gateway/server.py'), '--port', str(server_port_number)]
     if minimax_preferred:
@@ -74,7 +108,15 @@ def run_gateway_watch_mode(server_port_number, writer_workspace_config=None, min
                 if current_source_snapshot != previous_source_snapshot:
                     previous_source_snapshot = current_source_snapshot
                     pending_change_time = time.monotonic()
-                return pending_change_time is not None and time.monotonic() - pending_change_time >= GATEWAY_WATCH_SETTLE_SECONDS
+                if pending_change_time is None or time.monotonic() - pending_change_time < GATEWAY_WATCH_SETTLE_SECONDS:
+                    return False
+                # 실패한 입력은 한 번만 기록하고 검사 도중 편집된 경우 다음 변경 감지를 기다린다.
+                pending_change_time = None
+                binding_error = gateway_binding_error(writer_workspace_config)
+                if binding_error is not None:
+                    launcher_trace_logger.emit_launch_trace(BINDING_CHECK_LOG_EVENT, f'재시작 보류 · {binding_error}')
+                    return False
+                return snapshot_gateway_watch_paths(watched_source_paths) == current_source_snapshot
 
             try:
                 if not run_logged_management_command(gateway_command_values, launcher_trace_logger, check_gateway_changes):
@@ -94,3 +136,7 @@ def run_gateway_watch_mode(server_port_number, writer_workspace_config=None, min
         raise
     finally:
         launcher_trace_logger.close_launch_log()
+
+
+if __name__ == '__main__':
+    validate_gateway_bindings(*sys.argv[1:])
