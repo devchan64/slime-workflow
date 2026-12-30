@@ -7,6 +7,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.review_publication import checked_publication, publication_read, verify_publication
 from workflow.common.review_snapshot import SOURCE_GENERATION, source_frontend
 from workflow.common.review_service import UI_ONLY, SOURCE, ENTRY
+from workflow.common.ui_bundle_cache import retain_review_bundle
+from workflow.common.ui_bundle_contract import BUNDLE_DIRECTORY
 from workflow.common.animation_labels import CHARACTER_NAMESPACE, add_character_labels, find_animation_label
 from workflow.common.game_render_metrics import load_game_render_metrics
 from workflow.common.sprite_asset_sources import load_review_sprite_sources
@@ -492,6 +494,9 @@ def publish_review(staged, live, *, ui_only=False):
     old = {p.name for p in live.iterdir() if generated_review_path(p)}
     if ui_only:
         old = {name for name in old if name in {SOURCE, ENTRY} or UI_DIRECTORY.fullmatch(name)}
+    for name in old:
+        if UI_DIRECTORY.fullmatch(name):
+            retain_review_bundle(live / name, live.parent / BUNDLE_DIRECTORY)
     order = sorted(new - {SOURCE, ENTRY}) + [
         ENTRY, SOURCE] + sorted(old - new)
     backup = staged.parent / 'previous'

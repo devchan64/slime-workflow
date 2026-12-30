@@ -3,11 +3,15 @@ from functools import lru_cache
 from hashlib import sha256
 import json
 import mimetypes
+import os
 from pathlib import Path
 import re
+import shutil
+import tempfile
 import threading
 from urllib.parse import unquote
 from workflow.common.ui_bundle_contract import (
+    BUNDLE_DIRECTORY,
     BUNDLE_KIND,
     MANIFEST_FILENAME,
     MANIFEST_GLOB,
@@ -15,7 +19,43 @@ from workflow.common.ui_bundle_contract import (
 from workflow.import_ui_bundle import reject_manifest_duplicates, validate_bundle_path
 
 BUNDLE_CACHE_SCAN_LOCK = threading.Lock()
-BUNDLE_REQUEST_PATTERN = re.compile(r'^/ui-([a-f0-9]{16})/(assets/[^?#]+|manifest\.json)$')
+BUNDLE_PREFIX = 'ui-'
+BUNDLE_REQUEST_PATTERN = re.compile('^/' + re.escape(BUNDLE_PREFIX) + r'([a-f0-9]{16})/(assets/[^?#]+|manifest\.json)$')
+
+
+# 임시 빌드 입력이 폐기돼도 열린 검수 탭에서 뒤늦게 읽는 지형지물을 유지한다.
+RETAINED_PREFIX = 'retained-'
+RETAINED_NAME = re.compile(re.escape(RETAINED_PREFIX) + r'[a-f0-9]{16}')
+RETAINED_LIMIT = 8
+
+
+def retain_review_bundle(bundle: Path, cache: Path) -> None:
+    """발행 잠금 안에서 기존 UI를 교체하기 전에 보존한다. 파일 내용은 요청 시 검증한다."""
+    manifest = bundle / MANIFEST_FILENAME
+    if bundle.is_symlink() or manifest.is_symlink() or not manifest.is_file():
+        return
+    digest = sha256(manifest.read_bytes()).hexdigest()[:16]
+    if bundle.name != BUNDLE_PREFIX + digest:
+        return
+    if cache.is_symlink():
+        raise ValueError('검수 번들 캐시 링크는 허용하지 않습니다.')
+    cache.mkdir(exist_ok=True)
+    destination = cache / (RETAINED_PREFIX + digest)
+    if destination.is_symlink():
+        raise ValueError('보존 번들 링크는 허용하지 않습니다.')
+    if destination.exists():
+        os.utime(destination)
+    else:
+        # 같은 파일시스템에서 게시 파일을 교체하므로 파일 본문 복사 없이 독립 경로를 만든다.
+        with tempfile.TemporaryDirectory(dir=cache.parent) as temporary:
+            pending = Path(temporary) / destination.name
+            snapshot = pending / BUNDLE_DIRECTORY
+            shutil.copytree(bundle, snapshot, copy_function=os.link, symlinks=True)
+            pending.rename(destination)
+    retained = [entry for entry in cache.iterdir()
+                if RETAINED_NAME.fullmatch(entry.name) and not entry.is_symlink() and entry.is_dir()]
+    for expired in sorted(retained, key=lambda entry: entry.stat().st_mtime_ns, reverse=True)[RETAINED_LIMIT:]:
+        shutil.rmtree(expired)
 
 
 @lru_cache(maxsize=32)

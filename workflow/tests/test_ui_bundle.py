@@ -93,6 +93,51 @@ class UiBundleTests(unittest.TestCase):
             finally:
                 find_cached_review_bundle.cache_clear()
 
+    def test_open_battlefield_keeps_its_billboards_across_publications(self):
+        from workflow.build_frontend_review import publish_review
+        from workflow.common.review_service import SOURCE, ENTRY
+        from workflow.common.ui_bundle_cache import read_cached_review_asset
+
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            live = root / 'manager-current'
+            cache = root / 'ui-review'
+            unrelated = cache / 'source-snapshot'
+            unrelated.mkdir(parents=True)
+            urls = []
+
+            def publish(image, ui_only):
+                # 입력 폴더와 이전 발행 백업은 실제 빌드처럼 발행 직후 사라진다.
+                with tempfile.TemporaryDirectory(dir=root) as build:
+                    source = self.make_bundle(Path(build))
+                    asset = source / 'assets' / 'rabbit-burrow.png'
+                    asset.parent.mkdir()
+                    asset.write_bytes(image)
+                    manifest = source / 'manifest.json'
+                    record = json.loads(manifest.read_text())
+                    record['files'].append({'path': 'assets/rabbit-burrow.png',
+                                            'sha256': hashlib.sha256(image).hexdigest()})
+                    manifest.write_text(json.dumps(record))
+                    staged = Path(build) / 'new'
+                    staged.mkdir()
+                    import_ui_bundle(source, staged, lambda *args: None)
+                    (staged / SOURCE).write_text('{}')
+                    (staged / ENTRY).write_text('review')
+                    publish_review(staged, live, ui_only=ui_only)
+                    digest = hashlib.sha256(manifest.read_bytes()).hexdigest()[:16]
+                    return f'/ui-{digest}/assets/rabbit-burrow.png'
+
+            with patch('workflow.common.ui_bundle_cache.RETAINED_LIMIT', 2):
+                for index, image in enumerate((b'first', b'second', b'third', b'fourth')):
+                    urls.append(publish(image, ui_only=bool(index % 2)))
+                    if index == 2:
+                        self.assertEqual(read_cached_review_asset(urls[0], cache), (b'first', 'image/png'))
+            self.assertIsNone(read_cached_review_asset(urls[0], cache))
+            self.assertEqual(read_cached_review_asset(urls[1], cache), (b'second', 'image/png'))
+            self.assertEqual(read_cached_review_asset(urls[2], cache), (b'third', 'image/png'))
+            self.assertEqual((live / urls[3].lstrip('/')).read_bytes(), b'fourth')
+            self.assertTrue(unrelated.is_dir())
+
     def test_imports_verified_bundle_as_independent_copy(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:
             temporary_directory_path = Path(temporary_directory_name)
