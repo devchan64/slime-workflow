@@ -711,7 +711,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS[MINIMAX_ENCODER_SERVICE]='MiniMax 공유 INT8 �
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image-licenses']='MiniMax H3 Image 공식 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va-licenses']='MiniMax H3 Ref2VA 공식·Turbo 라이선스 문서 준비와 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v-licenses']='MiniMax H3 공유 VAE·Turbo 라이선스 문서 준비와 SHA-256 검증'
-MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v']='MiniMax H3 FL2VA · 첫 프레임 모드 · 8스텝 Turbo'
+MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-i2v']='MiniMax H3 영상 생성 · FL2VA 프레임 지정 / Ref2VA 고해상도 원화 참조'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-ref2va']='MiniMax H3 Ref2VA · 참조 영상 기반 생성'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image']='MiniMax H3 Image INT8 · 텍스트 이미지 생성 · 6스텝'
 MANAGEMENT_COMMAND_DESCRIPTIONS['story-editor']='DEV 대사 초안 조회·저장 및 원장 가져오기·리비전 내보내기 · --payload-file'
@@ -1253,7 +1253,7 @@ MODEL_PAYLOAD_COMMANDS = (
     BACKUP_RESUME_COMMAND, BACKUP_VERIFY_COMMAND, BACKUP_VERIFY_STATUS_COMMAND,
 )
 GENERATION_PAYLOAD_HELP = {
-    'minimax-h3-i2v': 'images PNG base64와 frame_entries를 포함한 JSON 요청',
+    'minimax-h3-i2v': '영상 생성 JSON · mode=ref2va는 images에 원본 PNG base64 1~9장, 출력 크기 별도 지정, MP4 없이 무음 생성',
     'minimax-h3-ref2va': 'action=generate, images=[선택 PNG base64 최대 9장], edit_video=MP4 base64, prompt, width, height, frames, steps, seed JSON 요청',
     DWPOSE_GENERATOR_SERVICE: 'action=generate, images=[PNG base64], pose_include_hands/pose_include_face bool JSON',
     KIMODO_GENERATOR_SERVICE: 'Kimodo 텍스트·프레임·샘플링·키프레임 배치 JSON 요청',

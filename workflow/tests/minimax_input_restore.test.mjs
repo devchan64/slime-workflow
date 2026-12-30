@@ -136,7 +136,7 @@ test('MiniMax 저장 입력 적용은 조회 중 이동한 초점을 빼앗지 �
  for(const moved of [false,true]){
   const body={},origin={},other={},file={};let frame,focused=0;const document={body,activeElement:origin};
   const start={busy:false,pending:null,checking:false,prompt:'old',seed:1,file};
-  const context=vm.createContext({...minimaxPageContext,managementRequestPaths,...managementRequestIds, historyTag:'',setHistoryTag:()=>{},document,embedded:true,current:{current:start},reviewRequest:{current:null},imageVersion:{current:0},promptEdited:{current:false},inputRef:{current:{open:false}},formRef:{current:{focus:()=>focused++}},requestAnimationFrame:fn=>frame=fn,setPrompt:()=>{},setSeed:()=>{},setMode:()=>{},setFrames:()=>{},restoreSteps:(steps,turbo)=>{assert.equal(steps,51);assert.equal(turbo,false);},setMotionLora:()=>{},setMotionWeight:()=>{},setResolution:()=>{},setFile:()=>{},setLastFile:()=>{},setNotice:()=>{},setError:()=>{}});
+  const context=vm.createContext({...minimaxPageContext,managementRequestPaths,...managementRequestIds, historyTag:'',setHistoryTag:()=>{},document,embedded:true,current:{current:start},reviewRequest:{current:null},imageVersion:{current:0},promptEdited:{current:false},inputRef:{current:{open:false}},formRef:{current:{focus:()=>focused++}},requestAnimationFrame:fn=>frame=fn,setPrompt:()=>{},setSeed:()=>{},changeVideoMode:()=>{},setFrames:()=>{},restoreSteps:(steps,turbo)=>{assert.equal(steps,51);assert.equal(turbo,false);},setMotionLora:()=>{},setMotionWeight:()=>{},setResolution:()=>{},setFile:()=>{},setLastFile:()=>{},setNotice:()=>{},setError:()=>{}});
   vm.runInContext(code,context);context.restoreSavedInput({prompt:'new',seed:42,steps:51,turbo:false},{id:'job',inputAtStart:start,version:0,focusAtStart:origin,restoredFiles:[{}]});
   document.activeElement=moved?other:origin;frame();assert.equal(focused,moved?0:1);assert.equal(context.inputRef.current.open,true);
  }
@@ -160,4 +160,39 @@ test('대화 영상 제안은 고정 접수 ID로 위임하고 결과를 확인�
  const context=vm.createContext({...minimaxPageContext,managementRequestPaths,...managementRequestIds, historyTag:'',setHistoryTag:()=>{},AbortController,untilAborted,validVideoJobId,document,embedded:true,service:'minimax-h3-i2v',hasProposal:true,proposalScope,receipt,readGenerationProposal:async()=>({}),pending:{action:'generate'},model:{},generationReady:()=>true,sending:{current:false},reviewRef:{current:{contains:()=>false}},formRef:{current:null},requestAnimationFrame:()=>{},managementCommand:async(...args)=>{captured=args;return {state:'accepted',job_id:'2026-11-24_12-00-00-12345678'};},setTimeout:()=>1,clearTimeout:()=>{},setBusy:()=>{},setError:()=>{},setNotice:()=>{},setPending:()=>{},setJob:value=>job=value,setRevision:()=>{}});
  vm.runInContext(submit,context);await context.submit();
  assert.equal(captured[0],'hermes-agent');assert.equal(captured[1],'hermes-minimax-submit');assert.equal(captured[2].request_id,receipt.id);assert.equal(captured[2].session_id,proposalScope.session);assert.equal(job,'2026-11-24_12-00-00-12345678');assert.equal(refresh,1);
+});
+
+test('Ref2VA 원화 크기를 출력과 분리하고 저장 원본을 순서대로 검토한다',async()=>{
+ const {inspectArtReference,describeArtReference}=await import('../../gui/minimaxArtReference.mjs');
+ function pngHeader(width,height){
+  const bytes=new DataView(new ArrayBuffer(26));
+  bytes.setUint32(16,width);
+  bytes.setUint32(20,height);
+  bytes.setUint8(25,2);
+  return Buffer.from(bytes.buffer).toString('base64');
+ }
+ const images=[pngHeader(4096,4096),pngHeader(2400,1600)];
+ const saved={...request,mode:'ref2va',images};
+ const context=contextFor(Promise.resolve({ok:true,json:async()=>({id:'job',request:saved})}),()=>1);
+ context.inspectArtReference=inspectArtReference;
+ vm.runInContext(code,context);
+ const record=await context.readSavedInput('job');
+ assert.match(describeArtReference(record.restoredFiles[0],0),/<Picture 1>.*4096×4096.*2048×2048/);
+ assert.match(describeArtReference(record.restoredFiles[1],1),/<Picture 2>.*2400×1600.*3072×2048/);
+ await assert.rejects(inspectArtReference(new File([Buffer.from(pngHeader(401,100),'base64')],'wide.png')),/종횡비/);
+ const fields={...saved,artFiles:record.restoredFiles,file:null,lastFile:null,resolution:'768x768',motionLora:'combat_base_v2',motionWeight:0.5,
+  turbo:true,historyTag:'원화',busy:false,pending:null};
+ let pending;
+ Object.assign(context,fields,{current:{current:fields},reasons:[],reviewOrigin:{current:null},finalPrompt:saved.prompt,
+  setBusy:()=>{},setError:value=>assert.equal(value,''),setPending:value=>pending=value,
+  referencePng:()=>assert.fail('프레임 캔버스 변환 금지'),
+  readLocalImageBase64:async file=>Buffer.from(await file.arrayBuffer()).toString('base64')});
+ const start=source.indexOf('  async function review(event)');
+ vm.runInContext(source.slice(start,source.indexOf('  useEffect(()=>{if(embedded)return;',start)),context);
+ await context.review({preventDefault(){}});
+ assert.deepEqual([...pending.images],images);
+ assert.equal(pending.mode,'ref2va');
+ assert.equal(pending.width,768);
+ assert.equal(pending.prompt,'move');
+ assert.ok(!('edit_video' in pending) && !('motion_lora' in pending));
 });

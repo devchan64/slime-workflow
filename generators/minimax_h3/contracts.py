@@ -5,7 +5,7 @@ from generators.minimax_h3.video_contract import (
     FIRST_FRAME,
     MOTION_REPAIR_V2_LORA,
     NO_MOTION_LORA,
-    REFERENCE_COUNTS,
+    ART_REFERENCE_MODE, ART_REFERENCE_FRAMES, valid_video_reference_count,
     WEAPON_COMBAT_LORA,
 )
 from workflow.common.management_commands import GENERATION_COMMAND_NAME
@@ -13,7 +13,7 @@ from workflow.common.generation_storage import resolve_generation_paths
 from pathlib import Path
 import io
 from PIL import Image
-from workflow.domains.image.three_reference_generation import decode_reference_image
+from workflow.domains.image.three_reference_generation import REFERENCE_IMAGE_LIMIT, decode_reference_image
 from generators.minimax_h3.assets import FILES, current_files
 from workflow.common.model_storage_layout import resolve_minimax_snapshot
 
@@ -80,6 +80,14 @@ def validate_request(request, *, allow_legacy=False):
         or request.get('action') != GENERATION_COMMAND_NAME
     ):
         raise ValueError('MiniMax H3 요청 필드가 올바르지 않습니다.')
+    mode = request.get('mode', FIRST_FRAME)
+    if mode == ART_REFERENCE_MODE:
+        # 이 모드는 구형 FL2VA 입력의 해상도와 스텝 예외를 적용하지 않는다.
+        allow_legacy = False
+        if request.keys() & {'weapon_combat_weight', 'motion_lora', 'motion_lora_weight'}:
+            raise ValueError('Ref2VA 원화 참조에서는 동작 LoRA를 사용할 수 없습니다.')
+        if type(request['frames']) is not int or request['frames'] not in ART_REFERENCE_FRAMES:
+            raise ValueError('원화 참조 영상은 39~345프레임을 17프레임 간격으로 선택하세요.')
     name,_=selected_motion_lora(request)
     if name == WEAPON_COMBAT_LORA and not allow_legacy:
         raise ValueError('Weapon Combat LoRA는 실험 결과에 따라 폐기되어 새 작업에 사용할 수 없습니다. 기존 이력은 조회할 수 있습니다.')
@@ -98,13 +106,17 @@ def validate_request(request, *, allow_legacy=False):
         raise ValueError('Turbo 사용 시 스텝은 4, 5, 7, 8 또는 9여야 합니다.')
     if type(request['seed']) is not int or not 0<=request['seed']<=2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
-    mode=request.get('mode',FIRST_FRAME)
     if allow_legacy and request['frames'] in (39,48) and mode!=FIRST_FRAME:
         raise ValueError('과거 짧은 영상은 첫 프레임 모드만 지원했습니다.')
-    if mode not in REFERENCE_COUNTS or not isinstance(request['images'],list) or len(request['images'])!=REFERENCE_COUNTS[mode]:
+    if not isinstance(request['images'], list) or not valid_video_reference_count(mode, len(request['images'])):
         raise ValueError('생성 모드에 맞는 참조 이미지 수를 확인하세요.')
     for encoded in request['images']:
-        with Image.open(io.BytesIO(decode_reference_image(encoded))) as image:
+        original = decode_reference_image(encoded)
+        with Image.open(io.BytesIO(original)) as image:
+            if mode == ART_REFERENCE_MODE:
+                if len(original) > REFERENCE_IMAGE_LIMIT or max(image.size) > 4 * min(image.size):
+                    raise ValueError('참조 원화는 장당 3 MB 이하, 종횡비 1:4~4:1의 PNG로 준비하세요.')
+                continue
             if image.size!=((832,480) if (request['width'],request['height'])==(768,448) else (request['width'],request['height'])): raise ValueError('참조 이미지 크기가 생성 해상도와 일치해야 합니다.')
     prompt=request['prompt'].strip()
     if len(prompt)>8000:

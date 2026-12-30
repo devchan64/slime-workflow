@@ -18,6 +18,10 @@ python3 "$trace" asset restart "$ledger_path" "$record_id" --work-id "$work_id" 
 
 콘텐츠에는 `content`를 사용한다. 기록은 소유 저장소별 `.local/ledger-edits/<작업 ID>.jsonl`에 남는다. 재시작으로 응답이 끊기면 기록된 요청과 실제 반영 여부를 확인하고 `verified`, `pending`, `conflict`를 구분해 추가한다. 이 도구는 DB 저장이나 원장 발행을 실행하지 않는다.
 
+## MiniMax H3 원화 참조 영상 생성
+
+`minimax-h3-i2v generate`에 `mode=ref2va`를 지정하면 MP4 없이 원본 PNG 1~9장을 참조해 무음 영상을 만든다. 출력 크기와 별도로 원화를 처리한다. [사용설명과 CLI 입력](../generators/minimax_h3/README.md)을 따른다. 기존 MP4 편집 서비스는 `minimax-h3-ref2va`다.
+
 ## GPU 작업 접수 시 태그
 
 MiniMax H3 영상 서비스 두 종류(`minimax-h3-i2v`, `minimax-h3-ref2va`)의 CLI `generate`는 `--tag "독갓달팽이·걷기·r1"` 옵션 또는 요청 JSON에 `"history_tag": "독갓달팽이·걷기·r1"`처럼 80자 이내의 한 줄 태그를 요구한다. 모델 식별자 `tag`로 대체할 수 없다. 접수 후 반환된 ID로 생성 이력의 태그를 대조한다. 작업 상태 조회에는 태그가 표시되지 않을 수 있다. 누락 시 같은 ID의 이력 태그를 수정하고 재접수하지 않는다.

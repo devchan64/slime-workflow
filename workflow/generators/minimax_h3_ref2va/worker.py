@@ -14,6 +14,7 @@ from generators.minimax_h3.runtime_contract import (
     LOADER_REVISION,
 )
 from generators.minimax_h3.video_contract import (
+    ART_REFERENCE_MODE,
     inference_steps,
     EDIT_VIDEO_FILENAME,
     REFERENCE_TEXT_STAGE,
@@ -59,7 +60,37 @@ def validate(request):
   with MOTION_REPAIR.open('rb') as f:
    if hashlib.file_digest(f,'sha256').hexdigest()!=MOTION_REPAIR_SHA256:raise ValueError('Motion Repair V2 해시 불일치')
 
-def execute(job,attempt,request,metrics):
+def load_edit_video_reference(job, request, edit, video_reference_class):
+ import numpy as np
+ from workflow.common.video_attachment_verification import verify_saved_video_attachments
+ verify_saved_video_attachments(job,request,('edit_video',))
+ source=job/EDIT_VIDEO_FILENAME
+ if not source.is_file() or request.get('edit_video_file')!=EDIT_VIDEO_FILENAME or hashlib.sha256(source.read_bytes()).hexdigest()!=request['edit_video_sha256']:raise ValueError('영상 참조 해시 불일치')
+ if edit:
+  from workflow.common.video_composite import decoded_frames
+  original=np.stack(list(decoded_frames(source,request['frames'])))
+  video_reference=video_reference_class(frames=original,fps=24)
+ else:
+  video_reference=video_reference_class.from_file(str(source))
+ validate_source_fps(video_reference.fps)
+ if not 22<=len(video_reference.frames)<=345:raise ValueError('영상 참조 프레임 또는 FPS 불일치')
+ video_reference.audio=None;video_reference.sample_rate=None
+ return video_reference
+
+
+def prepare_pipeline_references(job, request, image_reference_class, video_reference, edit, video_reference_class):
+ references = [image_reference_class.from_file(str(job / name)) for name in request['references']]
+ if edit:
+  return masked.prepare_inputs(video_reference, references, edit, image_reference_class, video_reference_class)
+ if video_reference is not None:
+  references.append(video_reference)
+ return references, {}
+
+
+def execute(job,attempt,request,metrics,*,image_only_generation=False):
+ # 편집기는 MP4가 누락되어도 원화 참조 생성으로 전환하지 않는다.
+ if image_only_generation and request.get('mode') != ART_REFERENCE_MODE:
+  raise ValueError('원화 참조 생성 모드를 확인하세요.')
  import logging,torch,numpy as np
  from PIL import Image
  import diffusers,utils.hf_xet_fallback as helper
@@ -71,7 +102,7 @@ def execute(job,attempt,request,metrics):
  helper.hf_hub_download_with_xet_fallback=lambda *args,**kwargs:str(current_files(FILES)[1][0])
  metrics.update_generation_stage('load')
  prepare_pipeline_config()
- edit=read_snapshot(job,request)
+ edit = None if image_only_generation else read_snapshot(job, request)
  method=edit['method'] if edit else None
  pipe=masked.inpaint_pipeline(BASE) if method==masked.INPAINT else diffusers.ModularPipeline.from_pretrained(str(BASE),workflow='ref2va',local_files_only=True)
  use_video_only_decode(pipe)
@@ -137,19 +168,9 @@ def execute(job,attempt,request,metrics):
  backend = backend_name(request)
  write_record_atomically(attempt/'runtime-environment.json',{'mask_method':method,'mask_asset_sha256':masked.ASSETS[method][2] if edit else None,'person_targets':person_count,BACKEND_FIELD:backend,'comfy_kitchen_version':CK_VERSION if backend == CK_INT8 else None,VANISH_FIELD:vanish_weight,'vanish_targets':vanish_count,'vanish_sha256':VANISH_SHA256 if vanish_count else None,'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':LOADER_REVISION,'memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'Diffusers native reference normalization','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
  from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3ImageReference, MiniMaxH3VideoReference
- from workflow.common.video_attachment_verification import verify_saved_video_attachments
- verify_saved_video_attachments(job,request,('edit_video',))
- source=job/EDIT_VIDEO_FILENAME
- if not source.is_file() or request.get('edit_video_file')!=EDIT_VIDEO_FILENAME or hashlib.sha256(source.read_bytes()).hexdigest()!=request['edit_video_sha256']:raise ValueError('영상 참조 해시 불일치')
- if edit:
-  from workflow.common.video_composite import decoded_frames
-  original=np.stack(list(decoded_frames(source,request['frames'])))
-  video_reference=MiniMaxH3VideoReference(frames=original,fps=24)
- else:
-  video_reference=MiniMaxH3VideoReference.from_file(str(source))
- validate_source_fps(video_reference.fps)
- if not 22<=len(video_reference.frames)<=345:raise ValueError('영상 참조 프레임 또는 FPS 불일치')
- video_reference.audio=None;video_reference.sample_rate=None
+ video_reference = None
+ if not image_only_generation:
+  video_reference = load_edit_video_reference(job, request, edit, MiniMaxH3VideoReference)
  # 참조 영상은 출력 크기와 독립적으로 Diffusers가 종횡비에 맞춰 정규화한다.
  # Profile the boundaries independently; progress used to say inference even during reference encoding.
  import faulthandler,time
@@ -211,12 +232,8 @@ def execute(job,attempt,request,metrics):
   print(f"{request['frames']}프레임 실험: 최소 출력 길이 검사를 완화합니다.",flush=True)
  hook=model.register_forward_hook(check_output)
  with torch.no_grad():
-  references=[MiniMaxH3ImageReference.from_file(str(job/name)) for name in request.get('references', [])]
-  if edit:
-   references,extra=masked.prepare_inputs(video_reference,references,edit,MiniMaxH3ImageReference,MiniMaxH3VideoReference)
-  else:
-   references.append(video_reference)
-   extra={}
+  references, extra = prepare_pipeline_references(
+   job, request, MiniMaxH3ImageReference, video_reference, edit, MiniMaxH3VideoReference)
   result=pipe(**extra,prompt=request['prompt'],references=references,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=inference_steps(request),generator=torch.Generator(device=CPU_DEVICE).manual_seed(request['seed']),output_type='np',output=['videos'])
  faulthandler.cancel_dump_traceback_later()
  hook.remove()

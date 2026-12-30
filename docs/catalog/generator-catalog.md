@@ -39,7 +39,7 @@
 | DWPose 이미지 추출 | `dwpose-generator` | `/management/frame/dwpose-generator/` |
 | Dasheng-AudioGen 효과음 생성기 | `sfx-dasheng-audiogen` | `/management/frame/sfx-dasheng-audiogen/` |
 | Kimodo 모션 생성기 | `kimodo-generator` | `/management/frame/kimodo-generator/` |
-| MiniMax H3 FL2VA 영상 생성기 | `minimax-h3-i2v-generator` | `/management/frame/minimax-h3-i2v-generator/` |
+| MiniMax H3 영상 생성기 | `minimax-h3-i2v-generator` | `/management/frame/minimax-h3-i2v-generator/` |
 | MiniMax H3 Ref2VA 영상 편집기 | `minimax-h3-ref2va-generator` | `/management/frame/minimax-h3-ref2va-generator/` |
 | MiniMax H3 건물 생성기 | `minimax-h3-building-generator` | `/management/frame/minimax-h3-building-generator/` |
 | MiniMax H3 마네킨 생성기 | `minimax-h3-mannequin-generator` | `/management/frame/minimax-h3-mannequin-generator/` |

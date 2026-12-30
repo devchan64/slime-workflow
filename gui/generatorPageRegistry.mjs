@@ -8,7 +8,7 @@ export const generatorPages=Object.freeze({
   ])),
   dwpose:Object.freeze({title:'DWPose 이미지 추출',changelog:'dwpose-generator'}),
   kimodo:Object.freeze({title:'Kimodo 모션 생성기',changelog:'kimodo-generator'}),
-  'minimax-h3-i2v':Object.freeze({title:'MiniMax H3 FL2VA 영상 생성 · 첫 프레임 모드',changelog:'minimax-h3-i2v-generator'}),
+  'minimax-h3-i2v':Object.freeze({title:'MiniMax H3 영상 생성 · FL2VA 프레임 지정 / Ref2VA 원화 참조',changelog:'minimax-h3-i2v-generator'}),
   'minimax-h3-ref2va':Object.freeze({title:'MiniMax H3 영상 편집',changelog:'minimax-h3-ref2va-generator'}),
   'minimax-h3-mannequin':Object.freeze({title:'MiniMax H3 마네킨 이미지 생성',changelog:'minimax-h3-mannequin-generator'}),
   'minimax-h3-building':Object.freeze({title:'MiniMax H3 건물 이미지 생성',changelog:'minimax-h3-building-generator'}),
