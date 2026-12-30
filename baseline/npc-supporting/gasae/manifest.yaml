@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: gasae
+name: 가새
+exclusive_to: 가새
+status: user_approved
+reference_scope: illustration
+path: gasae-four-directions-main.png
+sha256: 27366527aef7e59d200d90f31efb0171ece22ac15b6a485919587a74f8156dd6
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 21
+- 111
+- 596
+outer_bounds:
+- - 13
+  - 600
+- - 14
+  - 603
+- - 633
+  - 1228
+- - 634
+  - 1228
+estimated_heads: 6.4
+estimated_heads_range:
+- 6.1
+- 6.7
+proportion_review: 경계 확인 보류
+adopted_from: r2
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: gasae
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: 5d1c5252cd6a2e0a47491fdbf7f96e4f73bd472dbf5ce4834e4e5791081c3b36
+illustration_height_cm: 179
+body_proportion_reference:
+  id: male-sturdy-body
+  path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+  sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+four_directions_reference:
+  path: gasae-four-directions-main.png
+  sha256: 27366527aef7e59d200d90f31efb0171ece22ac15b6a485919587a74f8156dd6
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-d2694fb7-2941-4c2e-af18-d326f1f2177b.png
+    source_manifest_sha256: fa0e1e6349f371bc8bfbe900bf8a7cfba8a83c4ad091006469fe82c146d0fd0d

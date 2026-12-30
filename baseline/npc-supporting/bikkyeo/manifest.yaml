@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: bikkyeo
+name: 비껴
+exclusive_to: 비껴
+status: user_approved
+reference_scope: illustration
+path: bikkyeo-four-directions-main.png
+sha256: 87dc8213f9f791cfff93159eb10ce955bef2daa68625b0f2aac6ac48343a838d
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 21
+- 106
+- 581
+outer_bounds:
+- - 3
+  - 586
+- - 5
+  - 588
+- - 619
+  - 1221
+- - 618
+  - 1222
+estimated_heads: 6.6
+estimated_heads_range:
+- 6.4
+- 6.8
+proportion_review: 경계 확인 보류
+adopted_from: r3
+generator: ImageGen
+approval_report: feinn-cast-01-65-r2
+approval_item: bikkyeo
+answered_at: '2026-12-30T06:19:17.620104+00:00'
+review_webp_sha256: 583cbe1c8c89fa858ce0699f3c85b0a25f5903a6ead1fdf4f8b0de8eded6409d
+illustration_height_cm: 167
+body_proportion_reference:
+  id: female-warrior-body
+  path: ../../mannequin/female-warrior-four-directions-6.5heads-v1.png
+  sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2
+four_directions_reference:
+  path: bikkyeo-four-directions-main.png
+  sha256: 87dc8213f9f791cfff93159eb10ce955bef2daa68625b0f2aac6ac48343a838d
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-61d7497c-988f-4a6d-a348-8b64cd9af537.png
+    source_manifest_sha256: e212013252f17d9a8e3e064a8559dacb989417b14340faef09007503f5a6688f

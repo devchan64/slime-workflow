@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: jarak
+name: 자락
+exclusive_to: 자락
+status: user_approved
+reference_scope: illustration
+path: jarak-four-directions-main.png
+sha256: a68f6e6afe99f627109c6793d9f29a704af4997855636f61b9da438d3c5e108a
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 21
+- 109
+- 575
+outer_bounds:
+- - 11
+  - 581
+- - 12
+  - 584
+- - 628
+  - 1213
+- - 627
+  - 1214
+estimated_heads: 6.3
+estimated_heads_range:
+- 6.1
+- 6.5
+proportion_review: 경계 확인 보류
+adopted_from: r7
+generator: ImageGen
+approval_report: feinn-cast-01-65-r2
+approval_item: jarak
+answered_at: '2026-12-30T06:19:17.620104+00:00'
+review_webp_sha256: 01f3bf66216d524b4702165434e18a1891f274e110be348c015863032c53607e
+illustration_height_cm: 170
+body_proportion_reference:
+  id: neutral-body
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+four_directions_reference:
+  path: jarak-four-directions-main.png
+  sha256: a68f6e6afe99f627109c6793d9f29a704af4997855636f61b9da438d3c5e108a
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-ef38e928-3e98-4cc0-b81f-395640f7712b.png
+    source_manifest_sha256: fdaffe0294bcd15f739b5c99d3cfd83dc0823bebf895468975a04296e8691a6e

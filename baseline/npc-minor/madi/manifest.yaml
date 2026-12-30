@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: madi
+name: 마디
+exclusive_to: 마디
+status: user_approved
+reference_scope: illustration
+path: madi-four-directions-main.png
+sha256: c16984dd7c070a54e2c91912a9c51b09b54a07c3bfe0de140bfe1e05c511ef82
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 21
+- 106
+- 579
+outer_bounds:
+- - 10
+  - 583
+- - 10
+  - 585
+- - 625
+  - 1216
+- - 626
+  - 1217
+estimated_heads: 6.6
+estimated_heads_range:
+- 6.3
+- 6.8
+proportion_review: 경계 확인 보류
+adopted_from: r2
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: madi
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: 7550c8589d837a9bc15e5745ff0de6832f2628ddedb24b44d85dfc31fd370005
+illustration_height_cm: 177
+body_proportion_reference:
+  id: male-athletic-body
+  path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+  sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+four_directions_reference:
+  path: madi-four-directions-main.png
+  sha256: c16984dd7c070a54e2c91912a9c51b09b54a07c3bfe0de140bfe1e05c511ef82
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-f3b54ec4-2ea6-444e-b54e-fe959db8f16c.png
+    source_manifest_sha256: 08210a9131f52d40776c723613128ec2a84145abad14cb013955629bc950f591

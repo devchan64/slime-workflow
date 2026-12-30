@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: kyeon
+name: 켠
+exclusive_to: 켠
+status: user_approved
+reference_scope: illustration
+path: kyeon-four-directions-main.png
+sha256: a6d48aeeeb1a8ca6f5e2837c37094bdeee23acff47c393a2fa2dc5b837df0a07
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 21
+- 104
+- 573
+outer_bounds:
+- - 15
+  - 577
+- - 16
+  - 578
+- - 631
+  - 1204
+- - 630
+  - 1206
+estimated_heads: 6.7
+estimated_heads_range:
+- 6.4
+- 6.9
+proportion_review: 경계 확인 보류
+adopted_from: r3
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: kyeon
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: 1f6a0417e0ad9c03c69d4f93d948c2c500cbe4b1d6be349bc670bf46e9c0ebd5
+illustration_height_cm: 174
+body_proportion_reference:
+  id: male-athletic-body
+  path: ../../mannequin/male-athletic-body-four-directions-6.4heads-v1.png
+  sha256: fb4c51ec4b1575d904c403cef8394ec10ec324e730744b00c9afa10ca922bce9
+four_directions_reference:
+  path: kyeon-four-directions-main.png
+  sha256: a6d48aeeeb1a8ca6f5e2837c37094bdeee23acff47c393a2fa2dc5b837df0a07
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-801ed622-2bf2-4f58-84a8-f7851feb69f2.png
+    source_manifest_sha256: b7cda6a3f2b995b2530f4618abbcdcecd82dda134f59cd006853ac58db16feac

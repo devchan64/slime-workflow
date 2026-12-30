@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: nopsae
+name: 높새
+exclusive_to: 높새
+status: user_approved
+reference_scope: illustration
+path: nopsae-four-directions-main.png
+sha256: 03f8b7741a242c375a67d35746a893ee90e02f3c0aa079e71e4b7765dc66558e
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 29
+- 114
+- 582
+outer_bounds:
+- - 7
+  - 586
+- - 6
+  - 589
+- - 621
+  - 1220
+- - 619
+  - 1220
+estimated_heads: 6.5
+estimated_heads_range:
+- 6.3
+- 6.7
+proportion_review: 추정 범위 안
+adopted_from: r2
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: nopsae
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: 3eec0b8ad57da244b5a9b3a08342a249e470081e6bef110522c773310c197912
+illustration_height_cm: 181
+body_proportion_reference:
+  id: neutral-body
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+four_directions_reference:
+  path: nopsae-four-directions-main.png
+  sha256: 03f8b7741a242c375a67d35746a893ee90e02f3c0aa079e71e4b7765dc66558e
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-25cfc1cf-d096-40ac-8a11-b8f9e1209c42.png
+    source_manifest_sha256: 405a4dd41aca16261f4c7574c2dbfc07ed072c68486b0e5d9256b5870576b626

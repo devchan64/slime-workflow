@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: gullim
+name: 굴림
+exclusive_to: 굴림
+status: user_approved
+reference_scope: illustration
+path: gullim-four-directions-main.png
+sha256: 7629c346f341dd7492468ea65bc23a7b016d982ff820e2824c4272b7f8b55009
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 18
+- 105
+- 594
+outer_bounds:
+- - 18
+  - 598
+- - 18
+  - 601
+- - 633
+  - 1230
+- - 632
+  - 1230
+estimated_heads: 6.6
+estimated_heads_range:
+- 6.4
+- 6.8
+proportion_review: 경계 확인 보류
+adopted_from: r3
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: gullim
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: be570bce71c1c3c3165ace7d93170ec57ab8f9b2761a4c613e46d95271573c53
+illustration_height_cm: 173
+body_proportion_reference:
+  id: male-sturdy-body
+  path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+  sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+four_directions_reference:
+  path: gullim-four-directions-main.png
+  sha256: 7629c346f341dd7492468ea65bc23a7b016d982ff820e2824c4272b7f8b55009
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-4c755787-5099-4958-963e-2534e93539a9.png
+    source_manifest_sha256: 7ae72b8cb4707b8cc97cae55d9c4c0cf797f1a2c750541a979beb2a3402158ac

@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: solgi
+name: 솔기
+exclusive_to: 솔기
+status: user_approved
+reference_scope: illustration
+path: solgi-four-directions-main.png
+sha256: 5c868fc06d46245dbe2aad58c72a883ccbd3da496304c525ecfc320436074b5a
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 17
+- 104
+- 575
+outer_bounds:
+- - 11
+  - 579
+- - 11
+  - 583
+- - 632
+  - 1217
+- - 633
+  - 1217
+estimated_heads: 6.4
+estimated_heads_range:
+- 6.2
+- 6.7
+proportion_review: 경계 확인 보류
+adopted_from: r3
+generator: ImageGen
+approval_report: feinn-cast-01-65-r2
+approval_item: solgi
+answered_at: '2026-12-30T06:19:17.620104+00:00'
+review_webp_sha256: 982dea273599f1f0362385836d12b21fd9f03c237a17a19e2872dcdbce2d49d6
+illustration_height_cm: 165
+body_proportion_reference:
+  id: neutral-body
+  path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
+  sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
+four_directions_reference:
+  path: solgi-four-directions-main.png
+  sha256: 5c868fc06d46245dbe2aad58c72a883ccbd3da496304c525ecfc320436074b5a
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-1bc0fdaa-4929-4cbb-b040-ccd926150529.png
+    source_manifest_sha256: 52a5a16264c02dbcc1a47a434f51d71a0ad2ee1d980abee8fb178a1eda93ffcf

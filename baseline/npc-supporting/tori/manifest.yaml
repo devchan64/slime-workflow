@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: tori
+name: 토리
+exclusive_to: 토리
+status: user_approved
+reference_scope: illustration
+path: tori-four-directions-main.png
+sha256: 98ada25e9b3e703b6b5df4cd3a7d62a76c758e537f3115797821d595eb7d1252
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 17
+- 103
+- 583
+outer_bounds:
+- - 12
+  - 587
+- - 12
+  - 588
+- - 639
+  - 1222
+- - 640
+  - 1223
+estimated_heads: 6.6
+estimated_heads_range:
+- 6.3
+- 6.8
+proportion_review: 경계 확인 보류
+adopted_from: r1
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: tori
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: 881f66d8dbdafaa0749702ed65c0573822595ce073c6333fc0ef8c8c790553e7
+illustration_height_cm: 158
+body_proportion_reference:
+  id: female-compact-sturdy-body
+  path: ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+  sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+four_directions_reference:
+  path: tori-four-directions-main.png
+  sha256: 98ada25e9b3e703b6b5df4cd3a7d62a76c758e537f3115797821d595eb7d1252
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-cbf98465-4d76-4e7d-92fb-32ca6dbf33bf.png
+    source_manifest_sha256: 4e6fd96143be16691677f3a8f7691a89d1929c176b9dfcca36d23c63608a6cf5

@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: gareum
+name: 가름
+exclusive_to: 가름
+status: user_approved
+reference_scope: illustration
+path: gareum-four-directions-main.png
+sha256: a8e1d0258a6bd299ff90d23e64a8420f3b89485755115d95466d68e8b47a3e5b
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 16
+- 106
+- 597
+outer_bounds:
+- - 9
+  - 602
+- - 9
+  - 602
+- - 627
+  - 1233
+- - 627
+  - 1233
+estimated_heads: 6.5
+estimated_heads_range:
+- 6.2
+- 6.7
+proportion_review: 경계 확인 보류
+adopted_from: r2
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: gareum
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: abb1357df6eaa500a2a26e225dea30d3c40d82fdcf3c3233afa49ec0a2f0054c
+illustration_height_cm: 169
+body_proportion_reference:
+  id: female-warrior-body
+  path: ../../mannequin/female-warrior-four-directions-6.5heads-v1.png
+  sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2
+four_directions_reference:
+  path: gareum-four-directions-main.png
+  sha256: a8e1d0258a6bd299ff90d23e64a8420f3b89485755115d95466d68e8b47a3e5b
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-49a94914-b4a4-489f-a477-70e0facecdbc.png
+    source_manifest_sha256: 2ce4619dfd0e8c0913eefb9fc0543217da5d390b2b6391f50feb0c30ac959b71

@@ -4,7 +4,7 @@
 
 [실명 단역 전체 색인](../npc-minor-main.md) · [전용 배정표](../npc-minor-main.md#전용-원화-이관)
 
-[새녘편 전용 원화](#새녘편-전용-원화)
+[새녘편 전용 원화](#새녘편-전용-원화) · [페인편 전용 원화](#페인편-전용-원화)
 
 ## 가람편
 
@@ -76,3 +76,15 @@
 | 굽이 | [4방향 전신](gubi/character-gubi-costume-main.png) · [배역 기준](gubi/README.md) · [기록](gubi/manifest.yaml) |
 | 이음 | [4방향 전신](ieum/character-ieum-costume-main.png) · [배역 기준](ieum/README.md) · [기록](ieum/manifest.yaml) |
 | 너머 | [4방향 전신](neomeo/character-neomeo-costume-main.png) · [배역 기준](neomeo/README.md) · [기록](neomeo/manifest.yaml) |
+
+## 페인편 전용 원화
+
+삽화용 실명 단역 5명의 전신이다. 각 인물의 제작 기록에서 승인 문항과 원본을 확인한다.
+
+| 인물 | 배역 | 전용 원화와 제작 기록 | 채택 리비전 |
+|---|---|---|---|
+| 살랑 | 부채 장수 | [사방도](sallang/sallang-four-directions-main.png) · [기록](sallang/manifest.yaml) | r3 |
+| 굴림 | 패자전의 둥근 방패 선수 | [사방도](gullim/gullim-four-directions-main.png) · [기록](gullim/manifest.yaml) | r3 |
+| 가름 | 국집 동료와 단체전 선수 | [사방도](gareum/gareum-four-directions-main.png) · [기록](gareum/manifest.yaml) | r2 |
+| 마디 | 국집 동료와 단체전 선수 | [사방도](madi/madi-four-directions-main.png) · [기록](madi/manifest.yaml) | r2 |
+| 솔기 | 국집에서 일하는 단체전 선수 | [사방도](solgi/solgi-four-directions-main.png) · [기록](solgi/manifest.yaml) | r3 |

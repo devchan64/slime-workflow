@@ -25,7 +25,7 @@
 
 새녘편에서 추가한 [일반 단역 19명](npc-minor/README.md#새녘편-전용-원화)은 모두 전용 원화를 쓴다.
 
-페인편 [만월과 갈피](npc-key-figures/README.md#페인편)는 각각 전용 전신 원화를 쓴다. 다인 삽화에는 [페인과의 키 비교](height-comparison/feinn-height-main.png)를 함께 본다.
+페인편의 삽화 전용 NPC 15명은 [주요 사건 인물 2명](npc-key-figures/README.md#페인편), [조연 8명](npc-supporting/README.md#페인편), [일반 단역 5명](npc-minor/README.md#페인편-전용-원화)이다. 페인·만월·갈피를 함께 그릴 때는 [세 사람의 키 비교](height-comparison/feinn-height-main.png)를 따른다.
 
 [유형·용도별 채택본](npc-catalog/extras-main.md)에서 기존 외형을 먼저 찾는다. [재사용 정책과 이름 규칙](npc-catalog/README.md)을 따른다.
 

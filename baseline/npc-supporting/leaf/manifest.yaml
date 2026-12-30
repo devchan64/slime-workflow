@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: leaf
+name: 리프
+exclusive_to: 리프
+status: user_approved
+reference_scope: illustration
+path: leaf-four-directions-main.png
+sha256: cf37f06ff593005c0fcfe55f71531c78360f7860f65455c8e6f986366f938bed
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 16
+- 103
+- 591
+outer_bounds:
+- - 11
+  - 596
+- - 10
+  - 599
+- - 626
+  - 1227
+- - 627
+  - 1227
+estimated_heads: 6.6
+estimated_heads_range:
+- 6.4
+- 6.9
+proportion_review: 경계 확인 보류
+adopted_from: r4
+generator: ImageGen
+approval_report: feinn-cast-01-65-r2
+approval_item: leaf
+answered_at: '2026-12-30T06:19:17.620104+00:00'
+review_webp_sha256: 866538817a182a93ff7eed14134ac9e08a9580f9e8070c481d1c562c98b74bcc
+illustration_height_cm: 171
+body_proportion_reference:
+  id: female-warrior-body
+  path: ../../mannequin/female-warrior-four-directions-6.5heads-v1.png
+  sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2
+four_directions_reference:
+  path: leaf-four-directions-main.png
+  sha256: cf37f06ff593005c0fcfe55f71531c78360f7860f65455c8e6f986366f938bed
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-2e9badce-351c-4dbc-a1d6-2cdfda3790b5.png
+    source_manifest_sha256: 41189a530bdd39a86c153c8063fcbca8141bf28d4acb93ba854fc8f647f0d76c

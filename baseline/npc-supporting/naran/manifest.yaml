@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: naran
+name: 나란
+exclusive_to: 나란
+status: user_approved
+reference_scope: illustration
+path: naran-four-directions-main.png
+sha256: 67882bc17fdf2200102d2db9551ccddb1541d6fe4d9f60046f5a90caf3d45fdb
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 20
+- 106
+- 582
+outer_bounds:
+- - 11
+  - 586
+- - 11
+  - 588
+- - 634
+  - 1216
+- - 634
+  - 1217
+estimated_heads: 6.5
+estimated_heads_range:
+- 6.3
+- 6.7
+proportion_review: 추정 범위 안
+adopted_from: r3
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: naran
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: 70dc0ce9c87363f9809f42c770cd890d41bcee7b5c544db322857dc75e0e97a9
+illustration_height_cm: 160
+body_proportion_reference:
+  id: female-compact-sturdy-body
+  path: ../../mannequin/female-compact-sturdy-four-directions-6.4heads-v1.png
+  sha256: 59a6dc9ae9eb92dcc5956305e6b93a168c5c7a7b3353f30bf540fb4751f61106
+four_directions_reference:
+  path: naran-four-directions-main.png
+  sha256: 67882bc17fdf2200102d2db9551ccddb1541d6fe4d9f60046f5a90caf3d45fdb
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-aa5b5086-8697-4be9-949a-808dc4ec6ee8.png
+    source_manifest_sha256: b785a3f5eb8872834eba10fa7f92c881a476d5eb87eb623ea209642dab1e73e5

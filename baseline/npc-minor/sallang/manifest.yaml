@@ -1,0 +1,61 @@
+schema_version: 1
+version: main
+story: feinn
+character_id: sallang
+name: 살랑
+exclusive_to: 살랑
+status: user_approved
+reference_scope: illustration
+path: sallang-four-directions-main.png
+sha256: 1f8d3f94da0add486b5e989783c70a3ca34bd945afbb0c7a6e60ef111d9c2124
+dimensions_px:
+- 1254
+- 1254
+views:
+- front
+- front_right
+- right
+- back
+front_y_estimate:
+- 21
+- 109
+- 592
+outer_bounds:
+- - 12
+  - 596
+- - 14
+  - 599
+- - 633
+  - 1233
+- - 632
+  - 1234
+estimated_heads: 6.5
+estimated_heads_range:
+- 6.3
+- 6.7
+proportion_review: 추정 범위 안
+adopted_from: r3
+generator: ImageGen
+approval_report: feinn-cast-01-65-r1
+approval_item: sallang
+answered_at: '2026-12-30T05:21:01.354014+00:00'
+review_webp_sha256: de19b5cbc3c4a6e4cc0b01a2438cba8e4a1281d08152d9133a70e84e37113c66
+illustration_height_cm: 170
+body_proportion_reference:
+  id: male-sturdy-body
+  path: ../../mannequin/male-sturdy-body-four-directions-6.6heads-v1.png
+  sha256: c865aa71ba29d3d7a37d5226cbcf83d6ef0111236a21653fab34735a69f2fc20
+four_directions_reference:
+  path: sallang-four-directions-main.png
+  sha256: 1f8d3f94da0add486b5e989783c70a3ca34bd945afbb0c7a6e60ef111d9c2124
+  width: 1254
+  height: 1254
+  views:
+  - front
+  - front_right
+  - right
+  - back
+  provenance:
+    generator: ImageGen
+    artifact: exec-187f1f71-229a-4582-bdc8-541b409a49f2.png
+    source_manifest_sha256: f5de876f86effb1d909c3dc8807be4d1184333aad7ae8c124f9132935fa6b4a6

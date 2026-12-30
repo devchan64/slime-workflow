@@ -31,7 +31,7 @@
 
 ## 트레이스편
 
-삽화 전용 조연 4명의 채택본이다. 가람편 14명을 포함해 총 18명이다.
+삽화 전용 조연 4명의 채택본이다. 가람편 14명과 [페인편 8명](#페인편)을 포함해 총 26명이다.
 
 | 인물 | 원화 | 채택 근거 |
 |---|---|---|
@@ -50,3 +50,18 @@
 | 그물코 | 젖은 덧옷 | 06.04 | [r1](geumulko/workwear/geumulko-layer/geumulko-layer-main.png) · [기록](geumulko/workwear/geumulko-layer/manifest.yaml) | [r1](geumulko/workwear/geumulko-layer/detail/geumulko-layer-detail-main.png) · [기록](geumulko/workwear/geumulko-layer/detail/manifest.yaml) |
 | 그물코 | 대여 장화 | 14.05~15.05 | [r2](geumulko/workwear/geumulko-boot/geumulko-boot-main.png) · [기록](geumulko/workwear/geumulko-boot/manifest.yaml) | [r1](geumulko/workwear/geumulko-boot/detail/geumulko-boot-detail-main.png) · [기록](geumulko/workwear/geumulko-boot/detail/manifest.yaml) |
 | 덧봄 | 발목 작업화 | 17.03 · 46.01 | [r1](deotbom/workwear/deotbom-footwear/deotbom-footwear-main.png) · [기록](deotbom/workwear/deotbom-footwear/manifest.yaml) | — |
+
+## 페인편
+
+삽화용 조연 8명의 전신이다. 각 인물의 제작 기록에서 승인 문항과 원본을 확인한다.
+
+| 인물 | 배역 | 전용 원화와 제작 기록 | 채택 리비전 |
+|---|---|---|---|
+| 높새 | 관찰석의 수강생과 유급 보조 | [사방도](nopsae/nopsae-four-directions-main.png) · [기록](nopsae/manifest.yaml) | r2 |
+| 비껴 | 널청 수련생과 단체전 동료 | [사방도](bikkyeo/bikkyeo-four-directions-main.png) · [기록](bikkyeo/manifest.yaml) | r3 |
+| 가새 | 방패 교관 | [사방도](gasae/gasae-four-directions-main.png) · [기록](gasae/manifest.yaml) | r2 |
+| 켠 | 가새의 제자 | [사방도](kyeon/kyeon-four-directions-main.png) · [기록](kyeon/manifest.yaml) | r3 |
+| 리프 | 외날 연습검 교관 | [사방도](leaf/leaf-four-directions-main.png) · [기록](leaf/manifest.yaml) | r4 |
+| 자락 | 리프의 제자 | [사방도](jarak/jarak-four-directions-main.png) · [기록](jarak/manifest.yaml) | r7 |
+| 나란 | 쌍봉 교관 | [사방도](naran/naran-four-directions-main.png) · [기록](naran/manifest.yaml) | r3 |
+| 토리 | 나란의 제자 | [사방도](tori/tori-four-directions-main.png) · [기록](tori/manifest.yaml) | r1 |
