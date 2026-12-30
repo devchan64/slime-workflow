@@ -164,9 +164,15 @@ def open_registered_map_source_snapshot():
 
 
 STORY_FIELD_DIRECTORY = Path('.local/story-fields')
+VISIBLE_DURING_ART = 'visibleDuringArt'
 STORY_PACK_PATTERN = '*.json'
 MAP_REVIEW_PREFIX = '/management/map-assets/maps/'
 FIELD_MENU_KIND = 'field'
+
+
+def exploration_tiles(tiles):
+    """기본 탐색 화면에는 특정 삽화에서만 나타나는 장식을 그리지 않는다."""
+    return dict(tiles, objects=[obj for obj in tiles.get(OBJECTS, []) if VISIBLE_DURING_ART not in obj])
 
 
 def story_review_fields(asset_root, registered):
@@ -347,7 +353,7 @@ def build_registered_map_review(map_identifier_value, *, include_story_fields=Fa
         if story_fields:
             from workflow.common.sprite_display_properties import apply_sprite_display_properties, validate_sprite_display_properties
             current_map_record = spec['terrain']
-            current_field_tile_data = spec['tiles']
+            current_field_tile_data = exploration_tiles(spec['tiles'])
             properties = validate_sprite_display_properties(read_map_source_data(SPRITE_PROPERTIES_FILENAME))
             apply_sprite_display_properties(current_field_tile_data, properties)
             center = dict(column=current_map_record[COLUMNS] // 2, row=current_map_record[ROWS] // 2)

@@ -35,3 +35,8 @@ class StoryReviewTest(TestCase):
                     sources.story_review_fields(root, set())
                 (packs / 'test.json').unlink()
                 self.assertEqual(sources.with_story_menu([dict(id='ridge', storyField=True)]), [])
+
+    def test_exploration_hides_scene_only_objects_without_changing_pack(self):
+        tiles = dict(rows=['g'], objects=[dict(id='tree'), dict(id='flag', visibleDuringArt='final')])
+        self.assertEqual(sources.exploration_tiles(tiles), dict(rows=['g'], objects=[dict(id='tree')]))
+        self.assertEqual(len(tiles['objects']), 2)
