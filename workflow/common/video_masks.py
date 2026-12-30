@@ -7,8 +7,8 @@ import os
 import stat
 from pathlib import Path
 
-MASK_FIELD = 'mask_edit'
 MASK_HASH = 'mask_sha256'
+MASK_METHOD = 'mask_method'
 MASK_FILE = 'mask-edit.json'
 MAX_MASK_BYTES = 6 * 1024 * 1024
 PROTECT = 'protect'
@@ -24,19 +24,8 @@ def encode_snapshot(edit):
     return payload
 
 
-def save_snapshot(directory, saved):
-    if MASK_FIELD not in saved:
-        return
-    edit = saved.pop(MASK_FIELD)
-    payload = encode_snapshot(edit)
-    with (Path(directory) / MASK_FILE).open('xb') as stream:
-        stream.write(payload)
-    saved[MASK_HASH] = hashlib.sha256(payload).hexdigest()
-    saved['mask_method'] = edit['method']
-
-
 def read_snapshot(directory, saved):
-    if MASK_HASH not in saved and 'mask_method' not in saved:
+    if MASK_HASH not in saved and MASK_METHOD not in saved:
         return None
     path = Path(directory) / MASK_FILE
     try:
@@ -52,7 +41,7 @@ def read_snapshot(directory, saved):
     if hashlib.sha256(payload).hexdigest() != saved.get(MASK_HASH):
         raise ValueError('마스크 사본이 변경됐습니다.')
     edit = json.loads(payload)
-    if edit['method'] != saved.get('mask_method') or edit['source'] != saved['edit_video_sha256']:
+    if edit['method'] != saved.get(MASK_METHOD) or edit['source'] != saved['edit_video_sha256']:
         raise ValueError('마스크와 원본 또는 처리 방식이 일치하지 않습니다.')
     return edit
 

@@ -2,9 +2,10 @@ import React,{useEffect,useRef,useState} from 'react';
 import {coverage,modelGuide,encodeLayer,layers,readLayer,replaceRange,sourceInfo,withLayer,importSnapshot,maskLimit} from './videoMasks.mjs';
 
 const brush='brush',erase='erase',polygon='polygon';
+const compositeMethod='composite';
 const guide='guide';
 const overlay='overlay',white='white',original='original',candidate='candidate',merged='merged';
-const modes=[[overlay,'영역 편집'],[original,'원본'],[guide,'모델 영역'],[white,'흰색 채움'],[candidate,'후보'],[merged,'합성']];
+const modes=[[overlay,'영역 편집'],[original,'원본'],[guide,'확장 미리보기'],[white,'흰색 채움'],[candidate,'후보'],[merged,'합성']];
 const tools=[[brush,'브러시'],[erase,'지우개'],[polygon,'다각형']];
 const row={display:'flex',flexWrap:'wrap',alignItems:'center',gap:'0.6rem'};
 
@@ -44,7 +45,7 @@ function download(edit){
   setTimeout(()=>URL.revokeObjectURL(link.href),1000);
 }
 
-export default function VideoMaskEditor({file,edit,method,onChange,onGeometry}){
+export default function VideoMaskEditor({file,edit,onChange}){
   const [info,setInfo]=useState(null),[error,setError]=useState('');
   const [index,seek]=useState(0),[end,setEnd]=useState(2),[zoom,setZoom]=useState(0);
   const [layer,setLayer]=useState(Object.keys(layers)[0]),[tool,setTool]=useState(brush),[radius,setRadius]=useState(14);
@@ -61,7 +62,6 @@ export default function VideoMaskEditor({file,edit,method,onChange,onGeometry}){
     sourceInfo(file).then(meta=>{
       if(!live)return;
       if(edit && edit.source!==meta.source)throw Error('원본 해시가 다릅니다.');
-      onGeometry(meta);
       if(!edit)onChange({source:meta.source,expand:5,feather:0,layers:Array.from({length:meta.frames},()=>({}))});
       setInfo(meta);
     }).catch(e=>{if(live)setError(e.message);});
@@ -227,12 +227,12 @@ export default function VideoMaskEditor({file,edit,method,onChange,onGeometry}){
         </div>}
         <label>현재부터 흑백 PNG 가져오기 · 파일명 숫자순<input type="file" accept="image/png" multiple onChange={e=>{importPng([...e.target.files]);e.target.value='';}}/></label>
       </>}
-      <label>모델 확장 {edit.expand}px<input type="range" min="0" max="32" value={edit.expand} onChange={e=>change({...edit,expand:+e.target.value})}/></label>
+      <label>미리보기 확장 {edit.expand}px<input type="range" min="0" max="32" value={edit.expand} onChange={e=>change({...edit,expand:+e.target.value})}/></label>
       <label>안쪽 경계 {edit.feather}px<input type="range" min="0" max="16" value={edit.feather} onChange={e=>change({...edit,feather:+e.target.value})}/></label>
       <label>기존 후보 MP4 비교<input type="file" accept="video/mp4" onChange={e=>chooseCandidate(e.target.files[0])}/></label>
       <p>비교는 경계 흐림 전 미리보기입니다. 보호 영역은 항상 원본으로 남습니다. 최종 PNG 합성은 사용설명서의 CPU 명령을 사용하세요.</p>
       <label>마스크 사본 불러오기<input type="file" accept=".json" onChange={e=>{loadMask(e.target.files[0]);e.target.value='';}}/></label>
-      <button type="button" onClick={()=>download({...edit,method})}>마스크 사본 저장</button>
+      <button type="button" onClick={()=>download({...edit,method:compositeMethod})}>마스크 사본 저장</button>
     </fieldset>}
   </section>;
 }

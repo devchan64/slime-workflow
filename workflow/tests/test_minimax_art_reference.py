@@ -77,11 +77,11 @@ class MiniMaxArtReferenceTests(unittest.TestCase):
             execute.assert_called_once_with(self.job, self.job, saved, None, image_only_generation=True)
         loader = Mock()
         loader.from_file.side_effect = lambda name: Path(name).read_bytes()
-        inputs, extra = reference_worker.prepare_pipeline_references(self.job, saved, loader, None, None, None)
+        inputs, extra = reference_worker.prepare_pipeline_references(self.job, saved, loader, None)
         self.assertEqual(inputs, [base64.b64decode(image) for image in self.originals])
         self.assertEqual(extra, {})
         video = object()
-        with_video, _ = reference_worker.prepare_pipeline_references(self.job, saved, loader, video, None, None)
+        with_video, _ = reference_worker.prepare_pipeline_references(self.job, saved, loader, video)
         self.assertEqual(with_video, [*inputs, video])
 
     @patch('workflow.domains.minimax_h3.generation.inspect_reference_runtime')

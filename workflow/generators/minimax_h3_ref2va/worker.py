@@ -6,8 +6,6 @@ sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
 from workflow.generators.minimax_h3_ref2va.attention_backend import BACKEND_FIELD, CK_INT8, CK_VERSION, backend_name
 from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD, VANISH_PATH, VANISH_SHA256, validate_vanish_file
-from workflow.generators.minimax_h3_ref2va import masked
-from workflow.common.video_masks import read_snapshot, merge_frames
 from generators.minimax_h3.runtime_contract import (
     CPU_DEVICE,
     GPU_DEVICE,
@@ -20,7 +18,7 @@ from generators.minimax_h3.video_contract import (
     REFERENCE_TEXT_STAGE,
 )
 from generators.common.reference_video_worker import run_reference_video_worker,save_video_outputs
-from workflow.generators.minimax_h3_ref2va.contracts import JOB_STORAGE, validate_source_fps
+from workflow.generators.minimax_h3_ref2va.contracts import reject_retired_edit, JOB_STORAGE, validate_source_fps
 from workflow.common.generation_records import write_record_atomically
 from workflow.generators.minimax_h3_ref2va.assets import PIPELINE as BASE, prepare_pipeline_config
 from generators.minimax_h3.assets import ASSETS, FILES, current_files
@@ -47,8 +45,7 @@ def use_video_only_decode(pipe):
 
 def validate(request):
  backend_name(request)
- if 'mask_method' in request:
-  masked.check_asset(request['mask_method'])
+ reject_retired_edit(request)
  if VANISH_FIELD in request:
   validate_vanish_file(verify_hash=True)
  for path,size,digest in [*current_files(FILES)[1:6],REF_FILES[0],*([REF_FILES[1]] if request.get('turbo',True) else [])]:
@@ -60,28 +57,20 @@ def validate(request):
   with MOTION_REPAIR.open('rb') as f:
    if hashlib.file_digest(f,'sha256').hexdigest()!=MOTION_REPAIR_SHA256:raise ValueError('Motion Repair V2 해시 불일치')
 
-def load_edit_video_reference(job, request, edit, video_reference_class):
- import numpy as np
+def load_edit_video_reference(job, request, video_reference_class):
  from workflow.common.video_attachment_verification import verify_saved_video_attachments
  verify_saved_video_attachments(job,request,('edit_video',))
  source=job/EDIT_VIDEO_FILENAME
  if not source.is_file() or request.get('edit_video_file')!=EDIT_VIDEO_FILENAME or hashlib.sha256(source.read_bytes()).hexdigest()!=request['edit_video_sha256']:raise ValueError('영상 참조 해시 불일치')
- if edit:
-  from workflow.common.video_composite import decoded_frames
-  original=np.stack(list(decoded_frames(source,request['frames'])))
-  video_reference=video_reference_class(frames=original,fps=24)
- else:
-  video_reference=video_reference_class.from_file(str(source))
+ video_reference=video_reference_class.from_file(str(source))
  validate_source_fps(video_reference.fps)
  if not 22<=len(video_reference.frames)<=345:raise ValueError('영상 참조 프레임 또는 FPS 불일치')
  video_reference.audio=None;video_reference.sample_rate=None
  return video_reference
 
 
-def prepare_pipeline_references(job, request, image_reference_class, video_reference, edit, video_reference_class):
+def prepare_pipeline_references(job, request, image_reference_class, video_reference):
  references = [image_reference_class.from_file(str(job / name)) for name in request['references']]
- if edit:
-  return masked.prepare_inputs(video_reference, references, edit, image_reference_class, video_reference_class)
  if video_reference is not None:
   references.append(video_reference)
  return references, {}
@@ -102,9 +91,7 @@ def execute(job,attempt,request,metrics,*,image_only_generation=False):
  helper.hf_hub_download_with_xet_fallback=lambda *args,**kwargs:str(current_files(FILES)[1][0])
  metrics.update_generation_stage('load')
  prepare_pipeline_config()
- edit = None if image_only_generation else read_snapshot(job, request)
- method=edit['method'] if edit else None
- pipe=masked.inpaint_pipeline(BASE) if method==masked.INPAINT else diffusers.ModularPipeline.from_pretrained(str(BASE),workflow='ref2va',local_files_only=True)
+ pipe=diffusers.ModularPipeline.from_pretrained(str(BASE),workflow='ref2va',local_files_only=True)
  use_video_only_decode(pipe)
  tokenizer=AutoTokenizer.from_pretrained(str(BASE/'tokenizer'),local_files_only=True)
  processor=AutoProcessor.from_pretrained(str(BASE/'processor'),local_files_only=True)
@@ -163,14 +150,13 @@ def execute(job,attempt,request,metrics,*,image_only_generation=False):
  motion_count=apply_comfy_adapter(MOTION_REPAIR,motion_weight,'Motion Repair')
  vanish_weight=request.get(VANISH_FIELD,0)
  vanish_count=apply_comfy_adapter(VANISH_PATH,vanish_weight,'H3-Vanish-Anything')
- person_count=apply_comfy_adapter(masked.PERSON_PATH,1.0 if method==masked.PERSON else 0,'H3 Person Remover V1')
  pipe.update_components(transformer_ref=model)
  backend = backend_name(request)
- write_record_atomically(attempt/'runtime-environment.json',{'mask_method':method,'mask_asset_sha256':masked.ASSETS[method][2] if edit else None,'person_targets':person_count,BACKEND_FIELD:backend,'comfy_kitchen_version':CK_VERSION if backend == CK_INT8 else None,VANISH_FIELD:vanish_weight,'vanish_targets':vanish_count,'vanish_sha256':VANISH_SHA256 if vanish_count else None,'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':LOADER_REVISION,'memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'Diffusers native reference normalization','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
+ write_record_atomically(attempt/'runtime-environment.json',{BACKEND_FIELD:backend,'comfy_kitchen_version':CK_VERSION if backend == CK_INT8 else None,VANISH_FIELD:vanish_weight,'vanish_targets':vanish_count,'vanish_sha256':VANISH_SHA256 if vanish_count else None,'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':LOADER_REVISION,'memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'Diffusers native reference normalization','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
  from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3ImageReference, MiniMaxH3VideoReference
  video_reference = None
  if not image_only_generation:
-  video_reference = load_edit_video_reference(job, request, edit, MiniMaxH3VideoReference)
+  video_reference = load_edit_video_reference(job, request, MiniMaxH3VideoReference)
  # 참조 영상은 출력 크기와 독립적으로 Diffusers가 종횡비에 맞춰 정규화한다.
  # Profile the boundaries independently; progress used to say inference even during reference encoding.
  import faulthandler,time
@@ -233,7 +219,7 @@ def execute(job,attempt,request,metrics,*,image_only_generation=False):
  hook=model.register_forward_hook(check_output)
  with torch.no_grad():
   references, extra = prepare_pipeline_references(
-   job, request, MiniMaxH3ImageReference, video_reference, edit, MiniMaxH3VideoReference)
+   job, request, MiniMaxH3ImageReference, video_reference)
   result=pipe(**extra,prompt=request['prompt'],references=references,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=inference_steps(request),generator=torch.Generator(device=CPU_DEVICE).manual_seed(request['seed']),output_type='np',output=['videos'])
  faulthandler.cancel_dump_traceback_later()
  hook.remove()
@@ -241,8 +227,6 @@ def execute(job,attempt,request,metrics,*,image_only_generation=False):
  if not np.isfinite(frames).all():raise ValueError('영상에 비유한 값이 있습니다.')
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)
  if len(frames)!=request['frames'] or step[0] != inference_steps(request) - 1:raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
- if edit:
-  frames=np.stack(list(merge_frames(video_reference.frames,frames,edit)))
  metrics.update_generation_stage('saving');hashes=save_video_outputs(attempt,frames,24)
  return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'model_id':'MiniMax H3 Ref2VA Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'turbo':request.get('turbo',True),'steps':request['steps'],'quality_status':'사용자 검수 대기'}
 if __name__=='__main__':run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)

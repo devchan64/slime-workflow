@@ -1,20 +1,16 @@
 import base64
-import hashlib
 import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
-from types import SimpleNamespace
-from unittest.mock import patch
 
 import numpy as np
 from PIL import Image
 
-from workflow.common.video_masks import MASK_FILE, composite, merge_frames, regions, read_snapshot
+from workflow.common.video_masks import composite, merge_frames, regions
 from workflow.domains.minimax_h3_ref2va.input_restore import load_saved_input
-from workflow.generators.minimax_h3_ref2va.contracts import save_video_input, validate_request
-from workflow.generators.minimax_h3_ref2va.masked import prepare_inputs
+from workflow.generators.minimax_h3_ref2va.contracts import validate_request
 
 
 def png(values):
@@ -46,62 +42,25 @@ class VideoMaskTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             list(merge_frames([self.source], [], {'layers': [{}], 'feather': 0}))
 
-    def test_guides_do_not_repaint_source(self):
-        video = SimpleNamespace(frames=np.stack([self.source, self.source]), fps=24)
-        edit = dict(method='person', expand=1, layers=[{}, self.frame])
-        refs, extra = prepare_inputs(video, [], edit, SimpleNamespace, SimpleNamespace)
-        self.assertEqual(extra, {})
-        self.assertEqual(refs[1].frames[1, 1, 2].tolist(), [0, 255, 0])
-        self.assertFalse(refs[1].frames[1, 1, 1].any())
-        refs, extra = prepare_inputs(video, [], dict(edit, method='inpaint'), SimpleNamespace, SimpleNamespace)
-        self.assertEqual(len(refs), 1)
-        self.assertEqual(extra['mask'].sum(), 20)
-        self.assertFalse(video.frames.any())
-        video.fps = 12
-        with self.assertRaises(ValueError):
-            prepare_inputs(video, [], edit, SimpleNamespace, SimpleNamespace)
 
+class RetiredEditTest(unittest.TestCase):
+    def test_rejects_old_requests_before_decode_or_gpu_load(self):
+        from workflow.generators.minimax_h3_ref2va.worker import validate
+        for request in ({'mask_edit': {}}, {'mask_method': 'person'}, {'mask_sha256': 'old'}):
+            for check in (validate_request, validate):
+                with self.assertRaisesRegex(ValueError, '폐기'):
+                    check(request)
 
-class MaskContractTest(unittest.TestCase):
-    def setUp(self):
-        video = b'0000ftypisomTEST'
-        self.edit = dict(method='inpaint', source=hashlib.sha256(video).hexdigest(),
-                         expand=5, feather=0, layers=[{} for _ in range(39)])
-        self.edit['layers'][1] = {'effect': png(np.full((512, 512), 255, np.uint8))}
-        self.request = dict(action='generate', prompt='Remove sparks', images=[], width=512, height=512,
-                            edit_video=base64.b64encode(video).decode(), steps=13, turbo=False, seed=0,
-                            frames=39, mask_edit=self.edit)
-        decoder = patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content',
-                        return_value=(512, 512, 39, 24))
-        decoder.start()
-        self.addCleanup(decoder.stop)
-
-    def test_snapshot_restore_and_tampering(self):
+    def test_restoring_old_input_cannot_fall_back_to_general_editing(self):
         with tempfile.TemporaryDirectory() as temp:
             job = '2026-12-30_00-00-00-12345678'
             directory = Path(temp) / job
             directory.mkdir()
-            saved = save_video_input(directory, validate_request(self.request))
-            saved.update(references=[], reference_sha256=[])
-            (directory / 'request.json').write_text(json.dumps(saved))
-            self.assertNotIn('mask_edit', saved)
-            self.assertEqual(load_saved_input(temp, job)['request']['mask_edit'], self.edit)
-            (directory / MASK_FILE).write_text('{}')
-            with self.assertRaises(ValueError):
-                read_snapshot(directory, saved)
-            with self.assertRaises(ValueError):
+            path = directory / 'request.json'
+            path.write_text(json.dumps({'mask_method': 'inpaint'}))
+            with self.assertRaisesRegex(ValueError, '폐기'):
                 load_saved_input(temp, job)
-
-    def test_rejects_time_source_layer_and_adapter_errors(self):
-        for fields in [dict(turbo=True, steps=8), dict(vanish_weight=1), dict(motion_repair_weight=.3),
-                       dict(width=768), dict(frames=56)]:
-            with self.assertRaises(ValueError):
-                validate_request({**self.request, **fields})
-        for changes in [dict(source='wrong'), dict(layers=[{}]*39), dict(method='invalid'),
-                        dict(layers=[self.edit['layers'][1]]*39), dict(layers=[{}]*38),
-                        dict(layers=[{'other':'xxx'}]*39), dict(expand=33), dict(feather=-1)]:
-            with self.assertRaises(ValueError):
-                validate_request(dict(self.request, mask_edit={**self.edit, **changes}))
+            self.assertTrue(path.exists())
 
 
 class TrackingTest(unittest.TestCase):

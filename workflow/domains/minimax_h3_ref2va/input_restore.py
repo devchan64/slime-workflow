@@ -1,6 +1,5 @@
 """Ref2VA 작업의 저장 입력을 무결성 확인 후 복원한다."""
 from workflow.generators.minimax_h3_ref2va.attention_backend import BACKEND_FIELD, backend_name
-from workflow.common.video_masks import MASK_FIELD, read_snapshot
 from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD
 from generators.minimax_h3.video_contract import DIFFUSERS_STEPS, EDIT_VIDEO_FILENAME, inference_steps
 import base64
@@ -9,7 +8,7 @@ import stat
 from pathlib import Path
 from workflow.common.video_attachment_verification import verify_saved_video_attachments
 from workflow.domains.hermes_agent.delegation_store import validate_service_job_identifier, read_bounded_delegation_record
-from workflow.generators.minimax_h3_ref2va.contracts import MAX_VIDEO_BYTES, validate_request
+from workflow.generators.minimax_h3_ref2va.contracts import reject_retired_edit, MAX_VIDEO_BYTES, validate_request
 
 
 def load_saved_input(root, job):
@@ -20,6 +19,7 @@ def load_saved_input(root, job):
     if root.is_symlink() or directory.is_symlink() or not directory.is_dir() or directory.resolve().parent != root.resolve():
         raise ValueError('작업 폴더를 확인할 수 없습니다.')
     saved = read_bounded_delegation_record(directory / 'request.json')
+    reject_retired_edit(saved)
     verify_saved_video_attachments(directory, saved, ('edit_video',))
     descriptor = os.open(directory / EDIT_VIDEO_FILENAME, os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK)
     with os.fdopen(descriptor, 'rb') as video:
@@ -53,8 +53,5 @@ def load_saved_input(root, job):
     request['steps'] = inference_steps(saved)
     request['step_convention'] = DIFFUSERS_STEPS
     request.update(images=images, edit_video=base64.b64encode(content).decode('ascii'))
-    edit = read_snapshot(directory, saved)
-    if edit is not None:
-        request[MASK_FIELD] = edit
     validate_request(request)
     return {'id': job, 'request': request}

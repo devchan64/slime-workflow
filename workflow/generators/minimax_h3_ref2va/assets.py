@@ -2,7 +2,6 @@
 from generators.minimax_h3.runtime_contract import LOADER_REVISION
 from pathlib import Path
 from .attention_backend import kitchen_installed
-from workflow.generators.minimax_h3_ref2va import masked
 from .vanish import vanish_ready
 from generators.minimax_h3.assets import FILES, current_files
 from workflow.generators.minimax_h3_ref2va.contracts import ROOT, PYTHON
@@ -43,7 +42,7 @@ def inspect_runtime():
         missing.append('변환 로더 리비전')
     turbo_path,turbo_size,_=REF_FILES[1]
     turbo_ready=not turbo_path.is_symlink() and turbo_path.is_file() and turbo_path.stat().st_size==turbo_size
-    return {'ready': not missing, 'missing': missing, 'turbo_ready':turbo_ready, 'vanish_ready':vanish_ready(), 'mask_ready':masked.mask_status(),
+    return {'ready': not missing, 'missing': missing, 'turbo_ready':turbo_ready, 'vanish_ready':vanish_ready(),
             'ck_int8_installed': kitchen_installed(),
             'message': 'Ref2VA 파일 준비 완료 · 실행 시 SHA-256 검증' if not missing else '준비 필요: ' + ', '.join(missing)}
 
