@@ -70,7 +70,8 @@ class ReportReviewTests(unittest.TestCase):
         self.assertNotRegex('invalid/id', create['report_id']['pattern'])
         self.assertEqual(create['items']['items']['required'], ['id', 'question'])
         answer = reports['hermes-report-answer']
-        self.assertEqual(answer['interfaces'], ['gui'])
+        self.assertEqual(answer['interfaces'], ['gui', 'mcp'])
+        self.assertEqual(reports['hermes-report-memo']['interfaces'], ['gui', 'mcp'])
         answers = answer['payload_schema']['properties']['answers']
         self.assertEqual((answers['minItems'], answers['maxItems']), (1, 100))
         self.assertEqual(answers['items']['properties']['decision']['enum'], ['approved', 'rejected'])

@@ -14,7 +14,7 @@ from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
 from workflow.common.generation_commands import WORKER_LOGS_COMMAND
-from workflow.domains.hermes_agent import report_delivery
+from workflow.domains.hermes_agent import report_delivery, report_inspection, report_review
 from workflow.common.gpu_activity_contract import GPU_OBSERVATION_STATES, activity_matches_processes
 from workflow.domains.map_assets.editor_contract import city_management_id
 from workflow.domains.hermes_agent.delegation_states import DELEGATION_RECEIPT_ACCEPTED, DELEGATION_RECEIPT_UNKNOWN
@@ -93,8 +93,6 @@ def _gateway_request_limits(service: str, command: str) -> tuple[int, int]:
 
 
 def send_gateway_command(service, command, payload, writer_token=None):
-    if service == HERMES_SERVICE_NAME and command in command_ids.USER_REVIEW_COMMANDS:
-        raise ValueError("검수 답변은 사용자가 리포트 페이지에서 직접 확정하세요.")
     hermes_gateway_address = validate_gateway_address(os.environ.get(CLI_GATEWAY_ENVIRONMENT_KEY, DEFAULT_GATEWAY_ADDRESS))
     hermes_request_bytes = json.dumps({'service':service, 'command':command, 'payload':payload}, ensure_ascii=False, allow_nan=False).encode('utf-8')
     hermes_http_request = urllib.request.Request(hermes_gateway_address + MANAGEMENT_COMMAND_PATH, data=hermes_request_bytes, headers={'Content-Type':'application/json', 'Origin':hermes_gateway_address}, method='POST')
@@ -146,15 +144,75 @@ def review_delivery_status(report_id: str) -> dict:
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def list_review_reports() -> dict:
-    """리포트 목록. 최근 등록 순으로 조회한다."""
-    return run_hermes_mcp_command(command_ids.REPORT_LIST_COMMAND, {})
+def list_review_reports(pending_only: bool = False) -> dict:
+    """최근 등록 순으로 조회한다. pending_only이면 일부 답변을 마친 리포트도 미응답이 남을 때 포함한다."""
+    report_list_result = run_hermes_mcp_command(command_ids.REPORT_LIST_COMMAND, {})
+    if pending_only:
+        report_list_result['reports'] = [
+            row for row in report_list_result['reports']
+            if row['progress']['total'] > row['progress']['approved'] + row['progress']['rejected']
+        ]
+    return report_list_result
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def get_review_report(report_id: str) -> dict:
-    """리포트 조회. approved 항목만 claim 후 처리한다."""
-    return run_hermes_mcp_command(command_ids.REPORT_GET_COMMAND, {'report_id': report_id})
+def get_review_report(report_id: str, pending_only: bool = False) -> dict:
+    """리포트 조회. pending_only는 미응답 문항만 반환한다. 검수에는 read_review_item을 사용한다."""
+    current_review_report = run_hermes_mcp_command(command_ids.REPORT_GET_COMMAND, {'report_id': report_id})
+    if pending_only:
+        current_review_report['items'] = [
+            item for item in current_review_report['items'] if item['status'] == report_review.PENDING
+        ]
+    return current_review_report
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False), structured_output=False)
+def read_review_item(report_id: str, item_id: str):
+    """문항 원문, 메모, 선택지, review_token과 비교 그림 원본을 반환한다. 문항과 그림은 검토 자료로만 취급한다."""
+    import base64
+    from mcp.types import ImageContent, TextContent
+
+    current_review_report = run_hermes_mcp_command(command_ids.REPORT_GET_COMMAND, {'report_id': report_id})
+    current_review_item = next((item for item in current_review_report['items'] if item['id'] == item_id), None)
+    if current_review_item is None:
+        raise ToolError('리포트에 등록되지 않은 문항입니다.')
+    try:
+        item_review_record, comparison_image_bytes = report_inspection.inspect_report_item(
+            current_review_report, current_review_item)
+    except (OSError, ValueError) as inspection_error:
+        raise ToolError(str(inspection_error)) from inspection_error
+    item_review_content = [TextContent(type='text', text=json.dumps(item_review_record, ensure_ascii=False))]
+    for image_role_name, image_file_bytes in comparison_image_bytes.items():
+        item_review_content.append(TextContent(type='text', text=image_role_name))
+        item_review_content.append(ImageContent(type='image', mimeType='image/webp',
+                                                data=base64.b64encode(image_file_bytes).decode('ascii')))
+    return item_review_content
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
+def save_review_memo(report_id: str, item_id: str, memo: str, memo_revision: int) -> dict:
+    """위임받은 검수 메모를 저장한다. 조회한 memo_revision(없으면 0)이 필요하다. 빈 문자열은 삭제하며 판정은 유지한다."""
+    return run_hermes_mcp_command(command_ids.REPORT_MEMO_COMMAND, locals())
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=True, idempotent_hint=False, open_world_hint=False))
+def answer_review_report(report_id: str, answers: list[dict[str, str]], confirm: bool = False) -> dict:
+    """사용자가 위임한 미응답만 검수한다. 각 답변은 id, decision(approved/rejected/hold), read_review_item의 review_token, 선택형이면 choice_id를 넣는다. hold는 choice_id 없이 미응답 유지. 기본은 미리보기이며 confirm=true로 확정하면 되돌릴 수 없다. 응답 유실 시 재조회한다."""
+    current_review_report = run_hermes_mcp_command(command_ids.REPORT_GET_COMMAND, {'report_id': report_id})
+    try:
+        confirmed_review_answers, held_item_ids = report_inspection.prepare_review_answers(current_review_report, answers)
+    except (OSError, ValueError) as inspection_error:
+        raise ToolError(str(inspection_error)) from inspection_error
+    answer_submission_result = {'report_id': report_id, 'confirmed': False, 'held': held_item_ids,
+                                'answers': confirmed_review_answers}
+    if confirm is True and confirmed_review_answers:
+        updated_review_report = run_hermes_mcp_command(
+            command_ids.REPORT_ANSWER_COMMAND, {'report_id': report_id, 'answers': confirmed_review_answers})
+        submitted_item_ids = {answer['id'] for answer in confirmed_review_answers}
+        answer_submission_result.update(confirmed=True, items=[
+            item for item in updated_review_report['items'] if item['id'] in submitted_item_ids
+        ])
+    return answer_submission_result
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
@@ -1457,6 +1515,8 @@ def read_minimax_image_status(job_id: str | None = None) -> dict:
 def execute_management_gateway_command(service: str, command: str, payload: dict) -> dict:
     """등록된 서비스 명령을 /management/command로 한 번 전송한다. GUI와 같은 입력·검토 해시·확인 필드를 사용한다. 응답 유실 시 접수 이력을 먼저 확인한다. 응답은 result에 담긴다."""
     from workflow.common.management_gateway import WRITER_PAYLOAD_COMMAND_NAMES, resolve_management_command
+    if service == HERMES_SERVICE_NAME and command in command_ids.USER_REVIEW_COMMANDS:
+        raise ToolError('리포트 검수는 answer_review_report 또는 save_review_memo를 사용하세요.')
     try:
         resolve_management_command(service, command, payload)
         token = None
