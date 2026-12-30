@@ -37,15 +37,23 @@ export function returnTarget(search) {
   return new URLSearchParams(search).get(keys.focus);
 }
 
-export function reportPage(reports, query) {
+export function reportPage(reports, query, returnId) {
   const term = query.term.toLowerCase();
-  const filtered = reports.filter(row =>
-    (query.state === answerState.all || classifyAnswers(row.progress) === query.state) &&
-    [row.title, row.report_id].some(text => text.toLowerCase().includes(term)));
+  // 상태별 건수는 같은 검색어를 기준으로 계산한다. 미확인 상태는 전체에만 포함한다.
+  const counts = Object.fromEntries(filterOptions.map(option => [option.value, 0]));
+  const filtered = reports.filter(row => {
+    if (![row.title, row.report_id].some(text => text.toLowerCase().includes(term))) return false;
+    const state = classifyAnswers(row.progress);
+    counts[answerState.all]++;
+    if (state) counts[state]++;
+    return query.state === answerState.all || state === query.state;
+  });
   const total = filtered.length;
   const pages = Math.ceil(total / query.size);
-  const page = Math.min(query.page, Math.max(1, pages));
+  // 새 등록으로 순서가 바뀌어도 상세에서 돌아온 카드가 있는 페이지를 연다.
+  const index = returnId ? filtered.findIndex(row => row.report_id === returnId) : -1;
+  const page = index < 0 ? Math.min(query.page, Math.max(1, pages)) : Math.floor(index / query.size) + 1;
   const start = (page - 1) * query.size;
   const rows = filtered.slice(start, start + query.size);
-  return {rows, total, pages, page, first:total ? start + 1 : 0, last:start + rows.length};
+  return {rows, counts, total, pages, page, first:total ? start + 1 : 0, last:start + rows.length};
 }

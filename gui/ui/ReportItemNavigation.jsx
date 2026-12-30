@@ -33,7 +33,9 @@ export function useReportItems(items, choices) {
     }
     const node = Array.from(list.current?.children ?? []).find(row => row.dataset.itemId === target);
     if (node && !node.hidden) {
-      node.style.scrollMarginTop = (toolbar.current?.offsetHeight ?? 0) + 12 + "px";
+      const bar = toolbar.current;
+      const inset = bar && getComputedStyle(bar).position === "sticky" ? bar.offsetHeight : 0;
+      node.style.scrollMarginTop = inset + 8 + "px";
       node.focus({preventScroll:true});
       node.scrollIntoView({block:"start"});
     }

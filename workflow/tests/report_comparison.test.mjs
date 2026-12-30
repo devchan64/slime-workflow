@@ -119,3 +119,25 @@ test('다른 페이지의 항목은 메모 초안을 유지할 수 있도록 숨
   assert.equal(ok,false);
   assert.deepEqual(errors,['art-32']);
 });
+
+test('문항 범위의 물결표를 보존하고 명시적인 취소선만 적용한다', () => {
+  const html = renderToStaticMarkup(React.createElement(entry.exports.ReportMarkdown, null,
+    '1~12번 · 13~25번 · ~~제외~~'));
+  assert.match(html, /1~12번 · 13~25번 · <del>제외<\/del>/);
+});
+
+test('필터 결과의 처음과 끝에서만 해당 방향의 문항 이동을 막는다', () => {
+  const matches = [3, 20, 26].map(number => ({number, item:{
+    id:String(number), question:'확인', status:'pending',
+  }}));
+  const navigation = {result:{matches, total:matches.length, visible:[matches[1]]}};
+  for (const row of matches) {
+    const html = renderToStaticMarkup(React.createElement(entry.exports.ReportItem, {...row, navigation}));
+    const [previous, next] = html.match(/<button[^>]*>/g);
+    assert.match(previous, /aria-label="이전 문항"/);
+    assert.match(next, /aria-label="다음 문항"/);
+    if (row.number !== 20) assert.match(html, /aria-describedby="[^"]+".*문항입니다/s);
+    assert.equal(previous.includes('disabled'), row.number === 3);
+    assert.equal(next.includes('disabled'), row.number === 26);
+  }
+});

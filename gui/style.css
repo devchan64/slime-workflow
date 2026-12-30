@@ -1510,6 +1510,7 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .audio-generator-page .music-caption-review {white-space:pre-wrap;overflow-wrap:anywhere;max-height:22rem;overflow:auto}
 
 /* 리포트 목록과 항목별 검수 */
+.management-lookup-page:has(> .report-page) {gap:1.25rem}
 .management-lookup-page:has(> .report-page),
 .report-page {grid-template-columns:minmax(0,1fr)}
 .report-page {display:grid;gap:var(--generator-section-gap);min-width:0;overflow-wrap:anywhere}
@@ -1518,7 +1519,20 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-page .report-body :is(h3,h4,h5) {font-size:var(--ui-font-section);line-height:1.4}
 .report-page .report-search {display:block;min-width:0;width:100%;max-width:none;margin:0;padding:0}
 .report-page .report-search .gallery-search-controls {flex-wrap:wrap}
+.report-page .report-page-jump {display:flex;align-items:center;gap:.5rem;margin:0;padding:0;white-space:nowrap}
+.report-page .report-page-jump input {width:5rem;min-width:0;text-align:center}
+.report-list-controls .gallery-results-bar > nav {max-width:100%;flex-wrap:wrap}
+.report-page .report-list-controls .ui-segmented-track {width:100%;box-sizing:border-box}
+.report-list-controls .ui-segmented-track label > span {display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap}
+.report-list-controls .ui-segmented-track span > span {font-variant-numeric:tabular-nums}
 .report-page .ui-card-gallery {align-items:stretch}
+.report-page .gallery-card-caption {gap:.5rem}
+.report-page .gallery-card-caption time {font-size:.875rem;line-height:1.5}
+.report-page .gallery-card-caption .report-progress {display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .5rem;font-size:.875rem;line-height:1.5}
+.report-page .ui-gallery-card:focus-within {border-color:var(--accent)}
+@media (max-width:34rem) {
+  .report-list-controls .ui-segmented-track {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 .report-page .ui-gallery-card {display:flex;flex-direction:column;justify-content:space-between}
 .report-page .generator-section-card-summary {display:inline-block;max-width:100%;margin-inline:0;padding-inline-start:.7rem}
 .report-page .report-progress + .report-body {margin-block-start:.75rem}
@@ -1548,7 +1562,12 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
   .report-item-nav {position:sticky;top:0;z-index:2}
 }
 .report-rows > li + li {border-block-start:1px solid var(--line)}
-.report-rows > li > :first-child {flex:1 1 22rem}
+.report-step {flex:1 1 100%;background:var(--surface);padding-block:.5rem}
+.report-step .gallery-results-bar {margin:0}
+.report-step .report-meta {font-size:var(--ui-font-meta);margin-inline-start:.5rem}
+@media (max-width:47.99rem) and (min-height:28rem) {
+  .report-step {position:sticky;top:0;z-index:1}
+}
 .report-meta,.report-progress > span:not(.status-tag) {color:var(--muted)}
 .report-progress {display:grid;justify-items:start;gap:.25rem}
 .report-result {flex-basis:100%;margin:0}
@@ -1557,22 +1576,31 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-page .ui-control-panel > :is(h2,p,ul) {margin-block:0}
 .report-rows > li > .report-comparison,
 .report-rows > li > .ui-segmented {flex:1 1 100%}
-.report-comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:.75rem}
+.report-rows {container-type:inline-size}
+.report-comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.5rem}
 .report-comparison figure {min-width:0;margin:0}
-.report-comparison img {display:block;width:100%;height:auto}
+.report-comparison figure:last-child strong {color:var(--accent)}
+.report-comparison figcaption {display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
+.report-comparison figcaption span {font-size:.875rem;color:var(--muted)}
+.report-comparison img {display:block;width:100%;height:auto;aspect-ratio:4/3;object-fit:contain;background:var(--input-bg)}
+@container (width < 46rem) {
+  .report-comparison:has(figure:nth-child(3)) {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .report-comparison figure:nth-child(3) {grid-column:1/-1}
+}
 .report-comparison figure a {display:block;margin-block-start:.25rem}
 .report-rows figure a:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
 
 .report-rows > li > .report-note {flex:1 1 100%;display:grid;gap:.5rem}
-.report-note h3 {margin:0;font-size:var(--ui-font-section);line-height:1.5}
-.report-question {display:flex;align-items:baseline;gap:.25rem .75rem;flex-wrap:wrap}
-.report-note .report-meta {font-size:var(--ui-font-meta)}
+.report-note h3 {margin:0;font-size:var(--ui-font-section);line-height:1.5;text-wrap:pretty}
 
 .report-rows > li > .report-options {flex:1 1 100%;min-width:0}
 .report-page .report-custom-options .ui-segmented-track {width:100%;grid-auto-flow:row;box-sizing:border-box;gap:.25rem}
 .report-custom-options .ui-segmented-track label > span {justify-items:start;text-align:start;white-space:normal;overflow-wrap:anywhere}
 .report-focus {border-inline-start:3px solid var(--accent);padding-inline-start:1rem;min-width:0}
-.report-focus h4 {margin:0 0 .4rem;color:var(--accent)}
+.report-focus summary {min-height:var(--control-height);box-sizing:border-box;cursor:pointer;font-weight:600;padding-block:.625rem}
+.report-focus .report-body {line-height:1.5;max-width:76ch}
+.report-focus .report-body p {margin-block:.5rem}
+
 .report-markdown {overflow-wrap:anywhere;overflow-x:auto;max-width:100%}
 .report-markdown > :first-child {margin-top:0}
 .report-markdown > :last-child {margin-bottom:0}

@@ -51,10 +51,29 @@ test('공용 카드와 검색 도구, 마지막 페이지의 범위 및 답변 �
   assert.match(html,/gallery-toolbar/);
   assert.match(html,/ui-card-gallery/);
   assert.equal(html.match(/class="ui-gallery-card/g)?.length,2);
+  assert.match(html,/aria-label="이동할 리포트 페이지"[^>]*value="2"/);
   assert.match(html,/9–10 \/ 10/);
   assert.match(html,/답변 완료 · 2\/2/);
   assert.match(html,/data-tone="completed"/);
   assert.match(html,/aria-label="다음 페이지"[^>]*disabled/);
   assert.match(html,/reportPage=2&amp;report=demo-8/);
   assert.match(html,/목록 새로고침/);
+});
+
+test('검색어에 맞는 다른 상태의 건수와 필터 해제 경로를 제공한다', () => {
+  const search = '?reportSearch=demo-3&answerState=unanswered';
+  const result = reportPage(reports, readListQuery(search));
+  assert.deepEqual(result.counts, {all:1, unanswered:0, partial:0, complete:1});
+  assert.equal(result.total, 0);
+  const html = renderToStaticMarkup(React.createElement(entry.exports.default, {reports, search}));
+  assert.match(html, /전체 상태에서 보기 \(1건\)/);
+  assert.equal(reportPage(reports, readListQuery('')).counts.all, 5);
+});
+
+test('등록 순서가 바뀌면 복귀 카드의 새 페이지를 찾고 상태 조건은 유지한다', () => {
+  const rows = Array.from({length:20}, (_,i) => row(i,0,0));
+  const query = readListQuery('?answerState=unanswered');
+  assert.equal(reportPage(rows,query,'demo-9').page,2);
+  rows[9] = row(9,2,0);
+  assert.equal(reportPage(rows,query,'demo-9').page,1);
 });

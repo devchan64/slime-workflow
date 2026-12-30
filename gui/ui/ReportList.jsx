@@ -22,6 +22,24 @@ export function ReportProgress({progress}) {
   </div>;
 }
 
+function ReportPageJump({page, pages, disabled, hintId, move}) {
+  function submit(event) {
+    event.preventDefault();
+    if (disabled) return;
+    const input = event.currentTarget.elements.page;
+    const target = Math.max(1, Math.min(pages, input.valueAsNumber));
+    input.value = String(target);
+    move(target);
+  }
+
+  return <form className="report-page-jump" onSubmit={submit}>
+    <input type="number" name="page" aria-label="이동할 리포트 페이지" required
+      defaultValue={page} disabled={disabled} aria-describedby={disabled ? hintId : undefined}/>
+    <span>/ {pages}</span>
+    <button type="submit" disabled={disabled} aria-describedby={disabled ? hintId : undefined}>이동</button>
+  </form>;
+}
+
 export default function ReportList({reports, refresh, loading, error, search}) {
   const [query, setQuery] = useState(() => readListQuery(search));
   const [outside, setOutside] = useState(false);
@@ -31,23 +49,34 @@ export default function ReportList({reports, refresh, loading, error, search}) {
   const galleryRef = useRef(null);
   const restore = useRef(returnTarget(search));
   const hintId = useId();
-  const result = reportPage(reports, query);
+  const result = reportPage(reports, query, restore.current);
   const dirty = draft.trim() !== query.term;
   const waiting = reports.some(row => row.progress === undefined);
   const failed = reports.filter(row => row.progress === null).length;
   const busy = loading || waiting;
   const current = {...query, page:result.page};
+  const options = busy ? filterOptions : filterOptions.map(({value, label}) => ({
+    value, label:<>{label} <span>{result.counts[value]}</span></>,
+  }));
+  const otherStates = !result.total && result.counts[answerState.all] > 0;
 
   useEffect(() => {
-    if (busy || !restore.current) return;
+    if (busy) return;
+    if (query.page !== result.page) {
+      const corrected = {...query, page:result.page};
+      setQuery(corrected);
+      window.history.replaceState(window.history.state, "", listQuery(corrected));
+    }
+    if (!restore.current) return;
     const target = Array.from(galleryRef.current.querySelectorAll("a")).find(link =>
       link.dataset.reportId === restore.current);
     setOutside(!target);
     (target ?? searchRef.current)?.focus();
     restore.current = null;
-  }, [busy]);
+  }, [busy, query, result.page]);
 
   function changeQuery(changes) {
+    restore.current = null;
     const next = {...query, page:1, ...changes};
     setOutside(false);
     setQuery(next);
@@ -73,17 +102,18 @@ export default function ReportList({reports, refresh, loading, error, search}) {
   const hint = busy ? "답변 상태를 조회하고 있습니다." :
     dirty ? "검색어를 적용하면 페이지를 이동할 수 있습니다." :
     !reports.length ? "등록된 리포트가 없습니다." :
+    otherStates ? "이 상태에 해당하는 리포트가 없습니다. 전체를 선택하면 다른 상태의 결과를 볼 수 있습니다." :
     !result.total ? "조건에 맞는 리포트가 없습니다. 검색어 또는 답변 상태를 변경하세요." :
     result.pages === 1 ? "표시할 다른 페이지가 없습니다." :
     result.page === 1 ? "첫 페이지입니다." : result.page === result.pages ? "마지막 페이지입니다." : "";
 
-  return <GeneratorSectionCard defaultOpen title="리포트 목록" summary={result.total+"건 · 최신 등록순"}>
-    <div className="ui-control-panel">
-      <SegmentedControl label="답변 상태" options={filterOptions} value={query.state}
+  return <GeneratorSectionCard defaultOpen title="리포트 목록" summary={reports.length+"건 · 최신 등록순"}>
+    <div className="ui-control-panel report-list-controls">
+      <SegmentedControl label="답변 상태" options={options} value={query.state}
         onChange={state => changeQuery({state})}/>
       <form className="report-search" onSubmit={submit}>
         <GalleryToolbar search={<label>제목 또는 리포트 ID 검색
-          <input type="search" ref={searchRef} value={draft} onChange={event => setDraft(event.target.value)}/>
+          <input type="search" ref={searchRef} placeholder="작품명, 장 번호 또는 리포트 ID" value={draft} onChange={event => setDraft(event.target.value)}/>
         </label>} actions={<>
           <GalleryIconButton type="submit" icon={dirty ? "search" : "refresh"}
             label={dirty ? "리포트 조회" : "목록 새로고침"} disabled={busy}/>
@@ -93,7 +123,10 @@ export default function ReportList({reports, refresh, loading, error, search}) {
             searchRef.current.focus();
           }}/>
         </>} pageSize={<label>페이지 크기
-          <select value={query.size} onChange={event => changeQuery({size:Number(event.target.value)})}>
+          <select value={query.size} onChange={event => {
+            const size = Number(event.target.value);
+            changeQuery({size, page:result.first ? Math.ceil(result.first / size) : 1});
+          }}>
             {pageSizes.map(size => <option value={size} key={size}>{size}개</option>)}
           </select>
         </label>}/>
@@ -102,8 +135,18 @@ export default function ReportList({reports, refresh, loading, error, search}) {
       {outside && <p role="status">방금 본 리포트가 현재 결과에 없습니다. 전체를 선택하거나 검색을 초기화하세요.</p>}
       {error && <p role="alert">{error} 기존 목록을 유지했습니다. 새로고침으로 다시 시도하세요.</p>}
       {failed > 0 && <p role="alert">답변 상태를 확인하지 못한 {failed}건은 전체에서만 표시합니다. 목록을 새로고침하세요.</p>}
+      {otherStates && !busy && !dirty && <div className="ui-action-row">
+        <button type="button" onClick={() => {
+          changeQuery({state:answerState.all});
+          searchRef.current.focus();
+        }}>전체 상태에서 보기 ({result.counts[answerState.all]}건)</button>
+      </div>}
       <GalleryPagination navRef={navRef} label="리포트 페이지 이동" hintId={hintId} hint={hint}
-        count={"검색 결과 "+result.total+"건"} range={result.first+"–"+result.last+" / "+result.total}
+        count={"검색 결과 "+result.total+"건"+(result.pages > 1 ? " · "+result.first+"–"+result.last+" / "+result.total : "")}
+        range={result.pages > 1 ?
+          <ReportPageJump key={[result.page, result.pages, query.state, query.term, query.size].join("/")}
+            page={result.page} pages={result.pages} disabled={busy || dirty} hintId={hintId} move={move}/> :
+          result.total ? "1 / 1" : "0건"}
         previous={{label:"이전 페이지", disabled:busy || dirty || result.page === 1, onClick:() => move(result.page-1)}}
         next={{label:"다음 페이지", disabled:busy || dirty || result.page >= result.pages, onClick:() => move(result.page+1)}}/>
     </div>
@@ -112,8 +155,8 @@ export default function ReportList({reports, refresh, loading, error, search}) {
         {result.rows.map(row => <GalleryCard key={row.report_id} id={row.report_id} identifierLabel="리포트 ID"
           aria-label={row.title} preview={<div className="gallery-card-caption">
             <strong>{row.title}</strong>
-            <time className="report-meta" dateTime={row.created_at}>등록 {new Date(row.created_at).toLocaleString("ko-KR")}</time>
             <ReportProgress progress={row.progress}/>
+            <time className="report-meta" dateTime={row.created_at}>등록 {new Date(row.created_at).toLocaleString("ko-KR")}</time>
           </div>}
           action={<ButtonLink icon="next" data-report-id={row.report_id} aria-label={row.title+" 상세 보기"}
             href={listQuery(current, {report:row.report_id})}>상세 보기</ButtonLink>}/>)}

@@ -11,6 +11,7 @@ import {listQuery, readListQuery, reportKey} from "./reportList.mjs";
 
 import {extractQuestionNotes} from "./reportSections.mjs";
 import {hermesMediaUrl} from "../managementPaths.mjs";
+import GalleryPagination from "../GalleryPagination.jsx";
 import ActionButton from "../ActionButton.jsx";
 import ButtonLink from "../ButtonLink.jsx";
 import ConversationLink from "../ConversationLink.jsx";
@@ -92,7 +93,7 @@ function ReviewMemo({reportId, item, reviewing, memoSaves, onMemoSaved}) {
 }
 
 const markdownFormat = "markdown";
-const markdownPlugins = [remarkGfm];
+const markdownPlugins = [[remarkGfm, {singleTilde:false}]];
 const blockedMarkdownElements = ["img", "input", "a"];
 
 // 자료 링크와 외부 리소스는 본문에서 활성화하지 않는다. 비교 첨부만 전용 경로로 연다.
@@ -103,7 +104,26 @@ export function ReportMarkdown({children}) {
   </div>;
 }
 
-export function ReportItem({reportId, item, note, value, reviewing, onChange, memoSaves, onMemoSaved, hidden, number}) {
+function ReportStep({item, number, navigation, reviewing}) {
+  const hintId = React.useId();
+  const {matches, total} = navigation.result;
+  const index = matches.findIndex(row => row.item.id === item.id);
+  const previous = matches[index-1];
+  const next = matches[index+1];
+  const hint = reviewing ? "답변 검토를 마치면 이동할 수 있습니다." :
+    total === 1 ? "검색 결과가 한 건입니다. 다른 문항을 보려면 검색 조건을 변경하세요." :
+    !previous ? "첫 문항입니다. 다음 문항으로 이동할 수 있습니다." :
+    !next ? "마지막 문항입니다. 이전 문항으로 이동할 수 있습니다." : "";
+  return <div className="report-step">
+    <GalleryPagination label={number+"번 문항 이동"} hintId={hintId} hint={hint}
+      count={<><strong>문항 {number}</strong> <span className="report-meta">{item.id}</span></>}
+      range={index+1+" / "+total}
+      previous={{label:"이전 문항", disabled:reviewing || !previous, onClick:() => navigation.go(previous.item.id)}}
+      next={{label:"다음 문항", disabled:reviewing || !next, onClick:() => navigation.go(next.item.id)}}/>
+  </div>;
+}
+
+export function ReportItem({reportId, item, note, value, reviewing, onChange, memoSaves, onMemoSaved, hidden, number, navigation}) {
   const [loaded, setLoaded] = useState(new Set());
   const [failed, setFailed] = useState(false);
   const hasComparison = item.comparison !== undefined;
@@ -120,20 +140,21 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange, me
   }));
 
   return <li hidden={hidden} data-item-id={item.id} tabIndex={-1}>
+    {navigation && <ReportStep item={item} number={number} navigation={navigation} reviewing={reviewing}/>}
     <div className="report-note">
-      <div className="report-question"><h3>{number && <span className="report-meta">{number} · </span>}{item.question}</h3><span className="report-meta">{item.id}</span></div>
-      {(item.focus || note) && <section className="report-focus">
-        <h4>검수할 지점</h4>
+      <h3>{item.question}</h3>
+      {(item.focus || note) && <details className="report-focus" open={!item.comparison}>
+        <summary>검수할 지점</summary>
         {item.focus && <ReportMarkdown>{item.focus}</ReportMarkdown>}
         {note && <div className="report-body">{note}</div>}
-      </section>}
+      </details>}
     </div>
     {item.comparison && <div className="report-comparison">
       {Object.entries(sides).map(([side, label]) => {
         const src = hermesMediaUrl(item.comparison[side]);
         const title = item.id + " · " + label;
         return <figure key={side}>
-          <figcaption>{label} · 새 탭에서 열기</figcaption>
+          <figcaption><strong>{label}</strong><span>새 탭에서 열기</span></figcaption>
           <a href={src} target="_blank" rel="noopener noreferrer" aria-label={title+" 새 탭에서 열기"}>
             <img loading="lazy" decoding="async" src={src} alt={title} onError={() => setFailed(true)}
               onLoad={() => setLoaded(previous => new Set(previous).add(side))}/>
@@ -334,7 +355,7 @@ export default function ReportReview() {
         <ReportItemNavigation navigation={navigation} choices={choices} disabled={reviewing || preparing} review={reviewAnswers}/>
         {/* 페이지 밖의 초안과 저장 콜백은 답변 검토가 끝날 때까지 유지한다. */}
         <ol className="report-rows" ref={navigation.list}>
-          {data.items.map((item,index) => <VisitedItem number={index+1} hidden={!navigation.visibleIds.has(item.id)}
+          {data.items.map((item,index) => <VisitedItem number={index+1} navigation={navigation.visibleIds.has(item.id) ? navigation : undefined} hidden={!navigation.visibleIds.has(item.id)}
             onMemoSaved={updateMemo} key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing || preparing} memoSaves={memoSaves}
             value={choices.get(item.id) ?? decision.pending} onSelect={choose}/>)}
         </ol>
