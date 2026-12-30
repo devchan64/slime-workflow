@@ -212,6 +212,22 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
           }
         """)
 
+    def test_town_water_blends_depths_without_touching_land(self):
+        self.run_town_resolver("""
+          const {createTownWaterBlend}=town.namespace;
+          const scene={textures:{exists:()=>true}};
+          const map={columns:3,rows:3,terrainRows:['www','wqw','ggg'],
+            terrainCodes:{q:'deep-water',w:'water',g:'grass'}};
+          for(const id of ['waterknot','saltford']){
+            const blend=createTownWaterBlend(scene,{...map,id},0);
+            const center=blend({column:1,row:1},'deep-water');
+            assert.ok(center.ground && center.blends(1,0));
+            assert.equal(center.blends(0,1),false);
+            assert.equal(blend({column:1,row:2},'grass'),undefined);
+          }
+          assert.equal(createTownWaterBlend(scene,{...map,id:'potpass'},0),undefined);
+        """)
+
     def test_town_renderer_draws_potpass_stairs_on_both_slopes(self):
         self.run_town_resolver("""
           const {drawCityDetails}=town.namespace;

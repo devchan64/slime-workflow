@@ -1,5 +1,5 @@
 import {applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
-import {resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
+import {createTownWaterBlend,resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
 import {drawCityDetails,gardenDecorationDisplay,gardenHouseDisplay,drawGardenTile,drawCourtyardBend,BACKDROP_KEY,createBackdrop,fitMapBackdrop,MAP_BACKGROUND_COLOR} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {projectSurfaceCell} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
@@ -456,6 +456,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     currentAppliedBuildingTextures=new Set();
     currentTownActorObjects=[];currentTownMeshObjects=[];currentTownWaypointObjects=[];currentTownActorSignature='';
     const currentTileDimensions=resolveMapTileSize(currentMapRecord);
+    const blendTownWater=createTownWaterBlend(currentFieldScene,currentMapRecord,currentViewSettings.rotation);
     const elevated=currentMapRecord.elevations?.some(row=>row.some(height=>height>0));
     for(let currentRowIndex=0;currentRowIndex<currentMapRecord.rows;currentRowIndex++)for(let currentColumnIndex=0;currentColumnIndex<currentMapRecord.columns;currentColumnIndex++){
      const currentCellPosition={column:currentColumnIndex,row:currentRowIndex};
@@ -464,11 +465,13 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentConnectionMask=connectedTerrain.has(currentTerrainName)?readReviewConnectionMask(currentCellPosition,currentMapRecord,currentTerrainName,currentViewSettings.rotation):0;
      const currentFrameName=resolveReviewTownFrame(currentMapRecord,currentTerrainName,currentCellPosition,currentConnectionMask);
      const groundDepth=resolveCityGroundDepth(currentCellDepth,currentMapRecord)+TERRAIN_DEPTH.surface;
-     if(elevated){
+     const blend=blendTownWater?.(currentCellPosition,currentTerrainName);
+     if(elevated || blend){
       drawCityDetails(currentFieldScene,currentMapRecord,currentCellPosition,currentTerrainName,
         currentScreenPoint,currentTileDimensions,currentViewSettings.rotation,groundDepth);
       const currentTileTextures=resolveCityTileTextures(currentFieldScene,currentTerrainName,currentMapRecord.id,currentConnectionMask);
-      drawFieldCellObjects(currentFieldScene,currentCellPosition,currentMapRecord,{...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,originX:0,originY:0,rotation:currentViewSettings.rotation},currentTileTextures,currentCellDepth,currentViewSettings.edges);
+      if(blend)currentTileTextures.ground=blend.ground;
+      drawFieldCellObjects(currentFieldScene,currentCellPosition,currentMapRecord,{...FIELD_RENDER_METRICS,...(!elevated && blend ? {groundDepth} : {}),tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,originX:0,originY:0,rotation:currentViewSettings.rotation},currentTileTextures,currentCellDepth,currentViewSettings.edges);
      }else{
       const garden=drawGardenTile(currentFieldScene,currentMapRecord,currentCellPosition,currentTerrainName,
         currentScreenPoint,currentTileDimensions,currentViewSettings.rotation,groundDepth);
