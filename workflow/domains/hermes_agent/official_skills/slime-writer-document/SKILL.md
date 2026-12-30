@@ -17,7 +17,7 @@ read_hermes_writer_index_status 등 실제 제공 도구로 색인 상태를 확
 
 ## 대본과 연출 지시 작성
 
-캐릭터 스토리는 [작품별 장면 수](../../../../../docs/story-editor/gameplay-main.md#작품별-장면-수)와 [삽화 편성 기준](../../../../../docs/story-editor/illustration-main.md#장면당-삽화-표시-구간과-제작-수량)을 적용한다. 한 편에 40~100장면, 장면의 정상 경로마다 고유 삽화 최소 3장이다. 상한은 없으며 평균 5장은 평가용 베이스라인으로만 쓴다.
+캐릭터 스토리는 [작품별 챕터 수](../../../../../docs/story-editor/gameplay-main.md#작품별-챕터-수)와 [삽화 편성 기준](../../../../../docs/story-editor/illustration-main.md#사건별-삽화-수와-장면-전환)을 적용한다. 한 편에 최소 30개 챕터, 사건의 정상 경로마다 고유 삽화 최소 2장이다. 장면별 제한은 없으며 사건당 평균 3장은 평가용 베이스라인으로만 쓴다.
 
 대본 초안이나 연출 지시를 요청받으면 아래 순서로 작성한다. 상세 예시는 `slime-workflow/skills/shared/slime-story-dialogue/references/writing-main.md`의 ‘대본과 연출 지시 작성’을 참고한다.
 

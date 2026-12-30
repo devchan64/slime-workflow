@@ -30,7 +30,7 @@
 
 ## 분량 재산정
 
-[작품별 장면 수](../../../../docs/story-editor/gameplay-main.md#작품별-장면-수)는 작품 전체의 고유 장면 ID로 검증한다. 한 번의 플레이로 지난 장면 수와 구분한다. [삽화 집계](../../../../docs/story-editor/illustration-main.md#장면당-삽화-표시-구간과-제작-수량)에서는 장면별 경로 최솟값과 작품 평균을 별도로 기록한다.
+[작품별 챕터 수](../../../../docs/story-editor/gameplay-main.md#작품별-챕터-수)는 작품 전체의 정식 장 편성으로 검증한다. 한 번의 플레이로 지난 장면 수와 구분한다. [삽화 집계](../../../../docs/story-editor/illustration-main.md#사건별-삽화-수와-장면-전환)에서는 사건별 경로 최솟값과 작품 평균을 별도로 기록한다.
 
 장면 조건과 행동이 바뀐 구간은 재산정이 필요하다. `slime-workflow` 루트에서 `.venv/bin/python -m scripts.story_review --routes`로 검수본의 화면별 `text`와 `characters`를 확인한다. 분기에 반복되는 화면을 단순 합산하지 않는다. 기존 추정치를 현재 플레이 시간이나 목표 다양성의 검증 근거로 사용하지 않는다.
 
