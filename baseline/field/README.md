@@ -31,6 +31,7 @@
 | [맷돌등성이](mill-ridge/README.md) | `mill-ridge` | [조감 v1](mill-ridge/mill-ridge-eagle-view-v1.png) · [세계관 삽화](mill-ridge/mill-ridge-world-scene-v1.png) | 2 |
 | [묵은 과수원](old-orchard/README.md) | `old-orchard` | [조감 v1](old-orchard/old-orchard-eagle-eye-v1.png) · [세계관 삽화](old-orchard/old-orchard-world-scene-v1.png) | 2 |
 | [바람 구릉](wind-hills/README.md) | `wind-hills` | [조감 v1](wind-hills/wind-hills-eagle-view-v1.png) · [세계관 삽화](wind-hills/wind-hills-world-scene-v1.png) | 2 |
+| [바람매듭 갈림길](windknot-road/README.md) | `windknot-road` | [조감 main](windknot-road/windknot-road-eagle-eye-main.png) | 1 |
 | [뿌리 오솔길](root-trail/README.md) | `root-trail` | [조감 v1](root-trail/root-trail-eagle-view-v1.png) · [세계관 삽화](root-trail/root-trail-world-scene-v1.png) | 2 |
 | [새벽 전망대](dawn-overlook/README.md) | `dawn-overlook` | [조감 main](dawn-overlook/dawn-overlook-eagle-eye-main.png) · [조망 원경 main](dawn-overlook/dawn-overlook-panorama-main.png) | 2 |
 | [식은 잿길](cinder-path/README.md) | `cinder-path` | [조감 v1](cinder-path/cinder-path-eagle-eye-v1.png) | 1 |
