@@ -43,5 +43,21 @@
       "474410b572cfecdc228ca2df18ce5194b9711582cf0eb47b1226fd603484f09e"
     ],
     "approval": "사용자 직접 채택"
+  },
+  {
+    "name": "트레이스·중형 잿빛여우·슬라임·포획 덫·이송통 크기 비교",
+    "path": "trace-party-scale-main.png",
+    "sha256": "1660ac3043681150ac791ce08b110213224ce44c5d0f5b86273c6b46fbd65bfa",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "41010ebf90acab5f6a6a66263e327c1b1367f067f9aa4526543d23f9befce292",
+      "f3aa44dca902411b2e5f88b3e276ecd17395621d8757d53354c2e6359b5a4aeb",
+      "7713b1f7bbdc6595f92118d7ae398104426615f01d00a39e65f3cb45005579cd",
+      "ff947250e1423998d59ebbe04719b681291c6ad9d14eaf09ec39b78403efea28",
+      "2e52a1b78f771cb280d85702994b7ac3c278bf31bcb88d3ed68af72a979f1a6f"
+    ],
+    "approval": "사용자 직접 채택",
+    "scope": "삽화용 상대 크기 기준. 개별 원화는 외형과 구조 참조용으로 유지한다."
   }
 ]
