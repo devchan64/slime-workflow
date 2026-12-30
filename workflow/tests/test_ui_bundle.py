@@ -93,6 +93,14 @@ class UiBundleTests(unittest.TestCase):
             finally:
                 find_cached_review_bundle.cache_clear()
 
+    def test_only_successful_versioned_images_are_reused(self):
+        from workflow.common.ui_bundle_cache import is_cacheable_review_image
+        image = '/ui-1234567890abcdef/assets/forest-clearing.png'
+        self.assertTrue(is_cacheable_review_image(image, 200))
+        self.assertFalse(is_cacheable_review_image(image, 404))
+        self.assertFalse(is_cacheable_review_image('/assets/forest-clearing.png', 200))
+        self.assertFalse(is_cacheable_review_image('/ui-1234567890abcdef/manifest.json', 200))
+
     def test_open_battlefield_keeps_its_billboards_across_publications(self):
         from workflow.build_frontend_review import publish_review
         from workflow.common.review_service import SOURCE, ENTRY

@@ -579,8 +579,13 @@ def run_review_server(parsed_argument_values, listener=None):
         def list_directory(self,requested_directory_path):
             self.send_error(403,'Directory listing disabled')
             return None
+        def send_response(self, code, message=None):
+            from workflow.common.ui_bundle_cache import is_cacheable_review_image
+            self.cache_review_image = is_cacheable_review_image(self.path.partition('?')[0], code) if code == 200 else False
+            super().send_response(code, message)
+
         def end_headers(self, *, cache_card=False):
-            self.send_header('Cache-Control', 'private, max-age=31536000, immutable' if cache_card else 'no-store')
+            self.send_header('Cache-Control', 'private, max-age=31536000, immutable' if cache_card or self.cache_review_image else 'no-store')
             self.send_header('X-Content-Type-Options','nosniff')
             self.send_header('Cross-Origin-Resource-Policy','same-origin')
             super().end_headers()

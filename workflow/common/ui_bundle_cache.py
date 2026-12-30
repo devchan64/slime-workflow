@@ -23,6 +23,15 @@ BUNDLE_PREFIX = 'ui-'
 BUNDLE_REQUEST_PATTERN = re.compile('^/' + re.escape(BUNDLE_PREFIX) + r'([a-f0-9]{16})/(assets/[^?#]+|manifest\.json)$')
 
 
+REVIEW_IMAGE_SUFFIXES = ('.png', '.webp', '.jpg', '.jpeg')
+
+
+def is_cacheable_review_image(path: str, status: int) -> bool:
+    """번들 주소가 바뀌면 자동으로 갱신되는 이미지의 성공 응답만 재사용한다."""
+    match = BUNDLE_REQUEST_PATTERN.fullmatch(path)
+    return status == 200 and match is not None and match[2].lower().endswith(REVIEW_IMAGE_SUFFIXES)
+
+
 # 임시 빌드 입력이 폐기돼도 열린 검수 탭에서 뒤늦게 읽는 지형지물을 유지한다.
 RETAINED_PREFIX = 'retained-'
 RETAINED_NAME = re.compile(re.escape(RETAINED_PREFIX) + r'[a-f0-9]{16}')
