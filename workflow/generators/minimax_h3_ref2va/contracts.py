@@ -1,4 +1,5 @@
 """MiniMax H3 Ref2VA 영상 편집 입력과 저장 사본 계약."""
+from workflow.generators.minimax_h3_ref2va.attention_backend import BACKEND_FIELD, backend_name
 from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD
 from generators.minimax_h3.video_contract import DIFFUSERS_STEPS, EDIT_VIDEO_FILENAME
 from workflow.common.management_commands import GENERATION_COMMAND_NAME
@@ -66,8 +67,9 @@ def validate_video_content(data):
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{VANISH_FIELD,'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != GENERATION_COMMAND_NAME:
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{BACKEND_FIELD,VANISH_FIELD,'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != GENERATION_COMMAND_NAME:
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
+    backend_name(request)
     if type(request.get('text_encoder_offload',False)) is not bool:
         raise ValueError('텍스트 인코더 해제 설정을 확인하세요.')
     if VANISH_FIELD in request:

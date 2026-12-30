@@ -71,6 +71,24 @@ non_diegetic_music: N/A
 
 접수 전 MP4 검사는 저장소의 `.tmp/minimax-h3-ref2va-validation/`에서 수행하며 검사 후 임시 사본을 삭제합니다. GPU 작업자는 PyTorch 초기화 전에 Python 임시 디렉터리와 `TMPDIR`, `TMP`, `TEMP`를 해당 실행의 `attempts/<시도 ID>/runtime-tmp/`로 설정합니다. 실제 설정 경로는 작업 로그의 ‘임시 작업 경로’에서 확인할 수 있습니다.
 
+## Comfy Kitchen INT8 Attention 실험
+
+기본값은 PyTorch SDPA입니다. ROCm 작업자용 선택 패키지는 저장소 루트에서 별도로 설치합니다.
+
+```sh
+.local/venvs/wan-fun-rocm/bin/python -m pip install --no-deps --target .local/minimax-h3-ref2va/ck-0.2.42 comfy-kitchen==0.2.42
+```
+
+편집기에서 **Comfy Kitchen INT8 Attention · 실험**을 켜거나 요청에 `"attention_backend": "comfy_kitchen_int8"`을 추가합니다. 생략하거나 `"sdpa"`를 지정하면 기본 경로를 사용합니다. Turbo, Vanish와 독립적으로 선택하며 기존 이력을 복원할 때는 저장값을 따릅니다. 상태 조회의 `ck_int8_installed`는 파일 존재만 확인합니다. GPU 작업자가 HIP 지원 여부를 검사하며 실패하면 중단합니다.
+
+적용 범위는 기존 Ref2VA Transformer의 마스크 없는 BF16 자기 어텐션입니다. INT8 내부 양자화로 출력이 달라질 수 있습니다. 실제 선택과 분할은 `runtime-environment.json`, `contiguous-attention.jsonl`에서 확인합니다. 분할 시 INT8 임시 버퍼 예산을 각 그룹의 BF16 텐서 2개분만큼 추가합니다.
+
+```sh
+.venv/bin/python workflow/generators/minimax_h3_ref2va/benchmark_attention.py
+```
+
+위 명령은 공용 GPU 대기열에 한 건을 추가합니다. 출력된 폴더의 `status.json`에서 완료를 확인한 뒤 `benchmark.json`을 읽습니다. 3,520과 63,134토큰에서 동일한 합성 BF16 Q/K/V를 사용합니다. 각 경로를 한 번 예열한 뒤 순서를 교대로 바꿔 6회 측정합니다. GPU 시간에는 연속 배치 복사, 양자화와 그룹 출력 결합을 포함합니다. 피크는 입력 외 PyTorch 추가 할당량입니다. 대기, 모델 로드, 영상 인코딩·디코딩은 제외합니다. 마지막 쌍의 전체 원소로 오차를 계산합니다. 실제 영상의 품질과 전체 처리 시간은 별도 검증합니다.
+
 ## 어텐션 메모리 관리
 
 각 호출에서 5 GiB를 남기고 Q/K/V 복사와 출력을 담을 수 있는 가장 큰 그룹(56, 14, 8, 4헤드)을 선택합니다. 분할 시 전체 토큰을 유지하고 그룹 출력을 미리 할당한 버퍼에 순서대로 씁니다. 4헤드도 들어가지 않으면 중단합니다. 이 계산은 커널 내부 할당까지 보장하지 않습니다. 시도별 `contiguous-attention.jsonl`의 `heads_per_chunk`는 호출 전에 선택한 크기이며 성공을 뜻하지 않습니다.

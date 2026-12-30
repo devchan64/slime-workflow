@@ -1,4 +1,5 @@
 """Ref2VA 작업의 저장 입력을 무결성 확인 후 복원한다."""
+from workflow.generators.minimax_h3_ref2va.attention_backend import BACKEND_FIELD, backend_name
 from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD
 from generators.minimax_h3.video_contract import DIFFUSERS_STEPS, EDIT_VIDEO_FILENAME, inference_steps
 import base64
@@ -38,6 +39,8 @@ def load_saved_input(root, job):
     request = {key: saved[key] for key in fields}
     if 'history_tag' in saved:
         request['history_tag']=saved['history_tag']
+    if BACKEND_FIELD in saved:
+        request[BACKEND_FIELD] = backend_name(saved)
     if VANISH_FIELD in saved:
         request[VANISH_FIELD] = saved[VANISH_FIELD]
     if 'motion_repair_weight' in saved:

@@ -57,6 +57,26 @@ class AttentionPolicyTests(unittest.TestCase):
         self.assertEqual([json.loads(line)['event'] for line in self.path.read_text().splitlines()],
                          ['contiguous_attention', 'contiguous_attention', 'contiguous_attention'])
 
+    def test_h3_int8_reserves_quantization_buffers(self):
+        from workflow.generators.minimax_h3_ref2va.contiguous_attention import select_heads
+        size = 63134 * 56 * 128 * 2
+        self.assertEqual(select_heads(size, 9922215936), 56)
+        self.assertEqual(select_heads(size, 9922215936, 'comfy_kitchen_int8'), 14)
+        self.assertEqual(select_heads(size, 5 * 1024**3, 'comfy_kitchen_int8'), 0)
+
+    def test_kitchen_preserves_scale_and_never_retries_with_sdpa(self):
+        kernel = Mock(return_value=self.result)
+        with patch('workflow.generators.minimax_h3_ref2va.contiguous_attention.load_int8_attention',return_value=kernel):
+            install_contiguous_attention(Path(self.temp.name), self.torch, 'comfy_kitchen_int8')
+        tensors = [Tensor(63134) for _ in range(3)]
+        self.h3.dispatch_attention_fn(*tensors,scale=0.125)
+        self.assertEqual(kernel.call_args.kwargs, {'scale':0.125})
+        self.assertTrue(all(t.is_contiguous() for t in kernel.call_args.args))
+        kernel.side_effect=RuntimeError('HIP failure')
+        with self.assertRaisesRegex(RuntimeError,'HIP failure'):
+            self.h3.dispatch_attention_fn(*tensors)
+        self.sdpa.assert_not_called()
+
     def test_unsupported_conditions_and_low_memory_stop_without_baseline(self):
         tensors = [Tensor() for _ in range(3)]
         with self.assertRaisesRegex(RuntimeError, '지원하지 않는'):

@@ -4,6 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
+from workflow.generators.minimax_h3_ref2va.attention_backend import BACKEND_FIELD, CK_INT8, CK_VERSION, backend_name
 from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD, VANISH_PATH, VANISH_SHA256, validate_vanish_file
 from generators.minimax_h3.runtime_contract import (
     CPU_DEVICE,
@@ -42,6 +43,7 @@ def use_video_only_decode(pipe):
 
 
 def validate(request):
+ backend_name(request)
  if VANISH_FIELD in request:
   validate_vanish_file(verify_hash=True)
  for path,size,digest in [*current_files(FILES)[1:6],REF_FILES[0],*([REF_FILES[1]] if request.get('turbo',True) else [])]:
@@ -125,7 +127,8 @@ def execute(job,attempt,request,metrics):
  vanish_weight=request.get(VANISH_FIELD,0)
  vanish_count=apply_comfy_adapter(VANISH_PATH,vanish_weight,'H3-Vanish-Anything')
  pipe.update_components(transformer_ref=model)
- write_record_atomically(attempt/'runtime-environment.json',{VANISH_FIELD:vanish_weight,'vanish_targets':vanish_count,'vanish_sha256':VANISH_SHA256 if vanish_count else None,'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':LOADER_REVISION,'memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'Diffusers native reference normalization','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
+ backend = backend_name(request)
+ write_record_atomically(attempt/'runtime-environment.json',{BACKEND_FIELD:backend,'comfy_kitchen_version':CK_VERSION if backend == CK_INT8 else None,VANISH_FIELD:vanish_weight,'vanish_targets':vanish_count,'vanish_sha256':VANISH_SHA256 if vanish_count else None,'backend':'Hugging Face Diffusers','diffusers':diffusers.__version__,'torch':str(torch.__version__),'hip':torch.version.hip,'gpu':torch.cuda.get_device_name(0),'transformer':'Ref2VA FP8 storage / BF16 GPU compute','text_encoder':'INT8 ConvRot','turbo_enabled':request.get('turbo',True),'turbo_lora_applied':len(names),'turbo_alpha':alpha,'turbo_rank':128 if names else None,'motion_repair_weight':motion_weight,'motion_repair_targets':motion_count,'motion_repair_scale_assumption':'alpha equals rank','unsloth_revision':LOADER_REVISION,'memory_management':{'release_text_encoder':request.get('text_encoder_offload',False)},'experimental_resolution':True,'reference_canvas':'Diffusers native reference normalization','vae_clip_profiling':True,'pytorch_alloc_conf':os.environ.get('PYTORCH_ALLOC_CONF')})
  from diffusers.modular_pipelines.minimax_h3 import MiniMaxH3ImageReference, MiniMaxH3VideoReference
  from workflow.common.video_attachment_verification import verify_saved_video_attachments
  verify_saved_video_attachments(job,request,('edit_video',))
@@ -144,7 +147,7 @@ def execute(job,attempt,request,metrics):
  print('REF2VA_ATTENTION_TRACE',install_attention_trace(attempt,torch),flush=True)
  from workflow.generators.minimax_h3_ref2va.contiguous_attention import install_contiguous_attention
  shutil.copyfile(Path(__file__).with_name('contiguous_attention.py'),attempt/'contiguous-attention-source.py')
- print('REF2VA_CONTIGUOUS_ATTENTION',install_contiguous_attention(attempt,torch),flush=True)
+ print('REF2VA_CONTIGUOUS_ATTENTION',install_contiguous_attention(attempt,torch,backend),flush=True)
  from diffusers.modular_pipelines.minimax_h3 import encoders as h3_encoders
  def wrap_stage(cls,label):
   original=cls.__call__

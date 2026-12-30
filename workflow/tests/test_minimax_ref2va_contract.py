@@ -21,6 +21,15 @@ class Ref2VAContractTest(unittest.TestCase):
                             edit_video=base64.b64encode(self.data).decode(), width=512,
                             height=512, frames=124, steps=8, seed=45)
 
+    def test_optional_attention_backend(self):
+        with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content'):
+            self.assertNotIn('attention_backend',validate_request(self.request))
+            for value in ('sdpa','comfy_kitchen_int8'):
+                self.assertEqual(validate_request(dict(self.request,attention_backend=value))['attention_backend'],value)
+            for value in (None,False,{},'auto'):
+                with self.assertRaises(ValueError):
+                    validate_request(dict(self.request,attention_backend=value))
+
     def test_validate_and_verify_saved_video(self):
         with patch('workflow.generators.minimax_h3_ref2va.contracts.validate_video_content') as inspect:
             validated = validate_request(self.request)
@@ -166,10 +175,11 @@ class Ref2VAContractTest(unittest.TestCase):
             root = Path(directory)
             target = root / job
             target.mkdir()
-            request = validate_request(dict(self.request, vanish_weight=1.6, turbo=False, steps=12))
+            request = validate_request(dict(self.request, vanish_weight=1.6, turbo=False, steps=12, attention_backend="comfy_kitchen_int8"))
             saved = save_video_input(target, save_three_reference_inputs(target, request))
             (target/'request.json').write_text(json.dumps(saved))
             restored = load_saved_input(root, job)['request']
+            self.assertEqual(restored['attention_backend'], 'comfy_kitchen_int8')
             self.assertEqual(restored['vanish_weight'], 1.6)
             self.assertEqual(restored['prompt'], 'Remove the trail.')
             self.assertFalse(restored['turbo'])

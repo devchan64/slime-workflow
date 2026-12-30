@@ -1,4 +1,5 @@
 """MiniMax H3 영상 편집을 공용 관리·GPU 대기열 계약에 연결한다."""
+from workflow.generators.minimax_h3_ref2va.attention_backend import CK_INT8, backend_name, kitchen_installed
 from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD, validate_vanish_file
 from workflow.common.reference_video_generation import ReferenceVideoGenerationManager
 from workflow.common.selective_generation_cleanup import SelectiveGenerationCleanup
@@ -27,6 +28,8 @@ class MiniMaxH3Ref2VAManager(SelectiveGenerationCleanup, ReferenceVideoGeneratio
 
     def validate_generation_runtime(self, saved_request_record=None):
         validate_runtime()
+        if backend_name(saved_request_record or {}) == CK_INT8 and not kitchen_installed():
+            raise ValueError("Ref2VA용 Comfy Kitchen HIP 패키지를 먼저 준비하세요.")
         if saved_request_record is not None and saved_request_record.get('turbo',True) and not inspect_runtime().get('turbo_ready',False):
             raise ValueError('Ref2VA Turbo LoRA 파일을 준비한 뒤 다시 시도하세요.')
         if saved_request_record and VANISH_FIELD in saved_request_record:
