@@ -24,5 +24,6 @@
 | [재울](jaeul/README.md) | `jaeul` | [이글아이뷰 main](jaeul/jaeul-eagle-eye-main.png) | 1 |
 | [흰마루](whiteridge/README.md) | `whiteridge` | [이글아이뷰 main](whiteridge/whiteridge-eagle-eye-main.png) | 1 |
 | [바람매듭](windknot/README.md) | `windknot` | [이글아이뷰 main](windknot/windknot-eagle-eye-main.png) | 1 |
+| [별우물](starwell/README.md) | `starwell` | [이글아이뷰 main](starwell/starwell-eagle-eye-main.png) | 1 |
 
 전경은 지붕·색감·식생, 이글아이뷰는 도시 전체와 진입로, 세계관 삽화는 눈높이에서 보이는 생활과 공간의 관계를 참고한다. `slime-assets`의 등록 원본과 이 저장소의 제작용 원화는 구분한다.
