@@ -74,3 +74,5 @@
 | 그늘 | [4방향 전신](geuneul/character-geuneul-costume-main.png) · [배역 기준](geuneul/README.md) · [기록](geuneul/manifest.yaml) |
 | 매듭 | [4방향 전신](maedeup/character-maedeup-costume-main.png) · [배역 기준](maedeup/README.md) · [기록](maedeup/manifest.yaml) |
 | 굽이 | [4방향 전신](gubi/character-gubi-costume-main.png) · [배역 기준](gubi/README.md) · [기록](gubi/manifest.yaml) |
+| 이음 | [4방향 전신](ieum/character-ieum-costume-main.png) · [배역 기준](ieum/README.md) · [기록](ieum/manifest.yaml) |
+| 너머 | [4방향 전신](neomeo/character-neomeo-costume-main.png) · [배역 기준](neomeo/README.md) · [기록](neomeo/manifest.yaml) |

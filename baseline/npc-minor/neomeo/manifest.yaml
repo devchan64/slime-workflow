@@ -1,0 +1,18 @@
+actor: neomeo
+name: 너머
+story: saenyeok
+version: main
+report: saenyeok-ch22-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-3f5a35c5-eabb-4a6d-ba03-606e85abf79d.png
+  sha256: 3e866f623b5df9f09c2c169a5aee28c506ac023fa442532caf64caa0f8266279
+  review_sha256: a1f0720643739595e36e32c006d84ee1370fd1d95456627da137754336589c3b
+  path: character-neomeo-costume-main.png
+character_id: neomeo
+exclusive_to: 너머
+status: user_approved
+path: character-neomeo-costume-main.png
+sha256: 3e866f623b5df9f09c2c169a5aee28c506ac023fa442532caf64caa0f8266279
+adopted_from: character-neomeo-costume-r1.png

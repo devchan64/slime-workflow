@@ -1,0 +1,18 @@
+actor: ieum
+name: 이음
+story: saenyeok
+version: main
+report: saenyeok-ch17-cast-r1
+generator: ImageGen
+images:
+- role: costume
+  artifact: exec-6962f6fc-85a3-493e-8251-06f04ab471c2.png
+  sha256: 5ebc7f2b72a06fe730614ed645256be5b46653b884aaaa756bcff37e0cd6e2d2
+  review_sha256: 1e22be5fca5158df6a7a98f90cbbfef4d1bb1e5a1d11dd23e6ffcbb4eb662696
+  path: character-ieum-costume-main.png
+character_id: ieum
+exclusive_to: 이음
+status: user_approved
+path: character-ieum-costume-main.png
+sha256: 5ebc7f2b72a06fe730614ed645256be5b46653b884aaaa756bcff37e0cd6e2d2
+adopted_from: character-ieum-costume-r1.png
