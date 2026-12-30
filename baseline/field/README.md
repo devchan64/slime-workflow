@@ -60,3 +60,4 @@
 
 - [별우물](starwell-terrace/README.md) · 동쪽 마른 능선 연결
 - [마른 능선](dry-ridge/README.md) · 서쪽 별우물 연결
+- [도장과 대관 마루](feinn-court/README.md) · 페인편 조감도와 시설 배경 2장, 독립 소품 6종
