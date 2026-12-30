@@ -4,6 +4,8 @@ from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD
 from generators.minimax_h3.video_contract import DIFFUSERS_STEPS, EDIT_VIDEO_FILENAME
 from workflow.common.management_commands import GENERATION_COMMAND_NAME
 from workflow.common.generation_storage import resolve_generation_paths
+from workflow.generators.minimax_h3_ref2va import masked
+from workflow.common.video_masks import FPS, MASK_FIELD, save_snapshot
 import base64
 import binascii
 import hashlib
@@ -35,7 +37,7 @@ def validate_source_fps(fps):
         raise ValueError('입력 영상은 12fps 또는 24fps여야 합니다.')
 
 
-def validate_video_content(data):
+def validate_video_content(data, *, fixed_timeline=False):
     # 영상 디코더의 결과를 검사하며 컨테이너 헤더만으로 입력을 승인하지 않는다.
     import cv2
     validation_root = ROOT / '.tmp' / 'minimax-h3-ref2va-validation'
@@ -58,16 +60,19 @@ def validate_video_content(data):
                     break
                 if frame is None or frame.shape[:2] != (height, width):
                     raise ValueError('입력 영상 프레임이 올바르지 않습니다.')
+                if fixed_timeline and abs(capture.get(cv2.CAP_PROP_POS_MSEC) - count * 1000 / FPS) > 1:
+                    raise ValueError('마스크 편집에는 0초에서 시작하는 고정 24fps 영상이 필요합니다.')
                 count += 1
             if not 22 <= count <= 345:
                 raise ValueError('입력 영상은 22~345프레임이어야 합니다.')
+            return width, height, count, capture.get(cv2.CAP_PROP_FPS)
         finally:
             capture.release()
 
 
 def validate_request(request):
     fields = {'action', 'prompt', 'images', 'edit_video', 'width', 'height', 'frames', 'steps', 'seed'}
-    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{BACKEND_FIELD,VANISH_FIELD,'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != GENERATION_COMMAND_NAME:
+    if not isinstance(request, dict) or not fields <= set(request) or set(request)-fields-{MASK_FIELD,BACKEND_FIELD,VANISH_FIELD,'motion_repair_weight','turbo','step_convention','text_encoder_offload','history_tag'} or request.get('action') != GENERATION_COMMAND_NAME:
         raise ValueError('Ref2VA 요청 필드가 올바르지 않습니다.')
     backend_name(request)
     if type(request.get('text_encoder_offload',False)) is not bool:
@@ -93,7 +98,12 @@ def validate_request(request):
         raise ValueError('Turbo 사용 시 4, 5, 7, 8 또는 9스텝, 미사용 시 2~51스텝을 사용하세요.')
     if type(request['seed']) is not int or not 0 <= request['seed'] <= 2147483647:
         raise ValueError('시드는 0~2147483647의 정수여야 합니다.')
-    validate_video_content(decode_video_attachment(request['edit_video']))
+    data = decode_video_attachment(request['edit_video'])
+    if MASK_FIELD in request:
+        geometry = validate_video_content(data, fixed_timeline=True)
+        masked.validate_mask_request(request, geometry, hashlib.sha256(data).hexdigest())
+    else:
+        validate_video_content(data)
     if request.get('step_convention',DIFFUSERS_STEPS) != DIFFUSERS_STEPS: raise ValueError('스텝 기준 오류')
     from workflow.common.history_summaries import validate_history_tag
     history_tag={'history_tag':validate_history_tag(request['history_tag'])} if 'history_tag' in request else {}
@@ -106,4 +116,5 @@ def save_video_input(job_root, request):
     (Path(job_root) / EDIT_VIDEO_FILENAME).write_bytes(data)
     saved['edit_video_file'] = EDIT_VIDEO_FILENAME
     saved['edit_video_sha256'] = hashlib.sha256(data).hexdigest()
+    save_snapshot(job_root, saved)
     return saved

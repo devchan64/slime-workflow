@@ -82,6 +82,9 @@ def fingerprint_video_resume_inputs(current_job_directory, current_service_name)
                     raise ValueError('Ref2VA 참조 이미지 목록 오류')
                 expected_image_count = len(references)
                 selected_field_names = ('edit_video',)
+                from workflow.common.video_masks import MASK_HASH, MASK_FILE, MAX_MASK_BYTES
+                if MASK_HASH in saved_request_record:
+                    hash_saved_video_file(MASK_FILE, maximum_file_bytes=MAX_MASK_BYTES)
             else:
                 selected_field_names = ()
                 expected_image_count = 1
