@@ -465,10 +465,33 @@ pre.generation-review-text:focus-visible {outline:2px solid var(--accent);outlin
 .world-map-select select {box-sizing:border-box;width:100%;min-width:0;max-width:100%;font:inherit;color:inherit;background:var(--surface);border:1px solid var(--line);border-radius:.5rem;padding:.55rem .8rem}
 .world-map-viewport {overflow:auto;max-height:65vh;max-width:100%}
 .world-map-viewport:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
-.map-review {display:grid;gap:.65rem;padding:1rem;min-width:0;overflow-wrap:anywhere}
+.map-review {display:grid;grid-template-columns:minmax(0,1fr);gap:.75rem;padding:1rem;min-width:0;overflow-wrap:anywhere}
 .map-review > :is(h1,p) {margin:0}
 .map-review p {word-break:keep-all;overflow-wrap:anywhere}
-.map-review > h1 {font-size:var(--ui-font-page);line-height:1.3}
+.map-review-header,.map-tools-heading,.map-chooser-row,.map-load-summary {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;min-width:0}
+.map-review-header {padding:0;gap:.5rem}
+.map-review-header h1 {flex:1 1 auto;word-break:keep-all}
+.map-canvas-panel .ui-option-grid > label {padding-inline-end:.5rem}
+.map-review-header h1,.map-tools-heading h2 {margin:0 auto 0 0;font-size:var(--ui-font-page);line-height:1.3}
+.map-review-header nav a {display:inline-flex;align-items:center;min-height:var(--control-height);padding-inline:.25rem}
+.map-tools-heading h2 {font-size:var(--ui-font-section)}
+.map-chooser-row {align-items:end}
+.map-chooser-row > .ui-select-action {flex:1 1 22rem;min-width:0}
+.map-chooser-row > .map-selection-row {flex:1 1 13rem;min-width:0;max-width:24rem}
+.map-chooser-row > .ui-action-row {margin-inline-start:auto}
+.map-load-summary {justify-content:space-between;line-height:1.5;color:var(--muted);font-size:var(--ui-font-meta)}
+.map-load-summary p {margin:0}
+.map-review legend {font-size:var(--ui-font-section);font-weight:700}
+.map-review :is(.map-cell-panel,.map-tools-heading,.map-cell-editor) {scroll-margin-block-start:1rem}
+.map-review :is(.map-cell-panel,.map-tools-heading):focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.map-cell-actions label:has(input[type=checkbox]) {display:inline-flex;gap:.5rem;align-items:center;min-height:var(--control-height)}
+.map-cell-panel .map-cell-actions {justify-content:space-between}
+.map-review .map-cell-inspect-form {grid-template-columns:minmax(0,34rem) auto;justify-content:start;align-items:end}
+.map-cell-inspect-form > p {grid-column:1/-1}
+@media (max-width:48rem){
+  .map-review .map-cell-inspect-form {grid-template-columns:minmax(0,1fr)}
+  .map-chooser-row > .ui-action-row {margin-inline-start:0}
+}
 .map-review fieldset {min-width:0;margin:0;padding:.8rem;border:1px solid var(--line);border-radius:.6rem}
 .ui-select-action, .map-selection-row:not([hidden]) {display:flex;flex-wrap:wrap;align-items:end;gap:.5rem}
 .map-selection-row label {display:grid;gap:.3rem;min-width:0;flex:1 1 12rem;max-width:24rem}
@@ -1582,10 +1605,17 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .map-workspace {display:grid;gap:1rem;min-width:0;align-items:start;grid-template-columns:minmax(0,1fr)}
 .map-components, .map-components label {display:grid;gap:.5rem;min-width:0;grid-template-columns:minmax(0,1fr)}
 .map-components :is(input,select) {box-sizing:border-box;width:100%;min-width:0;padding:.5rem;border:1px solid var(--line);border-radius:.5rem;background:var(--surface);color:inherit;font:inherit}
-.map-components option {padding:.35rem}
+.map-components option {padding:.35rem;white-space:normal;overflow-wrap:anywhere}
+.map-components :is(select,input) {min-height:var(--control-height);background:var(--input-bg);border-color:var(--control-line)}
+.map-components select[size] {height:14rem;padding:.25rem}
+.map-components select[size] option:checked {background:var(--control);color:var(--accent-light);font-weight:700}
+.map-components input::placeholder {color:var(--muted);opacity:1}
+.map-components [role=status] {color:var(--muted)}
+.map-components .map-component-summary {display:grid;gap:.25rem;border-block-start:1px solid var(--line);padding-top:.75rem}
+.map-component-summary strong {color:var(--accent-light)}
 .map-components p {margin:0}
 @media (min-width: 64rem) {
-  .map-workspace:has(.map-sidebar) {grid-template-columns:minmax(16rem,26%) minmax(0,1fr)}
+  .map-workspace:has(.map-sidebar) {grid-template-columns:minmax(0,1fr) minmax(19rem,28%)}
 }
 .map-sidebar,.map-batch,.map-batch label {display:grid;grid-template-columns:minmax(0,1fr);gap:.6rem;min-width:0}
 .map-batch p {margin:0}

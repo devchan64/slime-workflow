@@ -66,7 +66,13 @@ for(const page of [field,render('/management/assistant/town-map/')]){
   const panel=page.indexOf('class="map-canvas-panel"');
   assert.ok(panel>0 && panel<page.indexOf('id="fit"') && page.indexOf('id="fit"')<page.indexOf('<canvas id="map"'));
   assert.equal(page.match(/id="zoom-level"/g).length,1);
+  assert.ok(page.indexOf('id="map-select"')<panel);
+  assert.ok(page.indexOf('<canvas id="map"')<page.indexOf('class="map-sidebar"'));
+  assert.ok(page.indexOf('class="map-sidebar"')<page.indexOf('타일·빌보드 팔레트 관리'));
+  assert.ok(page.includes('팔레트·원본 보기'));
 }
+assert.ok(field.indexOf('셀 검수로 이동')<field.indexOf('<canvas id="map"'));
+assert.ok(field.indexOf('<canvas id="map"')<field.indexOf('<legend>셀 검수</legend>'));
 assert.match(field,/<p id="map-cell-selection-help">.*열·행을 입력/);
 assert.match(field,/<button aria-describedby="map-cell-selection-help"[^>]*>선택 셀 속성 조회<\\/button>/);
 const town=render('/management/assistant/town-map/');assert.match(town,/id="map-keyboard-help"/);assert.doesNotMatch(town,/열·행 입력으로도/);"""

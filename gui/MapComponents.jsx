@@ -30,13 +30,15 @@ export default function MapComponents({entries, onSelect, onToggle, onLocate, on
     <p role="status">{comparing ? '원래 벽면 보기로 돌아가면 목록을 선택할 수 있습니다.' : busy ? '지도 처리 중입니다. 완료 후 선택하세요.' :
       matches.length ? `검색 결과 ${matches.length}개` : '일치하는 구성물이 없습니다. 종류나 검색어를 바꿔 보세요.'}</p>
     {selected && <>
-      <label>검색 결과<select size={7} value={selected.key} onChange={event => setKey(event.target.value)}>
+      <label><span className="generator-visually-hidden">검색 결과</span><select size={7} value={selected.key} onChange={event => setKey(event.target.value)}>
         {visible.map(entry => <option key={entry.key} value={entry.key}>{entry.group.label} · {entry.title} · {cellLabel(entry.position)}</option>)}
       </select></label>
       {limit<matches.length && <button type="button" onClick={()=>setLimit(limit+pageSize)}>다음 {Math.min(pageSize,matches.length-limit)}개 더 보기</button>}
       {onSelect && matches.some(entry=>entry.position) && <button type="button" onClick={()=>onSelect(matches)}>검색 결과 전체 위치 선택 ({matches.length}건)</button>}
-      <strong>{selected.title}</strong>
-      <p>{[selected.group.label, cellLabel(selected.position), ...selected.details].join(' · ')}</p>
+      <div className="map-component-summary">
+        <strong>{selected.title}</strong>
+        <p>{[selected.group.label, cellLabel(selected.position), ...selected.details].join(' · ')}</p>
+      </div>
       {selected.position ? <div className="ui-action-row">
         <button type="button" onClick={() => onLocate(selected)}>지도에서 보기</button>
         {onToggle && <button type="button" onClick={()=>onToggle(selected.position)}>이 칸 선택·해제</button>}
