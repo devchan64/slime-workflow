@@ -572,18 +572,20 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 빌보드 색인은 `slime-assets/assets/billboards/catalog.yaml`(schema 2), 타입별 계열·에셋 기록은 `catalogs/<type>.yaml`에서 관리합니다. `sync_billboard_catalog.py --write/--check`는 전체 분할 파일을 동기화·검증합니다. 저장·크롭·폐기·맵 편집의 백업과 복원에는 분할 파일도 포함됩니다.
 
-### 콘텐츠 DB 이전과 파일 스냅샷 명령
+### 에셋 DB 연결과 원장 동기화
 
-현재 개발 편집의 배포 경로는 `database-seed → 편집 → database-sync → 에셋 원장 검토 → 소비자 잠금 갱신·배포 검증`이다. 아래 database-snapshot/database-restore 및 backend 스키마 준비 설명은 기존 구현의 기록이며 독립 에셋 서비스 전환 절차에 사용하지 않는다. 백업·복구 구현은 보류했고 테스트에서도 별도 백업을 실행하지 않는다.
+맵 문서·빌보드·발광 이펙트는 독립 에셋 API가 관리한다. `SLIME_CONTENT_*`와 `/internal/v1/content/`는 기존 연결 이름이다. 게임 규칙과 대사를 관리하는 콘텐츠 DB와 구분한다. [저장 경로 결정](../skills/shared/slime-ledger-edit/SKILL.md#저장-경로-결정)에 따라 대상 ID별 소유자를 확인한다.
+
+최초 적재에만 `database-seed`를 사용한다. 이후 편집 요청의 DB 등록, 작업자의 원장 발행, 소비자의 실제 적용을 [공통 용어](../skills/README.md#업무-경계와-공통-용어)에 따라 구분한다. [동기화 결과](#에셋-원장-발행과-소비자-파일)를 확인하고 실행 환경의 적용 여부를 별도로 기록한다.
 
 연결 파일 `.local/content/connection.yaml`의 기존 다섯 필드 계약을 유지한다. `serviceOrigin`은 독립 에셋 API의 사설 HTTPS origin(로컬 격리 검사에서는 `http://127.0.0.1:8791`), `secretFile`은 해당 API와 일치하는 토큰 파일의 절대 경로, `assetRoot`는 원장 출력 대상 slime-assets 절대 경로다. `snapshotRoot`는 기존 클라이언트 계약에 필요한 로컬 기록 경로이고 `gatewayOrigin`은 기존 워크플로 게이트웨이 origin이다. 주소·비밀값을 추정하여 실행 중 연결 파일을 덮어쓰지 않는다. GUI·CLI는 공용 게이트웨이를 계속 사용한다.
 
 초기 적재는 빌보드·맵·선택 이펙트를 `/internal/v1/content/seed/bundle`로 함께 보낸다. 독립 API의 초기 적재 경로 제한은 16MiB, 일반 편집 요청은 1MiB다. 현재 원장의 월드맵 표시 `world-map.yaml`과 전장 지형 매핑 `battlefield_encounters.yaml`은 허용된 루트 문서다. 몹 스폰 정의는 포함하지 않는다. 실제 실행 서버의 프록시 본문 제한도 이 계약을 수용해야 한다.
 
-`SLIME_CONTENT_STORAGE=database`일 때 빌보드 공용 속성·맵 편집·빌보드 크롭·축소는 콘텐츠 API에 저장한다. 이미지 파일은 에셋 저장소에 유지한다. 아래 로컬 전환 검증과 배포 환경의 CDN 게시 절차를 구분한다.
+`SLIME_CONTENT_STORAGE=database`일 때 빌보드 공용 속성·맵 편집·빌보드 크롭·축소는 에셋 API에 저장한다. 이미지 파일은 에셋 저장소에 유지한다. 아래 로컬 전환 검증과 배포 환경의 CDN 게시 절차를 구분한다.
 
 - `map-assets database-seed --payload-file <파일>`: `assetRoot` 절대 경로와 `publicAssetPrefix` 정적 게시 경로를 받는다. 등록 이미지 해시를 검사하고 최초 빌보드 시드와 맵 시드를 전달한다. 이미지 파일을 DB로 복사하지 않는다.
-- `map-assets database-status --payload-file <빈 객체 파일>`: 콘텐츠 DB와 원장 동기화 상태를 조회한다.
+- `map-assets database-status --payload-file <빈 객체 파일>`: 에셋 DB와 원장 동기화 상태를 조회한다.
 - `map-assets database-snapshot --payload-file <빈 객체 파일>`: 기존 명령 이름으로 원장 동기화를 실행한다. `database-sync`와 같은 동작이며 세대별 파일 스냅샷은 생성하지 않는다.
 
 게이트웨이는 `SLIME_CONTENT_SERVICE_ORIGIN`, `SLIME_CONTENT_SERVICE_SECRET_FILE`, `SLIME_CONTENT_SNAPSHOT_ROOT`를 사용한다. 비밀값은 환경변수에 넣지 않고 비밀 파일 경로만 지정한다. 신규 개발 편집 연결은 slime-assets의 `asset_service.api:ASSET_INTERNAL_API_APP`을 사용하며 공개 ingress에 노출하지 않는다. 에셋 DB의 별도 마이그레이션과 런타임 역할 준비는 해당 저장소의 database/README.md 및 asset_service/README.md를 따른다. 기존 backend API는 이전 연결의 호환 구현이며 신규 독립 에셋 서비스 실행 대상이 아니다.
@@ -592,11 +594,9 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 `map-assets database-restore`는 폐기되어 파일 스냅샷을 읽거나 DB에 복구하지 않는다. 보관된 스냅샷은 전환 자료이며, 현재 복구 작업에 이 명령을 사용하지 않는다.
 
-백엔드 스키마 준비는 관리자 DB 연결로 `python -m app.content_database_admin --writer-role <관리 역할> --reader-role <게임 조회 역할>`을 실행합니다. 두 역할은 미리 생성한 서로 다른 비관리자 역할이어야 합니다. 관리 API에는 쓰기 역할, 게임 서버에는 읽기 역할의 DB 연결을 설정합니다. 이 명령은 콘텐츠 스키마에만 권한을 부여하며 서비스 역할에 DDL 권한이나 감사 기록 수정·삭제 권한을 부여하지 않습니다. 운영 스키마에 자동 적용하지 않으며 롤아웃 전에 명시적으로 수행합니다.
+DB 모드의 `asset-retire-preview / asset-retire`는 확인한 세대와 에셋 revision을 검사하고 빌보드 폐기 상태·전체 맵 배치 제거·맵 revision 갱신을 같은 트랜잭션으로 처리합니다. 원본 이미지와 이력 파일은 현재 위치에 보존하며 발행된 등록부에서 폐기 상태를 확인합니다. 확인 후 맵이나 에셋이 바뀌면 재검수를 요구하고, 동일 실행 요청 재시도는 중복 적용하지 않습니다. 폐기된 에셋은 신규 맵 배치에 사용할 수 없습니다.
 
-DB 모드의 `asset-retire-preview / asset-retire`는 확인한 세대와 에셋 revision을 검사하고 빌보드 폐기 상태·전체 맵 배치 제거·맵 revision 갱신을 같은 트랜잭션으로 처리합니다. 원본 이미지와 이력 파일은 현재 위치에 보존하며 스냅샷에도 폐기 상태를 남깁니다. 확인 후 맵이나 에셋이 바뀌면 재검수를 요구하고, 동일 실행 요청 재시도는 중복 적용하지 않습니다. 폐기된 에셋은 신규 맵 배치에 사용할 수 없습니다.
-
-DB 모드의 빌보드 크롭·축소는 [빌보드 이미지 게시와 복구](#빌보드-이미지-게시와-복구) 절차를 따릅니다. 크롭은 표시 위치 보정값을 함께 저장하고 축소는 기존 표시 속성을 유지합니다. 빌보드 DB 축소 payload는 `texture`, `revision`(목록의 revision 문자열), `size`입니다. 일반 타일·건물의 기존 `path`, `sha256`, `size` 계약과 구분합니다. 로컬 이미지 조회는 콘텐츠 API의 해시 검증 경로를 사용합니다. 배포 CDN에는 DB 참조 변경 전에 해당 이미지 파일을 먼저 게시해야 합니다.
+DB 모드의 빌보드 크롭·축소는 [빌보드 이미지 게시와 복구](#빌보드-이미지-게시와-복구) 절차를 따릅니다. 크롭은 표시 위치 보정값을 함께 저장하고 축소는 기존 표시 속성을 유지합니다. 빌보드 DB 축소 payload는 `texture`, `revision`(목록의 revision 문자열), `size`입니다. 일반 타일·건물의 기존 `path`, `sha256`, `size` 계약과 구분합니다. 로컬 이미지 조회는 에셋 API의 해시 검증 경로를 사용합니다. 배포 CDN에는 DB 참조 변경 전에 해당 이미지 파일을 먼저 게시해야 합니다.
 
 에셋 API에 내장된 워커는 GUI와 독립적으로 동작한다. 게이트웨이의 기본 포트는 8771이다. 다른 포트를 사용하면 에셋 API 측 `ASSET_DELIVERY_GATEWAY_PORT`도 같은 값으로 설정한다. 게이트웨이가 다른 에셋 API를 가리키면 동기화를 보류한다.
 
@@ -619,7 +619,13 @@ SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml python3 workflow/common/mana
 
 에셋 API를 실행하고 게이트웨이와 GUI에 같은 연결 설정을 사용합니다. 설정 파일은 시작할 때 읽으므로 변경 시 해당 실행기를 재시작합니다. 소비 파일 전달은 에셋 API가 자동으로 시작합니다. 최초 `database-seed`는 모든 파일을 검증한 뒤 `/internal/v1/content/seed/bundle` 한 요청으로 빌보드·맵을 같은 DB 트랜잭션에 적재합니다. 맵 적재가 실패하면 빌보드와 영수증도 롤백되며 같은 묶음 재시도는 중복 적재하지 않습니다.
 
-2026-10-25 로컬 전환 검증: 워크플로 게이트웨이(8771)·GUI(8770)·콘텐츠 API(18083)를 콘텐츠 DB 모드로 연결했습니다. 빌보드 267종·맵 문서 211개를 적재했으며, 통행용으로 승인된 `cinder-path` 연결 보정 후 DB·파일 스냅샷은 세대 3입니다. 폐기된 `fallen-canopy` 채널은 배치 플레이어와 미종료 전투가 없음을 확인한 뒤 기록을 유지하고 CLOSED 처리했습니다. 읽기 전용 DB 계정으로 31개 맵을 조회했고 게임 서버 health 응답과 실제 워크플로 화면의 깨진 채석장 리소스 23종 로딩을 확인했습니다.
+#### 과거 로컬 전환 기록 (2026-10-25)
+
+아래 검증 수치와 파일 백업 절차는 당시 환경의 기록이다. 현재 에셋 DB의 연결·발행·복구에는 사용하지 않는다.
+
+기존 백엔드에서는 스키마 준비를 위해 관리자 DB 연결로 `python -m app.content_database_admin --writer-role <관리 역할> --reader-role <게임 조회 역할>`을 실행했다. 두 역할은 미리 생성한 서로 다른 비관리자 역할이어야 합니다. 관리 API에는 쓰기 역할, 게임 서버에는 읽기 역할의 DB 연결을 설정합니다. 이 명령은 콘텐츠 스키마에만 권한을 부여하며 서비스 역할에 DDL 권한이나 감사 기록 수정·삭제 권한을 부여하지 않습니다. 운영 스키마에 자동 적용하지 않으며 롤아웃 전에 명시적으로 수행했다.
+
+당시 로컬 전환 검증에서 워크플로 게이트웨이(8771)·GUI(8770)·콘텐츠 API(18083)를 콘텐츠 DB 모드로 연결했습니다. 빌보드 267종·맵 문서 211개를 적재했으며, 통행용으로 승인된 `cinder-path` 연결 보정 후 DB·파일 스냅샷은 세대 3입니다. 폐기된 `fallen-canopy` 채널은 배치 플레이어와 미종료 전투가 없음을 확인한 뒤 기록을 유지하고 CLOSED 처리했습니다. 읽기 전용 DB 계정으로 31개 맵을 조회했고 게임 서버 health 응답과 실제 워크플로 화면의 깨진 채석장 리소스 23종 로딩을 확인했습니다.
 
 스냅샷 파일 게시 직전 오류는 이전 `current.yaml`을 유지합니다. 재실행하면 이미 완성된 세대 디렉터리를 검증하여 재사용합니다. 종료되지 않은 작업은 120초 lease 만료 후 새 실행으로 복구하며, 이전 실행의 완료 요청은 거절합니다. 복구·충돌 테스트는 격리된 테스트 DB와 임시 파일 경로에서 수행합니다. 주기 작업자의 최근 오류는 다음 재시도 전까지 남으므로 heartbeat만으로 연결의 현재 장애 여부를 단정하지 않고 `database-status` 응답과 최근 완료 로그를 함께 확인합니다.
 
@@ -627,7 +633,7 @@ SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml python3 workflow/common/mana
 
 시드 재실행은 최초 영수증을 반환하며 이후 DB 편집값을 되돌리지 않습니다. 다른 내용의 최초 시드는 거절합니다. 공용 속성 저장으로 세대가 바뀌면 문서 revision이 같아도 이전 맵 초안은 거절하며, 다시 조회·검증한 초안만 저장합니다. 이 두 보호 조건을 실제 PostgreSQL 회귀검사에 포함했습니다.
 
-#### 콘텐츠 DB 전환 완료 검증 범위
+##### 당시 콘텐츠 DB 전환 검증 범위
 
 | 요구사항 | 구현·검증 근거 |
 | --- | --- |
@@ -643,11 +649,11 @@ SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml python3 workflow/common/mana
 
 검증 환경은 로컬 PostgreSQL과 로컬 관리·게임 서버입니다. AWS 배포는 수행하지 않았습니다. 배포 시 CDN 이미지 선게시와 비밀·DB 연결 설정을 해당 환경에 적용해야 합니다. 과거 파일 시드는 보존하며 현재 DB 변경을 확인하려면 DB 모드 또는 최신 `current.yaml` 스냅샷을 사용합니다. 기존 파일 모드 검사에서 발견한 이전 배치 오류를 최신 DB의 오류로 간주하지 않습니다.
 
-### 에셋 원장 지연 동기화 (2026-10-25 정정)
+### 에셋 원장 지연 동기화
 
-워크플로는 DB를 즉시 수정하고 독립 주기 작업자가 `map-assets database-sync`로 에셋 원장을 지연 동기화합니다. 맵 원본·등록부와 인접 백엔드의 `map-data.lock.yaml` 파일 집합·해시를 검증하고, 맵이 변경되면 원본·등록부와 백엔드 잠금을 함께 갱신합니다. 변경할 문서가 없거나 같은 세대의 완료 영수증이 있어도 파일 일치를 재검증합니다. 잠금이 없거나 기존 상태가 다르면 완료로 취급하지 않습니다. 처리 중 예외가 발생하면 변경 파일의 이전 내용을 복원합니다. 이 복원은 프로세스 강제 종료나 시스템 장애에 대한 원자적 트랜잭션을 보장하지 않으므로 이후 파일 비교가 필요합니다. 프론트엔드 잠금은 직접 갱신하지 않습니다. 변경 없는 파일은 다시 쓰지 않습니다. 파일 원장을 재시드했을 때 DB와 동일한 속성·맵을 복원할 수 있어야 합니다.
+에셋 API의 작업자는 DB 편집 후 `map-assets database-sync`로 [원장과 소비자 파일](#에셋-원장-발행과-소비자-파일)을 동기화한다. 같은 세대의 완료 영수증이 있어도 파일 집합과 해시를 재검증한다. 잠금 누락이나 기존 해시 불일치를 성공으로 처리하지 않는다. 실행 잠금과 완료 영수증은 에셋 저장소의 Git 제외 경로 `.local/content-ledger/`에서 관리한다.
 
-세대별 스냅샷 생성은 중단했습니다. `snapshots/`는 이전 구현의 전환 자료로 Git에서 제외하며 원장으로 사용하지 않습니다. 이전 완료 세대는 검증된 보관 자료에서 한 번 원장에 반영합니다. 실행 잠금·완료 영수증은 에셋 레포의 Git 제외 경로 `.local/content-ledger/`에서 관리합니다. 기존 `database-snapshot` 명령과 `snapshot` 실행기 이름은 실행 중인 설정 호환을 위한 별칭이며, 현재 동작은 원장 동기화입니다. 위 스냅샷을 정식 파일 원장으로 설명한 내용보다 이 절을 우선합니다.
+과거 DB 백업용 `snapshots/`는 원장으로 사용하지 않는다. `database-snapshot`과 `snapshot` 실행기 이름은 동기화 호환용이다. [리뷰 빌드의 불변 스냅샷](../skills/shared/slime-game-qa/SKILL.md#원장-변경과-자동-재시도)은 한 빌드에서 읽는 발행 입력을 고정하는 별도 절차다.
 
 ### 크롭 알파 기준
 
@@ -685,7 +691,7 @@ SLIME_CONTENT_CONFIG_FILE=/absolute/connection.yaml python3 workflow/common/mana
 
 ### 발광 이펙트 좌표 검수
 
-맵 검수의 `발광 이펙트 좌표 검수`는 빌보드에 연결된 공용 발광 영역과 프레임별 정렬 영역을 편집한다. 이미지는 등록 원본을 유지하며, 저장은 콘텐츠 DB의 `effect_assets`에 반영한다. 독립 원장 동기화 작업자가 `assets/sprites/effects/catalog.yaml`과 등록부를 갱신한다. 맵별 연결 객체·배치 좌표는 기존 맵 편집에서 관리한다.
+맵 검수의 `발광 이펙트 좌표 검수`는 빌보드에 연결된 공용 발광 영역과 프레임별 정렬 영역을 편집한다. 이미지는 등록 원본을 유지하며, 저장은 에셋 DB의 `effect_assets`에 반영한다. 독립 원장 동기화 작업자가 `assets/sprites/effects/catalog.yaml`과 등록부를 갱신한다. 맵별 연결 객체·배치 좌표는 기존 맵 편집에서 관리한다.
 
 GUI와 CLI는 `map-assets effect-list`, `effect-load`, `effect-save`를 공유한다. 목록은 `{}`, 조회는 `{"id":"glow-mushroom-single-v1"}`을 사용한다. 저장은 `id`, 조회 응답의 `revision`을 넣은 `expectedRevision`, UUID `requestId`, `alignment`를 전달한다. `alignment`는 고정 연결 식별자 `texture`·`key`, 밝기 `alpha`, 정규화된 좌·상·우·하 `target`, 프레임별 사각형 `frames`다. 등록된 다른 이펙트 시트로 교체할 때는 동일한 저장 요청에 선택적 `image` 경로를 넣는다. 경로는 에셋 등록부의 이펙트 PNG여야 하며 기존 `expectedRevision`·`requestId` 검증을 동일하게 적용한다. 동시 편집 충돌은 최신 원본을 조회하여 해결한다. 프레임 재생은 브라우저에서 처리하며 미리보기만으로 저장하지 않는다.
 
@@ -703,17 +709,25 @@ Kimodo 신규 직접 포즈·DWPose 영상은 SOMA 원본과 동일한 30fps·�
 
 Kimodo 카메라 고도: GUI의 `카메라 고도`와 CLI JSON의 `camera_elevation_degrees`는 정수 0·15·30을 사용한다. 양수는 대상 위에서 내려다보는 각도이며, 생략한 과거 요청은 0도다. 좌우 출력 방향과 함께 적용하고 SOMA 렌더·직접 포즈·DWPose 비율 계산에 같은 카메라 회전을 사용한다. 이력 복원 시 저장된 고도를 불러오며 모션 원본은 회전하지 않는다.
 
-### 개발 DB의 배포 원장 출력 — 2026-10-30
+### 에셋 원장 발행과 소비자 파일
 
-`map-assets database-sync`의 URL·CLI 계약은 유지합니다. 원장 출력은 개발 DB 편집 결과를 기존 에셋 저장소 경로에 반영하며 커밋·푸시·배포를 자동 실행하지 않습니다. 결과의 `changedFiles`는 에셋 저장소 상대 경로와 `beforeSha256`·`afterSha256`을 제공하며, `consumerLocksUpdated`는 이번 실행에서 백엔드 맵 잠금을 갱신했을 때 true입니다. 변경 파일 수에는 갱신한 잠금도 포함됩니다. 수신 payload의 최상위 필드·세대·맵 revision 목록과 허용 맵 경로를 검사하며 `monster_spawns/`는 공개 맵 출력 대상이 아닙니다. `map_spawns/`는 플레이어 시작점 정보로 유지합니다. 이는 모든 중첩 도메인 필드의 공개 검증 완료를 의미하지 않습니다.
+[발행 코드](../workflow/domains/map_assets/database_ledger.py)는 세대·맵 리비전·허용 경로와 기존 파일 해시를 확인하고 변경된 파일만 반영한다. `monster_spawns/`는 공개 맵 출력에서 제외하고 플레이어 시작점 `map_spawns/`는 유지한다. 이 검사가 모든 중첩 필드의 공개 적합성을 보장하지는 않는다.
+
+| 변경 대상 | 동기화 시 확인할 소비자 파일 |
+|---|---|
+| 맵 문서 | 공식 서버의 `slime-server/map-data.lock.yaml` 또는 설정된 검수 잠금 |
+| [표시 속성](../workflow/domains/map_assets/display_lock.py) | 프론트엔드 `sprite-assets.lock.yaml`의 해당 원본 해시 |
+| [빌보드 이미지 교체](../workflow/domains/map_assets/billboard_versions.py) | 같은 잠금의 논리 경로·원본 경로·해시와 `src/game/terrain/scenery.asset-list.yaml`의 원본 연결 |
+
+응답의 `updatedFiles`는 소비자 파일을 포함한 변경 수다. `changedFiles`는 소비자 파일과 등록 편집 객체를 제외한 에셋 상대 경로 및 `beforeSha256`·`afterSha256` 목록이다. `consumerLocksUpdated`는 위 소비자 파일 중 하나라도 갱신되면 참이다. 변경 대상이 없으면 거짓일 수 있으므로 세대·`manifestHash`와 대상 파일의 실제 해시를 함께 대조한다.
 
 원장 반영 중 예외가 발생하면 실제 교체한 파일만 이전 내용으로 되돌린다. 교체 후 외부에서 다시 변경된 파일은 덮어쓰지 않고 복원 확인 필요로 중단한다. 임시 파일은 대상 디렉터리에서 고유 이름으로 만들고 대상 파일의 권한을 유지한다. 여러 파일 사이의 강제 종료·시스템 장애 복구를 보장하지 않으므로 재실행 전에 맵 원본·등록부·백엔드 잠금 상태를 확인한다.
 
-출력 이후 소비자 잠금이 기존 해시를 가리키면 소비 검증이 실패할 수 있습니다. 배포 준비에서 원장 버전을 검토·고정한 뒤 각 소비자의 잠금 갱신·검증을 완료해야 합니다. 자동으로 인접 저장소를 고치는 동작은 제공하지 않습니다. 독립 에셋 DB API 연결과 소비자 배포 준비의 자동화는 후속 구현 범위입니다. 이번 변경은 출력 대상 경계와 전달 검증을 다루며 운영 DB·원장 파일에 자동 적용하지 않았습니다.
+동기화는 커밋·푸시·운영 배포를 실행하지 않는다. 발행 이후 [리뷰 로그](../skills/shared/slime-game-qa/SKILL.md#리뷰-서비스-로그-점검)와 실행 서버의 실제 적용 여부를 따로 확인한다.
 
 원장 동기화의 로컬 영수증이 없거나 DB 완료 세대와 다르면 독립 에셋 API에 `snapshots/export?replay=true`로 현재 세대를 다시 요청한다. 과거 백업·파일 스냅샷을 읽지 않는다. 원장 출력과 DB 완료 응답의 완료 여부·세대가 전달된 원장과 일치할 때만 로컬 영수증을 원자적으로 교체한다. 완료 응답이 불명확하면 완료로 표시하지 않고 다음 조회에서 DB 상태와 재출력을 확인한다. 연결 API가 재출력을 지원하지 않으면 명시적으로 실패하며 구 스냅샷 복구로 우회하지 않는다.
 
-DB 폐기 원장을 출력할 때 등록부의 `source.lifecycle_status`를 `retired`로 기록하고 활성 빌보드 카탈로그·공용 표시 속성에서 제외한다. 원본 이미지 경로와 파일은 보존한다. DB가 전달한 맵 배치 제거를 함께 출력하며 소비자 잠금 파일은 별도 배포 준비에서 갱신한다. 같은 폐기 세대를 반복 출력해도 폐기 에셋을 활성 목록에 복원하지 않는다.
+DB 폐기 원장을 출력할 때 등록부의 `source.lifecycle_status`를 `retired`로 기록하고 활성 빌보드 카탈로그·공용 표시 속성에서 제외한다. 원본 이미지 경로와 파일은 보존한다. DB가 전달한 맵 배치 제거를 함께 출력하며 위 표에 따라 맵 잠금 반영을 확인한다. 폐기한 이미지가 별도 소비자 목록에 남았는지도 검증한다. 같은 폐기 세대를 반복 출력해도 폐기 에셋을 활성 목록에 복원하지 않는다.
 
 빌보드 DB 이미지 편집의 발행 순서와 재시도는 [빌보드 이미지 게시와 복구](#빌보드-이미지-게시와-복구)를 따른다. 해시별 등록 이미지는 생성 이력·백업과 별개이며 자동 정리되지 않는다.
 
@@ -782,9 +796,9 @@ python3 tools/manager.py command map-assets building-replace --texture "$ID" --i
 
 ### 도시맵 원장 초안 명령
 
-`map-assets city-edit-load`는 `{"map":"stonewarm"}` 입력으로 도시 원장 문서와 콘텐츠 세대·문서 revision을 조회한다. `city-edit-preview`는 조회 결과의 `map`, `generation`, `revision`, `document`를 입력받아 워크플로에서 도시 배치 검증을 수행하고 초안 토큰을 반환한다. `city-edit-save`는 같은 입력에 반환된 `token`을 추가해 저장한다. 저장 직전 워크플로가 도시 배치를 다시 검증하고, 에셋 서비스는 세대·revision 충돌 검사를 수행한다. 입력 문서 전체를 전달하므로 저장 전 기존 빌보드·건물·지형 변경을 확인한다.
+`map-assets city-edit-load`는 `{"map":"stonewarm"}` 입력으로 도시 원장 문서와 에셋 DB 세대·문서 revision을 조회한다. `city-edit-preview`는 조회 결과의 `map`, `generation`, `revision`, `document`를 입력받아 워크플로에서 도시 배치 검증을 수행하고 초안 토큰을 반환한다. `city-edit-save`는 같은 입력에 반환된 `token`을 추가해 저장한다. 저장 직전 워크플로가 도시 배치를 다시 검증하고, 에셋 서비스는 세대·revision 충돌 검사를 수행한다. 입력 문서 전체를 전달하므로 저장 전 기존 빌보드·건물·지형 변경을 확인한다.
 
-명령은 콘텐츠 DB 모드에서 사용하며 서비스와 게이트웨이에 변경된 코드가 반영되어야 한다. 현재 이 명령은 CLI와 공용 게이트웨이에서 제공하며 도시맵 GUI 편집 패널은 아직 연결하지 않았다.
+명령은 에셋 DB 모드에서 사용하며 서비스와 게이트웨이에 변경된 코드가 반영되어야 한다. 현재 이 명령은 CLI와 공용 게이트웨이에서 제공하며 도시맵 GUI 편집 패널은 아직 연결하지 않았다.
 
 ## 스프라이트 시트 편집기
 

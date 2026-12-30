@@ -22,6 +22,8 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 | 전투필드 검수 | [전투필드 검수](shared/slime-battlefield-review/SKILL.md) | 장면·영역별 재현 조건, 고저·빌보드·우회 경로와 검증 범위 |
 | 난이도 비교 | [전투 밸런스](shared/slime-game-qa/references/balance-main.md) | 동일 조건으로 비교한 승률과 승리 비용. 수치 변경은 별도 요청으로 처리 |
 | 캐릭터 스토리 구현 | [장면과 필드 연결](domains/character-story-implementation-main.md) | 분기·저장 검증, 필드별 이글아이뷰와 게임 연결 기록 |
+| 에셋 등록·발행 | [저장 경로 결정](shared/slime-ledger-edit/SKILL.md#저장-경로-결정) · [소비자 파일](../docs/management-clients.md#에셋-원장-발행과-소비자-파일) | 소유 DB, 요청 ID, 세대·리비전과 발행 해시 |
+| 리뷰 빌드 | [리뷰 로그 판정](shared/slime-game-qa/SKILL.md#리뷰-서비스-로그-점검) | 전체·부분 빌드 구분, 입력 해시, 게시 결과와 후속 발행 여부 |
 | 공통 게임 QA | [스토리](shared/slime-game-qa/references/story-play-main.md) · [전투](shared/slime-game-qa/references/battle-play-main.md) | 일반 플레이와 관리자 재현을 구분한 관찰 결과, 수정 후 재현 조건 |
 | 삽화 검수 | [전달 방식](../docs/story-image-review.md#검수-html-저장과-전달) · [항목별 승인](../docs/report-review-main.md) | 컷 ID와 후보 리비전, 선택 항목과 승인 범위 |
 | 외부 도구 | [협업](domains/antigravity-main.md) · [크레딧 이미지](domains/image-credit-main.md) | 요청별 회신 또는 생성 결과와 미확인 항목 |

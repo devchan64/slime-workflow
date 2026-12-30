@@ -31,7 +31,8 @@ description: SLIME 공통 게임 QA, 로그인 리뷰, TUI review 서비스 로�
 ### 원장 변경과 자동 재시도
 
 - 전체 빌드가 반복되면 각 `/review/watch` 구간에서 `/review/changed` 경로와 실패 원문을 대조한다. `slime-assets/ledger/manifest.yaml`과 UI 파일이 함께 바뀌면 공유 입력 변경으로 전체 빌드가 선택된다. 경로만으로 원장을 수정한 주체를 추정하지 않는다.
-- `원장 읽기 중 세대 변경`은 원장을 읽는 도중 기준 데이터가 바뀐 경우다. 실패 시각과 다음 `실패 후 재시도` 기록을 연결한다. 새 입력이 감지되면 대기 시간이 끝나기 전에도 전체 재시도가 시작될 수 있다. 변경이 없으면 [감시 코드](../../../review/service.py)의 RETRY_SECONDS 이후 재시도한다.
+- [감시기](../../../review/service.py)의 `/review/wait`는 입력 확인 단계의 대기다. 빌드 중 `/review/publication-changed`와 같은 실행의 `/review/finish`에서 `waiting`·종료 코드 75가 확인되면 발행 입력이 안정된 뒤 `발행 변경 후 재시도`로 전체 빌드가 시작되는지 확인한다. 일반 `failed`는 `실패 후 재시도`로 추적한다. 입력 변경이 없으면 일반 실패에만 `RETRY_SECONDS`를 적용한다.
+- 전체 빌드의 [불변 입력](../../../workflow/common/review_snapshot.py)은 `/review/snapshot`에 기록된 해시로 식별한다. 같은 실행에서 `ready`·종료 코드 0·`finished == lastSuccess`를 확인한 뒤 게시본 `.tmp/manager-current/manager-source.json`의 `publicationDigest`와 비교한다. 해시는 DB 세대 번호가 아니다. 빌드 중 새 발행이 있었다면 이전 빌드 성공과 최신 반영을 구분하고 후속 전체 빌드의 해시까지 추적한다. 게시본이 이미 교체됐거나 근거가 없으면 해당 실행의 해시 대조는 미확인으로 남긴다.
 - 새 입력이 재시도를 앞당겨도 실행 사유는 해당 `/review/watch` 기록을 따른다. 재시도 결과는 [발행 결과 추적](#맵-불일치와-발행-결과-추적)에서 확인한다. 그 뒤 `입력 변경`으로 새 빌드가 시작됐다면 복구 시각과 새 빌드의 원인을 따로 보고한다. 이전 성공 시각만 남아 있으면 복구 여부는 미확인으로 표시한다.
 
 ### 맵 불일치와 발행 결과 추적
