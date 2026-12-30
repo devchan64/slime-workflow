@@ -4,6 +4,10 @@
 
 [편성 기준](https://github.com/devchan64/slime-workflow/blob/main/docs/story-editor/illustration-main.md)과 [제작·채택 절차](https://github.com/devchan64/slime-workflow/blob/main/docs/story-illustration-rules.md)를 함께 적용한다.
 
+## 질감 보정 지시
+
+[질감 재검수](../../../domains/story-art-texture-main.md#질감-재검수)에 따라 장면별 생성 지시에 유지할 동작과 소품, 줄일 잔결, 남길 재질 표현을 구분한다. 과다·부족 메모가 모두 있으면 각 리비전의 문제 부위를 확인하고 공통 영문 화풍 원문은 유지한다.
+
 ## 장면별 복장 확인
 
 [활동 지역과 복장](../../../../docs/story-editor/cast-main.md#활동-지역과-복장)을 기준으로 도시·필드 원화와 인물의 작업 동작을 대조한다. 장면 지시에는 채택된 기본복과 이번 장면에 입거나 벗는 겉옷·보호구를 구분한다. 지역 이동만으로 복장을 바꾸지 않는다.
