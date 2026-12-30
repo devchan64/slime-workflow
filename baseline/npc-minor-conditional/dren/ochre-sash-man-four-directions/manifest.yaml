@@ -1,5 +1,6 @@
 version: main
 status: user_approved
+exclusive_to: 드렌
 subject: 황토색 허리띠 남성
 path: ochre-sash-man-four-directions-main.png
 sha256: 4de7c3499815f75e7dba04ad49bc11cc3f9b26f03698950a2f25157995d250aa

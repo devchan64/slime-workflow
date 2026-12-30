@@ -13,9 +13,12 @@ NPC_INDEX = BASELINE_SOURCE_ROOT / 'npc-main.md'
 KEY_FIGURES_ROOT = BASELINE_SOURCE_ROOT / 'npc-key-figures'
 GUILD_ROOT = BASELINE_SOURCE_ROOT / 'npc-guild'
 LEGACY_ROLE_ROOT = BASELINE_SOURCE_ROOT / 'npc-roles'
-PROLOGUE_ROOT = BASELINE_SOURCE_ROOT / 'character-story' / 'garam' / 'ep00-prologue'
+COMPANION_ROOT = BASELINE_SOURCE_ROOT / 'npc-companions'
+TEMPORARY_SHEET_INDEX = BASELINE_SOURCE_ROOT / 'temporary-sheets-main.md'
+TEMPORARY_COMPANIONS = {'kiran', 'yeoul'}
+SHEET_DIRECTORY = 'sprite-sheets'
 NPC_DOMAIN_ROOTS = (
-    BASELINE_SOURCE_ROOT / 'npc-companions',
+    COMPANION_ROOT,
     KEY_FIGURES_ROOT,
     BASELINE_SOURCE_ROOT / 'npc-regional',
     GUILD_ROOT,
@@ -65,8 +68,18 @@ ILLUSTRATION_ONLY_FIGURES = {
     'galpi': ('갈피', 'r2'),
 }
 RETIRED_WALK_NPCS = {'mire', 'raon'}
-SHARED_MINOR_ACTOR = 'eden'
-SHARED_ARTWORK = 'shared'
+EDEN_ID = 'eden'
+EDEN_ART = NAMED_MINOR_ROOT / EDEN_ID / 'four-directions'
+MIGRATED_MINOR_IDS = {
+    EDEN_ID, 'eric', 'nabi', 'olga', 'aldo', 'jack', 'vincent', 'oliver', 'toma', 'greg', 'ren', 'jeff',
+}
+# 장면 전용 원화와 과거 시안은 역할별 제작 기록에서만 추적한다.
+SCENE_RECORDS = {
+    EXTRAS_BY_ROLE['주민'] / 'prisoner': 'cs-garam-ep00-prisoner',
+    EXTRAS_BY_ROLE['여행자'] / 'injured-traveler': 'cs-garam-ep00-injured-traveler',
+    EXTRAS_BY_ROLE['여행자'] / 'witness-four-directions': 'cs-garam-ep02-witness-four-directions',
+    EXTRAS_BY_ROLE['담당자'] / 'intake-four-directions': 'cs-garam-ep02-intake-four-directions',
+}
 SUPPORTING_MOTION_SOURCES = {
     YUNA_ID: YUNA_SOURCE,
     'mael': SUPPORTING_ROOT / 'mael',
@@ -81,7 +94,7 @@ MINOR_MOTION_SOURCES = {
     'dren': REGIONAL_CONDITIONAL_ROOT / 'dren',
     'barden': REGIONAL_CONDITIONAL_ROOT / 'barden',
     'dami': NAMED_MINOR_ROOT / 'dami',
-    SHARED_MINOR_ACTOR: NAMED_MINOR_ROOT / SHARED_MINOR_ACTOR,
+    EDEN_ID: NAMED_MINOR_ROOT / EDEN_ID,
 }
 
 
@@ -110,6 +123,24 @@ class BaselineSourcePathTests(unittest.TestCase):
                     self.assertEqual(sha256(source.read_bytes()).hexdigest(), sheet['sha256'])
                 self.assertEqual(record['sha256'], sheet['sha256'])
 
+    def test_temporary_companion_sheets_match_adopted_revisions(self):
+        """임시 시트만 등록한 동행자도 채택본과 교체 목록이 모두 있어야 한다."""
+        index = TEMPORARY_SHEET_INDEX.read_text(encoding='utf-8')
+        for actor in TEMPORARY_COMPANIONS:
+            with self.subTest(actor=actor):
+                root = COMPANION_ROOT / actor
+                sheets = root / SHEET_DIRECTORY
+                main = sheets / f'{actor}-idle-down-right-main.png'
+                revision = sheets / f'{actor}-idle-down-right-r1.png'
+                self.assertFalse(sheets.is_symlink())
+                self.assertTrue(main.resolve(strict=True).is_relative_to(root))
+                self.assertTrue(revision.resolve(strict=True).is_relative_to(root))
+                self.assertEqual(sha256(main.read_bytes()).digest(), sha256(revision.read_bytes()).digest())
+                link = main.relative_to(BASELINE_SOURCE_ROOT).as_posix()
+                rows = [row for row in index.splitlines() if f']({link})' in row]
+                self.assertEqual(len(rows), 1)
+                self.assertIn(f'`character.{actor}.idle`', rows[0])
+
     def test_npc_directories_match_approved_references(self):
         sources = {**MINOR_MOTION_SOURCES, **SUPPORTING_MOTION_SOURCES}
         for root in NPC_DOMAIN_ROOTS:
@@ -118,6 +149,10 @@ class BaselineSourcePathTests(unittest.TestCase):
             self.assertTrue(directories, root)
             for directory in directories:
                 self.assertFalse(directory.is_symlink())
+                if root == COMPANION_ROOT and directory.name in TEMPORARY_COMPANIONS:
+                    # 정식 인물 기록이 추가되면 아래의 일반 검증을 그대로 적용한다.
+                    if {item.name for item in directory.iterdir()} == {SHEET_DIRECTORY}:
+                        continue
                 # 개명 후에도 기존 에셋 출처는 등록 ID를 사용한다.
                 manifest = yaml.safe_load((directory / 'manifest.yaml').read_text(encoding='utf-8'))
                 character_id = manifest['character_id']
@@ -155,18 +190,15 @@ class BaselineSourcePathTests(unittest.TestCase):
                         current_image_references.append(current_manifest_data[reference_field_name])
                 for current_reference_data in current_image_references:
                     current_image_path = (npc_directory / current_reference_data['path']).resolve()
-                    # 이든의 4방향 전신만 공용이다. 초상화와 동작 입력은 인물 폴더에 둔다.
-                    if (character_id == SHARED_MINOR_ACTOR
+                    self.assertTrue(current_image_path.is_relative_to(npc_directory))
+                    if (character_id == EDEN_ID
                             and current_reference_data is current_manifest_data['four_directions_reference']):
-                        self.assertIn(current_image_path.parent.parent, EXTRAS_BY_ROLE.values())
-                        shared_record = current_image_path.parent / 'manifest.yaml'
-                        shared = yaml.safe_load(shared_record.read_text(encoding='utf-8'))
-                        self.assertEqual(shared['path'], current_image_path.name)
-                        self.assertEqual(shared['sha256'], current_reference_data['sha256'])
-                        self.assertEqual(current_manifest_data['field_motion_review']['source_sheet'],
-                                         current_reference_data['path'])
-                    else:
-                        self.assertTrue(current_image_path.is_relative_to(npc_directory))
+                        art = yaml.safe_load((EDEN_ART / 'manifest.yaml').read_text(encoding='utf-8'))
+                        self.assertEqual(current_image_path, EDEN_ART / art['path'])
+                        self.assertEqual(art['sha256'], current_reference_data['sha256'])
+                        review = current_manifest_data['field_motion_review']
+                        self.assertEqual(review['source_sheet'], current_reference_data['path'])
+                        self.assertEqual(review['source_sheet_sha256'], art['sha256'])
                     self.assertEqual(sha256(current_image_path.read_bytes()).hexdigest(), current_reference_data['sha256'])
 
     def test_yuna_registered_sources_resolve_to_supporting_art(self):
@@ -186,14 +218,14 @@ class BaselineSourcePathTests(unittest.TestCase):
             self.assertTrue(source.is_file())
             self.assertFalse(source.is_symlink())
 
-        # 검수본과 등록 초상화가 참조하는 파일은 프롤로그 폴더에서 검증한다.
+        # 검수본과 등록 초상화가 참조하는 파일은 이관된 역할별 폴더에서 검증한다.
         expected = {
-            'prisoner/character-prisoner-four-directions-v1.png': '5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff',
-            'prisoner/character-prisoner-face-front-square-v1.png': '339d443298bc465a3bc2619619270ea41d4545c1421a927b52135113503765d5',
-            'injured-traveler/character-injured-traveler-four-directions-v1.png': '87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e',
+            'npc-extras-villager/prisoner/character-prisoner-four-directions-v1.png': '5d6c636e5802ccb28554e223ef7831d640a2bb9925aa8e80096d1fad676974ff',
+            'npc-extras-villager/prisoner/character-prisoner-face-front-square-v1.png': '339d443298bc465a3bc2619619270ea41d4545c1421a927b52135113503765d5',
+            'npc-extras-traveler/injured-traveler/character-injured-traveler-four-directions-v1.png': '87646313a25375e4ec7f01275c3eb68a6c17ff1addd60d8e53cb1f308690673e',
         }
         for path, digest in expected.items():
-            self.assertEqual(sha256((PROLOGUE_ROOT / path).read_bytes()).hexdigest(), digest)
+            self.assertEqual(sha256((BASELINE_SOURCE_ROOT / path).read_bytes()).hexdigest(), digest)
 
     def test_exclusive_art_stays_in_its_character_directory(self):
         owners = set()
@@ -206,10 +238,6 @@ class BaselineSourcePathTests(unittest.TestCase):
                 with self.subTest(category=category, character=directory.name):
                     self.assertFalse(directory.is_symlink())
                     main = yaml.safe_load((directory / 'manifest.yaml').read_text(encoding='utf-8'))
-                    if directory == MINOR_MOTION_SOURCES[SHARED_MINOR_ACTOR]:
-                        self.assertEqual(main['artwork_type'], SHARED_ARTWORK)
-                        self.assertNotIn('exclusive_to', main)
-                        continue
                     owner = main['exclusive_to']
                     self.assertNotIn(owner, owners)
                     owners.add(owner)
@@ -221,23 +249,45 @@ class BaselineSourcePathTests(unittest.TestCase):
                         self.assertTrue(image.is_relative_to(directory))
                         self.assertEqual(sha256(image.read_bytes()).hexdigest(), reference['sha256'])
 
+    def unique_owner_row(self, table, owner):
+        rows = [row for row in table.splitlines() if row.startswith(f'| {owner} |')]
+        self.assertEqual(len(rows), 1, owner)
+        return rows[0]
+
     def test_minor_index_links_to_each_exclusive_source_once(self):
         self.assertFalse(RETIRED_MINOR_ALIAS.exists() or RETIRED_MINOR_ALIAS.is_symlink())
         index = MINOR_INDEX.read_text(encoding='utf-8')
+        # 전체 색인에는 이관 내역만 허용하고 등급별 명부와 같은 인물·원화를 가리키는지 확인한다.
+        overview, migration = index.split('## 전용 원화 이관', 1)
+        migrated = set()
         for root in MINOR_ROOTS:
             catalog = root / 'README.md'
-            self.assertIn(f']({root.name}/{catalog.name})', index)
+            self.assertIn(f']({root.name}/{catalog.name})', overview)
             listing = catalog.read_text(encoding='utf-8')
             for record in root.glob('*/manifest.yaml'):
-                with self.subTest(character=record.parent.name):
+                actor = record.parent.name
+                with self.subTest(character=actor):
                     data = yaml.safe_load(record.read_text(encoding='utf-8'))
-                    # 이든은 동작과 초상화만 일반 단역 폴더에 보관한다.
-                    if record.parent == MINOR_MOTION_SOURCES[SHARED_MINOR_ACTOR]:
-                        continue
+                    owner = data['exclusive_to']
+                    if actor == EDEN_ID:
+                        record = EDEN_ART / 'manifest.yaml'
+                        data = yaml.safe_load(record.read_text(encoding='utf-8'))
+                        self.assertEqual(data['exclusive_to'], owner)
                     link = record.relative_to(root).as_posix()
                     self.assertEqual(listing.count(f']({link})'), 1)
-                    self.assertIn(f"| {data['exclusive_to']} |", listing)
-                    self.assertNotIn(f"| {data['exclusive_to']} |", index)
+                    listed = self.unique_owner_row(listing, owner)
+                    self.assertIn(f']({link})', listed)
+                    self.assertNotIn(f'| {owner} |', overview)
+                    if actor not in MIGRATED_MINOR_IDS:
+                        self.assertNotIn(f'| {owner} |', migration)
+                        continue
+                    migrated.add(actor)
+                    entry = self.unique_owner_row(migration, owner)
+                    image = record.parent / data['path']
+                    for source in (record, image):
+                        self.assertIn(f']({source.relative_to(BASELINE_SOURCE_ROOT).as_posix()})', entry)
+                    self.assertIn(f']({image.relative_to(root).as_posix()})', listed)
+        self.assertEqual(migrated, MIGRATED_MINOR_IDS)
 
     def test_supporting_sources_use_current_paths_without_aliases(self):
         for retired in [RETIRED_SUPPORTING_ALIAS, *(JULIAN_SOURCE / name for name in JULIAN_LEGACY_FILES)]:
@@ -262,6 +312,9 @@ class BaselineSourcePathTests(unittest.TestCase):
                 self.assertFalse(directory.is_symlink())
                 self.assert_shared_appearance(directory, role_section)
 
+        for directory in SCENE_RECORDS:
+            self.assertTrue((directory / 'manifest.yaml').is_file(), directory)
+
     def assert_shared_appearance(self, directory, role_section):
         record = directory / 'manifest.yaml'
         with self.subTest(appearance=record.parent.name):
@@ -271,7 +324,13 @@ class BaselineSourcePathTests(unittest.TestCase):
             self.assertTrue(image.is_relative_to(record.parent))
             self.assertEqual(sha256(image.read_bytes()).hexdigest(), data['sha256'])
             link = image.relative_to(BASELINE_SOURCE_ROOT).as_posix()
-            self.assertEqual(role_section.count(f'](../{link})'), 1)
+            if directory in SCENE_RECORDS:
+                self.assertEqual(data['reference_id'], SCENE_RECORDS[directory])
+                listing = (directory.parent / 'README.md').read_text(encoding='utf-8')
+                self.assertEqual(listing.count(f']({directory.name}/manifest.yaml)'), 1)
+                self.assertNotIn(f'](../{link})', role_section)
+            else:
+                self.assertEqual(role_section.count(f'](../{link})'), 1)
 
     def test_default_player_sheet_paths(self):
         player_ledger_path = WORKFLOW_REPOSITORY_ROOT / 'ledger/baselines/player-garam.yaml'
