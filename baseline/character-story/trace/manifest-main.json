@@ -1,0 +1,47 @@
+[
+  {
+    "name": "슬라임 4방향",
+    "path": "slime-four-directions-main.png",
+    "sha256": "2e52a1b78f771cb280d85702994b7ac3c278bf31bcb88d3ed68af72a979f1a6f",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "474410b572cfecdc228ca2df18ce5194b9711582cf0eb47b1226fd603484f09e"
+    ],
+    "approval": "사용자 직접 채택"
+  },
+  {
+    "name": "트레이스와 슬라임 크기 비교",
+    "path": "trace-slime-scale-main.png",
+    "sha256": "41010ebf90acab5f6a6a66263e327c1b1367f067f9aa4526543d23f9befce292",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "474410b572cfecdc228ca2df18ce5194b9711582cf0eb47b1226fd603484f09e",
+      "ec2b8956676a3f4c619a1b14cb5eeee5e7e818364b0f98420ac5b21cb8e01def"
+    ],
+    "approval": "사용자 직접 채택"
+  },
+  {
+    "name": "슬라임 포획 덫",
+    "path": "slime-trap-main.png",
+    "sha256": "7713b1f7bbdc6595f92118d7ae398104426615f01d00a39e65f3cb45005579cd",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "474410b572cfecdc228ca2df18ce5194b9711582cf0eb47b1226fd603484f09e"
+    ],
+    "approval": "사용자 직접 채택"
+  },
+  {
+    "name": "슬라임 이송통",
+    "path": "slime-carrier-main.png",
+    "sha256": "ff947250e1423998d59ebbe04719b681291c6ad9d14eaf09ec39b78403efea28",
+    "adopted_from": "r2",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "474410b572cfecdc228ca2df18ce5194b9711582cf0eb47b1226fd603484f09e"
+    ],
+    "approval": "사용자 직접 채택"
+  }
+]
