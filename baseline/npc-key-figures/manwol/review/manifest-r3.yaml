@@ -23,3 +23,5 @@ references:
   sha256: 8fc775cb75ad8ef7dc7c2ea20a2ac1fa5935ed8ea88a45deec4f6f2caaf02b6e
 - path: ../../../../../slime-workflow/baseline/mannequin/female-warrior-four-directions-6.5heads-v1.png
   sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2
+prompt_sha256: 7affc2907d40f20b8c9938b8ad5fb32960c92ea7c5b239dc2b5e24b42e398e16
+prompt_ref: private:production-inputs/feinn/manwol/r3.txt

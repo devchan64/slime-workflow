@@ -21,3 +21,5 @@ references:
   sha256: f2bc114270bc50fd98d7aba4433aab10499377cb2821d864f8be449930bec6b2
 - path: ../../../../../slime-workflow/baseline/player/feinn/feinn-four-directions-main.png
   sha256: a35069498d677dbe91c6ac1de546d44c3cc7ad7bb7d60c84f7496b151948c6f4
+prompt_sha256: 273c04d9cedfa627bb53cb16ed5f2fea29103a151e6564205a1aad607bef6d9e
+prompt_ref: private:production-inputs/feinn/manwol/r1.txt

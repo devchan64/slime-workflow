@@ -21,3 +21,5 @@ references:
   sha256: 8080605cb388c1aad637f9780ed093b5bbd3e9c30c1e5ef8994553e6d913ebd3
 - path: ../../../../../slime-workflow/baseline/mannequin/male-body-four-directions-6.7heads-v1.png
   sha256: 56b7904fbaef94edab7f34e579279341cae828cee78bb177a33e1919b03bf42a
+prompt_sha256: 2dfad95a3e3a58e5eda018b5a7dd05fbf0c419a6ff2fddcba83c17610b0543f5
+prompt_ref: private:production-inputs/feinn/galpi/r2.txt
