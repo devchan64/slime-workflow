@@ -184,11 +184,29 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
           assert.equal(garden(6),undefined);
           assert.equal(garden(7).depth,12);
           const wall=(column,row)=>({textureKey:'field-dry-wall-v1',position:{column,row}});
+          // 캐시가 빈 첫 화면에서도 직선 담의 원본으로 양쪽 모서리를 합성해야 한다.
+          const source={width:384};
+          const samples=new Set();
+          const wallContext=new Proxy({
+            createLinearGradient:()=>({addColorStop(){}}),
+            drawImage(image,x,y){assert.equal(image,source);samples.add(y)},
+          },{get:(target,key)=>target[key]??(()=>{})});
+          scene.textures={
+            exists:()=>false,
+            get(key){
+              assert.equal(key,'field-dry-wall-v1');
+              return {getSourceImage:()=>source};
+            },
+            createCanvas:()=>({context:wallContext,refresh(){}}),
+          };
           for(const [row,neighbor] of [[11,10],[14,15]]){
+            samples.clear();
             const end=wall(23,row);
             const bend=objects=>drawCourtyardBend(scene,{id:'potpass'},end,objects,point,size,0,34);
             assert.equal(bend([end]),undefined);
+            assert.equal(samples.size,0);
             assert.equal(bend([end,wall(20,neighbor)]).depth,34);
+            assert.ok(Math.min(...samples)<160 && Math.max(...samples)>200);
           }
         """)
 
