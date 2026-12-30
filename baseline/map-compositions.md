@@ -93,6 +93,7 @@
 | [소금여울](city/saltford/README.md) | [썸네일](city/saltford/saltford-v1.png) | [main](city/saltford/saltford-eagle-eye-main.png) | — | — |
 | [물매듭](city/waterknot/README.md) | — | [main](city/waterknot/waterknot-eagle-eye-main.png) | — | — |
 | [솥고개](city/potpass/README.md) | — | [main](city/potpass/potpass-eagle-eye-main.png) | — | — |
+| [재울](city/jaeul/README.md) | — | [이글아이뷰 main](city/jaeul/jaeul-eagle-eye-main.png) | — | — |
 
 ## 야외: 길을 따라 시선이 이어지는 구도
 
