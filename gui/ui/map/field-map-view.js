@@ -1,3 +1,4 @@
+import {fieldLayerKinds,inspectReviewScene} from './field-layer-capture.mjs';
 import {orientMapReviewActor} from './field-map-renderer.js';
 import {gameSurfacePolicy,applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {createTownTerrainBlend,resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
@@ -157,6 +158,12 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  let currentHoverLabel=null;
  let currentResolveReady;
  let currentRejectReady;
+ const registeredSceneLayers=new WeakMap();
+ function registerReviewLayer(sceneLayerResult,layerSourceRecord){
+  for(const currentLayerImage of [sceneLayerResult].flat()){
+   if(currentLayerImage)registeredSceneLayers.set(currentLayerImage,layerSourceRecord);
+  }
+ }
  let currentReviewDisposed=false;
  let currentExportInProgress=false;
  const currentReadyPromise=new Promise((currentResolveValue,currentRejectValue)=>{currentResolveReady=currentResolveValue;currentRejectReady=currentRejectValue;});
@@ -287,6 +294,25 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  }
 
  return {
+  inspectDisplayedLayers(currentMapRecord,currentReviewFrame){
+   const projectedRoadCells=[];
+   for(const {cell,faces} of currentReviewFrame.cells){
+    const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[cell.row][cell.column]];
+    if(currentTerrainName!==reviewTerrain.road)continue;
+    for(const currentSurfaceFace of faces){
+     if(currentSurfaceFace.top)projectedRoadCells.push({position:cell,points:currentSurfaceFace.points});
+    }
+   }
+   if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
+   const sceneCaptureResult=inspectReviewScene(currentFieldScene,registeredSceneLayers,projectedRoadCells);
+   const measuredSourceIds=new Set(sceneCaptureResult.measuredLayerRecords.map(currentLayerRecord=>currentLayerRecord.id));
+   // 특수 장식이나 대체 그림이 등록 경로에서 빠졌을 때 빈 결과를 정상으로 기록하지 않는다.
+   const expectedSceneObjects=[...(currentMapRecord.objects??[]),...(currentMapRecord.buildings??[]),
+    ...(currentMapRecord.connections??[]),{id:fieldLayerKinds.actor}];
+   const missingSourceIds=expectedSceneObjects.map(currentSourceRecord=>currentSourceRecord.id)
+    .filter(currentSourceId=>!currentSourceId||!measuredSourceIds.has(currentSourceId));
+   return {...sceneCaptureResult,missingSourceIds};
+  },
   async exportWholeMapImage(currentGroundPoints){
    if(currentHoverGraphic?.scene)currentHoverGraphic.destroy();
    currentHoverGraphic=null;
@@ -415,6 +441,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentVisualRecord=currentManagedTower ? {...currentObjectRecord,...currentManagedTower.properties} : currentObjectRecord;
      const currentTowerTexture=currentManagedTower ? SAFE_TEXTURE_PREFIX+currentManagedTower.key : 'safe-tower';
      const currentSceneryResult=drawFieldSceneryObject(currentFieldScene,currentVisualRecord,currentObjectPlacement.screen,currentObjectDepth,currentTowerTexture,{...currentFieldFrame.options,shadowSurface:currentMapRecord});
+     registerReviewLayer(currentSceneryResult,{id:currentObjectRecord.id,kind:fieldLayerKinds.scenery,position:currentObjectRecord.position});
      if(currentObjectRecord.kind===reviewObject.decoration)currentSceneryResult.setData('mapEditorObjectRecord',currentObjectRecord);
     }
     const guardBoundsByGate=new Map();
@@ -429,6 +456,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentGuardDepth=Math.max(...currentGuardPlacement.cells.map(cell=>
       resolveFieldSurfaceDepth(cell,currentMapRecord,currentFieldFrame.options)));
      const currentGuardImage=currentFieldScene.add.image(currentGuardCenter.x+currentGuardRecord.offsetX,currentGuardCenter.y+currentGuardRecord.offsetY,currentGuardRecord.path).setOrigin(currentGuardRecord.anchorX,currentGuardRecord.anchorY).setDepth(currentGuardDepth+FIELD_REVIEW_TOWER_DEPTH);
+     registerReviewLayer(currentGuardImage,{id:currentGuardRecord.id??currentGuardRecord.path,kind:fieldLayerKinds.guard,position:currentGuardRecord.position});
      applyTerrainAmbientTint(currentGuardImage,currentMapRecord);
      currentGuardImage.setScale(currentFieldFrame.options.tileWidth*GUARD_CENTER_FOOTPRINT_SIZE/currentGuardImage.width);
      const {column,row}=currentGuardRecord.position;
@@ -440,6 +468,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const {column,row}=currentConnectionRecord;
      const guardBounds=guardBoundsByGate.get(`${column},${row}`);
      const marker=drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointCell.center.x,currentWaypointCell.center.y,guardBounds);
+     registerReviewLayer(marker,{id:currentConnectionRecord.id,kind:fieldLayerKinds.exit,position:currentConnectionRecord});
      currentFieldWaypointObjects.push(marker.setDepth(mapAnnotationDepth(currentMapRecord)));
     }
     if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;const cell=findFieldCell(p);if(!cell)throw Error('임시 빌보드 좌표가 맵 범위를 벗어났습니다.');drawTemporaryBillboard(p,currentMapRecord,cell.center,currentFieldFrame.options);}
@@ -464,6 +493,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     const currentActorCell=findFieldCell(currentViewSettings.characterCell);
     if(currentViewSettings.character&&currentActorCell){
      const currentReviewSprite=drawSharedReviewActor(currentActorCell.center,resolveFieldSurfaceDepth(currentActorCell.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor,currentMapRecord);
+     registerReviewLayer(currentReviewSprite,{id:fieldLayerKinds.actor,kind:fieldLayerKinds.actor,position:currentViewSettings.characterCell});
      orientMapReviewActor(currentReviewSprite,currentViewSettings.rotation,currentCharacterRecord.frame);
     }
     if(currentViewSettings.storyFrame)drawStoryFrameActors(currentViewSettings,currentMapRecord,
@@ -536,20 +566,30 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const placement=resolveFieldSceneryPlacement(object,center,options);
      const {visual,anchor}=gardenDecorationDisplay(currentMapRecord,object,currentViewSettings.rotation,
        currentTileDimensions,placement.screen);
-     drawFieldSceneryObject(currentFieldScene,visual,anchor,depth,GAME_TOWER_TEXTURE,{...options,shadowSurface:currentMapRecord});
+     const sceneryDisplayResult=drawFieldSceneryObject(currentFieldScene,visual,anchor,depth,GAME_TOWER_TEXTURE,{...options,shadowSurface:currentMapRecord});
+     registerReviewLayer(sceneryDisplayResult,{id:object.id,kind:fieldLayerKinds.scenery,position:object.position});
     }
     for(const currentBuildingRecord of currentMapRecord.buildings){
      const displayBuilding=gardenHouseDisplay(currentMapRecord,currentBuildingRecord,
        currentViewSettings.rotation,currentTileDimensions.width);
+     const previousDisplayCount=currentFieldScene.children.list.length;
      const currentBuildingRegion=drawCityBuildingSprite(currentFieldScene,displayBuilding,currentProjectPosition,currentDepthPosition,mapAnnotationDepth(currentMapRecord),false,currentMapRecord,currentViewSettings.rotation);
-     if(currentBuildingRegion.entranceMarker)currentTownWaypointObjects.push(currentBuildingRegion.entranceMarker);
+     const buildingSpriteImage=currentFieldScene.children.list.slice(previousDisplayCount).find(currentDisplayChild=>
+      currentDisplayChild.texture && currentDisplayChild.depth===currentBuildingRegion.depth);
+     registerReviewLayer(buildingSpriteImage,{id:currentBuildingRecord.id,kind:fieldLayerKinds.building,position:currentBuildingRecord.origin});
+     if(currentBuildingRegion.entranceMarker){
+      registerReviewLayer(currentBuildingRegion.entranceMarker,{id:currentBuildingRecord.id,kind:fieldLayerKinds.entrance,position:currentBuildingRecord.entrance});
+      currentTownWaypointObjects.push(currentBuildingRegion.entranceMarker);
+     }
      if(!Array.isArray(currentBuildingRegion.appliedTextureIdentifiers))throw Error('공용 렌더러의 건물 원본 정보가 없습니다. 배포 버전을 확인하세요.');
      for(const currentTextureIdentifier of currentBuildingRegion.appliedTextureIdentifiers)currentAppliedBuildingTextures.add(currentTextureIdentifier);
      for(const currentBuildingPolygon of currentBuildingRegion.polygons)currentTownMeshObjects.push(drawFieldMeshBoundary(currentFieldScene,currentBuildingPolygon.points,currentBuildingRegion.depth+.02));
     }
     for(const currentConnectionRecord of currentMapRecord.connections){
      const currentWaypointPoint=currentProjectPosition(currentConnectionRecord);
-     currentTownWaypointObjects.push(drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointPoint.x,currentWaypointPoint.y).setDepth(mapAnnotationDepth(currentMapRecord)));
+     const townExitMarker=drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointPoint.x,currentWaypointPoint.y).setDepth(mapAnnotationDepth(currentMapRecord));
+     registerReviewLayer(townExitMarker,{id:currentConnectionRecord.id,kind:fieldLayerKinds.exit,position:currentConnectionRecord});
+     currentTownWaypointObjects.push(townExitMarker);
     }
     if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;drawTemporaryBillboard(p,currentMapRecord,currentProjectPosition(p),{...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,...depthOptions});}
     currentTownMapSignature=currentMapSignature;
@@ -560,6 +600,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     const previousSceneObjects=new Set(currentFieldScene.children.list);
     if(currentViewSettings.character){
      const currentReviewSprite=drawSharedReviewActor(currentProjectPosition(currentViewSettings.characterCell),currentDepthPosition(currentViewSettings.characterCell)+TERRAIN_DEPTH.actor,currentMapRecord);
+     registerReviewLayer(currentReviewSprite,{id:fieldLayerKinds.actor,kind:fieldLayerKinds.actor,position:currentViewSettings.characterCell});
      orientMapReviewActor(currentReviewSprite,currentViewSettings.rotation,currentCharacterRecord.frame);
     }
     if(currentViewSettings.storyFrame)drawStoryFrameActors(currentViewSettings,currentMapRecord,

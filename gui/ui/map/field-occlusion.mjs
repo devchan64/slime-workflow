@@ -17,6 +17,9 @@ function measureForegroundCover(targetLayerRecord, foregroundLayerList) {
   const coveringLayerAreas = [];
   let coveredPixelArea = 0;
   for (const foregroundLayerRecord of foregroundLayerList) {
+    // 같은 빌보드에서 나뉜 여러 그림은 서로를 가림 원인으로 보고하지 않는다.
+    if (targetLayerRecord.id && targetLayerRecord.id === foregroundLayerRecord.id
+        && targetLayerRecord.kind === foregroundLayerRecord.kind && targetLayerRecord.position === foregroundLayerRecord.position) continue;
     const offsetPixelLeft = foregroundLayerRecord.left - targetLayerRecord.left;
     const offsetPixelTop = foregroundLayerRecord.top - targetLayerRecord.top;
     const overlapRightEdge = Math.min(targetLayerRecord.width, offsetPixelLeft + foregroundLayerRecord.width);
@@ -35,13 +38,13 @@ function measureForegroundCover(targetLayerRecord, foregroundLayerList) {
       }
     }
     if (layerPixelArea > 0) {
-      coveringLayerAreas.push({id: foregroundLayerRecord.id, area: layerPixelArea});
+      coveringLayerAreas.push({id: foregroundLayerRecord.id, kind: foregroundLayerRecord.kind, approximate: !!foregroundLayerRecord.approximate, area: layerPixelArea});
       coveredPixelArea += layerPixelArea;
     }
   }
   return {
     id: targetLayerRecord.id, kind: targetLayerRecord.kind, position: targetLayerRecord.position,
-    originalPixelArea, coveredPixelArea, coveringLayerAreas,
+    originalPixelArea, coveredPixelArea, coveringLayerAreas, approximate: !!targetLayerRecord.approximate,
     visiblePixelArea: (originalPixelArea - coveredPixelArea) * targetLayerRecord.alpha,
     coveredRatio: originalPixelArea ? coveredPixelArea / originalPixelArea : null,
   };

@@ -543,6 +543,27 @@ function displayWalls(overrides){
 }
 
 const componentView={
+ // 검수 요청 때만 픽셀을 읽고 성공·실패 모두 사용자가 보던 카메라와 표시 설정을 복원한다.
+ inspectMapRotations(){
+  const originalCameraRotation=currentCameraRotation;
+  const rotationReviewRecords=[];
+  try{
+   for(const reviewQuarterTurns of [0,1,2,3]){
+    currentCameraRotation=reviewQuarterTurns;
+    if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
+    renderSharedReviewMap(false,{character:true,safe:true,edges:false,tileEdges:false,blockedAreas:false});
+    const currentReviewFrame=isFieldMapReview?currentFieldFrame:createFieldReviewFrame(currentTownCamera.currentTownSurface,currentCameraRotation);
+    rotationReviewRecords.push({map:currentMapRecord.id,angle:currentCameraRotation*QUARTER_TURN_DEGREES,
+     character:currentCharacterCell,scale:currentScaleValue,
+     ...currentSharedFieldView.inspectDisplayedLayers(currentMapRecord,currentReviewFrame)});
+   }
+   return rotationReviewRecords;
+  }finally{
+   currentCameraRotation=originalCameraRotation;
+   if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
+   renderSharedReviewMap(false);
+  }
+ },
  wallKeys:Object.keys(currentTextureRecords).filter(key=>currentTextureRecords[key].tileCategory===WALL_CATEGORY),
  async compareWalls(overrides,texture,abortSignal){
   if(!isFieldMapReview || !this.wallKeys.includes(texture))throw Error('등록된 벽면을 선택하세요.');

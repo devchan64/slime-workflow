@@ -3,7 +3,7 @@ import {test} from 'node:test';
 import {inspectFieldLayers} from '../../gui/ui/map/field-occlusion.mjs';
 
 function createPixelLayer(displayLayerId, pixelAlphaList, layerOverrideValues = {}) {
-  return {id: displayLayerId, left: -2, top: 10, width: pixelAlphaList.length,
+  return {id: displayLayerId, kind:'sample', left: -2, top: 10, width: pixelAlphaList.length,
     height: 1, pixels: Uint8Array.from(pixelAlphaList), alpha: 1, ...layerOverrideValues};
 }
 
@@ -15,7 +15,7 @@ test('투명 여백과 뒤쪽 건물은 제외하고 같은 깊이의 실제 표
     createPixelLayer('exit', [255], {left: 1}),
   ]);
   assert.equal(measuredPropRecord.coveredRatio, .5);
-  assert.deepEqual(measuredPropRecord.coveringLayerAreas, [{id: 'sign', area: 1}]);
+  assert.deepEqual(measuredPropRecord.coveringLayerAreas, [{id: 'sign', kind:'sample', approximate:false, area: 1}]);
 });
 
 test('감쇠한 두 건물의 겹침과 배우 자체의 알파를 분리한다', () => {
@@ -26,7 +26,7 @@ test('감쇠한 두 건물의 겹침과 배우 자체의 알파를 분리한다'
   ]);
   assert.equal(measuredActorRecord.coveredRatio, .75);
   assert.equal(measuredActorRecord.visiblePixelArea, .2);
-  assert.deepEqual(measuredActorRecord.coveringLayerAreas, [{id:'shop', area:.5}, {id:'inn', area:.25}]);
+  assert.deepEqual(measuredActorRecord.coveringLayerAreas, [{id:'shop', kind:'sample', approximate:false, area:.5}, {id:'inn', kind:'sample', approximate:false, area:.25}]);
 });
 
 test('누락된 그림 뒤와 빈 윤곽은 미판정으로 두고 숨겨진 표식은 제외한다', () => {
@@ -38,4 +38,41 @@ test('누락된 그림 뒤와 빈 윤곽은 미판정으로 두고 숨겨진 표
   ]);
   assert.deepEqual(unavailableLayerIds, ['missing']);
   assert.deepEqual(measuredLayerRecords.map(currentLayerRecord => currentLayerRecord.incomplete), [true,false,true]);
+});
+
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {inspectReviewScene,fieldLayerKinds} from '../../gui/ui/map/field-layer-capture.mjs';
+
+test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 순회하고 실패한 경우도 복원한다', () => {
+  const mapReviewSource = readFileSync(new URL('../../gui/ui/map/block-map-review.js',import.meta.url),'utf8');
+  const rotationHandlerSource = mapReviewSource.slice(mapReviewSource.indexOf(' inspectMapRotations(){'),mapReviewSource.indexOf(' wallKeys:'));
+  for (const isFieldMapReview of [true,false]) {
+    const renderedQuarterTurns = [];
+    const reviewHandlerScope = {
+      isFieldMapReview, currentMapRecord:{id:'sample'}, currentCharacterCell:{column:2,row:1},
+      currentCameraRotation:2, currentScaleValue:1, currentFieldFrame:{}, QUARTER_TURN_DEGREES:90,
+      createTownCamera:(_,currentRotationValue)=>({currentTownSurface:{},currentRotationValue}),
+      createFieldReviewFrame:()=>({}), currentSharedFieldView:{inspectDisplayedLayers:()=>({})},
+      renderSharedReviewMap:()=>renderedQuarterTurns.push(reviewHandlerScope.currentCameraRotation),
+    };
+    const currentComponentView = runInNewContext('({'+rotationHandlerSource+'})',reviewHandlerScope);
+    assert.deepEqual(Array.from(currentComponentView.inspectMapRotations(),rotationViewRecord=>rotationViewRecord.angle),[0,90,180,270]);
+    assert.deepEqual(renderedQuarterTurns,[0,1,2,3,2]);
+    reviewHandlerScope.currentSharedFieldView.inspectDisplayedLayers=()=>{throw Error('missing frame')};
+    assert.throws(()=>currentComponentView.inspectMapRotations(),/missing frame/);
+    assert.deepEqual(renderedQuarterTurns.slice(-2),[0,2]);
+    if(!isFieldMapReview)assert.equal(reviewHandlerScope.currentTownCamera.currentRotationValue,2);
+  }
+});
+
+test('고리와 명패는 각 자식의 표시 여부를 따르고 프레임 누락을 가림 없음으로 세지 않는다', () => {
+  const displayedRingSprite={visible:true,alpha:.4};
+  const hiddenLabelContainer={visible:false,alpha:1};
+  const exitMarkerContainer={visible:true,alpha:1,list:[displayedRingSprite,hiddenLabelContainer]};
+  const registeredSceneLayers=new WeakMap([[exitMarkerContainer,{id:'south',kind:fieldLayerKinds.exit}]]);
+  const reviewFieldScene={children:{list:[exitMarkerContainer],depthSort(){}}};
+  assert.deepEqual(inspectReviewScene(reviewFieldScene,registeredSceneLayers,[]).unavailableLayerIds,['south']);
+  exitMarkerContainer.alpha=0;
+  assert.deepEqual(inspectReviewScene(reviewFieldScene,registeredSceneLayers,[]).unavailableLayerIds,[]);
 });
