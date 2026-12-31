@@ -656,6 +656,9 @@ if __name__ == '__main__':
     if os.environ.pop(BUILD_ONLY, None) == '1':
         try:
             with review_snapshot(parsed_argument_values.frontend_repo) as frozen:
+                if SOURCE_GENERATION.get():
+                    from review.actor_inputs import verify_actor_inputs
+                    verify_actor_inputs(frozen)
                 parsed_argument_values.frontend_repo = frozen
                 prepare_review_directory(parsed_argument_values)
         except PublicationChanged as error:
