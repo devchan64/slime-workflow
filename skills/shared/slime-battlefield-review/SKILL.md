@@ -24,7 +24,7 @@ description: SLIME 전투필드 디자인 전수 검수·우선순위별 보강,
 ## 1차 웹 검수
 
 - 브라우저 사용을 요청받거나 승인받은 범위에서 기존 8770의 공용 맵 검수와 [전투필드 렌더러](http://127.0.0.1:8770/management/frame/battlefield-renderer/)를 사용한다. 승인 전에는 자료 검사만 진행한다. 원본과 공식 runtime-catalog의 맵·후보 ID와 버전을 대조한다. 공개 샘플, 미연결 전장의 임시 배경, 검수 편성은 실제 조우의 근거에서 제외한다.
-- slime-frontend의 게임 `src/ui/worldRendererLifecycle.ts`와 검수 `review/battlefield-runtime.ts`가 같은 `src/game/createGame.ts`와 전투 장면·엔진을 쓰는지 확인한다. 실제 번들 버전과 입력 지형·높이·배치·표시 속성·배율을 기록한다. 검수 전용 조작과 표시층은 분리하고 별도 그리기나 이동 판정으로 게임 결과를 대신하지 않는다.
+- slime-frontend의 게임 `src/ui/worldRendererLifecycle.ts`와 slime-workflow의 `gui/game-review/review/battlefield-runtime.ts`가 같은 `src/game/createGame.ts`와 전투 장면·엔진을 쓰는지 확인한다. 실제 번들 버전과 입력 지형·높이·배치·표시 속성·배율을 기록한다. 검수 전용 조작과 표시층은 분리하고 별도 그리기나 이동 판정으로 게임 결과를 대신하지 않는다.
 - 전체 보기와 게임 배율에서 스폰·차단 표시를 각각 켜고 끈다. 시점을 옮겨 가린 칸을 확인한다. 실패 시 요청 상태와 오류를 확인하고 맵 원본 해시, 서버 잠금과 실제 서비스가 읽는 잠금을 대조한다. 검증 우회나 임의 재시작 없이 미확인 화면을 남긴다.
 
 지도 연속 전환이나 빌보드 텍스처 누락을 검수할 때는 [한 탭 연속 전환 검수](references/continuous-switch-main.md)를 적용한다. 개별 화면 재검과 연속 순회의 통과 여부를 구분한다.

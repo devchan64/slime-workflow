@@ -4,7 +4,7 @@
 
 - 이동 경로·사거리·선택 링·머리 마커는 전술 표시다. 타격 순간의 연출과 야외 조명·지형 효과는 별도로 판정한다.
 - `slime-assets/ledger/catalog/ui.yaml`에서 `frontend.ui.battle.tactical-effects`의 활성 출처 리비전과 경로·해시를 읽는다. 등록 버전과 제작 리비전은 다를 수 있다. r3는 등록 버전 v1의 `assets/ui/battle/tactical-effects-main.png`로 채택됐다. 이전 등록 이력은 별도로 보존한다.
-- 프론트엔드의 `src/game/scenes/MainScene.ts`와 워크플로의 `gui/game-review/review/battlefield-controller.ts`가 같은 `src/game/battle/tacticalEffects.ts`의 `paintTacticalEffects`를 호출하는지 확인한다. 검수용 범위를 그릴 때 게임 기본 표시가 겹치지 않아야 한다. 워크플로의 `gui/BattleEffects.jsx`와 프론트엔드의 `review/battlefield-preview.ts`도 대조한다. r3 통합 이후에는 기존 디자인 선택 버튼, 초기 설정과 이전 렌더링 분기가 없어야 한다.
+- 프론트엔드의 `src/game/scenes/MainScene.ts`와 워크플로의 `gui/game-review/review/battlefield-controller.ts`가 같은 `src/game/battle/tacticalEffects.ts`의 `paintTacticalEffects`를 호출하는지 확인한다. 검수용 범위를 그릴 때 게임 기본 표시가 겹치지 않아야 한다. 워크플로의 `gui/BattleEffects.jsx`와 `gui/game-review/review/battlefield-preview.ts`도 대조한다. r3 통합 이후에는 기존 디자인 선택 버튼, 초기 설정과 이전 렌더링 분기가 없어야 한다.
 
 ## 재빌드와 발행 확인
 

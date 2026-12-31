@@ -11,7 +11,7 @@
 ## 실패 원인 구분
 
 - **이전 번들 주소가 404** — 교체 전 탭이 뒤늦게 요청한 이미지를 이전 주소로 GET하고 해당 manifest의 SHA-256과 비교한다. `slime-workflow/workflow/build_frontend_review.py`와 `workflow/common/ui_bundle_cache.py`에서 전체·UI 전용 발행 모두 교체 전 번들을 보존하는지 확인한다. 임시 빌드 입력 삭제 뒤에도 최근 8개 보존본을 검증해 제공한다. 보존 이전에 소실됐거나 한도 밖인 주소는 구분한다.
-- **서버 200 뒤 브라우저 실패** — HTTP 오류와 별개로 `requestfailed`, `net::ERR_FAILED`, Phaser 파일 처리 실패를 찾는다. `gui/serve.py`에서 버전이 지정된 이미지의 성공 응답만 재사용되는지, 404와 버전 없는 일반 이미지는 캐시되지 않는지 확인한다. `slime-frontend/review/battlefield-game.ts`의 검수용 Phaser 로더가 `HTMLImageElement`로 로드하는지 실제 요청 유형과 대조한다. 반복 XHR·Blob 경로와 구분하고 공용 게임 장면과 렌더러는 유지한다.
+- **서버 200 뒤 브라우저 실패** — HTTP 오류와 별개로 `requestfailed`, `net::ERR_FAILED`, Phaser 파일 처리 실패를 찾는다. `gui/serve.py`에서 버전이 지정된 이미지의 성공 응답만 재사용되는지, 404와 버전 없는 일반 이미지는 캐시되지 않는지 확인한다. `slime-workflow/gui/game-review/review/battlefield-game.ts`의 검수용 Phaser 로더가 `HTMLImageElement`로 로드하는지 실제 요청 유형과 대조한다. 반복 XHR·Blob 경로와 구분하고 공용 게임 장면과 렌더러는 유지한다.
 - **요청은 정상이나 그림이 빠짐** — 활성 이미지·등록 키·배치와 [규격 검사](billboard-main.md#활성-이미지와-규격-검사), 장면 가림을 확인한다. 검수기 전송 실패만으로 원장이나 빌보드를 교체하지 않는다.
 
 ## 회귀 검수 사례
