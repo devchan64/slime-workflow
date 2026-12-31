@@ -1,3 +1,4 @@
+import { sectionMaterials } from './SectionReview.mjs';
 import { guideMode, guideShader, guideUniforms, surfaceGuides } from './SurfaceGuides.mjs';
 import { portraitParts, portraitPartForName, portraitModes } from './PortraitReview.mjs';
 export const studioReviewShaders = ['기존 조명', '기본색', '툰 음영', '법선', '윤곽', ...Object.values(surfaceGuides).map(({ label }) => label)];
@@ -35,6 +36,12 @@ const reviewFragmentOutput = `
       outgoingLight = vec3(0.0, 0.92, 1.0);
     }
   }
+  #if NUM_CLIPPING_PLANES > 0
+    if (!gl_FrontFacing) {
+      vec3 innerColor = studioEyeSurface ? vec3(0.03, 0.55, 0.80) : vec3(0.88, 0.21, 0.045);
+      outgoingLight = innerColor * (0.45 + 0.55 * abs(normal.z));
+    }
+  #endif
   ${fragmentOutputChunk}
 `;
 
@@ -48,13 +55,14 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
   const characterMeshList = [];
   const weaponMeshSet = new Set();
   weaponNodeObject?.traverse((childSceneNode) => weaponMeshSet.add(childSceneNode));
-  function cloneReviewMaterial(originalMeshMaterial, clayUniform, markerUniform) {
-    if (!originalMeshMaterial.isMeshStandardMaterial) return originalMeshMaterial;
+  function cloneReviewMaterial(originalMeshMaterial, clayUniform, markerUniform, eyeSurface) {
     const reviewMeshMaterial = originalMeshMaterial.clone();
+    if (!originalMeshMaterial.isMeshStandardMaterial) return reviewMeshMaterial;
     reviewMeshMaterial.customProgramCacheKey = () => reviewProgramKey;
     reviewMeshMaterial.onBeforeCompile = (compiledShaderProgram) => {
       // 스키닝 전 안구 표면의 법선을 정점에 고정한다. UV와 무관하게 본을 따라간다.
       compiledShaderProgram.uniforms.studioEyeMarkers = markerUniform;
+      compiledShaderProgram.uniforms.studioEyeSurface = { value: eyeSurface };
       compiledShaderProgram.vertexShader = markerVarying + compiledShaderProgram.vertexShader.replace(
         vertexPositionChunk, vertexPositionChunk + '\n studioRestNormal = normal;'
       ).replace(projectionChunk, projectionChunk + '\n studioScreenX = 0.5 + 0.5 * gl_Position.x / gl_Position.w;');
@@ -63,7 +71,7 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
       compiledShaderProgram.uniforms.studioClay = clayUniform;
       compiledShaderProgram.uniforms.studioReviewMode = reviewModeUniform;
       compiledShaderProgram.fragmentShader =
-        guideShader + markerVarying + 'uniform float studioDivider; uniform bool studioEyeMarkers; uniform bool studioClay; uniform int studioReviewMode;\n' +
+        guideShader + markerVarying + 'uniform float studioDivider; uniform bool studioEyeMarkers; uniform bool studioEyeSurface; uniform bool studioClay; uniform int studioReviewMode;\n' +
         compiledShaderProgram.fragmentShader.replace(fragmentOutputChunk, reviewFragmentOutput);
     };
     return reviewMeshMaterial;
@@ -74,13 +82,16 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
     const clayUniform = { value: false };
     const part = portraitPartForName(childSceneNode.userData?.name ?? childSceneNode.name);
     characterMeshList.push({ mesh: childSceneNode, part, clayUniform, markerUniform });
-    const cloneMaterial = (material) => cloneReviewMaterial(material, clayUniform, markerUniform);
+    const eyeSurface = portraitParts[part] === portraitParts.eyes;
+    const cloneMaterial = (material) => cloneReviewMaterial(material, clayUniform, markerUniform, eyeSurface);
     childSceneNode.material = Array.isArray(childSceneNode.material)
       ? childSceneNode.material.map(cloneMaterial)
       : cloneMaterial(childSceneNode.material);
   });
+  const applySection = sectionMaterials(characterMeshList.flatMap(({ mesh }) => mesh.material));
   // 부모 메시를 숨기면 하위 무기도 사라지므로 메시 자체의 카메라 레이어만 전환한다.
-  return function updateReviewDisplay({ shaderMode = 0, guideValues, dividerPercent = 0, skeletonOnly = false, portraitDisplay = {}, eyeMarkers = false }) {
+  return function updateReviewDisplay({ section, shaderMode = 0, guideValues, dividerPercent = 0, skeletonOnly = false, portraitDisplay = {}, eyeMarkers = false }) {
+    applySection(section);
     reviewModeUniform.value = shaderMode;
     dividerUniform.value = surfaceGuides[shaderMode] ? dividerPercent / 100 : 0;
     if (surfaceGuides[shaderMode]) {

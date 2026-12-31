@@ -68,6 +68,100 @@ const edgeDisplayLabels = {
   folds: '주름 후보',
 };
 const improvementStageLabels = { mesh: '메시', material: '재질' };
+const contourKinds = Object.freeze({ ridge: 'ridge', protected: 'protected' });
+const contourLocations = [
+  { label: '전신' },
+  { label: '어깨', center: [0.167, 1.18, 0.029], radius: 0.1 },
+  { label: '하완', center: [0.347, 0.947, 0.018], radius: 0.085 },
+  { label: '손목', center: [0.425, 0.861, 0], radius: 0.065 },
+];
+
+function DepthContourPanel({ project, revision }) {
+  const [view, setView] = useState(0);
+  const [region, setRegion] = useState(0);
+  const [stepMm, setStep] = useState(10);
+  const [local, setLocal] = useState(true);
+  const [result, setResult] = useState(null);
+  const [pending, setPending] = useState(false);
+  const [error, setError] = useState('');
+
+  async function compareDepth() {
+    setPending(true);
+    setError('');
+    setResult(null);
+    try {
+      const { center, radius } = contourLocations[region];
+      const contourFlow = center ? { center, radius, protected: [[...center, 0.022]] } : undefined;
+      const data = await executeStudioCommand(commands.inspectSurface, {
+        project, revision, depthContours: { view, stepMm, local, contourFlow },
+      });
+      if (!data.depthContours) throw new Error('게이트웨이의 깊이 검수 지원 여부를 확인하세요.');
+      setResult(data.depthContours);
+    } catch (failure) {
+      setError(failure.message);
+    } finally {
+      setPending(false);
+    }
+  }
+
+  return (
+    <GeneratorSectionCard title="원화 깊이와 메시 등고선" summary="고정 카메라 · 상대 깊이 추정">
+      <div className="studio-row">
+        <label>방향 <select value={view} disabled={pending} onChange={(event) => setView(Number(event.target.value))}>
+          {Array.from({ length: 8 }, (_, index) => <option key={index} value={index}>{index + 1}</option>)}
+        </select></label>
+        <label>표준 마네킨 +X 부위
+          <select value={region} disabled={pending} onChange={(event) => {
+            setRegion(Number(event.target.value));
+            setResult(null);
+          }}>
+            {contourLocations.map(({ label }, index) => <option key={label} value={index}>{label}</option>)}
+          </select>
+        </label>
+        <label>등고선 간격 <select value={stepMm} disabled={pending} onChange={(event) => setStep(Number(event.target.value))}>
+          {[2, 5, 10, 20].map((step) => <option key={step} value={step}>{step} mm</option>)}
+        </select></label>
+        <label><input type="checkbox" checked={local} disabled={pending}
+          onChange={(event) => setLocal(event.target.checked)} /> 주변 편향 제거</label>
+        <button type="button" disabled={pending} onClick={compareDepth}>{pending ? '비교 중…' : '깊이 비교'}</button>
+      </div>
+      <p>원화는 주황, 메시는 청록, 겹친 선은 흰색입니다. 빨강은 메시 돌출, 파랑은 함몰 후보입니다.
+        조명과 가림에 민감하므로 다른 방향과 단면을 함께 확인하세요.</p>
+      {error && <p role="alert">{error}</p>}
+      {result && result.view === view && result.stepMm === stepMm && result.local === local && (
+        <>
+          <p>수평각 {result.yaw.toFixed(1)}° · 검증 영역 평균 절대 차이 {result.meanAbsMm.toFixed(1)} mm
+            · 색상 범위 ±{result.heatLimit} mm · 추정치</p>
+          {result.contourFlow && (
+            <details open>
+              <summary>반복 폐곡선 {result.contourAnomaly.length}곳 · 보호 영역 포함</summary>
+              <p>표준 마네킨 기준 좌표입니다. 다른 체형에서는 MCP로 중심과 반경을 지정하세요.</p>
+              <p>등고선 회전각 95백분위 {result.contourFlow.turnP95?.toFixed(1) ?? '—'}° ·
+                능선과 골은 깊이의 국소 변화입니다. 반복 폐곡선은 정상 근육에도 나타납니다.</p>
+              {result.contourAnomaly.map((item, index) => (
+                <p key={index}>{item.kind === contourKinds.ridge ? '돌출' : '함몰'} 중심
+                  {' '}({item.center.map(Math.round).join(', ')}) px · {item.steps.join(' / ')} mm ·
+                  {item.status === contourKinds.protected ? '보호' : '수동 확인'}</p>
+              ))}
+              {result.contourFlow.intervals.map((item) => (
+                <p key={item.stepMm}>{item.stepMm} mm · 폐곡선 {item.loops}개 · 중앙 간격 {item.spacingPx[1]?.toFixed(1) ?? '—'} px</p>
+              ))}
+              {result.contourCompare.map((item) => (
+                <p key={item.level}>상대 깊이 {Math.round(item.level * 100)}% · 중첩 {Math.round(item.iou * 100)}%
+                  · 경계 차이 {item.curveGapPx.toFixed(2)} px</p>
+              ))}
+            </details>
+          )}
+          <div className="studio-depth-images">
+            <img src={referencePngPrefix + result.overlay} alt="원화와 메시 등고선 중첩" />
+            <img src={referencePngPrefix + result.heatmap} alt="돌출과 함몰 추정 지도" />
+          </div>
+        </>
+      )}
+    </GeneratorSectionCard>
+  );
+}
+
 function formatFeatureBox(featureBoxValues) {
   if (!featureBoxValues) return '미검출';
   const [horizontalPixelValue, verticalPixelValue, boxPixelWidth, boxPixelHeight] = featureBoxValues;
@@ -853,6 +947,8 @@ export default function ModelingStudioPage() {
             {activeWorkspaceStage === workspace.review && (
               <>
                 {' '}
+                <DepthContourPanel key={JSON.stringify([studioRevisionData.project, studioRevisionData.revision])}
+                  project={studioRevisionData.project} revision={studioRevisionData.revision} />
                 <GeneratorSectionCard
                   title="8방향 실루엣"
                   summary={

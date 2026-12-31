@@ -3,7 +3,7 @@
 워크플로 루트에서 실행한다. 통합 MCP의 `list_management_gateway_commands`로 `modeling-studio`를 조회하고 `execute_management_gateway_command`에 service, command, payload를 전달한다. 명령 목록이 오래됐으면 다른 세션을 종료하지 말고 다음 예시로 이 체크아웃의 stdio 연결을 새로 연다. 게이트웨이 기동과 재시작은 별도 승인 범위를 따른다.
 
 ```bash
-PYTHONPATH=skills/shared/slime-modeling-studio/scripts .local/hermes-mcp/bin/python - <<'PY'
+PYTHONPATH=.:skills/shared/slime-modeling-studio/scripts .local/hermes-mcp/bin/python - <<'PY'
 import asyncio
 from studio_session import studio_session
 
@@ -92,3 +92,36 @@ with target.open("x", encoding="utf-8") as stream:
 - `studio-inspect-surface`와 `studio-preview-geometry`에 `"fixedReview":{"0":{"shoulder":[246,124,310,192]}}`를 추가한다. 시점 번호는 0~7, 좌표는 414×620 화면의 좌상단 포함·우하단 제외다. 예시 영역은 표준 마네킨용이다. 기준 메시의 원화 마스크 정렬과 카메라를 고정한다. 양방향 윤곽 거리의 절댓값 평균과 95백분위, 바깥쪽이 양수인 평균 편차를 px로 비교한다. 한쪽 경계가 비면 null이다. 겹치는 부위와 내부 구조는 윤곽만으로 판정하지 않는다.
 - 정점 인덱스를 유지하는 국소 조형은 `{"operation":"displaceVertices","part":3,"indices":[10,21],"offsets":[[0,0.001,0],[0,0.001,0]]}`처럼 오름차순 정점과 월드 변위(m, 연산당 최대 50mm)를 지정한다. 반쪽을 조형한 뒤 반대편 대응점에 X 부호를 반전해 복사하고 중심면을 고정한다. 비대칭 머리카락을 제외한다.
 - 팔 축을 따라 단면의 중심·장단축을 연속적으로 보간한다. 정점 밀도가 달라지는 곳은 동일한 평활 반복 횟수로도 띠가 남을 수 있다. 무채색·법선·곡률을 상하 사선과 팔 축에서 대조하고 최대 거상 자세까지 자기 교차를 검사한다. 평균 IoU 95%는 하한이다. 부위별 퇴행과 동작 중 결함을 기록한다. 검증한 편집만 동일 해시와 요청 ID로 적용한다.
+
+## 골격 축과 등고선 교차 검수
+
+1. 원본에서 `studio-inspect-surface`에 project, revision과 아래 필드를 전달한다. 표준 마네킨 왼쪽 하완 예시다. 다른 모델에서는 메시 번호, 본 이름, 바인드 월드 좌표(m)를 다시 확인한다.
+
+```json
+{
+  "part": 3,
+  "anatomicalSlices": {
+    "bones": ["LeftForeArm", "LeftHand"], "count": 33,
+    "widthAxis": [0,0,1], "radius": 0.095
+  },
+  "depthContours": {
+    "view": 0, "stepMm": 5, "local": true,
+    "contourFlow": {
+      "center": [0.347,0.947,0.018], "radius": 0.085,
+      "protected": [[0.347,0.947,0.018,0.022]]
+    }
+  }
+}
+```
+
+2. 정자세 단면은 bones 대신 start와 end를 사용할 수 있다. 64개 방사선의 첫 교점을 비교한다. 최대 반경을 넘으면 outsideRadius를 표시하고 전체 면적은 생략한다. 축이 바깥에 있거나 열린 고리는 제외한다. 유효한 방향 수와 contourSymmetry의 반사 오차를 함께 확인한다. 좌우가 모두 잘못돼도 대칭은 맞을 수 있다. 길이 축에 따른 단면 중심, 면적, 주축과 종횡비, 중간 단면의 반경 변화(bendMm), 근접 정점 곡률을 비교한다. 원에 가까우면 각도는 비운다.
+3. 실제 메시만 검사하려면 depthContours에 meshOnly를 true로 지정한다. 고정 카메라는 필요하고 AI 깊이 자료는 생략할 수 있다. contourFlow는 2·5·10mm에서 선 간격과 접선 방향 분포를 계산한다. contourLandmarks에는 닫힌 등고선 중심과 열린 능선·골의 방향 미분 표본을 담는다. contourAnomaly는 두 간격 이상에서 3px 이내 반복되는 같은 종류의 중심이다. 보호 구체 내 후보는 protected로 표시한다. 나머지도 자동 결함 판정을 하지 않는다. 삼각근과 근복은 자연스러운 폐곡선을 만든다. 가림 경계, 겨드랑이, 손목뼈, 근육 부착점은 다른 방향과 단면으로 재검수한다.
+4. contourCompare는 같은 가시 영역의 원화와 메시를 각각 5~95백분위로 정규화한다. 30·50·70% 이상 영역의 중심·면적·종횡비·주축·IoU·양방향 경계 거리를 비교한다. 공통 마스크가 같은 영역을 잘라내므로 중첩률이 과대평가될 수 있다. 조명 A의 무변형 표본에서 문턱을 정하고 조명 B에서 부위별 정밀도·재현율·오탐률·방향·검출 하한을 검증한다. 상대 등고선 차이만으로 변위 방향을 정하지 않는다.
+5. 검증한 +X 영역에서만 아래 연산을 미리보기한다. 고정할 정점 번호는 locked로 지정한다. 분석용 protected 구체는 편집으로 자동 전송되지 않는다. 보호 영역의 정점을 먼저 locked에 추가한다. 국소 이차 곡면을 맞추고 법선 방향으로만 이동한다. 양측 고정점·열린 경계·등록된 해부학 링과 featureLimit 이상 절대 곡률 정점을 보호한다. 최대 반경 100mm, 최대 이동 3mm다. 반사 정점이 없거나 모호하면 중단한다.
+
+```json
+{"operation":"contourRelax","part":3,"center":[0.328,0.964,0.022],"radius":0.022,"strength":0.4,"maxMove":0.0006,"featureLimit":45,"locked":[]}
+```
+
+6. `studio-preview-geometry`에 같은 depthContours를 넣고 view에 part와 anatomicalSlices를 전달한다. 이동 정점만 집계하면 경계 악화를 놓친다. 중심·수정 범위·주변 띠의 고정 정점 집합에서 곡률 상위값과 인접 정점 차이, 단면과 실루엣을 비교한다. 고정 8방향 평균 95% 하한과 개별 방향 원화 오차를 확인한다.
+7. `studio-inspect-motion`에는 anatomicalSlices를 최대 4개 객체의 배열로 넣는다. 각 객체에 part, bones, widthAxis, radius, count(3~33)를 지정한다. 근위 본을 따라 폭 축을 회전한다. frame별 paired, complete, maxShiftMm, minAreaRatio, maxAreaRatio와 관통·압축·신장·자기 교차를 대조한다. 팔이 몸통과 합쳐질 때는 다른 표면을 만날 수 있어 최대 변화량을 실제 변형량으로 단정하지 않는다. 키 사이의 충돌은 별도 검사한다.

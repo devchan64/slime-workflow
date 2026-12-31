@@ -3,7 +3,7 @@
 import numpy as np
 from scipy.spatial.transform import Rotation, Slerp
 
-from . import contacts, topology
+from . import anatomical_slices, contacts, topology
 from .contract import HUMANOID_BONE_NAMES
 from .geometry import NODE_POSITION_FIELD, NODE_ROTATION_FIELD
 
@@ -109,6 +109,11 @@ def deformation(rest, current, faces):
 def review(model, request):
     total, times, pos, rot = sample_clip(model, request)
     rest = posed_parts(model, model.calculate_world_transforms())
+    profiles = request.get(anatomical_slices.FIELD, [])
+    if not isinstance(profiles, list) or len(profiles) > 4:
+        raise ValueError("동작 단면은 최대 4개 축까지 지원합니다.")
+    reference = [anatomical_slices.motion_profile(model, rest, model.calculate_world_transforms(), spec)
+                 for spec in profiles]
     all_parts = set(range(len(rest)))
     baseline = contacts.inspect(rest, all_parts)
     original = {tuple(r["parts"]) for r in baseline if r["kind"] != contacts.CONTACT}
@@ -129,9 +134,8 @@ def review(model, request):
                 )
             )
             continue
-        parts = posed_parts(
-            model, model.calculate_world_transforms(pos[offset], rot[offset])
-        )
+        world = model.calculate_world_transforms(pos[offset], rot[offset])
+        parts = posed_parts(model, world)
         current = contacts.inspect(parts, all_parts)
         pairs = {tuple(r["parts"]) for r in current if r["kind"] != contacts.CONTACT}
         touched = {tuple(r["parts"]) for r in current}
@@ -163,6 +167,11 @@ def review(model, request):
                 "deformation": changes,
             }
         )
+        if profiles:
+            frames[-1][anatomical_slices.FIELD] = [
+                anatomical_slices.motion_changes(base, anatomical_slices.motion_profile(model, parts, world, spec))
+                for base, spec in zip(reference, profiles, strict=True)
+            ]
         cache[signature] = frames[-1]
     flagged = [
         frame["key"]

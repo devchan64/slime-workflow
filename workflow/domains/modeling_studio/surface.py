@@ -11,7 +11,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-from . import anatomy, contacts, sections, topology
+from . import anatomical_slices, anatomy, contacts, patch_rebuild, section_review, sections, topology
 from .appearance import FRAME_IMAGE_SHAPE, visible_triangle_samples
 from .geometry import (
     GLB_SCALAR_FORMAT,
@@ -21,12 +21,13 @@ from .geometry import (
     parse_binary_model,
 )
 from .modeling import MODEL_EDIT_OPERATIONS, calculate_vertex_normals, edit_studio_model
-from .symmetry import protects_hair_geometry
+from .symmetry import MIRROR_SOURCE_FIELD, protects_hair_geometry
 
 FILL, SCRAPE, MATCH, FAIR, RELAX = "fill", "scrape", "match", "fair", "relax"
 CLEAN, SPLIT, FLIP, PAIR = "clean", "split", "flip", "mirrorPair"
 MIRROR = MODEL_EDIT_OPERATIONS["mirror"]
-HEIGHT_TOOLS = (FILL, SCRAPE, MATCH)
+CONTOUR_RELAX = "contourRelax"
+HEIGHT_TOOLS = (FILL, SCRAPE, MATCH, CONTOUR_RELAX)
 COLLAPSE = "collapse"
 REMESH = (SPLIT, FLIP, COLLAPSE)
 PATCH_TOOLS = (*HEIGHT_TOOLS, FAIR, RELAX, *REMESH)
@@ -35,6 +36,8 @@ AREA_EPS = 1e-13
 VERSION = 3
 MAX_EDITS = 16
 DISPLACE = "displaceVertices"
+MIRROR_OFFSETS = "mirrorOffsets"
+PAIR_TOLERANCE = 1e-6
 MAX_DISPLACEMENT_METRES = 0.05
 MAX_FACES = 500000
 SHAPE_ATTRIBUTES = {VERTEX_POSITION_FIELD, VERTEX_NORMAL_FIELD}
@@ -181,6 +184,24 @@ def patch(points, faces, edit, data):
         elif operation == SCRAPE:
             gap = gap.clip(max=0)
         move = gap[:, None] * axis
+        if operation == CONTOUR_RELAX:
+            # 법선 방향으로만 이동한다. 고곡률 특징과 중심선, 열린 경계는 양쪽 모두 고정한다.
+            limit = float(edit["featureLimit"])
+            if not 0 < limit <= 500 or cap > .003 or radius > .1:
+                raise ValueError("곡률 한계와 반경(100mm), 이동 상한(3mm)을 확인하세요.")
+            inside &= (points[:, 0] > PAIR_TOLERANCE) & (abs(data[1]) < limit)
+            protected = locked | (abs(data[1]) >= limit)
+            if protected.any():
+                tree = cKDTree(points[protected])
+                clearance = np.minimum(tree.query(points)[0], tree.query(points * REFLECTION)[0])
+                inside &= clearance > PAIR_TOLERANCE
+                # 보호점 주위의 이동량을 점진적으로 줄여 이웃에 새로운 턱이 생기는 것을 막는다.
+                fade = np.clip(clearance / (.45 * radius), 0, 1)
+                move *= (fade ** 2 * (3 - 2 * fade))[:, None]
+            if not inside.any():
+                raise ValueError("대칭 보호 영역 밖의 +X 표면을 선택하세요.")
+            move = normals * (move * normals).sum(axis=1)[:, None]
+            move *= np.minimum(1, cap / np.maximum(np.linalg.norm(move, axis=1), 1e-15))[:, None]
     else:
         adjacency = csr_matrix((np.ones(len(edges)), tuple(edges.T)), shape=graph.shape)
         adjacency = adjacency + adjacency.T
@@ -193,6 +214,8 @@ def patch(points, faces, edit, data):
     )
     result = points.copy()
     result[inside] += move[inside] * scale[:, None]
+    if operation == CONTOUR_RELAX:
+        result = mirror_offsets(points, result)
     if np.any((face_vectors(points, faces) * face_vectors(result, faces)).sum(1) <= 0):
         raise ValueError("면이 뒤집힙니다. 강도를 줄이세요.")
     return result, faces
@@ -337,6 +360,24 @@ def write_part(model, part, points, faces):
 def inspect(model, request):
     _, _, points, faces, _ = read_part(model, request["part"])
     metrics, curvature, *_ = surface_data(points, faces)
+    if anatomical_slices.FIELD in request:
+        metrics[anatomical_slices.FIELD] = anatomical_slices.inspect(
+            model, points, faces, request[anatomical_slices.FIELD], curvature
+        )
+    if request.get(section_review.SYMMETRY) is True:
+        if "pair" in request:
+            raise ValueError("대칭 연결 검사는 중심선을 공유하는 단일 메시에서 실행하세요.")
+        metrics[section_review.SYMMETRY] = section_review.symmetry(points, faces, REFLECTION, PAIR_TOLERANCE)
+    if section_review.PATCH in request:
+        boundary = section_review.patch_boundary(
+            points, faces, request[section_review.PATCH], part_index=request["part"]
+        )
+        boundary["diskCandidate"] &= not any(
+            metrics[field] for field in ("badFaces", "winding", "nonManifold")
+        )
+        if not boundary["diskCandidate"]:
+            boundary.pop(patch_rebuild.DRAFT, None)
+        metrics[section_review.PATCH] = boundary
     if sections.PROFILE in request:
         metrics[sections.PROFILE] = sections.measure(points, faces, request[sections.PROFILE])
     metrics["selfIntersections"] = topology.self_intersections(points, faces)
@@ -404,8 +445,40 @@ def displace_vertices(points, edit):
     return result
 
 
+def mirror_offsets(points, edited):
+    """+X 쪽 변경을 같은 메시의 대응점에 복사한다. 모호한 중복점과 중심선 이탈은 거절한다."""
+    changed = np.flatnonzero(np.any(edited != points, axis=1))
+    if not len(changed):
+        return edited
+    center = np.abs(points[changed, 0]) <= PAIR_TOLERANCE
+    if np.any(points[changed, 0] < -PAIR_TOLERANCE) or np.any(
+        edited[changed[center], 0] != points[changed[center], 0]
+    ) or np.any(edited[changed[~center], 0] <= PAIR_TOLERANCE):
+        raise ValueError("양의 X 쪽에서만 조형하고 중심선을 유지하세요.")
+    indices = changed[~center]
+    if not len(indices):
+        return edited
+    tree = cKDTree(points)
+    distances, targets = tree.query(points[indices] * REFLECTION, k=2)
+    source_distances, _ = tree.query(points[indices], k=2)
+    if (
+        np.any(distances[:, 0] > PAIR_TOLERANCE)
+        or np.any(distances[:, 1] <= PAIR_TOLERANCE)
+        or np.any(source_distances[:, 1] <= PAIR_TOLERANCE)
+        or len(np.unique(targets[:, 0])) != len(indices)
+    ):
+        raise ValueError("정확히 대응하는 반대쪽 정점을 찾을 수 없습니다.")
+    result = edited.copy()
+    result[targets[:, 0]] += (edited[indices] - points[indices]) * REFLECTION
+    return result
+
+
 def apply_step(model, edit):
     operation = edit["operation"]
+    if MIRROR_OFFSETS in edit and (
+        type(edit[MIRROR_OFFSETS]) is not bool or operation not in (DISPLACE, sections.SCULPT)
+    ):
+        raise ValueError("변위 또는 단면 조형에서만 대칭 복사를 지정하세요.")
     index = edit["part"]
     part = read_part(model, index)
     subdividing = operation == topology.QUAD and edit.get("mode") == topology.FULL_MODE
@@ -431,7 +504,24 @@ def apply_step(model, edit):
     quad_report = None
     if operation in (MIRROR, PAIR, CLEAN, *REMESH):
         part[1].get("extras", {}).pop(topology.QUAD_DATA, None)
-    if operation == MIRROR:
+    if operation == patch_rebuild.SMOOTH_SKIN:
+        quad_report = patch_rebuild.smooth_skin(model, part, edit)
+    elif operation == patch_rebuild.REPLACE:
+        if any(data[0][field] for field in ("nonManifold", "badFaces", "winding")):
+            raise ValueError("먼저 원본의 면 결함을 정리하세요.")
+        vertices, indices, quad_report = patch_rebuild.rebuild(model, part, edit, MAX_FACES)
+        write_part(model, part, vertices, indices)
+    elif operation == section_review.ALIGN:
+        if part[1].get("extras", {}).get(topology.QUAD_DATA):
+            raise ValueError("저장된 사각형 연결을 먼저 확인하세요.")
+        aligned, quad_report = section_review.align_faces(
+            points, faces, REFLECTION, PAIR_TOLERANCE, edit.get(MIRROR_SOURCE_FIELD, 1)
+        )
+        if aligned is not faces:
+            if surface_data(points, aligned)[0]["winding"]:
+                raise ValueError("기준 쪽의 면 방향을 먼저 정리하세요.")
+            write_part(model, part, points, aligned)
+    elif operation == MIRROR:
         if not np.allclose(transform[0], [1, 0, 0, 0], atol=1e-7) or not np.allclose(
             transform[1:3, 0], 0
         ):
@@ -474,15 +564,23 @@ def apply_step(model, edit):
         if subdividing or operation == anatomy.OPERATION:
             write_part(model, part, vertices, indices)
         part[1].setdefault("extras", {})[topology.QUAD_DATA] = metadata
-    elif operation == DISPLACE:
-        write_part(model, part, displace_vertices(points, edit), faces)
-    elif operation == sections.SCULPT:
-        write_part(model, part, sections.sculpt(points, edit), faces)
+    elif operation in (DISPLACE, sections.SCULPT):
+        sculpt = displace_vertices if operation == DISPLACE else sections.sculpt
+        edited = sculpt(points, edit)
+        if edit.get(MIRROR_OFFSETS):
+            edited = mirror_offsets(points, edited)
+        write_part(model, part, edited, faces)
     elif operation == anatomy.SEPARATE:
         write_part(model, part, anatomy.separate_midline(points, edit), faces)
     elif operation == CLEAN:
         write_part(model, part, points, clean_faces(points, faces))
     elif operation in PATCH_TOOLS:
+        if operation == CONTOUR_RELAX:
+            rings = part[1].get("extras", {}).get(topology.QUAD_DATA, {}).get(anatomy.RINGS, [])
+            locked = list(edit.get("locked", []))
+            for ring in rings:
+                locked.extend(ring["vertices"])
+            edit = dict(edit, locked=locked)
         write_part(model, part, *patch(points, faces, edit, data))
     else:
         raise ValueError("등록되지 않은 표면 연산입니다.")
@@ -521,10 +619,10 @@ def preview(source, request):
     steps = []
     renumbered = set()
     for edit in edits:
-        if edit["part"] in renumbered and "locked" in edit:
+        if edit["part"] in renumbered and ("locked" in edit or edit["operation"] in (DISPLACE, patch_rebuild.REPLACE)):
             raise ValueError("정점 번호 변경 후 다시 검사하세요.")
         step = apply_step(model, edit)
-        if edit["operation"] in (COLLAPSE, MIRROR, PAIR):
+        if edit["operation"] in (COLLAPSE, MIRROR, PAIR, patch_rebuild.REPLACE):
             renumbered.add(step["part"])
         steps.append(step)
     checks = {}

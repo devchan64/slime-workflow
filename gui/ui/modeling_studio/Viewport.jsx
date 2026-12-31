@@ -1,3 +1,4 @@
+import { fullSection, sectionChoices, sectionEyes, sectionLimit } from './SectionReview.mjs';
 import { inspectionViews, rotateInspectionCamera } from './InspectionCamera.mjs';
 import { guideDefaults, guideSettings, guideMode, surfaceGuides } from './SurfaceGuides.mjs';
 import { hasGazeBones } from './GazeAnchor.mjs';
@@ -181,6 +182,7 @@ export default function StudioViewport({
   const portraitMeshPart = studioRevisionData.structure.parts.find((meshPartRecord) =>
     portraitParts.face.names.includes(meshPartRecord.name),
   );
+  const [section, setSection] = useState(fullSection);
   const [showCharacterMesh, setShowCharacterMesh] = useState(initial.showCharacterMesh ?? false);
   const [viewDisplaySettings, setViewDisplaySettings] = useState({
     shaderMode: initial.shaderMode ?? 0,
@@ -213,6 +215,7 @@ export default function StudioViewport({
     studioRenderSession = useRef(),
     savedCameraState = useRef();
   useEffect(() => {
+    setSection(fullSection);
     setViewDisplaySettings((previous) => ({ ...previous, gazeAnchor: undefined }));
   }, [studioRevisionData.project, studioRevisionData.revision]);
   const isModelView = comparisonViewMode === modelOnlyMode;
@@ -312,6 +315,7 @@ export default function StudioViewport({
     if (isRendererReady)
       studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, {
         ...viewDisplaySettings,
+        section: isModelView ? section : fullSection,
         skeletonOnly,
         dividerPercent,
         inspectPoint: inspectingSurface && inspectPoint,
@@ -319,6 +323,8 @@ export default function StudioViewport({
       });
   }, [
     isRendererReady,
+    isModelView,
+    section,
     currentFrameNumber,
     skeletonOnly,
     dividerPercent,
@@ -376,6 +382,7 @@ export default function StudioViewport({
     } finally {
       studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, {
         ...viewDisplaySettings,
+        section: isModelView ? section : fullSection,
         skeletonOnly,
         dividerPercent,
         inspectPoint: inspectingSurface && inspectPoint,
@@ -543,6 +550,34 @@ export default function StudioViewport({
           </small>
         </div>
       )}
+      <fieldset className="studio-row studio-section-tools" disabled={!isModelView}>
+        <legend>대칭 단면{!isModelView && ' · 모델 보기 전용'}</legend>
+        {sectionChoices.map(([side, label]) => (
+          <button key={side} type="button" aria-pressed={(isModelView ? section.side : fullSection.side) === side}
+            onClick={() => setSection(side ? { ...section, side } : fullSection)}>
+            {label}
+          </button>
+        ))}
+        <button type="button" disabled={!section.side}
+          onClick={() => studioRenderSession.current?.faceSection(section.side)}>안쪽 보기</button>
+        {sectionEyes(studioRevisionData.structure.parts).map(({ name, side, mm, center }) => (
+          <button type="button" key={name} onClick={() => {
+            setSection({ side, mm });
+            studioRenderSession.current?.faceSection(side, center);
+          }}>{side > 0 ? '+X' : '−X'} 안구 단면</button>
+        ))}
+        {!!section.side && isModelView && (
+          <>
+            <label>절단 위치
+              <input type="range" min={-sectionLimit} max={sectionLimit} step={0.1}
+                value={section.mm} onChange={(event) => setSection({ ...section, mm: event.target.valueAsNumber })} />
+              <output>{section.mm.toFixed(1)} mm</output>
+            </label>
+            <button type="button" onClick={() => setSection({ ...section, mm: 0 })}>중심선</button>
+            <small>표시 전용 · 주황은 피부 등 뒷면, 파랑은 안구 뒷면 · 더블클릭으로 확대</small>
+          </>
+        )}
+      </fieldset>
       <div className="studio-row studio-portrait-tools">
         <button
           disabled={!canFocusHead}

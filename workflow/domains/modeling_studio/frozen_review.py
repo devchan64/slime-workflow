@@ -43,18 +43,27 @@ def region_errors(candidate, reference, boxes):
         result[name] = None
         if all(len(side) for side in values):
             errors = np.concatenate(values)
-            result[name] = dict(meanAbsPx=float(abs(errors).mean()), biasPx=float(errors.mean()),
+            result[name] = dict(iou=silhouette.calculate_mask_overlap(candidate[window], reference[window]),
+                                meanAbsPx=float(abs(errors).mean()), biasPx=float(errors.mean()),
                                 p95Px=float(np.percentile(abs(errors), 95)), samples=len(errors))
     return result
 
 
-def compare(baseline, candidate, reference, views, regions):
-    if len(views) != 8 or not isinstance(regions, dict) or set(regions) - set(map(str, range(8))):
-        raise ValueError("8방향 원화와 카메라 번호를 확인하세요.")
+def aligned_masks(baseline, reference):
     original = silhouette.collect_world_geometry(baseline)
     _, masks = silhouette.compare_reference_views(
         silhouette.project_single_model(*original[:2]), silhouette.split_reference_views(reference)
     )
+    return masks
+
+
+def compare(baseline, candidate, reference, views, regions):
+    return measure(candidate, aligned_masks(baseline, reference), views, regions)
+
+
+def measure(candidate, masks, views, regions):
+    if len(views) != 8 or not isinstance(regions, dict) or set(regions) - set(map(str, range(8))):
+        raise ValueError("8방향 원화와 카메라 번호를 확인하세요.")
     vertices, faces, _ = silhouette.collect_world_geometry(candidate)
     reports = []
     for index, view in enumerate(views):
@@ -71,7 +80,7 @@ def compare(baseline, candidate, reference, views, regions):
     return dict(mean=float(np.mean([item["iou"] for item in reports])), views=reports)
 
 
-def inspect(root, candidate, regions, read_revision):
+def load_inputs(root, read_revision):
     inputs = root / INPUTS
     if any(path.is_symlink() for path in (inputs, inputs / BASELINE, inputs / REFERENCE)):
         raise ValueError("고정 검수 입력은 링크를 허용하지 않습니다.")
@@ -84,7 +93,12 @@ def inspect(root, candidate, regions, read_revision):
     for data, expected in ((source, record["modelSHA256"]), (reference, record["referenceSHA256"])):
         if hashlib.sha256(data).hexdigest() != expected:
             raise ValueError("기준 모델 또는 원화가 변경됐습니다.")
+    return record, source, reference, hashlib.sha256(settings).hexdigest()
+
+
+def inspect(root, candidate, regions, read_revision):
+    record, source, reference, settings_hash = load_inputs(root, read_revision)
     result = compare(parse_binary_model(source), parse_binary_model(candidate), reference,
                      record[camera.CAMERA_REPORT_FIELD]["views"], regions)
-    result.update(revision=record["revision"], settingsHash=hashlib.sha256(settings).hexdigest())
+    result.update(revision=record["revision"], settingsHash=settings_hash)
     return result

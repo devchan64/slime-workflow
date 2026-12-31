@@ -18,7 +18,7 @@ import numpy as np
 from workflow.domains.animationgpt import contract as motion_contract
 from workflow.domains.animationgpt.service import execute as execute_animation_command
 from . import contract as studio_contract
-from . import appearance, camera_fit, face_contour, features, improvement, pose_fit
+from . import appearance, camera_fit, face_contour, features, improvement, pose_fit, production
 from .animation import bake_studio_animation
 from .geometry import parse_binary_model, StudioBinaryModel
 from .modeling import create_humanoid_model, edit_studio_model, inspect_model_structure
@@ -103,6 +103,19 @@ def read_baseline_model(root, revision):
     return read_recorded_file(directory, read_project_manifest(directory), studio_contract.MODEL_KIND)
 
 
+def read_fitted_revision(root, revision):
+    directory = require_project_revision(root, revision)
+    manifest = read_project_manifest(directory)
+    views = manifest.get(camera_fit.CAMERA_REPORT_FIELD, {}).get("views")
+    if not views:
+        raise ValueError("카메라 정합 결과가 있는 기준 리비전을 지정하세요.")
+    return (
+        read_recorded_file(directory, manifest, studio_contract.MODEL_KIND),
+        read_recorded_file(directory, manifest, production.REFERENCE_KIND),
+        views,
+    )
+
+
 def inspect_project_revision(project_root_directory, request_command_name, request_payload_data):
     available_revision_numbers = list_project_revisions(project_root_directory)
     if not available_revision_numbers:
@@ -122,21 +135,34 @@ def inspect_project_revision(project_root_directory, request_command_name, reque
         report.update(revision=project_manifest_data["revision"], sourceHash=project_manifest_data["files"][kind])
         return report
     if request_command_name in studio_contract.SURFACE_COMMANDS:
-        from . import surface
+        from . import depth_contours, surface
 
         source = read_recorded_file(revision_directory_path, project_manifest_data, "model")
         result = dict(revision=project_manifest_data["revision"], sourceHash=project_manifest_data["files"]["model"])
         if request_command_name == studio_contract.INSPECT_SURFACE:
-            result.update(surface.inspect(parse_binary_model(source), request_payload_data))
+            if "part" in request_payload_data or not {production.FIELD, depth_contours.FIELD}.intersection(request_payload_data):
+                result.update(surface.inspect(parse_binary_model(source), request_payload_data))
+            candidate = source
+            previous = project_manifest_data["base"]
         else:
             output, report = surface.preview(source, request_payload_data)
             if "view" in request_payload_data:
                 report["view"] = surface.inspect(parse_binary_model(output), request_payload_data["view"])
             result.update(report)
+            candidate = output
+            previous = project_manifest_data["revision"]
+        if production.FIELD in request_payload_data:
+            result[production.FIELD] = production.review(
+                project_root_directory, candidate, request_payload_data[production.FIELD],
+                previous, read_baseline_model, read_fitted_revision,
+            )
         from . import frozen_review
+        if depth_contours.FIELD in request_payload_data:
+            result[depth_contours.FIELD] = depth_contours.inspect(
+                project_root_directory, candidate, request_payload_data[depth_contours.FIELD], read_baseline_model
+            )
 
         if frozen_review.FIELD in request_payload_data:
-            candidate = source if request_command_name == studio_contract.INSPECT_SURFACE else output
             result[frozen_review.FIELD] = frozen_review.inspect(
                 project_root_directory, candidate, request_payload_data[frozen_review.FIELD], read_baseline_model
             )

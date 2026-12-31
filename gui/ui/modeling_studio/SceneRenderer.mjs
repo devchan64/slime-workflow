@@ -1,3 +1,4 @@
+import { fullSection, visibleHit } from './SectionReview.mjs';
 import { orbitDistance } from './SurfaceGuides.mjs';
 import { createGazePreview } from './GazeAnchor.mjs';
 import { portraitCamera } from './PortraitReview.mjs';
@@ -188,7 +189,7 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     previewGaze?.(viewDisplaySettings.gazeAnchor);
     updateReviewDisplay?.(sceneStageName === stages.model
       ? viewDisplaySettings
-      : { ...viewDisplaySettings, portraitDisplay: {}, eyeMarkers: false });
+      : { ...viewDisplaySettings, section: fullSection, portraitDisplay: {}, eyeMarkers: false });
     const currentJointValues =
       motionTrackData?.[
         sceneStageName === stages.source ? 'source' : sceneStageName === stages.final ? 'solved' : 'body'
@@ -329,6 +330,7 @@ export async function createStudioRenderer(
     antialias: true,
     preserveDrawingBuffer: true,
   });
+  studioSceneRenderer.localClippingEnabled = true;
   studioSceneRenderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.6));
   const studioSceneCamera = new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 100);
   const cameraOrbitControls = new OrbitControls(studioSceneCamera, viewportCanvasElement);
@@ -437,6 +439,7 @@ export async function createStudioRenderer(
       motionZoomFactor,
     );
   }
+  let section = fullSection;
   let inspectPoint = false;
   function focusAlongCurrentAxis(target, zoom) {
     const direction = studioSceneCamera.position.clone().sub(cameraOrbitControls.target);
@@ -453,10 +456,11 @@ export async function createStudioRenderer(
       ),
       studioSceneCamera,
     );
-    const meshIntersectionResult = meshPickRaycaster.intersectObject(
+    const hits = meshPickRaycaster.intersectObject(
       sceneDisplayStages[0].loadedSceneCopy,
       true,
-    )[0];
+    );
+    const meshIntersectionResult = visibleHit(hits, section);
     if (!meshIntersectionResult) return;
     // 검수 중에는 월드 좌표로 카메라만 옮기고 편집용 로컬 정점 선택은 보존한다.
     if (inspectPoint) {
@@ -506,6 +510,10 @@ export async function createStudioRenderer(
         studioSceneCamera.zoom,
       ];
     },
+    faceSection(side, center) {
+      const target = center ? vectorFromCoordinates(center) : cameraOrbitControls.target.clone();
+      setStudioCamera([-side, 0, 0], target, center ? 15 : studioSceneCamera.zoom);
+    },
     focusStudioFace(center, direction) {
       const [axis, target, zoom] = portraitCamera(center, direction);
       setStudioCamera(axis, vectorFromCoordinates(target), zoom);
@@ -527,7 +535,8 @@ export async function createStudioRenderer(
         );
     },
     showStudioFrame(motionFrameIndex, viewDisplaySettings) {
-      inspectPoint = Boolean(viewDisplaySettings.inspectPoint);
+      section = viewDisplaySettings.section ?? fullSection;
+      inspectPoint = Boolean(section.side || viewDisplaySettings.inspectPoint);
       trajectoryHandleSession?.displayFrameHandles(motionFrameIndex, !!viewDisplaySettings.handles);
       sceneDisplayStages.forEach((motionStageRecord) =>
         motionStageRecord.showStudioFrame(motionFrameIndex, viewDisplaySettings),
