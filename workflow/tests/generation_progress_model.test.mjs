@@ -62,3 +62,20 @@ const incompleteEventEstimate = observedGenerationProgress({worker_progress:work
 assert.equal(incompleteEventEstimate.stage,'inference');
 assert.equal(incompleteEventEstimate.estimate,null);
 assert.equal(observedGenerationProgress({metrics:{worker_progress:workerProgressRecord},progress_event:{...currentProgressEvent,'generation.step':4}}).stage,'saving');
+
+const renderMusicMetrics = metrics => renderToStaticMarkup(React.createElement(renderedModule.exports.default, {
+  service: 'music-minimax', job: {status: 'running', metrics, estimate: {
+    total_seconds:null, remaining:null, completion:null, estimated_progress:null, sample_count:0,
+    updated_at:'2026-12-31T13:38:08+09:00',basis:'비교 표본',scope:'전체',
+  }}, referenceTime:'2026-12-31T13:38:09+09:00',
+}));
+const musicStage = renderMusicMetrics({worker_progress:{
+  stage:'denoise',step:257,total:960,updated_at:'2026-12-31T13:38:08+09:00'
+}});
+assert.match(musicStage,/오디오 노이즈 제거 · 단계 진행 257\/960 · 27%/);
+assert.match(musicStage,/비교할 성공 이력이 없습니다/);
+assert.match(musicStage,/전체 작업 진행률과 별개/);
+const musicFrames = renderMusicMetrics({stage:'music_frames', generated_audio_seconds: 83.2});
+assert.match(musicFrames,/생성 분량 83.2초/);
+assert.doesNotMatch(musicFrames,/<progress/);
+assert.match(renderMusicMetrics({stage:'separation'}),/MR·보컬 분리/);

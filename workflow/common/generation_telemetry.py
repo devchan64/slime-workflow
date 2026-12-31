@@ -20,6 +20,9 @@ GENERATION_SAMPLE_INTERVAL = 5
 
 
 class GenerationTelemetryRecorder:
+    estimate_basis = '같은 설정의 성공 실행 총시간; 표본 없으면 계산 중'
+    estimate_scope = 'GPU 대기 제외; 모델 준비·인코딩·추론·디코딩·저장 전체'
+
     def __init__(self, current_attempt_root, current_step_total, historical_duration_values):
         self.current_attempt_root = current_attempt_root
         self.current_step_total = current_step_total
@@ -135,7 +138,7 @@ class GenerationTelemetryRecorder:
         with self.current_state_lock:
             current_elapsed_seconds = time.monotonic()-self.current_start_clock
             self.current_run_state['elapsed_seconds'] = current_elapsed_seconds
-            self.current_run_state['estimate'] = calculate_generation_estimate(self.current_run_state,self.historical_duration_values,'같은 설정의 성공 실행 총시간; 표본 없으면 계산 중','GPU 대기 제외; 모델 준비·인코딩·추론·디코딩·저장 전체')
+            self.current_run_state['estimate'] = calculate_generation_estimate(self.current_run_state,self.historical_duration_values,self.estimate_basis,self.estimate_scope)
             current_estimated_totals = []
             if self.current_run_state['stage'] == WORKER_INFERENCE_STAGE:
                 remaining_steps = self.current_step_total - self.current_run_state['step']

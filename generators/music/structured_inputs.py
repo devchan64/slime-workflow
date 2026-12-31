@@ -1,5 +1,6 @@
 """별도 prompt/lyrics 입력 어댑터. 기존 준비 산출물과 구형 실행 계약을 보존한다."""
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
+from generators.music.minimax_progress import MiniMaxTelemetryRecorder
 from pathlib import Path
 from generators.music import runtime as music_runtime_module
 from workflow.common.generation_records import write_record_atomically
@@ -10,7 +11,13 @@ def generate_structured_minimax(current_request_record,current_model_root,curren
     from diffusers.modular_pipelines.minimax_music3 import encoders as current_encoder_module
     current_music_pipeline = music_runtime_module.load_minimax_music(current_model_root)
     current_metrics_recorder.update_generation_stage('inference')
-    with music_runtime_module.record_minimax_termination(current_encoder_module,current_music_pipeline,current_request_record['duration_seconds'],current_attempt_root):
+    with (
+        music_runtime_module.record_minimax_termination(
+            current_encoder_module, current_music_pipeline, current_request_record['duration_seconds'], current_attempt_root
+        ) as trace,
+        (current_metrics_recorder.observe_pipeline(current_music_pipeline, trace)
+         if isinstance(current_metrics_recorder, MiniMaxTelemetryRecorder) else nullcontext()),
+    ):
         current_audio_outputs = current_music_pipeline(
             prompt=current_request_record['final_prompt'],lyrics=current_request_record['lyrics'],
             audio_duration=current_request_record['duration_seconds'],

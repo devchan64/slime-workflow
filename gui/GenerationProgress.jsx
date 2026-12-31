@@ -13,6 +13,12 @@ const stages = {
   load: '모델 불러오기',
   encoding: '입력 인코딩',
   inference: '추론',
+  [generationStage.denoise]: '오디오 노이즈 제거',
+  [generationStage.musicFrames]: '음악 생성',
+  decoding: '오디오 디코딩',
+  separation: 'MR·보컬 분리',
+  download: '모델 다운로드',
+  'backup-verification': '모델 백업 확인',
   saving: '결과 저장',
   'pose-preprocess': '포즈 전처리',
   completed: '완료',
@@ -74,6 +80,8 @@ export default function GenerationProgress({
       'stable_seconds',
       'target_seconds',
     ].every((key) => Number.isSafeInteger(ram[key]) && ram[key] >= 0);
+  const music = service === managementServiceIds.musicMinimax && job.status === generationStatus.running
+    ? job.metrics : null;
   const inference = observed?.estimate;
   const pendingEstimate =
     estimate &&
@@ -120,6 +128,8 @@ export default function GenerationProgress({
           {showObservationTime(estimate.updated_at, queryTime) ||
           completionPassed(estimate.completion, queryTime) ? (
             <p>전체 예상 정보가 오래됐거나 유효하지 않습니다. 최신 진행을 확인하세요.</p>
+          ) : pendingEstimate && music && estimate.sample_count === 0 ? (
+            <p>전체 예상 시간·진행률·남은 시간·완료 시각 계산 중 · 비교할 성공 이력이 없습니다.<br />{estimate.basis} · 표본 0개</p>
           ) : pendingEstimate ? (
             <p>
               전체 예상 시간·남은 시간·완료 시각·진행률 · 계산 중 · {estimate.basis} · 표본{' '}
@@ -163,7 +173,9 @@ export default function GenerationProgress({
               <p>
                 {stageName} · 단계 진행 {observed.step}/{observed.total}
                 {observed.stage === generationStage.inference &&
-                  ` · ${Math.floor((100 * observed.step) / observed.total)}%`}{' '}
+                  ` · ${Math.floor((100 * observed.step) / observed.total)}%`}
+                {observed.stage === generationStage.denoise &&
+                  ` · ${Math.min(99, Math.round((100 * observed.step) / observed.total))}%`}{' '}
                 (전체 작업 진행률과 별개)
               </p>
               <progress
@@ -210,6 +222,17 @@ export default function GenerationProgress({
               {inference.scope}
             </p>
           )}
+        </div>
+      ) : music ? (
+        <div className="generation-stage">
+          <p>{Object.hasOwn(stages, music.stage) ? stages[music.stage] : '현재 단계 확인 중'}
+            {Number.isFinite(music.elapsed_seconds) && music.elapsed_seconds >= 0 &&
+              ` · 작업 시작 후 ${Math.floor(music.elapsed_seconds / 60)}분 ${Math.floor(music.elapsed_seconds % 60)}초`}
+          </p>
+          {music.stage === generationStage.musicFrames && Number.isFinite(music.generated_audio_seconds) && (
+            <p>생성 분량 {music.generated_audio_seconds}초 · 곡 길이가 정해지면 다음 단계의 진행률을 표시합니다.</p>
+          )}
+          {showObservationTime(music.updated_at, queryTime) && <p>단계 관측 · {time(music.updated_at)}</p>}
         </div>
       ) : (
         <p>

@@ -16,6 +16,7 @@ from generators.music.audio_layout import (
     REQUEST_FILENAME,
     RESULT_FILENAME,
 )
+from generators.music.minimax_progress import MiniMaxTelemetryRecorder, arrangement_key
 from generators.music.service_constants import MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
 from workflow.common.gpu_job_contract import (
     WORKER_CANCELLED_STATE,
@@ -38,8 +39,14 @@ def collect_music_durations(current_storage_root,current_request_record,current_
     current_duration_samples = []
     current_runtime_path = WORKFLOW_ROOT_DIRECTORY/('generators/sound_effects/runtime.py' if current_request_record['service']==SOUND_EFFECT_SERVICE else 'generators/music/runtime.py')
     current_condition_fields = ('action','model_id','duration_seconds','min_duration_seconds','lyrics','separate_mr','defaults_sha256')
+    minimax = current_request_record['service'] == MINIMAX_MUSIC_SERVICE
+    if minimax:
+        current_condition_fields = tuple(key for key in current_condition_fields if key != 'lyrics')
+        arrangement = arrangement_key(current_request_record.get('lyrics', ''))
     for current_result_path in current_storage_root.glob(f"*/{ATTEMPTS_DIRECTORY}/*/{RESULT_FILENAME}"):
         current_previous_request = read_music_record(current_result_path.parent/REQUEST_FILENAME)
+        if minimax and arrangement_key(current_previous_request.get('lyrics', '')) != arrangement:
+            continue
         current_previous_metrics = read_music_record(current_result_path.parent/'metrics.json')
         current_previous_result = read_music_record(current_result_path)
         if current_previous_result.get('included_download') or current_previous_result.get('runtime_sha256') != calculate_music_checksum(current_runtime_path):
@@ -69,7 +76,8 @@ def execute_music_worker(current_service_name,current_job_root):
     current_attempt_root = current_job_root/ATTEMPTS_DIRECTORY/uuid.uuid4().hex
     current_attempt_root.mkdir(parents=True)
     write_record_atomically(current_job_root/'current-attempt.json',{'id':current_attempt_root.name})
-    current_metrics_recorder = GenerationTelemetryRecorder(current_attempt_root,1,[])
+    recorder = MiniMaxTelemetryRecorder if current_service_name == MINIMAX_MUSIC_SERVICE else GenerationTelemetryRecorder
+    current_metrics_recorder = recorder(current_attempt_root,1,[])
     current_metrics_recorder.current_run_state.update(attempt=current_attempt_root.name,generation_id=current_job_root.name,service=current_service_name)
     current_metrics_recorder.start_generation_telemetry()
     current_final_status = WORKER_FAILED_STATE

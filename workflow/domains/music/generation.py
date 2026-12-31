@@ -5,6 +5,7 @@ from workflow.common.preparation_contract import (
     RESUME_DOWNLOAD_RUNNING,
     RESUME_OTHER_PREPARATION,
 )
+from generators.music.minimax_progress import legacy_denoise_progress
 from generators.music.audio_layout import (
     ATTEMPTS_DIRECTORY, REQUEST_FILENAME, RESULT_FILENAME, SOUND_OUTPUT, MUSIC_OUTPUT, WAV_FORMAT, LOG_FILENAME,
 )
@@ -14,6 +15,7 @@ from generators.music.service_constants import (
 )
 from workflow.common.gpu_job_contract import (
     WORKER_RUNNING_STATE,
+    WORKER_INFERENCE_STAGE,
     WORKER_CANCELLED_STATE,
     WORKER_COMPLETED_STATE,
     WORKER_FAILED_STATE,
@@ -242,6 +244,17 @@ class MusicGenerationManager:
                 with current_log_path.open('rb') as current_log_handle:
                     current_log_handle.seek(max(0,current_log_path.stat().st_size-16000))
                     current_status_record['log'] = current_log_handle.read().decode(errors='replace')
+        metrics = current_status_record.get('metrics', {})
+        if (self.current_service_name == MINIMAX_MUSIC_SERVICE
+                and current_status_record['status'] == WORKER_RUNNING_STATE
+                and metrics.get('status') == WORKER_RUNNING_STATE
+                and metrics.get('stage') == WORKER_INFERENCE_STAGE
+                and metrics.get('attempt') == current_attempt_name
+                and metrics.get('generation_id') == current_job_root.name
+                and not metrics.get('worker_progress')):
+            progress = legacy_denoise_progress(current_status_record.get('log', ''), metrics.get('started_at'))
+            if progress:
+                metrics['worker_progress'] = progress
         return current_status_record
 
     def list_music_history(self):

@@ -39,5 +39,7 @@ export const observationStatus = Object.freeze({
 
 export const generationStage = Object.freeze({
   inference: 'inference',
+  denoise: 'denoise',
+  musicFrames: 'music_frames',
   referenceVaeEncode: 'reference_vae_encode',
 });

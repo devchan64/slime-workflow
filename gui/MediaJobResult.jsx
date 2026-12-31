@@ -64,7 +64,13 @@ function MediaJobResultForSelection({service,id,kind=mediaKind.video,children,fo
   useEffect(()=>{onStatusChange?.({id,status:job?.status || null,error});},[id,job?.status,error,onStatusChange]);
   const refreshRef=useRef(null),restoreRefreshFocus=useRef(false);
   useEffect(()=>{if(!loading && restoreRefreshFocus.current){restoreRefreshFocus.current=false;if(document.activeElement===document.body)refreshRef.current?.focus();}},[loading]);
-  const live=useLiveRefresh(()=>refresh(value=>value+1),liveJobStatus(job),service===managementServiceIds.minimaxH3I2v && job?.status===generationStatus.queued ? 5000 : undefined);
+  const musicProgress = service === managementServiceIds.musicMinimax;
+  const supportsProgress = kind === mediaKind.video || musicProgress;
+  const frequentUpdates = (musicProgress && job?.status === generationStatus.running) ||
+    (service === managementServiceIds.minimaxH3I2v && job?.status === generationStatus.queued);
+  const live = useLiveRefresh(() => {
+    if (!loading) refresh(value => value + 1);
+  }, liveJobStatus(job), frequentUpdates ? 5000 : undefined);
   useEffect(()=>{
     let active=true,deadline;const controller=new AbortController();
     if(document.activeElement===refreshRef.current)restoreRefreshFocus.current=true;
@@ -81,14 +87,18 @@ function MediaJobResultForSelection({service,id,kind=mediaKind.video,children,fo
           if(!response.job.image.startsWith(prefix) || !/^(down_left|down_right|up_left|up_right)\/frame-[0-9]{4}\/result\.png$/.test(response.job.image.slice(prefix.length)))throw new Error("프레임 경로를 확인할 수 없습니다.");
         }
         let estimate=validGenerationEstimate(response.job.estimate) ? response.job.estimate : null;
-        setJob({...response.job,estimate});setCheckedAt(new Date());setError("");
-        let queuePosition=null, referenceEncoding=null, ramWait=null, numericRecovery=null, prepared=false;
+        if (!musicProgress || response.job.status !== generationStatus.running) setJob({...response.job,estimate});
+        setCheckedAt(new Date());setError("");
+        let metrics, queuePosition=null, referenceEncoding=null, ramWait=null, numericRecovery=null, prepared=false;
         if(kind===mediaKind.audio || service===managementServiceIds.minimaxH3Ref2va || service===managementServiceIds.minimaxH3I2v){
           const optionalController=new AbortController();let optionalDeadline;
           const abortOptional=()=>optionalController.abort();
           controller.signal.addEventListener("abort",abortOptional,{once:true});
           try {
             const detail=await Promise.race([managementCommand(service,managementCommandIds.status,{id},{signal:optionalController.signal}),new Promise(resolve=>{optionalDeadline=setTimeout(()=>{resolve(null);optionalController.abort();},5000);})]);
+            if (musicProgress && detail?.id === id && detail.status === generationStatus.running &&
+                detail.status === response.job.status && detail.metrics?.generation_id === id &&
+                detail.metrics.status === generationStatus.running) metrics = detail.metrics;
             queuePosition=mediaQueuePosition(detail,id,response.job.status);
             prepared=kind===mediaKind.audio && detail?.id===id && detail.status===generationStatus.completed && response.job.status===generationStatus.completed && detail.result?.prepared===true;
             if(service===managementServiceIds.minimaxH3I2v && detail?.id===id && detail.status===response.job.status && typeof detail.numericRecovery==="string")numericRecovery=detail.numericRecovery;
@@ -99,7 +109,7 @@ function MediaJobResultForSelection({service,id,kind=mediaKind.video,children,fo
           finally{clearTimeout(optionalDeadline);controller.signal.removeEventListener("abort",abortOptional);}
         }
         if(!active || controller.signal.aborted)return;
-        setJob({...response.job,estimate,queuePosition,referenceEncoding,ramWait,numericRecovery,prepared});
+        setJob({...response.job,metrics:metrics ?? response.job.metrics,estimate,queuePosition,referenceEncoding,ramWait,numericRecovery,prepared});
 
       }catch(problem){if(active && !controller.signal.aborted)setError(mediaResultErrorMessage(problem,"작업 결과를 확인할 수 없습니다."));}
       finally{clearTimeout(deadline);if(active && !controller.signal.aborted){setAttemptedAt(new Date());setLoading(false);}}
@@ -127,7 +137,7 @@ function MediaJobResultForSelection({service,id,kind=mediaKind.video,children,fo
       {job.status===generationStatus.queued && job.queuePosition && !error &&
         <p className="media-queue-status" role="status"><strong>GPU 대기열 · {job.queuePosition}번째</strong> 앞선 작업이 끝나고 메모리가 확보되면 자동으로 시작합니다.</p>}
       <p className="media-result-note" role="status">{inGenerator && kind===mediaKind.audio && typeof job.note==="string" ? job.note.replace(/^완료 결과와 상세 로그·분리 음원은 해당 생성기 이력에서 확인하세요\.\s*/,"") : job.note}</p>
-      {!hideProgress && ([generationStatus.queued,generationStatus.running].includes(job.status) ? <GenerationProgress jobId={id} service={service} job={job} live={live} supportsProgress={kind===mediaKind.video} showQueryTime={false} referenceTime={checkedAt}/> : <details><summary>진행 정보 보기</summary><GenerationProgress jobId={id} service={service} job={job} supportsProgress={kind===mediaKind.video} showQueryTime={false} referenceTime={checkedAt}/></details>)}
+      {!hideProgress && ([generationStatus.queued,generationStatus.running].includes(job.status) ? <GenerationProgress jobId={id} service={service} job={job} live={live} supportsProgress={supportsProgress} showQueryTime={false} referenceTime={checkedAt}/> : <details><summary>진행 정보 보기</summary><GenerationProgress jobId={id} service={service} job={job} supportsProgress={supportsProgress} showQueryTime={false} referenceTime={checkedAt}/></details>)}
       {kind===mediaKind.audio && job.result_status===mediaResultStatus.available && job.file_observation!==fileObservation.unavailable && <div className="media-audio-tracks">
         {(job.tracks?.length ? job.tracks : [{label:"생성 오디오",wav:job.audio}]).map(track=><AudioTrack key={track.wav+":"+mediaRevision} track={track}/>)}
       </div>}
