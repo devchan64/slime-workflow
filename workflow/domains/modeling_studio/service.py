@@ -234,6 +234,8 @@ def prepare_project_inputs(
         from . import surface
 
         output, report = surface.preview(revision_file_bytes["model"], request_payload_data)
+        if report["partContacts"]["newPenetrations"]:
+            raise ValueError("새 부품 간 관통이 있습니다. 미리보기에서 부품 쌍을 확인하세요.")
         if not report["safeToApply"]:
             raise ValueError("수정한 부위에 자기 교차가 남아 있습니다. 미리보기의 면 번호를 확인하세요.")
         if report["candidateHash"] != request_payload_data["candidateHash"]:

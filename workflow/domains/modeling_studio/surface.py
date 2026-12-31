@@ -11,7 +11,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-from . import topology
+from . import anatomy, contacts, topology
 from .appearance import FRAME_IMAGE_SHAPE, visible_triangle_samples
 from .geometry import (
     GLB_SCALAR_FORMAT,
@@ -32,7 +32,7 @@ REMESH = (SPLIT, FLIP, COLLAPSE)
 PATCH_TOOLS = (*HEIGHT_TOOLS, FAIR, RELAX, *REMESH)
 REFLECTION = np.array([-1.0, 1.0, 1.0])
 AREA_EPS = 1e-13
-VERSION = 2
+VERSION = 3
 MAX_EDITS = 16
 MAX_FACES = 500000
 SHAPE_ATTRIBUTES = {VERTEX_POSITION_FIELD, VERTEX_NORMAL_FIELD}
@@ -338,7 +338,14 @@ def inspect(model, request):
     metrics["selfIntersections"] = topology.self_intersections(points, faces)
     primitive = read_part(model, request["part"])[1]
     saved = primitive.get("extras", {}).get(topology.QUAD_DATA)
+    selected = (
+        set(range(len(model.nodes)))
+        if request.get("allParts") is True
+        else {request["part"]}
+    )
+    metrics["partContacts"] = contacts.inspect(contacts.geometry(model), selected)
     if saved:
+        metrics["rings"] = saved.get(anatomy.RINGS, [])
         metrics["quadCount"] = len(saved["quads"])
     other = read_part(model, request["pair"])[2] if "pair" in request else points
     metrics["mirrorMax"] = max(
@@ -376,7 +383,9 @@ def apply_step(model, edit):
     index = edit["part"]
     part = read_part(model, index)
     subdividing = operation == topology.QUAD and edit.get("mode") == topology.FULL_MODE
-    require_editable(model, part, subdividing or operation in (PAIR, *REMESH))
+    require_editable(
+        model, part, subdividing or operation in (PAIR, anatomy.OPERATION, *REMESH)
+    )
     _, _, points, faces, transform = part
     if "locked" in edit and operation not in PATCH_TOOLS:
         raise ValueError("전체 부위 연산에는 고정점을 지정할 수 없습니다.")
@@ -404,17 +413,43 @@ def apply_step(model, edit):
         edit_studio_model(model, edit)
     elif operation == PAIR:
         write_part(model, part, points * REFLECTION, faces[:, ::-1])
-    elif operation == topology.QUAD:
+    elif operation in (topology.QUAD, anatomy.OPERATION):
+        rings = (
+            part[1].get("extras", {}).get(topology.QUAD_DATA, {}).get(anatomy.RINGS, [])
+        )
+        if operation == anatomy.OPERATION:
+            if rings or edit.get("mode", topology.PAIR_MODE) != topology.PAIR_MODE:
+                raise ValueError(
+                    "새 해부학 루프는 삽입 전 리비전에서 pair 모드로 생성하세요."
+                )
+            name = model.nodes[part[0]].get("name", "")
+            points, faces, rings = anatomy.generate(
+                points, faces, name, anatomy.joint_anchors(model, name, points, edit)
+            )
+        elif subdividing and rings:
+            raise ValueError("기존 해부학 루프를 보존하려면 pair 모드를 사용하세요.")
         if subdividing and len(faces) * 6 > MAX_FACES:
             raise ValueError("세분화 후 부위의 면 수 제한을 초과합니다.")
         if data[0]["badFaces"] or data[0]["winding"] or data[0]["nonManifold"]:
             raise ValueError("사각형 변환 전에 면 결함을 정리하세요.")
         vertices, indices, metadata, quad_report = topology.quad_mesh(
-            points, faces, edit
+            points, faces, edit, [ring["vertices"] for ring in rings]
         )
-        if subdividing:
+        if rings:
+            metadata[anatomy.RINGS] = rings
+            quad_report["rings"] = [
+                {
+                    "region": ring["region"],
+                    "edges": len(ring["vertices"]),
+                    "center": ring["center"],
+                }
+                for ring in rings
+            ]
+        if subdividing or operation == anatomy.OPERATION:
             write_part(model, part, vertices, indices)
         part[1].setdefault("extras", {})[topology.QUAD_DATA] = metadata
+    elif operation == anatomy.SEPARATE:
+        write_part(model, part, anatomy.separate_midline(points, edit), faces)
     elif operation == CLEAN:
         write_part(model, part, points, clean_faces(points, faces))
     elif operation in PATCH_TOOLS:
@@ -463,19 +498,18 @@ def preview(source, request):
             renumbered.add(step["part"])
         steps.append(step)
     checks = {}
-    original = None
+    original = parse_binary_model(source)
     for index in sorted({step["part"] for step in steps}):
         _, _, points, faces, _ = read_part(model, index)
         check = topology.self_intersections(points, faces)
         if check["count"]:
             # 기본 인체의 여러 도형은 서로 겹친다. 위치와 면이 완전히 같은 요청은 결함을 기록만 한다.
-            if original is None:
-                original = parse_binary_model(source)
             _, _, old_points, old_faces, _ = read_part(original, index)
             check["unchanged"] = np.array_equal(points, old_points) and np.array_equal(
                 faces, old_faces
             )
         checks[str(index)] = check
+    collisions = contacts.compare(original, model, {step["part"] for step in steps})
     output = model.serialize_binary_model()
     record = {
         "version": VERSION,
@@ -492,7 +526,9 @@ def preview(source, request):
         "modelHash": record["modelHash"],
         "steps": steps,
         "selfIntersections": checks,
-        "safeToApply": not any(
+        "partContacts": collisions,
+        "safeToApply": not collisions["newPenetrations"]
+        and not any(
             check["count"] and not check.get("unchanged") for check in checks.values()
         ),
     }

@@ -36,11 +36,11 @@ PY
 
 - `mirror`는 sourceSign 1 또는 -1 쪽을 남기고 중심선을 공유한다. 로컬과 월드 X축이 일치해야 한다. `mirrorPair`는 지정한 반대 부품 pair **전체**를 반사본으로 교체한다. 상대 부위의 별도 조형이 사라지므로 대응을 먼저 확인한다. 머리카락과 비대칭 장비에 사용하지 않는다.
 - `fill`(홈), `scrape`(돌출), `match`(양방향)는 연결 거리 radius~1.7배의 기준 띠로 2차 곡면을 맞춘다. `fair`는 이웃 평균, `relax`는 접평면 방향으로 한 번 이동한다. center, radius, maxMove를 주고 strength는 0 초과 1 이하로 둔다. 기본 0.5다. 열린 경계와 locked 정점 번호를 제외한다. 반대면을 피하도록 시작점 법선을 확인한다.
-- `clean`은 해당 부위 전체에서 중복·퇴화 면을 제거한다. 자동 구멍 메우기나 UV 용접은 하지 않는다. `split`과 `collapse`는 center, radius 안에서 edgeLength보다 길거나 짧은 내부 엣지를 한 패스씩 분할·축소한다. `flip`은 거의 같은 평면에서 더 짧은 대각선으로 바꾼다. 재구성 및 쌍 복사는 위치·법선만 있는 정적 부위에 사용한다. 정점 번호 변경 후 마스크를 다시 만든다. 부위 사이의 관통과 관절 루프는 별도로 검사한다.
+- `clean`은 해당 부위 전체에서 중복·퇴화 면을 제거한다. 자동 구멍 메우기나 UV 용접은 하지 않는다. `split`과 `collapse`는 center, radius 안에서 edgeLength보다 길거나 짧은 내부 엣지를 한 패스씩 분할·축소한다. `flip`은 거의 같은 평면에서 더 짧은 대각선으로 바꾼다. 재구성 및 쌍 복사는 위치·법선만 있는 정적 부위에 사용한다. 정점 번호 변경 후 마스크를 다시 만든다. 연결 변경 연산은 기존 사각형과 루프 정보를 지우므로 연결을 먼저 정리한다.
 
 ## 사각형 자동 리토폴로지와 자기 교차
 
-1. `studio-inspect-surface`의 selfIntersections.count와 examples(최대 12쌍)를 기록한다. faces는 해당 부위의 0 기반 삼각형 번호, center는 두 삼각형 중심의 평균 위치다. 교차점 자체를 의미하지 않는다. 동일 부위 내부의 분리된 껍질, 공면 중첩, 인접하지 않은 접촉도 검사한다. 정상 공유 변·점은 제외한다. 다른 부위의 관통, 완전 내포, 애니메이션 중 충돌은 별도 검수한다. 정점이 분리된 UV 이음새 접촉과 미세한 교차는 오차 가능성이 있어 확대 확인한다.
+1. `studio-inspect-surface`의 selfIntersections.count와 examples(최대 12쌍)를 기록한다. faces는 해당 부위의 0 기반 삼각형 번호, center는 두 삼각형 중심의 평균 위치다. 교차점 자체를 의미하지 않는다. 동일 부위 내부의 분리된 껍질, 공면 중첩, 인접하지 않은 접촉도 검사한다. 정상 공유 변·점은 제외한다. 다른 부위와의 교차·내포는 partContacts에서 확인하고 애니메이션 중 충돌은 별도 검수한다. 정점이 분리된 UV 이음새 접촉과 미세한 교차는 오차 가능성이 있어 확대 확인한다.
 2. 기존 미리보기의 edits에 아래 중 하나를 넣는다. 부위 번호는 structure.parts에서 다시 선택한다.
 
 ```json
@@ -59,3 +59,22 @@ from quad_obj import write_quad_obj
 with target.open("x", encoding="utf-8") as stream:
     write_quad_obj(source.read_bytes(), stream)
 ```
+
+## 부품 간 관통과 해부학적 루프
+
+1. `studio-inspect-surface`에서 part와 allParts=true를 주면 partContacts만 전신 부품 쌍으로 확장된다. 자기 교차·곡률은 지정 부위 결과다. parts는 부위 배열 번호 두 개, faces는 예시 면 번호다. crossing은 양쪽 면이 상대 평면을 가로지른 경우, contact는 경계 접촉·공면 겹침 등 나머지 표면 교차, contained는 표면 교차 없이 닫힌 외피 안에서 대표점이 검출된 경우다. 대표점 검사는 여러 껍질이 섞인 메시에서 일부 내포를 놓칠 수 있다. 접선이나 변 위에서만 만나는 교차는 확대 검수한다.
+2. `studio-preview-geometry`의 partContacts.before와 after는 수정 부위가 포함된 쌍만 반환한다. newPenetrations에 새 crossing 또는 contained 쌍이 있으면 저장이 거절된다. 기존 쌍의 악화는 자동 차단하지 않는다. hits는 면 쌍의 개수이므로 밀도가 다른 후보의 관통 깊이를 뜻하지 않는다. 안구와 안와, 관절구처럼 결합한 부품도 숨기지 않는다.
+3. 정자세에서 좌우로 독립된 팔다리가 X=0을 넘으면 양쪽에 각각 separateMidline을 미리 본다. gap은 목표 최소 간격, blend는 압축 전환 폭, maxMove는 이동 상한이다. 모두 m 단위다. 몸통, 의도적으로 이어진 중심선, 다리를 꼰 자세에 사용하지 않는다. 아래 번호는 표면개선 마네킨 r3에만 해당한다.
+
+```json
+[
+  {"operation":"separateMidline","part":4,"gap":0.0002,"blend":0.003,"maxMove":0.012},
+  {"operation":"separateMidline","part":5,"gap":0.0002,"blend":0.003,"maxMove":0.012},
+  {"operation":"anatomyLoops","part":4},
+  {"operation":"anatomyLoops","part":5}
+]
+```
+
+4. anatomyLoops는 위치와 법선만 있는 정적 부위에 적용한다. 이름에서 좌우 접미사를 제외해 trunk, upperarm, forearm, thigh, shin, upperarmjoint, thighjoint를 선택한다. 이름이 다르면 profile로 지정한다. 가로로 뻗은 부위나 대응 부품을 찾지 못한 관절은 start와 end에 근위·원위 월드 좌표를 각각 [x,y,z]로 입력한다. 두 점은 부위 양 끝으로 잡는다.
+5. 근복은 굵기와 앞면 돌출을 바탕으로 경계를 추정한다. 팔꿈치·무릎 등은 중심과 양쪽 보조선 세 개를 만든다. 별도 관절은 양쪽 팔다리 중심을 이은 축을 쓴다. steps[].topology.rings에서 region, center, edges를 확인한다. 실제 정점 순서는 검사 응답의 rings와 GLB 사각형 메타데이터의 anatomyRings에 있다. 분리된 단면과 열린 단면은 기준점을 조정한다. 기존 부위에 중복 삽입하지 않는다.
+6. 원본과 양쪽 사선, 측면에서 루프 간격, 얇은 삼각형, 팔꿈치·무릎 굽힘 안쪽과 근육 방향을 확인한다. 자동 추정은 근육 섬유를 직접 측정하지 않는다. 기존 루프를 살리려면 pair로 재결합한다. 연결 변경과 위치 수정 후에는 정점 대응과 중심을 다시 확인한다. 리깅 후 접힘과 관통은 동작별로 검수한다.

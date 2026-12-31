@@ -130,7 +130,7 @@ def self_intersections(points, faces):
     return {"count": total, "examples": examples, "tolerance": float(eps)}
 
 
-def pair_triangles(points, faces, max_angle):
+def pair_triangles(points, faces, max_angle, protected=()):
     """반대 방향의 공유 변을 제거한다. 볼록성, 법선 차이와 직각·정방형 근접도를 함께 평가한다."""
     directed = np.vstack([np.roll(faces, -i, axis=1) for i in range(3)])
     keys = np.sort(directed[:, :2], axis=1)
@@ -162,6 +162,15 @@ def pair_triangles(points, faces, max_angle):
         & (skew < 0.87)
         & (ratio > 0.18)
     )
+    if protected:
+        # 지정된 해부학적 엣지가 두 삼각형 사이의 숨겨진 대각선으로 사라지지 않게 한다.
+        keys = np.minimum(a, b) * len(points) + np.maximum(a, b)
+        forbidden = [
+            min(u, v) * len(points) + max(u, v)
+            for ring in protected
+            for u, v in zip(ring, ring[1:] + ring[:1])
+        ]
+        valid &= ~np.isin(keys, forbidden)
     scores = skew + 0.35 * (1 - ratio) + 0.8 * (1 - alignment)
     ranked = np.flatnonzero(valid)
     ranked = ranked[np.argsort(scores[ranked], kind="stable")]
@@ -219,13 +228,13 @@ def divide_triangles(points, faces):
     return output, loops.reshape(-1, 4)
 
 
-def quad_mesh(points, faces, edit):
+def quad_mesh(points, faces, edit, protected=()):
     mode = edit.get("mode", PAIR_MODE)
     if mode == PAIR_MODE:
         angle = float(edit.get("maxAngle", 25))
         if not 0 <= angle <= 60:
             raise ValueError("허용 법선 각도는 0~60도입니다.")
-        loops, remaining, pairs = pair_triangles(points, faces, angle)
+        loops, remaining, pairs = pair_triangles(points, faces, angle, protected)
         if not len(loops):
             raise ValueError("조건에 맞는 사각형이 없습니다.")
         # 원래 대각선과 면 순서는 그대로 두고 원본 사각형의 정점과 대응 면을 보관한다.
