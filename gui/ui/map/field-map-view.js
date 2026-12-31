@@ -1,4 +1,4 @@
-import {reviewDepthOptions} from './field-map-renderer.js';
+import {reviewDepthOptions,orientTownReviewActor} from './field-map-renderer.js';
 import {gameSurfacePolicy,applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {createTownTerrainBlend,resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
@@ -217,6 +217,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   applyTerrainAmbientTint(currentCharacterSprite,currentAmbientSurface);
   currentCharacterSprite.setData(RENDER_DATA.actorVisible,true);
   if(!storySprite&&(walking?actor.direction===actorFacing.left:actor?.direction===actorFacing.right))currentCharacterSprite.setFlipX(true);
+  return currentCharacterSprite;
  }
  function drawStoryFrameActors(currentViewSettings,currentMapRecord,lookup,depth){
      // 지도 축소 시에도 이름표 글자와 간격은 화면 픽셀 기준으로 유지한다.
@@ -544,7 +545,10 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    if(currentActorSignature!==currentTownActorSignature){
     for(const currentActorObject of currentTownActorObjects)if(currentActorObject.scene)currentActorObject.destroy();
     const previousSceneObjects=new Set(currentFieldScene.children.list);
-    if(currentViewSettings.character)drawSharedReviewActor(currentProjectPosition(currentViewSettings.characterCell),currentDepthPosition(currentViewSettings.characterCell)+TERRAIN_DEPTH.actor,currentMapRecord);
+    if(currentViewSettings.character){
+     const currentReviewSprite=drawSharedReviewActor(currentProjectPosition(currentViewSettings.characterCell),currentDepthPosition(currentViewSettings.characterCell)+TERRAIN_DEPTH.actor,currentMapRecord);
+     orientTownReviewActor(currentReviewSprite,currentViewSettings.rotation);
+    }
     if(currentViewSettings.storyFrame)drawStoryFrameActors(currentViewSettings,currentMapRecord,
      ([column,row])=>({cell:{column,row},center:currentProjectPosition({column,row})}),
      record=>currentDepthPosition(record.cell)+TERRAIN_DEPTH.actor);

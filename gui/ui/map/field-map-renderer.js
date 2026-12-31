@@ -81,3 +81,12 @@ export function pickFieldReviewSurface(
     kind: visibleFieldFace.face.top ? '바닥' : '옆면',
   };
 }
+
+// 서버의 최초 시선은 행 증가 방향이다. 좌우 반전할 때도 발 기준점을 같은 칸에 둔다.
+export function orientTownReviewActor(currentCharacterSprite, currentCameraRotation) {
+  const currentFacingVector = rotateSurfacePosition({column: 0, row: 1}, currentCameraRotation);
+  if (currentFacingVector.column < currentFacingVector.row) {
+    currentCharacterSprite.setFlipX(true);
+    currentCharacterSprite.setOrigin(1 - currentCharacterSprite.originX, currentCharacterSprite.originY);
+  }
+}

@@ -9,7 +9,7 @@ const fieldAdapterSource = readFileSync(new URL('field-map-renderer.js', mapSour
   './vendor/field-renderer/__FIELD_RENDERER_VERSION__/',
   fieldRendererDirectory.href,
 );
-const { pickFieldReviewCell, pickFieldReviewSurface } = await import(
+const { orientTownReviewActor, pickFieldReviewCell, pickFieldReviewSurface } = await import(
   'data:text/javascript,' + encodeURIComponent(fieldAdapterSource)
 );
 const visiblePolygonPoints = [
@@ -76,5 +76,19 @@ test('직사각형 지도 네 시점에서 지면과 소품의 깊이는 게임�
           resolveFieldSceneryDepth({...decoration, position: view}, map));
       }
     }
+  }
+});
+
+test('도시 기본 시선과 비대칭 발 기준점은 게임의 네 회전을 따른다', () => {
+  for (const [currentCameraRotation, expectedActorFlip] of [true,true,false,false].entries()) {
+    const currentReviewSprite = {
+      originX: .6, originY: .9, flipX: false,
+      setFlipX(value) { this.flipX = value; },
+      setOrigin(x,y) { this.originX = x; this.originY = y; },
+    };
+    orientTownReviewActor(currentReviewSprite, currentCameraRotation);
+    assert.equal(currentReviewSprite.flipX, expectedActorFlip);
+    assert.equal(currentReviewSprite.originX, expectedActorFlip ? .4 : .6);
+    assert.equal(currentReviewSprite.originY, .9);
   }
 });
