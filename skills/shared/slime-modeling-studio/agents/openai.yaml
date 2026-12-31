@@ -1,4 +1,4 @@
 interface:
   display_name: "SLIME 모델링 스튜디오"
-  short_description: "가람의 원화 깊이와 메시를 비교해 조형 후보를 검수합니다"
-  default_prompt: "$slime-modeling-studio 스킬로 가람의 턱선과 원화 깊이를 비교하고 조형 후보를 검수해 줘."
+  short_description: "8방향 A포즈를 준비하고 표면과 안구·눈꺼풀을 검수합니다"
+  default_prompt: "$slime-modeling-studio 스킬로 8방향 A포즈 원화를 먼저 확인하고 원화와 무채색 GLB의 8방향 실루엣을 먼저 비교하고 고정 시점과 정합 결과를 구분한 다음, 인물과 마네킨 모두 표면 잔주름과 안구·위아래 눈꺼풀 형상을 검수해 줘."
