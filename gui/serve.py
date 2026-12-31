@@ -55,6 +55,9 @@ REVIEW_LIVE_RELOAD_PATH = '/__review_live_reload__'
 REVIEW_LIVE_RELOAD_SCRIPT = b'''<script id="review-live-reload">(()=>{let instanceId;const poll=async()=>{try{const response=await fetch('/__review_live_reload__',{cache:'no-store'});if(!response.ok)throw new Error('watch unavailable');const nextInstanceId=(await response.json()).instanceId;if(instanceId&&instanceId!==nextInstanceId){location.reload();return}instanceId=nextInstanceId}catch(_error){}finally{setTimeout(poll,5000)}};poll()})()</script>'''
 
 DEFAULT_PREVIEW_ENTRY = 'preview.html'
+GAME_REVIEW_ROOT = Path(__file__).resolve().parent / 'game-review'
+GAME_REVIEW_BUILD = GAME_REVIEW_ROOT / 'scripts/build_ui_review.sh'
+RETIRED_BATTLEFIELD_FIXTURE = Path('src/dev/battlefield-fixtures.json')
 BUNDLE_COMPLETION_MARKER = '/ui-review/complete '
 
 
@@ -339,10 +342,17 @@ def calculate_frontend_review_source_hash(frontend_repository_path):
     source_file_paths = [frontend_repository_path/current_file_name for current_file_name in
                          ('package.json', 'package-lock.json', *CONSUMER_LOCKS)]
     # 검수 번들이 공용 렌더러와 빌드 플러그인을 함께 포함하므로 변경을 캐시에 반영한다.
-    for current_source_directory in ('src', 'review', 'packages', 'scripts'):
+    for current_source_directory in ('src', 'packages', 'scripts'):
         source_file_paths.extend(sorted((frontend_repository_path/current_source_directory).rglob('*')))
     digest_builder = hashlib.sha256()
+    for source_directory in ('review', 'scripts'):
+        for review_file in sorted((GAME_REVIEW_ROOT / source_directory).rglob('*')):
+            if review_file.is_file():
+                digest_builder.update(review_file.relative_to(GAME_REVIEW_ROOT).as_posix().encode())
+                digest_builder.update(review_file.read_bytes())
     for source_file_path in source_file_paths:
+        if source_file_path == frontend_repository_path / RETIRED_BATTLEFIELD_FIXTURE:
+            continue
         if source_file_path.is_file():
             digest_builder.update(source_file_path.relative_to(frontend_repository_path).as_posix().encode())
             digest_builder.update(source_file_path.read_bytes())
@@ -414,7 +424,7 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
     print(f'{datetime.now().isoformat()}/asset-review-server/ui-build 프론트엔드 UI 검수 빌드를 생성합니다.', flush=True)
     # 재사용된 번들은 최신 경로가 아닐 수 있으므로 이 실행의 완료 로그만 사용한다.
     with publication_read(frontend_repository_path):
-        current_build_result = subprocess.run(['npm', 'run', 'build:review'], cwd=frontend_repository_path,
+        current_build_result = subprocess.run(['bash', str(GAME_REVIEW_BUILD)], cwd=frontend_repository_path,
                                               stdout=subprocess.PIPE, text=True)
         print(current_build_result.stdout, end='', flush=True)
         current_build_result.check_returncode()
@@ -422,7 +432,7 @@ def prepare_locked_review_bundle(frontend_repository_path, ui_review_snapshot_ro
                               for current_output_line in current_build_result.stdout.splitlines()
                               if BUNDLE_COMPLETION_MARKER in current_output_line]
     if len(completed_bundle_paths) != 1:
-        raise ValueError('npm run build:review 완료 경로를 확인할 수 없습니다.')
+        raise ValueError('워크플로 검수 빌드 완료 경로를 확인할 수 없습니다.')
     source_bundle_path = completed_bundle_paths[0]
     if (source_bundle_path.parent.parent != frontend_repository_path/'.tmp' or source_bundle_path.name != BUNDLE_DIRECTORY
             or source_bundle_path.resolve() != source_bundle_path):

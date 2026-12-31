@@ -293,7 +293,7 @@
 ### 고유 외형의 필드 NPC 추가
 
 1. 에셋 저장소에 `assets/characters/<식별자>/animations/field/field-v1.png`를 등록한다. 에셋 DB에 동료 프로필, 시트 버전, 발 앵커, 클립, 신체 기준과 FPS를 등록하고 `story` 동작에 연결한다. 발행된 `ledger/actors/companion-<식별자>.yaml`에서 프로필 ID가 디렉터리 이름과 일치하고 표시 이름이 대본의 배우 이름과 일치하는지 확인한다.
-2. 서버의 `ledger/character-story/field-actors.yaml`에 이름과 식별자를 등록한다. 리허설은 매니페스트의 원장 해시와 PNG 해시를 검증하고, 활성 동료의 동작 연결이 같은 시트 버전의 클립을 가리키는지 확인한다. 클라이언트의 `sprite-assets.lock.yaml`에 PNG와 애니메이션 논리 경로의 해시를 고정한 뒤 `npm run prepare:sprite-assets`, `npm run check:sprite-assets`, `npm run build:review`를 순서대로 실행한다. 생성된 `src/game/story-actor-catalog.ts`는 직접 수정하지 않는다.
+2. 서버의 `ledger/character-story/field-actors.yaml`에 이름과 식별자를 등록한다. 리허설은 매니페스트의 원장 해시와 PNG 해시를 검증하고, 활성 동료의 동작 연결이 같은 시트 버전의 클립을 가리키는지 확인한다. 클라이언트의 `sprite-assets.lock.yaml`에 PNG와 애니메이션 논리 경로의 해시를 고정한 뒤 `npm run prepare:sprite-assets`, `npm run check:sprite-assets`, `bash ../slime-workflow/gui/game-review/scripts/build_ui_review.sh`를 순서대로 실행한다. 생성된 `src/game/story-actor-catalog.ts`는 직접 수정하지 않는다.
 3. 워크플로에서 해당 빌드를 선택한다. 배치 대상 목록에서 배우를 고르고 필드 위에 배치한다. 이동은 moveActor의 승인 위치와 목표 영역을 지정한 뒤 경로를 확인한다. 전투 후 합류할 NPC만 formations에 포함하되 배치한 동료는 모두 포함한다. 대화 초상만 있는 시설 NPC는 contacts로 연결한다.
 4. 필드 사전검사와 실제 게임 검수본에서 등장 위치, 이동 중 가림, 최종 발 위치와 합류를 확인한다. 검수용 기본 캐릭터는 고유 시트 검수를 대체하지 않는다.
 

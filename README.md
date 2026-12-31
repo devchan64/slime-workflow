@@ -220,7 +220,7 @@ export SLIME_MAP_CONSUMER_LOCK="$PWD/.local/map-consumer/map-data.lock.yaml"
 2. 미리보기 토큰과 동일한 초안을 `map-edit-save` 또는 `city-edit-save`에 전달한다. DB 접수 후 원장 발행과 실행 파일 반영이 확인되어야 저장 완료가 반환된다. 조우는 야외 ID별 원장을 공용 조우 문서에 합친다. 등록되지 않은 보존 전장은 실행 파일로 만들지 않는다.
 3. 저장 응답을 받지 못하면 같은 변경을 다시 보내기 전에 `database-status`의 세대와 `tableLedger`를 확인한다. DB 접수 후 실행 파일만 미반영된 경우 변경 범위를 검토한 뒤 `database-sync`로 동기화한다. 원장 해시나 세대가 다르면 먼저 두 변경을 대조한다.
 
-공용 표시 속성 변경 시 에셋 등록부, 서버의 `map-data.lock.yaml`, 인접 프런트엔드에서 해당 속성을 채택한 `sprite-assets.lock.yaml`을 함께 갱신한다. 프런트엔드 저장소의 `npm run build:review`로 소비자 잠금과 검수 번들을 확인할 수 있다.
+공용 표시 속성 변경 시 에셋 등록부, 서버의 `map-data.lock.yaml`, 인접 프런트엔드에서 해당 속성을 채택한 `sprite-assets.lock.yaml`을 함께 갱신한다. 프런트엔드 저장소의 `bash ../slime-workflow/gui/game-review/scripts/build_ui_review.sh`로 소비자 잠금과 검수 번들을 확인할 수 있다.
 
 ## 헤르메스 작업 공간
 

@@ -836,7 +836,7 @@ python3 tools/manager.py command map-assets building-replace --texture "$ID" --i
 
 저장 직후 `에셋 등록·잠금 불일치`가 나오면 오류에 나온 시트 경로와 저장 요청 ID를 기록한다. `map-assets`의 `database-status` 응답에서 `tableLedger.pending_transactions`와 `last_error`를 확인한다. 대기 작업이 남아 있으면 발행을 기다리고 오류가 지속되면 에셋 워커 로그에서 원인을 확인한다. 전달 기록을 삭제하거나 잠금 해시를 직접 바꾸지 않는다.
 
-발행이 끝나면 해당 캐릭터 원장의 선택 버전과 `sheet-image`의 기준 높이·앵커를 대조한다. 프런트엔드에서 `npm run prepare:sprite-assets`와 `node scripts/prepare-map-assets.mjs --sprites --check`를 실행한다. 검수 빌드가 중단됐다면 `npm run build:review`까지 확인한다.
+발행이 끝나면 해당 캐릭터 원장의 선택 버전과 `sheet-image`의 기준 높이·앵커를 대조한다. 프런트엔드에서 `npm run prepare:sprite-assets`와 `node scripts/prepare-map-assets.mjs --sprites --check`를 실행한다. 검수 빌드가 중단됐다면 `bash ../slime-workflow/gui/game-review/scripts/build_ui_review.sh`까지 확인한다.
 
 #### 시트 편집과 내보내기
 

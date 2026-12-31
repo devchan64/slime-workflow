@@ -228,7 +228,7 @@ class UiBundleTests(unittest.TestCase):
             with patch.object(serve, '__file__', str(temporary_directory_path/'workflow/serve.py')), patch.object(serve, 'calculate_frontend_review_source_hash', return_value='test-source'), patch.object(serve.subprocess, 'run', side_effect=RuntimeError('build requested')) as rebuild_command_mock:
                 with self.assertRaisesRegex(RuntimeError, 'build requested'):
                     serve.ensure_frontend_ui_review_bundle(temporary_directory_path)
-                rebuild_command_mock.assert_called_once_with(['npm', 'run', 'build:review'], cwd=temporary_directory_path, stdout=serve.subprocess.PIPE, text=True)
+                rebuild_command_mock.assert_called_once_with(['bash', str(serve.GAME_REVIEW_BUILD)], cwd=temporary_directory_path, stdout=serve.subprocess.PIPE, text=True)
 
     def test_rejects_changed_bundle_file(self):
         with tempfile.TemporaryDirectory() as temporary_directory_name:

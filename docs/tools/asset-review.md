@@ -64,7 +64,7 @@ python3 workflow/build_animation_anchors.py --root .tmp/실행폴더 --animation
 
 소스 변경을 감시하며 워크플로를 다시 생성하고 서버를 재시작하려면 `./scripts/workflow.sh gui --watch`를 사용한다. 외부 `watchdog` 패키지 없이 GUI 소스·생성기 설정·에셋 원본을 감시한다. 독립 게이트웨이와 작업 서비스는 재시작하지 않으며, 종료는 `Ctrl+C`다.
 
-통합 워크플로는 시작할 때 `slime-frontend`의 UI 검수 입력(`src`, `review`, 검수 빌드 스크립트와 패키지 잠금 파일)을 해시로 비교한다. 해시가 같은 `.tmp/ui-review/<한국시간>-<소스해시>/ui-review` 사본이 있으면 `npm run build:review`를 생략하고, 변경되었거나 사본이 없으면 자동 빌드한 뒤 해당 경로로 독립 복사한다. `.tmp/ui-review/latest.json`에는 원본 저장소·소스 해시·빌드 원본·가져온 사본 경로를 기록한다. 따라서 별도 UI 검수 빌드 명령 없이 `./scripts/workflow.sh gui`만 실행하면 된다.
+통합 워크플로는 시작할 때 `slime-frontend`의 UI 검수 입력(`src`, `packages`, 워크플로의 `gui/game-review` 및 빌드 스크립트와 패키지 잠금 파일)을 해시로 비교한다. 해시가 같은 `.tmp/ui-review/<한국시간>-<소스해시>/ui-review` 사본이 있으면 `bash ../slime-workflow/gui/game-review/scripts/build_ui_review.sh`를 생략하고, 변경되었거나 사본이 없으면 자동 빌드한 뒤 해당 경로로 독립 복사한다. `.tmp/ui-review/latest.json`에는 원본 저장소·소스 해시·빌드 원본·가져온 사본 경로를 기록한다. 따라서 별도 UI 검수 빌드 명령 없이 `./scripts/workflow.sh gui`만 실행하면 된다.
 
 `./scripts/workflow.sh gui --watch`는 Node.js와 npm이 필요하다. GUI 의존성이 없으면 `gui/`에서 `npm ci`로 설치하고 초기 빌드 후 GUI 소스를 감시해 자동 빌드한다. 빌드된 `gui/dist`가 바뀌면 GUI 서버를 재시작하고 브라우저를 새로고침한다. 빌드 오류는 실행 터미널에 표시되며, 오류가 해결될 때까지 마지막으로 성공한 빌드가 유지된다. 의존성 정의를 변경한 경우 `gui/`에서 `npm ci`를 다시 실행해야 한다.
 

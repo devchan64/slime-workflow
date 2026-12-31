@@ -1,0 +1,5 @@
+schemaVersion: 1
+pages:
+  - id: battlefield-layout
+    label: 전투 레이아웃 · 전체 전투필드
+    path: review/battlefield-preview.html
