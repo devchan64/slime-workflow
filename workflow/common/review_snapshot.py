@@ -32,7 +32,8 @@ GIT_CLONE = ('git', 'clone', '--quiet', '--shared', '--no-checkout', '--')
 GIT_INDEX = ('git', 'read-tree', 'HEAD')
 GIT_FILES = ('git', 'ls-files', '-z')
 ASSET_INPUTS = ('assets', 'ledger', 'asset_service', 'config', 'vendor', 'LICENSE')
-FRONTEND_INPUTS = ('src', 'review', 'scripts', 'packages', 'public')
+RETIRED_BATTLEFIELD_FIXTURE = Path('src/dev/battlefield-fixtures.json')
+FRONTEND_INPUTS = ('src', 'scripts', 'packages', 'public')
 DEPENDENCIES = 'node_modules'
 SERVER_DIRECTORY = 'slime-server'
 CACHE_THRESHOLD = 128 * 1024
@@ -123,6 +124,7 @@ def copy_frontend(source, target):
     tracked = subprocess.check_output(GIT_FILES, cwd=source)
     files = {Path(os.fsdecode(name)) for name in tracked.split(b'\0') if name}
     files.update(inventory(source, FRONTEND_INPUTS))
+    files.discard(RETIRED_BATTLEFIELD_FIXTURE)
     for relative in files:
         original = source / relative
         if not original.is_file():

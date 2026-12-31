@@ -126,6 +126,9 @@ class ReviewServiceTests(unittest.TestCase):
 
     def test_shared_changes_require_full_build(self):
         root = Path('/tmp/frontend')
+        for source in service.serve.GAME_REVIEW_INPUTS:
+            self.assertTrue(service.only_ui_changed(root, [str(source/'updated.ts')]))
+        self.assertFalse(service.only_ui_changed(root, [str(root/'review/obsolete.ts')]))
         for other in ('sprite-assets.lock.yaml', 'packages/core.js', '../slime-assets/ledger/manifest.yaml'):
             self.assertFalse(service.only_ui_changed(root, [str(root/'src/a.ts'), str(root/other)]))
 

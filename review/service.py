@@ -32,7 +32,7 @@ MISSING_LABEL = '/frontend-review/missing-animation-label '
 RETRY_SECONDS = 60
 POLL_SECONDS = 2
 CONFLICT_STABLE_POLLS = 3
-UI_DIRECTORIES = ('src', 'review')
+UI_DIRECTORIES = ('src',)
 INPUTS = (*UI_DIRECTORIES, 'packages', 'package.json', 'package-lock.json', 'scripts')
 WORKFLOW_INPUTS = ('gui/ui/map/vendor/field-renderer/manifest.yaml', 'workflow/build_map_review.py',
                    'workflow/build_frontend_review.py', 'workflow/import_ui_bundle.py',
@@ -98,7 +98,7 @@ def build(frontend: Path, status: ReviewStatus, *, ui_only: bool = False, expect
 
 def only_ui_changed(frontend: Path, changes: list[str]) -> bool:
     """잠금 파일, 공용 렌더러, 원장 등 공유 입력이 섞이면 전체를 다시 검증한다."""
-    roots = tuple(frontend / name for name in UI_DIRECTORIES)
+    roots = tuple(frontend / name for name in UI_DIRECTORIES) + serve.GAME_REVIEW_INPUTS
     return bool(changes) and all(any(Path(path).is_relative_to(root) for root in roots)
                                  for path in changes)
 
@@ -106,6 +106,7 @@ def only_ui_changed(frontend: Path, changes: list[str]) -> bool:
 def watch(frontend, status):
     """빌드 시작 시점과 비교해 빌드 중 변경을 다음 한 번의 실행으로 모은다."""
     paths = [frontend / name for name in INPUTS]
+    paths.extend(serve.GAME_REVIEW_INPUTS)
     paths.extend(ROOT / name for name in WORKFLOW_INPUTS)
     shared = publication_paths(frontend)
     paths.extend(shared)

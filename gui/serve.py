@@ -7,7 +7,7 @@ from gui.review_routes import retired_review_notice
 from workflow.common.review_publication import (
     CONSUMER_LOCKS, PublicationChanged, checked_publication, publication_read,
 )
-from workflow.common.review_snapshot import SOURCE_GENERATION, review_snapshot
+from workflow.common.review_snapshot import RETIRED_BATTLEFIELD_FIXTURE, SOURCE_GENERATION, review_snapshot
 from workflow.common.review_service import BUILD_ONLY, ensure_manager_root
 
 EXTERNAL_REVIEW = '--external-review'
@@ -57,7 +57,7 @@ REVIEW_LIVE_RELOAD_SCRIPT = b'''<script id="review-live-reload">(()=>{let instan
 DEFAULT_PREVIEW_ENTRY = 'preview.html'
 GAME_REVIEW_ROOT = Path(__file__).resolve().parent / 'game-review'
 GAME_REVIEW_BUILD = GAME_REVIEW_ROOT / 'scripts/build_ui_review.sh'
-RETIRED_BATTLEFIELD_FIXTURE = Path('src/dev/battlefield-fixtures.json')
+GAME_REVIEW_INPUTS = (GAME_REVIEW_ROOT / 'review', GAME_REVIEW_BUILD.parent)
 BUNDLE_COMPLETION_MARKER = '/ui-review/complete '
 
 
@@ -169,7 +169,8 @@ def collect_review_watch_paths(parsed_argument_values):
     watch_paths.extend(workflow_repo_root/'workflow/common'/current_file_name for current_file_name in (REVIEW_EPISODE_MODULE,'management_asgi.py','management_catalog.py','management_client.py','management_transport.py','management_environment.py','gpu_status.py'))
     if parsed_argument_values.frontend_repo:
         current_frontend_root=Path(parsed_argument_values.frontend_repo).resolve()
-        watch_paths.extend(current_frontend_root/current_relative_path for current_relative_path in ('src','review','packages','package.json','package-lock.json','scripts'))
+        watch_paths.extend(GAME_REVIEW_INPUTS)
+        watch_paths.extend(current_frontend_root/current_relative_path for current_relative_path in ('src','packages','package.json','package-lock.json','scripts'))
     # 맵·타일·등록부는 HTTP 요청마다 검증해 읽는다. 에셋 변경으로 GUI를 재시작하지 않는다.
     if parsed_argument_values.root:
         watch_paths.append(Path(parsed_argument_values.root).resolve())
@@ -345,8 +346,8 @@ def calculate_frontend_review_source_hash(frontend_repository_path):
     for current_source_directory in ('src', 'packages', 'scripts'):
         source_file_paths.extend(sorted((frontend_repository_path/current_source_directory).rglob('*')))
     digest_builder = hashlib.sha256()
-    for source_directory in ('review', 'scripts'):
-        for review_file in sorted((GAME_REVIEW_ROOT / source_directory).rglob('*')):
+    for source_directory in GAME_REVIEW_INPUTS:
+        for review_file in sorted(source_directory.rglob('*')):
             if review_file.is_file():
                 digest_builder.update(review_file.relative_to(GAME_REVIEW_ROOT).as_posix().encode())
                 digest_builder.update(review_file.read_bytes())
