@@ -603,11 +603,21 @@ function AppearanceReviewPanel({ studioRevisionData, saveStudioRevision, disable
     </GeneratorSectionCard>
   );
 }
-async function loadStudioRevision(projectNameValue, projectRevisionNumber) {
+const workReviewQuery = 'review';
+async function loadStudioRevision(projectNameValue, projectRevisionNumber, reviewId) {
   const revisionManifestData = await executeStudioCommand(commands.read, {
     project: projectNameValue,
     revision: projectRevisionNumber,
   });
+  if (reviewId && revisionManifestData.workReviews?.some((item) => item.id === reviewId)) {
+    const { project, revision, revisions, workReviews } = revisionManifestData;
+    const review = await executeStudioCommand(commands.file, { project, revision, reviewId, kind: kinds.model });
+    return {
+      project, revision, revisions, workReviews, reviewId, reviewLabel: review.label,
+      model: review.data, sourceModel: review.data, structure: review.structure,
+      comparison: review.comparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },
+    };
+  }
   const [
     originalModelBytes,
     bakedModelBytes,
@@ -669,20 +679,23 @@ export default function ModelingStudioPage() {
       studioOperationLock.current = false;
     }
   }
-  async function openStudioProject(projectNameValue, projectRevisionNumber) {
+  async function openStudioProject(projectNameValue, projectRevisionNumber, reviewId) {
     if (!projectNameValue) return;
-    const loadedRevisionData = await loadStudioRevision(projectNameValue, projectRevisionNumber);
+    const loadedRevisionData = await loadStudioRevision(projectNameValue, projectRevisionNumber, reviewId);
+    if (loadedRevisionData.reviewId) setActiveWorkspaceStage(workspace.review);
     setStudioRevisionData(loadedRevisionData);
     setSelectedMotionJob(loadedRevisionData.job ?? '');
     const projectPageUrl = new URL(location.href);
     projectPageUrl.searchParams.set(studioProjectQuery, projectNameValue);
+    if (loadedRevisionData.reviewId) projectPageUrl.searchParams.set(workReviewQuery, loadedRevisionData.reviewId);
+    else projectPageUrl.searchParams.delete(workReviewQuery);
     history.replaceState(null, '', projectPageUrl);
   }
-  async function refreshStudioProjects(projectNameValue) {
+  async function refreshStudioProjects(projectNameValue, reviewId) {
     const availableProjectList = (await executeStudioCommand(commands.list)).projects;
     setAvailableStudioProjects(availableProjectList);
     if (availableProjectList.length)
-      await openStudioProject(projectNameValue || availableProjectList[0].project);
+      await openStudioProject(projectNameValue || availableProjectList[0].project, undefined, reviewId);
     else setShowCreationForm(true);
   }
   async function refreshMotionHistory() {
@@ -698,7 +711,8 @@ export default function ModelingStudioPage() {
   }
   useEffect(() => {
     performStudioOperation(async () => {
-      await refreshStudioProjects(new URLSearchParams(location.search).get(studioProjectQuery));
+      const query = new URLSearchParams(location.search);
+      await refreshStudioProjects(query.get(studioProjectQuery), query.get(workReviewQuery));
       await refreshMotionHistory();
     });
   }, []);
@@ -719,6 +733,7 @@ export default function ModelingStudioPage() {
     });
   const saveStudioRevision = (studioCommandName, buildCommandPayload) =>
     performStudioOperation(async () => {
+      if (studioRevisionData.reviewId) throw new Error('작업 검수본은 읽기 전용입니다.');
       const commandPayloadData = await buildCommandPayload();
       const commandResultData = await executeStudioCommand(studioCommandName, {
         project: studioRevisionData.project,
@@ -759,7 +774,7 @@ export default function ModelingStudioPage() {
               ([stageIdentifierValue, stageDisplayLabel], stageTableIndex) => (
                 <button
                   key={stageIdentifierValue}
-                  disabled={isStudioBusy}
+                  disabled={isStudioBusy || (!!studioRevisionData.reviewId && stageIdentifierValue !== workspace.review)}
                   aria-pressed={activeWorkspaceStage === stageIdentifierValue}
                   onClick={() => setActiveWorkspaceStage(stageIdentifierValue)}
                 >
@@ -811,6 +826,20 @@ export default function ModelingStudioPage() {
               </select>
             </label>
           )}
+          {!!studioRevisionData?.workReviews?.length && (
+            <label>
+              작업 검수본
+              <select
+                value={studioRevisionData.reviewId ?? ''}
+                onChange={({target}) => performStudioOperation(() =>
+                  openStudioProject(studioRevisionData.project, studioRevisionData.revision, target.value))}
+              >
+                <option value="">등록본 r{studioRevisionData.revision}</option>
+                {studioRevisionData.workReviews.map(({id, label}) =>
+                  <option key={id} value={id}>{label}</option>)}
+              </select>
+            </label>
+          )}
           <button
             onClick={() => performStudioOperation(() => refreshStudioProjects(studioRevisionData?.project))}
           >
@@ -819,7 +848,7 @@ export default function ModelingStudioPage() {
           <button onClick={() => setShowCreationForm(!showCreationForm)}>
             {showCreationForm ? '닫기' : '새 프로젝트'}
           </button>
-          {studioRevisionData && latestRevisionNumber !== studioRevisionData.revision && (
+          {studioRevisionData && !studioRevisionData.reviewId && latestRevisionNumber !== studioRevisionData.revision && (
             <button
               onClick={() =>
                 saveStudioRevision(commands.restore, () => ({
@@ -857,7 +886,7 @@ export default function ModelingStudioPage() {
           <>
             <div className="studio-row studio-project-summary">
               <h2 title={studioRevisionData.project}>
-                {studioRevisionData.project} · r{studioRevisionData.revision}
+                {studioRevisionData.project} · {studioRevisionData.reviewLabel ?? `r${studioRevisionData.revision}`}
               </h2>
               <span>
                 {studioRevisionData.structure.parts.length}개 메시 · 삼각형{' '}
@@ -873,7 +902,20 @@ export default function ModelingStudioPage() {
                 <span>궤적 미연결</span>
               )}
             </div>
-            {latestRevisionNumber !== studioRevisionData.revision && (
+            {studioRevisionData.reviewId && (
+              <div className="studio-row" role="group" aria-label="작업 검수 전환">
+                <strong>읽기 전용 · 실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(3)}%</strong>
+                {studioRevisionData.workReviews.slice(0, 2).map(({id, label}) =>
+                  <button key={id} disabled={isStudioBusy} aria-pressed={id === studioRevisionData.reviewId}
+                    onClick={() => performStudioOperation(() =>
+                      openStudioProject(studioRevisionData.project, studioRevisionData.revision, id))}>
+                    {label}
+                  </button>)}
+                <button disabled={isStudioBusy} onClick={() => performStudioOperation(() =>
+                  openStudioProject(studioRevisionData.project, studioRevisionData.revision))}>등록본 복귀</button>
+              </div>
+            )}
+            {!studioRevisionData.reviewId && latestRevisionNumber !== studioRevisionData.revision && (
               <p role="status">이전 리비전은 읽기 전용입니다. 편집하려면 위에서 새 리비전을 만드세요.</p>
             )}
             <StudioViewport
@@ -888,12 +930,13 @@ export default function ModelingStudioPage() {
               key={JSON.stringify([
                 studioRevisionData.project,
                 studioRevisionData.job,
+                Boolean(studioRevisionData.reviewId),
                 studioRevisionData.metrics?.frames,
               ])}
               asset={studioRevisionData}
               save={saveStudioRevision}
               reportError={setStudioErrorMessage}
-              disabled={isStudioBusy || latestRevisionNumber !== studioRevisionData.revision}
+              disabled={isStudioBusy || !!studioRevisionData.reviewId || latestRevisionNumber !== studioRevisionData.revision}
             />
             {activeWorkspaceStage === workspace.motion && (
               <GeneratorSectionCard
@@ -944,7 +987,14 @@ export default function ModelingStudioPage() {
                 </button>
               </GeneratorSectionCard>
             )}
-            {activeWorkspaceStage === workspace.review && (
+            {studioRevisionData.reviewId && (
+              <details open>
+                <summary>8방향 원화 비교 · 원화 / 무채색 / 채색</summary>
+                <img src={referencePngPrefix + studioRevisionData.comparison}
+                  alt={studioRevisionData.reviewLabel + ' 8방향 원화 비교'} />
+              </details>
+            )}
+            {!studioRevisionData.reviewId && activeWorkspaceStage === workspace.review && (
               <>
                 {' '}
                 <DepthContourPanel key={JSON.stringify([studioRevisionData.project, studioRevisionData.revision])}
@@ -971,7 +1021,7 @@ export default function ModelingStudioPage() {
                       ref={referenceFileInput}
                     />
                     <button
-                      disabled={isStudioBusy || latestRevisionNumber !== studioRevisionData.revision}
+                      disabled={isStudioBusy || !!studioRevisionData.reviewId || latestRevisionNumber !== studioRevisionData.revision}
                       onClick={() =>
                         saveStudioRevision(commands.silhouette, async () => ({
                           reference: await encodeStudioFile(referenceFileInput.current.files[0]),

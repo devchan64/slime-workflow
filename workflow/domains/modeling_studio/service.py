@@ -18,7 +18,7 @@ import numpy as np
 from workflow.domains.animationgpt import contract as motion_contract
 from workflow.domains.animationgpt.service import execute as execute_animation_command
 from . import contract as studio_contract
-from . import display_glb
+from . import display_glb, work_review
 from . import appearance, camera_fit, face_contour, features, improvement, pose_fit, production
 from .animation import bake_studio_animation
 from .geometry import parse_binary_model, StudioBinaryModel
@@ -169,8 +169,13 @@ def inspect_project_revision(project_root_directory, request_command_name, reque
             )
         return result
     if request_command_name == studio_contract.READ_STUDIO_REVISION:
-        return dict(**project_manifest_data, revisions=available_revision_numbers)
+        result = dict(**project_manifest_data, revisions=available_revision_numbers)
+        if reviews := work_review.catalog(project_root_directory):
+            result["workReviews"] = reviews
+        return result
     if request_command_name == studio_contract.READ_STUDIO_FILE:
+        if work_review.FIELD in request_payload_data:
+            return work_review.load(project_root_directory, request_payload_data[work_review.FIELD])
         file_kind_name = request_payload_data["kind"]
         input_file_bytes = read_recorded_file(revision_directory_path, project_manifest_data, file_kind_name)
         if file_kind_name == studio_contract.MODEL_KIND and request_payload_data.get(display_glb.DISPLAY) is True:

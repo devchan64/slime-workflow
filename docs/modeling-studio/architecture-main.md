@@ -4,6 +4,14 @@
 
 [인체 조형용 에이전트 도구 조사와 구현 계획](human-geometry-main.md)에서 현재 명령과 신규 제안을 구분한다.
 
+## 등록 리비전과 작업 검수본
+
+등록 리비전은 정수 번호로 관리한다. 같은 프로젝트의 읽기 전용 작업 검수본은 프로젝트 루트의 `studio-reviews.json`에서 찾는다. `studio-read`는 목록이 있을 때만 `workReviews`를 반환한다. `studio-file`은 `reviewId`로 목록의 모델과 비교 이미지를 읽고 각각의 SHA-256을 확인한다. 클라이언트가 직접 파일 경로를 지정하지 않는다.
+
+목록은 검수 ID를 키로 사용한다. 항목마다 `label`, `meanIoU`(0~1), `model`, `comparison`을 둔다. 두 파일 객체에는 프로젝트 상대 경로 `path`와 원본 `sha256`이 필요하다. 허용 경로와 확장자는 [work_review.py](../../workflow/domains/modeling_studio/work_review.py)를 따른다. 첫 두 항목을 기준과 대표 후보로 정렬하면 화면의 빠른 전환 버튼에 표시된다. 목록 자동 생성은 개발 제안이다.
+
+검수 URL에는 `project`와 `review`를 사용한다. 화면은 검수본 간 카메라를 유지하고 편집을 잠근다. 비교표는 원화·무채색·채색 순서다. 등록본 복귀는 검수 선택만 해제한다. 화면용 정적 GLB는 [display_glb.py](../../workflow/domains/modeling_studio/display_glb.py)에서 미사용 버퍼를 제외할 수 있다. 재현과 저장에는 원본을 사용한다. [검수 기준](verification-main.md)에서 선별 검사와 최종 검사를 구분한다.
+
 ## 경계
 
 - React 화면은 `gui/ui/modeling_studio/`에 둔다. 편집 조작, 타임라인, 시점과 선택은 로컬에서 처리한다. 장면 전체를 매 프레임 서버로 보내지 않는다.

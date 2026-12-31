@@ -296,6 +296,8 @@ export default function StudioViewport({
           return;
         }
         if (savedCameraState.current) activeRenderSession.setStudioCamera(...savedCameraState.current);
+        else if (studioRevisionData.reviewId && portraitMeshPart?.center)
+          activeRenderSession.focusStudioHead(portraitMeshPart.center);
         else activeRenderSession.fitMotionCamera();
         studioRenderSession.current = activeRenderSession;
         setIsRendererReady(true);
@@ -1049,7 +1051,7 @@ export default function StudioViewport({
             <section className="studio-edit">
               <h3>{activeWorkspaceStage === workspace.review ? '검수 요약' : '출력 정보'}</h3>
               <strong>
-                {studioRevisionData.project} · r{studioRevisionData.revision}
+                {studioRevisionData.project} · {studioRevisionData.reviewLabel ?? `r${studioRevisionData.revision}`}
               </strong>
               {studioRevisionData.silhouette ? (
                 <p>실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(2)}% / 95%</p>
