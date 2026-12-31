@@ -49,6 +49,8 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 대화 분량과 공개 조건은 [화면 편성 기준](../../../docs/story-editor/illustration-main.md)을 적용한다. 삽화를 지정하거나 생성할 때는 [삽화 준비와 연결 절차](references/illustration-main.md)에 따라 기존 원본을 먼저 찾고 표시 결과를 확인한다. 후보표와 검수 결과는 작업공간의 `.qa/`에 둔다.
 
+몬스터와 도구가 함께 나오면 [축척과 동작 검증](../../../docs/story-editor/illustration-main.md#축척과-동작-검증)을 먼저 한다. 대본의 동작이 불가능할 때는 몸을 임의로 줄이지 말고 원고와 삽화 지시의 충돌을 짚는다.
+
 ## 인간형 적의 삽화 원화
 
 동료와 적의 장비는 [배역별 전투 장비](../slime-html-report/SKILL.md#배역별-전투-장비)에서 확인한다. 무기를 꺼내는 지문과 전투 개시 시점은 [무장 판정](../../../docs/story-human-enemies-main.md#원화-선택과-판정)을 따른다.
