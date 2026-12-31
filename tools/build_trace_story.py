@@ -168,7 +168,56 @@ def validate_reading_choices(scenes):
             earlier_groups[option] = options
 
 
-def compile_story(source):
+PICTURE = "picture"
+ALT = "alt"
+LINES = "lines"
+TEXT_ONLY = "text-only"
+HOLD = "hold"
+PICTURE_FIELDS = {PICTURE, ALT}
+PICTURE_OPTION = "--pictures"
+
+
+def picture_fields(record, location, *, stage=False):
+    """그림 ID와 대체문은 함께 전달한다. 잠금 소유권은 서버에서 확인한다."""
+    if PICTURE not in record and ALT not in record:
+        return {}
+    directive = record.get(PICTURE)
+    if directive == TEXT_ONLY or (stage and directive == HOLD):
+        if ALT in record:
+            raise ValueError(f"{location} 표시 지시에 대체문을 붙일 수 없습니다.")
+        return {PICTURE: directive}
+    alt = record.get(ALT)
+    if (not isinstance(directive, str) or not directive.strip() or directive == HOLD
+            or not isinstance(alt, str) or not alt.strip()):
+        raise ValueError(f"{location} 그림 ID와 대체문을 확인하세요.")
+    return {PICTURE: directive, ALT: alt}
+
+
+def with_pictures(scenes, pictures):
+    """분기 필터 전 원문과 화자·선택 조건이 일치할 때만 사본에 그림 지시를 합친다."""
+    if not isinstance(pictures, dict):
+        raise ValueError("장면별 삽화 사전이 필요합니다.")
+    result = scenes.copy()
+    for key, spec in pictures.items():
+        if key not in scenes or not isinstance(spec, dict) or spec.keys() - PICTURE_FIELDS - {LINES}:
+            raise ValueError(f"{key} 장면 또는 삽화 지시 형식을 확인하세요.")
+        scene = scenes[key]
+        updated = {**scene, **picture_fields(spec, key, stage=True)}
+        if LINES in spec:
+            lines = spec[LINES]
+            if not isinstance(lines, list) or len(lines) != len(scene[LINES]):
+                raise ValueError(f"{key} 발화 수가 다릅니다.")
+            updated[LINES] = []
+            for number, (original, row) in enumerate(zip(scene[LINES], lines), 1):
+                if not isinstance(row, dict) or {k: v for k, v in row.items() if k not in PICTURE_FIELDS} != original:
+                    raise ValueError(f"{key} {number}행의 원문 또는 선택 조건이 다릅니다.")
+                fields = picture_fields(row, f"{key} {number}행")
+                updated[LINES].append({**original, **fields})
+        result[key] = updated
+    return result
+
+
+def compile_story(source, *, pictures=None):
     scenes = {}
     for chapter in CHAPTERS:
         path = source / CHAPTER_FILE.format(chapter)
@@ -212,15 +261,17 @@ def compile_story(source):
         raise ValueError("연결되지 않은 장면")
     validate_reading_choices(scenes)
     bind_field_events(scenes)
-    return scenes
+    return scenes if pictures is None else with_pictures(scenes, pictures)
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("output", type=Path)
+    parser.add_argument(PICTURE_OPTION, type=Path, help="명시한 장면·발화의 그림 지시 JSON")
     args = parser.parse_args()
-    story = compile_story(args.source)
+    pictures = json.loads(args.pictures.read_text()) if args.pictures else None
+    story = compile_story(args.source, pictures=pictures)
     with NamedTemporaryFile(mode="w", dir=args.output.parent, delete=False) as stream:
         json.dump(story, stream, ensure_ascii=False)
     Path(stream.name).replace(args.output)

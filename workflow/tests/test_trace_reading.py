@@ -15,3 +15,26 @@ class TraceReadingTests(unittest.TestCase):
                 validate_reading_choices({"06.12": first, "09.01": dict(lines=invalid)})
         with self.assertRaises(ValueError):
             list(reading_lines("[선택 07] 잘못된 조건"))
+
+    def test_pictures_match_before_branch_filtering_and_do_not_change_source(self):
+        from tools.build_trace_story import with_pictures
+
+        lines = list(reading_lines("[선택 07.01] 길\n[선택 08.01] 길\n**안내자** 끝"))
+        scenes = {"09.01": dict(lines=lines), "09.02": dict(lines=[])}
+        adapted = with_pictures(scenes, {
+            "09.01": dict(picture="door", alt="문", lines=[
+                dict(lines[0], picture="text-only"), lines[1],
+                dict(lines[2], picture="key", alt="열쇠"),
+            ]),
+            "09.02": dict(picture="hold"),
+        })
+        self.assertEqual(adapted["09.01"]["lines"][0]["requiresChoice"], "07.01")
+        self.assertEqual(adapted["09.01"]["lines"][-1]["alt"], "열쇠")
+        self.assertEqual(adapted["09.02"]["picture"], "hold")
+        self.assertNotIn("picture", scenes["09.01"]["lines"][0])
+        self.assertEqual(with_pictures(scenes, {}), scenes)
+        for spec in (dict(lines=lines[:1]), dict(lines=[lines[1], lines[0], lines[2]]),
+                     dict(picture="door"), dict(alt="문"), dict(picture="text-only", alt="문"),
+                     dict(lines=[*lines[:2], dict(lines[2], picture="hold")])):
+            with self.subTest(spec=spec), self.assertRaises(ValueError):
+                with_pictures(scenes, {"09.01": spec})
