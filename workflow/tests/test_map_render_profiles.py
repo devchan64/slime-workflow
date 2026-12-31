@@ -331,7 +331,9 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
         current_map_record = load_exported_game_map('reedhaven')
         current_building_record = next(item for item in current_map_record['buildings'] if item['id'] == 'reedhaven-inn')
         self.assertEqual((current_building_record['width'], current_building_record['height']), (4, 4))
-        self.assertEqual(current_building_record['entrance'], {'column': 7, 'row': 19})
+        self.assertEqual(current_building_record['origin'], {'column': 5, 'row': 17})
+        self.assertEqual(current_building_record['facing'], 'east')
+        self.assertEqual(current_building_record['entrance'], {'column': 9, 'row': 19})
 
     def test_reedhaven_buildings_have_one_wall_floor(self):
         reedhaven_map_record = load_exported_game_map('reedhaven')
