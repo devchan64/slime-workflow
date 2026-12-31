@@ -44,7 +44,7 @@ def publish_anchor_page(review_output_path, rendered_page_text):
         return
     if review_entry_path.exists():
         previous_entry_text = review_entry_path.read_text()
-        previous_page_match = re.match(r'<!-- anchor-entry (anchors-(?:main|v1|(?:v1-)?r[1-9][0-9]{0,8})\.html) -->\n', previous_entry_text)
+        previous_page_match = re.match(rf'<!-- anchor-entry (anchors-(?:main|v1|{CANDIDATE_VERSION_PATTERN.pattern})\.html) -->\n', previous_entry_text)
         if not previous_page_match:
             return
         previous_page_path = review_entry_path.with_name(previous_page_match[1])
@@ -62,7 +62,7 @@ def build_animation_anchors(parsed_argument_values):
     validate_animation_identifier(parsed_argument_values.animation_id)
     requested_version_label = parsed_argument_values.animation_version
     if requested_version_label not in (AUTO_REVISION, *ADOPTED_VERSIONS) and not CANDIDATE_VERSION_PATTERN.fullmatch(requested_version_label):
-        raise ValueError('앵커 검수 버전은 test, 다음 rN 또는 확정본 main·v1을 지정하세요.')
+        raise ValueError('앵커 검수 버전은 test, 다음 rYY.N 또는 확정본 main·v1을 지정하세요.')
     revision_context_manager = (nullcontext(requested_version_label) if requested_version_label in ADOPTED_VERSIONS else
         allocate_animation_revision(parsed_argument_values.animation_id, requested_version_label,
                                     output_history_root=review_run_directory,
@@ -160,6 +160,6 @@ if __name__=='__main__':
     argument_value_parser=argparse.ArgumentParser(description=__doc__)
     argument_value_parser.add_argument('--root',type=Path,required=True)
     argument_value_parser.add_argument('--animation-id',required=True)
-    argument_value_parser.add_argument('--animation-version',default=AUTO_REVISION,help='test(다음 rN 자동 배정), 다음 rN 또는 확정본 main·v1')
+    argument_value_parser.add_argument('--animation-version',default=AUTO_REVISION,help='test(다음 rYY.N 자동 배정), 다음 rYY.N 또는 확정본 main·v1')
     argument_value_parser.add_argument('--coordinates',type=Path)
     build_animation_anchors(argument_value_parser.parse_args())

@@ -15,6 +15,7 @@ class PromptSource:
     role: str
     supplier_version: str
     digest: str
+    issued_year: int | None = None
 
     @property
     def source(self):
@@ -26,7 +27,17 @@ class PromptSource:
 
     @property
     def revision(self):
-        return f'r{REVISIONS[self.role].index(self) + 1}'
+        # 조회한 해가 바뀌어도 저장 요청의 회차는 등록 당시 값으로 유지한다.
+        history = REVISIONS[self.role]
+        position = history.index(self)
+        if self.issued_year is None:
+            if self not in LEGACY_SOURCES:
+                raise ValueError('신규 공통 프롬프트의 발급 연도가 필요합니다.')
+            return f'r{position + 1}'
+        if not 2000 <= self.issued_year <= 2099:
+            raise ValueError('발급 연도는 네 자리 연도로 기록하세요.')
+        number = 1 + sum(source.issued_year == self.issued_year for source in history[:position])
+        return f'r{self.issued_year % 100:02d}.{number}'
 
     @property
     def version(self):
@@ -52,6 +63,7 @@ GLOSSARY_APPEARANCE = PromptSource('character-appearance', '1.2.0',
                                    'eef2426e5020238961c301f51ac839170c97875837c5a6ec085aa6354ef5bd49')
 APPEARANCE = PromptSource('character-appearance', '1.3.0',
                           'c7c7a0ef0e4b5f5c3ac1eff40c26f8e15747f853c0fe5ce2f80c24c9a0c26818')
+LEGACY_SOURCES = (STYLE, GLOSSARY_APPEARANCE, APPEARANCE)
 # 역할별로 끝에만 추가한다. 새 검수본이 기존 생성 입력을 자동으로 바꾸지 않는다.
 REVISIONS = {STYLE.role: (STYLE,), APPEARANCE.role: (GLOSSARY_APPEARANCE, APPEARANCE)}
 ADOPTIONS = {}
@@ -69,6 +81,7 @@ def matches_style_snapshot(style):
             # 이전 요청은 version 하나에 공급 버전을 기록했다.
             return item.supplier_version == '1.5.0' and style['version'] == item.supplier_version
         return (set(style) == fields | {'supplier_version'} and style['supplier_version'] == item.supplier_version
-                and (style['version'] in (item.revision, 'v1-' + item.revision)
+                and (style['version'] == item.revision
+                     or (item.issued_year is None and style['version'] == 'v1-' + item.revision)
                      or (style['version'] in ('main', 'v1') and item in ADOPTIONS.get(item.role, ()))))
     return False

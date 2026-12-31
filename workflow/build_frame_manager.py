@@ -4,7 +4,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from workflow.common.animation_review_payload import read_animation_review_payload
 from workflow.common.animation_revisions import (
-    ADOPTED_VERSIONS, ANCHOR_ENTRY_PAGE, CANDIDATE_VERSION_PATTERN, MAIN_VERSION,
+    ADOPTED_VERSIONS, ANCHOR_ENTRY_PAGE, CANDIDATE_VERSION_PATTERN, MAIN_VERSION, revision_sort_key,
 )
 from gui.ui_assets import resolve_review_ui_asset, read_review_shared_styles, read_animation_anchor_template
 from datetime import datetime
@@ -34,9 +34,9 @@ def select_walking_anchor_page(walking_review_directory):
         anchor_version_label = anchor_page_path.stem.removeprefix('anchors-')
         version_label_match = CANDIDATE_VERSION_PATTERN.fullmatch(anchor_version_label)
         if version_label_match:
-            versioned_anchor_pages[int(version_label_match[1])] = anchor_page_path
+            versioned_anchor_pages[revision_sort_key(version_label_match)] = anchor_page_path
         elif anchor_version_label in ADOPTED_VERSIONS:
-            versioned_anchor_pages[0 if anchor_version_label == MAIN_VERSION else -1] = anchor_page_path
+            versioned_anchor_pages[(-1, 0 if anchor_version_label == MAIN_VERSION else -1)] = anchor_page_path
     if versioned_anchor_pages:
         return versioned_anchor_pages[max(versioned_anchor_pages)]
     return walking_review_directory/ANCHOR_ENTRY_PAGE

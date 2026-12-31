@@ -18,7 +18,7 @@ OPTIONS = {'candidateVersion', 'expectedMetadataSha256'}
 def check_version(request):
     version = request['version']
     if not isinstance(version, str) or (version not in ('main', 'v1', 'test') and not REVISION.fullmatch(version)):
-        raise ValueError('확정은 main, 테스트는 test 또는 다음 rN으로 지정하세요.')
+        raise ValueError('확정은 main, 테스트는 test 또는 다음 rYY.N으로 지정하세요.')
     if 'candidateVersion' in request and (version not in ('main', 'v1') or not isinstance(request['candidateVersion'], str)
                                           or not REVISION.fullmatch(request['candidateVersion'])):
         raise ValueError('채택할 테스트 회차를 확인하세요.')

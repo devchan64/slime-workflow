@@ -1,5 +1,5 @@
 const itemAttribute = "data-item-id";
-const legacyArt = /^(\d+)\s*·\s*r\d+\s*→\s*r\d+\s*·/u;
+const legacyArt = /^(\d+)\s*·\s*r(?:\d{2}\.)?\d+\s*→\s*r(?:\d{2}\.)?\d+\s*·/u;
 const artPrefix = "art-";
 
 // 기존 삽화 목록은 장면 번호로, 새 목록은 명시한 질문 ID로 연결한다.

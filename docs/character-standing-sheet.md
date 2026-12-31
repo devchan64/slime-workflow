@@ -1,6 +1,6 @@
 # 캐릭터 스탠딩 시트 제작 절차
 
-> [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)에 따라 신규 채택본은 `main`, 리비전은 `r1`부터 표기한다. 기존 `v1`과 `v1-rN`도 읽으며 두 형식의 최대 리비전 번호에서 이어간다.
+> [자료 버전 규칙](../AGENTS.md#자료-버전-규칙)에 따라 신규 채택본은 `main`, 신규 검수본은 매년 `rYY.1`부터 표기한다. 기존 `v1`·`rN`·`v1-rN`은 보존하고 올해 발급한 최대 순번에서 이어간다.
 
 신규 인물 제작에는 [실사 인체 비율 기준](../prompts/common/character-appearance.md)을 적용한다. 아래 기존 시트의 등신과 마네킨 사양은 해당 원본의 제작 기록이다.
 
@@ -62,7 +62,7 @@ Codex 내장 `image_gen`으로 승인된 **4방향 2×2 베이스라인 시트 �
 python3 generators/animation/review_standing_anchors.py --sheets-dir .tmp/2026-09-20_21-53-32
 ```
 
-Pillow가 필요하다. 이미지 생성·추론이 아닌 기존 PNG의 좌표 분석 도구다. 새 `.tmp/test/character.default.white-shirt.idle/YYYY-MM-DD_HH-mm-ss/rN/` 폴더에 원본 사본, `idle-rN.animation.json`, 시트 해시·접지점 기록, `contacts.json`, `anchor-overview.png`, `preview.html`, 단계별 로그를 만든다. 네 방향 입력은 같은 크기의 RGBA PNG여야 하며 너비가 4로 나누어져야 한다.
+Pillow가 필요하다. 이미지 생성·추론이 아닌 기존 PNG의 좌표 분석 도구다. 새 `.tmp/test/character.default.white-shirt.idle/YYYY-MM-DD_HH-mm-ss/rYY.N/` 폴더에 원본 사본, `idle-rYY.N.animation.json`, 시트 해시·접지점 기록, `contacts.json`, `anchor-overview.png`, `preview.html`, 단계별 로그를 만든다. 네 방향 입력은 같은 크기의 RGBA PNG여야 하며 너비가 4로 나누어져야 한다.
 
 밝은 무채색 신발 두 영역의 앞꿈치·뒤꿈치를 잇는 중심을 각 발의 기준점으로 추정하여 `anchor.x=(left.x+right.x)/2`, `anchor.y=(left.y+right.y)/2`로 지정한다. 화면 좌우 기준이며 해부학적 좌우 발 구분과 무관하다. 앞꿈치·뒤꿈치 후보는 신발 하단 외곽선 양끝에서 너비 12% 안쪽 점이며 반드시 육안 검수한다. 밑창 최하단이 아닌 앞뒤 중심을 사용한다. 신발 둘을 분리할 수 없으면 임의 셀 중앙으로 대체하지 않고 실패한다. 자동 검출은 현재 흰 운동화용이며 다른 색·형태에는 검수 좌표를 지정한다.
 

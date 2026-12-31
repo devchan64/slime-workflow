@@ -1,5 +1,7 @@
 """생성기와 등록기의 동작별 검수 회차를 하나의 잠금 아래 배정한다."""
 from contextlib import contextmanager
+from datetime import datetime
+from zoneinfo import ZoneInfo
 import fcntl
 from hashlib import sha256
 import json
@@ -20,7 +22,24 @@ ADOPTED_VERSIONS = (MAIN_VERSION, 'v1')
 ANCHOR_ENTRY_PAGE = 'anchors.html'
 ANIMATION_REVIEW_ROOT = Path(__file__).resolve().parents[2] / '.tmp/test'
 DEFAULT_ASSET_REPOSITORY = Path(__file__).resolve().parents[3] / ASSET_REPOSITORY_NAME
-CANDIDATE_VERSION_PATTERN = re.compile(r'(?:v1-)?r([1-9][0-9]{0,8})')
+REVIEW_TIME_ZONE = ZoneInfo('Asia/Seoul')
+CANDIDATE_VERSION_PATTERN = re.compile(
+    r'(?:(?:v1-)?r|r(?P<year>[0-9]{2})[.])(?P<number>[1-9][0-9]{0,8})'
+)
+
+
+def current_review_year():
+    return datetime.now(REVIEW_TIME_ZONE).strftime('%y')
+
+
+def revision_sort_key(match):
+    """연도 없는 과거 후보는 연도별 후보보다 앞에 둔다."""
+    return (int(match['year']) if match['year'] else -1, int(match['number']))
+
+
+def annual_revision_number(match, year):
+    """과거 회차는 재사용할 수 있지만 올해의 새 번호를 점유하지 않는다."""
+    return int(match['number']) if match and match['year'] == year else 0
 
 
 def validate_animation_identifier(animation_asset_identifier):
@@ -47,7 +66,7 @@ def anchor_receipt_path(source):
     validate_animation_identifier(identifier)
     version = source['animationVersion']
     if not CANDIDATE_VERSION_PATTERN.fullmatch(version):
-        raise ValueError('확정본 main·v1 또는 발급된 리비전 rN이 필요합니다.')
+        raise ValueError('확정본 main·v1 또는 발급된 리비전이 필요합니다.')
     root = Path(os.environ.get('SLIME_ASSETS_ROOT', DEFAULT_ASSET_REPOSITORY)).resolve()
     path = root / '.local/sprite-revisions' / identifier / 'generated' / (version + '.json')
     if path.resolve() != path or not path.is_file():
@@ -140,7 +159,7 @@ def saved_anchor_source(directory):
     return None
 
 
-def previous_anchor_revision(identifier):
+def previous_anchor_revision(identifier, year):
     # 공통 발급 이전의 저장 기록과 화면에서 숨긴 기록도 회차를 점유한다.
     history = ANIMATION_REVIEW_ROOT / 'animation-anchor-edits'
     greatest = 0
@@ -151,7 +170,7 @@ def previous_anchor_revision(identifier):
         if source and source['animationId'] == identifier:
             match = CANDIDATE_VERSION_PATTERN.fullmatch(source['animationVersion'])
             if match:
-                greatest = max(greatest, int(match[1]))
+                greatest = max(greatest, annual_revision_number(match, year))
     return greatest
 
 
@@ -171,7 +190,8 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
     try:
         fcntl.flock(history_directory_descriptor, fcntl.LOCK_EX)
         generated_history_root = checked_history_directory(revision_history_root / 'generated')
-        greatest_revision_number = previous_anchor_revision(animation_asset_identifier)
+        year = current_review_year()
+        greatest_revision_number = previous_anchor_revision(animation_asset_identifier, year)
         # 다른 출력 루트에서 가져온 좌표도 원본 검증에 성공한 경우에만 회차에 반영된다.
         if imported_coordinate_path:
             imported_coordinate_data = json.loads(Path(imported_coordinate_path).read_bytes())
@@ -179,7 +199,7 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
             if isinstance(imported_source_record, dict) and imported_source_record.get('animationId') == animation_asset_identifier:
                 imported_version_match = CANDIDATE_VERSION_PATTERN.fullmatch(str(imported_source_record.get('animationVersion')))
                 if imported_version_match:
-                    greatest_revision_number = max(greatest_revision_number, int(imported_version_match[1]))
+                    greatest_revision_number = max(greatest_revision_number, annual_revision_number(imported_version_match, year))
         reusable_version = None
         for receipt_directory_path in (revision_history_root, generated_history_root):
             for existing_receipt_path in receipt_directory_path.glob('*.json'):
@@ -188,7 +208,7 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
                     continue
                 if existing_receipt_path.is_symlink() or not existing_receipt_path.is_file():
                     raise ValueError('테스트 회차 링크 또는 파일 오류')
-                greatest_revision_number = max(greatest_revision_number, int(existing_revision_match[1]))
+                greatest_revision_number = max(greatest_revision_number, annual_revision_number(existing_revision_match, year))
                 if candidate_source_key is None or receipt_directory_path != generated_history_root:
                     continue
                 # 손상된 기록도 번호를 점유한다. 다른 후보에 같은 번호를 발급하지 않는다.
@@ -214,14 +234,14 @@ def allocate_animation_revision(animation_asset_identifier, requested_version_la
                 raise ValueError('검수 이력 링크 경로 오류')
             for previous_output_path in animation_history_root.glob('*/*'):
                 previous_revision_match = CANDIDATE_VERSION_PATTERN.fullmatch(previous_output_path.name)
-                if not previous_revision_match and re.fullmatch(r'(?:v1-)?r[1-9][0-9]{9,}', previous_output_path.name):
+                if not previous_revision_match and re.fullmatch(r'(?:(?:v1-)?r|r[0-9]{2}[.])[1-9][0-9]{9,}', previous_output_path.name):
                     raise ValueError('기존 테스트 회차 한도 초과')
                 if previous_revision_match:
-                    greatest_revision_number = max(greatest_revision_number, int(previous_revision_match[1]))
-        next_revision_label = f'r{greatest_revision_number + 1}'
+                    greatest_revision_number = max(greatest_revision_number, annual_revision_number(previous_revision_match, year))
+        next_revision_label = f'r{year}.{greatest_revision_number + 1}'
         if not CANDIDATE_VERSION_PATTERN.fullmatch(next_revision_label):
             raise ValueError('테스트 회차 한도 초과')
-        if requested_version_label not in (AUTO_REVISION, next_revision_label, 'v1-' + next_revision_label):
+        if requested_version_label not in (AUTO_REVISION, next_revision_label):
             raise ValueError('다음 테스트 회차는 ' + next_revision_label + '입니다.')
         # 생성 실패는 같은 번호로 다시 시도한다. 등록기는 작성 완료 후 별도 채택 영수증을 남긴다.
         generated_receipt_path = generated_history_root / (next_revision_label + '.json')

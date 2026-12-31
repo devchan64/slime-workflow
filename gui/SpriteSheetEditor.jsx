@@ -19,7 +19,7 @@ import usePageTitle from "./usePageTitle.js";
 import ConversationLink from "./ConversationLink.jsx";
 import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
-import {registrationIssues,isRegistrationCurrent} from "./spriteRegistration.mjs";
+import {candidateVersionPattern,registrationIssues,isRegistrationCurrent} from "./spriteRegistration.mjs";
 import JobIdentifier from "./JobIdentifier.jsx";
 import EditableLabel from "./EditableLabel.jsx";
 import CardGallery from "./CardGallery.jsx";
@@ -412,7 +412,7 @@ function NewMonsterRegistration({measured,image,rows,frames,bounds,columns,disab
   const [review,setReview]=useState(null),[busy,setBusy]=useState(false),[notice,setNotice]=useState("");
   const pending=useRef(false);
   const reasons=registrationIssues({rows:selectedRows,disabled,monster,version,source,action,kind,referenceBodyHeight,alignmentReviewed});
-  if(version===sheetVersion.main && candidate && !/^(?:v1-)?r[1-9][0-9]{0,8}$/.test(candidate))reasons.push("채택할 테스트 회차를 확인하세요.");
+  if(version===sheetVersion.main && candidate && !candidateVersionPattern.test(candidate))reasons.push("채택할 테스트 회차를 확인하세요.");
   if(!Number.isInteger(count)||count<1||count>rows.length)reasons.push('등록 프레임 수를 확인하세요.');
   const currentReview=isRegistrationCurrent(review,selectedRows,columns,reasons);
   useEffect(()=>{

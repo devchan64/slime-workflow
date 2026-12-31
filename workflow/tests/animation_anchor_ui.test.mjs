@@ -214,7 +214,7 @@ for(const currentFailureText of [null,'이미지 로드 실패: sheet.png']){
 currentImageLoadComplete=true;currentImageLoadFailure=null;
 `,testExecutionContext);
 
-for(const invalidVersionLabel of [undefined,'','v2','v1-r0','v1-r01','v1-r1000000000']){
+for(const invalidVersionLabel of [undefined,'','v2','v1-r0','v1-r01','v1-r1000000000','r26.0','r26.01','v1-r26.2']){
  currentReviewPayloadText=JSON.stringify({schemaVersion:1,frames:[{}],sourceMetadata:{animationId:'test.idle',animationVersion:invalidVersionLabel}});
  assert.throws(()=>vm.runInNewContext(anchorTemplateSource,{document:fakeDocumentAdapter,window:{},URLSearchParams,structuredClone}),/검수 버전/);
 }

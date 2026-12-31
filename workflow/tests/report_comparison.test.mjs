@@ -47,6 +47,7 @@ test('질문 순서가 달라도 장면 번호와 명시한 ID로 설명을 연�
   const ids = new Set(['art-2','art-20']);
   const rows = [{text:'20 · r1 → r3 · 후보', node:'A'}, {id:'art-2', text:'설명', node:'B'}];
   const notes = groupQuestionNotes(rows, ids);
+  assert.deepEqual(groupQuestionNotes([{...rows[0], text:'20 · r3 → r26.10 · 후보'}, rows[1]], ids), notes);
   assert.equal(notes.get('art-2'), 'B');
   assert.equal(notes.get('art-20'), 'A');
   assert.equal(groupQuestionNotes([rows[0], rows[0]], ids), null);
