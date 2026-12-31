@@ -544,11 +544,13 @@ function displayWalls(overrides){
 
 const componentView={
  // 검수 요청 때만 픽셀을 읽고 성공·실패 모두 사용자가 보던 카메라와 표시 설정을 복원한다.
- inspectMapRotations(){
+ async inspectMapRotations(beforeReviewRotation){
   const originalCameraRotation=currentCameraRotation;
   const rotationReviewRecords=[];
   try{
    for(const reviewQuarterTurns of [0,1,2,3]){
+    await beforeReviewRotation?.(reviewQuarterTurns*QUARTER_TURN_DEGREES);
+    currentMapLoadController.signal.throwIfAborted();
     currentCameraRotation=reviewQuarterTurns;
     if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
     renderSharedReviewMap(false,{character:true,safe:true,edges:false,tileEdges:false,blockedAreas:false});
@@ -561,7 +563,7 @@ const componentView={
   }finally{
    currentCameraRotation=originalCameraRotation;
    if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
-   renderSharedReviewMap(false);
+   if(!currentMapLoadController.signal.aborted)renderSharedReviewMap(false);
   }
  },
  wallKeys:Object.keys(currentTextureRecords).filter(key=>currentTextureRecords[key].tileCategory===WALL_CATEGORY),

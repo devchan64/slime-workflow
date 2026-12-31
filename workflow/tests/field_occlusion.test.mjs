@@ -44,23 +44,27 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {inspectReviewScene,fieldLayerKinds} from '../../gui/ui/map/field-layer-capture.mjs';
 
-test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 순회하고 실패한 경우도 복원한다', () => {
+test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 순회하고 실패한 경우도 복원한다', async () => {
   const mapReviewSource = readFileSync(new URL('../../gui/ui/map/block-map-review.js',import.meta.url),'utf8');
-  const rotationHandlerSource = mapReviewSource.slice(mapReviewSource.indexOf(' inspectMapRotations(){'),mapReviewSource.indexOf(' wallKeys:'));
+  const rotationHandlerSource = mapReviewSource.slice(mapReviewSource.indexOf(' async inspectMapRotations('),mapReviewSource.indexOf(' wallKeys:'));
   for (const isFieldMapReview of [true,false]) {
     const renderedQuarterTurns = [];
     const reviewHandlerScope = {
-      isFieldMapReview, currentMapRecord:{id:'sample'}, currentCharacterCell:{column:2,row:1},
+      currentMapLoadController:new AbortController(), isFieldMapReview, currentMapRecord:{id:'sample'}, currentCharacterCell:{column:2,row:1},
       currentCameraRotation:2, currentScaleValue:1, currentFieldFrame:{}, QUARTER_TURN_DEGREES:90,
       createTownCamera:(_,currentRotationValue)=>({currentTownSurface:{},currentRotationValue}),
       createFieldReviewFrame:()=>({}), currentSharedFieldView:{inspectDisplayedLayers:()=>({})},
       renderSharedReviewMap:()=>renderedQuarterTurns.push(reviewHandlerScope.currentCameraRotation),
     };
     const currentComponentView = runInNewContext('({'+rotationHandlerSource+'})',reviewHandlerScope);
-    assert.deepEqual(Array.from(currentComponentView.inspectMapRotations(),rotationViewRecord=>rotationViewRecord.angle),[0,90,180,270]);
+    assert.deepEqual(Array.from(await currentComponentView.inspectMapRotations(),rotationViewRecord=>rotationViewRecord.angle),[0,90,180,270]);
     assert.deepEqual(renderedQuarterTurns,[0,1,2,3,2]);
+    await assert.rejects(currentComponentView.inspectMapRotations(async currentReviewAngle=>{
+      if(currentReviewAngle===90)throw Error('cancelled');
+    }),/cancelled/);
+    assert.deepEqual(renderedQuarterTurns.slice(-2),[0,2]);
     reviewHandlerScope.currentSharedFieldView.inspectDisplayedLayers=()=>{throw Error('missing frame')};
-    assert.throws(()=>currentComponentView.inspectMapRotations(),/missing frame/);
+    await assert.rejects(()=>currentComponentView.inspectMapRotations(),/missing frame/);
     assert.deepEqual(renderedQuarterTurns.slice(-2),[0,2]);
     if(!isFieldMapReview)assert.equal(reviewHandlerScope.currentTownCamera.currentRotationValue,2);
   }

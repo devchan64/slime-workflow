@@ -1,4 +1,4 @@
-import React,{useState} from 'react';
+import React,{useState,useRef} from 'react';
 
 const reviewLayerNames = Object.freeze({
   scenery:'소품',building:'건물',guard:'경비센터',road:'도로',actor:'인물',
@@ -36,9 +36,24 @@ export default function MapOcclusionReview({currentComponentView,currentMapDraft
   const [lastMapReview,setLastMapReview]=useState(null);
   const rotationReviewRecords=lastMapReview?.draft===currentMapDraft ? lastMapReview?.records ?? [] : [];
   const [reviewFailureMessage,setReviewFailureMessage]=useState('');
-  function inspectCurrentMap(){
+  const reviewProgressDialog=useRef(null);
+  const [isReviewRunning,setReviewRunning]=useState(false);
+  const [currentReviewAngle,setCurrentReviewAngle]=useState(0);
+  async function inspectCurrentMap(){
+    const activeReviewDialog=reviewProgressDialog.current;
+    if(isReviewRunning || activeReviewDialog.open)return;
+    activeReviewDialog.showModal();
+    setReviewRunning(true);
+    setCurrentReviewAngle(0);
+    setLastMapReview(null);
+    setReviewFailureMessage('');
     try {
-      const rotationReviewRecords=currentComponentView.inspectMapRotations();
+      const rotationReviewRecords=await currentComponentView.inspectMapRotations(async nextReviewAngle=>{
+        setCurrentReviewAngle(nextReviewAngle);
+        // 먼저 진행 상태를 그리고 다음 프레임에서 한 방향만 계산한다.
+        await new Promise(resolveReviewFrame=>requestAnimationFrame(()=>requestAnimationFrame(resolveReviewFrame)));
+        if(!activeReviewDialog.open || !activeReviewDialog.isConnected)throw Error('가림 검사를 취소했습니다.');
+      });
       for(const rotationReviewRecord of rotationReviewRecords){
         const {measuredLayerRecords,roadCoverRecords,missingSourceIds,unavailableLayerIds,captureLayerErrors}=rotationReviewRecord;
         if(![measuredLayerRecords,roadCoverRecords,missingSourceIds,unavailableLayerIds,captureLayerErrors].every(Array.isArray)){
@@ -50,11 +65,18 @@ export default function MapOcclusionReview({currentComponentView,currentMapDraft
     } catch (reviewCaptureError) {
       setLastMapReview(null);
       setReviewFailureMessage(reviewCaptureError.message);
+    } finally {
+      if(activeReviewDialog.open)activeReviewDialog.close();
+      setReviewRunning(false);
     }
   }
   const firstReviewRecord=rotationReviewRecords[0];
   return <section className="ui-control-panel" aria-label="지도 가림 검사">
-    <button type="button" onClick={inspectCurrentMap}>네 방향 가림 검사</button>
+    <button type="button" disabled={isReviewRunning} onClick={inspectCurrentMap}>네 방향 가림 검사</button>
+    <dialog ref={reviewProgressDialog} aria-label="가림 검사 진행">
+      <p role="status">{currentReviewAngle}° 가림 계산 중</p>
+      <button type="button" onClick={()=>reviewProgressDialog.current.close()}>검사 취소</button>
+    </dialog>
     {reviewFailureMessage && <p role="alert">{reviewFailureMessage}</p>}
     {firstReviewRecord && <>
       <p role="status">{firstReviewRecord.map} · 관찰 칸 ({firstReviewRecord.character.column}, {firstReviewRecord.character.row}) · 배율 {Math.round(firstReviewRecord.scale*100)}% · 검사 시점의 계산 결과</p>
