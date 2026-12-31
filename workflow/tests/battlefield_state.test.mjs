@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {outdoorReviewUrl,validBattlefieldState,battlefieldLoadFailed,sameBattlefieldState,readBattlefieldMap,updateBattlefieldMap} from '../../gui/battlefieldState.mjs';
+import {readBattlefieldPreviewStates} from '../../../slime-frontend/scripts/battlefield-preview-data.mjs';
 import {readFileSync} from 'node:fs';
 
 test('전투필드 상태의 선택 목록과 현재 선택 및 표시 값을 확인한다',()=>{
@@ -21,12 +22,12 @@ test('표시 내용이 같으면 새 목록 객체도 같은 상태로 본다',(
 });
 
 test('게임에 등록된 전투필드 선택 목록과 초기 상태를 허용한다',()=>{
-  const fixtures=JSON.parse(readFileSync(new URL('../../../slime-frontend/src/dev/community-battlefield.json',import.meta.url),'utf8'));
+  const fixtures=readBattlefieldPreviewStates();
   const choices=fixtures.map(({battle})=>[battle.field.name,battle.field.id]);
   assert.ok(choices.length>0);
   for(const [,field] of choices)
     assert.equal(validBattlefieldState({choices,field,status:'화면 준비 중',cameraReady:false,spawnRegionsVisible:false,blockedMarksVisible:true}),true);
-  const runtime=readFileSync(new URL('../../../slime-frontend/review/battlefield-runtime.ts',import.meta.url),'utf8');
+  const runtime=readFileSync(new URL('../../gui/game-review/review/battlefield-runtime.ts',import.meta.url),'utf8');
   assert.ok(runtime.includes('updateReviewStatus(`전투필드 로드 실패: ${currentFailureMessage}`)'));
 });
 
