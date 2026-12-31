@@ -1,8 +1,8 @@
-import {reviewDepthOptions,orientTownReviewActor,reviewTownSurface,flatTownWalls} from './field-map-renderer.js';
+import {orientMapReviewActor} from './field-map-renderer.js';
 import {gameSurfacePolicy,applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {createTownTerrainBlend,resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
-import {drawCityDetails,gardenDecorationDisplay,gardenHouseDisplay,drawGardenTile,drawCourtyardBend,BACKDROP_KEY,createBackdrop,fitMapBackdrop,MAP_BACKGROUND_COLOR} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
+import {drawCliffs,addCliffWallPatterns,drawCityDetails,gardenDecorationDisplay,gardenHouseDisplay,drawGardenTile,drawCourtyardBend,BACKDROP_KEY,createBackdrop,fitMapBackdrop,MAP_BACKGROUND_COLOR} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {projectSurfaceCell} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phaser.mjs';
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
@@ -147,25 +147,8 @@ function registerReviewImages(currentFieldScene, reviewImageRecords, textureName
   }
 }
 
-// 게임 terraces의 평지 측벽과 같은 타일 반복 폭·높이와 마스크를 사용한다.
-const townWallDepthOffset = .1;
-const townCliffColors = {light:0x8d7655, dark:0x675642, seam:0x4b4639, rim:0xb5bb79};
-function drawTownWall(currentFieldScene, currentFacePoints, currentWallTexture, currentRenderOptions, currentCellDepth, currentFaceIndex) {
- const currentWallBase=currentFieldScene.add.graphics().setDepth(currentCellDepth);
- currentWallBase.fillStyle(currentFaceIndex===0?townCliffColors.light:townCliffColors.dark).fillPoints(currentFacePoints,true);
- currentWallBase.lineStyle(1,townCliffColors.seam,.7).strokePoints(currentFacePoints,true);
- const [firstWallPoint,secondWallPoint]=currentFacePoints;
- currentWallBase.lineStyle(2,townCliffColors.rim,.9).lineBetween(firstWallPoint.x,firstWallPoint.y,secondWallPoint.x,secondWallPoint.y);
- const currentTextureImage=currentFieldScene.textures.get(currentWallTexture).getSourceImage();
- const currentWallBounds=Phaser.Geom.Polygon.GetAABB(new Phaser.Geom.Polygon(currentFacePoints));
- const currentWallSprite=currentFieldScene.add.tileSprite(currentWallBounds.x,currentWallBounds.y,
-   Math.ceil(currentWallBounds.width),Math.ceil(currentWallBounds.height),currentWallTexture)
-   .setOrigin(0).setDepth(currentCellDepth+townWallDepthOffset);
- currentWallSprite.setTileScale(currentRenderOptions.tileWidth/(2*currentTextureImage.width),
-   currentRenderOptions.elevationHeight/currentTextureImage.height);
- const currentWallMask=currentFieldScene.add.graphics().fillPoints(currentFacePoints,true).setVisible(false);
- currentWallSprite.setMask(currentWallMask.createGeometryMask());
-}
+// 검수 화면의 장면 객체는 도시 교체 때 일괄 폐기한다.
+function retainTownObject(currentSceneObject){return currentSceneObject;}
 
 export async function createSharedFieldReview(currentMapCanvas,currentTextureImages,currentCharacterImage,currentCharacterRecord,currentGuardImages,currentSafeImages,currentTextureRecords=null,currentSelectedGameKeys={},currentFieldMapMode=false,signal){
  signal?.throwIfAborted();
@@ -479,7 +462,10 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     for(const currentActorObject of currentFieldActorObjects)if(currentActorObject.scene)currentActorObject.destroy();
     const previousSceneObjects=new Set(currentFieldScene.children.list);
     const currentActorCell=findFieldCell(currentViewSettings.characterCell);
-    if(currentViewSettings.character&&currentActorCell)drawSharedReviewActor(currentActorCell.center,resolveFieldSurfaceDepth(currentActorCell.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor,currentMapRecord);
+    if(currentViewSettings.character&&currentActorCell){
+     const currentReviewSprite=drawSharedReviewActor(currentActorCell.center,resolveFieldSurfaceDepth(currentActorCell.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor,currentMapRecord);
+     orientMapReviewActor(currentReviewSprite,currentViewSettings.rotation,currentCharacterRecord.frame);
+    }
     if(currentViewSettings.storyFrame)drawStoryFrameActors(currentViewSettings,currentMapRecord,
      ([x,y])=>findFieldCell({column:x,row:y}),
      record=>resolveFieldSurfaceDepth(record.cell,currentMapRecord,currentFieldFrame.options)+TERRAIN_DEPTH.actor);
@@ -489,11 +475,11 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    updateFieldActorOcclusion(currentFieldScene);
   },
   readAppliedBuildingTextures(){return [...currentAppliedBuildingTextures].sort();},
-  renderTown(currentMapRecord,currentViewSettings,currentProjectPosition){
+  renderTown(currentMapRecord,currentViewSettings,currentTownCamera){
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
-   const surface=reviewTownSurface(currentMapRecord);
+   const {currentTownSurface:surface,rotatedTownSurface,currentDepthOptions:depthOptions,
+     projectTownVertex:currentProjectPosition,flatTownWalls}=currentTownCamera;
    const currentMapSignature=JSON.stringify([currentMapRecord.id,currentViewSettings.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.temporaryBillboard]);
-   const depthOptions=reviewDepthOptions(currentMapRecord,currentViewSettings.rotation);
    const currentDepthPosition=currentCellPosition=>resolveFieldSurfaceDepth(currentCellPosition,currentMapRecord,depthOptions);
    if(currentMapSignature!==currentTownMapSignature){
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
@@ -501,8 +487,6 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     currentAppliedBuildingTextures=new Set();
     currentTownActorObjects=[];currentTownMeshObjects=[];currentTownWaypointObjects=[];currentTownActorSignature='';
     const currentTileDimensions=resolveMapTileSize(currentMapRecord);
-    const currentTownOptions={...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,
-      tileHeight:currentTileDimensions.height,originX:0,originY:0,...depthOptions};
     const blendTownTerrain=createTownTerrainBlend(currentFieldScene,surface,currentViewSettings.rotation);
     const elevated=currentMapRecord.elevations?.some(row=>row.some(height=>height>0));
     for(let currentRowIndex=0;currentRowIndex<currentMapRecord.rows;currentRowIndex++)for(let currentColumnIndex=0;currentColumnIndex<currentMapRecord.columns;currentColumnIndex++){
@@ -523,9 +507,12 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
       const garden=drawGardenTile(currentFieldScene,currentMapRecord,currentCellPosition,currentTerrainName,
         currentScreenPoint,currentTileDimensions,currentViewSettings.rotation,groundDepth);
       if(garden)continue;
-      for(const [currentFaceIndex,currentWallFace] of flatTownWalls(currentCellPosition,surface,currentTownOptions).entries()){
-       const currentWallTexture=resolveCityTileTextures(currentFieldScene,currentTerrainName,currentMapRecord.id,currentConnectionMask).cliff;
-       drawTownWall(currentFieldScene,currentWallFace.points,currentWallTexture,currentTownOptions,currentCellDepth,currentFaceIndex);
+      const {currentViewCell,currentWallFaces}=flatTownWalls(currentCellPosition);
+      if(currentWallFaces.length){
+       const currentWallGraphic=currentFieldScene.add.graphics().setDepth(currentCellDepth);
+       drawCliffs(currentWallGraphic,currentViewCell,rotatedTownSurface,currentWallFaces);
+       addCliffWallPatterns(currentFieldScene,retainTownObject,currentViewCell,rotatedTownSurface,
+         currentCellDepth,undefined,currentWallFaces);
       }
       if(!currentFieldScene.textures.get(TERRAIN_ATLAS).has(currentFrameName))throw Error('게임 타일 프레임 누락: '+currentFrameName);
       currentFieldScene.add.image(currentScreenPoint.x,currentScreenPoint.y,TERRAIN_ATLAS,currentFrameName)
@@ -573,7 +560,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     const previousSceneObjects=new Set(currentFieldScene.children.list);
     if(currentViewSettings.character){
      const currentReviewSprite=drawSharedReviewActor(currentProjectPosition(currentViewSettings.characterCell),currentDepthPosition(currentViewSettings.characterCell)+TERRAIN_DEPTH.actor,currentMapRecord);
-     orientTownReviewActor(currentReviewSprite,currentViewSettings.rotation);
+     orientMapReviewActor(currentReviewSprite,currentViewSettings.rotation,currentCharacterRecord.frame);
     }
     if(currentViewSettings.storyFrame)drawStoryFrameActors(currentViewSettings,currentMapRecord,
      ([column,row])=>({cell:{column,row},center:currentProjectPosition({column,row})}),

@@ -1,6 +1,7 @@
 import {
   gameSurfacePolicy,
-  rotateSurfacePosition,
+  toView, rotatedSurface, projectGameCell, cliffFaces, MAP_ORIGIN,
+  resolveActorSpriteMirror, HUMAN_SCREEN_DIRECTION, applyActorSpriteAnchor,
   resolveMapRenderOptions,
   buildFieldCellGeometry,
   projectSurfaceCell,
@@ -8,12 +9,11 @@ import {
   containsSurfacePoint,
 } from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
-// 게임은 회전한 맵의 좌상단부터 깊이를 센다. 검수 화면의 투영 원점은 그대로 두고
-// 반대 꼭짓점이 음수로 이동한 만큼만 보정해 외곽 배경이 지형 위로 올라오지 않게 한다.
+const worldOriginCell = Object.freeze({column:0, row:0});
+const initialActorFacing = 'row_positive';
+
 export function reviewDepthOptions(map, rotation = 0) {
-  const corner = rotateSurfacePosition({column: map.columns - 1, row: map.rows - 1}, rotation);
-  const depthOrigin = {column: Math.max(0, -corner.column), row: Math.max(0, -corner.row)};
-  return {rotation, depthOrigin};
+  return {rotation, depthOrigin: toView(worldOriginCell, map, rotation)};
 }
 
 // 검수 어댑터는 공용 렌더러의 면 목록으로 화면 범위와 선택만 계산한다.
@@ -82,37 +82,44 @@ export function pickFieldReviewSurface(
   };
 }
 
-// 서버의 최초 시선은 행 증가 방향이다. 좌우 반전할 때도 발 기준점을 같은 칸에 둔다.
-export function orientTownReviewActor(currentCharacterSprite, currentCameraRotation) {
-  const currentFacingVector = rotateSurfacePosition({column: 0, row: 1}, currentCameraRotation);
-  if (currentFacingVector.column < currentFacingVector.row) {
-    currentCharacterSprite.setFlipX(true);
-    currentCharacterSprite.setOrigin(1 - currentCharacterSprite.originX, currentCharacterSprite.originY);
-  }
+// 검수 기본 인물은 서버 입장 시선으로 시작하고, 스토리 배우는 자체 시선을 유지한다.
+export function orientMapReviewActor(currentCharacterSprite, currentCameraRotation, currentCharacterFrame) {
+  const shouldMirrorSprite = resolveActorSpriteMirror(
+    initialActorFacing, currentCameraRotation, HUMAN_SCREEN_DIRECTION, true);
+  currentCharacterSprite.setFlipX(shouldMirrorSprite);
+  applyActorSpriteAnchor(currentCharacterSprite, currentCharacterFrame, shouldMirrorSprite);
 }
 
-// 서버 city_grid와 같이 고도표를 생략한 평지에도 높이 0의 바닥판을 둔다.
+// 서버 city_grid가 생략된 고도표를 채우는 것과 동일하게 평지의 외곽 면을 확보한다.
 export function reviewTownSurface(currentTownMap) {
   const {columns, rows, elevations} = currentTownMap;
   return {...currentTownMap, ...gameSurfacePolicy(currentTownMap),
     elevations: elevations ?? Array.from({length: rows}, () => Array(columns).fill(0))};
 }
 
-// 평지의 아틀라스 타일은 공용 셀 렌더러를 거치지 않으므로 외곽 옆면만 가져온다.
-export function flatTownWalls(currentCellPosition, currentTownSurface, currentRenderOptions) {
-  const {column,row} = currentCellPosition;
-  if (column > 0 && row > 0 && column < currentTownSurface.columns - 1 && row < currentTownSurface.rows - 1) return [];
-  return buildFieldCellGeometry(currentCellPosition,currentTownSurface,currentRenderOptions)
-    .filter(currentCellFace => !currentCellFace.top);
-}
-
-// 게임 카메라는 회전한 화면에서 건물 모서리가 속한 칸을 고른다.
-// 원본 좌표부터 버리면 축이 뒤집힌 방향에서 이웃 지붕이나 절벽의 높이를 읽는다.
-export function townVertexHeight(currentTownMap, currentVertexPoint, currentCameraRotation) {
-  const currentViewPoint = rotateSurfacePosition(currentVertexPoint, currentCameraRotation);
-  const currentGroundCell = rotateSurfacePosition({
-    column: Math.floor(currentViewPoint.column),
-    row: Math.floor(currentViewPoint.row),
-  }, -currentCameraRotation);
-  return currentTownMap.elevations?.[currentGroundCell.row]?.[currentGroundCell.column] ?? 0;
+// 게임 버퍼의 좌상단을 검수 캔버스 원점으로 옮긴다. 높이는 엔진이 회전 후 계산한다.
+export function createTownCamera(currentTownMap, currentCameraRotation) {
+  const currentTownSurface = reviewTownSurface(currentTownMap);
+  const rotatedTownSurface = rotatedSurface(currentTownSurface, currentCameraRotation);
+  const currentDepthOptions = reviewDepthOptions(currentTownMap, currentCameraRotation);
+  const currentViewOrigin = projectSurfaceVertex(currentDepthOptions.depthOrigin, {
+    ...resolveMapRenderOptions(rotatedTownSurface), originX: MAP_ORIGIN.x, originY: MAP_ORIGIN.y,
+  });
+  function localScreenPoint(gameScreenPoint) {
+    return {x: gameScreenPoint.x - currentViewOrigin.x, y: gameScreenPoint.y - currentViewOrigin.y};
+  }
+  function projectTownVertex(currentVertexPoint) {
+    const currentViewCell = toView(currentVertexPoint, currentTownMap, currentCameraRotation);
+    const projectedScreenPoint = localScreenPoint(projectGameCell(currentViewCell, rotatedTownSurface));
+    // 건물로 카메라를 이동할 때만 화면 높이 보정값을 전달한다.
+    projectedScreenPoint.y -= currentVertexPoint.height ?? 0;
+    return projectedScreenPoint;
+  }
+  function flatTownWalls(currentCellPosition) {
+    const currentViewCell = toView(currentCellPosition, currentTownMap, currentCameraRotation);
+    const currentWallFaces = cliffFaces(currentViewCell, rotatedTownSurface)
+      .map(currentFacePoints => currentFacePoints.map(localScreenPoint));
+    return {currentViewCell, currentWallFaces};
+  }
+  return {currentTownSurface, rotatedTownSurface, currentDepthOptions, projectTownVertex, flatTownWalls};
 }

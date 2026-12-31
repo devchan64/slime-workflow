@@ -2,8 +2,8 @@ import {brushTool, installMapBrushControls} from './map-brush-controls.js';
 import {installSourceSizePreview} from './source-size-preview.js';
 import {BACKDROP_KEY,resolveCityTileTextures,selectFieldRoadFrame,resolveFieldTerrainFrame,collectTerrainTextureSources,collectMapTextureSources,collectMapResourceKeys,loadMapResourceImages} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {ACTOR_CONTACT_SHADOW_CONTRACT} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
-import {townVertexHeight,createFieldReviewFrame,pickFieldReviewCell,pickFieldReviewSurface} from './field-map-renderer.js';
-import {rotateSurfacePosition,findBridgeSurface,resolveMapRenderOptions,FIELD_RENDER_METRICS,projectSurfaceCell,canTraverseBridgeEdge,prepareBridgeTraversalSurface} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
+import {createTownCamera,createFieldReviewFrame,pickFieldReviewCell,pickFieldReviewSurface} from './field-map-renderer.js';
+import {findBridgeSurface,resolveMapRenderOptions,FIELD_RENDER_METRICS,projectSurfaceCell,canTraverseBridgeEdge,prepareBridgeTraversalSurface} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {FIELD_SAFE_AURA_PROFILE} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 const TOWN_ROTATION_ID='town-rotation';
 const QUARTER_TURN_DEGREES=90;
@@ -340,14 +340,9 @@ function renderAppliedTileSourceList(){
 renderAppliedTileSourceList();
 let currentCameraRotation=0,currentScaleValue=1,currentOffsetX=0,currentOffsetY=0,currentCharacterCell=currentMapRecord.characterStart??currentMapRecord.startPoint;
 const currentBlockedCells=new Set(currentMapRecord.blocked.map(currentCell=>`${currentCell.column},${currentCell.row}`));
+let currentTownCamera=isFieldMapReview?null:createTownCamera(currentMapRecord,currentCameraRotation);
 function projectBlockVertex(currentVertexPoint){
- const currentViewPoint=rotateSurfacePosition(currentVertexPoint,currentCameraRotation);
- const currentGroundHeight=townVertexHeight(currentMapRecord,currentVertexPoint,currentCameraRotation);
- return {
-  x:(currentViewPoint.column-currentViewPoint.row)*townHalfTileWidth,
-  y:(currentViewPoint.column+currentViewPoint.row)*townHalfTileHeight
-    -(currentVertexPoint.height??0)-currentGroundHeight*FIELD_RENDER_METRICS.elevationHeight,
- };
+ return currentTownCamera.projectTownVertex(currentVertexPoint);
 }
 function projectReviewCharacter(){return isFieldMapReview?projectSurfaceCell(currentCharacterCell,currentMapRecord,{...currentMapRenderOptions,rotation:currentCameraRotation}):projectBlockVertex(currentCharacterCell)}
 function renderBlockMap(currentFitRequested=false){
@@ -386,7 +381,7 @@ function renderSharedReviewMap(currentFitRequested,currentOptionOverrides={}){
   const displayedMap=wallComparison ? {...currentMapRecord,cliffOverrides:wallComparison} : currentMapRecord;
   currentSharedFieldView.render(currentFieldFrame,displayedMap,{...currentRenderOptions,managedTower:managedFieldTowers.get(currentMapRecord.id),safe:readReviewOption('show-safe-boundary'),shadowProfile:currentDisplayOptions['shadow-profile']});
  }else{
-  currentSharedFieldView.renderTown(currentMapRecord,{...currentRenderOptions,rotation:currentCameraRotation},projectBlockVertex);
+  currentSharedFieldView.renderTown(currentMapRecord,{...currentRenderOptions,rotation:currentCameraRotation},currentTownCamera);
   renderAppliedTileSourceList();
  }
  drawSelectedCells();
@@ -407,6 +402,7 @@ const townRotationSelector=document.getElementById(TOWN_ROTATION_ID);
 if(!isFieldMapReview && townRotationSelector){
  townRotationSelector.onchange=()=>{
   currentCameraRotation=townRotationSelector.selectedIndex;
+  currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
   renderBlockMap(true);
  };
 }

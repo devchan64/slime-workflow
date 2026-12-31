@@ -9,7 +9,7 @@ const fieldAdapterSource = readFileSync(new URL('field-map-renderer.js', mapSour
   './vendor/field-renderer/__FIELD_RENDERER_VERSION__/',
   fieldRendererDirectory.href,
 );
-const { townVertexHeight, reviewTownSurface, flatTownWalls, orientTownReviewActor, pickFieldReviewCell, pickFieldReviewSurface } = await import(
+const { createTownCamera, orientMapReviewActor, pickFieldReviewCell, pickFieldReviewSurface } = await import(
   'data:text/javascript,' + encodeURIComponent(fieldAdapterSource)
 );
 const visiblePolygonPoints = [
@@ -86,7 +86,7 @@ test('도시 기본 시선과 비대칭 발 기준점은 게임의 네 회전을
       setFlipX(value) { this.flipX = value; },
       setOrigin(x,y) { this.originX = x; this.originY = y; },
     };
-    orientTownReviewActor(currentReviewSprite, currentCameraRotation);
+    orientMapReviewActor(currentReviewSprite, currentCameraRotation, {anchor:{x:6,y:9},rect:{width:10,height:10}});
     assert.equal(currentReviewSprite.flipX, expectedActorFlip);
     assert.equal(currentReviewSprite.originX, expectedActorFlip ? .4 : .6);
     assert.equal(currentReviewSprite.originY, .9);
@@ -95,24 +95,33 @@ test('도시 기본 시선과 비대칭 발 기준점은 게임의 네 회전을
 
 test('고도표 없는 평지 도시도 회전마다 앞쪽 두 외곽에만 판 두께를 그린다', () => {
   const currentTownMap = {columns:4, rows:3, safeTown:true};
-  const currentTownSurface = reviewTownSurface(currentTownMap);
-  assert.equal(currentTownMap.elevations, undefined);
-  for (const rotation of [0,1,2,3]) {
-    const currentRenderOptions = {rotation,tileWidth:80,tileHeight:40,elevationHeight:10,baseThickness:8};
+  for (const currentCameraRotation of [0,1,2,3]) {
+    const {flatTownWalls,projectTownVertex} = createTownCamera(currentTownMap,currentCameraRotation);
     const currentWallFaces = [];
     for (let row=0; row<3; row++) for (let column=0; column<4; column++) {
-      currentWallFaces.push(...flatTownWalls({column,row},currentTownSurface,currentRenderOptions));
+      const currentCellPosition = {column,row};
+      const currentCellCenter = projectTownVertex(currentCellPosition);
+      for (const currentWallPoints of flatTownWalls(currentCellPosition).currentWallFaces) {
+        assert.equal(currentWallPoints[3].y-currentWallPoints[0].y,8);
+        assert.ok(currentWallPoints.some(point=>point.x===currentCellCenter.x && point.y===currentCellCenter.y+20));
+        currentWallFaces.push(currentWallPoints);
+      }
     }
     assert.equal(currentWallFaces.length,7);
-    for (const {points} of currentWallFaces) assert.equal(points[3].y-points[0].y,8);
   }
+  assert.equal(currentTownMap.elevations, undefined);
 });
 
-test('회전된 건물 모서리는 화면 기준 아래 칸의 고도를 쓰고 정수 칸은 고정한다', () => {
-  const currentTownMap = {elevations:[[2,3],[0,1]]};
-  for (const [currentCameraRotation, expectedGroundHeight] of [2,0,1,3].entries()) {
-    assert.equal(townVertexHeight(currentTownMap,{column:.5,row:.5},currentCameraRotation),expectedGroundHeight);
-    assert.equal(townVertexHeight(currentTownMap,{column:1,row:0},currentCameraRotation),3);
-    assert.equal(townVertexHeight(currentTownMap,{column:-1,row:0},currentCameraRotation),0);
+test('회전한 도시 모서리와 정수 칸의 고도는 카메라 원점 이동 뒤에도 보존된다', () => {
+  const currentTownMap = {columns:3,rows:2,safeTown:true,elevations:[[2,3,0],[0,1,0]]};
+  const expectedCornerPoints = [[0,0],[-40,0],[0,-30],[40,-30]];
+  const expectedCellPoints = [[40,-10],[-40,-10],[-40,-50],[40,-50]];
+  for (const currentCameraRotation of [0,1,2,3]) {
+    const {projectTownVertex} = createTownCamera(currentTownMap,currentCameraRotation);
+    const currentCornerPoint = projectTownVertex({column:.5,row:.5});
+    assert.deepEqual([currentCornerPoint.x,currentCornerPoint.y],expectedCornerPoints[currentCameraRotation]);
+    const currentCellPoint = projectTownVertex({column:1,row:0});
+    assert.deepEqual([currentCellPoint.x,currentCellPoint.y],expectedCellPoints[currentCameraRotation]);
+    assert.equal(projectTownVertex({column:1,row:0,height:40}).y,currentCellPoint.y-40);
   }
 });
