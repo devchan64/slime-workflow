@@ -7,6 +7,10 @@ description: SLIME 캐릭터 스토리의 잠금·해금, 처음부터 완결까
 
 [공통 QA의 승인 범위](../slime-game-qa/SKILL.md#요청-범위-선택)와 [판정 기준](../slime-game-qa/SKILL.md#qa-범위와-판정-main)을 먼저 적용한다. 자료 검수와 자동 시험은 로그인 없이 진행한다. 플레이가 범위에 있으면 [계정·접속 복구](../slime-game-qa/references/login-main.md)와 [수치 회복·관리자 재현](../slime-game-qa/references/admin-review-main.md)을 따른다. 이 스킬은 브라우저 조작이나 계정 변경 권한을 부여하지 않는다.
 
+## 공용 삽화 표시 검수
+
+[공용 표시 기준과 작품별 지원 범위](../../../docs/story-editor/illustration-main.md#캐릭터-스토리-엔진의-공용-삽화-표시)를 확인한다. 원고 지시 → 변환된 단계·발화 → 서버 응답의 그림과 대체문 → 재생기에서 보이는 그림과 초상화를 대조한다. 미지정과 글 전용, 단계 그림 상속과 직전 경로 유지, 등록 누락에 따른 기본 배경을 따로 기록한다. 분기 합류·전투 복귀·재접속·다른 작품 전환에서 앞서 보던 그림이 잘못 남지 않는지 확인한다.
+
 ## 검수 범위 선택
 
 - 대본 집필은 [스토리 집필](../slime-story-dialogue/SKILL.md), 삽화 파일 비교는 [삽화 검수](../slime-html-report/SKILL.md)에서 진행한다. 실행본에서는 실제 노출 순서와 진행 판정을 검증한다.
