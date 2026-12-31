@@ -52,6 +52,8 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 이 경로는 승인된 제작 자산을 식별자·버전·출처·해시와 함께 보관한다. 생성 후보와 게임 런타임 채택은 구분한다.
 
+- [페인편 대련 무기 비례](props/feinn-weapons-main.png) · `baseline.props.feinn-weapons` · `main` · ImageGen · `feinn-equipment-continuity-r3/feinn-weapons` · SHA-256 `6e062e468ed4c1ebfa5450b82112d2347dc1e0d33ea954b76663be9ef2303fe8`
+  - 페인 신장 175cm 기준으로 왼쪽부터 페인 장창 약 188cm, 만월 장창 약 181cm, 장봉 약 156cm, 양손 연습검 약 127cm다. 머리카락을 포함한 그림에서 환산한 작화 참고값이다. 가슴 보호구는 아래 판정 장비 원화를 따른다.
 - [페인편 대련 판정 장비](props/feinn-judging-main.png) · `baseline.props.feinn-judging` · `main` · ImageGen · `feinn-equipment-continuity-r1/feinn-judging` · SHA-256 `2d054ede98d84f46ec8b941a44da7a9d1864ba90df53e48c4a6b28281e8f248a`
   - 가슴 유효 면에 닫힌 원과 옆끈의 열린 잔광을 구분한다. 판정석은 한 쌍이다. 57.12~58.02는 뒷덮개의 절개와 실 위치만 참조한다. 60.03의 옆끈은 교체한 덮개와 별개다.
 - [목재 기중기 4면 정투상도](props/quarry-wooden-derrick-orthographic-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 외형 기준. `baseline.props.quarry-wooden-derrick-orthographic` · `main` · Antigravity 제작, 회전판 위에 권양기를 배치한 정투상도 r4 채택 · 1024×1024 JPG · SHA-256 `f0093caa9239fcdcac77bafa130dc478b31d16f7ac1a5feb1e49a0b5d1a34418`
