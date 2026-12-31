@@ -312,7 +312,7 @@ def calculate_project_outputs(project_input_record, revision_file_bytes):
             if project_input_record.get(camera_fit.FIT_CAMERA_FIELD):
                 face_material_index = None
                 if project_input_record["features"]["contours"] is not None:
-                    face_material_index = project_input_record["appearanceParts"].index(face_contour.GARAM_FACE_MATERIAL)
+                    face_material_index = face_contour.find_garam_face_index(project_input_record["appearanceParts"])
                 camera_fit_report, fitted_comparison_views = camera_fit.evaluate_camera_alignment(
                     current_studio_model, comparison_view_list, face_material_index
                 )

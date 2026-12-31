@@ -1,5 +1,5 @@
 import { studioReviewShaders } from './ReviewShaders.mjs';
-const portraitMeshName = 'Portrait';
+import { portraitPartForName, portraitParts, portraitModes, portraitLabels, portraitDirections } from './PortraitReview.mjs';
 import { studioCommandNames as commands, studioWorkspaceStages as workspace } from './studioClient.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { createStudioRenderer, studioCameraDirections } from './SceneRenderer.mjs';
@@ -142,11 +142,12 @@ export default function StudioViewport({
   ].sort((firstFrameNumber, secondFrameNumber) => firstFrameNumber - secondFrameNumber);
   const selectedStageKeys = compareModesList[comparisonViewMode];
   const portraitMeshPart = studioRevisionData.structure.parts.find(
-    (meshPartRecord) => meshPartRecord.name === portraitMeshName,
+    (meshPartRecord) => portraitParts.face.names.includes(meshPartRecord.name),
   );
   const [showCharacterMesh, setShowCharacterMesh] = useState(false);
   const [viewDisplaySettings, setViewDisplaySettings] = useState({
     shaderMode: 0,
+    portraitDisplay: {},
     paths: true,
     rig: false,
   });
@@ -353,6 +354,34 @@ export default function StudioViewport({
           <button onClick={() => studioRenderSession.current?.focusStudioHead(portraitMeshPart.center)}>
             두상 확대
           </button>
+        )}
+        {isModelView && portraitMeshPart && (
+          <>
+            {Object.entries(portraitDirections).map(([label, direction]) => (
+              <button key={label} onClick={() => studioRenderSession.current?.focusStudioFace(portraitMeshPart.center, direction)}>
+                {label}
+              </button>
+            ))}
+            {Object.entries(portraitParts).map(([key, part]) => {
+              if (!studioRevisionData.structure.parts.some(({ name }) => portraitPartForName(name) === key)) return null;
+              return (
+                <label key={key}>
+                  {part.label}{' '}
+                  <select
+                    value={viewDisplaySettings.portraitDisplay[key] ?? portraitModes.color}
+                    onChange={(event) => {
+                      const mode = event.target.value;
+                      setViewDisplaySettings((previous) => ({
+                        ...previous, portraitDisplay: { ...previous.portraitDisplay, [key]: mode },
+                      }));
+                    }}
+                  >
+                    {Object.values(portraitModes).map((mode) => <option key={mode} value={mode}>{portraitLabels[mode]}</option>)}
+                  </select>
+                </label>
+              );
+            })}
+          </>
         )}
         {Object.keys(studioCameraDirections).map((displayLabelText) => (
           <button

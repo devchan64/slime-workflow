@@ -1,8 +1,12 @@
+import { portraitPartForName, portraitModes } from './PortraitReview.mjs';
 export const studioReviewShaders = ['기존 조명', '기본색', '툰 음영', '법선', '윤곽'];
 const fragmentOutputChunk = '#include <opaque_fragment>';
 const reviewProgramKey = 'studio-surface-review';
 const reviewFragmentOutput = `
-  if (studioReviewMode == 1) {
+  if (studioClay) {
+    float diffuse = max(0.0, dot(normal, normalize(vec3(-0.42, 0.53, 0.73))));
+    outgoingLight = vec3(0.12 + 0.67 * diffuse);
+  } else if (studioReviewMode == 1) {
     outgoingLight = diffuseColor.rgb;
   } else if (studioReviewMode == 2) {
     float lightLevel = dot(normal, normalize(vec3(-0.5, 0.8, 0.65)));
@@ -24,28 +28,36 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
   const characterMeshList = [];
   const weaponMeshSet = new Set();
   weaponNodeObject?.traverse((childSceneNode) => weaponMeshSet.add(childSceneNode));
-  function cloneReviewMaterial(originalMeshMaterial) {
+  function cloneReviewMaterial(originalMeshMaterial, clayUniform) {
     if (!originalMeshMaterial.isMeshStandardMaterial) return originalMeshMaterial;
     const reviewMeshMaterial = originalMeshMaterial.clone();
     reviewMeshMaterial.customProgramCacheKey = () => reviewProgramKey;
     reviewMeshMaterial.onBeforeCompile = (compiledShaderProgram) => {
+      compiledShaderProgram.uniforms.studioClay = clayUniform;
       compiledShaderProgram.uniforms.studioReviewMode = reviewModeUniform;
       compiledShaderProgram.fragmentShader =
-        'uniform int studioReviewMode;\n' +
+        'uniform bool studioClay; uniform int studioReviewMode;\n' +
         compiledShaderProgram.fragmentShader.replace(fragmentOutputChunk, reviewFragmentOutput);
     };
     return reviewMeshMaterial;
   }
   sceneModelRoot.traverse((childSceneNode) => {
     if (!childSceneNode.isMesh || weaponMeshSet.has(childSceneNode)) return;
-    characterMeshList.push(childSceneNode);
+    const clayUniform = { value: false };
+    const part = portraitPartForName(childSceneNode.userData?.name ?? childSceneNode.name);
+    characterMeshList.push({ mesh: childSceneNode, part, clayUniform });
+    const cloneMaterial = (material) => cloneReviewMaterial(material, clayUniform);
     childSceneNode.material = Array.isArray(childSceneNode.material)
-      ? childSceneNode.material.map(cloneReviewMaterial)
-      : cloneReviewMaterial(childSceneNode.material);
+      ? childSceneNode.material.map(cloneMaterial)
+      : cloneMaterial(childSceneNode.material);
   });
   // 부모 메시를 숨기면 하위 무기도 사라지므로 메시 자체의 카메라 레이어만 전환한다.
-  return function updateReviewDisplay({ shaderMode = 0, skeletonOnly = false }) {
+  return function updateReviewDisplay({ shaderMode = 0, skeletonOnly = false, portraitDisplay = {} }) {
     reviewModeUniform.value = shaderMode;
-    for (const characterMeshNode of characterMeshList) characterMeshNode.layers.set(skeletonOnly ? 1 : 0);
+    for (const { mesh, part, clayUniform } of characterMeshList) {
+      const mode = portraitDisplay[part];
+      clayUniform.value = mode === portraitModes.clay;
+      mesh.layers.set(skeletonOnly || mode === portraitModes.hidden ? 1 : 0);
+    }
   };
 }

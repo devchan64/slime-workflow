@@ -6,6 +6,12 @@ from workflow.domains.modeling_studio import face_contour
 
 
 class StudioFaceContourTests(unittest.TestCase):
+    def test_independent_iris_material_is_not_a_second_face(self):
+        self.assertEqual(face_contour.find_garam_face_index(["Garam · iris", "Garam · face"]), 1)
+        self.assertEqual(face_contour.find_garam_face_index(["Garam · amber eyes"]), 0)
+        self.assertIsNone(face_contour.find_garam_face_index(["Garam · iris"]))
+        self.assertIsNone(face_contour.find_garam_face_index(["Garam · face", "Garam · amber eyes"]))
+
     def test_mirror_and_nose_shift(self):
         front_depth_map = np.zeros((620, 414))
         front_depth_map[99, 207] = .1

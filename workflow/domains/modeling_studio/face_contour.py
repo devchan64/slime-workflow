@@ -8,6 +8,8 @@ from .silhouette import FRAME_PIXEL_WIDTH, calculate_mask_bounds
 
 GARAM_REFERENCE_DIGEST = "be32ddcf96af64318f130a852d0f63acf6e606ed532f7140a8e9065201030c8c"
 GARAM_FACE_MATERIAL = "Garam · amber eyes"
+GARAM_SKIN_MATERIAL = "Garam · face"
+GARAM_FACE_MATERIALS = (GARAM_FACE_MATERIAL, GARAM_SKIN_MATERIAL)
 FRONT_VIEW_INDEX = 0
 PROFILE_FORWARD_SIGNS = {2: 1, 6: -1}
 NOSE_FEATURE_KEY = "nose"
@@ -146,13 +148,18 @@ def measure_face_symmetry(face_pixel_mask, front_depth_map, model_mask_bounds, n
                 mirrorMeanMm=float(depth_difference_values.mean()*1000) if depth_difference_values.size else None)
 
 
+def find_garam_face_index(material_names):
+    """기존 통합 재질과 안구 분리 후 피부 재질 중 한 개만 명확히 식별될 때 평가한다."""
+    matches = [index for index, name in enumerate(material_names) if name in GARAM_FACE_MATERIALS]
+    return matches[0] if len(matches) == 1 else None
+
+
 def evaluate_face_contours(comparison_view_list, front_depth_map, reference_image_bytes,
                            material_name_list, face_feature_records):
     """원화 또는 얼굴 재질이 다르면 가람 전용 기준을 적용하지 않는다."""
-    if (hashlib.sha256(reference_image_bytes).hexdigest() != GARAM_REFERENCE_DIGEST
-            or material_name_list.count(GARAM_FACE_MATERIAL) != 1):
+    face_material_index = find_garam_face_index(material_name_list)
+    if hashlib.sha256(reference_image_bytes).hexdigest() != GARAM_REFERENCE_DIGEST or face_material_index is None:
         return None
-    face_material_index = material_name_list.index(GARAM_FACE_MATERIAL)
     contour_view_list = []
     front_axis_record = None
     for view_index_value in REFERENCE_JAW_ANCHORS:

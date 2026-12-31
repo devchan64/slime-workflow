@@ -1,0 +1,35 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { portraitCamera, portraitDirections, portraitPartForName, portraitModes } from '../../gui/ui/modeling_studio/PortraitReview.mjs';
+import { attachReviewShaders } from '../../gui/ui/modeling_studio/ReviewShaders.mjs';
+
+test('얼굴 정면과 양 사선은 같은 중심과 배율을 유지한다', () => {
+  const views = Object.values(portraitDirections).map((axis) => portraitCamera([0, 1.47, 0], axis));
+  assert.equal(views.length, 3);
+  assert.deepEqual(views[0].slice(1), views[1].slice(1));
+  assert.deepEqual(views[0].slice(1), views[2].slice(1));
+  assert.equal(views[1][0][0], -views[2][0][0]);
+  assert.equal(portraitPartForName('Portrait'), 'face');
+});
+
+test('얼굴과 안구의 셰이더 및 머리카락 표시를 독립적으로 바꾸고 복구한다', () => {
+  const meshes = ['Head and ears', 'Eyes', 'Hair', 'Clothing'].map((name) => ({
+    isMesh: true, userData: { name },
+    layers: { set(index) { this.index = index; } },
+    material: { isMeshStandardMaterial: true, clone: () => ({}) },
+  }));
+  const update = attachReviewShaders({ traverse: (visit) => meshes.forEach(visit) });
+  const shaders = meshes.map(({ material }) => {
+    const shader = { uniforms: {}, fragmentShader: '#include <opaque_fragment>' };
+    material.onBeforeCompile(shader);
+    return shader;
+  });
+  update({ portraitDisplay: { eyes: portraitModes.clay, hair: portraitModes.hidden } });
+  assert.deepEqual(meshes.map((mesh) => mesh.layers.index), [0, 0, 1, 0]);
+  assert.deepEqual(shaders.map((shader) => shader.uniforms.studioClay.value), [false, true, false, false]);
+  update({ skeletonOnly: true });
+  assert.ok(meshes.every((mesh) => mesh.layers.index === 1));
+  update({});
+  assert.ok(meshes.every((mesh) => mesh.layers.index === 0));
+  assert.ok(shaders.every((shader) => !shader.uniforms.studioClay.value));
+});

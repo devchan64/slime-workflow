@@ -1,3 +1,4 @@
+import { portraitCamera } from './PortraitReview.mjs';
 import { attachReviewShaders } from './ReviewShaders.mjs';
 import { attachTrajectoryHandles } from './TrajectoryHandles.mjs';
 import * as THREE from 'three';
@@ -181,7 +182,9 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     }
   });
   function showStudioFrame(motionFrameIndex, viewDisplaySettings) {
-    updateReviewDisplay?.(viewDisplaySettings);
+    updateReviewDisplay?.(sceneStageName === stages.model
+      ? viewDisplaySettings
+      : { ...viewDisplaySettings, portraitDisplay: {} });
     const currentJointValues =
       motionTrackData?.[
         sceneStageName === stages.source ? 'source' : sceneStageName === stages.final ? 'solved' : 'body'
@@ -485,6 +488,10 @@ export async function createStudioRenderer(
         cameraOrbitControls.target.clone(),
         studioSceneCamera.zoom,
       ];
+    },
+    focusStudioFace(center, direction) {
+      const [axis, target, zoom] = portraitCamera(center, direction);
+      setStudioCamera(axis, vectorFromCoordinates(target), zoom);
     },
     focusStudioHead(headCenterCoordinates) {
       setStudioCamera(
