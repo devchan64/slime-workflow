@@ -273,7 +273,7 @@ def allow_document_write(current_config_values,current_relative_path):
     if owner == STORY_DOCUMENT_ROOT_FIELD:
         # 신규 문서와 색인 발행은 세계관 저장소에서 수행한다.
         if (not resolve_workspace_read(current_config_values, current_relative_path).is_file()
-                or re.search(r'-r[0-9]+[.]md$', current_relative_path)):
+                or re.search(r'-r[0-9]+(?:[.][0-9]+)?[.]md$', current_relative_path)):
             return False
     elif owner != DOCUMENT_ROOT_FIELD:
         return False

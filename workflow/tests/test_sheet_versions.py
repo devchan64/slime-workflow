@@ -26,10 +26,18 @@ def payload(color):
 
 class SheetVersionTests(unittest.TestCase):
     def setUp(self):
+        self.enterContext(patch('workflow.common.animation_revisions.current_review_year', return_value='26'))
         tmp = TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.root = Path(tmp.name)/'slime-assets'
         self.root.mkdir()
+        label_path = self.root / 'assets/ui/animation-labels.yaml'
+        label_path.parent.mkdir(parents=True)
+        label_ids = ('monster.fox.idle', 'monster.fox.walk', 'monster.other.idle',
+                     'monster.spore-snail.hide', 'monster.spore-snail.release',
+                     'character.fox.idle', 'character.fox.attack', 'character.yuna.walk')
+        label_path.write_text(yaml.safe_dump(dict(schemaVersion=1, animations=[
+            dict(animationId=identifier, displayNameKo='검수용 동작') for identifier in label_ids])))
         self.registry = self.root/'registration-fixture.yaml'
         self.registry.write_text('schema_version: 1\nassets: []\n')
         self.lock = self.root.parent/'slime-frontend/sprite-assets.lock.yaml'
@@ -71,44 +79,44 @@ class SheetVersionTests(unittest.TestCase):
         custom_output_root = self.root.parent/'generated'
         (custom_output_root/animation_asset_identifier/'prior'/'v1-r10').mkdir(parents=True)
         with reserve_candidate_directory(custom_output_root, animation_asset_identifier) as generated_output_path:
-            self.assertEqual(generated_output_path.name, 'r11')
+            self.assertEqual(generated_output_path.name, 'r26.1')
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='r11')
-        self.assertEqual(self.register('test')['version'], 'r12')
-        self.assertTrue(self.register('v1', candidateVersion='r12')['confirmed'])
+            self.register('v1', candidateVersion='r26.1')
+        self.assertEqual(self.register('test')['version'], 'r26.2')
+        self.assertTrue(self.register('v1', candidateVersion='r26.2')['confirmed'])
         def generate_next_candidate():
             with reserve_candidate_directory(self.root.parent/'other', animation_asset_identifier) as generated_output_path:
                 return generated_output_path.name
         with ThreadPoolExecutor(max_workers=2) as executor:
             generation_task = executor.submit(generate_next_candidate)
             registration_task = executor.submit(self.register, 'test')
-            self.assertEqual({generation_task.result(), registration_task.result()['version']}, {'r13','r14'})
+            self.assertEqual({generation_task.result(), registration_task.result()['version']}, {'r26.3','r26.4'})
 
     def test_revision_sequence_selection_and_reconfirmation(self):
         initial = self.snapshot()
         candidate = self.register('test')
-        self.assertEqual(candidate['version'], 'r1')
+        self.assertEqual(candidate['version'], 'r26.1')
         self.assertFalse(candidate['confirmed'])
-        self.assertEqual(json.loads(Path(candidate['metadata']).read_bytes())['version'], 'r1')
+        self.assertEqual(json.loads(Path(candidate['metadata']).read_bytes())['version'], 'r26.1')
         self.assertEqual(initial, self.snapshot())
-        for invalid in ('v2', 'r1', 'r3', 'r0', 'r01', '../v1'):
+        for invalid in ('v2', 'r26.1', 'r26.3', 'r0', 'r01', '../v1'):
             with self.assertRaises(ValueError):
                 self.register(invalid)
         blue = payload('blue')
-        later = self.register('r2', payload=blue)
+        later = self.register('r26.2', payload=blue)
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='r2')
-        first = self.register('main', candidateVersion='r1')
+            self.register('v1', candidateVersion='r26.2')
+        first = self.register('main', candidateVersion='r26.1')
         self.assertEqual(first['version'], 'main')
         self.assertEqual((self.root/first['path']).read_bytes(), Path(candidate['path']).read_bytes())
         snapshot = self.snapshot()
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='r2', payload=blue)
+            self.register('v1', candidateVersion='r26.2', payload=blue)
         self.assertEqual(self.snapshot(), snapshot)
         third = self.register('test', payload=blue)
-        self.assertEqual(third['version'], 'r3')
+        self.assertEqual(third['version'], 'r26.3')
         self.assertEqual(self.snapshot(), snapshot)
-        result = self.register('v1', candidateVersion='r3', payload=blue)
+        result = self.register('v1', candidateVersion='r26.3', payload=blue)
         self.assertEqual(result['version'], 'main')
         self.assertEqual(first['path'], result['path'])
         self.assertEqual((self.root/result['path']).read_bytes(), Path(later['path']).read_bytes())
@@ -120,8 +128,8 @@ class SheetVersionTests(unittest.TestCase):
         for row in locks:
             self.assertIn('idle-main/', row['source_path'])
             self.assertEqual(row['sha256'], sha256((self.root/row['source_path']).read_bytes()).hexdigest())
-        self.assertEqual(self.register('test')['version'], 'r4')
-        self.assertEqual(self.register('test', action='walk')['version'], 'r1')
+        self.assertEqual(self.register('test')['version'], 'r26.4')
+        self.assertEqual(self.register('test', action='walk')['version'], 'r26.1')
 
     def test_monster_preview_and_stale_direct_replacement(self):
         preview = dict(monsterPreview='fox', action='idle')
@@ -142,7 +150,7 @@ class SheetVersionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 self.register('v1')
             self.request['expectedBinding'] = expected
-            self.assertEqual(self.register('test')['version'], 'r1')
+            self.assertEqual(self.register('test')['version'], 'r26.1')
             result = self.register('v1', payload=payload('blue'))
         self.assertEqual(result['path'], first['path'])
         self.assertTrue(result['path'].endswith('/idle/idle-main.png'))
@@ -164,8 +172,8 @@ class SheetVersionTests(unittest.TestCase):
             self.register('v1', candidateVersion=trial['version'], payload=blue)
         self.assertEqual(original, self.snapshot())
         self.assertFalse((self.root/'.local/content-ledger/sprite-update-pending.json').exists())
-        self.assertEqual(self.register('test')['version'], 'r2')
-        self.assertTrue(self.register('v1', candidateVersion='r1', payload=blue)['confirmed'])
+        self.assertEqual(self.register('test')['version'], 'r26.2')
+        self.assertTrue(self.register('v1', candidateVersion='r26.1', payload=blue)['confirmed'])
 
     def test_old_lock_is_checked_before_replacement(self):
         result = self.register('v1')
@@ -176,15 +184,16 @@ class SheetVersionTests(unittest.TestCase):
         self.assertEqual(before, self.snapshot())
 
     def test_candidate_scope_and_concurrent_numbers(self):
+        original_snapshot = self.snapshot()
         from concurrent.futures import ThreadPoolExecutor
         with ThreadPoolExecutor(max_workers=3) as pool:
             results = list(pool.map(self.register, ['test'] * 3))
-        self.assertEqual(sorted(r['version'] for r in results), ['r1', 'r2', 'r3'])
+        self.assertEqual(sorted(r['version'] for r in results), ['r26.1', 'r26.2', 'r26.3'])
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='r1', monster='other')
+            self.register('v1', candidateVersion='r26.1', monster='other')
         with self.assertRaises(ValueError):
-            self.register('v1', candidateVersion='r1', source='other')
-        self.assertFalse((self.root/'assets').exists())
+            self.register('v1', candidateVersion='r26.1', source='other')
+        self.assertEqual(original_snapshot, self.snapshot())
 
     def test_reconfirm_preserves_reviewed_markers_and_shadows(self):
         del self.request['monster']

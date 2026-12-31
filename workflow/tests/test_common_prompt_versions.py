@@ -41,3 +41,12 @@ class CommonPromptTests(unittest.TestCase):
                 verify_saved_request(dict(confirmed, common_style={**confirmed['common_style'], 'version':'v1'}))
                 verify_saved_request(dict(candidate, common_style={**candidate['common_style'], 'version':'v1-r1'}))
                 verify_saved_request(candidate)
+
+    def test_prompt_revisions_keep_the_year_of_issue(self):
+        original = catalog.STYLE
+        first = replace(original, supplier_version='1.6.0', issued_year=2026)
+        second = replace(first, supplier_version='1.7.0')
+        later = replace(first, supplier_version='1.8.0', issued_year=2027)
+        history = (original, first, second, later)
+        with patch.dict(catalog.REVISIONS, {original.role: history}):
+            self.assertEqual([item.revision for item in history], ['r1', 'r26.1', 'r26.2', 'r27.1'])

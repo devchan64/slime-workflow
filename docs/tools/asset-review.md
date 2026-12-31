@@ -1,6 +1,6 @@
 # 공통 에셋 웹 검수
 
-> [자료 버전 규칙](../../AGENTS.md#자료-버전-규칙)에 따라 신규 채택본은 `main`, 리비전은 `r1`부터 표기한다. 기존 `v1`과 `v1-rN`도 읽으며 두 형식의 최대 리비전 번호에서 이어간다.
+> [자료 버전 규칙](../../AGENTS.md#자료-버전-규칙)에 따라 신규 채택본은 `main`, 신규 검수본은 매년 `rYY.1`부터 표기한다. 기존 `v1`·`rN`·`v1-rN`은 보존하고 올해 발급한 최대 순번에서 이어간다.
 
 웹 검수 서버는 `workflow/serve.py`에서 관리한다. 최초 환경 준비는 `scripts/workflow.sh setup --scope management`, 실행은 `scripts/workflow.sh gui`를 사용한다. 생성 명령은 별도 게이트웨이가 필요하며 정적 검수는 GUI만으로 실행할 수 있다. 기존 애니메이션 전용 `generators/animation/serve_asset_review.py`는 이 경로로 이전했다. 생성기는 HTML·이미지·좌표 산출물만 만들고 웹서버 구현을 복제하지 않는다.
 
@@ -35,11 +35,11 @@
 python3 workflow/build_animation_anchors.py --root .tmp/실행폴더 --animation-id character.default.white-shirt.walk --animation-version test
 ```
 
-`result.json`의 layout(열·행), frame_duration_ms, 4방향 outputs(image·size)를 읽어 `anchors-rN.html`을 만든다. 완료 로그에 표시된 파일명으로 연다. 예를 들어 첫 회차는 `--entry anchors-r1.html`이다. 걷기 비교 링크용 `anchors.html`은 자동 생성한 사본만 갱신하며 기존 수동 페이지를 보존한다. 프레임 수는 레이아웃에서 결정하므로 4×2 걷기는 방향당 8개, 총 32개다. 시트 크기가 열·행으로 나누어떨어지지 않으면 경계를 정수 내림 분할하여 443/444px 같은 셀을 명시하며 픽셀을 리사이즈하지 않는다.
+`result.json`의 layout(열·행), frame_duration_ms, 4방향 outputs(image·size)를 읽어 `anchors-rYY.N.html`을 만든다. 완료 로그에 표시된 파일명으로 연다. 예를 들어 첫 회차는 `--entry anchors-r26.1.html`이다. 걷기 비교 링크용 `anchors.html`은 자동 생성한 사본만 갱신하며 기존 수동 페이지를 보존한다. 프레임 수는 레이아웃에서 결정하므로 4×2 걷기는 방향당 8개, 총 32개다. 시트 크기가 열·행으로 나누어떨어지지 않으면 경계를 정수 내림 분할하여 443/444px 같은 셀을 명시하며 픽셀을 리사이즈하지 않는다.
 
-초기 좌표는 셀 하단 중앙의 수동 편집 시작점이며 자동 검출·승인 좌표가 아니다. 공중 발과 접지 발의 평균으로 지면 앵커를 추정하지 않는다. 각 프레임의 지면 기준점을 클릭 또는 1px 버튼으로 지정한다. 좌표 이력의 `coordinates.json`에는 설명, 애니메이션 ID·버전, 시트 해시, 방향·프레임·정수 셀 영역·앵커가 포함된다. 좌표 모드는 anchor이며 points는 앵커 한 점이다. 검수 JSON을 별도 보관할 때는 페이지에 기록된 `character-animation-anchor-review-rN.json` 이름을 사용한다. 정규화 검수 JSON도 같은 버전을 표시한다. 저장해도 게임에 자동 적용되지 않는다.
+초기 좌표는 셀 하단 중앙의 수동 편집 시작점이며 자동 검출·승인 좌표가 아니다. 공중 발과 접지 발의 평균으로 지면 앵커를 추정하지 않는다. 각 프레임의 지면 기준점을 클릭 또는 1px 버튼으로 지정한다. 좌표 이력의 `coordinates.json`에는 설명, 애니메이션 ID·버전, 시트 해시, 방향·프레임·정수 셀 영역·앵커가 포함된다. 좌표 모드는 anchor이며 points는 앵커 한 점이다. 검수 JSON을 별도 보관할 때는 페이지에 기록된 `character-animation-anchor-review-rYY.N.json` 이름을 사용한다. 정규화 검수 JSON도 같은 버전을 표시한다. 저장해도 게임에 자동 적용되지 않는다.
 
-`--animation-version test`는 생략할 수 있다. `--coordinates /경로/character-animation-anchor-review-r1.json`을 추가하면 같은 동작의 좌표를 새 회차로 불러온다. 기존 숫자형·날짜형 후보의 좌표도 원래 출처와 시트 해시를 검증한다. 명시적 회차는 다음 번호만 허용한다. 이미 확정된 시트를 검수할 때는 `--animation-version main`을 사용한다. 이 경우 `anchors-main.html`을 만들고 별도 보관 이름은 `character-animation-anchor-review-main.json`이다. 기존 페이지의 내용이 다르면 별도 실행 폴더에서 검수한다. 스키마·중복 키·대상 ID/버전·시트 해시·프레임 수·셀 영역·정수 범위를 검증하며 불일치 시 실패한다. 스탠딩 전용 JSON과 공통 JSON은 구분한다.
+`--animation-version test`는 생략할 수 있다. `--coordinates /경로/character-animation-anchor-review-r26.1.json`을 추가하면 같은 동작의 좌표를 새 회차로 불러온다. 기존 숫자형·날짜형 후보의 좌표도 원래 출처와 시트 해시를 검증한다. 명시적 회차는 다음 번호만 허용한다. 이미 확정된 시트를 검수할 때는 `--animation-version main`을 사용한다. 이 경우 `anchors-main.html`을 만들고 별도 보관 이름은 `character-animation-anchor-review-main.json`이다. 기존 페이지의 내용이 다르면 별도 실행 폴더에서 검수한다. 스키마·중복 키·대상 ID/버전·시트 해시·프레임 수·셀 영역·정수 범위를 검증하며 불일치 시 실패한다. 스탠딩 전용 JSON과 공통 JSON은 구분한다.
 
 ## 워크프레임 관리도구
 

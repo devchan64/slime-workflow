@@ -70,3 +70,12 @@ test("인간형 적 3종의 18프레임 공격을 허용하고 피격 제한을 
     assert.ok(registrationIssues({...request,action:'hurt'}).length);
   }
 });
+
+test("연도별 회차와 기존 검수본을 구별한다",()=>{
+  for(const version of ["r1","v1-r3","r26.1","r26.10","r27.1000"]){
+    assert.deepEqual(registrationIssues({...valid,version}),[]);
+  }
+  for(const version of ["r26.0","r26.01","v1-r26.1","r26.1.2","r6.1"]){
+    assert.equal(registrationIssues({...valid,version}).length,1);
+  }
+});
