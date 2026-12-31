@@ -125,3 +125,17 @@ test('회전한 도시 모서리와 정수 칸의 고도는 카메라 원점 이
     assert.equal(projectTownVertex({column:1,row:0,height:40}).y,currentCellPoint.y-40);
   }
 });
+
+test('야외 지도 회전 후 화면 중앙을 선택하면 원래 편집 칸으로 돌아간다', async () => {
+  const {createFieldReviewFrame} = await import('data:text/javascript,' + encodeURIComponent(fieldAdapterSource));
+  const fieldMapRecord = {
+    columns: 5, rows: 3, elevations: Array.from({length: 3}, () => Array(5).fill(0)),
+    terrainCodes: {g: 'grass'}, terrainRows: Array(3).fill('ggggg'), blocked: [], objects: [],
+  };
+  for (const cameraQuarterTurns of [0, 1, 2, 3]) {
+    const fieldReviewFrame = createFieldReviewFrame(fieldMapRecord, cameraQuarterTurns);
+    for (const {cell: originalMapCell, center: projectedCellCenter} of fieldReviewFrame.cells) {
+      assert.deepEqual(pickFieldReviewCell(projectedCellCenter, fieldReviewFrame), originalMapCell);
+    }
+  }
+});

@@ -376,19 +376,19 @@ function renderSharedReviewMap(currentFitRequested,currentOptionOverrides={}){
   const currentCornerPoints=isFieldMapReview?currentFieldFrame.points:[{column:0,row:0},{column:currentMapRecord.columns,row:0},{column:0,row:currentMapRecord.rows},{column:currentMapRecord.columns,row:currentMapRecord.rows}].map(projectBlockVertex);
   fitReviewMapCamera(currentCornerPoints,isFieldMapReview?FIELD_FIT_TOP_MARGIN:TOWN_BLOCK_HEIGHT*2);
  }
- const currentRenderOptions={edges:readReviewOption('edges'),tileEdges:readReviewOption('tile-edges'),blockedAreas:readReviewOption('blocked-areas'),scale:currentScaleValue,offsetX:currentOffsetX,offsetY:currentOffsetY,character:readReviewOption('show-character'),characterCell:currentCharacterCell,temporaryBillboard:currentTemporaryBillboard,...(storyFrame?{character:false,storyFrame}:{}),...currentOptionOverrides};
+ const currentRenderOptions={rotation:currentCameraRotation,edges:readReviewOption('edges'),tileEdges:readReviewOption('tile-edges'),blockedAreas:readReviewOption('blocked-areas'),scale:currentScaleValue,offsetX:currentOffsetX,offsetY:currentOffsetY,character:readReviewOption('show-character'),characterCell:currentCharacterCell,temporaryBillboard:currentTemporaryBillboard,...(storyFrame?{character:false,storyFrame}:{}),...currentOptionOverrides};
  if(isFieldMapReview){
   const displayedMap=wallComparison ? {...currentMapRecord,cliffOverrides:wallComparison} : currentMapRecord;
   currentSharedFieldView.render(currentFieldFrame,displayedMap,{...currentRenderOptions,managedTower:managedFieldTowers.get(currentMapRecord.id),safe:readReviewOption('show-safe-boundary'),shadowProfile:currentDisplayOptions['shadow-profile']});
  }else{
-  currentSharedFieldView.renderTown(currentMapRecord,{...currentRenderOptions,rotation:currentCameraRotation},currentTownCamera);
+  currentSharedFieldView.renderTown(currentMapRecord,currentRenderOptions,currentTownCamera);
   renderAppliedTileSourceList();
  }
  drawSelectedCells();
  updateReviewZoomControls();
  const resolutionLabel=`내부 해상도 ${currentMapCanvas.width}×${currentMapCanvas.height}px`;
  document.querySelector('#status').textContent=isFieldMapReview
-  ?`게임 공용 필드 렌더러 · ${resolutionLabel} · 높이 단위 ${FIELD_RENDER_METRICS.elevationHeight}px · 타일 ${currentMapRenderOptions.tileWidth}×${currentMapRenderOptions.tileHeight} · 빌보드 ${currentMapRenderOptions.billboardScale}배 · 결계 높이 ${FIELD_SAFE_AURA_PROFILE.height}px · 고정 시점`
+  ?`게임 공용 필드 렌더러 · ${resolutionLabel} · 높이 단위 ${FIELD_RENDER_METRICS.elevationHeight}px · 타일 ${currentMapRenderOptions.tileWidth}×${currentMapRenderOptions.tileHeight} · 빌보드 ${currentMapRenderOptions.billboardScale}배 · 결계 높이 ${FIELD_SAFE_AURA_PROFILE.height}px · ${currentCameraRotation*QUARTER_TURN_DEGREES}°`
   :`게임 공용 마을 렌더러 · ${resolutionLabel} · 건물 ${currentMapRecord.buildings.length}개 · ${currentCameraRotation*QUARTER_TURN_DEGREES}°`;
 }
 if(document.querySelector('#show-safe-boundary'))document.querySelector('#show-safe-boundary').onchange=()=>renderBlockMap();
@@ -399,10 +399,10 @@ function focusReviewBuilding(currentBuildingIdentifier){
  currentScaleValue=1;currentOffsetX=currentMapCanvas.clientWidth/2-currentCenter.x;currentOffsetY=currentMapCanvas.clientHeight/2-currentCenter.y;renderBlockMap();
 }
 const townRotationSelector=document.getElementById(TOWN_ROTATION_ID);
-if(!isFieldMapReview && townRotationSelector){
+if(townRotationSelector){
  townRotationSelector.onchange=()=>{
   currentCameraRotation=townRotationSelector.selectedIndex;
-  currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
+  if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
   renderBlockMap(true);
  };
 }
@@ -515,7 +515,7 @@ const currentCameraActions={
 window.mapReviewCameraControls=(currentActionName)=>{
  if(!Object.hasOwn(currentCameraActions,currentActionName))throw Error('지원하지 않는 맵 시점 명령입니다.');
  currentCameraActions[currentActionName]();
- return `${isFieldMapReview?"고정 시점":currentCameraRotation*QUARTER_TURN_DEGREES+"°"} · 확대 ${Math.round(currentScaleValue*100)}%`;
+ return `${currentCameraRotation*QUARTER_TURN_DEGREES+"°"} · 확대 ${Math.round(currentScaleValue*100)}%`;
 };
 for(const currentActionName of Object.keys(currentCameraActions)){
  const currentActionElement=document.getElementById(currentActionName);
