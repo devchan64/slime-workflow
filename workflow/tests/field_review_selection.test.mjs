@@ -9,7 +9,7 @@ const fieldAdapterSource = readFileSync(new URL('field-map-renderer.js', mapSour
   './vendor/field-renderer/__FIELD_RENDERER_VERSION__/',
   fieldRendererDirectory.href,
 );
-const { reviewTownSurface, flatTownWalls, orientTownReviewActor, pickFieldReviewCell, pickFieldReviewSurface } = await import(
+const { townVertexHeight, reviewTownSurface, flatTownWalls, orientTownReviewActor, pickFieldReviewCell, pickFieldReviewSurface } = await import(
   'data:text/javascript,' + encodeURIComponent(fieldAdapterSource)
 );
 const visiblePolygonPoints = [
@@ -105,5 +105,14 @@ test('고도표 없는 평지 도시도 회전마다 앞쪽 두 외곽에만 판
     }
     assert.equal(currentWallFaces.length,7);
     for (const {points} of currentWallFaces) assert.equal(points[3].y-points[0].y,8);
+  }
+});
+
+test('회전된 건물 모서리는 화면 기준 아래 칸의 고도를 쓰고 정수 칸은 고정한다', () => {
+  const currentTownMap = {elevations:[[2,3],[0,1]]};
+  for (const [currentCameraRotation, expectedGroundHeight] of [2,0,1,3].entries()) {
+    assert.equal(townVertexHeight(currentTownMap,{column:.5,row:.5},currentCameraRotation),expectedGroundHeight);
+    assert.equal(townVertexHeight(currentTownMap,{column:1,row:0},currentCameraRotation),3);
+    assert.equal(townVertexHeight(currentTownMap,{column:-1,row:0},currentCameraRotation),0);
   }
 });

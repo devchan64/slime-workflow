@@ -105,3 +105,14 @@ export function flatTownWalls(currentCellPosition, currentTownSurface, currentRe
   return buildFieldCellGeometry(currentCellPosition,currentTownSurface,currentRenderOptions)
     .filter(currentCellFace => !currentCellFace.top);
 }
+
+// 게임 카메라는 회전한 화면에서 건물 모서리가 속한 칸을 고른다.
+// 원본 좌표부터 버리면 축이 뒤집힌 방향에서 이웃 지붕이나 절벽의 높이를 읽는다.
+export function townVertexHeight(currentTownMap, currentVertexPoint, currentCameraRotation) {
+  const currentViewPoint = rotateSurfacePosition(currentVertexPoint, currentCameraRotation);
+  const currentGroundCell = rotateSurfacePosition({
+    column: Math.floor(currentViewPoint.column),
+    row: Math.floor(currentViewPoint.row),
+  }, -currentCameraRotation);
+  return currentTownMap.elevations?.[currentGroundCell.row]?.[currentGroundCell.column] ?? 0;
+}
