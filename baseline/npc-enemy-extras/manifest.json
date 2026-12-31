@@ -346,17 +346,6 @@
           "source_revision": "r5",
           "generator": "ImageGen",
           "status": "user_approved"
-        },
-        "combat_slash": {
-          "path": "heavy-escort/heavy-escort-combat-slash-main.png",
-          "sha256": "aa8c9619fff5126def765deaa148ace33ac3000c2cb2594726c13f1f388b33bc",
-          "width": 1280,
-          "height": 1280,
-          "source": "heavy-escort/heavy-escort-combat-ready-main.png",
-          "source_revision": "r5",
-          "generator": "ImageGen",
-          "status": "user_approved",
-          "extraction": "pad=1280:1280:480:464:white"
         }
       },
       "four_directions_reference": {
@@ -496,24 +485,6 @@
           "width": 1254,
           "height": 1254,
           "sha256": "79bb7788ef43d712153d381e79d72786b8a47eabecd4aedbbd89323a0705fde2",
-          "generator": "ImageGen",
-          "source_revision": "r1",
-          "status": "user_approved"
-        },
-        "combat_attack": {
-          "path": "musketeer/musketeer-combat-attack-main.png",
-          "width": 1254,
-          "height": 1254,
-          "sha256": "d0b9b8ff7e67b4c703e19676b92aef8e6cbb74691dbbbf737b32e08cefe9f2c3",
-          "generator": "ImageGen",
-          "source_revision": "r1",
-          "status": "user_approved"
-        },
-        "combat_hurt": {
-          "path": "musketeer/musketeer-combat-hurt-main.png",
-          "width": 1254,
-          "height": 1254,
-          "sha256": "f4f436caad484526d688a76954c1fa8a83fb2b61422e04914d30696f6e9a868a",
           "generator": "ImageGen",
           "source_revision": "r1",
           "status": "user_approved"

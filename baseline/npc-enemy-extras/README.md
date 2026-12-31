@@ -1,10 +1,12 @@
-# 인간형 적 외형 베이스라인 v1
+# 인간형 적 외형 베이스라인
+
+문서 버전: main
 
 사용자가 채택한 인간형 적의 외형과 영상 생성 입력이다. 사방도만 채택한 인물은 아래 동작 입력 표와 구분한다.
 
 ## 총병
 
-[총병 사방도](musketeer/musketeer-four-directions-main.png)는 r2를 채택했다. 청록색 어깨망토와 모자, 짧은 수염으로 구분한다. 사방도에는 무기와 휴대품을 그리지 않는다. 총병도 무기를 마법으로 보관한다. 방어를 준비하거나 사격할 때 나무 개머리판이 달린 후장식 소총을 손에 쥔다. 탄창 없이 한 발씩 장전한다. 총병의 [준비](musketeer/musketeer-combat-ready-main.png)·[공격](musketeer/musketeer-combat-attack-main.png)·[피격](musketeer/musketeer-combat-hurt-main.png) 원화는 오른쪽을 향한다. 이 세 자세는 게임 시트만 좌우 반전하며 왼손 파지를 허용한다. 일반 병사와 경비는 검을 쓰고 중장 호위는 전용 원화의 도끼창을 유지한다.
+[총병 사방도](musketeer/musketeer-four-directions-main.png)는 r2를 채택했다. 청록색 어깨망토와 모자, 짧은 수염으로 구분한다. 사방도에는 무기와 휴대품을 그리지 않는다. 총병도 무기를 마법으로 보관한다. 방어를 준비하거나 사격할 때 나무 개머리판이 달린 후장식 소총을 손에 쥔다. 탄창 없이 한 발씩 장전한다. 총병은 준비·공격·피격 영상에 오른쪽을 향한 [전투 준비 원화](musketeer/musketeer-combat-ready-main.png)를 공용한다. 게임 시트만 좌우 반전하며 왼손 파지를 허용한다. 일반 병사와 경비는 검을 쓰고 중장 호위는 전용 원화의 도끼창을 유지한다.
 
 [석궁수 사방도](crossbowman/crossbowman-four-directions-main.png) r2는 교체 이력으로 보존한다. 가람편 전투에는 사용하지 않는다.
 
@@ -27,11 +29,11 @@
 | 병사·경비 | [512×768](guard/guard-field-v1.png) | [768×768](guard/guard-combat-ready-v1.png) | [1280×1280](guard/guard-combat-slash-v1.png) |
 | 도적 추격자 | [512×768](pursuer/pursuer-field-v1.png) | [768×768](pursuer/pursuer-combat-ready-v1.png) | [1280×1280](pursuer/pursuer-combat-slash-v1.png) |
 | 경비대장 | [512×768](captain/captain-field-v1.png) | [768×768](captain/captain-combat-ready-v1.png) | [1280×1280](captain/captain-combat-slash-v1.png) |
-| 중무장 호위 | [512×768](heavy-escort/heavy-escort-field-main.png) | [768×768](heavy-escort/heavy-escort-combat-ready-main.png) | [1280×1280](heavy-escort/heavy-escort-combat-slash-main.png) |
+| 중무장 호위 | [512×768](heavy-escort/heavy-escort-field-main.png) | [768×768](heavy-escort/heavy-escort-combat-ready-main.png) | 전투 준비 입력 공용 |
 
 ## 중무장 호위
 
-[중무장 호위](heavy-escort/heavy-escort-four-directions-main.png)는 SC0234의 바르덴 호위로 r6을 채택했다. 정면 약 6.5등신, 사선 약 6.6등신이다. 광택 있는 몬스터 가죽 모자와 이중 어깨 보호구, 남색 누비옷과 교차 망치 자수를 유지한다. 야외 대기·걷기 r4는 우측 사선 원본이며 등록 시 왼쪽 사선으로 전환한다. 전투 준비와 전진 베기는 왼쪽 정측면의 할버드 파지를 유지한 r5를 채택했다.
+[중무장 호위](heavy-escort/heavy-escort-four-directions-main.png)는 SC0234의 바르덴 호위로 r6을 채택했다. 정면 약 6.5등신, 사선 약 6.6등신이다. 광택 있는 몬스터 가죽 모자와 이중 어깨 보호구, 남색 누비옷과 교차 망치 자수를 유지한다. 야외 대기·걷기 r4는 우측 사선 원본이며 등록 시 왼쪽 사선으로 전환한다. 전투 준비·공격·피격은 왼쪽 정측면에서 할버드를 잡은 준비 원화 r5를 공용한다.
 
 ## 신체 비율 검수 상태
 

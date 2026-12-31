@@ -1,6 +1,6 @@
 schema_version: 1
 character_id: seon
-status: user_approved_front_four_directions_and_face
+status: user_approved
 body_proportion_reference:
   path: ../../mannequin/neutral-body-four-directions-6.4heads-v1.png
   sha256: e70a25011e28c635acc3f388b1bd5d3cd45d7fd80e82aadf6376a7a722397865
@@ -71,3 +71,34 @@ field_motion_inputs:
     width: 512
     height: 768
     direction: front-right
+
+combat_side_reference:
+  path: character-seon-staff-combat-side-main.png
+  version: main
+  adopted_from: r27.1
+  sha256: 4b22cd18deb7bc2a4cc3869c0cbf8412190068a75cded281e18823342372ed41
+  width: 1254
+  height: 1254
+  direction: right
+  weapon: staff
+  provenance:
+    status: user_approved
+    approved_on: '2027-01-01'
+    generator: ImageGen
+    input_four_directions_sha256: 94785d3cb83733deb1805c8e543fa13f38a677ef8eac8a339432f238e6324bb1
+    input_face_sha256: 687da75f90ec2896862253127ec96810648fa5ae9027f3b94cc6ccc6a67d907e
+
+combat_advance_input:
+  path: character-seon-staff-combat-input-main.png
+  version: main
+  adopted_from: r27.1
+  sha256: e4ded78d97a6009dc095132192b626fe16729da6e932708132f37ece6678b779
+  width: 1024
+  height: 1024
+  direction: right
+  weapon: staff
+  provenance:
+    status: user_approved
+    approved_on: '2027-01-01'
+    source_sha256: 4b22cd18deb7bc2a4cc3869c0cbf8412190068a75cded281e18823342372ed41
+    transform: scale=800:800:flags=lanczos,pad=1024:1024:24:188:white

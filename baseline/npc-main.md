@@ -84,7 +84,7 @@ NPC의 제작 기준과 신체 비율을 관리한다. 가람편 인물별 배�
 - [시루 v1](npc-regional/siru/README.md): 정면 전신과 4방향 채택, 등신 미측정. 대화 초상화 v1 채택.
 - [니카 main](npc-regional/nika/README.md)은 정면 전신·4방향·대화 초상화를 채택했다. 등신은 미측정이며 비율 재검증이 필요하다.
 - [샛별 main](npc-regional/saetbyeol/README.md)은 정면 전신과 4방향 채택, 정면 7.3등신 추정. 대화 초상화 main 채택.
-- [세온 v1](npc-companions/seon/README.md)은 정면 전신·4방향·대화 초상화를 채택했다. [전투 무기](npc-companions/seon/README.md#전투-무기)는 미레와 같은 양손 조사봉(스태프)이다. 등신은 미측정이며 비율 재검증이 필요하다.
+- [세온](npc-companions/seon/README.md)은 정면 전신·4방향·대화 초상화와 [양손 조사봉 전투 준비 원화 및 영상 입력본](npc-companions/seon/README.md#전투-무기)을 채택했다. 등신은 미측정이며 비율 재검증이 필요하다.
 - [이레크 v1](npc-regional/irek/README.md)은 정면 전신·4방향·대화 초상화를 채택했다. 등신은 미측정이며 비율 재검증이 필요하다.
 - [이솔 v1](npc-regional/isol/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
 - [나린 v1](npc-regional/narin/README.md): 정면 전신 채택, 등신 미측정. 4방향·대화 초상화 v1 채택.
