@@ -1,6 +1,6 @@
 # 돌비탈 · 트레이스편
 
-[조감도 main](stone-slope-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md) · SHA-256 `1cbf8cc5a437c01e6122fb224f842198b4b4c7de9567317f61660099048e0a8f`
+[조감도 main](stone-slope-eagle-eye-main.png) · 채택 (r3) · [필드 색인](../README.md) · SHA-256 `b60cca55711bc899e5b4eae1af18ce38a7bae91d5612becaee4d0f5f4273527e`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 서 흰턱 · 북 첫솥터 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 
@@ -14,3 +14,6 @@
 - r2 · ImageGen fd1bb3bd-b155-42ae-b7c1-5c216602afa2 · SHA-256 `1cbf8cc5a437c01e6122fb224f842198b4b4c7de9567317f61660099048e0a8f`
 
 r2에서 남쪽 길을 없애고 서쪽 진입로를 분명하게 했다.
+
+- r3 · ImageGen 83d8f76c-f407-4648-aadc-8b9ad6471df1 · SHA-256 `b60cca55711bc899e5b4eae1af18ce38a7bae91d5612becaee4d0f5f4273527e`
+  2026-12-31 검수 리포트 `field-eagle-texture-03-r1`에서 승인한 질감 수정본을 조감도 main으로 채택했다.

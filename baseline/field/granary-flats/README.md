@@ -2,12 +2,12 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [granary-flats-eagle-eye-v1.png](granary-flats-eagle-eye-v1.png) | 이글아이뷰 원경 참고 · r7 채택 | `baseline.field.granary-flats.eagle-eye` | v1 | `2cd01b40450acf70e1bd4387a08f9d493821175dbcc8c60fda3adda4903ae29d` |
+| [granary-flats-eagle-eye-main.png](granary-flats-eagle-eye-main.png) | 이글아이뷰 원경 참고 · r10 채택 | `baseline.field.granary-flats.eagle-eye` | main | `d8355623f4854ccc685aea1d9a0f5e012f2547cf1d7b773c217972ff777f697c` |
 | [granary-flats-world-scene-v1.png](granary-flats-world-scene-v1.png) | 세계관 장면: 배수로를 건너는 밭길 | `baseline.field.granary-flats.world-scene` | v1 | `a80fcebef249848a70e6adf1a5e4c6944c1619e4505685a5b8c701d25f217579` |
 
 ### 필드 화풍 3차 검수 채택본
 
-- 이미지젠 · [granary-flats-eagle-eye-v1.png](granary-flats-eagle-eye-v1.png)
+- 이미지젠 · [granary-flats-eagle-eye-main.png](granary-flats-eagle-eye-main.png)
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
@@ -18,7 +18,11 @@
 - 검토: 황금빛 밀밭과 물길 옆 마른 둑길이 보이고 인물·동물·건물·다리·문자는 보이지 않는다. 전경 나무는 구도상 생성된 표현으로 위치·존재를 맵 근거로 삼지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
 
-## 이글아이뷰 원경 참고 v1
+## 이글아이뷰 원경 참고 main
+
+2026-12-31 OpenAI 이미지 편집본 r10을 사용자 승인으로 채택했다. 제작용 조감도에만 적용하며 장면 원화와 게임 맵은 유지한다.
+
+## 이글아이뷰 원경 참고 v1 — 이전 제작 이력
 
 - 상태: 2026-12-16 사용자 채택. 기존 배수로 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_19-30-04-c001ab21`, 1536×1024 PNG. 직접 참조는 앞선 곡창들 보정본(`2026-12-16_19-24-24-cf8538b1`, SHA-256 `c001ab2143dd80afdc7fc7887ba412e4f278d6f8aea23c82a8f1d3e5d60188e9`), 사용자 제공 전체 맵 렌더(SHA-256 `2536a046ce04ccb4dbfd9c84d9615ff83dd90c799feef21ac5763b82cfc82d16`), 교차 구조 설명도 `crossing-layout-reference.png`(SHA-256 `2f336327c42502c815c460c6a31622f78558e2cf62e58bcd87191c2bc291c963`)다.

@@ -2,11 +2,13 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [jaeul-road-eagle-eye-main.png](jaeul-road-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.jaeul-road.eagle-eye` | main | `ad02e5e59e101c1a777f843417dac5e529dde1eb927dbf0d4933fc4f34362fee` |
+| [jaeul-road-eagle-eye-main.png](jaeul-road-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.jaeul-road.eagle-eye` | main | `8b7c55cb4a73caa10307747c545e615e69571a0695084114f31efd650da8ab47` |
 
 ## 이글아이뷰 제작 기준
 
-검수 리포트 `field-city-eagle-r1`의 `jaeul-road`에서 승인된 ImageGen r1을 채택했다. 생성 원본은 `exec-24467e86-4783-4e0e-83d2-d5b92b3514ec.png`이다.
+2026-12-31 검수 리포트 `field-eagle-texture-02-r1`에서 승인한 OpenAI 이미지 편집본 r2을 조감도 main으로 채택했다. 제작 원본은 `exec-8f355453-4c9f-4fca-9ff4-8227740def25.png`이다.
+
+이전 검수 리포트 `field-city-eagle-r1`의 `jaeul-road`에서 승인된 ImageGen r1을 채택했다. 생성 원본은 `exec-24467e86-4783-4e0e-83d2-d5b92b3514ec.png`이다.
 
 남쪽 상공에서 내려다보며 화면 위가 북쪽이다. 검수 당시 slime-assets의 `assets/maps/` 아래 `field_tiles/jaeul-road.yaml`과 `field_waypoints/jaeul-road.yaml`을 기준으로 삼았다. 탑 서쪽 수레와 짐터에서 동서로 큰길이 이어집니다. 동쪽 붉은 지붕 옆으로 길이 열리고, 남쪽 수로행 갈래는 밧줄 말뚝 사이로 내려갑니다.
 

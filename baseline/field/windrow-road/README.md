@@ -2,12 +2,16 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [windrow-road-eagle-eye-v1.png](windrow-road-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.windrow-road.eagle-eye` | v1 | `1ea99f6510e932043eb1423d5ebd25229d091dded33769cf64eea64d99fe194d` |
+| [windrow-road-eagle-eye-main.png](windrow-road-eagle-eye-main.png) | 이글아이뷰 환경 참고 | `baseline.field.windrow-road.eagle-eye` | main | `2a9d4264f1be1155d3cf423142e78d86bc0ee4c9d1c6ed778a8f888cee91df12` |
 | [windrow-road-world-scene-v1.png](windrow-road-world-scene-v1.png) | 세계관 장면: 과수원권에서 곡물권으로 이어지는 인계길 | `baseline.field.windrow-road.world-scene` | v1 | `1c471c3acce6338655f798c1f54caf006f721eda951cd56a0f5070f010258fd9` |
 
-### 필드 화풍 2차 검수 채택본
+## 조감도 main
 
-- OpenAI API · [windrow-road-eagle-eye-v1.png](windrow-road-eagle-eye-v1.png)
+2026-12-31 검수 리포트 `field-eagle-texture-02-r1`에서 승인한 OpenAI 이미지 편집본 r3을 조감도 main으로 채택했다. 제작 원본은 `exec-d89c6b03-2254-4d6d-b77c-3c52cb4d4344.png`이다.
+
+### 이전 필드 화풍 2차 검수 이력
+
+- OpenAI API · `windrow-road-eagle-eye-v1.png`
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [windrow-road-world-scene-v1.png](windrow-road-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
@@ -20,7 +24,7 @@
 - 검토: 수레와 포대·상자, 이삭과 굽은 길이 보이고 인물·건물·문자는 없다. 포대의 이삭 장식과 시간대는 생성된 표현으로 등록 문양이나 특정 사건을 뜻하지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
 
-## 이글아이뷰 환경 참고 v1
+## 이글아이뷰 환경 참고 v1 — 이전 제작 이력
 
 - 상태: 2026-12-16 사용자 채택. 기존 수레 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-55-05-1f8ae9ff`, 1536×1024 PNG. 전체 맵 렌더(SHA-256 `1f8ae9ffb074387c01c113f28685423878b3feff58b846de922edcead619b61f`)와 위 지역 환경 참고 v1을 직접 참조했다.

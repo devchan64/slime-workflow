@@ -2,16 +2,20 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [dry-creek-eagle-view-v1.png](dry-creek-eagle-view-v1.png) | 필드 조감 참고 | `baseline.field.dry-creek.eagle-view` | v1 | `1de71a74b99d04b1ff656631906a592a09f7806aafa73b3a3a7d969ce5ed95f9` |
+| [dry-creek-eagle-view-main.png](dry-creek-eagle-view-main.png) | 필드 조감 참고 | `baseline.field.dry-creek.eagle-view` | main | `f60aa3feabb98d8f51274bc398b1ec241fc1ad88e34fe55c5b03181b2eec3f54` |
 | [dry-creek-world-scene-v1.png](dry-creek-world-scene-v1.png) | 세계관 장면: 물이 옮겨 간 자리 | `baseline.field.dry-creek.world-scene` | v1 | `29ead0ef218dcd341d3f3b33573cd93076837741940adde13fbb8af079305e13` |
 
-### 필드 화풍 2차 검수 채택본
+## 조감도 main
 
-- OpenAI API · [dry-creek-eagle-view-v1.png](dry-creek-eagle-view-v1.png)
+2026-12-31 검수 리포트 `field-eagle-texture-02-r1`에서 승인한 OpenAI 이미지 편집본 r3을 조감도 main으로 채택했다. 제작 원본은 `exec-041b4264-a330-41f6-95d0-44ee4078ba0a.png`이다.
+
+### 이전 필드 화풍 2차 검수 이력
+
+- OpenAI API · `dry-creek-eagle-view-v1.png`
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [dry-creek-world-scene-v1.png](dry-creek-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
-## 필드 조감 참고 v1
+## 필드 조감 참고 v1 — 이전 제작 이력
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
 - 출처: OpenAI 이미지 편집 작업 `2026-12-15_21-50-33-7359347a`. 직접 참조한 기존 조감 원화 `2026-12-15_21-31-11-6b19caf8` SHA-256 `e64212c29b35d97b52ed7b9b5ea6cbfc64a16686567ca3eb8332fbc1456a7895`는 전체 맵 PNG SHA-256 `a6123b41fdfc6912b1fbc337bc0770f3ab12cc0c852a9c57c7b7d1d88af7cb15`를 참조해 생성했다.

@@ -103,15 +103,21 @@
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
 | [푸른 숲](field/grove/README.md) | — | [v1](field/grove/grove-eagle-view-v1.png) | [운반길과 짐승의 영역](field/grove/grove-world-scene-v1.png) | — |
-| [이슬 초원](field/meadow/README.md) | — | [v1](field/meadow/meadow-eagle-view-v1.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) · [외부 투상도](field/meadow/meadow-ward-tower-elevations-v1.png) · [단면도](field/meadow/meadow-ward-tower-section-v1.png) · [평면도](field/meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](field/meadow/meadow-handover-v1.html) · [저장고 v1](field/meadow/meadow-prologue-depot-v1.html) | [아침 갈림길](field/meadow/meadow-first-light-main.webp) |
-| [마른 개울](field/dry-creek/README.md) | — | [v1](field/dry-creek/dry-creek-eagle-view-v1.png) | [물이 옮겨 간 자리](field/dry-creek/dry-creek-world-scene-v1.png) | — |
+| [이슬 초원](field/meadow/README.md) | — | [main](field/meadow/meadow-eagle-view-main.png) | [결계탑](field/meadow/meadow-ward-tower-v1.png) · [외부 투상도](field/meadow/meadow-ward-tower-elevations-v1.png) · [단면도](field/meadow/meadow-ward-tower-section-v1.png) · [평면도](field/meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](field/meadow/meadow-handover-v1.html) · [저장고 v1](field/meadow/meadow-prologue-depot-v1.html) | [아침 갈림길](field/meadow/meadow-first-light-main.webp) |
+| [마른 개울](field/dry-creek/README.md) | — | [main](field/dry-creek/dry-creek-eagle-view-main.png) | [물이 옮겨 간 자리](field/dry-creek/dry-creek-world-scene-v1.png) | — |
 | [뿌리 오솔길](field/root-trail/README.md) | — | [v1](field/root-trail/root-trail-eagle-view-v1.png) | [뿌리 아래 남은 옛 수레 홈](field/root-trail/root-trail-world-scene-v1.png) | — |
-| [바람 구릉](field/wind-hills/README.md) | — | [v1](field/wind-hills/wind-hills-eagle-view-v1.png) | [바람에 노출된 운반길](field/wind-hills/wind-hills-world-scene-v1.png) | — |
-| [이삭바람길](field/windrow-road/README.md) | — | [v1](field/windrow-road/windrow-road-eagle-eye-v1.png) | [과수원권에서 곡물권으로 이어지는 인계길](field/windrow-road/windrow-road-world-scene-v1.png) | — |
+| [바람 구릉](field/wind-hills/README.md) | — | [main](field/wind-hills/wind-hills-eagle-view-main.png) | [바람에 노출된 운반길](field/wind-hills/wind-hills-world-scene-v1.png) | — |
+| [이삭바람길](field/windrow-road/README.md) | — | [main](field/windrow-road/windrow-road-eagle-eye-main.png) | [과수원권에서 곡물권으로 이어지는 인계길](field/windrow-road/windrow-road-world-scene-v1.png) | — |
 | [새벽 전망대](field/dawn-overlook/README.md) | — | [조감 main](field/dawn-overlook/dawn-overlook-eagle-eye-main.png) | [조망 원경 main](field/dawn-overlook/dawn-overlook-panorama-main.png) | — |
 | [옛 경계문터](field/old-boundary-gate/README.md) | — | [v1](field/old-boundary-gate/old-boundary-gate-eagle-eye-v1.png) | — | — |
 | [바람매듭 갈림길](field/windknot-road/README.md) | — | [조감 main](field/windknot-road/windknot-road-eagle-eye-main.png) | — | — |
 | [흰마루 고갯길](field/whiteridge-pass/README.md) | — | [조감 main](field/whiteridge-pass/whiteridge-pass-eagle-eye-main.png) | — | — |
+| [첫솥터](field/first-hearth/README.md) | — | [조감 main](field/first-hearth/first-hearth-eagle-eye-main.png) | — | — |
+| [돌비탈](field/stone-slope/README.md) | — | [조감 main](field/stone-slope/stone-slope-eagle-eye-main.png) | — | — |
+| [윗골](field/upper-valley/README.md) | — | [조감 main](field/upper-valley/upper-valley-eagle-eye-main.png) | — | — |
+| [흰턱](field/white-ledge/README.md) | — | [조감 main](field/white-ledge/white-ledge-eagle-eye-main.png) | — | — |
+| [달돌밭](field/moonstone-flat/README.md) | — | [조감 main](field/moonstone-flat/moonstone-flat-eagle-eye-main.png) | — | — |
+| [광주릿길](field/basket-road/README.md) | — | [조감 main](field/basket-road/basket-road-eagle-eye-main.png) | — | — |
 | [옛 중계로](field/jaeul-road/README.md) | — | [조감 main](field/jaeul-road/jaeul-road-eagle-eye-main.png) | — | — |
 
 ## 야외: 물과 마른 길의 경계
@@ -124,7 +130,7 @@
 | [짠물둔덕](field/brine-bank/README.md) | — | [v1](field/brine-bank/brine-bank-eagle-view-v1.png) | [젖은 포대를 옮기는 마른 둔덕](field/brine-bank/brine-bank-world-scene-v1.png) | 이전 원화는 지역 README의 이력 참조 |
 | [조약돌 물가](field/pebble-shore/README.md) | — | [조감 main](field/pebble-shore/pebble-shore-eagle-eye-main.png) | [둥근 돌과 호숫가 마른 길](field/pebble-shore/pebble-shore-world-scene-v1.png) | — |
 | [은빛 습지](field/silver-marsh/README.md) | — | [v1](field/silver-marsh/silver-marsh-eagle-eye-v1.png) | [갈대 사이 작은 수면과 마른 길](field/silver-marsh/silver-marsh-world-scene-v1.png) | — |
-| [곡창들](field/granary-flats/README.md) | — | [v1](field/granary-flats/granary-flats-eagle-eye-v1.png) | [밭길이 배수로를 건너는 지점](field/granary-flats/granary-flats-world-scene-v1.png) | — |
+| [곡창들](field/granary-flats/README.md) | — | [main](field/granary-flats/granary-flats-eagle-eye-main.png) | [밭길이 배수로를 건너는 지점](field/granary-flats/granary-flats-world-scene-v1.png) | — |
 | [갈대 여울](field/reed-crossing/README.md) | — | [v1](field/reed-crossing/reed-crossing-eagle-eye-v1.png) | [호위 지점](field/reed-crossing/reed-crossing-escort-v1.png) · [인계터 2장](field/reed-crossing/README.md#갈대-여울-인계터) · [중계소 7장](field/reed-crossing/README.md#수로-중계소) · [빈 적재장 3장](field/reed-crossing/README.md#빈-적재장) | — |
 
 ## 야외: 가까운 생태 표식과 뒤편 환경

@@ -2,12 +2,14 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [crystal-cut-eagle-eye-main.png](crystal-cut-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.crystal-cut.eagle-eye` | main | `02ee0dc077b52f13d6492228db13522959f99ca221fe8adcaedcf96c5ac5ee56` |
+| [crystal-cut-eagle-eye-main.png](crystal-cut-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.crystal-cut.eagle-eye` | main | `ec7290ed4aeb8cfe18d9281bc41b904ce3c88ba71eb046dba678c424700e5df8` |
 | [crystal-cut-world-scene-v1.png](crystal-cut-world-scene-v1.png) | 세계관 장면: 석영 줄기와 통과로 · r5 채택 | `baseline.field.crystal-cut.world-scene` | v1 | `f71e508db66afaea623736c72dfb52c1e8083941888cb8045202603c51610c50` |
 
 ## 이글아이뷰 구도 설계표
 
-2026-12-29 검수 리포트 `field-eagle-gaps-r1`에서 승인한 ImageGen r1을 제작 기준으로 채택했다. 기존 세계관 장면과 게임 맵은 유지한다.
+2026-12-31 검수 리포트 `field-eagle-texture-02-r1`에서 승인한 OpenAI 이미지 편집본 r2을 조감도 main으로 채택했다. 제작 원본은 `exec-f356e667-a1fa-4e29-b36d-c6724c314fbd.png`이다.
+
+2026-12-29 이전 검수 리포트 `field-eagle-gaps-r1`에서 승인한 ImageGen r1을 제작 기준으로 채택했다. 기존 세계관 장면과 게임 맵은 유지한다.
 
 797세대 slime-assets의 `assets/maps/field_tiles/crystal-cut.yaml`과 `assets/maps/field_waypoints/crystal-cut.yaml` 기준이다. 남동쪽 상공에서 내려다보며 북쪽은 화면 오른쪽 위다. 결계탑은 (16,16)에 있다. 석영 맥과 상단 순환로, 두 갈래 통과로를 기준으로 삼는다. 세부 샛길은 단순화했다. 원장의 중앙 결계탑은 그림에서 생략됐으며 위치와 존치는 원장을 따른다.
 

@@ -4,7 +4,7 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [meadow-first-light-main.webp](meadow-first-light-main.webp) | 오프닝 장면 | `image.backend.story.cs-garam-ep00-art-001` | main | `3b467fe195e78061169d0ad446ba4ad4f1e1b7a8d0607d4688cd066652df73fc` |
-| [meadow-eagle-view-v1.png](meadow-eagle-view-v1.png) | 필드 조감 참고 · r6 채택 | `baseline.field.meadow.eagle-view` | v1 | `4d6daa071b6da7734e71307441a979b18223d0133c3807ea59a202154f722f53` |
+| [meadow-eagle-view-main.png](meadow-eagle-view-main.png) | 필드 조감 참고 · r9 채택 | `baseline.field.meadow.eagle-view` | main | `9d5eb82ef4373bf68045791f6182a4137aba813c2b72dccea81d15358356cff0` |
 | [meadow-ward-tower-v1.png](meadow-ward-tower-v1.png) | 이슬온 양식의 첫빛탑과 귀환로 | `baseline.field.meadow.ward-tower` | v1 | `5412de03330b38ace58622e7a958978ba7e1bded57d6a3f14b73ace65677179c` |
 | [첫빛탑 외부 투상도](meadow-ward-tower-elevations-v1.png) | 정면·측면·후면 | `baseline.field.meadow.ward-tower.elevations` | v1 | `7a04f6b87c19111284783ccc245bdefa6482971a830525619709d348a6d8890e` |
 | [첫빛탑 측면 단면도](meadow-ward-tower-section-v1.png) | 정문과 실내 승강로, 층별 배치 | `baseline.field.meadow.ward-tower.section` | v1 | `2fbfe61272ef4cce351b5b8d95f5f940fb05a72ad5b35a0a28fc601ac8b0fdbb` |
@@ -120,9 +120,13 @@
 
 현재 기준은 탑 (16,16), 서버 출현 (16,17), 안전 반경 1, 도로 109칸, 수면 13칸이다. 서버 이동 판정에서 네 출구 왕복과 저장고 적용 후 도달 가능 985칸을 확인했다.
 
-## 필드 조감 참고 v1
+## 필드 조감 참고 main
 
-2026-12-17 이슬온 도시 원경을 확대한 비교본 v1-r1(당시 v2)과 비교한 뒤 [조감도 v1](meadow-eagle-view-v1.png)을 유지하기로 확정했다. 폐기한 비교본의 SHA-256은 `108f68e2de62bf495e99b091c442aad43c999476010437866e2720ff278b02fc`이다.
+2026-12-31 OpenAI 이미지 편집본 r9을 사용자 승인으로 채택했다. 제작용 조감도에만 적용하며 장면 원화와 게임 맵은 유지한다.
+
+## 필드 조감 참고 v1 — 이전 제작 이력
+
+2026-12-17 이슬온 도시 원경을 확대한 비교본 v1-r1(당시 v2)과 비교한 뒤 조감도 v1을 유지하기로 확정했다. 폐기한 비교본의 SHA-256은 `108f68e2de62bf495e99b091c442aad43c999476010437866e2720ff278b02fc`이다.
 
 2026-12-17 사용자 채택 · 기존 v1 교체 · 1536×1024 PNG. 첫빛탑에서 이슬온 남쪽 입구까지의 그림상 직선거리를 직전 원경보다 약 3분의 1 늘렸다. 청록 지붕 경비센터는 남문 밖 진입로 오른편에 두고 울타리와 건물 사이에 풀밭을 남겼다. 편집 기록과 직전 원경(`f3a30d57b0bf048a5846a2a64e19952cbba2968b5696a92d12d0c86a126161ee`)은 `.tmp/test/meadow-eagle/2026-12-17_19-31-58`에 보관한다.
 
@@ -134,7 +138,7 @@
 
 ### 네 방향 연결로
 
-2026-12-17 [네 방향 연결로를 반영한 원경](meadow-eagle-view-v1.png). 첫빛탑 앞 공터를 기준으로 화면 위가 북쪽이다. 연결된 지역의 조감도를 참조해 각 출구의 목적지를 풍경으로 표현했다.
+2026-12-17 네 방향 연결로를 반영한 원경. 첫빛탑 앞 공터를 기준으로 화면 위가 북쪽이다. 연결된 지역의 조감도를 참조해 각 출구의 목적지를 풍경으로 표현했다.
 
 | 방향 | 연결 지역 | 길을 찾는 기준 |
 |---|---|---|

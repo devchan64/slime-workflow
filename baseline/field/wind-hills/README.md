@@ -2,10 +2,14 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [wind-hills-eagle-view-v1.png](wind-hills-eagle-view-v1.png) | 필드 조감 참고 · r5 채택 | `baseline.field.wind-hills.eagle-view` | v1 | `dfa8a6fb8c8c124c93c7ff2805d47ef4d97ac40ee4672b8f55034c95875d5c13` |
+| [wind-hills-eagle-view-main.png](wind-hills-eagle-view-main.png) | 필드 조감 참고 · r8 채택 | `baseline.field.wind-hills.eagle-view` | main | `cc257d21dd4a9524b36b37944e12930f5c7bfd15a183979460a1e55a44340162` |
 | [wind-hills-world-scene-v1.png](wind-hills-world-scene-v1.png) | 세계관 장면: 바람에 노출된 운반길 · r5 채택 | `baseline.field.wind-hills.world-scene` | v1 | `fb659806edd075a904ad9fc8266d9c90bc3ac5609e8bd6769a22c8a7cafd84ad` |
 
-## 필드 조감 참고 v1
+## 필드 조감 참고 main
+
+2026-12-31 OpenAI 이미지 편집본 r8을 사용자 승인으로 채택했다. 제작용 조감도에만 적용하며 장면 원화와 게임 맵은 유지한다.
+
+## 필드 조감 참고 v1 — 이전 제작 이력
 
 - 상태: 2026-12-16 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
 - 출처: OpenAI 이미지 편집 작업 `2026-12-16_07-47-41-28d7b383`. 이전 조감 원화 `2026-12-16_06-58-30-ad1d9457` SHA-256 `a77d79b22c1c5b584f2ac91738ffca30a8e904fd9584af77f9e56b3146d186ec`에서 결계탑을 제거한 편집본이다. 최초 원화의 전체 맵 참조 PNG SHA-256은 `af04571cbaee7d45411ec2243b5cd6a47fc3924053bc945238ab36f5d6b5ffe6`이다.

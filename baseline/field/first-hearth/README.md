@@ -1,6 +1,6 @@
 # 첫솥터 · 트레이스편
 
-[조감도 main](first-hearth-eagle-eye-main.png) · 채택 (r1) · [필드 색인](../README.md) · SHA-256 `578a14f5b97db872d27bc923b85267a7c27bd6ef90da85843f54f73f3458bfe4`
+[조감도 main](first-hearth-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md) · SHA-256 `7e13839122cd36824f69cb18214f6f03612f891ab8cd7d1ca7b309ba0e00761b`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 남 돌비탈 · 서 윗골 · 동 광주릿길 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 
@@ -11,3 +11,6 @@
 ## 제작 이력
 
 - r1 · ImageGen af9245a8-0455-4e1a-b3db-ec901f44eabd · SHA-256 `578a14f5b97db872d27bc923b85267a7c27bd6ef90da85843f54f73f3458bfe4`
+
+- r2 · ImageGen ab683a79-43b9-488d-94e6-acc0465d9dbd · SHA-256 `7e13839122cd36824f69cb18214f6f03612f891ab8cd7d1ca7b309ba0e00761b`
+  2026-12-31 검수 리포트 `field-eagle-texture-03-r1`에서 승인한 질감 수정본을 조감도 main으로 채택했다.

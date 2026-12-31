@@ -1,6 +1,6 @@
 # 달돌밭 · 트레이스편
 
-[조감도 main](moonstone-flat-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md) · SHA-256 `2ce6783462239a752398f0c2d61f8f306fd4165693f34fc067985adb45efdc37`
+[조감도 main](moonstone-flat-eagle-eye-main.png) · 채택 (r3) · [필드 색인](../README.md) · SHA-256 `25423e79bf130014632baba3645bd41286a3d6ef9b17207984156f87dbcc2d84`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 서 등불 숲 · 동 물매듭 · 북 줄둑 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 
@@ -14,3 +14,6 @@
 - r2 · ImageGen 6204a85a-15c5-47df-9770-341b3f0e4750 · SHA-256 `2ce6783462239a752398f0c2d61f8f306fd4165693f34fc067985adb45efdc37`
 
 r2에서 남쪽 길을 없애고 서쪽 진입로를 분명하게 했다.
+
+- r3 · ImageGen aa237d5d-afb5-4e40-92c4-70b6af65f6d5 · SHA-256 `25423e79bf130014632baba3645bd41286a3d6ef9b17207984156f87dbcc2d84`
+  2026-12-31 검수 리포트 `field-eagle-texture-03-r1`에서 승인한 질감 수정본을 조감도 main으로 채택했다.
