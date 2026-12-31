@@ -174,6 +174,14 @@ LINES = "lines"
 TEXT_ONLY = "text-only"
 HOLD = "hold"
 PICTURE_FIELDS = {PICTURE, ALT}
+CUES = "pictureCues"
+START_LINE = "startLine"
+CHOICE = "choice"
+CAPTURES = "captures"
+OUTCOME = "outcome"
+OUTCOMES = {"fight", "walk"}
+CUE_FIELDS = PICTURE_FIELDS | {START_LINE, CHOICE, CAPTURES, OUTCOME}
+OPTIONS = "options"
 PICTURE_OPTION = "--pictures"
 
 
@@ -193,12 +201,41 @@ def picture_fields(record, location, *, stage=False):
     return {PICTURE: directive, ALT: alt}
 
 
+def validate_cues(scenes, key, cues):
+    """분기 전 원고 위치와 선행 선택을 확인하고 겹치는 공개 조건을 거부한다."""
+    lines = scenes[key][LINES]
+    choices = {target for previous, scene in scenes.items() if previous < key
+               for target in scene.get(OPTIONS, {})}
+    if not isinstance(cues, list) or not cues:
+        raise ValueError(f"{key} 빈 공개 지시")
+    for index, cue in enumerate(cues):
+        if not isinstance(cue, dict) or cue.keys() - CUE_FIELDS or ALT not in picture_fields(cue, key):
+            raise ValueError(f"{key} 잘못된 그림 지시")
+        start = cue.get(START_LINE)
+        if type(start) is not int or not 1 <= start <= len(lines):
+            raise ValueError(f"{key} 원고 행 범위 오류")
+        if CHOICE in cue and cue[CHOICE] not in choices:
+            raise ValueError(f"{key} 선행 선택 누락")
+        if CAPTURES in cue and (type(cue[CAPTURES]) is not int or cue[CAPTURES] < 0):
+            raise ValueError(f"{key} 포획 횟수 오류")
+        if OUTCOME in cue and cue[OUTCOME] not in OUTCOMES:
+            raise ValueError(f"{key} 전투 결과 오류")
+        for earlier in cues[:index]:
+            if all(field not in cue or field not in earlier or cue[field] == earlier[field]
+                   for field in (CHOICE, CAPTURES, OUTCOME)):
+                raise ValueError(f"{key} 중복 공개 조건")
+
+
 def with_pictures(scenes, pictures):
     """분기 필터 전 원문과 화자·선택 조건이 일치할 때만 사본에 그림 지시를 합친다."""
     if not isinstance(pictures, dict):
         raise ValueError("장면별 삽화 사전이 필요합니다.")
     result = scenes.copy()
     for key, spec in pictures.items():
+        if key in scenes and isinstance(spec, dict) and set(spec) == {CUES}:
+            validate_cues(scenes, key, spec[CUES])
+            result[key] = {**scenes[key], CUES: spec[CUES]}
+            continue
         if key not in scenes or not isinstance(spec, dict) or spec.keys() - PICTURE_FIELDS - {LINES}:
             raise ValueError(f"{key} 장면 또는 삽화 지시 형식을 확인하세요.")
         scene = scenes[key]

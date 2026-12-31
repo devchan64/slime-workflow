@@ -38,3 +38,19 @@ class TraceReadingTests(unittest.TestCase):
                      dict(lines=[*lines[:2], dict(lines[2], picture="hold")])):
             with self.subTest(spec=spec), self.assertRaises(ValueError):
                 with_pictures(scenes, {"09.01": spec})
+
+
+class CueTests(unittest.TestCase):
+    def test_cues_check_line_and_selection_before_filtering(self):
+        from tools.build_trace_story import with_pictures
+        book = {"01.01": dict(options={"02.01": "길"}), "03.01": dict(lines=[dict(text="도착")])}
+        cue = dict(startLine=1, picture="a", alt="숲길", choice="02.01")
+        def attach(*rows):
+            return with_pictures(book, {"03.01": dict(pictureCues=list(rows))})
+        self.assertEqual(attach(cue)["03.01"]["pictureCues"], [cue])
+        self.assertNotIn("pictureCues", book["03.01"])
+        for invalid in (dict(startLine=0), dict(choice="04.01"), dict(alt=""), dict(outcome="other")):
+            with self.assertRaises(ValueError):
+                attach(cue | invalid)
+        with self.assertRaises(ValueError):
+            attach(cue, cue)
