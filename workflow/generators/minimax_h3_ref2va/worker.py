@@ -4,7 +4,7 @@ from pathlib import Path
 ROOT=Path(__file__).resolve().parents[3]
 sys.path[:0]=[str(ROOT),str(ROOT/'.local/minimax-h3-diffusers/deps'),str(ROOT/'.local/minimax-h3-diffusers/backend')]
 os.environ['HF_HUB_OFFLINE']='1';os.environ['UNSLOTH_DIFFUSION_FP8_STORAGE']='1';os.environ['PYTORCH_ALLOC_CONF']='expandable_segments:False'
-from workflow.generators.minimax_h3_ref2va.attention_backend import BACKEND_FIELD, CK_INT8, CK_VERSION, backend_name
+from workflow.generators.minimax_h3_ref2va.attention_backend import BACKEND_FIELD, CK_INT8, CK_VERSION, SDPA, backend_name
 from workflow.generators.minimax_h3_ref2va.vanish import VANISH_FIELD, VANISH_PATH, VANISH_SHA256, validate_vanish_file
 from generators.minimax_h3.runtime_contract import (
     CPU_DEVICE,
@@ -193,40 +193,45 @@ def execute(job,attempt,request,metrics,*,image_only_generation=False):
  if request.get("history_tag")==finite_probe.TAG:
   shutil.copyfile(finite_probe.__file__,attempt/"finite-probe-source.py")
   finite_probe.install(attempt,torch,encoder,vae,model)
+ from workflow.generators.minimax_h3_ref2va.numeric_trace import trace_evaluations
+ from generators.minimax_h3 import numeric_guard, numeric_diagnostics
+ inspect_layers = backend == SDPA and not image_only_generation
+ if inspect_layers:
+  for source in (numeric_guard, numeric_diagnostics):
+   shutil.copyfile(source.__file__, attempt / Path(source.__file__).name)
  vae_encode_clip=vae._encode_clip
  clip_number=[0]
  def profiled_clip(x):
   clip_number[0]+=1; started=time.monotonic(); print(f'REF2VA_VAE_CLIP_START {clip_number[0]} shape={tuple(x.shape)}',flush=True)
-  y=vae_encode_clip(x);torch.cuda.synchronize();print(f'REF2VA_VAE_CLIP_DONE {clip_number[0]} seconds={time.monotonic()-started:.2f}',flush=True);return y
+  y=vae_encode_clip(x)
+  if inspect_layers:
+   numeric_diagnostics.check_boundary_tensor(torch,attempt,f'reference.vae.clip-{clip_number[0]}',y)
+  torch.cuda.synchronize();print(f'REF2VA_VAE_CLIP_DONE {clip_number[0]} seconds={time.monotonic()-started:.2f}',flush=True);return y
  vae._encode_clip=profiled_clip
  encoder.register_forward_pre_hook(lambda _m,args,kwargs: print('REF2VA_QWEN_FORWARD_START '+str({k:tuple(v.shape) for k,v in kwargs.items() if torch.is_tensor(v)}),flush=True),with_kwargs=True)
  encoder.register_forward_hook(lambda _m,_a,_o: print('REF2VA_QWEN_FORWARD_DONE',flush=True))
  model.register_forward_pre_hook(lambda _m,args,kwargs: (metrics.update_generation_stage('inference'), print('REF2VA_DENOISER_START '+str({k:tuple(v.shape) for k,v in kwargs.items() if torch.is_tensor(v)}),flush=True),None)[-1],with_kwargs=True)
  faulthandler.dump_traceback_later(90,repeat=True)
  metrics.update_generation_stage('reference_prepare')
- step=[0]
- def check_output(_module,_args,output):
-  def check(x):
-   if torch.is_tensor(x) and not torch.isfinite(x).all().item():raise ValueError('생성 모델 출력에 비유한 값')
-   if isinstance(x,(tuple,list)):
-    for y in x:check(y)
-  check(output);step[0]+=1;metrics.record_generation_step(step[0])
+ completed_steps = 0
+ def record_step(number):
+  nonlocal completed_steps
+  completed_steps = number
+  metrics.record_generation_step(number)
  if request["frames"] in (39,56,73,90,107):
   # This worker runs one job per process. Keep the default limit for standard jobs.
   from diffusers.modular_pipelines.minimax_h3.modular_pipeline import MiniMaxH3ModularPipeline
   MiniMaxH3ModularPipeline.min_duration=property(lambda self: 39 / 24)
   print(f"{request['frames']}프레임 실험: 최소 출력 길이 검사를 완화합니다.",flush=True)
- hook=model.register_forward_hook(check_output)
- with torch.no_grad():
+ with torch.no_grad(), trace_evaluations(torch, model, attempt, record_step, inspect_layers=inspect_layers):
   references, extra = prepare_pipeline_references(
    job, request, MiniMaxH3ImageReference, video_reference)
   result=pipe(**extra,prompt=request['prompt'],references=references,width=request['width'],height=request['height'],num_frames=request['frames'],num_inference_steps=inference_steps(request),generator=torch.Generator(device=CPU_DEVICE).manual_seed(request['seed']),output_type='np',output=['videos'])
  faulthandler.cancel_dump_traceback_later()
- hook.remove()
  videos=result['videos'];frames=np.asarray(videos[0])
  if not np.isfinite(frames).all():raise ValueError('영상에 비유한 값이 있습니다.')
  frames=(np.clip(frames,0,1)*255).round().astype(np.uint8)
- if len(frames)!=request['frames'] or step[0] != inference_steps(request) - 1:raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {step[0]}')
+ if len(frames)!=request['frames'] or completed_steps != inference_steps(request) - 1:raise ValueError(f'프레임 또는 스텝 수 불일치: {len(frames)}, {completed_steps}')
  metrics.update_generation_stage('saving');hashes=save_video_outputs(attempt,frames,24)
  return {'attempt':attempt.name,'frames':len(frames),'fps':24,'video':'preview.mp4','output_sha256':hashes,'video_sha256':hashlib.sha256((attempt/'preview.mp4').read_bytes()).hexdigest(),'model_id':'MiniMax H3 Ref2VA Diffusers FP8' + (' + Turbo' if request.get('turbo',True) else ''),'turbo':request.get('turbo',True),'steps':request['steps'],'quality_status':'사용자 검수 대기'}
 if __name__=='__main__':run_reference_video_worker(JOB_STORAGE,Path(__file__),validate,execute,assets_validator_takes_request=True,use_attempt_temp=True)
