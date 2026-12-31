@@ -9,7 +9,7 @@ const fieldAdapterSource = readFileSync(new URL('field-map-renderer.js', mapSour
   './vendor/field-renderer/__FIELD_RENDERER_VERSION__/',
   fieldRendererDirectory.href,
 );
-const { orientTownReviewActor, pickFieldReviewCell, pickFieldReviewSurface } = await import(
+const { reviewTownSurface, flatTownWalls, orientTownReviewActor, pickFieldReviewCell, pickFieldReviewSurface } = await import(
   'data:text/javascript,' + encodeURIComponent(fieldAdapterSource)
 );
 const visiblePolygonPoints = [
@@ -90,5 +90,20 @@ test('도시 기본 시선과 비대칭 발 기준점은 게임의 네 회전을
     assert.equal(currentReviewSprite.flipX, expectedActorFlip);
     assert.equal(currentReviewSprite.originX, expectedActorFlip ? .4 : .6);
     assert.equal(currentReviewSprite.originY, .9);
+  }
+});
+
+test('고도표 없는 평지 도시도 회전마다 앞쪽 두 외곽에만 판 두께를 그린다', () => {
+  const currentTownMap = {columns:4, rows:3, safeTown:true};
+  const currentTownSurface = reviewTownSurface(currentTownMap);
+  assert.equal(currentTownMap.elevations, undefined);
+  for (const rotation of [0,1,2,3]) {
+    const currentRenderOptions = {rotation,tileWidth:80,tileHeight:40,elevationHeight:10,baseThickness:8};
+    const currentWallFaces = [];
+    for (let row=0; row<3; row++) for (let column=0; column<4; column++) {
+      currentWallFaces.push(...flatTownWalls({column,row},currentTownSurface,currentRenderOptions));
+    }
+    assert.equal(currentWallFaces.length,7);
+    for (const {points} of currentWallFaces) assert.equal(points[3].y-points[0].y,8);
   }
 });

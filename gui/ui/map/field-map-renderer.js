@@ -90,3 +90,18 @@ export function orientTownReviewActor(currentCharacterSprite, currentCameraRotat
     currentCharacterSprite.setOrigin(1 - currentCharacterSprite.originX, currentCharacterSprite.originY);
   }
 }
+
+// 서버 city_grid와 같이 고도표를 생략한 평지에도 높이 0의 바닥판을 둔다.
+export function reviewTownSurface(currentTownMap) {
+  const {columns, rows, elevations} = currentTownMap;
+  return {...currentTownMap, ...gameSurfacePolicy(currentTownMap),
+    elevations: elevations ?? Array.from({length: rows}, () => Array(columns).fill(0))};
+}
+
+// 평지의 아틀라스 타일은 공용 셀 렌더러를 거치지 않으므로 외곽 옆면만 가져온다.
+export function flatTownWalls(currentCellPosition, currentTownSurface, currentRenderOptions) {
+  const {column,row} = currentCellPosition;
+  if (column > 0 && row > 0 && column < currentTownSurface.columns - 1 && row < currentTownSurface.rows - 1) return [];
+  return buildFieldCellGeometry(currentCellPosition,currentTownSurface,currentRenderOptions)
+    .filter(currentCellFace => !currentCellFace.top);
+}

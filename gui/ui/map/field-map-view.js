@@ -1,4 +1,4 @@
-import {reviewDepthOptions,orientTownReviewActor} from './field-map-renderer.js';
+import {reviewDepthOptions,orientTownReviewActor,reviewTownSurface,flatTownWalls} from './field-map-renderer.js';
 import {gameSurfacePolicy,applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {createTownTerrainBlend,resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
@@ -145,6 +145,26 @@ function registerReviewImages(currentFieldScene, reviewImageRecords, textureName
   for (const [reviewTextureName, reviewTextureImage] of Object.entries(reviewImageRecords)) {
     currentFieldScene.textures.addImage(textureNamePrefix + reviewTextureName, reviewTextureImage);
   }
+}
+
+// 게임 terraces의 평지 측벽과 같은 타일 반복 폭·높이와 마스크를 사용한다.
+const townWallDepthOffset = .1;
+const townCliffColors = {light:0x8d7655, dark:0x675642, seam:0x4b4639, rim:0xb5bb79};
+function drawTownWall(currentFieldScene, currentFacePoints, currentWallTexture, currentRenderOptions, currentCellDepth, currentFaceIndex) {
+ const currentWallBase=currentFieldScene.add.graphics().setDepth(currentCellDepth);
+ currentWallBase.fillStyle(currentFaceIndex===0?townCliffColors.light:townCliffColors.dark).fillPoints(currentFacePoints,true);
+ currentWallBase.lineStyle(1,townCliffColors.seam,.7).strokePoints(currentFacePoints,true);
+ const [firstWallPoint,secondWallPoint]=currentFacePoints;
+ currentWallBase.lineStyle(2,townCliffColors.rim,.9).lineBetween(firstWallPoint.x,firstWallPoint.y,secondWallPoint.x,secondWallPoint.y);
+ const currentTextureImage=currentFieldScene.textures.get(currentWallTexture).getSourceImage();
+ const currentWallBounds=Phaser.Geom.Polygon.GetAABB(new Phaser.Geom.Polygon(currentFacePoints));
+ const currentWallSprite=currentFieldScene.add.tileSprite(currentWallBounds.x,currentWallBounds.y,
+   Math.ceil(currentWallBounds.width),Math.ceil(currentWallBounds.height),currentWallTexture)
+   .setOrigin(0).setDepth(currentCellDepth+townWallDepthOffset);
+ currentWallSprite.setTileScale(currentRenderOptions.tileWidth/(2*currentTextureImage.width),
+   currentRenderOptions.elevationHeight/currentTextureImage.height);
+ const currentWallMask=currentFieldScene.add.graphics().fillPoints(currentFacePoints,true).setVisible(false);
+ currentWallSprite.setMask(currentWallMask.createGeometryMask());
 }
 
 export async function createSharedFieldReview(currentMapCanvas,currentTextureImages,currentCharacterImage,currentCharacterRecord,currentGuardImages,currentSafeImages,currentTextureRecords=null,currentSelectedGameKeys={},currentFieldMapMode=false,signal){
@@ -471,7 +491,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
   readAppliedBuildingTextures(){return [...currentAppliedBuildingTextures].sort();},
   renderTown(currentMapRecord,currentViewSettings,currentProjectPosition){
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
-   const surface={...currentMapRecord,...gameSurfacePolicy(currentMapRecord)};
+   const surface=reviewTownSurface(currentMapRecord);
    const currentMapSignature=JSON.stringify([currentMapRecord.id,currentViewSettings.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.temporaryBillboard]);
    const depthOptions=reviewDepthOptions(currentMapRecord,currentViewSettings.rotation);
    const currentDepthPosition=currentCellPosition=>resolveFieldSurfaceDepth(currentCellPosition,currentMapRecord,depthOptions);
@@ -481,6 +501,8 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     currentAppliedBuildingTextures=new Set();
     currentTownActorObjects=[];currentTownMeshObjects=[];currentTownWaypointObjects=[];currentTownActorSignature='';
     const currentTileDimensions=resolveMapTileSize(currentMapRecord);
+    const currentTownOptions={...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,
+      tileHeight:currentTileDimensions.height,originX:0,originY:0,...depthOptions};
     const blendTownTerrain=createTownTerrainBlend(currentFieldScene,surface,currentViewSettings.rotation);
     const elevated=currentMapRecord.elevations?.some(row=>row.some(height=>height>0));
     for(let currentRowIndex=0;currentRowIndex<currentMapRecord.rows;currentRowIndex++)for(let currentColumnIndex=0;currentColumnIndex<currentMapRecord.columns;currentColumnIndex++){
@@ -501,6 +523,10 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
       const garden=drawGardenTile(currentFieldScene,currentMapRecord,currentCellPosition,currentTerrainName,
         currentScreenPoint,currentTileDimensions,currentViewSettings.rotation,groundDepth);
       if(garden)continue;
+      for(const [currentFaceIndex,currentWallFace] of flatTownWalls(currentCellPosition,surface,currentTownOptions).entries()){
+       const currentWallTexture=resolveCityTileTextures(currentFieldScene,currentTerrainName,currentMapRecord.id,currentConnectionMask).cliff;
+       drawTownWall(currentFieldScene,currentWallFace.points,currentWallTexture,currentTownOptions,currentCellDepth,currentFaceIndex);
+      }
       if(!currentFieldScene.textures.get(TERRAIN_ATLAS).has(currentFrameName))throw Error('게임 타일 프레임 누락: '+currentFrameName);
       currentFieldScene.add.image(currentScreenPoint.x,currentScreenPoint.y,TERRAIN_ATLAS,currentFrameName)
         .setDisplaySize(currentTileDimensions.width,currentTileDimensions.height).setDepth(groundDepth);
