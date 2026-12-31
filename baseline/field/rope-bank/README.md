@@ -1,6 +1,6 @@
 # 줄둑 · 트레이스편
 
-[조감도 main](rope-bank-eagle-eye-main.png) · 채택 (r1) · [필드 색인](../README.md) · SHA-256 `b266c04c258b44eded225a738390778016e7b6b3faefd39bd1d498555d24f30a`
+[조감도 main](rope-bank-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md) · SHA-256 `377cc70238459f714d4e4e206c8d8548b47dcd5d196e0168f65c03e39980a6e8`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 남 달돌밭 · 동 풀무릎 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 
@@ -11,3 +11,4 @@
 ## 제작 이력
 
 - r1 · ImageGen 9e726e52-033a-4ed5-a4fb-77f0f2d4a597 · SHA-256 `b266c04c258b44eded225a738390778016e7b6b3faefd39bd1d498555d24f30a`
+- r2 · 2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-5180e3c7-4624-4539-bf5e-c3954672f52b.png`이다. SHA-256 `377cc70238459f714d4e4e206c8d8548b47dcd5d196e0168f65c03e39980a6e8`

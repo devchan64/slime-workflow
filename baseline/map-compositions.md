@@ -116,6 +116,8 @@
 | [돌비탈](field/stone-slope/README.md) | — | [조감 main](field/stone-slope/stone-slope-eagle-eye-main.png) | — | — |
 | [윗골](field/upper-valley/README.md) | — | [조감 main](field/upper-valley/upper-valley-eagle-eye-main.png) | — | — |
 | [흰턱](field/white-ledge/README.md) | — | [조감 main](field/white-ledge/white-ledge-eagle-eye-main.png) | — | — |
+| [풀무릎](field/reed-knee/README.md) | — | [조감 main](field/reed-knee/reed-knee-eagle-eye-main.png) | — | — |
+| [줄둑](field/rope-bank/README.md) | — | [조감 main](field/rope-bank/rope-bank-eagle-eye-main.png) | — | — |
 | [달돌밭](field/moonstone-flat/README.md) | — | [조감 main](field/moonstone-flat/moonstone-flat-eagle-eye-main.png) | — | — |
 | [광주릿길](field/basket-road/README.md) | — | [조감 main](field/basket-road/basket-road-eagle-eye-main.png) | — | — |
 | [옛 중계로](field/jaeul-road/README.md) | — | [조감 main](field/jaeul-road/jaeul-road-eagle-eye-main.png) | — | — |

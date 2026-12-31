@@ -2,7 +2,9 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [windknot-road-eagle-eye-main.png](windknot-road-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.windknot-road.eagle-eye` | main | `9e6ea5c489e9471051a440760a4628487dbe706333cb2e2561142914e3bd3184` |
+| [windknot-road-eagle-eye-main.png](windknot-road-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.windknot-road.eagle-eye` | main | `30be7e359a095c87bbff332c92cccc1a5b159ae641c43e66afb0a9f0b6b5faf4` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-970cb897-fdfe-4051-985d-42aa15a9878a.png`이다.
 
 ## 이글아이뷰 제작 기준
 

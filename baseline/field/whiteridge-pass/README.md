@@ -2,7 +2,9 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [whiteridge-pass-eagle-eye-main.png](whiteridge-pass-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.whiteridge-pass.eagle-eye` | main | `9c9912cf351fdb196f2583fb2d560060588dfdf1e9aca4b509fcf36e2a1039f6` |
+| [whiteridge-pass-eagle-eye-main.png](whiteridge-pass-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.whiteridge-pass.eagle-eye` | main | `faf2a265489ffa7917c320f25b31c10dbc8be17c3dda4e5056ed4f4a8d25e495` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-3d5670b5-73cd-4264-aa6d-f1cf8f835039.png`이다.
 
 ## 이글아이뷰 제작 기준
 

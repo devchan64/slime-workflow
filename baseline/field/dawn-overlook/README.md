@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [dawn-overlook-eagle-eye-main.png](dawn-overlook-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.dawn-overlook.eagle-eye` | main | `15f8361e28e4e426b821d99a1e4dbee9df83571ca9c6731ba3bc8ba6c9941672` |
+| [dawn-overlook-eagle-eye-main.png](dawn-overlook-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.dawn-overlook.eagle-eye` | main | `70159137bd4e9387578ef9029f61d5be134bae1a0ac76dddfd72dbe51f4c6837` |
 | [dawn-overlook-panorama-main.png](dawn-overlook-panorama-main.png) | 새벽 계곡 조망과 광원 참고 | `baseline.field.dawn-overlook.panorama` | main | `3c53bd0e637063f0d4eff1a03f012fa84916d3aecd8a52c9080f0bc569439d4e` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-4ea2fdd8-6bf6-4260-9b6a-b6966c5bbb87.png`이다.
 
 2026-12-29 ImageGen으로 생성한 1536×1024 PNG r1을 사용자 승인으로 조감도 main에 채택했다. 생성 원본은 `exec-553e9b5f-198d-4593-9adb-46369e3279b8.png`다.
 

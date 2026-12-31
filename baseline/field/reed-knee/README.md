@@ -1,6 +1,6 @@
 # 풀무릎 · 트레이스편
 
-[조감도 main](reed-knee-eagle-eye-main.png) · 채택 (r1) · [필드 색인](../README.md) · SHA-256 `6a3a9f63cbfe0bc969ff2872f708971e1a59204346565b6125d174cf061fa1d6`
+[조감도 main](reed-knee-eagle-eye-main.png) · 채택 (r2) · [필드 색인](../README.md) · SHA-256 `dd4483a2717554dc3281c0439b2e59fdbd79cc00326284d8c3165d5bc17d5a14`
 
 위가 북쪽이다. 결계탑(16, 16) 옆 갈림길에서 서 줄둑 · 남 물매듭 · 북 흰턱 방향으로 이어진다. 경계 접점은 각 변 오프셋 16이다.
 
@@ -11,3 +11,4 @@
 ## 제작 이력
 
 - r1 · ImageGen 0487d87b-6618-4366-a315-fa98e13a93c7 · SHA-256 `6a3a9f63cbfe0bc969ff2872f708971e1a59204346565b6125d174cf061fa1d6`
+- r2 · 2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-e6df6b1b-d657-4370-92ab-e9c083306f39.png`이다. SHA-256 `dd4483a2717554dc3281c0439b2e59fdbd79cc00326284d8c3165d5bc17d5a14`
