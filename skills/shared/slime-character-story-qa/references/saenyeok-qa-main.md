@@ -8,6 +8,50 @@
 - 현행 63장·713개 장면에서 경로별 673개 장면을 확인한다. 01.18에서 샘·불·별 면담 순서 6가지 중 하나를 선택한다. 면담과 5~7장의 밤이 교대로 이어지고 누적 순서에 맞는 대사가 나오는지 본다. 31.10의 위턱은 32.01~04, 아래턱은 32.05~08을 거쳐 32.09에 합류한다. 60.11의 ‘먼저 깨운다’는 61장, ‘함께 남는다’는 62장을 거쳐 63장으로 이어진다.
 - 24개 조합은 자동 검사 범위다. 선택 이력과 앞부분이 일치하는 첫 routes 항목에서 장면 순서를 읽는다. 공통 lines가 없으면 그 경로 인덱스의 variants를 대조한다. 63.06에서 앞선 선택의 흔적을 확인한다. 실플레이는 실제로 거친 조합만 보고한다.
 
+## 미등록 장면 집계
+
+[공용 판정 기준](../../../../docs/story-editor/illustration-main.md#미등록-장면-재검수)을 적용하기 전에 `slime-workflow`에서 아래 읽기 전용 예시로 잔여 목록을 구한다. 같은 작업공간의 비공개 실행본과 잠금 목록이 필요하다. 파일이 없으면 미확인으로 남긴다. 그림만 바뀌면 진행 판본이 같을 수 있어 파일 해시도 비교한다.
+
+```bash
+python3 - <<'PY'
+from collections import defaultdict
+from hashlib import sha256
+from pathlib import Path
+import json
+
+root = Path("../slime-server/.local")
+story_file = root / "saenyeok-story.json"
+art_file = root / "field-story-art.lock.json"
+story_data, art_data = story_file.read_bytes(), art_file.read_bytes()
+book = json.loads(story_data)
+lock = json.loads(art_data)
+bindings = lock["bindings"]["saenyeok"]
+scenes = book["scenes"]
+contexts = defaultdict(set)
+for route in book["routes"]:
+    path = route["scenes"]
+    for index, key in enumerate(path):
+        previous = path[index - 1] if index else None
+        following = path[index + 1] if index + 1 < len(path) else None
+        contexts[key].add((previous, following))
+
+reachable = set(contexts)
+missing = reachable.difference(bindings)
+held = {key for key in missing if scenes[key].get("picture") == "hold"}
+remaining = missing - held
+print("실행본", sha256(story_data).hexdigest(), "잠금", sha256(art_data).hexdigest())
+print("경로", len(book["routes"]), "도달", len(reachable), "연결 없음", len(missing),
+      "그중 유지", len(held), "재검수", len(remaining))
+for key in sorted(remaining):
+    print(key, scenes[key].get("picture", "미지정"), sorted(contexts[key], key=str))
+PY
+```
+
+- 출력의 앞뒤 번호는 경로상 이웃이다. 번호만 보고 표시 원본을 정하지 않는다. 같은 번호 쌍이라도 경로별 `variants`와 실제로 복원한 `heldPicture`를 대조한다. 잠금에 연결이 있어도 글 전용 또는 유지 지시가 우선할 수 있다.
+- 잔여 수는 전용 연결이 없는 도달 장면에서 그중 유지하는 장면만 뺀 값이다. 32.07처럼 의도한 글 전용도 이 목록에 남을 수 있다. 미지정 수·제작 필요 수·원본 수와 구분한다. 새 그림이 들어오면 바로 다음 장면의 유지 여부를 다시 판단한다.
+- [변환기 검사](../../../../workflow/tests/test_saenyeok_story.py)에서 유지 대상과 출처 쌍, 첫 공개 발화 인덱스(0부터 시작)를 확인한다. 49.03·54.08·58.08·59.05는 첫 지문 뒤, 59.02는 네 번째 발화, 60.11은 처음부터 공개한다. 62.07은 ‘함께 남는다’ 경로에만 있다. `AFTER_NARRATION`은 첫 지문 뒤 바로 대화가 시작되는 경우에 쓴다.
+- 서버 [필드 투영](../../../../../slime-server/app/field_story.py)의 장면 그림과 발화별 숨김을 함께 검사한다. 응답에 이미지 URL이 있어도 첫 지문에는 보이지 않을 수 있다. 마지막 발화가 계속 버튼과 합쳐질 때도 확인한다. 선택과 전투가 있는 단계는 미확정 입력을 그대로 둔다.
+
 ## 장면 삽화와 발화별 공개
 
 - 24경로의 직전·현재·다음 장면을 실행 순서로 비교한다. 13.06은 13.05의 그림과 대체문을 유지하고 13.07에서 교체한다. 37.08은 그림을 숨기고 37.09에서 다시 표시한다. 이전 그림 출처가 없는 구 저장은 유지 장면에서 글만 표시한다. 화자 초상화가 보이는 것과 장면 삽화가 남는 것을 구분한다.

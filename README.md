@@ -194,7 +194,7 @@ GUI는 작업과 검수 화면을 제공한다. 게이트웨이가 작업 요청
 - **관리 환경**은 [환경 진단과 선택 준비](#환경-진단과-선택-준비)에서 시작한다. Hermes 작업은 [접수와 복구](docs/management-clients.md#hermes-작업-검토와-접수-복구), [이력과 GPU 대기열](generators/hermes_agent/README.md#작업-이력과-gpu-대기열)에서 확인한다.
 - **제작 산출물**은 [검증·등록과 셀 애니메이션](docs/asset-artifacts.md)을 따른다. 골격 간 모션 전달은 [위치 기반 리타깃 설계안](docs/position-based-retargeting.md)에서 다룬다.
 - **이미지** 생성은 MiniMax H3를 사용한다.
-- **캐릭터 스토리 삽화**는 [제작 순서와 채택](docs/story-illustration-rules.md), [이미지 검수](docs/story-image-review.md), [편집기에서 화면 확인](docs/tools/story-editor/README.md#에피소드-검수) 순으로 찾아본다.
+- **캐릭터 스토리 삽화**는 [미등록 장면 재검수](docs/story-editor/illustration-main.md#미등록-장면-재검수), [제작 순서와 채택](docs/story-illustration-rules.md), [이미지 검수](docs/story-image-review.md), [편집기에서 화면 확인](docs/tools/story-editor/README.md#에피소드-검수) 순으로 찾아본다.
 - **모션**: [Kimodo 사용 설명](generators/kimodo/README.md)은 텍스트 모션 생성과 SOMA 렌더·포즈 출력을 설명한다. [리그·포즈 제작과 검수](docs/character-animation.md)에서 프레임 보정·시트 검증, 모션 재사용 기준과 리타깃 설계안을 확인한다. 외형 생성은 [이미지젠 사용 정책](docs/imagegen-usage-policy.md)을 따른다.
 - **음악·효과음·영상**: `generators/`의 해당 생성기별 README와 워크플로 화면에서 준비 및 실행 조건을 확인한다.
 - **검수·편집**: [공통 검수 절차](docs/tools/asset-review.md)와 [워크플로 소스 구조](workflow/README.md)를 참고한다. 맵·타일은 에셋 저장소의 등록 원본을 검증해 직접 읽는다.
