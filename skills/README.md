@@ -57,7 +57,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 
 ## 게임 배경음악
 
-[slime-minimax-bgm](shared/slime-minimax-bgm/SKILL.md)은 MiniMax 배경음악 생성, 원곡 길이·무음·종료 원인 검수와 분리된 MR의 반주 밀도 비교에 사용한다.
+[slime-minimax-bgm](shared/slime-minimax-bgm/SKILL.md)은 필드·도시·미로·전투 BGM 생성, 원곡·MR 비교 검수, 재생성, 음량 보정과 채택본 등록에 사용한다.
 
 ## 지면과 배경
 
