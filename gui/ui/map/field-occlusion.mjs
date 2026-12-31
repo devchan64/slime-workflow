@@ -10,10 +10,13 @@ function validateLayerPixels(displayLayerRecord) {
 
 // 앞쪽부터 남은 투과율을 줄여 같은 픽셀에 겹친 여러 물체의 기여도를 한 번씩만 센다.
 function measureForegroundCover(targetLayerRecord, foregroundLayerList) {
-  const remainingPixelAlpha = Float64Array.from(targetLayerRecord.pixels,
-    pixelAlphaValue => pixelAlphaValue / opaqueChannelValue);
-  const originalPixelArea = remainingPixelAlpha.reduce((totalPixelArea, currentPixelAlpha) =>
-    totalPixelArea + currentPixelAlpha, 0);
+  const remainingPixelAlpha = new Float64Array(targetLayerRecord.pixels.length);
+  let originalPixelArea = 0;
+  for (let layerPixelIndex = 0; layerPixelIndex < remainingPixelAlpha.length; layerPixelIndex++) {
+    const normalizedPixelAlpha = targetLayerRecord.pixels[layerPixelIndex] / opaqueChannelValue;
+    remainingPixelAlpha[layerPixelIndex] = normalizedPixelAlpha;
+    originalPixelArea += normalizedPixelAlpha;
+  }
   const coveringLayerAreas = [];
   let coveredPixelArea = 0;
   for (const foregroundLayerRecord of foregroundLayerList) {
@@ -24,7 +27,8 @@ function measureForegroundCover(targetLayerRecord, foregroundLayerList) {
     const offsetPixelTop = foregroundLayerRecord.top - targetLayerRecord.top;
     const overlapRightEdge = Math.min(targetLayerRecord.width, offsetPixelLeft + foregroundLayerRecord.width);
     const overlapBottomEdge = Math.min(targetLayerRecord.height, offsetPixelTop + foregroundLayerRecord.height);
-    if (overlapRightEdge <= Math.max(0, offsetPixelLeft)) continue;
+    if (overlapRightEdge <= Math.max(0, offsetPixelLeft)
+        || overlapBottomEdge <= Math.max(0, offsetPixelTop)) continue;
     let layerPixelArea = 0;
     for (let targetPixelRow = Math.max(0, offsetPixelTop); targetPixelRow < overlapBottomEdge; targetPixelRow++) {
       for (let targetPixelColumn = Math.max(0, offsetPixelLeft); targetPixelColumn < overlapRightEdge; targetPixelColumn++) {
@@ -52,7 +56,7 @@ function measureForegroundCover(targetLayerRecord, foregroundLayerList) {
 
 // 입력 순서는 실제 그리기 순서다. 같은 depth의 컨테이너와 자식을 다시 정렬하지 않는다.
 // 읽을 수 없는 앞쪽 레이어가 있으면 측정치를 하한으로만 남긴다.
-export function inspectFieldLayers(orderedDisplayLayers) {
+export function inspectFieldLayers(orderedDisplayLayers, projectedRoadLayers = []) {
   const foregroundLayerList = [];
   const unavailableLayerIds = [];
   const measuredLayerRecords = [];
@@ -70,5 +74,10 @@ export function inspectFieldLayers(orderedDisplayLayers) {
     }
     foregroundLayerList.push(displayLayerRecord);
   }
-  return {measuredLayerRecords, unavailableLayerIds};
+  // 도로 상면끼리는 가리지 않는다. 이미 검증한 표시 순서를 매 칸 다시 만들지 않는다.
+  const roadCoverRecords = projectedRoadLayers.map(roadLayerRecord => {
+    const measuredRoadRecord = measureForegroundCover(roadLayerRecord, foregroundLayerList);
+    return {...measuredRoadRecord, incomplete:unavailableLayerIds.length > 0 || measuredRoadRecord.coveredRatio === null};
+  });
+  return {measuredLayerRecords, unavailableLayerIds, roadCoverRecords};
 }

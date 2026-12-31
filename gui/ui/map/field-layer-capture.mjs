@@ -84,8 +84,7 @@ export function inspectReviewScene(currentFieldScene, registeredSceneLayers, pro
     if (layerSourceRecord) appendSceneLayer(currentSceneChild,layerSourceRecord);
   }
   // 도로는 차폐물이 아니다. 각 도로 칸의 투영 상면과 화면 물체의 겹침만 별도로 집계한다.
-  const roadCoverRecords = [];
-  const foregroundLayerList = orderedDisplayLayers.map(displayLayerRecord => ({...displayLayerRecord,target:false}));
+  const projectedRoadLayers = [];
   for (const {position,points} of projectedRoadCells) {
     const horizontalScreenPoints = points.map(currentScreenPoint => currentScreenPoint.x);
     const verticalScreenPoints = points.map(currentScreenPoint => currentScreenPoint.y);
@@ -98,8 +97,7 @@ export function inspectReviewScene(currentFieldScene, registeredSceneLayers, pro
     });
     const roadLayerRecord = {...roadLayerPixels,position,id:position.column+','+position.row,
       kind:fieldLayerKinds.road,target:true,alpha:1};
-    const {measuredLayerRecords} = inspectFieldLayers([roadLayerRecord,...foregroundLayerList]);
-    roadCoverRecords.push(...measuredLayerRecords);
+    projectedRoadLayers.push(roadLayerRecord);
   }
-  return {...inspectFieldLayers(orderedDisplayLayers),roadCoverRecords,captureLayerErrors};
+  return {...inspectFieldLayers(orderedDisplayLayers,projectedRoadLayers),captureLayerErrors};
 }

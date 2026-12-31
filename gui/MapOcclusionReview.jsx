@@ -16,11 +16,12 @@ function RotationReviewResult({rotationReviewRecord}) {
     ...allLayerRecords.filter(currentLayerRecord=>currentLayerRecord.incomplete).map(currentLayerRecord=>currentLayerRecord.id)]);
   const coveredLayerRecords=allLayerRecords.filter(currentLayerRecord=>currentLayerRecord.coveredRatio>0)
     .sort((firstLayerRecord,secondLayerRecord)=>secondLayerRecord.coveredRatio-firstLayerRecord.coveredRatio);
-  return <details>
+  const [showLayerDetails,setShowLayerDetails]=useState(false);
+  return <details onToggle={toggleLayerEvent=>setShowLayerDetails(toggleLayerEvent.currentTarget.open)}>
     <summary>{angle}° · 표시 {measuredLayerRecords.length}개 · 도로 {roadCoverRecords.length}면 · 겹침 {coveredLayerRecords.length}건 · 미판정 {uncertainLayerIds.size}개</summary>
     {uncertainLayerIds.size>0 && <p>미판정 대상 또는 누락된 원본 {[...uncertainLayerIds].join(', ')}</p>}
     {captureLayerErrors.map((layerCaptureError,errorRecordIndex)=><p key={errorRecordIndex}>{layerCaptureError.id} · {layerCaptureError.reason}</p>)}
-    <ol>{coveredLayerRecords.map((currentLayerRecord,layerRecordIndex)=>{
+    <ol>{showLayerDetails && coveredLayerRecords.map((currentLayerRecord,layerRecordIndex)=>{
       const {position,coveredRatio,coveringLayerAreas,approximate,incomplete}=currentLayerRecord;
       const usesEstimatedPlate=approximate||coveringLayerAreas.some(currentCoverLayer=>currentCoverLayer.approximate);
       return <li key={layerRecordIndex}>

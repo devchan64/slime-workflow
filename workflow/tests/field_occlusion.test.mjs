@@ -84,3 +84,14 @@ test('도시 포장과 야외 흙길·돌길을 도로 검사에 포함하고 �
   const roadSurfaceNames=runInNewContext(fieldViewSource.slice(terrainSourceStart,terrainSourceEnd)+'reviewRoadSurfaces');
   assert.deepEqual([...roadSurfaceNames].sort(),['dirt-road','paving','road','stone-road']);
 });
+
+test('같은 위치의 도로 윗면들은 서로 가리지 않고 앞쪽 물체에만 영향을 받는다', () => {
+  const roadLayerRecords=[createPixelLayer('road',[255,255]),createPixelLayer('bridge',[255,255])];
+  const frontLayerRecords=[createPixelLayer('tree',[255,0]),createPixelLayer('outside',[255,255],{top:11})];
+  const {roadCoverRecords}=inspectFieldLayers(frontLayerRecords,roadLayerRecords);
+  for(const [roadLayerIndex,currentRoadLayer] of roadLayerRecords.entries()){
+    const {measuredLayerRecords}=inspectFieldLayers([{...currentRoadLayer,target:true},...frontLayerRecords]);
+    assert.deepEqual(roadCoverRecords[roadLayerIndex],measuredLayerRecords[0]);
+    assert.equal(roadCoverRecords[roadLayerIndex].coveredRatio,.5);
+  }
+});
