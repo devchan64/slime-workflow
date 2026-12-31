@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {runInNewContext} from 'node:vm'
+import {fieldLayerKinds} from '../../gui/ui/map/field-layer-capture.mjs'
 
 const read = name => readFileSync(new URL('../../gui/ui/map/'+name, import.meta.url),'utf8')
 const review = read('block-map-review.js')
@@ -113,12 +114,19 @@ function sources() {
 }
 function guardLabels() {
   const code=section(field,'const guardBoundsByGate=', 'if(currentViewSettings.temporaryBillboard)')
-  const position={column:0,row:16}
+  const position={id:'west',column:0,row:16}
+  const northExitPosition={id:'north',column:16,row:0}
+  const registeredReviewLayers=[]
   const bounds={top:10,bottom:55,centerX:35,width:60}
   const image={setOrigin(){return this},setDepth(){return this},setScale(){},getBounds(){return bounds},width:256}
   const calls=[]
   runInNewContext(code,{
-    currentMapRecord:{guardCenters:[{position,offsetX:0,offsetY:0}],connections:[{column:16,row:0},position]},
+    fieldLayerKinds,
+    registerReviewLayer(renderedReviewObject,{kind,id,position}){
+      assert.ok(renderedReviewObject)
+      registeredReviewLayers.push([kind,id,position])
+    },
+    currentMapRecord:{guardCenters:[{id:'guard',position,offsetX:0,offsetY:0}],connections:[northExitPosition,position]},
     currentFieldScene:{add:{image:()=>image}},currentFieldFrame:{options:{tileWidth:80}},
     currentFieldWaypointObjects:[],FIELD_REVIEW_TOWER_DEPTH:1,GUARD_CENTER_FOOTPRINT_SIZE:2,
     resolveGuardDisplayPlacement:()=>({cells:[position]}),projectGuardDisplayCenter:()=>({x:10,y:20}),
@@ -127,6 +135,11 @@ function guardLabels() {
     drawWaypoint(scene,gate,x,y,obstacle){calls.push([x,y,obstacle]);return image}
   })
   assert.deepEqual(calls,[[16,0,undefined],[0,16,bounds]])
+  assert.deepEqual(registeredReviewLayers,[
+    [fieldLayerKinds.guard,'guard',position],
+    [fieldLayerKinds.exit,'north',northExitPosition],
+    [fieldLayerKinds.exit,'west',position],
+  ])
 }
 
 function guardDepth() {
