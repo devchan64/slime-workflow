@@ -11,15 +11,31 @@ import {answerState, classifyAnswers, describeProgress, filterOptions, progressT
 import {listQuery, pageSizes, readListQuery, reportPage, returnTarget} from "./reportList.mjs";
 
 export function ReportProgress({progress}) {
-  if (progress === undefined) return <span>답변 상태 조회 중…</span>;
+  if (progress === undefined) return <StatusTag tone="running">답변 상태 조회 중…</StatusTag>;
+  if (!progress) return <StatusTag>답변 상태 확인 불가</StatusTag>;
+  const confirmed = progress.approved + progress.rejected;
+  const remaining = progress.total - confirmed;
   return <div className="report-progress">
-    <StatusTag tone={progressTone[classifyAnswers(progress)]}>{describeProgress(progress)}</StatusTag>
-    {progress && <>
+    <div className="report-card-state">
+      <StatusTag tone={progressTone[classifyAnswers(progress)]}>{describeProgress(progress)}</StatusTag>
+      {remaining > 0 && <strong>미응답 {remaining}건</strong>}
+    </div>
+    <progress aria-label="확정한 답변" value={confirmed} max={progress.total || 1}/>
+    <div className="report-card-stats">
       <span>승인 {progress.approved} · 반려 {progress.rejected}</span>
       {progress.approved > 0 && <span>AI 처리 완료 {progress.done}/{progress.approved}
         {progress.processing > 0 && " · 처리 중 " + progress.processing}</span>}
-    </>}
+    </div>
   </div>;
+}
+
+const registrationTime = new Intl.DateTimeFormat("ko-KR", {
+  year:"numeric", month:"2-digit", day:"2-digit", hour:"2-digit", minute:"2-digit", hourCycle:"h23",
+});
+
+function formatRegistration(value) {
+  const date = new Date(value);
+  return value && Number.isFinite(date.getTime()) ? registrationTime.format(date) : "시각 미확인";
 }
 
 function ReportPageJump({page, pages, disabled, hintId, move}) {
@@ -142,7 +158,7 @@ export default function ReportList({reports, refresh, loading, error, search}) {
         }}>전체 상태에서 보기 ({result.counts[answerState.all]}건)</button>
       </div>}
       <GalleryPagination navRef={navRef} label="리포트 페이지 이동" hintId={hintId} hint={hint}
-        count={"검색 결과 "+result.total+"건"+(result.pages > 1 ? " · "+result.first+"–"+result.last+" / "+result.total : "")}
+        count={result.pages > 1 ? "검색 결과 "+result.first+"–"+result.last+" / "+result.total+"건" : "검색 결과 "+result.total+"건"}
         range={result.pages > 1 ?
           <ReportPageJump key={[result.page, result.pages, query.state, query.term, query.size].join("/")}
             page={result.page} pages={result.pages} disabled={busy || dirty} hintId={hintId} move={move}/> :
@@ -151,12 +167,14 @@ export default function ReportList({reports, refresh, loading, error, search}) {
         next={{label:"다음 페이지", disabled:busy || dirty || result.page >= result.pages, onClick:() => move(result.page+1)}}/>
     </div>
     <div ref={galleryRef}>
-      <GalleryLayout role="group" aria-label="리포트 검색 결과">
+      <GalleryLayout className="report-cards" role="group" aria-label="리포트 검색 결과">
         {result.rows.map(row => <GalleryCard key={row.report_id} id={row.report_id} identifierLabel="리포트 ID"
           aria-label={row.title} preview={<div className="gallery-card-caption">
-            <strong>{row.title}</strong>
+            <div className="report-card-heading">
+              <h3>{row.title}</h3>
+              <time className="report-meta" dateTime={row.created_at}>등록 {formatRegistration(row.created_at)}</time>
+            </div>
             <ReportProgress progress={row.progress}/>
-            <time className="report-meta" dateTime={row.created_at}>등록 {new Date(row.created_at).toLocaleString("ko-KR")}</time>
           </div>}
           action={<ButtonLink icon="next" data-report-id={row.report_id} aria-label={row.title+" 상세 보기"}
             href={listQuery(current, {report:row.report_id})}>상세 보기</ButtonLink>}/>)}

@@ -77,3 +77,20 @@ test('등록 순서가 바뀌면 복귀 카드의 새 페이지를 찾고 상태
   rows[9] = row(9,2,0);
   assert.equal(reportPage(rows,query,'demo-9').page,1);
 });
+
+test('목록 카드에서 승인과 반려를 합산하고 남은 문항과 AI 처리 수를 구분한다', () => {
+  const progress = {total:12, approved:7, rejected:2, done:4, processing:1};
+  const html = renderToStaticMarkup(React.createElement(entry.exports.ReportProgress, {progress}));
+  assert.match(html, /답변 중 · 9\/12/);
+  assert.match(html, /미응답 3건/);
+  assert.match(html, /<progress[^>]*value="9"[^>]*max="12"/);
+  assert.match(html, /AI 처리 완료 4\/7 · 처리 중 1/);
+});
+
+test('조회 중이거나 상태를 모르는 리포트에는 진행률과 남은 건수를 표시하지 않는다', () => {
+  for (const progress of [undefined, null]) {
+    const html = renderToStaticMarkup(React.createElement(entry.exports.ReportProgress, {progress}));
+    assert.doesNotMatch(html, /<progress|미응답/);
+    assert.match(html, progress === undefined ? /조회 중/ : /확인 불가/);
+  }
+});

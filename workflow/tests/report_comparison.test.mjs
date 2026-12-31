@@ -141,3 +141,14 @@ test('필터 결과의 처음과 끝에서만 해당 방향의 문항 이동을 
     assert.equal(next.includes('disabled'), row.number === 26);
   }
 });
+
+test('상세 진행률은 임시 선택을 확정 수와 구분하고 처리 현황을 표시한다', () => {
+  const progress = {total:10, approved:4, rejected:2, processing:1, done:3};
+  const html = renderToStaticMarkup(React.createElement(entry.exports.ReportOverview, {
+    progress, answers:[{}, {}],
+  }));
+  assert.match(html, /답변 확정 6 \/ 10/);
+  assert.match(html, /확정 전 선택 2/);
+  assert.match(html, /미선택 2/);
+  assert.match(html, /AI 처리 완료 3 \/ 4 · 처리 중 1/);
+});

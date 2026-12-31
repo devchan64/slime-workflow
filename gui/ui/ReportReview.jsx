@@ -18,7 +18,7 @@ import ConversationLink from "../ConversationLink.jsx";
 import GeneratorSectionCard from "../GeneratorSectionCard.jsx";
 import {ReviewLayout, ReviewActions} from "../ReviewLayout.jsx";
 import SegmentedControl from "../SegmentedControl.jsx";
-import {answerOptions, countProgress, decision, describeProgress, itemTone, selectedAnswers, statusLabels} from "./reportProgress.mjs";
+import {bulkCandidates, checkBulkComparisons, answerOptions, countProgress, decision, describeProgress, itemTone, selectedAnswers, statusLabels} from "./reportProgress.mjs";
 
 const commands = {list:"hermes-report-list", get:"hermes-report-get", answer:"hermes-report-answer", memo:"hermes-report-memo"};
 
@@ -166,6 +166,7 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange, me
       : waiting && item.status === decision.pending && <p role="status">비교 이미지를 모두 불러오면 승인할 수 있습니다.</p>}
     {item.status === decision.pending ?
       <div className={item.choices ? "report-options report-custom-options" : "report-options"}>
+        <strong>판단</strong>
         <SegmentedControl label={"판단 선택지 ("+item.id+")"} value={value} options={options} onChange={onChange}/>
       </div> :
       <StatusTag tone={itemTone[item.status]}>{statusLabels.get(item.status) ?? "상태 확인 필요"}{selected && " · "+selected.label}</StatusTag>}
@@ -225,6 +226,32 @@ async function loadMissingProgress(reports, signal, setData) {
   }
 }
 
+export function ReportOverview({progress, answers}) {
+  if (!progress) return <ReportProgress progress={progress}/>;
+  const confirmed = progress.approved + progress.rejected;
+  const remaining = progress.total - confirmed - answers.length;
+  return <section className="report-overview" aria-label="검수 진행률">
+    <div className="report-counts">
+      <strong>답변 확정 {confirmed} / {progress.total}</strong>
+      <span>승인 {progress.approved}</span>
+      <span>반려 {progress.rejected}</span>
+      <span>확정 전 선택 {answers.length}</span>
+      <span>미선택 {remaining}</span>
+    </div>
+    <progress aria-label="확정한 답변" value={confirmed} max={progress.total || 1}/>
+    {progress.approved > 0 && <span className="report-meta">AI 처리 완료 {progress.done} / {progress.approved} · 처리 중 {progress.processing}</span>}
+  </section>;
+}
+
+function loadComparison(path) {
+  return new Promise((resolve, reject) => {
+    const image = new Image();
+    image.onload = () => resolve();
+    image.onerror = reject;
+    image.src = hermesMediaUrl(path);
+  });
+}
+
 export default function ReportReview() {
   const id = new URLSearchParams(location.search).get(reportKey);
   const [revision, setRevision] = useState(0);
@@ -237,6 +264,8 @@ export default function ReportReview() {
   const [reviewing, setReviewing] = useState(false);
   const [memoSaves] = useState(() => new Map());
   const [preparing, setPreparing] = useState(false);
+  const [checking, setChecking] = useState(false);
+  const [previousChoices, setPreviousChoices] = useState(null);
   const listHref = id && listQuery(readListQuery(location.search), {focus:id});
   const reviewRef = useRef(null);
   const triggerRef = useRef(null);
@@ -245,6 +274,10 @@ export default function ReportReview() {
   const sections = useMemo(() => id && data ? renderBody(data) : null, [id, data]);
   const answers = id && data ? selectedAnswers(data.items, choices) : [];
   const navigation = useReportItems(id && data ? data.items : [], choices);
+  const progress = id && data ? countProgress(data.items) : null;
+  const bulkActions = id && data ? [decision.approved, decision.rejected].map(target => ({
+    target, candidates:bulkCandidates(data.items, choices, target),
+  })) : [];
   const hasPending = id && data?.items.some(item => item.status === decision.pending);
 
   useEffect(() => {
@@ -287,6 +320,7 @@ export default function ReportReview() {
   }, []);
 
   const choose = React.useCallback((itemId, value) => {
+    setPreviousChoices(null);
     navigation.remember(itemId);
     setChoices(previous => {
       const next = new Map(previous);
@@ -296,6 +330,30 @@ export default function ReportReview() {
     });
     setMessage("");
   }, [navigation.remember]);
+
+  async function chooseAll(target, candidates) {
+    if (submitting.current || !candidates.length) return;
+    submitting.current = true;
+    setMessage("");
+    setError("");
+    try {
+      if (target === decision.approved) {
+        setChecking(true);
+        const failures = await checkBulkComparisons(candidates, loadComparison);
+        if (failures.length) {
+          setError("비교 이미지를 불러오지 못해 일괄 승인을 적용하지 않았습니다. 파일을 확인한 뒤 다시 시도하세요. " + failures.join(", "));
+          return;
+        }
+      }
+      const next = new Map(choices);
+      for (const {item, value} of candidates) next.set(item.id, value);
+      setPreviousChoices(choices);
+      setChoices(next);
+    } finally {
+      setChecking(false);
+      submitting.current = false;
+    }
+  }
 
   async function reviewAnswers() {
     if (submitting.current || !answers.length) return;
@@ -324,6 +382,7 @@ export default function ReportReview() {
         report_id:id, answers:answers.map(({id, decision, choice_id}) => choice_id ? {id, decision, choice_id} : {id, decision}),
       });
       setData(response);
+      setPreviousChoices(null);
       setChoices(new Map());
       setMessage(answers.length+"건을 확정했습니다. "+describeProgress(countProgress(response.items)));
       setReviewing(false);
@@ -347,27 +406,54 @@ export default function ReportReview() {
       loading={loading} error={error} refresh={() => setRevision(value => value + 1)}/>}
     {data && id && <>
       <GeneratorSectionCard defaultOpen title={data.title} summary={id}>
-        <ReportProgress progress={countProgress(data.items)}/>
+        <ReportOverview progress={progress} answers={answers}/>
         {sections.body.some(node => typeof node === "string" ? node.trim() : node) && <div className="report-body" tabIndex={0} role="region" aria-label="리포트 본문">{sections.body}</div>}
       </GeneratorSectionCard>
-      <GeneratorSectionCard defaultOpen title="검수 항목" summary={answers.length ? "확정 전 "+answers.length+"건" : describeProgress(countProgress(data.items))}>
-        {hasPending && <p>검색 결과 밖과 다른 페이지에서 선택한 답변도 함께 검토합니다. 미응답은 나중에 답변할 수 있습니다.</p>}
-        <ReportItemNavigation navigation={navigation} choices={choices} disabled={reviewing || preparing} review={reviewAnswers}/>
+      <GeneratorSectionCard defaultOpen title="검수 항목" summary={answers.length ? "확정 전 "+answers.length+"건" : describeProgress(progress)}>
+        {hasPending && !reviewing && !preparing && <section className="report-bulk" aria-label="일괄 판단">
+          <div>
+            <strong>리포트 전체 · 일괄 선택</strong>
+            <p>검색 결과 밖의 미선택 문항도 포함합니다. 같은 판단에 여러 안이 있으면 직접 선택하세요.</p>
+          </div>
+          {checking ? <p role="status">승인할 문항의 비교 이미지를 확인하고 있습니다.</p> :
+            <div className="ui-action-row">
+              {bulkActions.map(({target, candidates}) => {
+                return <ActionButton key={target} onClick={() => chooseAll(target, candidates)}
+                  disabled={!candidates.length}>
+                  일괄 {statusLabels.get(target)} ({candidates.length}건)
+                </ActionButton>;
+              })}
+              {previousChoices && <ActionButton onClick={() => {
+                setChoices(previousChoices);
+                setPreviousChoices(null);
+                setError("");
+              }}>일괄 선택 취소</ActionButton>}
+            </div>}
+          {!checking && bulkActions.some(action => !action.candidates.length) &&
+            <small>0건인 판단은 대상이 없습니다. 기존 선택은 문항에서 수정할 수 있습니다.</small>}
+          {error && <p role="alert">{error}</p>}
+        </section>}
+        <ReportItemNavigation navigation={navigation} choices={choices} disabled={reviewing || preparing || checking} review={reviewAnswers}/>
         {/* 페이지 밖의 초안과 저장 콜백은 답변 검토가 끝날 때까지 유지한다. */}
         <ol className="report-rows" ref={navigation.list}>
           {data.items.map((item,index) => <VisitedItem number={index+1} navigation={navigation.visibleIds.has(item.id) ? navigation : undefined} hidden={!navigation.visibleIds.has(item.id)}
-            onMemoSaved={updateMemo} key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing || preparing} memoSaves={memoSaves}
+            onMemoSaved={updateMemo} key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing || preparing || checking} memoSaves={memoSaves}
             value={choices.get(item.id) ?? decision.pending} onSelect={choose}/>)}
         </ol>
-        {!reviewing && error && <p role="alert">{error}</p>}
+
         {hasPending && !reviewing && <ActionButton buttonRef={triggerRef} variant="primary"
-          reasons={[preparing && "메모를 저장하고 있습니다.", !answers.length && "승인 또는 반려를 선택하면 답변을 검토할 수 있습니다."]}
+          reasons={[checking && "이미지 확인 후 검토할 수 있습니다.", preparing && "메모를 저장하고 있습니다.", !answers.length && "승인 또는 반려를 선택하면 답변을 검토할 수 있습니다."]}
           onClick={reviewAnswers}>선택한 답변 검토 ({answers.length}건)</ActionButton>}
       </GeneratorSectionCard>
       {reviewing && <ReviewLayout label="답변 확정 전 확인" ref={reviewRef} className="ui-focus-target">
         <h2>답변 {answers.length}건 확인</h2>
+        <div className="report-counts">
+          {[decision.approved, decision.rejected].map(target => <StatusTag key={target} tone={itemTone[target]}>
+            {statusLabels.get(target)} {answers.filter(answer => answer.decision === target).length}건
+          </StatusTag>)}
+        </div>
         <p>확정한 답변은 변경할 수 없습니다. 선택을 바꾸려면 취소하세요.</p>
-        <ul>{answers.map(answer => <li key={answer.id}>
+        <ul className="report-confirm-list">{answers.map(answer => <li key={answer.id}>
           <StatusTag tone={itemTone[answer.decision]}>{statusLabels.get(answer.decision)}{answer.label && " · "+answer.label}</StatusTag> · {answer.question} ({answer.id})
         </li>)}</ul>
         {error && <p role="alert">{error} 선택은 유지됩니다. 저장 여부가 불확실하면 새로고침해 확인하세요.</p>}

@@ -1521,21 +1521,30 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-page .report-search .gallery-search-controls {flex-wrap:wrap}
 .report-page .report-page-jump {display:flex;align-items:center;gap:.5rem;margin:0;padding:0;white-space:nowrap}
 .report-page .report-page-jump input {width:5rem;min-width:0;text-align:center}
+.report-list-controls {gap:.875rem}
+.report-list-controls .gallery-results-bar {border-block-start:1px solid var(--line);padding-block-start:.75rem;margin:0;font-variant-numeric:tabular-nums}
 .report-list-controls .gallery-results-bar > nav {max-width:100%;flex-wrap:wrap}
+.report-list-controls .gallery-page-hint:empty {display:none}
 .report-page .report-list-controls .ui-segmented-track {width:100%;box-sizing:border-box}
 .report-list-controls .ui-segmented-track label > span {display:flex;align-items:center;justify-content:center;gap:.5rem;flex-wrap:wrap}
-.report-list-controls .ui-segmented-track span > span {font-variant-numeric:tabular-nums}
-.report-page .ui-card-gallery {align-items:stretch}
-.report-page .gallery-card-caption {gap:.5rem}
-.report-page .gallery-card-caption time {font-size:.875rem;line-height:1.5}
-.report-page .gallery-card-caption .report-progress {display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .5rem;font-size:.875rem;line-height:1.5}
-.report-page .ui-gallery-card:focus-within {border-color:var(--accent)}
-@media (max-width:34rem) {
+.report-list-controls .ui-segmented-track span > span {min-width:2ch;padding:.125rem .5rem;border:1px solid currentColor;border-radius:1rem;font-size:var(--ui-font-meta);font-variant-numeric:tabular-nums}
+@container control-panel (max-width:38rem) {
   .report-list-controls .ui-segmented-track {grid-auto-flow:row;grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-.report-page .ui-gallery-card {display:flex;flex-direction:column;justify-content:space-between}
+.report-page .report-cards {grid-template-columns:repeat(auto-fill,minmax(min(100%,21rem),1fr));align-items:stretch;gap:1rem}
+.report-cards .ui-gallery-card {display:flex;flex-direction:column;border-radius:.75rem}
+.report-cards .ui-gallery-card:is(:hover,:focus-within) {border-color:var(--accent)}
+.report-cards .gallery-card-preview {flex:1;align-items:stretch;padding:1rem;box-sizing:border-box}
+.report-cards .gallery-card-caption {grid-template-rows:1fr auto;justify-items:start;gap:1rem}
+.report-card-heading h3 {margin:0 0 .375rem;font-size:var(--ui-font-section);line-height:1.45;color:var(--heading);text-wrap:pretty}
+.report-card-heading time,.report-cards .report-progress {font-size:var(--ui-font-meta);line-height:1.5;font-variant-numeric:tabular-nums}
+.report-cards .report-progress {width:100%;gap:.5rem;justify-items:stretch}
+.report-card-state,.report-card-stats {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.375rem .75rem}
+.report-card-state strong {color:var(--heading)}
+.report-card-stats {color:var(--muted)}
+.report-cards .card-identifier-footer {align-items:center;padding:.75rem 1rem;border-block-start:1px solid var(--line);background:var(--control)}
 .report-page .generator-section-card-summary {display:inline-block;max-width:100%;margin-inline:0;padding-inline-start:.7rem}
-.report-page .report-progress + .report-body {margin-block-start:.75rem}
+.report-page .report-overview + .report-body {margin-block-start:.75rem}
 .report-page .report-body > :first-child {margin-block-start:0}
 .report-page .report-body > :last-child {margin-block-end:0}
 .report-page .generator-section-card > summary:focus-visible {outline:2px solid var(--accent);outline-offset:-3px}
@@ -1543,8 +1552,19 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-page .report-body pre,.report-result {white-space:pre-wrap;overflow-wrap:anywhere}
 .report-page .report-body table {width:100%;border-collapse:collapse}
 .report-page .report-body :is(th,td) {text-align:start;vertical-align:top;padding:.5rem;border:1px solid var(--line)}
-.report-rows {list-style:none;padding:0;margin:0}
-.report-rows > li {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1rem;padding-block:.8rem}
+.report-overview {display:grid;gap:.5rem;font-variant-numeric:tabular-nums}
+.report-overview progress,.report-cards progress {width:100%;height:.7rem;accent-color:var(--accent)}
+.report-counts {display:flex;flex-wrap:wrap;align-items:center;gap:.5rem 1.25rem}
+.report-counts strong {margin-inline-end:auto;color:var(--heading);font-size:var(--ui-font-section)}
+.report-bulk {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.75rem;padding:1rem;border-radius:.75rem;background:var(--control)}
+.report-bulk > div:first-child {flex:1 1 22rem}
+.report-bulk p {margin:.25rem 0 0}
+.report-bulk p:not([role]),.report-bulk small {font-size:var(--ui-font-meta);color:var(--muted);line-height:1.5}
+.report-bulk :is(small,[role=alert]) {flex-basis:100%}
+.report-confirm-list {list-style:none;padding:0}
+.report-confirm-list li {padding-block:.75rem;border-block-start:1px solid var(--line);line-height:1.65}
+.report-rows {list-style:none;padding:0;margin:0;display:grid;grid-template-columns:minmax(0,1fr);gap:1.25rem}
+.report-rows > li {display:flex;flex-wrap:wrap;align-items:center;gap:1rem;padding:clamp(.75rem,2cqi,1.5rem);border:1px solid var(--line);border-radius:.75rem;scroll-margin-top:8rem}
 .report-rows > li > .report-memo {flex:1 1 100%;min-width:0}
 .report-memo label {display:grid;gap:.4rem}
 .report-memo textarea {box-sizing:border-box;width:100%;resize:vertical;font:inherit;padding:.6rem}
@@ -1561,7 +1581,7 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 @media (min-width:48rem) and (min-height:32rem) {
   .report-item-nav {position:sticky;top:0;z-index:2}
 }
-.report-rows > li + li {border-block-start:1px solid var(--line)}
+.report-rows > li:focus-within {border-color:var(--accent)}
 .report-step {flex:1 1 100%;background:var(--surface);padding-block:.5rem}
 .report-step .gallery-results-bar {margin:0}
 .report-step .report-meta {font-size:var(--ui-font-meta);margin-inline-start:.5rem}
@@ -1578,7 +1598,10 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-rows > li > .ui-segmented {flex:1 1 100%}
 .report-rows {container-type:inline-size}
 .report-comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,15rem),1fr));gap:.5rem}
-.report-comparison figure {min-width:0;margin:0}
+.report-comparison figure {min-width:0;margin:0;border:1px solid var(--line);border-radius:.625rem;background:var(--input-bg)}
+.report-comparison figure:last-child {border-color:var(--accent)}
+.report-comparison figcaption {padding:.625rem .875rem;background:var(--control);border-radius:.625rem .625rem 0 0}
+.report-comparison figure img {border-radius:0 0 .625rem .625rem}
 .report-comparison figure:last-child strong {color:var(--accent)}
 .report-comparison figcaption {display:flex;justify-content:space-between;align-items:center;gap:.5rem;flex-wrap:wrap}
 .report-comparison figcaption span {font-size:.875rem;color:var(--muted)}
@@ -1593,7 +1616,11 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .report-rows > li > .report-note {flex:1 1 100%;display:grid;gap:.5rem}
 .report-note h3 {margin:0;font-size:var(--ui-font-section);line-height:1.5;text-wrap:pretty}
 
-.report-rows > li > .report-options {flex:1 1 100%;min-width:0}
+.report-rows > li > .report-options {flex:1 1 100%;min-width:0;display:grid;align-items:center;gap:.75rem}
+@container (min-width:34rem) {
+  .report-options:not(.report-custom-options) {grid-template-columns:auto minmax(0,1fr)}
+}
+.report-memo {border-block-start:1px solid var(--line);padding-block-start:.875rem}
 .report-page .report-custom-options .ui-segmented-track {width:100%;grid-auto-flow:row;box-sizing:border-box;gap:.25rem}
 .report-custom-options .ui-segmented-track label > span {justify-items:start;text-align:start;white-space:normal;overflow-wrap:anywhere}
 .report-focus {border-inline-start:3px solid var(--accent);padding-inline-start:1rem;min-width:0}

@@ -64,3 +64,37 @@ export function classifyAnswers(progress) {
   if (!answered) return answerState.none;
   return answered === progress.total ? answerState.complete : answerState.partial;
 }
+
+// 기존 개별 선택은 보존하고, 같은 판단에 여러 안이 있으면 사용자가 직접 고른다.
+export function bulkCandidates(items, choices, target) {
+  const candidates = [];
+  for (const item of items) {
+    if (item.status !== decision.pending || choices.has(item.id)) continue;
+    const options = item.choices?.filter(option => option.decision === target);
+    if (options && options.length !== 1) continue;
+    candidates.push({item, value:options ? options[0].id : target});
+  }
+  return candidates;
+}
+
+// 긴 리포트도 한 번에 네 문항까지만 읽는다. 이미지 오류가 나면 선택을 적용하지 않는다.
+export async function checkBulkComparisons(candidates, loadImage) {
+  const queue = candidates.values();
+  const failures = [];
+  async function checkNext() {
+    for (const {item} of queue) {
+      if (item.comparison === undefined) continue;
+      const {before, after, reference} = item.comparison ?? {};
+      try {
+        if (!before || !after) throw new Error("비교 이미지 누락");
+        if (reference) await loadImage(reference);
+        await loadImage(before);
+        await loadImage(after);
+      } catch {
+        failures.push(item.id);
+      }
+    }
+  }
+  await Promise.all(Array.from({length:4}, checkNext));
+  return failures;
+}
