@@ -9,8 +9,9 @@ import * as Phaser from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/phas
 import {FIELD_TILE_BOUNDARY_ALPHA,FIELD_RENDER_METRICS,updateFieldActorOcclusion,resolveGuardDisplayPlacement,projectGuardDisplayCenter,GUARD_CENTER_FOOTPRINT_SIZE,drawTownMaterialEdges,drawFieldCellObjects,drawFieldSceneryObject,resolveFieldSceneryPlacement,resolveFieldSceneryDepth,resolveFieldSurfaceDepth,drawFieldAuraPanel,drawFieldMeshBoundary,buildFieldBoundaryPanels,rotateSurfacePosition} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
 const reviewTerrain = Object.freeze({
- road: 'road', water: 'water', reedBed: 'reed-bed', paving: 'paving', grass: 'grass',
+ road: 'road', dirtRoad:'dirt-road', stoneRoad:'stone-road', water: 'water', reedBed: 'reed-bed', paving: 'paving', grass: 'grass',
 });
+const reviewRoadSurfaces=new Set([reviewTerrain.road,reviewTerrain.dirtRoad,reviewTerrain.stoneRoad,reviewTerrain.paving]);
 const connectedTerrain = new Set([reviewTerrain.road, reviewTerrain.water]);
 const reviewObject = Object.freeze({ wardTower: 'ward-tower', decoration: 'decoration' });
 const actorFacing = Object.freeze({ left: 'left', right: 'right' });
@@ -298,7 +299,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    const projectedRoadCells=[];
    for(const {cell,faces} of currentReviewFrame.cells){
     const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[cell.row][cell.column]];
-    if(currentTerrainName!==reviewTerrain.road)continue;
+    if(!reviewRoadSurfaces.has(currentTerrainName))continue;
     for(const currentSurfaceFace of faces){
      if(currentSurfaceFace.top)projectedRoadCells.push({position:cell,points:currentSurfaceFace.points});
     }

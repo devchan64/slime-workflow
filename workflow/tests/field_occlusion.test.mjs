@@ -76,3 +76,11 @@ test('고리와 명패는 각 자식의 표시 여부를 따르고 프레임 누
   exitMarkerContainer.alpha=0;
   assert.deepEqual(inspectReviewScene(reviewFieldScene,registeredSceneLayers,[]).unavailableLayerIds,[]);
 });
+
+test('도시 포장과 야외 흙길·돌길을 도로 검사에 포함하고 물과 잔디는 제외한다', () => {
+  const fieldViewSource=readFileSync(new URL('../../gui/ui/map/field-map-view.js',import.meta.url),'utf8');
+  const terrainSourceStart=fieldViewSource.indexOf('const reviewTerrain =');
+  const terrainSourceEnd=fieldViewSource.indexOf('const connectedTerrain =');
+  const roadSurfaceNames=runInNewContext(fieldViewSource.slice(terrainSourceStart,terrainSourceEnd)+'reviewRoadSurfaces');
+  assert.deepEqual([...roadSurfaceNames].sort(),['dirt-road','paving','road','stone-road']);
+});
