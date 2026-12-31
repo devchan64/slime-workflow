@@ -12,6 +12,7 @@ import {managementCommand,untilAborted} from "./managementCommand.js";
 import {requestErrorMessage} from "./requestError.mjs";
 import {progressDeadline} from "./progressDeadline.mjs";
 import ActionButton from "./ActionButton.jsx";
+import MapDraftWarning from "./MapDraftWarning.jsx";
 import {restoreLostFocus,visibleFocusTarget} from "./restoreLostFocus.mjs";
 import {validMapDraftPreview,mapDraftSaveReason,isMapCellDirty,invalidMapCellHeight,readMapCell} from "./mapDraftPreview.mjs";
 import usePageTitle from "./usePageTitle.js";
@@ -575,7 +576,7 @@ export default function MapReview(){
         <ActionButton reasons={[cellDirty && "셀 입력을 먼저 검증하거나 취소하세요.",!future.length && "다시 실행할 편집이 없습니다."]} onClick={event=>{restorePreviewFocus.current=document.activeElement===event.currentTarget;applyDraft(future[future.length-1],draftAction.redo);}}>한 단계 다시 실행</ActionButton>
         <span>편집 이력 {past.length} / {past.length+future.length}단계</span>
       </div>}
-      {preview && <ActionButton reasons={[mapDraftSaveReason(preview)]} onClick={save}>검증된 초안 저장</ActionButton>}
+      {preview && <MapDraftWarning key={preview.token} originalMapRender={source.render} draftMapRender={preview.render} applyMapPreview={applyMapPreview} currentComponentView={componentView} saveBlockReason={mapDraftSaveReason(preview)} saveReviewedDraft={save}/>}
     </fieldset>}
     <div className="map-tools-heading" ref={toolsRef} tabIndex={-1}>
       <h2>팔레트와 원본</h2>
