@@ -18,6 +18,12 @@ const compareModesList = {
 const modelOnlyMode = Object.keys(compareModesList).at(-1);
 const firstCompareMode = Object.keys(compareModesList)[0];
 const halfViewPercent = 50;
+const panelNames = Object.freeze({
+  meshes: 'meshes',
+  nodes: 'nodes',
+  revisions: 'revisions',
+  gaze: 'gaze',
+});
 const spriteExportRate = 6;
 const spriteFrameHeight = 256;
 async function captureStudioOutput(
@@ -120,6 +126,7 @@ function StudioMetrics({ asset: studioRevisionData, frame: currentFrameNumber })
   );
 }
 export default function StudioViewport({
+  preferences,
   asset: studioRevisionData,
   save: saveStudioRevision,
   reportError: reportStudioError,
@@ -128,9 +135,34 @@ export default function StudioViewport({
   activeWorkspaceStage,
   openRevisionNumber,
 }) {
-  const [selectedComparisonMode, setComparisonViewMode] = useState(
-    studioRevisionData.tracks ? firstCompareMode : modelOnlyMode,
+  // 프로젝트를 바꿀 때 표시 설정만 복원한다. 선택, 시선, 제어점과 편집 초안은 새로 시작한다.
+  const [initial] = useState(() => preferences?.current ?? {});
+  const [openPanels, setOpenPanels] = useState(initial.openPanels ?? {
+    [workspace.rig]: { [panelNames.nodes]: true },
+  });
+
+  // 프로젝트가 바뀌어도 같은 제작 단계에서 펼친 목록은 유지한다.
+  function panelProps(name) {
+    return {
+      open: !!openPanels[activeWorkspaceStage]?.[name],
+      onToggle(event) {
+        const open = event.currentTarget.open;
+        setOpenPanels((previous) => {
+          const panels = previous[activeWorkspaceStage];
+          if (!!panels?.[name] === open) return previous;
+          return { ...previous, [activeWorkspaceStage]: { ...panels, [name]: open } };
+        });
+      },
+    };
+  }
+
+  const [editTools, setEditTools] = useState(initial.editTools ?? {});
+  const [comparisonModes, setComparisonModes] = useState(
+    initial.comparisonModes ?? {
+      [workspace.motion]: firstCompareMode,
+    },
   );
+  const selectedComparisonMode = comparisonModes[activeWorkspaceStage] ?? modelOnlyMode;
   const [draftWeaponPose, setDraftWeaponPose] = useState(null);
   const [selectedRigNode, setSelectedRigNode] = useState(0);
   const activeRigNode = studioRevisionData.structure.nodes[selectedRigNode] ? selectedRigNode : 0;
@@ -145,18 +177,21 @@ export default function StudioViewport({
     ),
   ].sort((firstFrameNumber, secondFrameNumber) => firstFrameNumber - secondFrameNumber);
   const selectedStageKeys = compareModesList[comparisonViewMode];
-  const portraitMeshPart = studioRevisionData.structure.parts.find(
-    (meshPartRecord) => portraitParts.face.names.includes(meshPartRecord.name),
+  const portraitMeshPart = studioRevisionData.structure.parts.find((meshPartRecord) =>
+    portraitParts.face.names.includes(meshPartRecord.name),
   );
-  const [showCharacterMesh, setShowCharacterMesh] = useState(false);
+  const [showCharacterMesh, setShowCharacterMesh] = useState(initial.showCharacterMesh ?? false);
   const [viewDisplaySettings, setViewDisplaySettings] = useState({
-    shaderMode: 0,
-    guideValues: guideDefaults,
+    shaderMode: initial.shaderMode ?? 0,
+    guideValues: initial.guideValues ?? guideDefaults,
     portraitDisplay: {},
-    paths: true,
-    rig: false,
+    paths: initial.paths ?? true,
+    rig: initial.stage === activeWorkspaceStage ? initial.rig : activeWorkspaceStage === workspace.rig,
   });
+  const previousStage = useRef(activeWorkspaceStage);
   useEffect(() => {
+    if (previousStage.current === activeWorkspaceStage) return;
+    previousStage.current = activeWorkspaceStage;
     setIsPlaybackActive(false);
     setViewDisplaySettings((previousDisplaySettings) => ({
       ...previousDisplaySettings,
@@ -166,7 +201,7 @@ export default function StudioViewport({
   }, [activeWorkspaceStage]);
   const [currentFrameNumber, setCurrentFrameNumber] = useState(studioRevisionData.metrics?.uncertain[0] ?? 1);
   const [isPlaybackActive, setIsPlaybackActive] = useState(false),
-    [playbackSpeedFactor, setPlaybackSpeedFactor] = useState(0.5);
+    [playbackSpeedFactor, setPlaybackSpeedFactor] = useState(initial.playbackSpeedFactor ?? 0.5);
   const [meshSelectionData, setMeshSelectionData] = useState({
     part: 0,
     center: studioRevisionData.structure.parts[0].center,
@@ -183,8 +218,40 @@ export default function StudioViewport({
   const editingWeaponMotion = activeWorkspaceStage === workspace.motion && !isModelView;
   const skeletonOnly = editingWeaponMotion && !showCharacterMesh;
   const activeGuide = !skeletonOnly && surfaceGuides[viewDisplaySettings.shaderMode];
-  const [compareLighting, setCompareLighting] = useState(false);
-  const [splitPosition, setSplitPosition] = useState(halfViewPercent);
+  const [compareLighting, setCompareLighting] = useState(initial.compareLighting ?? false);
+  const [splitPosition, setSplitPosition] = useState(initial.splitPosition ?? halfViewPercent);
+  const { shaderMode, guideValues, paths, rig } = viewDisplaySettings;
+  useEffect(() => {
+    if (preferences)
+      preferences.current = {
+        stage: activeWorkspaceStage,
+        rig,
+        editTools,
+        openPanels,
+        comparisonModes,
+        shaderMode,
+        guideValues,
+        paths,
+        showCharacterMesh,
+        playbackSpeedFactor,
+        compareLighting,
+        splitPosition,
+      };
+  }, [
+    preferences,
+    activeWorkspaceStage,
+    rig,
+    editTools,
+    openPanels,
+    comparisonModes,
+    shaderMode,
+    guideValues,
+    paths,
+    showCharacterMesh,
+    playbackSpeedFactor,
+    compareLighting,
+    splitPosition,
+  ]);
   const [inspectPoint, setInspectPoint] = useState(false);
   const inspectingSurface = Boolean(isModelView && activeGuide);
   const dividerPercent = inspectingSurface && compareLighting ? splitPosition : 0;
@@ -316,6 +383,14 @@ export default function StudioViewport({
       setExportProgressFrame(0);
     }
   }
+  const canFocusHead = isModelView && !!portraitMeshPart?.center;
+  const canAdjustGaze = isModelView && hasGazeBones(studioRevisionData.structure.nodes);
+  const canEditHandles = selectedStageKeys.includes(stages.final) && !isEditingDisabled;
+  const motionHint = !studioRevisionData.tracks
+    ? 'AnimationGPT 이력을 연결하면 궤적을 비교할 수 있습니다.'
+    : isModelView
+      ? '비교 방식에서 모션을 선택하세요.'
+      : '';
   return (
     <fieldset
       className="studio-working"
@@ -329,84 +404,26 @@ export default function StudioViewport({
       disabled={!!exportProgressFrame}
     >
       <div className="studio-row">
-        {!showModelEditor && studioRevisionData.tracks && (
+        <label>
+          검수 셰이더{' '}
           <select
-            aria-label="비교 방식"
-            value={comparisonViewMode}
-            onChange={(inputChangeEvent) => {
-              setIsPlaybackActive(false);
-              setComparisonViewMode(inputChangeEvent.target.value);
-            }}
+            disabled={skeletonOnly}
+            aria-label="검수 셰이더"
+            value={viewDisplaySettings.shaderMode}
+            onChange={(inputChangeEvent) =>
+              setViewDisplaySettings({
+                ...viewDisplaySettings,
+                shaderMode: Number(inputChangeEvent.target.value),
+              })
+            }
           >
-            {Object.keys(compareModesList).map((currentEntryKey) => (
-              <option key={currentEntryKey}>{currentEntryKey}</option>
+            {studioReviewShaders.map((shaderDisplayLabel, shaderModeIndex) => (
+              <option key={shaderDisplayLabel} value={shaderModeIndex}>
+                {shaderDisplayLabel}
+              </option>
             ))}
           </select>
-        )}
-        {editingWeaponMotion && (
-          <label>
-            <input
-              type="checkbox"
-              checked={showCharacterMesh}
-              onChange={(inputChangeEvent) => setShowCharacterMesh(inputChangeEvent.target.checked)}
-            />{' '}
-            캐릭터 메시
-          </label>
-        )}
-        {!skeletonOnly && (
-          <label>
-            검수 셰이더{' '}
-            <select
-              aria-label="검수 셰이더"
-              value={viewDisplaySettings.shaderMode}
-              onChange={(inputChangeEvent) =>
-                setViewDisplaySettings({
-                  ...viewDisplaySettings,
-                  shaderMode: Number(inputChangeEvent.target.value),
-                })
-              }
-            >
-              {studioReviewShaders.map((shaderDisplayLabel, shaderModeIndex) => (
-                <option key={shaderDisplayLabel} value={shaderModeIndex}>
-                  {shaderDisplayLabel}
-                </option>
-              ))}
-            </select>
-          </label>
-        )}
-        {isModelView && portraitMeshPart && (
-          <button onClick={() => studioRenderSession.current?.focusStudioHead(portraitMeshPart.center)}>
-            두상 확대
-          </button>
-        )}
-        {isModelView && portraitMeshPart && (
-          <>
-            {Object.entries(portraitDirections).map(([label, direction]) => (
-              <button key={label} onClick={() => studioRenderSession.current?.focusStudioFace(portraitMeshPart.center, direction)}>
-                {label}
-              </button>
-            ))}
-            {Object.entries(portraitParts).map(([key, part]) => {
-              if (!studioRevisionData.structure.parts.some(({ name }) => portraitPartForName(name) === key)) return null;
-              return (
-                <label key={key}>
-                  {part.label}{' '}
-                  <select
-                    value={viewDisplaySettings.portraitDisplay[key] ?? portraitModes.color}
-                    onChange={(event) => {
-                      const mode = event.target.value;
-                      setViewDisplaySettings((previous) => ({
-                        ...previous, portraitDisplay: { ...previous.portraitDisplay, [key]: mode },
-                      }));
-                    }}
-                  >
-                    {Object.values(portraitModes).map((mode) => <option key={mode} value={mode}>{portraitLabels[mode]}</option>)}
-                  </select>
-                </label>
-              );
-            })}
-          </>
-        )}
+        </label>
         {Object.keys(studioCameraDirections).map((displayLabelText) => (
           <button
             key={displayLabelText}
@@ -417,14 +434,6 @@ export default function StudioViewport({
             {displayLabelText}
           </button>
         ))}
-        {!isModelView && (
-          <button onClick={() => studioRenderSession.current?.fitMotionCamera()}>동작 맞춤</button>
-        )}
-        {!isModelView && (
-          <button onClick={() => studioRenderSession.current?.focusStudioHands(currentFrameNumber - 1)}>
-            양손 확대
-          </button>
-        )}
         <label>
           <input
             type="checkbox"
@@ -436,13 +445,52 @@ export default function StudioViewport({
               })
             }
           />{' '}
-          {skeletonOnly ? '리그 본 추가 표시' : '골격'}
+          골격
         </label>
-        {!isModelView && (
+      </div>
+      {!showModelEditor && (
+        <div className="studio-row">
+          <select
+            disabled={!studioRevisionData.tracks}
+            aria-label="비교 방식"
+            value={comparisonViewMode}
+            onChange={(inputChangeEvent) => {
+              setIsPlaybackActive(false);
+              setComparisonModes({
+                ...comparisonModes,
+                [activeWorkspaceStage]: inputChangeEvent.target.value,
+              });
+            }}
+          >
+            {Object.keys(compareModesList).map((currentEntryKey) => (
+              <option key={currentEntryKey}>{currentEntryKey}</option>
+            ))}
+          </select>
+          {activeWorkspaceStage === workspace.motion && (
+            <label>
+              <input
+                type="checkbox"
+                disabled={!editingWeaponMotion}
+                checked={!editingWeaponMotion || showCharacterMesh}
+                onChange={(inputChangeEvent) => setShowCharacterMesh(inputChangeEvent.target.checked)}
+              />{' '}
+              캐릭터 메시
+            </label>
+          )}
+          <button disabled={isModelView} onClick={() => studioRenderSession.current?.fitMotionCamera()}>
+            동작 맞춤
+          </button>
+          <button
+            disabled={isModelView}
+            onClick={() => studioRenderSession.current?.focusStudioHands(currentFrameNumber - 1)}
+          >
+            양손 확대
+          </button>
           <label>
             <input
               type="checkbox"
-              checked={viewDisplaySettings.paths}
+              disabled={isModelView}
+              checked={!isModelView && viewDisplaySettings.paths}
               onChange={(inputChangeEvent) =>
                 setViewDisplaySettings({
                   ...viewDisplaySettings,
@@ -452,14 +500,12 @@ export default function StudioViewport({
             />{' '}
             궤적
           </label>
-        )}
-        {activeWorkspaceStage === workspace.motion &&
-          selectedStageKeys.includes(stages.final) &&
-          !isEditingDisabled && (
+          {activeWorkspaceStage === workspace.motion && (
             <label>
               <input
                 type="checkbox"
-                checked={!!viewDisplaySettings.handles}
+                disabled={!canEditHandles}
+                checked={canEditHandles && !!viewDisplaySettings.handles}
                 onChange={(inputChangeEvent) => {
                   setIsPlaybackActive(false);
                   setViewDisplaySettings({
@@ -471,18 +517,77 @@ export default function StudioViewport({
               3D 제어점
             </label>
           )}
-      </div>
-      {isModelView && hasGazeBones(studioRevisionData.structure.nodes) && (
-        <GazePanel
-          anchor={viewDisplaySettings.gazeAnchor}
-          showMarkers={!!viewDisplaySettings.eyeMarkers}
-          onMarkersChange={(eyeMarkers) => setViewDisplaySettings((previous) => ({ ...previous, eyeMarkers }))}
-          onChange={(gazeAnchor) => setViewDisplaySettings((previous) => ({ ...previous, gazeAnchor }))}
-        />
+          <small className="studio-motion-hint">
+            {motionHint ||
+              (skeletonOnly ? '캐릭터 메시를 켜면 셰이더를 사용할 수 있습니다.' : '동작 비교 중')}
+          </small>
+        </div>
       )}
+      <div className="studio-row studio-portrait-tools">
+        <button
+          disabled={!canFocusHead}
+          onClick={() => studioRenderSession.current?.focusStudioHead(portraitMeshPart.center)}
+        >
+          두상 확대
+        </button>
+        {Object.entries(portraitDirections).map(([label, direction]) => (
+          <button
+            disabled={!canFocusHead}
+            key={label}
+            onClick={() => studioRenderSession.current?.focusStudioFace(portraitMeshPart.center, direction)}
+          >
+            {label}
+          </button>
+        ))}
+        {Object.entries(portraitParts).map(([key, part]) => {
+          const available =
+            isModelView &&
+            studioRevisionData.structure.parts.some(({ name }) => portraitPartForName(name) === key);
+          return (
+            <label key={key}>
+              {part.label}{' '}
+              <select
+                disabled={!available}
+                value={available ? (viewDisplaySettings.portraitDisplay[key] ?? portraitModes.color) : ''}
+                onChange={(event) => {
+                  const mode = event.target.value;
+                  setViewDisplaySettings((previous) => ({
+                    ...previous,
+                    portraitDisplay: { ...previous.portraitDisplay, [key]: mode },
+                  }));
+                }}
+              >
+                {!available && <option value="">{isModelView ? '메시 없음' : '모델 전용'}</option>}
+                {Object.values(portraitModes).map((mode) => (
+                  <option key={mode} value={mode}>
+                    {portraitLabels[mode]}
+                  </option>
+                ))}
+              </select>
+            </label>
+          );
+        })}
+      </div>
+      <details className="studio-gaze-tools" {...panelProps(panelNames.gaze)}>
+        <summary>
+          안구 방향 · {canAdjustGaze ? '시선 조절' : isModelView ? '좌우 안구 본 필요' : '모델 보기 전용'}
+        </summary>
+        {canAdjustGaze ? (
+          <GazePanel
+            anchor={viewDisplaySettings.gazeAnchor}
+            showMarkers={!!viewDisplaySettings.eyeMarkers}
+            onMarkersChange={(eyeMarkers) =>
+              setViewDisplaySettings((previous) => ({ ...previous, eyeMarkers }))
+            }
+            onChange={(gazeAnchor) => setViewDisplaySettings((previous) => ({ ...previous, gazeAnchor }))}
+          />
+        ) : (
+          <p>모델 보기에서 좌우 안구 본이 연결된 모델의 시선을 조절할 수 있습니다.</p>
+        )}
+      </details>
       <div className="studio-grid">
         <aside className="studio-browser">
-          <details>
+          <details {...panelProps(panelNames.meshes)}>
             <summary>메시 · {studioRevisionData.structure.parts.length}</summary>
             {studioRevisionData.structure.parts.map((meshPartRecord, meshPartIndex) => (
               <button
@@ -494,7 +599,7 @@ export default function StudioViewport({
               </button>
             ))}
           </details>
-          <details key={activeWorkspaceStage} open={activeWorkspaceStage === workspace.rig}>
+          <details key={activeWorkspaceStage} {...panelProps(panelNames.nodes)}>
             <summary>노드 계층 · {studioRevisionData.structure.nodes.length}</summary>
             {studioRevisionData.structure.nodes.map((rigNodeRecord, rigNodeIndex) => {
               let parentNodeIndex = rigNodeRecord.parent,
@@ -516,7 +621,7 @@ export default function StudioViewport({
               );
             })}
           </details>
-          <details>
+          <details {...panelProps(panelNames.revisions)}>
             <summary>리비전</summary>
             <div className="studio-row">
               {[...studioRevisionData.revisions].reverse().map((revisionNumberValue) => (
@@ -532,77 +637,6 @@ export default function StudioViewport({
           </details>
         </aside>
         <div className="studio-player">
-          {editingWeaponMotion && viewDisplaySettings.paths && (
-            <small>파지점 · 왼손 하늘색 / 오른손 주황색</small>
-          )}
-          {activeGuide && (
-            <section className="studio-surface-guide" aria-label="표면 검수 가이드">
-              <div className="studio-row">
-                <strong>{activeGuide.label}</strong>
-                {activeGuide.controls.map((key) => {
-                  const setting = guideSettings[key];
-                  const value = viewDisplaySettings.guideValues[key];
-                  return (
-                    <label key={key}>
-                      {setting.label}
-                      <input type="range" aria-label={setting.label} min={setting.min} max={setting.max}
-                        step={setting.step} value={value}
-                        onChange={(event) => {
-                          const next = event.target.valueAsNumber;
-                          setViewDisplaySettings((previous) => ({
-                            ...previous, guideValues: { ...previous.guideValues, [key]: next },
-                          }));
-                        }} />
-                      <output>{value}{setting.unit}</output>
-                    </label>
-                  );
-                })}
-                <button type="button" onClick={() => {
-                  setSplitPosition(halfViewPercent);
-                  setViewDisplaySettings((previous) => ({
-                    ...previous,
-                    guideValues: {
-                      ...previous.guideValues,
-                      ...Object.fromEntries(activeGuide.controls.map((key) => [key, guideDefaults[key]])),
-                    },
-                  }));
-                }}>설정 초기화</button>
-                <button type="button" onClick={() => setViewDisplaySettings((previous) => ({
-                  ...previous, shaderMode: 0,
-                }))}>기존 조명</button>
-              </div>
-              {isModelView && (
-                <div className="studio-row">
-                  <label>
-                    <input type="checkbox" checked={compareLighting}
-                      onChange={(event) => setCompareLighting(event.target.checked)} />
-                    기존 조명과 분할 비교
-                  </label>
-                  {compareLighting && (
-                    <label>
-                      경계
-                      <input type="range" aria-label="분할 경계" min={0} max={100}
-                        value={splitPosition} onChange={(event) => setSplitPosition(event.target.valueAsNumber)} />
-                      <output>{splitPosition}%</output>
-                    </label>
-                  )}
-                  <label>
-                    <input type="checkbox" checked={inspectPoint}
-                      onChange={(event) => setInspectPoint(event.target.checked)} />
-                    더블클릭 확대
-                  </label>
-                  <button type="button" onClick={() => studioRenderSession.current?.fitStudioModel()}>
-                    전신 복귀
-                  </button>
-                </div>
-              )}
-              <small>{activeGuide.hint}</small>
-              {inspectingSurface && inspectPoint && <small>모델을 더블클릭하면 정점 선택을 유지하고 해당 지점을 확대합니다.</small>}
-              {viewDisplaySettings.shaderMode >= guideMode.mean && (
-                <small><span className="studio-curvature-scale" aria-hidden="true" /> 파랑 − · 회색 0 · 주황 +　화면 법선 기반 추정값입니다. 회전해서 확인하세요.</small>
-              )}
-            </section>
-          )}
           <div className="studio-view" data-panels={selectedStageKeys.length}>
             <canvas key={comparisonViewMode} ref={studioCanvasElement} aria-label="모델과 무기 궤적" />
             {inspectingSurface && compareLighting && (
@@ -625,9 +659,120 @@ export default function StudioViewport({
             ))}
             {!isRendererReady && <span>장면 준비 중…</span>}
           </div>
-          {!isModelView && (
-            <>
-              {editedFrameNumbers.length > 0 && (
+          {editingWeaponMotion && viewDisplaySettings.paths && (
+            <small>파지점 · 왼손 하늘색 / 오른손 주황색</small>
+          )}
+          {activeGuide && (
+            <section className="studio-surface-guide" aria-label="표면 검수 가이드">
+              <div className="studio-row">
+                <strong>{activeGuide.label}</strong>
+                {activeGuide.controls.map((key) => {
+                  const setting = guideSettings[key];
+                  const value = viewDisplaySettings.guideValues[key];
+                  return (
+                    <label key={key}>
+                      {setting.label}
+                      <input
+                        type="range"
+                        aria-label={setting.label}
+                        min={setting.min}
+                        max={setting.max}
+                        step={setting.step}
+                        value={value}
+                        onChange={(event) => {
+                          const next = event.target.valueAsNumber;
+                          setViewDisplaySettings((previous) => ({
+                            ...previous,
+                            guideValues: { ...previous.guideValues, [key]: next },
+                          }));
+                        }}
+                      />
+                      <output>
+                        {value}
+                        {setting.unit}
+                      </output>
+                    </label>
+                  );
+                })}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSplitPosition(halfViewPercent);
+                    setViewDisplaySettings((previous) => ({
+                      ...previous,
+                      guideValues: {
+                        ...previous.guideValues,
+                        ...Object.fromEntries(activeGuide.controls.map((key) => [key, guideDefaults[key]])),
+                      },
+                    }));
+                  }}
+                >
+                  설정 초기화
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setViewDisplaySettings((previous) => ({
+                      ...previous,
+                      shaderMode: 0,
+                    }))
+                  }
+                >
+                  기존 조명
+                </button>
+              </div>
+              {isModelView && (
+                <div className="studio-row">
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={compareLighting}
+                      onChange={(event) => setCompareLighting(event.target.checked)}
+                    />
+                    기존 조명과 분할 비교
+                  </label>
+                  {compareLighting && (
+                    <label>
+                      경계
+                      <input
+                        type="range"
+                        aria-label="분할 경계"
+                        min={0}
+                        max={100}
+                        value={splitPosition}
+                        onChange={(event) => setSplitPosition(event.target.valueAsNumber)}
+                      />
+                      <output>{splitPosition}%</output>
+                    </label>
+                  )}
+                  <label>
+                    <input
+                      type="checkbox"
+                      checked={inspectPoint}
+                      onChange={(event) => setInspectPoint(event.target.checked)}
+                    />
+                    더블클릭 확대
+                  </label>
+                  <button type="button" onClick={() => studioRenderSession.current?.fitStudioModel()}>
+                    전신 복귀
+                  </button>
+                </div>
+              )}
+              <small>{activeGuide.hint}</small>
+              {inspectingSurface && inspectPoint && (
+                <small>모델을 더블클릭하면 정점 선택을 유지하고 해당 지점을 확대합니다.</small>
+              )}
+              {viewDisplaySettings.shaderMode >= guideMode.mean && (
+                <small>
+                  <span className="studio-curvature-scale" aria-hidden="true" /> 파랑 − · 회색 0 · 주황
+                  +　화면 법선 기반 추정값입니다. 회전해서 확인하세요.
+                </small>
+              )}
+            </section>
+          )}
+          {!showModelEditor && (
+            <fieldset disabled={isModelView}>
+              {!isModelView && editedFrameNumbers.length > 0 && (
                 <div className="studio-row">
                   <label>
                     저장한 키
@@ -649,37 +794,38 @@ export default function StudioViewport({
                 </div>
               )}
               <div className="studio-graph" aria-label="프레임별 검 회전량">
-                {studioRevisionData.tracks.final.degrees.map((currentNumericValue, currentItemIndex) => (
-                  <button
-                    key={currentItemIndex}
-                    tabIndex={-1}
-                    title={String(currentItemIndex + 1) + 'F · ' + currentNumericValue.toFixed(1) + '°'}
-                    onClick={() => seekStudioFrame(currentItemIndex + 1)}
-                    aria-label={currentItemIndex + 1 + 'F'}
-                    className={
-                      [
-                        studioRevisionData.metrics.slipFrames,
-                        studioRevisionData.metrics.wristFrames,
-                        studioRevisionData.metrics.collisionFrames,
-                      ].some((warningFrameList) => warningFrameList?.includes(currentItemIndex + 1))
-                        ? 'joint-alert'
-                        : studioRevisionData.metrics.uncertain.includes(currentItemIndex + 1)
-                          ? 'uncertain'
-                          : ''
-                    }
-                    aria-current={currentItemIndex + 1 === currentFrameNumber}
-                    style={{
-                      height: Math.max(6, Math.min(100, currentNumericValue * 2)) + '%',
-                    }}
-                  />
-                ))}
+                {!isModelView &&
+                  studioRevisionData.tracks.final.degrees.map((currentNumericValue, currentItemIndex) => (
+                    <button
+                      key={currentItemIndex}
+                      tabIndex={-1}
+                      title={String(currentItemIndex + 1) + 'F · ' + currentNumericValue.toFixed(1) + '°'}
+                      onClick={() => seekStudioFrame(currentItemIndex + 1)}
+                      aria-label={currentItemIndex + 1 + 'F'}
+                      className={
+                        [
+                          studioRevisionData.metrics.slipFrames,
+                          studioRevisionData.metrics.wristFrames,
+                          studioRevisionData.metrics.collisionFrames,
+                        ].some((warningFrameList) => warningFrameList?.includes(currentItemIndex + 1))
+                          ? 'joint-alert'
+                          : studioRevisionData.metrics.uncertain.includes(currentItemIndex + 1)
+                            ? 'uncertain'
+                            : ''
+                      }
+                      aria-current={currentItemIndex + 1 === currentFrameNumber}
+                      style={{
+                        height: Math.max(6, Math.min(100, currentNumericValue * 2)) + '%',
+                      }}
+                    />
+                  ))}
               </div>
               <input
                 className="studio-seek"
                 aria-label="프레임"
                 type="range"
                 min={1}
-                max={studioRevisionData.metrics.frames}
+                max={studioRevisionData.metrics?.frames ?? 1}
                 value={currentFrameNumber}
                 onChange={(inputChangeEvent) => seekStudioFrame(+inputChangeEvent.target.value)}
               />
@@ -707,7 +853,7 @@ export default function StudioViewport({
                     type="number"
                     aria-label="이동할 프레임"
                     min="1"
-                    max={studioRevisionData.metrics.frames}
+                    max={studioRevisionData.metrics?.frames ?? 1}
                     placeholder={String(currentFrameNumber)}
                     onKeyDown={(keyboardInputEvent) => {
                       if (
@@ -720,8 +866,14 @@ export default function StudioViewport({
                   />
                 </label>
                 <output>
-                  {currentFrameNumber} / {studioRevisionData.metrics.frames} F ·{' '}
-                  {((currentFrameNumber - 1) / studioRevisionData.metrics.fps).toFixed(2)}초
+                  {isModelView ? (
+                    '— / — F'
+                  ) : (
+                    <>
+                      {currentFrameNumber} / {studioRevisionData.metrics.frames} F ·{' '}
+                      {((currentFrameNumber - 1) / studioRevisionData.metrics.fps).toFixed(2)}초
+                    </>
+                  )}
                 </output>
                 <select
                   aria-label="재생 속도"
@@ -748,41 +900,45 @@ export default function StudioViewport({
                   다음 주의 구간
                 </button>
               </div>
-              <StudioMetrics asset={studioRevisionData} frame={currentFrameNumber} />
-              <div className="studio-row">
-                {[
-                  [studioRevisionData.metrics.collisionFrames, '검날 교차'],
-                  [studioRevisionData.metrics.slipFrames, '발 미끄러짐 의심'],
-                  [studioRevisionData.metrics.wristFrames, '손목 주의'],
-                ].map(
-                  ([warningFrameList, displayLabelText]) =>
-                    warningFrameList && (
-                      <button
-                        key={displayLabelText}
-                        title={
-                          !warningFrameList.length
-                            ? '이 항목에서 감지한 경고가 없습니다.'
-                            : '다음 경고 프레임으로 이동'
-                        }
-                        disabled={!warningFrameList.length}
-                        onClick={() =>
-                          seekStudioFrame(
-                            warningFrameList.find(
-                              (currentItemIndex) => currentItemIndex > currentFrameNumber,
-                            ) ?? warningFrameList[0],
-                          )
-                        }
-                      >
-                        {displayLabelText} {warningFrameList.length}F{' '}
-                        {warningFrameList.includes(currentFrameNumber) ? '· 현재' : ''}
-                      </button>
-                    ),
-                )}
-              </div>
-              <p>
-                빨간 막대는 관절·접지·검날 경고, 주황 막대는 원본 손목선이 불안정한 프레임입니다. 파란 선은
-                손목으로 추정한 방향입니다.
-              </p>
+              {!isModelView && (
+                <>
+                  <StudioMetrics asset={studioRevisionData} frame={currentFrameNumber} />
+                  <div className="studio-row">
+                    {[
+                      [studioRevisionData.metrics.collisionFrames, '검날 교차'],
+                      [studioRevisionData.metrics.slipFrames, '발 미끄러짐 의심'],
+                      [studioRevisionData.metrics.wristFrames, '손목 주의'],
+                    ].map(
+                      ([warningFrameList, displayLabelText]) =>
+                        warningFrameList && (
+                          <button
+                            key={displayLabelText}
+                            title={
+                              !warningFrameList.length
+                                ? '이 항목에서 감지한 경고가 없습니다.'
+                                : '다음 경고 프레임으로 이동'
+                            }
+                            disabled={!warningFrameList.length}
+                            onClick={() =>
+                              seekStudioFrame(
+                                warningFrameList.find(
+                                  (currentItemIndex) => currentItemIndex > currentFrameNumber,
+                                ) ?? warningFrameList[0],
+                              )
+                            }
+                          >
+                            {displayLabelText} {warningFrameList.length}F{' '}
+                            {warningFrameList.includes(currentFrameNumber) ? '· 현재' : ''}
+                          </button>
+                        ),
+                    )}
+                  </div>
+                  <p>
+                    빨간 막대는 관절·접지·검날 경고, 주황 막대는 원본 손목선이 불안정한 프레임입니다. 파란
+                    선은 손목으로 추정한 방향입니다.
+                  </p>
+                </>
+              )}
               <div className="studio-row">
                 <button disabled={!isRendererReady} onClick={() => exportStudioFrames(true)}>
                   현재 화면 WebM 녹화
@@ -796,7 +952,7 @@ export default function StudioViewport({
                   </span>
                 )}
               </div>
-            </>
+            </fieldset>
           )}
         </div>
         <fieldset className="studio-properties" disabled={isEditingDisabled}>
@@ -840,16 +996,22 @@ export default function StudioViewport({
               <strong>
                 {studioRevisionData.project} · r{studioRevisionData.revision}
               </strong>
-              {studioRevisionData.silhouette && (
+              {studioRevisionData.silhouette ? (
                 <p>실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(2)}% / 95%</p>
+              ) : (
+                <p>실루엣 미평가 · 목표 95%</p>
               )}
-              {studioRevisionData.appearance && (
+              {studioRevisionData.appearance ? (
                 <p>원화 재현도 {(studioRevisionData.appearance.total * 100).toFixed(3)}점</p>
+              ) : (
+                <p>원화 재현도 미평가</p>
               )}
-              {studioRevisionData.metrics && (
+              {studioRevisionData.metrics ? (
                 <p>
                   양손 파지 {studioRevisionData.metrics.final.both} / {studioRevisionData.metrics.frames}F
                 </p>
+              ) : (
+                <p>양손 파지 · 궤적 미연결</p>
               )}
               <p>{studioRevisionData.quality_warnings?.join(' · ')}</p>
               <p>
@@ -858,12 +1020,17 @@ export default function StudioViewport({
                   : '아래에서 저장할 파일을 선택하세요.'}
               </p>
             </section>
-          ) : activeWorkspaceStage === workspace.motion && !studioRevisionData.tracks ? (
-            <p>아래에서 AnimationGPT 이력을 연결하세요.</p>
+          ) : activeWorkspaceStage === workspace.motion && isModelView ? (
+            <section>
+              <strong>무기 궤적</strong>
+              <p>{motionHint}</p>
+            </section>
           ) : isModelView ? (
             <ModelEditPanel
               key={[studioRevisionData.revision, activeWorkspaceStage].join('-')}
               setSelectedRigNode={setSelectedRigNode}
+              tool={editTools[activeWorkspaceStage]}
+              onToolChange={(tool) => setEditTools({ ...editTools, [activeWorkspaceStage]: tool })}
               rigMode={activeWorkspaceStage === workspace.rig}
               selectedRigNode={activeRigNode}
               structure={studioRevisionData.structure}

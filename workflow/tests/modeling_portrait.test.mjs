@@ -36,3 +36,14 @@ test('얼굴과 안구의 셰이더 및 머리카락 표시를 독립적으로 �
   assert.ok(meshes.every((mesh) => mesh.layers.index === 0));
   assert.ok(shaders.every((shader) => !shader.uniforms.studioClay.value));
 });
+
+test('프로젝트별 두상과 분리형 안구를 동일한 검수 도구에 연결한다', () => {
+  for (const name of ['Head and ears', 'Portrait', 'Head', 'SkullMesh']) {
+    assert.equal(portraitPartForName(name), 'face');
+  }
+  for (const name of ['Eyes', 'Eye_L', 'Eye_R']) {
+    assert.equal(portraitPartForName(name), 'eyes');
+  }
+  assert.equal(portraitPartForName('Hair and ears'), 'hair');
+  assert.equal(portraitPartForName('Body'), undefined);
+});

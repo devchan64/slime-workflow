@@ -68,6 +68,8 @@ function numericCoordinateValues(inputCoordinateValues) {
 export function ModelEditPanel({
   structure: modelStructureData,
   rigMode,
+  tool,
+  onToolChange,
   selectedRigNode,
   setSelectedRigNode,
   inspectPoint = false,
@@ -75,7 +77,7 @@ export function ModelEditPanel({
   onSelection: updateMeshSelection,
   save: saveStudioRevision,
 }) {
-  const [selectedEditOperation, setSelectedEditOperation] = useState(rigMode ? edits.pose : edits.sculpt);
+  const selectedEditOperation = tool ?? (rigMode ? edits.pose : edits.sculpt);
   const [mirrorSourceSign, setMirrorSourceSign] = useState(1);
   const selectedMeshPart = modelStructureData.parts[meshSelectionData.part];
   const isMirrorProtected = selectedMeshPart?.hairProtected ?? /hair|머리카락|앞머리|뒷머리/i.test(selectedMeshPart?.name);
@@ -156,7 +158,7 @@ export function ModelEditPanel({
         <select
           value={selectedEditOperation}
           onChange={(inputChangeEvent) => {
-            setSelectedEditOperation(inputChangeEvent.target.value);
+            onToolChange(inputChangeEvent.target.value);
             setLocalPositionInput(null);
             setNodeEulerValues(null);
           }}
