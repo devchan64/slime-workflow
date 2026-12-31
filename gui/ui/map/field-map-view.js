@@ -445,7 +445,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      return currentRenderDepth;
    }
    const wallOverrides=currentMapRecord.cliffOverrides;
-   if(currentNextSignature!==currentRenderSignature){
+   if(currentViewSettings.resetReviewAnimations || currentNextSignature!==currentRenderSignature){
     terrainObjects.clear();
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
     drawMapBackdrop(currentMapRecord,cell=>projectSurfaceCell(cell,currentMapRecord,currentFieldFrame.options));
@@ -547,7 +547,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      projectTownVertex:currentProjectPosition,flatTownWalls}=currentTownCamera;
    const currentMapSignature=JSON.stringify([currentMapRecord.id,currentViewSettings.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.temporaryBillboard]);
    const currentDepthPosition=currentCellPosition=>resolveFieldSurfaceDepth(currentCellPosition,currentMapRecord,depthOptions);
-   if(currentMapSignature!==currentTownMapSignature){
+   if(currentViewSettings.resetReviewAnimations || currentMapSignature!==currentTownMapSignature){
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
     drawMapBackdrop(currentMapRecord,currentProjectPosition);
     currentAppliedBuildingTextures=new Set();

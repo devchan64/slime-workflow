@@ -49,6 +49,7 @@ test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 �
   const rotationHandlerSource = mapReviewSource.slice(mapReviewSource.indexOf(' async inspectMapRotations('),mapReviewSource.indexOf(' wallKeys:'));
   for (const isFieldMapReview of [true,false]) {
     const renderedQuarterTurns = [];
+    const animationResetRequests = [];
     const reviewHandlerScope = {
       currentMapLoadController:new AbortController(), isFieldMapReview, currentMapRecord:{id:'sample'}, currentCharacterCell:{column:2,row:1},
       currentCameraRotation:2, currentScaleValue:1, currentOffsetX:17,currentOffsetY:23, currentFieldFrame:{}, QUARTER_TURN_DEGREES:90,
@@ -56,6 +57,7 @@ test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 �
       createFieldReviewFrame:()=>({}), currentSharedFieldView:{inspectDisplayedLayers:()=>({})},
       renderSharedReviewMap:(_,options)=>{
         renderedQuarterTurns.push(reviewHandlerScope.currentCameraRotation);
+        if(options?.resetReviewAnimations)animationResetRequests.push(reviewHandlerScope.currentCameraRotation);
         options?.actorContacts.push({actor:'hero',occluder:reviewHandlerScope.currentCameraRotation});
       },
     };
@@ -64,6 +66,10 @@ test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 �
     assert.deepEqual(Array.from(records,record=>record.actorContacts[0].occluder),[0,1,2,3]);
     assert.deepEqual(Array.from(records,rotationViewRecord=>rotationViewRecord.angle),[0,90,180,270]);
     assert.deepEqual(renderedQuarterTurns,[0,1,2,3,2]);
+    reviewHandlerScope.currentCameraRotation=0;
+    await currentComponentView.inspectMapRotations();
+    assert.deepEqual(animationResetRequests,[0,0]);
+    reviewHandlerScope.currentCameraRotation=2;
     await assert.rejects(currentComponentView.inspectMapRotations(async currentReviewAngle=>{
       if(currentReviewAngle===90)throw Error('cancelled');
     }),/cancelled/);
@@ -73,7 +79,9 @@ test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 �
       Object.assign(reviewHandlerScope,{currentScaleValue:.4,currentOffsetX:0,currentOffsetY:0});
       return 'frame-'+reviewHandlerScope.currentCameraRotation;
     };
+    animationResetRequests.length=0;
     const previews=await currentComponentView.inspectMapRotations(undefined,previewOptions);
+    assert.deepEqual(animationResetRequests,[]);
     assert.deepEqual(Array.from(previews,record=>record.actorContacts[0].occluder),[0,1,2,3]);
     assert.deepEqual(Array.from(previews,record=>record.image),['frame-0','frame-1','frame-2','frame-3']);
     assert.equal(reviewHandlerScope.currentOffsetX,17);

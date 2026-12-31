@@ -555,7 +555,9 @@ const componentView={
     currentCameraRotation=reviewQuarterTurns;
     if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
     const actorContacts=[];
-    renderSharedReviewMap(previewOnly,{actorContacts,character:true,safe:true,edges:false,tileEdges:false,blockedAreas:false});
+    // 첫 방향이 현재 화면과 같으면 재생 중인 출구 고리가 남는다. 수치 비교는 매번 첫 프레임에서 시작한다.
+    const resetReviewAnimations=!previewOnly && reviewQuarterTurns===0;
+    renderSharedReviewMap(previewOnly,{resetReviewAnimations,actorContacts,character:true,safe:true,edges:false,tileEdges:false,blockedAreas:false});
     if(previewOnly){
      const image=await currentSharedFieldView.captureReviewFrame();
      currentMapLoadController.signal.throwIfAborted();
