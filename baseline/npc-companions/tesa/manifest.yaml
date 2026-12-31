@@ -94,3 +94,16 @@ field_motion_review:
   estimated_heads: 6.49
   extraction: crop=442:608:713:9,scale=526:723:flags=lanczos,setsar=1,pad=max(iw\,512):768:(ow-iw)/2:(oh-ih)/2:white,crop=512:768
   source_sheet: character-tesa-four-directions-v1.png
+
+combat_ready_reference:
+  path: tesa-longsword-ready-main.png
+  version: main
+  width: 440
+  height: 1000
+  sha256: 07b8a35cd5b9798b0c3437b27dfed8b9f4306c305d0aa1378e8a435f7bb346b9
+  provenance:
+    generator: ImageGen
+    source_id: 41107e14-3358-4b8a-9b4c-b2b178a08a66
+    source_sha256: cc0f5903bccb30cabf29ee68bb27c708b7d1076f04046ce8a7314aaa4dbfb6d2
+    source_crop_xywh: [30, 0, 440, 1000]
+    note: 사용자 요청으로 기존 채택 합본에서 준비 자세만 분리하고 공격·피격 영역을 제거했다.
