@@ -45,6 +45,7 @@
 
 - [가람 복싱 원투 v1](sprite-sheets/garam-boxing-one-two-right-12fps-v1.png) · r2 조정본 채택 · 오른쪽 방향, 20프레임, 12fps·1배속, 4열×5행.
 - 가람 롱소드 전투 준비 v1 · 12fps, 28프레임 반복, 768×768 · [준비 시트](sprite-sheets/garam-longsword-ready-right-28frames-v1.png)
+- [가람 롱소드 흘리기 main](sprite-sheets/garam-longsword-parry-left-28frames-main.png) · r1 채택 · 왼쪽, 28프레임, 12fps 단발, 1024×1024px, 7열×4행. r20의 배경을 흰색으로 통일하고 발밑 그림자를 제거했다.
 - [가람 롱소드 피격 main](sprite-sheets/garam-longsword-hurt-right-12frames-main.png) · r4 개선본 채택 · 오른쪽, 12프레임, 12fps 단발, 768×768px, 4열×3행.
 - [가람 롱소드 강격 main](sprite-sheets/garam-longsword-strong-strike-right-42frames-main.png) · r1 최적화본 채택 · 오른쪽, 42프레임, 12fps 단발, 1024×1024px, 7열×6행. 원본 11~93번에서 2프레임 간격으로 추출했다.
 - [가람 롱소드 강베기 main](sprite-sheets/garam-longsword-heavy-slash-right-28frames-main.png) · r1 압축본 채택 · 오른쪽, 28프레임, 12fps 단발, 1024×1024px, 7열×4행. 원본 19·20번 검끝 보정 유지(7·8번).

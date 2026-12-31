@@ -115,6 +115,8 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 사용자 승인 예외: `2026-12-15_07-03-43-4f2f63a2` 롱소드 베기 v1은 모든 프레임에 동일한 `(0, 180, 1024, 1024)` 공통 크롭을 적용한다. 다른 베이스라인에는 위 원본 유지 규칙을 적용한다.
 
+[가람 롱소드 흘리기 main](player/garam/sprite-sheets/garam-longsword-parry-left-28frames-main.png)은 r20 보정 영상에서 추출한 r1을 채택했다. 왼쪽 방향의 1024×1024px 셀 28개를 7열×4행으로 배치하고 12fps로 약 2.33초간 단발 재생한다.
+
 [가람 롱소드 피격 main](player/garam/sprite-sheets/garam-longsword-hurt-right-12frames-main.png)은 r4 개선본을 채택했다. 768×768px 셀 12개를 4열×3행으로 배치하고 12fps로 1초간 단발 재생한다.
 
 [가람 롱소드 강격 main](player/garam/sprite-sheets/garam-longsword-strong-strike-right-42frames-main.png)은 r1 최적화본을 채택했다. 기존 107프레임 중 11~93번을 두 프레임 간격으로 추출해 42프레임, 12fps, 3.50초 단발로 재생한다.
