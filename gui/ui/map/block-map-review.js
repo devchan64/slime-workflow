@@ -5,6 +5,8 @@ import {ACTOR_CONTACT_SHADOW_CONTRACT} from './vendor/field-renderer/__FIELD_REN
 import {createFieldReviewFrame,pickFieldReviewCell,pickFieldReviewSurface} from './field-map-renderer.js';
 import {findBridgeSurface,resolveMapRenderOptions,FIELD_RENDER_METRICS,projectSurfaceCell,canTraverseBridgeEdge,prepareBridgeTraversalSurface} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {FIELD_SAFE_AURA_PROFILE} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
+const TOWN_ROTATION_ID='town-rotation';
+const QUARTER_TURN_DEGREES=90;
 const WALL_CATEGORY='wall';
 const MAP_TEXTURE_CATALOG_PATH = '/management/map-assets/textures';
 const MAP_FIT_HORIZONTAL_PADDING=160,MAP_FIT_VERTICAL_PADDING=80,MAP_FIT_BOTTOM_MARGIN=40,FIELD_FIT_TOP_MARGIN=160;
@@ -384,7 +386,7 @@ function renderSharedReviewMap(currentFitRequested,currentOptionOverrides={}){
  const resolutionLabel=`내부 해상도 ${currentMapCanvas.width}×${currentMapCanvas.height}px`;
  document.querySelector('#status').textContent=isFieldMapReview
   ?`게임 공용 필드 렌더러 · ${resolutionLabel} · 높이 단위 ${FIELD_RENDER_METRICS.elevationHeight}px · 타일 ${currentMapRenderOptions.tileWidth}×${currentMapRenderOptions.tileHeight} · 빌보드 ${currentMapRenderOptions.billboardScale}배 · 결계 높이 ${FIELD_SAFE_AURA_PROFILE.height}px · 고정 시점`
-  :`게임 공용 마을 렌더러 · ${resolutionLabel} · 건물 ${currentMapRecord.buildings.length}개 · 고정 시점`;
+  :`게임 공용 마을 렌더러 · ${resolutionLabel} · 건물 ${currentMapRecord.buildings.length}개 · ${currentCameraRotation*QUARTER_TURN_DEGREES}°`;
 }
 if(document.querySelector('#show-safe-boundary'))document.querySelector('#show-safe-boundary').onchange=()=>renderBlockMap();
 function focusReviewBuilding(currentBuildingIdentifier){
@@ -392,6 +394,13 @@ function focusReviewBuilding(currentBuildingIdentifier){
  if(!currentBuilding)throw Error('검수할 건물을 선택하세요.');
  const currentCenter=projectBlockVertex({column:currentBuilding.origin.column+currentBuilding.width/2-.5,row:currentBuilding.origin.row+currentBuilding.height/2-.5,height:TOWN_BLOCK_HEIGHT});
  currentScaleValue=1;currentOffsetX=currentMapCanvas.clientWidth/2-currentCenter.x;currentOffsetY=currentMapCanvas.clientHeight/2-currentCenter.y;renderBlockMap();
+}
+const townRotationSelector=document.getElementById(TOWN_ROTATION_ID);
+if(!isFieldMapReview && townRotationSelector){
+ townRotationSelector.onchange=()=>{
+  currentCameraRotation=townRotationSelector.selectedIndex;
+  renderBlockMap(true);
+ };
 }
 const currentBuildingSelector=document.querySelector('#building');
 if(currentBuildingSelector){
@@ -502,7 +511,7 @@ const currentCameraActions={
 window.mapReviewCameraControls=(currentActionName)=>{
  if(!Object.hasOwn(currentCameraActions,currentActionName))throw Error('지원하지 않는 맵 시점 명령입니다.');
  currentCameraActions[currentActionName]();
- return `고정 시점 · 확대 ${Math.round(currentScaleValue*100)}%`;
+ return `${isFieldMapReview?"고정 시점":currentCameraRotation*QUARTER_TURN_DEGREES+"°"} · 확대 ${Math.round(currentScaleValue*100)}%`;
 };
 for(const currentActionName of Object.keys(currentCameraActions)){
  const currentActionElement=document.getElementById(currentActionName);

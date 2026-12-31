@@ -482,6 +482,9 @@ export default function MapReview(){
         <legend>시점과 표시</legend>
         <div className="ui-action-row" role="group" aria-label="지도 시점">
           {[["zoom-out","축소"],["zoom-in","확대"],["actual-size","사람 중심 · 100%"]].map(([id,label])=><button key={id} id={id}>{label}</button>)}
+          {!field && <label>도시 시점 <select id="town-rotation" defaultValue="0">
+            {[0,90,180,270].map((angle,turn)=><option key={angle} value={turn}>{angle}°</option>)}
+          </select></label>}
           <span className="action-value-pair"><button id="fit">전체 보기</button><output id="zoom-level" aria-label="현재 지도 배율" aria-live="polite"/></span>
           <button type="button" onClick={()=>focusMapSection(mapChooserRef)}>지도 선택으로 이동</button>
           <span id="zoom-minimum-help" className="generator-visually-hidden">최소 배율입니다.</span><span id="zoom-maximum-help" className="generator-visually-hidden">최대 배율입니다.</span>
