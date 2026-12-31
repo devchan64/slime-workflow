@@ -65,17 +65,29 @@ export const studioShapeNames = Object.freeze({
 export const studioProjectQuery = 'project';
 export const executeStudioCommand = (studioCommandName, commandPayloadData = {}) =>
   managementCommand(studioServiceName, studioCommandName, commandPayloadData);
-export const decodeStudioBytes = (encodedFileData) =>
-  Uint8Array.from(atob(encodedFileData), (encodedByteCharacter) => encodedByteCharacter.charCodeAt(0));
+export function decodeStudioBytes(encodedFileData) {
+  if (Uint8Array.fromBase64) return Uint8Array.fromBase64(encodedFileData);
+  const chunkSize = 65536;
+  const padding = encodedFileData.endsWith('==') ? 2 : Number(encodedFileData.endsWith('='));
+  const result = new Uint8Array(Math.floor(encodedFileData.length * 3 / 4) - padding);
+  for (let start = 0; start < encodedFileData.length; start += chunkSize) {
+    const block = atob(encodedFileData.slice(start, start + chunkSize));
+    const offset = start * 3 / 4;
+    for (let i = 0; i < block.length; i++) result[offset + i] = block.charCodeAt(i);
+  }
+  return result;
+}
 export const readStudioFile = async (
   { project: projectNameValue, revision: projectRevisionNumber },
   studioFileKind,
+  displayOnly = false,
 ) =>
   (
     await executeStudioCommand(studioCommandNames.file, {
       project: projectNameValue,
       revision: projectRevisionNumber,
       kind: studioFileKind,
+      ...(displayOnly ? { displayOnly } : {}),
     })
   ).data;
 export async function encodeStudioFile(selectedFileObject) {

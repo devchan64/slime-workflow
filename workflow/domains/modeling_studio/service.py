@@ -18,6 +18,7 @@ import numpy as np
 from workflow.domains.animationgpt import contract as motion_contract
 from workflow.domains.animationgpt.service import execute as execute_animation_command
 from . import contract as studio_contract
+from . import display_glb
 from . import appearance, camera_fit, face_contour, features, improvement, pose_fit, production
 from .animation import bake_studio_animation
 from .geometry import parse_binary_model, StudioBinaryModel
@@ -172,6 +173,11 @@ def inspect_project_revision(project_root_directory, request_command_name, reque
     if request_command_name == studio_contract.READ_STUDIO_FILE:
         file_kind_name = request_payload_data["kind"]
         input_file_bytes = read_recorded_file(revision_directory_path, project_manifest_data, file_kind_name)
+        if file_kind_name == studio_contract.MODEL_KIND and request_payload_data.get(display_glb.DISPLAY) is True:
+            compact = display_glb.compact(input_file_bytes)
+            return dict(data=base64.b64encode(compact).decode(),
+                        sha256=hashlib.sha256(compact).hexdigest(),
+                        sourceHash=project_manifest_data["files"][file_kind_name])
         return dict(
             data=base64.b64encode(input_file_bytes).decode(),
             sha256=project_manifest_data["files"][file_kind_name],

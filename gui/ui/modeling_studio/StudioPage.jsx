@@ -621,7 +621,7 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber) {
     [kinds.model, kinds.baked, kinds.tracks, kinds.mask, kinds.comparison, kinds.heatmap, kinds.cameraSheet, kinds.poseSheet].map(
       (studioFileKind) =>
         revisionManifestData.files[studioFileKind]
-          ? readStudioFile(revisionManifestData, studioFileKind)
+          ? readStudioFile(revisionManifestData, studioFileKind, studioFileKind === kinds.model)
           : null,
     ),
   );

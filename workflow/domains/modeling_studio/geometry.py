@@ -37,7 +37,7 @@ def encode_binary_chunk(chunk_type_code, chunk_byte_data, padding_byte_value):
     return struct.pack("<I4s", len(padded_byte_data), chunk_type_code) + padded_byte_data
 
 
-def parse_binary_model(model_file_bytes):
+def parse_binary_model(model_file_bytes, *, readonly=False):
     magic_header_value, format_version_number, model_file_length = struct.unpack_from("<4sII", model_file_bytes)
     if (magic_header_value, format_version_number, model_file_length) != (
         GLB_HEADER_MAGIC,
@@ -61,7 +61,8 @@ def parse_binary_model(model_file_bytes):
         raise ValueError("외부 파일을 참조할 수 없습니다.")
     if model_document_data.get("extensionsRequired"):
         raise ValueError("필수 확장 없이 내보낸 GLB만 편집할 수 있습니다.")
-    return StudioBinaryModel(model_document_data, bytearray(model_file_bytes[binary_chunk_start + 8 :]))
+    data = memoryview(model_file_bytes)[binary_chunk_start + 8 :]
+    return StudioBinaryModel(model_document_data, data.toreadonly() if readonly else bytearray(data))
 
 
 class StudioBinaryModel:
