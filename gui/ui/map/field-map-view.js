@@ -1,4 +1,4 @@
-import {fieldLayerKinds,inspectReviewScene} from './field-layer-capture.mjs';
+import {fieldLayerKinds,inspectReviewScene,collectGroundEvidence} from './field-layer-capture.mjs';
 import {orientMapReviewActor} from './field-map-renderer.js';
 import {gameSurfacePolicy,applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {createTownTerrainBlend,resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
@@ -297,11 +297,13 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  return {
   inspectDisplayedLayers(currentMapRecord,currentReviewFrame){
    const projectedRoadCells=[];
+   const visualGroundCells=collectGroundEvidence(currentMapRecord,currentTextureRecords,currentSelectedGameKeys,reviewRoadSurfaces);
    for(const {cell,faces} of currentReviewFrame.cells){
     const currentTerrainName=currentMapRecord.terrainCodes[currentMapRecord.terrainRows[cell.row][cell.column]];
-    if(!reviewRoadSurfaces.has(currentTerrainName))continue;
+    const groundLayerEvidence=visualGroundCells.get(cell.row*currentMapRecord.columns+cell.column);
+    if(!groundLayerEvidence && !reviewRoadSurfaces.has(currentTerrainName))continue;
     for(const currentSurfaceFace of faces){
-     if(currentSurfaceFace.top)projectedRoadCells.push({position:cell,points:currentSurfaceFace.points});
+     if(currentSurfaceFace.top)projectedRoadCells.push({position:cell,points:currentSurfaceFace.points,...groundLayerEvidence});
     }
    }
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');

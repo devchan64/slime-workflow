@@ -47,7 +47,7 @@ function measureForegroundCover(targetLayerRecord, foregroundLayerList) {
     }
   }
   return {
-    id: targetLayerRecord.id, kind: targetLayerRecord.kind, position: targetLayerRecord.position,
+    id: targetLayerRecord.id, kind: targetLayerRecord.kind, position: targetLayerRecord.position, textureKey: targetLayerRecord.textureKey,
     originalPixelArea, coveredPixelArea, coveringLayerAreas, approximate: !!targetLayerRecord.approximate,
     visiblePixelArea: (originalPixelArea - coveredPixelArea) * targetLayerRecord.alpha,
     coveredRatio: originalPixelArea ? coveredPixelArea / originalPixelArea : null,

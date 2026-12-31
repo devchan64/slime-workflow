@@ -121,3 +121,20 @@ test('돌담 모서리는 공용 렌더러가 반환한 회전별 이미지를 �
     assert.deepEqual(registeredWallLayers,[[curvedWallImage,'wall']]);
   }
 });
+
+test('도로 그림과 출구 연결 재질은 기능 도로·행 경계·끊어진 그림과 구분한다', async () => {
+  const {collectGroundEvidence}=await import('../../gui/ui/map/field-layer-capture.mjs');
+  const terrainMapRecord={
+    columns:4,rows:2,terrainCodes:{g:'grass',r:'road'},terrainRows:['gggg','ggrg'],
+    connections:[{column:3,row:0},{column:3,row:1}],
+    groundOverrides:['sand','route','sand','sand','sand','sand','route','sand'].map((textureKey,cellIndexValue)=>({
+      position:{column:cellIndexValue%4,row:Math.floor(cellIndexValue/4)},textureKey,
+    })),
+  };
+  const visualGroundCells=collectGroundEvidence(terrainMapRecord,
+    {slab:{source:'assets/tiles/terrain/road/slab.png'},sand:{source:'assets/tiles/terrain/non-road/sand.png'}},
+    {route:'slab'},new Set(['road']));
+  assert.deepEqual([...visualGroundCells.keys()].sort(),[1,2,3,7]);
+  assert.equal(visualGroundCells.get(1).kind,'roadImage');
+  assert.equal(visualGroundCells.get(3).kind,'exitMaterial');
+});

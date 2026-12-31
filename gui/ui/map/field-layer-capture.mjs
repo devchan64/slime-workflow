@@ -1,7 +1,7 @@
 import {inspectFieldLayers} from './field-occlusion.mjs';
 
 export const fieldLayerKinds = Object.freeze({
-  actor:'actor', building:'building', guard:'guard', road:'road',
+  actor:'actor', building:'building', guard:'guard', road:'road', roadImage:'roadImage', exitMaterial:'exitMaterial',
   sign:'sign', entrance:'entrance', exit:'exit', scenery:'scenery',
 });
 const alphaChannelIndex = 3;
@@ -85,7 +85,7 @@ export function inspectReviewScene(currentFieldScene, registeredSceneLayers, pro
   }
   // 도로는 차폐물이 아니다. 각 도로 칸의 투영 상면과 화면 물체의 겹침만 별도로 집계한다.
   const projectedRoadLayers = [];
-  for (const {position,points} of projectedRoadCells) {
+  for (const {position,points,kind,textureKey} of projectedRoadCells) {
     const horizontalScreenPoints = points.map(currentScreenPoint => currentScreenPoint.x);
     const verticalScreenPoints = points.map(currentScreenPoint => currentScreenPoint.y);
     const x = Math.min(...horizontalScreenPoints);
@@ -96,8 +96,48 @@ export function inspectReviewScene(currentFieldScene, registeredSceneLayers, pro
       layerDrawingContext.fill();
     });
     const roadLayerRecord = {...roadLayerPixels,position,id:position.column+','+position.row,
-      kind:fieldLayerKinds.road,target:true,alpha:1};
+      kind:kind ?? fieldLayerKinds.road,textureKey,target:true,alpha:1};
     projectedRoadLayers.push(roadLayerRecord);
   }
   return {...inspectFieldLayers(orderedDisplayLayers,projectedRoadLayers),captureLayerErrors};
+}
+
+const roadTextureDirectory = 'assets/tiles/terrain/road/';
+const adjacentGroundOffsets = [[0,1],[1,0],[0,-1],[-1,0]];
+
+// 원본 타일과 별도로 도로 그림이나 출구에서 이어지는 같은 재질을 찾는다.
+// 상하좌우 그림 연결만 비교하므로 고도·통행·보호 경계의 근거로 사용하지 않는다.
+export function collectGroundEvidence(currentMapRecord, currentTextureRecords, selectedTextureKeys, reviewRoadSurfaces) {
+  const overrideTextureKeys = new Map();
+  const visualGroundCells = new Map();
+  const cellPositionIndex = ({column,row}) => row * currentMapRecord.columns + column;
+  for (const {position,textureKey} of currentMapRecord.groundOverrides ?? []) {
+    const terrainSourceCode = currentMapRecord.terrainRows[position.row][position.column];
+    if (reviewRoadSurfaces.has(currentMapRecord.terrainCodes[terrainSourceCode])) continue;
+    const currentCellIndex = cellPositionIndex(position);
+    const selectedTextureRecord = currentTextureRecords?.[selectedTextureKeys?.[textureKey] ?? textureKey];
+    if (selectedTextureRecord?.source?.startsWith(roadTextureDirectory)) {
+      visualGroundCells.set(currentCellIndex,{kind:fieldLayerKinds.roadImage,textureKey});
+    } else {
+      overrideTextureKeys.set(currentCellIndex,textureKey);
+    }
+  }
+  const pendingCellPositions = [...(currentMapRecord.connections ?? [])];
+  while (pendingCellPositions.length) {
+    const currentCellPosition = pendingCellPositions.pop();
+    const currentCellIndex = cellPositionIndex(currentCellPosition);
+    const currentTextureKey = overrideTextureKeys.get(currentCellIndex);
+    if (!currentTextureKey || visualGroundCells.has(currentCellIndex)) continue;
+    visualGroundCells.set(currentCellIndex,{kind:fieldLayerKinds.exitMaterial,textureKey:currentTextureKey});
+    for (const [neighborColumnOffset,neighborRowOffset] of adjacentGroundOffsets) {
+      const column = currentCellPosition.column + neighborColumnOffset;
+      const row = currentCellPosition.row + neighborRowOffset;
+      if (column < 0 || row < 0 || column >= currentMapRecord.columns || row >= currentMapRecord.rows) continue;
+      const neighborCellIndex = cellPositionIndex({column,row});
+      if (overrideTextureKeys.get(neighborCellIndex) === currentTextureKey && !visualGroundCells.has(neighborCellIndex)) {
+        pendingCellPositions.push({column,row});
+      }
+    }
+  }
+  return visualGroundCells;
 }
