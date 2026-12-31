@@ -94,5 +94,58 @@
       "1660ac3043681150ac791ce08b110213224ce44c5d0f5b86273c6b46fbd65bfa"
     ],
     "approval": "사용자 직접 채택"
+  },
+  {
+    "name": "덫 뒷문과 이송통의 연결 폭·바닥",
+    "path": "trace-transfer-main.png",
+    "sha256": "3f5a32c6f7860ff2a3cd6c6f527a2e399187efcc89625e6648e85c0a1193a873",
+    "adopted_from": "r2",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "804c3d24d77179ec0525c7f6baad9c7cfc7d87b1f688a6720165468f3e146ffb",
+      "1660ac3043681150ac791ce08b110213224ce44c5d0f5b86273c6b46fbd65bfa",
+      "7713b1f7bbdc6595f92118d7ae398104426615f01d00a39e65f3cb45005579cd",
+      "ff947250e1423998d59ebbe04719b681291c6ad9d14eaf09ec39b78403efea28",
+      "2e52a1b78f771cb280d85702994b7ac3c278bf31bcb88d3ed68af72a979f1a6f"
+    ],
+    "approval": "trace-field-tools-r1 / transfer"
+  },
+  {
+    "name": "중형 잿빛여우와 시험문 통행 폭",
+    "path": "trace-clearance-main.png",
+    "sha256": "f7480126735e91f043cf0829f9566f5d4a797ccb56730d763e19e3cc4c6d5eb4",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "1ba316d50079e3a37b52eeeb1a16383b08249ba2b8d62959fb05a099cf558f21",
+      "3a02ed32aa942662ea84719c69cd3f5a41544b88cdf94ab93368012864f1af7d",
+      "e6ef9ffe7088097769a946517e92148a564c1f1b29ca8e1f0b1152cf40c5e217"
+    ],
+    "approval": "trace-field-tools-r1 / clearance"
+  },
+  {
+    "name": "기둥 홈과 밑줄 세 가닥",
+    "path": "trace-cords-main.png",
+    "sha256": "b95d3296164ac874fc5721abf07044b1583ee9016f45b41e59bb2abb3fceef26",
+    "adopted_from": "r1",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "3a02ed32aa942662ea84719c69cd3f5a41544b88cdf94ab93368012864f1af7d",
+      "e6ef9ffe7088097769a946517e92148a564c1f1b29ca8e1f0b1152cf40c5e217"
+    ],
+    "approval": "trace-field-tools-r1 / cords"
+  },
+  {
+    "name": "접이식 덫과 갈대등벌레",
+    "path": "trace-folding-main.png",
+    "sha256": "21b8ca5e64d411ef5c1c6b18a9290378a7f0865ee8a6a980e2357221eb8aeb96",
+    "adopted_from": "r2",
+    "source": "ImageGen",
+    "reference_sha256": [
+      "6865a3a13c9d39f7faff1d4fb6d3edfc5745689abb5b6b39923e4616bd687d97",
+      "1ba316d50079e3a37b52eeeb1a16383b08249ba2b8d62959fb05a099cf558f21",
+      "7713b1f7bbdc6595f92118d7ae398104426615f01d00a39e65f3cb45005579cd"
+    ],
+    "approval": "trace-field-tools-r1 / folding"
   }
 ]
