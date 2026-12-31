@@ -1,3 +1,4 @@
+import { inspectionViews, rotateInspectionCamera } from './InspectionCamera.mjs';
 import { guideDefaults, guideSettings, guideMode, surfaceGuides } from './SurfaceGuides.mjs';
 import { hasGazeBones } from './GazeAnchor.mjs';
 import { GazePanel } from './GazePanel.jsx';
@@ -434,6 +435,25 @@ export default function StudioViewport({
             {displayLabelText}
           </button>
         ))}
+        <select
+          aria-label="검수 방향 추가 선택"
+          title="현재 확대 중심과 배율을 유지하고 방향만 바꿉니다"
+          value=""
+          onChange={(event) => {
+            const index = event.target.selectedIndex - 1;
+            const view = inspectionViews.flatMap((group) => group.directions)[index];
+            rotateInspectionCamera(studioRenderSession.current, view?.axis);
+          }}
+        >
+          <option value="" disabled>방향 더보기</option>
+          {inspectionViews.map(({ label, directions }) => (
+            <optgroup key={label} label={label}>
+              {directions.map(({ name }) => (
+                <option key={name} value={JSON.stringify([label, name])}>{name}</option>
+              ))}
+            </optgroup>
+          ))}
+        </select>
         <label>
           <input
             type="checkbox"

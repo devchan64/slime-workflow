@@ -218,16 +218,16 @@ def add_default_equipment(studio_binary_model):
         )
 
 
-def bind_character_meshes(studio_binary_model):
+def bind_character_meshes(studio_binary_model, rest_joints=DEFAULT_BODY_JOINTS, weight_provider=None):
     if studio_binary_model.document.get("skins"):
         raise ValueError("기존 스킨은 웨이트 편집을 이용하세요.")
     if not any(required_node_name in studio_binary_model.names for required_node_name in HUMANOID_BONE_NAMES):
         body_node_indices = []
         for bone_table_index, bone_display_name in enumerate(HUMANOID_BONE_NAMES):
             parent_body_index = HUMANOID_PARENT_INDICES[bone_table_index]
-            local_joint_position = DEFAULT_BODY_JOINTS[bone_table_index].copy()
+            local_joint_position = rest_joints[bone_table_index].copy()
             if parent_body_index >= 0:
-                local_joint_position -= DEFAULT_BODY_JOINTS[parent_body_index]
+                local_joint_position -= rest_joints[parent_body_index]
             body_node_indices.append(
                 studio_binary_model.append_model_node(
                     bone_display_name,
@@ -258,9 +258,14 @@ def bind_character_meshes(studio_binary_model):
             or mesh_node_index in studio_binary_model.parents
         ):
             raise ValueError("자동 바인딩은 월드 변환을 적용한 루트 메시를 사용하세요.")
-        nearest_joint_distances, nearest_joint_indices = joint_search_tree.query(vertex_position_array, k=4)
-        nearest_joint_weights = np.exp(-32 * (nearest_joint_distances - nearest_joint_distances[:, :1]))
-        nearest_joint_weights /= nearest_joint_weights.sum(axis=1, keepdims=True)
+        if weight_provider:
+            nearest_joint_indices, nearest_joint_weights = weight_provider(
+                studio_binary_model.nodes[mesh_node_index]["name"], vertex_position_array, rest_joints
+            )
+        else:
+            nearest_joint_distances, nearest_joint_indices = joint_search_tree.query(vertex_position_array, k=4)
+            nearest_joint_weights = np.exp(-32 * (nearest_joint_distances - nearest_joint_distances[:, :1]))
+            nearest_joint_weights /= nearest_joint_weights.sum(axis=1, keepdims=True)
         mesh_part_record["attributes"][VERTEX_JOINT_FIELD] = studio_binary_model.append_accessor_values(
             nearest_joint_indices, GLB_QUATERNION_FORMAT, 5123
         )
@@ -445,6 +450,8 @@ def edit_mesh_surface(studio_binary_model, model_edit_request, edit_operation_na
 
 
 def edit_studio_model(studio_binary_model, model_edit_request):
+    from . import mannequin
+
     edit_operation_name = model_edit_request["operation"]
     if edit_operation_name == MODEL_EDIT_OPERATIONS["add"]:
         size_vector_values = checked_numeric_array(model_edit_request["size"], (3,))
@@ -488,6 +495,8 @@ def edit_studio_model(studio_binary_model, model_edit_request):
             parent_node_index,
             translation=checked_numeric_array(model_edit_request["position"], (3,)).tolist(),
         )
+    elif edit_operation_name == mannequin.BIND:
+        mannequin.bind(studio_binary_model, model_edit_request)
     elif edit_operation_name == MODEL_EDIT_OPERATIONS["bind"]:
         bind_character_meshes(studio_binary_model)
     elif edit_operation_name == MODEL_EDIT_OPERATIONS["equip"]:

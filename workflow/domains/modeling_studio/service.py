@@ -98,6 +98,11 @@ def read_recorded_file(project_revision_directory, project_manifest_data, file_k
     return input_file_bytes
 
 
+def read_baseline_model(root, revision):
+    directory = require_project_revision(root, revision)
+    return read_recorded_file(directory, read_project_manifest(directory), studio_contract.MODEL_KIND)
+
+
 def inspect_project_revision(project_root_directory, request_command_name, request_payload_data):
     available_revision_numbers = list_project_revisions(project_root_directory)
     if not available_revision_numbers:
@@ -106,6 +111,16 @@ def inspect_project_revision(project_root_directory, request_command_name, reque
         project_root_directory, request_payload_data.get("revision", available_revision_numbers[-1])
     )
     project_manifest_data = read_project_manifest(revision_directory_path)
+    if request_command_name == studio_contract.INSPECT_MOTION:
+        from . import motion_review
+
+        kind = request_payload_data.get("kind", studio_contract.MODEL_KIND)
+        if kind not in (studio_contract.MODEL_KIND, studio_contract.BAKED_KIND):
+            raise ValueError("검수할 GLB 종류를 확인하세요.")
+        content = read_recorded_file(revision_directory_path, project_manifest_data, kind)
+        report = motion_review.review(parse_binary_model(content), request_payload_data)
+        report.update(revision=project_manifest_data["revision"], sourceHash=project_manifest_data["files"][kind])
+        return report
     if request_command_name in studio_contract.SURFACE_COMMANDS:
         from . import surface
 
@@ -118,6 +133,13 @@ def inspect_project_revision(project_root_directory, request_command_name, reque
             if "view" in request_payload_data:
                 report["view"] = surface.inspect(parse_binary_model(output), request_payload_data["view"])
             result.update(report)
+        from . import frozen_review
+
+        if frozen_review.FIELD in request_payload_data:
+            candidate = source if request_command_name == studio_contract.INSPECT_SURFACE else output
+            result[frozen_review.FIELD] = frozen_review.inspect(
+                project_root_directory, candidate, request_payload_data[frozen_review.FIELD], read_baseline_model
+            )
         return result
     if request_command_name == studio_contract.READ_STUDIO_REVISION:
         return dict(**project_manifest_data, revisions=available_revision_numbers)

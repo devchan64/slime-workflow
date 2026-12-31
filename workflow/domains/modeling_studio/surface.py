@@ -11,7 +11,7 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
-from . import anatomy, contacts, topology
+from . import anatomy, contacts, sections, topology
 from .appearance import FRAME_IMAGE_SHAPE, visible_triangle_samples
 from .geometry import (
     GLB_SCALAR_FORMAT,
@@ -34,6 +34,8 @@ REFLECTION = np.array([-1.0, 1.0, 1.0])
 AREA_EPS = 1e-13
 VERSION = 3
 MAX_EDITS = 16
+DISPLACE = "displaceVertices"
+MAX_DISPLACEMENT_METRES = 0.05
 MAX_FACES = 500000
 SHAPE_ATTRIBUTES = {VERTEX_POSITION_FIELD, VERTEX_NORMAL_FIELD}
 
@@ -335,6 +337,8 @@ def write_part(model, part, points, faces):
 def inspect(model, request):
     _, _, points, faces, _ = read_part(model, request["part"])
     metrics, curvature, *_ = surface_data(points, faces)
+    if sections.PROFILE in request:
+        metrics[sections.PROFILE] = sections.measure(points, faces, request[sections.PROFILE])
     metrics["selfIntersections"] = topology.self_intersections(points, faces)
     primitive = read_part(model, request["part"])[1]
     saved = primitive.get("extras", {}).get(topology.QUAD_DATA)
@@ -376,6 +380,28 @@ def inspect(model, request):
             bounds,
         )
     return metrics
+
+
+def displace_vertices(points, edit):
+    """정점 번호 순으로 압축한 월드 변위(m)를 적용한다. 해시 검증은 preview에서 수행한다."""
+    indices = np.asarray(edit["indices"])
+    offsets = np.asarray(edit["offsets"])
+    if (
+        indices.ndim != 1
+        or indices.dtype.kind not in ("i", "u")
+        or not 0 < len(indices) <= len(points)
+        or indices[0] < 0
+        or indices[-1] >= len(points)
+        or np.any(indices[1:] <= indices[:-1])
+        or offsets.shape != (len(indices), 3)
+        or offsets.dtype.kind not in ("f", "i", "u")
+        or not np.isfinite(offsets).all()
+        or np.any(np.linalg.norm(offsets, axis=1) > MAX_DISPLACEMENT_METRES)
+    ):
+        raise ValueError("오름차순 고유 정점 번호와 50mm 이내의 변위를 지정하세요.")
+    result = points.copy()
+    result[indices] += offsets
+    return result
 
 
 def apply_step(model, edit):
@@ -448,6 +474,10 @@ def apply_step(model, edit):
         if subdividing or operation == anatomy.OPERATION:
             write_part(model, part, vertices, indices)
         part[1].setdefault("extras", {})[topology.QUAD_DATA] = metadata
+    elif operation == DISPLACE:
+        write_part(model, part, displace_vertices(points, edit), faces)
+    elif operation == sections.SCULPT:
+        write_part(model, part, sections.sculpt(points, edit), faces)
     elif operation == anatomy.SEPARATE:
         write_part(model, part, anatomy.separate_midline(points, edit), faces)
     elif operation == CLEAN:

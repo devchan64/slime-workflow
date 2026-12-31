@@ -175,3 +175,5 @@ PYTHONPATH=. .venv/bin/python generators/modeling-studio/garam_review.py clay "$
 구형 안구의 회전 기준점은 안구 메시의 스키닝 전 법선을 기준으로 정면에 표시한다. 텍스처를 무채색으로 바꿔도 청록색 표시가 본 회전을 따라간다. 실제 각도와 눈꺼풀 가림은 얼굴 정면과 양 사선에서 비교한다.
 
 인체 표면은 modeling-studio 서비스의 `studio-inspect-surface`, `studio-preview-geometry`, `studio-apply-geometry` 순서로 검수하고 저장한다. [MCP 연결과 편집 예시](../../skills/shared/slime-modeling-studio/references/surface-tools.md)를 따른다.
+
+분리형 A 자세의 자동 리깅과 저장된 GLB의 키별 관통·접합 이탈·변형 검사는 [마네킨 동작 검수](../../skills/shared/slime-modeling-studio/references/motion-review.md)를 참조한다.

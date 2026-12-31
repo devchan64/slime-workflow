@@ -2,6 +2,7 @@ import { managementCommand } from '../../managementCommand.js';
 import { managementServiceIds } from '../../managementIds.mjs';
 export const studioServiceName = managementServiceIds.modelingStudio;
 export const studioCommandNames = Object.freeze({
+  inspectMotion: 'studio-inspect-motion',
   inspectSurface: 'studio-inspect-surface',
   previewGeometry: 'studio-preview-geometry',
   applyGeometry: 'studio-apply-geometry',
