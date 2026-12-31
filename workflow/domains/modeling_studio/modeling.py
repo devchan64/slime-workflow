@@ -16,11 +16,13 @@ from .geometry import (
     GLB_MATRIX_FORMAT,
     checked_numeric_array,
 )
+from .symmetry import MIRROR_SOURCE_FIELD, mirror_mesh_half, protects_hair_geometry
 from .trajectory import normalize_vector_rows, rotate_between_vectors
 
 MODEL_EDIT_OPERATIONS = dict(
     add="primitive",
     sculpt="sculpt",
+    mirror="mirror",
     weight="weight",
     pose="pose",
     reduce="reduce",
@@ -377,7 +379,12 @@ def edit_mesh_surface(studio_binary_model, model_edit_request, edit_operation_na
     mesh_node_index, mesh_part_record, vertex_position_array, triangle_index_array = list(
         studio_binary_model.collect_mesh_parts()
     )[selected_mesh_index]
-    if edit_operation_name == MODEL_EDIT_OPERATIONS["reduce"]:
+    if edit_operation_name == MODEL_EDIT_OPERATIONS["mirror"]:
+        vertex_position_array, triangle_index_array = mirror_mesh_half(
+            studio_binary_model, mesh_node_index, mesh_part_record, vertex_position_array,
+            triangle_index_array, model_edit_request.get(MIRROR_SOURCE_FIELD),
+        )
+    elif edit_operation_name == MODEL_EDIT_OPERATIONS["reduce"]:
         vertex_position_array, triangle_index_array = simplify_mesh_part(
             studio_binary_model,
             mesh_part_record,
@@ -493,11 +500,12 @@ def inspect_model_structure(studio_binary_model):
         dict(
             node=mesh_node_index,
             name=studio_binary_model.nodes[mesh_node_index].get("name", str(mesh_node_index)),
+            hairProtected=protects_hair_geometry(studio_binary_model, mesh_node_index, mesh_part_record),
             vertices=len(vertex_position_values),
             triangles=len(mesh_triangle_indices),
             center=((vertex_position_values.min(0) + vertex_position_values.max(0)) / 2).tolist(),
         )
-        for mesh_node_index, _, vertex_position_values, mesh_triangle_indices in studio_binary_model.collect_mesh_parts()
+        for mesh_node_index, mesh_part_record, vertex_position_values, mesh_triangle_indices in studio_binary_model.collect_mesh_parts()
     ]
     triangle_count_total = sum(mesh_part_data["triangles"] for mesh_part_data in mesh_parts_summary)
     if not 0 < triangle_count_total <= MAXIMUM_MODEL_TRIANGLES:

@@ -18,7 +18,7 @@ import numpy as np
 from workflow.domains.animationgpt import contract as motion_contract
 from workflow.domains.animationgpt.service import execute as execute_animation_command
 from . import contract as studio_contract
-from . import appearance, features, improvement
+from . import appearance, camera_fit, face_contour, features, improvement, pose_fit
 from .animation import bake_studio_animation
 from .geometry import parse_binary_model, StudioBinaryModel
 from .modeling import create_humanoid_model, edit_studio_model, inspect_model_structure
@@ -35,7 +35,7 @@ PROJECT_WARNING_STATUS = "WARN"
 PROJECT_REVIEW_STATUS = "REVIEW"
 STUDIO_INPUT_FIELDS = {
     studio_contract.IMPROVE_STUDIO_APPEARANCE: {"part", "rounds"},
-    studio_contract.EVALUATE_STUDIO_APPEARANCE: set(),
+    studio_contract.EVALUATE_STUDIO_APPEARANCE: {camera_fit.FIT_CAMERA_FIELD, pose_fit.FIT_POSE_FIELD},
     studio_contract.REFINE_STUDIO_APPEARANCE: {"part"},
     studio_contract.OPTIMIZE_STUDIO_SILHOUETTE: set(),
     studio_contract.CREATE_STUDIO_PROJECT: {"model", "primitive"},
@@ -190,6 +190,16 @@ def prepare_project_inputs(
         if "reference" not in revision_file_bytes:
             raise ValueError("먼저 8방향 원화를 연결하세요.")
         project_input_record.update(evaluateAppearance=True)
+        fit_camera_requested = request_payload_data.get(camera_fit.FIT_CAMERA_FIELD, False)
+        if type(fit_camera_requested) is not bool:
+            raise ValueError("카메라 정합 여부는 참 또는 거짓으로 지정하세요.")
+        fit_pose_requested = request_payload_data.get(pose_fit.FIT_POSE_FIELD, False)
+        if type(fit_pose_requested) is not bool:
+            raise ValueError("자세 정합 여부는 참 또는 거짓으로 지정하세요.")
+        if fit_pose_requested:
+            project_input_record.update(fitPose=True)
+        if fit_camera_requested or fit_pose_requested:
+            project_input_record.update(fitCamera=True)
         if request_command_name == studio_contract.REFINE_STUDIO_APPEARANCE:
             current_studio_model = parse_binary_model(revision_file_bytes["model"])
             silhouette_score_data, comparison_view_list, source_mesh_parts = (
@@ -266,8 +276,9 @@ def calculate_project_outputs(project_input_record, revision_file_bytes):
             raise ValueError("저장 직전 재측정에서 개선되지 않아 기존 리비전을 유지했습니다.")
         project_input_record.update(silhouette=silhouette_test_data)
         if project_input_record["evaluateAppearance"]:
+            surface_depth_views = []
             _, comparison_view_list, source_mesh_parts = appearance.collect_comparison_views(
-                current_studio_model, revision_file_bytes["reference"]
+                current_studio_model, revision_file_bytes["reference"], depth_view_list=surface_depth_views
             )
             current_score_data = appearance.summarize_appearance_scores(
                 silhouette_test_data, comparison_view_list
@@ -291,7 +302,29 @@ def calculate_project_outputs(project_input_record, revision_file_bytes):
             project_input_record["features"], revision_file_bytes["heatmap"] = features.compare_feature_views(
                 comparison_view_list
             )
+            project_input_record["features"].update(
+                contours=face_contour.evaluate_face_contours(
+                    comparison_view_list, surface_depth_views[0], revision_file_bytes["reference"],
+                    project_input_record["appearanceParts"], project_input_record["features"]["face"],
+                )
+            )
             revision_file_bytes["comparison"] = appearance.create_comparison_sheet(comparison_view_list)
+            if project_input_record.get(camera_fit.FIT_CAMERA_FIELD):
+                face_material_index = None
+                if project_input_record["features"]["contours"] is not None:
+                    face_material_index = project_input_record["appearanceParts"].index(face_contour.GARAM_FACE_MATERIAL)
+                camera_fit_report, fitted_comparison_views = camera_fit.evaluate_camera_alignment(
+                    current_studio_model, comparison_view_list, face_material_index
+                )
+                project_input_record[camera_fit.CAMERA_REPORT_FIELD] = camera_fit_report
+                revision_file_bytes[camera_fit.CAMERA_SHEET_FIELD] = appearance.create_comparison_sheet(fitted_comparison_views)
+                if project_input_record.get(pose_fit.FIT_POSE_FIELD):
+                    pose_fit_report, pose_comparison_views = pose_fit.evaluate_pose_alignment(
+                        current_studio_model, comparison_view_list, camera_fit_report,
+                        fitted_comparison_views, face_material_index
+                    )
+                    project_input_record[pose_fit.POSE_REPORT_FIELD] = pose_fit_report
+                    revision_file_bytes[pose_fit.POSE_SHEET_FIELD] = appearance.create_comparison_sheet(pose_comparison_views)
     if "motion" in revision_file_bytes:
         raw_joint_positions = np.load(BytesIO(revision_file_bytes["motion"]), allow_pickle=False).astype(float)
         motion_track_data, motion_review_data = bake_studio_animation(

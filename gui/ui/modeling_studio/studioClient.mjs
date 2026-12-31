@@ -23,6 +23,8 @@ export const studioFileKinds = Object.freeze({
   tracks: 'tracks',
   heatmap: 'heatmap',
   comparison: 'comparison',
+  cameraSheet: 'cameraSheet',
+  poseSheet: 'poseSheet',
   mask: 'mask',
   report: 'report',
 });
@@ -42,6 +44,7 @@ export const studioStageLabels = Object.freeze({
 });
 export const studioEditOperations = Object.freeze({
   sculpt: 'sculpt',
+  mirror: 'mirror',
   weight: 'weight',
   primitive: 'primitive',
   pose: 'pose',

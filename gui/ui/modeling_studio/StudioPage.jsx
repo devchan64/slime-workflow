@@ -28,6 +28,8 @@ const studioFileExtensions = {
   tracks: 'json',
   heatmap: 'png',
   comparison: 'png',
+  cameraSheet: "png",
+  poseSheet: "png",
   mask: 'png',
 };
 const studioDownloadLabels = {
@@ -37,6 +39,8 @@ const studioDownloadLabels = {
   tracks: '궤적 JSON',
   heatmap: '오차 히트맵 PNG',
   comparison: '원화 비교 PNG',
+  cameraSheet: "카메라 정합 PNG",
+  poseSheet: "자세 정합 PNG",
   mask: '윤곽 비교 PNG',
 };
 const referencePngPrefix = 'data:image/png;base64,';
@@ -78,6 +82,183 @@ function formatFeatureBox(featureBoxValues) {
     boxPixelHeight
   );
 }
+function FaceContourReview({ contourReportData, selectedDirectionIndex }) {
+  if (!contourReportData) return null;
+  const selectedContourView = contourReportData.views.find(
+    (currentViewRecord) => currentViewRecord.angle === selectedDirectionIndex * 45,
+  );
+  const frontAxisRecord = contourReportData.axis;
+  const jawBoundaryRecord = selectedContourView?.jaw;
+  const noseBoundaryRecord = selectedContourView?.nose;
+  const formatPixelDistance = (pixelDistanceValue) =>
+    pixelDistanceValue == null ? '미측정' : pixelDistanceValue.toFixed(2) + ' px';
+  return (
+    <section>
+      <h3>코 중심과 턱선</h3>
+      {frontAxisRecord && (
+        <p>
+          정면 코끝 · 중심축 대비 {formatPixelDistance(frontAxisRecord.noseFromAxisPx)} · 볼 중심 대비{' '}
+          {formatPixelDistance(frontAxisRecord.noseFromCheeksPx)} · 좌우 깊이 차이{' '}
+          {frontAxisRecord.mirrorMeanMm == null ? '미측정' : frontAxisRecord.mirrorMeanMm.toFixed(2) + ' mm'}
+          {' '}({frontAxisRecord.mirrorPairs}쌍)
+        </p>
+      )}
+      {selectedContourView ? (
+        <>
+          <p>
+            턱선 평균 {formatPixelDistance(jawBoundaryRecord?.meanPx)} · 95백분위{' '}
+            {formatPixelDistance(jawBoundaryRecord?.p95Px)} · 턱끝 {formatPixelDistance(jawBoundaryRecord?.chin.offset)}
+            {noseBoundaryRecord && <> · 코끝 {formatPixelDistance(noseBoundaryRecord.tip.offset)}</>}
+          </p>
+          <svg viewBox="142 75 130 65" width="100%" role="img" aria-label="원화 점선과 모델 실선 윤곽">
+            {selectedDirectionIndex === 0 && frontAxisRecord && (
+              <line x1={frontAxisRecord.axisX} x2={frontAxisRecord.axisX} y1="77" y2="135" stroke="currentColor" strokeWidth=".4" />
+            )}
+            {[jawBoundaryRecord, noseBoundaryRecord].map((boundaryLineData, contourLineIndex) =>
+              boundaryLineData && (
+                <g key={contourLineIndex} fill="none" strokeWidth=".8">
+                  <polyline points={boundaryLineData.model.join(' ')} stroke="currentColor" />
+                  <polyline points={boundaryLineData.reference.join(' ')} stroke="var(--accent, currentColor)" strokeDasharray="2 1" />
+                </g>
+              ),
+            )}
+          </svg>
+          <p>점선은 원화, 실선은 모델입니다. 정면 중심축에서 오른쪽이 양수입니다.</p>
+        </>
+      ) : <p>정면·사선·측면에서 윤곽을 확인할 수 있습니다.</p>}
+    </section>
+  );
+}
+function PoseAlignmentReport({ studioRevisionData }) {
+  const poseFitReport = studioRevisionData.poseFit;
+  if (!poseFitReport) return null;
+  const stageScoreRecords = [
+    studioRevisionData.appearance,
+    studioRevisionData.cameraFit.appearance,
+    poseFitReport.appearance,
+  ];
+  const formatOffsetSequence = (stageLandmarkRecords, readOffsetValue) =>
+    stageLandmarkRecords.map((stageLandmarkData) => readOffsetValue(stageLandmarkData)?.toFixed(2) ?? '—').join(' → ');
+  const frontStageLandmarks = poseFitReport.views[0].landmarks;
+  return (
+    <section className="studio-diagnostics">
+      <h3>원화별 자세 정합</h3>
+      <p>고정 → 카메라 → 자세 순서입니다. 본 회전은 검수 렌더에만 적용합니다.</p>
+      <p>
+        실루엣 {stageScoreRecords.map((stageScoreData) => formatPercentageValue(stageScoreData.components.silhouette)).join(' → ')}
+        {' · '}얼굴 {stageScoreRecords.map((stageScoreData) => formatStudioPoints(stageScoreData.components.face)).join(' → ')}
+        {' · '}종합 {stageScoreRecords.map((stageScoreData) => formatStudioPoints(stageScoreData.total)).join(' → ')}
+      </p>
+      <p>원래 본 기준 수평 / 상하 추가 회전(°)입니다. 각도는 원화에서 추정한 값입니다.</p>
+      <div className="studio-table-wrap">
+        <table>
+          <thead><tr><th>원화</th><th>골반</th><th>가슴</th><th>목</th><th>머리</th><th>실루엣</th></tr></thead>
+          <tbody>
+            {poseFitReport.views.map((poseViewRecord) => (
+              <tr key={poseViewRecord.slot}>
+                <td>{poseViewRecord.slot + 1}</td>
+                {poseViewRecord.angles.map((jointAnglePair, jointTableIndex) => (
+                  <td key={poseFitReport.joints[jointTableIndex]}>{jointAnglePair.join(' / ')}</td>
+                ))}
+                <td>{stageScoreRecords.map((stageScoreData) =>
+                  formatPercentageValue(stageScoreData.views[poseViewRecord.slot].silhouette)).join(' → ')}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      <p>
+        정면 명암 위치 오차(px) · 화면 왼쪽 눈 {formatOffsetSequence(frontStageLandmarks, (stageFeatureData) => stageFeatureData.leftEye)}
+        {' · '}오른쪽 눈 {formatOffsetSequence(frontStageLandmarks, (stageFeatureData) => stageFeatureData.rightEye)}
+        {' · '}코 {formatOffsetSequence(frontStageLandmarks, (stageFeatureData) => stageFeatureData.nose)}
+      </p>
+      <div className="studio-table-wrap">
+        <table>
+          <thead><tr><th>원화</th><th>코끝 (px)</th><th>턱선 평균 (px)</th><th>턱끝 (px)</th></tr></thead>
+          <tbody>
+            {poseFitReport.views.filter((poseViewRecord) => poseViewRecord.landmarks[0].jaw !== undefined)
+              .map(({ slot: viewSlotIndex, landmarks: stageLandmarkRecords }) => (
+                <tr key={viewSlotIndex}>
+                  <td>{viewSlotIndex + 1}</td>
+                  <td>{formatOffsetSequence(stageLandmarkRecords, (stageFeatureData) => stageFeatureData.profile?.tip.offset)}</td>
+                  <td>{formatOffsetSequence(stageLandmarkRecords, (stageFeatureData) => stageFeatureData.jaw?.meanPx)}</td>
+                  <td>{formatOffsetSequence(stageLandmarkRecords, (stageFeatureData) => stageFeatureData.jaw?.chin.offset)}</td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+      <details>
+        <summary>자세 정합 8방향 렌더</summary>
+        <p>위부터 원화, 자세 정합 렌더, 색상 차이입니다.</p>
+        <img src={referencePngPrefix + studioRevisionData.poseSheet} alt="가람의 원화별 자세 정합 결과" />
+      </details>
+    </section>
+  );
+}
+function CameraAlignmentReport({ studioRevisionData }) {
+  const cameraFitReport = studioRevisionData.cameraFit;
+  if (!cameraFitReport) return null;
+  const fixedScoreReport = studioRevisionData.appearance;
+  const fittedScoreReport = cameraFitReport.appearance;
+  const fixedContourViews = studioRevisionData.features?.contours?.views;
+  const formatCameraPixels = (cameraPixelValue) => cameraPixelValue == null ? '—' : cameraPixelValue.toFixed(2);
+  return (
+    <section className="studio-diagnostics">
+      <h3>원화별 카메라 정합</h3>
+      <p>고정 시점 → 정합 시점 · 전신 윤곽으로 추정한 직교 카메라입니다. 95% 판정은 고정 시점을 사용합니다.</p>
+      <p>
+        실루엣 {formatPercentageValue(fixedScoreReport.components.silhouette)} → {formatPercentageValue(fittedScoreReport.components.silhouette)}
+        {' · '}얼굴 {formatStudioPoints(fixedScoreReport.components.face)} → {formatStudioPoints(fittedScoreReport.components.face)}
+        {' · '}종합 {formatStudioPoints(fixedScoreReport.total)} → {formatStudioPoints(fittedScoreReport.total)}
+      </p>
+      <p>원화 순서 기준입니다. 이동은 오른쪽과 아래가 양수이며, 고도가 양수이면 위에서 내려다봅니다.</p>
+      <div className="studio-table-wrap">
+        <table>
+          <thead><tr>
+            <th>원화</th><th>수평각</th><th>고도</th><th>배율</th><th>X / Y (px)</th><th>실루엣</th>
+          </tr></thead>
+          <tbody>
+            {cameraFitReport.views.map((cameraViewRecord) => (
+              <tr key={cameraViewRecord.slot}>
+                <td>{cameraViewRecord.slot + 1}</td>
+                <td>{cameraViewRecord.yaw.toFixed(2)}°</td>
+                <td>{cameraViewRecord.elevation.toFixed(2)}°</td>
+                <td>{cameraViewRecord.scale.toFixed(4)}×</td>
+                <td>{formatCameraPixels(cameraViewRecord.offsetX)} / {formatCameraPixels(cameraViewRecord.offsetY)}</td>
+                <td>{formatPercentageValue(cameraViewRecord.fixedIoU)} → {formatPercentageValue(cameraViewRecord.fittedIoU)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+      {fixedContourViews && (
+        <div className="studio-table-wrap">
+          <table>
+            <thead><tr><th>원화</th><th>턱선 평균 오차 (px)</th><th>턱끝 오차 (px)</th></tr></thead>
+            <tbody>
+              {fixedContourViews.map((fixedContourRecord) => {
+                const fittedCameraView = cameraFitReport.views[fixedContourRecord.angle / 45];
+                return (
+                  <tr key={fixedContourRecord.angle}>
+                    <td>{fittedCameraView.slot + 1}</td>
+                    <td>{formatCameraPixels(fixedContourRecord.jaw?.meanPx)} → {formatCameraPixels(fittedCameraView.jaw?.meanPx)}</td>
+                    <td>{formatCameraPixels(fixedContourRecord.jaw?.chin.offset)} → {formatCameraPixels(fittedCameraView.jaw?.chin.offset)}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+      <details>
+        <summary>정합 시점 8방향 렌더</summary>
+        <p>위부터 원화, 정합 렌더, 색상 차이입니다.</p>
+        <img src={referencePngPrefix + studioRevisionData.cameraSheet} alt="원화별 카메라 정합 결과" />
+      </details>
+    </section>
+  );
+}
 function ReviewFeatureDetails({ studioRevisionData }) {
   const measuredFeatureData = studioRevisionData.features;
   const [selectedDirectionIndex, setSelectedDirectionIndex] = useState(0);
@@ -98,6 +279,7 @@ function ReviewFeatureDetails({ studioRevisionData }) {
           </button>
         ))}
       </div>
+      <FaceContourReview contourReportData={measuredFeatureData.contours} selectedDirectionIndex={selectedDirectionIndex} />
       <div className="studio-triptych">
         {[0, 1, 2].map((panelIndexValue) => (
           <figure key={panelIndexValue}>
@@ -187,6 +369,14 @@ function AppearanceReviewPanel({ studioRevisionData, saveStudioRevision, disable
       >
         원화 종합 평가
       </button>
+      <button disabled={disableStudioChanges} onClick={() => saveStudioRevision(commands.evaluate, () => ({ fitCamera: true }))}>
+        8방향 카메라 자동 정합 · 재평가
+      </button>
+      <button disabled={disableStudioChanges} onClick={() => saveStudioRevision(commands.evaluate, () => ({ fitPose: true }))}>
+        카메라 · 골반 · 가슴 · 목 · 머리 자동 정합
+      </button>
+      <PoseAlignmentReport studioRevisionData={studioRevisionData} />
+      <CameraAlignmentReport studioRevisionData={studioRevisionData} />
       {currentAppearanceData && (
         <>
           <table>
@@ -317,8 +507,10 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber) {
     silhouetteMaskBytes,
     comparisonImageBytes,
     heatmapImageBytes,
+    cameraSheetBytes,
+    poseSheetBytes,
   ] = await Promise.all(
-    [kinds.model, kinds.baked, kinds.tracks, kinds.mask, kinds.comparison, kinds.heatmap].map(
+    [kinds.model, kinds.baked, kinds.tracks, kinds.mask, kinds.comparison, kinds.heatmap, kinds.cameraSheet, kinds.poseSheet].map(
       (studioFileKind) =>
         revisionManifestData.files[studioFileKind]
           ? readStudioFile(revisionManifestData, studioFileKind)
@@ -332,6 +524,8 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber) {
     mask: silhouetteMaskBytes,
     comparison: comparisonImageBytes,
     heatmap: heatmapImageBytes,
+    cameraSheet: cameraSheetBytes,
+    poseSheet: poseSheetBytes,
     tracks: motionTrackData ? JSON.parse(new TextDecoder().decode(decodeStudioBytes(motionTrackData))) : null,
   };
 }

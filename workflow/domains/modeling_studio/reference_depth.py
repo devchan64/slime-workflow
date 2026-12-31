@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import sys
 from pathlib import Path
 
 import numpy as np
@@ -11,6 +12,22 @@ from PIL import Image
 
 from . import appearance, contract, geometry
 
+DEFAULT_DEPTH_MODEL = "da3-mono-large"
+LEGACY_DEPTH_MODEL = "v2-small"
+DEPTH_MODEL_OPTION = "--model"
+DA3_RUNTIME_ROOT = contract.STUDIO_REPOSITORY_ROOT / ".local/garam-da3"
+DA3_IMPORT_PATHS = (DA3_RUNTIME_ROOT / "src", DA3_RUNTIME_ROOT / "deps")
+DA3_MODEL_DIRECTORY = contract.STUDIO_REPOSITORY_ROOT / ".model/garam-depth/DA3MONO-LARGE"
+DA3_MODEL_REVISION = "f465978e618db8cc79c83b8bbf24964857db1875"
+DA3_CONFIG_NAME = "config.json"
+DA3_WEIGHTS_NAME = "model.safetensors"
+DA3_STATE_PREFIX = "model."
+DA3_RESIZE_HEIGHT = 518
+DA3_PATCH_SIZE = 14
+DA3_MODEL_FILES = {
+    DA3_CONFIG_NAME: "649809acdfe99631293430bfb8bcd85620a1bba47bb4e27689bd204c645a4204",
+    DA3_WEIGHTS_NAME: "7a799a7f95eb8d4c404c2ca8be3dc3276b350a417ddc4420db72ba850cc0e960",
+}
 DEPTH_MODEL_DIRECTORY = contract.STUDIO_REPOSITORY_ROOT / ".model/depth-anything-v2-small"
 DEPTH_MODEL_REVISION = "5426e4f0f36572d16453bbda7a8389317b1bef99"
 DEPTH_MODEL_FILES = {
@@ -26,6 +43,77 @@ ROCM_DEVICE_NAME = "cuda"
 TORCH_ALLOCATOR_KEY = "PYTORCH_ALLOC_CONF"
 HEAD_PIXEL_REGION = (slice(0, 160), slice(127, 287))
 FULL_PIXEL_REGION = (slice(None), slice(None))
+
+
+def prepare_mono_estimator():
+    import torch
+
+    if not torch.version.hip or not torch.cuda.is_available():
+        raise RuntimeError("AMD ROCm GPU가 필요합니다.")
+    for model_file_name, expected_file_hash in DA3_MODEL_FILES.items():
+        model_file_path = DA3_MODEL_DIRECTORY / model_file_name
+        with model_file_path.open("rb") as model_file_stream:
+            if hashlib.file_digest(model_file_stream, "sha256").hexdigest() != expected_file_hash:
+                raise ValueError(f"모델 해시가 일치하지 않습니다. {model_file_path}")
+    # 독립 실행기에서만 로컬 공식 구현과 의존성을 불러온다.
+    for runtime_import_path in DA3_IMPORT_PATHS:
+        if not runtime_import_path.is_dir():
+            raise FileNotFoundError(runtime_import_path)
+        sys.path.insert(0, str(runtime_import_path))
+    from depth_anything_3.cfg import create_object
+    from omegaconf import OmegaConf
+    from safetensors.torch import load_file
+
+    torch.cuda.reset_peak_memory_stats()
+    model_configuration_data = OmegaConf.load(DA3_MODEL_DIRECTORY / DA3_CONFIG_NAME)
+    depth_estimation_model = create_object(model_configuration_data.config)
+    model_weight_table = load_file(DA3_MODEL_DIRECTORY / DA3_WEIGHTS_NAME)
+    depth_estimation_model.load_state_dict(
+        {
+            parameter_field_name.removeprefix(DA3_STATE_PREFIX): parameter_tensor_value
+            for parameter_field_name, parameter_tensor_value in model_weight_table.items()
+        },
+        strict=True,
+    )
+    return None, depth_estimation_model.eval().to(ROCM_DEVICE_NAME)
+
+
+def calculate_mono_size(image_height_pixels, image_width_pixels):
+    horizontal_patch_count = round(
+        DA3_RESIZE_HEIGHT * image_width_pixels / image_height_pixels / DA3_PATCH_SIZE
+    )
+    return max(1, horizontal_patch_count) * DA3_PATCH_SIZE, DA3_RESIZE_HEIGHT
+
+
+def infer_mono_depth(unused_image_processor, depth_estimation_model, reference_color_image):
+    import cv2
+    import torch
+
+    with torch.inference_mode():
+        target_image_size = calculate_mono_size(*reference_color_image.shape[:2])
+        resized_image_data = cv2.resize(
+            reference_color_image, target_image_size, interpolation=cv2.INTER_CUBIC
+        )
+        input_pixel_values = torch.from_numpy(resized_image_data).to(ROCM_DEVICE_NAME) / 255.0
+        normalized_pixel_data = (
+            input_pixel_values - input_pixel_values.new_tensor([0.485, 0.456, 0.406])
+        ) / input_pixel_values.new_tensor([0.229, 0.224, 0.225])
+        model_input_values = normalized_pixel_data.permute(2, 0, 1)[None, None]
+        if not torch.isfinite(model_input_values).all():
+            raise ValueError("DA3 입력에 비유한 값이 있습니다.")
+        model_depth_values = depth_estimation_model(model_input_values).depth
+        if not torch.isfinite(model_depth_values).all():
+            raise ValueError("DA3 깊이 출력에 비유한 값이 있습니다.")
+        # DA3는 멀수록 값이 크다. 기존 아카이브처럼 카메라에 가까운 쪽이 커지게 한다.
+        depth_pixel_values = -torch.nn.functional.interpolate(
+            model_depth_values, size=reference_color_image.shape[:2], mode="bilinear", align_corners=False
+        )[0, 0]
+        if (
+            not torch.isfinite(depth_pixel_values).all()
+            or depth_pixel_values.max() <= depth_pixel_values.min()
+        ):
+            raise ValueError("DA3 깊이 출력 범위가 올바르지 않습니다.")
+        return depth_pixel_values.cpu().numpy(), list(model_input_values.shape)
 
 
 def prepare_depth_estimator():
@@ -79,9 +167,27 @@ def infer_relative_depth(image_input_processor, depth_estimation_model, referenc
         return depth_pixel_values.cpu().numpy(), list(model_input_values.shape)
 
 
-def create_depth_reference(revision_directory_path, output_directory_path):
+DEPTH_MODEL_PROFILES = {
+    DEFAULT_DEPTH_MODEL: (prepare_mono_estimator, infer_mono_depth, DA3_MODEL_REVISION, DA3_MODEL_FILES),
+    LEGACY_DEPTH_MODEL: (
+        prepare_depth_estimator,
+        infer_relative_depth,
+        DEPTH_MODEL_REVISION,
+        DEPTH_MODEL_FILES,
+    ),
+}
+
+
+def create_depth_reference(
+    revision_directory_path, output_directory_path, model_profile_name=DEFAULT_DEPTH_MODEL
+):
     import torch
 
+    if output_directory_path.exists():
+        raise FileExistsError(output_directory_path)
+    prepare_model_function, infer_depth_function, model_revision_hash, model_file_hashes = (
+        DEPTH_MODEL_PROFILES[model_profile_name]
+    )
     model_input_bytes = (revision_directory_path / MODEL_FILE_NAME).read_bytes()
     reference_input_bytes = (revision_directory_path / REFERENCE_FILE_NAME).read_bytes()
     mesh_depth_views = []
@@ -90,13 +196,13 @@ def create_depth_reference(revision_directory_path, output_directory_path):
         reference_input_bytes,
         depth_view_list=mesh_depth_views,
     )
-    image_input_processor, depth_estimation_model = prepare_depth_estimator()
+    image_input_processor, depth_estimation_model = prepare_model_function()
     input_shape_records = []
 
     def estimate_region_views(region_pixel_slices):
         region_depth_views = []
         for reference_color_image, *_ in comparison_view_list:
-            depth_pixel_values, input_shape_values = infer_relative_depth(
+            depth_pixel_values, input_shape_values = infer_depth_function(
                 image_input_processor,
                 depth_estimation_model,
                 reference_color_image[region_pixel_slices],
@@ -117,8 +223,9 @@ def create_depth_reference(revision_directory_path, output_directory_path):
         mask=[view_record[2] for view_record in comparison_view_list],
     )
     depth_run_record = {
-        "revision": DEPTH_MODEL_REVISION,
-        "files": DEPTH_MODEL_FILES,
+        "estimator": model_profile_name,
+        "revision": model_revision_hash,
+        "files": model_file_hashes,
         "model": hashlib.sha256(model_input_bytes).hexdigest(),
         "reference": hashlib.sha256(reference_input_bytes).hexdigest(),
         "silhouette": silhouette_score_data,
@@ -126,7 +233,7 @@ def create_depth_reference(revision_directory_path, output_directory_path):
         "device": torch.cuda.get_device_name(),
         "hip": torch.version.hip,
         "torch": torch.__version__,
-        "dtype": str(depth_estimation_model.dtype),
+        "dtype": str(next(depth_estimation_model.parameters()).dtype),
         "allocator": os.getenv(TORCH_ALLOCATOR_KEY),
         "peakBytes": torch.cuda.max_memory_allocated(),
     }
@@ -139,5 +246,10 @@ if __name__ == "__main__":
     depth_argument_parser = argparse.ArgumentParser(description=__doc__)
     depth_argument_parser.add_argument("revision", type=Path)
     depth_argument_parser.add_argument("output", type=Path)
+    depth_argument_parser.add_argument(
+        DEPTH_MODEL_OPTION, choices=tuple(DEPTH_MODEL_PROFILES), default=DEFAULT_DEPTH_MODEL
+    )
     depth_command_arguments = depth_argument_parser.parse_args()
-    create_depth_reference(depth_command_arguments.revision, depth_command_arguments.output)
+    create_depth_reference(
+        depth_command_arguments.revision, depth_command_arguments.output, depth_command_arguments.model
+    )

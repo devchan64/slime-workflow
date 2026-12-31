@@ -8,6 +8,7 @@ import {
 } from './studioClient.mjs';
 const editOperationLabels = {
   sculpt: '국소 조형',
+  mirror: '반쪽 대칭 복사',
   weight: '웨이트 칠하기',
   reduce: '삼각형 줄이기',
   material: '재질 색상',
@@ -74,6 +75,9 @@ export function ModelEditPanel({
   save: saveStudioRevision,
 }) {
   const [selectedEditOperation, setSelectedEditOperation] = useState(rigMode ? edits.pose : edits.sculpt);
+  const [mirrorSourceSign, setMirrorSourceSign] = useState(1);
+  const selectedMeshPart = modelStructureData.parts[meshSelectionData.part];
+  const isMirrorProtected = selectedMeshPart?.hairProtected ?? /hair|머리카락|앞머리|뒷머리/i.test(selectedMeshPart?.name);
   const selectedNodeIndex = selectedRigNode ?? 0;
   const [primitiveShapeName, selectPrimitiveShape] = useState(shapes.sphere);
   const [newNodeName, setNewNodeName] = useState('Part-' + modelStructureData.nodes.length);
@@ -95,7 +99,7 @@ export function ModelEditPanel({
     .toArray()
     .slice(0, 3)
     .map((currentNumericValue) => +((currentNumericValue * 180) / Math.PI).toFixed(4));
-  const isSurfaceEdit = [edits.sculpt, edits.weight, edits.reduce, edits.material].includes(
+  const isSurfaceEdit = [edits.mirror, edits.sculpt, edits.weight, edits.reduce, edits.material].includes(
     selectedEditOperation,
   );
   const isBrushEdit = [edits.sculpt, edits.weight].includes(selectedEditOperation);
@@ -104,6 +108,7 @@ export function ModelEditPanel({
       operation: selectedEditOperation,
     };
     if (isSurfaceEdit) modelEditRequest.part = meshSelectionData.part;
+    if (selectedEditOperation === edits.mirror) modelEditRequest.sourceSign = mirrorSourceSign;
     if (isBrushEdit)
       Object.assign(modelEditRequest, {
         center: numericCoordinateValues(meshSelectionData.center),
@@ -200,6 +205,18 @@ export function ModelEditPanel({
             ))}
           </select>
         </label>
+      )}
+      {selectedEditOperation === edits.mirror && (
+        <>
+          <label>
+            남길 쪽
+            <select value={mirrorSourceSign} onChange={(inputChangeEvent) => setMirrorSourceSign(+inputChangeEvent.target.value)}>
+              <option value={1}>+X → −X</option>
+              <option value={-1}>−X → +X</option>
+            </select>
+          </label>
+          <p>{isMirrorProtected ? '머리카락은 대칭 복사에서 제외합니다.' : '정자세 메시의 로컬 X=0에서 잘라 반대쪽 면과 웨이트를 교체합니다. 본 위치는 유지합니다.'}</p>
+        </>
       )}
       {isBrushEdit && (
         <>
@@ -305,7 +322,7 @@ export function ModelEditPanel({
       {selectedEditOperation === edits.equip && (
         <p>양손 파지 중심과 검끝, 가드가 포함된 롱소드를 추가합니다.</p>
       )}
-      <button onClick={() => saveStudioRevision(commands.model, buildModelEdit)}>편집본 저장</button>
+      <button disabled={selectedEditOperation === edits.mirror && isMirrorProtected} onClick={() => saveStudioRevision(commands.model, buildModelEdit)}>편집본 저장</button>
     </section>
   );
 }

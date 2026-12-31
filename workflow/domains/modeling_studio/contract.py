@@ -37,6 +37,8 @@ STUDIO_COMMAND_NAMES = (
     OPTIMIZE_STUDIO_SILHOUETTE,
 )
 STUDIO_FILE_NAMES = dict(
+    poseSheet="pose-comparison.png",
+    cameraSheet="camera-comparison.png",
     heatmap="heatmap.png",
     comparison="comparison.png",
     model="model.glb",

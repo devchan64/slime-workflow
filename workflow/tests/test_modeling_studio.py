@@ -239,6 +239,21 @@ class AppearanceEvaluationTests(unittest.TestCase):
             self.assertEqual(visible_face_indices[0, 0], -1)
             np.testing.assert_allclose(visible_weight_values[2, 2], [0.6, 0.2, 0.2])
 
+    def test_default_depth_profile_matches_garam_benchmark(self):
+        from workflow.domains.modeling_studio import reference_depth
+
+        self.assertEqual(reference_depth.DEFAULT_DEPTH_MODEL, "da3-mono-large")
+        self.assertIs(
+            reference_depth.DEPTH_MODEL_PROFILES[reference_depth.DEFAULT_DEPTH_MODEL][0],
+            reference_depth.prepare_mono_estimator,
+        )
+        self.assertIs(
+            reference_depth.DEPTH_MODEL_PROFILES["v2-small"][1],
+            reference_depth.infer_relative_depth,
+        )
+        self.assertEqual(reference_depth.calculate_mono_size(620, 414), (350, 518))
+        self.assertEqual(reference_depth.calculate_mono_size(160, 160), (518, 518))
+
     def test_depth_order_ignores_scale_and_rejects_flat_inputs(self):
         from workflow.domains.modeling_studio.depth_review import compare_depth_ranks
 

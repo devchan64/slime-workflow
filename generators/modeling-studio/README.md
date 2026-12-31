@@ -56,17 +56,80 @@
 
 ## AI 깊이 검수
 
-가람 대기의 414×620 직교 투영과 4열 2행 원화에 맞춘 로컬 분석 도구다. [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf/tree/5426e4f0f36572d16453bbda7a8389317b1bef99) (Apache 2.0)의 해당 리비전에서 config.json, preprocessor_config.json, model.safetensors를 .model/depth-anything-v2-small/에 준비한다. 가중치는 저장소에 커밋하지 않는다. 실행 시 세 파일의 SHA-256을 확인한다. 모델 준비와 추론은 호스트 ROCm에서 독립 실행한다. 원화 전송과 CPU 추론은 지원하지 않는다.
+가람 대기의 414×620 직교 투영과 4열 2행 원화에 맞춘 로컬 분석 도구다. 기본 추정기는 [DA3 Mono Large](https://huggingface.co/depth-anything/DA3MONO-LARGE/tree/f465978e618db8cc79c83b8bbf24964857db1875)다. 이 리비전의 config.json과 model.safetensors를 `.model/garam-depth/DA3MONO-LARGE/`에 준비한다. [공식 코드](https://github.com/ByteDance-Seed/Depth-Anything-3/tree/3d835ec1a5802d64a8b8b15f817a1ab54809bfe4)는 `.local/garam-da3/`에 설치한다. 워크플로 ROCm 환경의 torch, safetensors, omegaconf를 유지하고 `.venv/bin/python -m pip install --no-deps --target .local/garam-da3/deps addict==2.4.0`으로 전용 의존성을 추가한다. DA3는 방향별 독립 입력으로 추정한다. 벤치마크와 같이 세로 518픽셀, 가로 14픽셀 배수로 맞추고 출력 부호를 반전해 가까울수록 큰 값으로 저장한다.
+
+기존 [Depth Anything V2 Small](https://huggingface.co/depth-anything/Depth-Anything-V2-Small-hf/tree/5426e4f0f36572d16453bbda7a8389317b1bef99)은 `--model v2-small`로 선택한다. 기존 설치 위치는 `.model/depth-anything-v2-small/`이다. 두 모델 모두 가중치와 설정 파일의 SHA-256을 검증한다. 모델 준비와 추론은 호스트 ROCm에서 독립 실행한다. 원화 전송과 CPU 추론은 지원하지 않는다.
 
 저장소 루트에서 작업 경로와 새 출력 경로를 지정한다. 아래 첫 명령은 GPU 추론이며 기존 깊이 자료가 있으면 생략한다. 두 번째 명령은 출력 폴더 안의 미리보기를 갱신하고 비교 결과를 JSONL로 출력한다.
 
 ```bash
 project=.local/modeling-studio/projects/가람-대기
-archive=.local/modeling-studio/exports/가람-대기/r28/depth
-HF_HUB_OFFLINE=1 .venv/bin/python -m workflow.domains.modeling_studio.reference_depth "$project/r28" "$archive"
-.venv/bin/python -m workflow.domains.modeling_studio.depth_review "$archive" "$project/r28" "$project/r29"
+archive=.local/modeling-studio/exports/가람-대기/r29/depth-da3-example
+HF_HUB_OFFLINE=1 .venv/bin/python -m workflow.domains.modeling_studio.reference_depth "$project/r29" "$archive"
+.venv/bin/python -m workflow.domains.modeling_studio.depth_review "$archive" "$project/r29" "$project/r37"
 ```
 
-depth.npz는 원화의 전신·두상 상대 깊이와 기준 모델의 직교 깊이(m), 정렬 원화와 마스크를 보관한다. depth.json에 원화와 모델 해시, 장치, 정밀도, 입력 크기, PyTorch 최대 할당 메모리를 남긴다. head-depth.png는 위에서 원화, 전신 추정의 두상 영역, 두상 독립 추정, 기준 메시 순서다. 흰색일수록 가까우며 각 칸은 전경의 1~99백분위로 표시한다. 배경은 검정이다. 모델의 배경 깊이는 NaN이다.
+depth.npz는 원화의 전신·두상 상대 깊이와 기준 모델의 직교 깊이(m), 정렬 원화와 마스크를 보관한다. depth.json에 추정기 이름과 리비전, 원화와 모델 해시, 장치, 정밀도, 입력 크기, PyTorch 최대 할당 메모리를 남긴다. head-depth.png는 위에서 원화, 전신 추정의 두상 영역, 두상 독립 추정, 기준 메시 순서다. 흰색일수록 가까우며 각 칸은 전경의 1~99백분위로 표시한다. 배경은 검정이다. 모델의 배경 깊이는 NaN이다.
 
 조형 후보 비교는 두 번째 명령의 리비전을 하나로 좁히고 `--edits 후보.json`을 붙인다. 파일은 studio-model의 edit 객체 배열이다. 후보마다 기준 모델에서 독립 실행하며 프로젝트에 쓰지 않는다. [검수 기준과 MCP 저장 절차](../../skills/shared/slime-modeling-studio/SKILL.md)를 따른다. 전신 평균과 원화 재현도 공식에는 AI 점수를 합산하지 않는다.
+
+### 정자세 대칭과 가람 얼굴 윤곽 검수
+
+- 정자세에서 월드 X=0을 중심면으로 잡는다. 측면에서 이마·콧대·코끝·입·턱끝을 잇고 반쪽 얼굴과 몸통·팔다리를 조형한다. 중심 정점을 평면에 고정하고 반사 복사한 다음 이음새 정점, 면 방향과 법선을 점검한다.
+- 좌우 본의 위치와 축, 대응 본에 복사한 웨이트와 합계를 확인한다. 정자세에서 양쪽 관절을 같은 각도로 굽혀 본 뒤 머리카락·장비·의상 차이와 대기 자세를 적용한다. 대기 자세에서 관측한 비대칭은 정자세 메시 오류로 단정하지 않는다.
+- 가람 대기 원화와 얼굴 재질이 일치하면 원화 평가 결과의 features.contours에 진단을 추가한다. axis는 정면 월드 중심축, 양 볼 중점의 중앙값, 코 영역 최대 깊이점 및 명암 위치를 구분한다. mirrorMeanMm은 같은 높이에서 중심축까지 거리가 같은 가시 피부 쌍의 절대 깊이 차이 평균이다. mirrorPairs를 함께 확인한다.
+- views는 정면·양 사선·양 측면의 원화 수동 표기 턱선과 가시 얼굴 하단을 같은 열에서 비교한다. 양 측면 코는 같은 행의 앞쪽 외곽을 비교한다. meanPx와 p95Px는 평균과 95백분위 오차다. chin과 tip의 delta는 모델에서 원화를 뺀 화면 좌표로 오른쪽과 아래가 양수다. 가림이나 경계 누락으로 측정하지 못한 값은 null이다. 수동 표기의 픽셀 오차와 머리카락 가림은 겹침 그림으로 검토한다.
+- 코와 턱끝 위치, 턱선 오차를 먼저 줄인 뒤 볼과 하관의 깊이를 조정한다. 기존 얼굴 점수와 전신 8방향 IoU 95% 목표는 별도로 유지한다.
+
+### 반쪽 대칭 복사
+
+메시 편집에서 ‘반쪽 대칭 복사’를 선택한다. 로컬 X=0이 몸의 중심인 바인드 자세에서 얼굴과 귀 또는 팔다리 메시를 선택하고 남길 쪽을 지정한다. 기존 반대쪽의 비대칭 형태와 UV가 복사본으로 교체되므로 새 리비전에서 확인한다. MCP의 studio-model 요청은 다음과 같다.
+
+```json
+{"project":"가람-두상-연결","base":3,"edit":{"operation":"mirror","part":0,"sourceSign":1}}
+```
+
+sourceSign은 +X를 남기면 1, −X를 남기면 -1이다. 원본 모서리별 절단 정점을 공유하고 반대쪽 면 순서와 법선을 다시 계산한다. 원래 UV 절개는 유지한다. 좌우 본 이름의 Left와 Right를 대응시켜 웨이트를 복사한다. 중심선에서는 좌우 쌍을 유지하며 최대 네 슬롯에 맞춰 정규화한다. 본 자체의 정자세와 애니메이션은 변경하지 않는다. 모프나 지원하지 않는 정점 속성은 거절한다.
+
+머리카락은 비대칭을 유지한다. 노드·메시·재질의 머리카락 명칭을 검사하지만 임의 이름의 혼합 메시는 자동 분류할 수 없다. 귀는 얼굴 측면에 연결해 턱선과 함께 편집하고, 머리카락과 분리한 다음 대칭을 적용한다.
+
+### 원화별 직교 카메라 정합
+
+원화 재현도에서 **8방향 카메라 자동 정합 · 재평가**를 누르면 현재 GLB와 원화 파일을 그대로 복사한 새 검수 리비전이 생긴다. 원화 1~8은 시트의 첫 줄 왼쪽부터 순서대로 읽는다. 쿼터뷰의 실제 각도는 원화마다 다를 수 있다. 시점별 수평각·고도·배율·화면 이동, 전신 IoU, 얼굴과 종합 점수, 측정 가능한 턱선과 턱끝 오차를 고정 시점과 비교한다. 정합 렌더는 카메라 정합 PNG, 수치는 검수 JSON의 cameraFit에 저장된다.
+
+MCP는 modeling-studio의 studio-evaluate에 아래 형식으로 최신 base와 fitCamera를 전달한다. 정합은 요청한 평가에만 적용한다. 일반 평가와 후속 편집에서는 고정 시점 기준을 유지하므로 새 모델을 정합하려면 다시 실행한다.
+
+```json
+{"project":"가람-45도-턱끝","base":3,"fitCamera":true}
+```
+
+- 전신 높이와 중심을 맞춘 원화를 414×620 좌표에 고정한다. 배율 1은 기존 직교 배율이고 X·Y 이동 단위는 이 화면의 픽셀이다. 오른쪽과 아래가 양수다. 수평각 0°가 정면이며 고도가 양수이면 위에서 내려다본다. 회전 중심은 월드 (0, 0.82, 0)m이다.
+- 각 슬롯의 초기 수평각은 45° 간격이다. 초기각과 양옆 12°에서 출발해 윤곽의 거리 오차로 다섯 변수를 반복 추정한다. 수평각은 슬롯 기준 ±22.5°, 고도 ±30°, 배율 0.85~1.15, 이동은 각 축 ±45px 이내다. 잘리는 후보는 버리고 고정 시점을 포함해 실제 전신 IoU가 가장 높은 후보를 남긴다.
+- 추정값에는 모델의 형상과 원화 자세 차이도 반영된다. 원화를 그릴 때 사용한 실제 카메라를 유일하게 복원할 수는 없다. 같은 전신 윤곽으로 맞추고 채점하므로 IoU 상승만으로 조형 개선을 판단하지 않는다. 얼굴·턱선 지표와 렌더를 함께 검토한다. 기존 95% 판정과 고정 시점 상한은 변경하지 않는다.
+
+### 원화별 자세 정합
+
+가람 대기 원화가 연결된 최신 리비전의 원화 재현도에서 **카메라 · 골반 · 가슴 · 목 · 머리 자동 정합**을 선택한다. MCP에서는 modeling-studio의 studio-evaluate에 최신 base와 fitPose를 보낸다.
+
+```json
+{"project":"가람-45도-턱끝","base":4,"fitPose":true}
+```
+
+먼저 각 원화의 전신 카메라를 정합하고 고정한다. 매 방향을 원래 자세에서 시작하며 몸통 아래를 포함한 전신에서 두상을 제외한 윤곽으로 골반과 가슴을 맞춘다. 이어서 두상 윤곽·명암으로 목과 머리를 조정한다. 정면과 양 사선은 눈·코·입이 있는 영역에 추가 가중치를 준다. 각 단계는 제한된 후보를 차례로 비교하며 원화의 실제 각도를 유일하게 결정하지 않는다.
+
+- poseFit.joints는 Hips, Spine2, Neck, Head 순이다. views[].angles는 각 본의 원래 로컬 회전에 추가하는 Y축 수평각과 X축 상하각(도)이다. 부모의 회전이 자식에 전달되므로 각 쌍을 월드 각도로 읽지 않는다. 회전량이 0이면 해당 축을 그대로 유지한 경우다.
+- 본 계층과 기존 스킨 웨이트로 검수용 정점만 계산한다. GLB·본·동작 파일을 덮어쓰지 않는다. 지원 본의 이름 또는 계층이 일치하지 않으면 평가 요청을 거절한다. 일반 재평가와 후속 편집에 추정 회전을 자동 적용하지 않는다.
+- 검수 JSON의 poseFit.views[].landmarks는 고정, 카메라, 자세 순이다. 정면 눈과 코는 명암 위치, 측면 코끝과 턱은 얼굴 재질 윤곽으로 판단한다. 원화 주석이 없는 방향이나 가려진 위치의 미측정은 0점으로 해석하지 않는다. 턱선 평균과 턱끝 위치는 구분한다.
+- 결과물의 자세 정합 PNG는 원화, 정합 렌더, 색 차이 순이다. 고정 시점의 95% 판정은 유지한다. 자세 추정에 사용한 원화로 다시 채점하므로 과적합 가능성이 있다. 잔차에는 텍스처, 가림, 원화별 형태 차이도 포함된다.
+
+### 가람 r5 두상 검수 재현
+
+저장소 루트에서 가람 전용 원화 좌표와 r5의 카메라·자세를 사용한다. 출력 폴더는 존재하지 않는 새 경로를 지정한다.
+
+```bash
+source_dir=".local/modeling-studio/projects/가람-45도-턱끝/r5"
+PYTHONPATH=. .venv/bin/python generators/modeling-studio/garam_review.py head-fit "$source_dir" .tmp/test/garam-head-fit
+PYTHONPATH=. .venv/bin/python generators/modeling-studio/garam_review.py clay "$source_dir" .tmp/test/garam-clay
+```
+
+두 모드는 각각 r5에서 시작한다. head-fit은 실루엣 겹침률을 유지하면서 머리 회전을 탐색한다. clay는 무채색 두상과 정면 표면에 고정한 점을 각 시점에 투영한다. 눈의 가로 위치는 정면 원화에서 가져오고 높이는 깊이 최솟값으로 추정한다. 동공은 정면 눈 좌표에 고정한 추정점이므로 정면 오차 0은 독립적인 검증값이 아니다. 가려진 점과 윤곽의 반올림 오차에 유의한다.

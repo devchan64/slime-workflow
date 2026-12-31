@@ -128,8 +128,8 @@ def rasterize_triangle_rows(projected_triangle_array):
     return row_offset_counts[:, :-1].cumsum(1) > 0
 
 
-def collect_world_geometry(studio_binary_model):
-    node_world_transforms = studio_binary_model.calculate_world_transforms()
+def collect_world_geometry(studio_binary_model, *, local_transforms_override=None):
+    node_world_transforms = studio_binary_model.calculate_world_transforms(*(local_transforms_override or ()))
     combined_world_positions, combined_triangle_indices, source_mesh_parts = [], [], []
     # 장비를 연결한 리비전에서도 대기 원화와 같은 신체만 투영한다.
     weapon_root_index = studio_binary_model.names.get(WEAPON_NODE_NAMES[0])
