@@ -40,15 +40,16 @@ DEPTH_MANIFEST_NAME = "depth.json"
 MODEL_FILE_NAME = contract.STUDIO_FILE_NAMES["model"]
 REFERENCE_FILE_NAME = contract.STUDIO_FILE_NAMES["reference"]
 ROCM_DEVICE_NAME = "cuda"
+CPU_DEVICE_NAME = "cpu"
 TORCH_ALLOCATOR_KEY = "PYTORCH_ALLOC_CONF"
 HEAD_PIXEL_REGION = (slice(0, 160), slice(127, 287))
 FULL_PIXEL_REGION = (slice(None), slice(None))
 
 
-def prepare_mono_estimator():
+def prepare_mono_estimator(*, device=ROCM_DEVICE_NAME):
     import torch
 
-    if not torch.version.hip or not torch.cuda.is_available():
+    if device != CPU_DEVICE_NAME and (not torch.version.hip or not torch.cuda.is_available()):
         raise RuntimeError("AMD ROCm GPU가 필요합니다.")
     for model_file_name, expected_file_hash in DA3_MODEL_FILES.items():
         model_file_path = DA3_MODEL_DIRECTORY / model_file_name
@@ -64,7 +65,8 @@ def prepare_mono_estimator():
     from omegaconf import OmegaConf
     from safetensors.torch import load_file
 
-    torch.cuda.reset_peak_memory_stats()
+    if device != CPU_DEVICE_NAME:
+        torch.cuda.reset_peak_memory_stats()
     model_configuration_data = OmegaConf.load(DA3_MODEL_DIRECTORY / DA3_CONFIG_NAME)
     depth_estimation_model = create_object(model_configuration_data.config)
     model_weight_table = load_file(DA3_MODEL_DIRECTORY / DA3_WEIGHTS_NAME)
@@ -75,7 +77,7 @@ def prepare_mono_estimator():
         },
         strict=True,
     )
-    return None, depth_estimation_model.eval().to(ROCM_DEVICE_NAME)
+    return None, depth_estimation_model.eval().to(device)
 
 
 def calculate_mono_size(image_height_pixels, image_width_pixels):
@@ -85,7 +87,7 @@ def calculate_mono_size(image_height_pixels, image_width_pixels):
     return max(1, horizontal_patch_count) * DA3_PATCH_SIZE, DA3_RESIZE_HEIGHT
 
 
-def infer_mono_depth(unused_image_processor, depth_estimation_model, reference_color_image):
+def infer_mono_depth(unused_image_processor, depth_estimation_model, reference_color_image, *, device=ROCM_DEVICE_NAME):
     import cv2
     import torch
 
@@ -94,7 +96,7 @@ def infer_mono_depth(unused_image_processor, depth_estimation_model, reference_c
         resized_image_data = cv2.resize(
             reference_color_image, target_image_size, interpolation=cv2.INTER_CUBIC
         )
-        input_pixel_values = torch.from_numpy(resized_image_data).to(ROCM_DEVICE_NAME) / 255.0
+        input_pixel_values = torch.from_numpy(resized_image_data).to(device) / 255.0
         normalized_pixel_data = (
             input_pixel_values - input_pixel_values.new_tensor([0.485, 0.456, 0.406])
         ) / input_pixel_values.new_tensor([0.229, 0.224, 0.225])

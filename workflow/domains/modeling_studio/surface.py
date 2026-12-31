@@ -11,8 +11,9 @@ from scipy.sparse import csr_matrix
 from scipy.sparse.csgraph import dijkstra
 from scipy.spatial import cKDTree
 
+from . import region_transfer, region_tools
 from . import anatomical_slices, anatomy, contacts, patch_rebuild, section_review, sections, topology
-from .appearance import FRAME_IMAGE_SHAPE, visible_triangle_samples
+from .appearance import FRAME_IMAGE_SHAPE, VERTEX_COLOR_FIELD, visible_triangle_samples
 from .geometry import (
     GLB_SCALAR_FORMAT,
     GLB_VECTOR_FORMAT,
@@ -35,6 +36,7 @@ REFLECTION = np.array([-1.0, 1.0, 1.0])
 AREA_EPS = 1e-13
 VERSION = 3
 MAX_EDITS = 16
+LINEAR_COLORS = "linearColors"
 DISPLACE = "displaceVertices"
 MIRROR_OFFSETS = "mirrorOffsets"
 PAIR_TOLERANCE = 1e-6
@@ -359,7 +361,14 @@ def write_part(model, part, points, faces):
 
 def inspect(model, request):
     _, _, points, faces, _ = read_part(model, request["part"])
-    metrics, curvature, *_ = surface_data(points, faces)
+    data = surface_data(points, faces)
+    metrics, curvature = data[:2]
+    if {region_tools.MASK, region_tools.CURVE, region_tools.PAIRS}.intersection(request):
+        metrics.update(region_tools.inspect(points, data, request))
+    if region_transfer.SNAPSHOT in request:
+        metrics[region_transfer.SNAPSHOT] = region_transfer.snapshot(
+            points, faces, request[region_transfer.SNAPSHOT]
+        )
     if anatomical_slices.FIELD in request:
         metrics[anatomical_slices.FIELD] = anatomical_slices.inspect(
             model, points, faces, request[anatomical_slices.FIELD], curvature
@@ -473,10 +482,33 @@ def mirror_offsets(points, edited):
     return result
 
 
+def update_displaced_colors(model, primitive, indices, values):
+    """명시한 정점의 선형 RGB만 갱신한다. 반대편 색은 별도로 지정해야 한다."""
+    attributes = primitive["attributes"]
+    if VERTEX_COLOR_FIELD not in attributes:
+        raise ValueError("기존 정점색이 필요합니다.")
+    colors = model.read_accessor_values(attributes[VERTEX_COLOR_FIELD]).copy()
+    patch = np.asarray(values)
+    if (
+        colors.ndim != 2
+        or colors.shape[1] != 3
+        or colors.dtype.kind != "f"
+        or patch.shape != (len(indices), 3)
+        or patch.dtype.kind not in ("f", "i", "u")
+        or not np.isfinite(patch).all()
+        or np.any((patch < 0) | (patch > 1))
+    ):
+        raise ValueError("실수형 RGB 정점색과 각 정점에 대응하는 0~1 선형 RGB가 필요합니다.")
+    colors[indices] = patch
+    attributes[VERTEX_COLOR_FIELD] = model.append_accessor_values(colors, GLB_VECTOR_FORMAT)
+
+
 def apply_step(model, edit):
     operation = edit["operation"]
+    if LINEAR_COLORS in edit and (operation != DISPLACE or edit.get(MIRROR_OFFSETS)):
+        raise ValueError("정점색은 양쪽 정점 번호를 직접 지정한 변위 편집에서만 지원합니다.")
     if MIRROR_OFFSETS in edit and (
-        type(edit[MIRROR_OFFSETS]) is not bool or operation not in (DISPLACE, sections.SCULPT)
+        type(edit[MIRROR_OFFSETS]) is not bool or operation not in (DISPLACE, sections.SCULPT, region_transfer.TRANSFER, *region_tools.OPERATIONS)
     ):
         raise ValueError("변위 또는 단면 조형에서만 대칭 복사를 지정하세요.")
     index = edit["part"]
@@ -489,6 +521,8 @@ def apply_step(model, edit):
     if "locked" in edit and operation not in PATCH_TOOLS:
         raise ValueError("전체 부위 연산에는 고정점을 지정할 수 없습니다.")
     if operation == PAIR:
+        if region_transfer.LOCKS in edit:
+            raise ValueError("부품 복사에는 영역 잠금을 사용할 수 없습니다.")
         index = edit["pair"]
         target = read_part(model, index)
         require_editable(model, target, True)
@@ -504,7 +538,17 @@ def apply_step(model, edit):
     quad_report = None
     if operation in (MIRROR, PAIR, CLEAN, *REMESH):
         part[1].get("extras", {}).pop(topology.QUAD_DATA, None)
-    if operation == patch_rebuild.SMOOTH_SKIN:
+    if operation in region_tools.OPERATIONS:
+        edited = region_tools.deform(points, data, edit)
+        if edit.get(MIRROR_OFFSETS):
+            edited = mirror_offsets(points, edited)
+        write_part(model, part, edited, faces)
+    elif operation == region_transfer.TRANSFER:
+        edited, quad_report = region_transfer.transfer(points, faces, edit)
+        if edit.get(MIRROR_OFFSETS):
+            edited = mirror_offsets(points, edited)
+        write_part(model, part, edited, faces)
+    elif operation == patch_rebuild.SMOOTH_SKIN:
         quad_report = patch_rebuild.smooth_skin(model, part, edit)
     elif operation == patch_rebuild.REPLACE:
         if any(data[0][field] for field in ("nonManifold", "badFaces", "winding")):
@@ -567,6 +611,8 @@ def apply_step(model, edit):
     elif operation in (DISPLACE, sections.SCULPT):
         sculpt = displace_vertices if operation == DISPLACE else sections.sculpt
         edited = sculpt(points, edit)
+        if LINEAR_COLORS in edit:
+            update_displaced_colors(model, part[1], edit["indices"], edit[LINEAR_COLORS])
         if edit.get(MIRROR_OFFSETS):
             edited = mirror_offsets(points, edited)
         write_part(model, part, edited, faces)
@@ -585,6 +631,10 @@ def apply_step(model, edit):
     else:
         raise ValueError("등록되지 않은 표면 연산입니다.")
     _, _, result, triangles, _ = read_part(model, index)
+    if operation in (region_transfer.TRANSFER, *region_tools.OPERATIONS) or region_transfer.LOCKS in edit:
+        if result.shape != points.shape or not np.array_equal(triangles, faces):
+            raise ValueError("보호 영역을 사용할 때는 정점과 면 연결을 유지하세요.")
+        region_transfer.verify(points, result, faces, edit.get(region_transfer.LOCKS, []))
     after, curvature, *_ = surface_data(result, triangles)
     before = data[0]
     # 전체 세분화는 열린 경계 하나를 두 변으로 나누며 새 구멍은 만들지 않는다.
@@ -615,6 +665,11 @@ def preview(source, request):
         raise ValueError(f"한 번에 1~{MAX_EDITS}개 연산을 지정하세요.")
     if hashlib.sha256(source).hexdigest() != request["sourceHash"]:
         raise ValueError("기준 모델 해시가 다릅니다.")
+    if len(edits) != 1 and any(
+        e["operation"] in (region_transfer.TRANSFER, *region_tools.OPERATIONS) or region_transfer.LOCKS in e
+        for e in edits
+    ):
+        raise ValueError("영역 이식은 단독으로 검수하세요.")
     model = parse_binary_model(source)
     steps = []
     renumbered = set()

@@ -52,3 +52,29 @@
 원화와 카메라를 고정한 뒤 두상 영역의 목 포함 범위와 가시 기준점을 먼저 기록한다. 눈꺼풀 개구 중심과 동공을 구분한다. 골격 → 하악각·턱끝 → 코 → 입 → 안와·눈꺼풀 → 귀 순으로 원화 픽셀 단위의 부위별 오차를 대조한다. 평균 개선과 함께 악화된 부위도 남긴다.
 
 입을 절개할 때 외곽 링을 보존하고 상하 입술 안쪽을 구강 벽까지 연장해 양 입꼬리에서 잇는다. 중앙 수직 단면과 입술 수평 단면에서 두께와 깊이를 확인한다. 삭제 후 정점 번호를 다시 매핑하고 입 중심은 대응하는 상하 경계의 중점으로 측정한다. 목 접합부의 대응 좌표, 양쪽 눈꺼풀과 안구 접촉 깊이, 경계 수, 대칭 연결과 자기 교차를 단계마다 확인한다.
+
+## 부위 체크포인트와 보호 영역
+
+- 동일 프로젝트의 등록 리비전에서 studio-inspect-surface에 part와 regionSnapshot을 지정한다. 영역은 바인드 월드 미터 좌표의 [[최소X,최소Y,최소Z],[최대X,최대Y,최대Z]]다. 반환된 regionSnapshot을 원본 revision, sourceHash, part와 함께 보관한다. 스냅샷은 위치·법선과 연결 확인용 해시를 담고 색·스킨은 대상에 유지한다.
+- studio-preview-geometry에서 대상 sourceHash와 단일 edits 항목을 사용한다. operation은 regionTransfer, part는 대상 번호, regionSnapshot은 보관한 객체다. mode는 정점 순서와 면이 같을 때 restore, 동일 좌표계에서 연결이 다르면 project다. project는 3mm 이내의 최근접 정점 중 법선 내적 0.75 이상만 사용한다. 경계 3mm에서 감쇠하며 strength는 0 초과 1 이하다. 얇은 접힘은 반대 면과 오대응할 수 있으므로 단면 검수를 생략하지 않는다.
+- +X 영역만 저장한 대칭 모델은 mirrorOffsets를 true로 지정한다. edit 안의 regionLocks는 보호할 상자 배열이다. 단일 연산에만 적용되므로 매번 전달한다. 위치와 연결 보존을 검사하며 채색 잠금은 제공하지 않는다. 절개가 필요하면 별도 replacePatch 검수를 거친다.
+- 임시 후보의 steps, topology.matched 및 skipped, 자기 교차, 부품 관통, 양쪽 귀와 보호 영역을 확인한다. 8방향 원화와 무채색 비교에서 퇴행이 없고 실제 개선이 확인된 후보만 candidateHash로 적용한다. 등록되지 않은 검수 GLB는 로컬 surface.preview로 비교하고 등록 리비전 번호와 혼용하지 않는다.
+
+## 생성 좌표와 구조선 편집
+
+기존 MCP가 호출하는 studio-inspect-surface와 studio-preview-geometry에 다음 필드를 넣는다. 좌표는 바인드 월드 m이며 정점 번호는 part 내부에서만 유효하다.
+
+| 기능 | 입력과 결과 |
+|---|---|
+| regionCorrespondence | inspect에 제어점 번호 배열을 주면 indices와 positions를 받는다. 해부학적 대응 순서를 직접 확인하고 대상 번호에 목표 위치를 연결한다. |
+| geodesicMask | inspect에 seeds 배열과 radius를 가진 객체를 준다. 메시 변을 따른 최단 거리와 indices를 반환한다. |
+| featureCurve | inspect에 2~32개 제어점 번호를 주면 연결된 최단 경로를 돌려준다. 편집할 경로의 목표점을 골라 regionCorrespondence로 전달한다. |
+| regionParametricTransfer | regionTransfer의 mode를 parametric으로 지정하고 regionChart를 함께 전달한다. |
+| surfaceProject | regionTransfer의 mode를 surfaceProject로 지정한다. triangles가 포함된 새 스냅샷이 필요하다. 법선 양방향 3mm 내에서 여러 층이 검출되면 제외한다. |
+| transferConfidence | surfaceProject의 steps[].topology.transferConfidence에서 채택한 indices와 scores, 여러 층의 교차로 제외한 개수 ambiguous를 본다. 점수는 거리 감쇠와 법선 내적의 곱이며 정확도 확률이 아니다. |
+| boundaryBlend | 단일 edit의 operation에 지정한다. regionCorrespondence와 radius로 제어점 사이 변위를 조화 보간한다. |
+| arapDeform | 같은 입력에 iterations 1~20을 추가한다. 균일 가중치로 국소 회전과 위치를 번갈아 계산한다. |
+
+regionChart에 원본과 대상의 topology_key를 sourceTopology와 targetTopology로 저장한다. grid는 원본 정점 번호의 직사각 격자, targets는 대상 번호, samples는 같은 순서의 격자 내부 실수 [행, 열], box는 대상 편집 범위다. 격자 정점을 모두 포함한 원본 regionSnapshot을 사용한다. 생성 시 정점 재번호화 결과까지 반영한 뒤 원래 생성본의 정점 위치와 면 연결을 재현해 확인한다. 원래 생성 시 추가된 조형 변위는 이전 형상 이식에 중복 적용하지 않는다.
+
+두 변형 연산의 radius는 핸들로부터 메시 변을 따라 잰 거리다. 경계 밖은 고정한다. 자유 정점은 최대 2만 개다. 접힌 면의 잘못된 대응을 막으려면 구조선을 부위별로 분리하고 조형 전후의 단면과 보호 영역을 대조한다. 같은 strength라도 법선 투영과 3축 보간의 실제 이동량은 다르므로 maxMove를 함께 기록한다.
