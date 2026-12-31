@@ -18,6 +18,7 @@ import numpy as np
 from workflow.domains.animationgpt import contract as motion_contract
 from workflow.domains.animationgpt.service import execute as execute_animation_command
 from . import contract as studio_contract
+from . import appearance, features, improvement
 from .animation import bake_studio_animation
 from .geometry import parse_binary_model, StudioBinaryModel
 from .modeling import create_humanoid_model, edit_studio_model, inspect_model_structure
@@ -33,11 +34,14 @@ MAXIMUM_TRACK_WINDOW = 360
 PROJECT_WARNING_STATUS = "WARN"
 PROJECT_REVIEW_STATUS = "REVIEW"
 STUDIO_INPUT_FIELDS = {
+    studio_contract.IMPROVE_STUDIO_APPEARANCE: {"part", "rounds"},
+    studio_contract.EVALUATE_STUDIO_APPEARANCE: set(),
+    studio_contract.REFINE_STUDIO_APPEARANCE: {"part"},
     studio_contract.OPTIMIZE_STUDIO_SILHOUETTE: set(),
     studio_contract.CREATE_STUDIO_PROJECT: {"model", "primitive"},
     studio_contract.EDIT_STUDIO_MODEL: {"edit"},
     studio_contract.LINK_STUDIO_MOTION: {"job", "mapping", "fit"},
-    studio_contract.EDIT_WEAPON_TRAJECTORY: {"curve", "fit", "clear"},
+    studio_contract.EDIT_WEAPON_TRAJECTORY: {"curve", "fit", "clear", "contacts"},
     studio_contract.CHECK_STUDIO_SILHOUETTE: {"reference"},
     studio_contract.RESTORE_STUDIO_REVISION: {"target"},
 }
@@ -147,6 +151,8 @@ def prepare_project_inputs(
     request_command_name, request_payload_data, previous_manifest_data, revision_file_bytes
 ):
     project_input_record = dict(
+        contacts=previous_manifest_data.get("contacts", {}),
+        evaluateAppearance=previous_manifest_data.get("evaluateAppearance", False),
         job=previous_manifest_data.get("job"),
         mapping=previous_manifest_data.get("mapping", {}),
         fit=previous_manifest_data.get("fit", True),
@@ -163,6 +169,43 @@ def prepare_project_inputs(
             revision_file_bytes["model"] = new_studio_model.serialize_binary_model()
         else:
             revision_file_bytes["model"] = create_humanoid_model().serialize_binary_model()
+    elif request_command_name == studio_contract.IMPROVE_STUDIO_APPEARANCE:
+        if "reference" not in revision_file_bytes:
+            raise ValueError("먼저 원화를 연결하세요.")
+        revision_file_bytes["model"], initial_score_data, improvement_step_list = (
+            improvement.improve_appearance_rounds(
+                revision_file_bytes["model"],
+                revision_file_bytes["reference"],
+                request_payload_data["part"],
+                request_payload_data.get("rounds", 2),
+            )
+        )
+        project_input_record.update(
+            evaluateAppearance=True, beforeAppearance=initial_score_data, improvements=improvement_step_list
+        )
+    elif request_command_name in (
+        studio_contract.EVALUATE_STUDIO_APPEARANCE,
+        studio_contract.REFINE_STUDIO_APPEARANCE,
+    ):
+        if "reference" not in revision_file_bytes:
+            raise ValueError("먼저 8방향 원화를 연결하세요.")
+        project_input_record.update(evaluateAppearance=True)
+        if request_command_name == studio_contract.REFINE_STUDIO_APPEARANCE:
+            current_studio_model = parse_binary_model(revision_file_bytes["model"])
+            silhouette_score_data, comparison_view_list, source_mesh_parts = (
+                appearance.collect_comparison_views(current_studio_model, revision_file_bytes["reference"])
+            )
+            project_input_record.update(
+                beforeAppearance=appearance.summarize_appearance_scores(
+                    silhouette_score_data, comparison_view_list
+                )
+            )
+            project_input_record.update(
+                surfaceEdit=appearance.refine_surface_color(
+                    current_studio_model, source_mesh_parts, comparison_view_list, request_payload_data["part"]
+                )
+            )
+            revision_file_bytes["model"] = current_studio_model.serialize_binary_model()
     elif request_command_name == studio_contract.EDIT_STUDIO_MODEL:
         current_studio_model = parse_binary_model(revision_file_bytes["model"])
         edit_studio_model(current_studio_model, request_payload_data["edit"])
@@ -195,8 +238,10 @@ def prepare_project_inputs(
     elif request_command_name == studio_contract.EDIT_WEAPON_TRAJECTORY:
         if "motion" not in revision_file_bytes:
             raise ValueError("AnimationGPT 작업을 먼저 연결하세요.")
+        if "contacts" in request_payload_data:
+            project_input_record["contacts"] = request_payload_data["contacts"]
         if not any(
-            request_field_name in request_payload_data for request_field_name in ("curve", "fit")
+            request_field_name in request_payload_data for request_field_name in ("curve", "fit", "contacts")
         ) and not request_payload_data.get("clear"):
             raise ValueError("수정할 궤적이나 보정 설정을 지정하세요.")
         if request_payload_data.get("clear"):
@@ -220,6 +265,33 @@ def calculate_project_outputs(project_input_record, revision_file_bytes):
         if silhouette_test_data["mean"] <= project_input_record.get("beforeOptimization", -1):
             raise ValueError("저장 직전 재측정에서 개선되지 않아 기존 리비전을 유지했습니다.")
         project_input_record.update(silhouette=silhouette_test_data)
+        if project_input_record["evaluateAppearance"]:
+            _, comparison_view_list, source_mesh_parts = appearance.collect_comparison_views(
+                current_studio_model, revision_file_bytes["reference"]
+            )
+            current_score_data = appearance.summarize_appearance_scores(
+                silhouette_test_data, comparison_view_list
+            )
+            previous_score_data = project_input_record.get("beforeAppearance")
+            if previous_score_data and (
+                current_score_data["total"] <= previous_score_data["total"]
+                or current_score_data["components"]["silhouette"]
+                < previous_score_data["components"]["silhouette"]
+            ):
+                raise ValueError("종합 점수가 개선되지 않거나 윤곽이 악화돼 기존 리비전을 유지했습니다.")
+            project_input_record.update(
+                appearance=current_score_data,
+                appearanceParts=[
+                    current_studio_model.document["materials"][mesh_part_record["material"]].get(
+                        "name", str(mesh_part_index)
+                    )
+                    for mesh_part_index, (mesh_part_record, _, _) in enumerate(source_mesh_parts)
+                ],
+            )
+            project_input_record["features"], revision_file_bytes["heatmap"] = features.compare_feature_views(
+                comparison_view_list
+            )
+            revision_file_bytes["comparison"] = appearance.create_comparison_sheet(comparison_view_list)
     if "motion" in revision_file_bytes:
         raw_joint_positions = np.load(BytesIO(revision_file_bytes["motion"]), allow_pickle=False).astype(float)
         motion_track_data, motion_review_data = bake_studio_animation(
@@ -228,6 +300,7 @@ def calculate_project_outputs(project_input_record, revision_file_bytes):
             project_input_record["curves"],
             project_input_record["mapping"],
             project_input_record["fit"],
+            project_input_record.get("contacts", {}),
         )
         project_input_record.update(metrics=motion_review_data)
         revision_file_bytes.update(
@@ -325,6 +398,10 @@ def save_project_revision(project_root_directory, request_command_name, request_
             files=project_input_record["files"],
             metrics=project_input_record.get("metrics"),
             silhouette=project_input_record.get("silhouette"),
+            improvements=project_input_record.get("improvements"),
+            appearance=project_input_record.get("appearance"),
+            beforeAppearance=project_input_record.get("beforeAppearance"),
+            surfaceEdit=project_input_record.get("surfaceEdit"),
         )
 
 

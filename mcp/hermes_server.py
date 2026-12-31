@@ -27,6 +27,7 @@ from workflow.common.management_service_contract import (
     AGENT_HUB_SERVICE, HUB_CONVERSATION_COMMANDS, CHARACTER_ANIMATION_SERVICE,
     BUILDING_IMAGE_COMMANDS, BUILDING_REPLACE_COMMAND, BUILDING_REPLACE_PREVIEW_COMMAND,
 )
+from workflow.domains.modeling_studio import contract as modeling_studio_contract
 from workflow.common.management_transport import MANAGEMENT_COMMAND_PATH
 from workflow.domains.character_animation.palette_commands import (
     PALETTE_HISTORY_COMMAND, PALETTE_LOAD_COMMAND, PALETTE_RESIZE_COMMAND,
@@ -78,6 +79,8 @@ WRITER_TOKEN_HEADER = 'X-Writer-Token'
 
 def _gateway_request_limits(service: str, command: str) -> tuple[int, int]:
     """MCP 호출의 대기 시간과 응답 크기를 정한다. 허브의 긴 대기는 피어 대화에만 적용한다."""
+    if service == modeling_studio_contract.STUDIO_SERVICE_NAME and command == modeling_studio_contract.IMPROVE_STUDIO_APPEARANCE:
+        return modeling_studio_contract.IMPROVEMENT_TIMEOUT_SECONDS, DEFAULT_RESPONSE_BYTES
     if service == AGENT_HUB_SERVICE and command in HUB_CONVERSATION_COMMANDS:
         return 1230, DEFAULT_RESPONSE_BYTES
     if service == GAME_ADMIN_SERVICE:

@@ -66,12 +66,15 @@ function numericCoordinateValues(inputCoordinateValues) {
 }
 export function ModelEditPanel({
   structure: modelStructureData,
+  rigMode,
+  selectedRigNode,
+  setSelectedRigNode,
   selection: meshSelectionData,
   onSelection: updateMeshSelection,
   save: saveStudioRevision,
 }) {
-  const [selectedEditOperation, setSelectedEditOperation] = useState(edits.sculpt);
-  const [selectedNodeIndex, selectRigNode] = useState(0);
+  const [selectedEditOperation, setSelectedEditOperation] = useState(rigMode ? edits.pose : edits.sculpt);
+  const selectedNodeIndex = selectedRigNode ?? 0;
   const [primitiveShapeName, selectPrimitiveShape] = useState(shapes.sphere);
   const [newNodeName, setNewNodeName] = useState('Part-' + modelStructureData.nodes.length);
   const [brushRadiusMetres, setBrushRadiusMetres] = useState(0.08);
@@ -82,6 +85,10 @@ export function ModelEditPanel({
   const [reductionCellSize, setReductionCellSize] = useState(0.004);
   const [localPositionInput, setLocalPositionInput] = useState(null);
   const [nodeEulerValues, setNodeEulerValues] = useState(null);
+  React.useEffect(() => {
+    setLocalPositionInput(null);
+    setNodeEulerValues(null);
+  }, [selectedNodeIndex]);
   const selectedNodeRecord = modelStructureData.nodes[selectedNodeIndex];
   const nodeEulerAngles = new Euler()
     .setFromQuaternion(new Quaternion(...selectedNodeRecord.rotation))
@@ -181,7 +188,7 @@ export function ModelEditPanel({
           <select
             value={selectedNodeIndex}
             onChange={(inputChangeEvent) => {
-              selectRigNode(+inputChangeEvent.target.value);
+              setSelectedRigNode(+inputChangeEvent.target.value);
               setLocalPositionInput(null);
               setNodeEulerValues(null);
             }}
@@ -307,16 +314,22 @@ export function WeaponCurvePanel({
   frame: currentFrameNumber,
   save: saveStudioRevision,
 }) {
-  const [intervalStartFrame, setIntervalStartFrame] = useState(Math.max(1, currentFrameNumber - 8));
-  const [intervalEndFrame, setIntervalEndFrame] = useState(
-    Math.min(studioRevisionData.metrics.frames, currentFrameNumber + 8),
-  );
+  const [manualFrameInterval, setManualFrameInterval] = useState(null);
+  const intervalStartFrame = manualFrameInterval?.start ?? Math.max(1, currentFrameNumber - 8);
+  const intervalEndFrame =
+    manualFrameInterval?.end ?? Math.min(studioRevisionData.metrics.frames, currentFrameNumber + 8);
   const [smoothingWidthFrames, setSmoothingWidthFrames] = useState(2);
   const [weaponRollDegrees, setWeaponRollDegrees] = useState(0);
   const [keyPositionOffset, setKeyPositionOffset] = useState(zeroPositionValues);
   const [keyRotationDelta, setKeyRotationDelta] = useState(zeroPositionValues);
   const [curveTimingMode, setCurveTimingMode] = useState(Object.keys(curveTimingNames)[0]);
   const [enableReachFit, setEnableReachFit] = useState(studioRevisionData.fit);
+  const [contactOptionsData, setContactOptionsData] = useState({
+    feet: false,
+    fingers: false,
+    radius: 0.018,
+    ...studioRevisionData.contacts,
+  });
   const [shouldLockKey, setShouldLockKey] = useState(false);
   function buildCurveEdit() {
     const weaponCurveEdit = {
@@ -341,9 +354,9 @@ export function WeaponCurvePanel({
       ]) {
         const readKeyPose = (currentItemIndex) => ({
           center: selectedWeaponTrack.center[currentItemIndex - 1].map(
-            (axisCoordinateValue, currentItemIndex) =>
+            (axisCoordinateValue, coordinateAxisIndex) =>
               axisCoordinateValue +
-              (currentItemIndex === currentFrameNumber ? keyPositionDelta[currentItemIndex] : 0),
+              (currentItemIndex === currentFrameNumber ? keyPositionDelta[coordinateAxisIndex] : 0),
           ),
           rotation: new Quaternion(...selectedWeaponTrack.rotation[currentItemIndex - 1]).premultiply(
             currentItemIndex === currentFrameNumber ? rotationKeyChange : new Quaternion(),
@@ -396,7 +409,9 @@ export function WeaponCurvePanel({
           <input
             type="number"
             value={intervalStartFrame}
-            onChange={(inputChangeEvent) => setIntervalStartFrame(inputChangeEvent.target.value)}
+            onChange={(inputChangeEvent) =>
+              setManualFrameInterval({ start: inputChangeEvent.target.value, end: intervalEndFrame })
+            }
           />
         </label>
         <label>
@@ -404,17 +419,20 @@ export function WeaponCurvePanel({
           <input
             type="number"
             value={intervalEndFrame}
-            onChange={(inputChangeEvent) => setIntervalEndFrame(inputChangeEvent.target.value)}
+            onChange={(inputChangeEvent) =>
+              setManualFrameInterval({ start: intervalStartFrame, end: inputChangeEvent.target.value })
+            }
           />
         </label>
       </div>
       <button
+        disabled={!manualFrameInterval}
+        title="시작이나 끝을 입력하면 구간이 고정됩니다."
         onClick={() => {
-          setIntervalStartFrame(Math.max(1, currentFrameNumber - 8));
-          setIntervalEndFrame(Math.min(studioRevisionData.metrics.frames, currentFrameNumber + 8));
+          setManualFrameInterval(null);
         }}
       >
-        현재 프레임 앞뒤 8F 선택
+        {manualFrameInterval ? '현재 프레임 앞뒤 8F로 복귀' : '현재 프레임 앞뒤 8F 자동 선택 중'}
       </button>
       <label>
         <input
@@ -472,6 +490,51 @@ export function WeaponCurvePanel({
         />{' '}
         양팔 도달 범위로 검 이동
       </label>
+      <details>
+        <summary>파지 · 접지 IK</summary>
+        <label>
+          <input
+            type="checkbox"
+            checked={contactOptionsData.fingers}
+            onChange={(inputChangeEvent) =>
+              setContactOptionsData({ ...contactOptionsData, fingers: inputChangeEvent.target.checked })
+            }
+          />
+          손가락 파지
+        </label>
+        <label>
+          손잡이 반경 mm
+          <input
+            type="number"
+            min={5}
+            max={50}
+            value={Math.round(contactOptionsData.radius * 1000)}
+            onChange={(inputChangeEvent) =>
+              setContactOptionsData({
+                ...contactOptionsData,
+                radius: Number(inputChangeEvent.target.value) / 1000,
+              })
+            }
+          />
+        </label>
+        <label>
+          <input
+            type="checkbox"
+            checked={contactOptionsData.feet}
+            onChange={(inputChangeEvent) =>
+              setContactOptionsData({ ...contactOptionsData, feet: inputChangeEvent.target.checked })
+            }
+          />
+          발 접지
+        </label>
+        <p>수정 클립만 보정합니다. 손가락에는 3절 본이 필요합니다.</p>
+        <button onClick={() => saveStudioRevision(commands.curve, () => ({ contacts: contactOptionsData }))}>
+          IK 설정 적용 · 베이크
+        </button>
+        {studioRevisionData.metrics.fingerChains && (
+          <p>손가락 {studioRevisionData.metrics.fingerChains}개 적용</p>
+        )}
+      </details>
       <p>원본과 자동 궤적을 보존하고 수정한 검에 양팔 IK를 적용합니다.</p>
       <button onClick={() => saveStudioRevision(commands.curve, buildCurveEdit)}>구간 적용 · 베이크</button>
       <button

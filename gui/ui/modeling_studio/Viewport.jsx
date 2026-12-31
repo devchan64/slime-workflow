@@ -1,3 +1,4 @@
+import { studioCommandNames as commands, studioWorkspaceStages as workspace } from './studioClient.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { createStudioRenderer, studioCameraDirections } from './SceneRenderer.mjs';
 import { downloadStudioBlob, studioStageNames as stages, studioStageLabels } from './studioClient.mjs';
@@ -118,15 +119,38 @@ export default function StudioViewport({
   reportError: reportStudioError,
   disabled: isEditingDisabled,
   onExport: updateExportStatus,
+  activeWorkspaceStage,
+  openRevisionNumber,
 }) {
-  const [comparisonViewMode, setComparisonViewMode] = useState(
+  const [selectedComparisonMode, setComparisonViewMode] = useState(
     studioRevisionData.tracks ? firstCompareMode : modelOnlyMode,
   );
+  const [draftWeaponPose, setDraftWeaponPose] = useState(null);
+  const [selectedRigNode, setSelectedRigNode] = useState(0);
+  const activeRigNode = studioRevisionData.structure.nodes[selectedRigNode] ? selectedRigNode : 0;
+  const showModelEditor = [workspace.model, workspace.rig].includes(activeWorkspaceStage);
+  const comparisonViewMode =
+    showModelEditor || !studioRevisionData.tracks ? modelOnlyMode : selectedComparisonMode;
+  const editedFrameNumbers = [
+    ...new Set(
+      studioRevisionData.curves.flatMap((curveEditRecord) =>
+        (curveEditRecord.keys ?? []).map((editedKeyRecord) => editedKeyRecord.frame),
+      ),
+    ),
+  ].sort((firstFrameNumber, secondFrameNumber) => firstFrameNumber - secondFrameNumber);
   const selectedStageKeys = compareModesList[comparisonViewMode];
   const [viewDisplaySettings, setViewDisplaySettings] = useState({
     paths: true,
     rig: false,
   });
+  useEffect(() => {
+    setIsPlaybackActive(false);
+    setViewDisplaySettings((previousDisplaySettings) => ({
+      ...previousDisplaySettings,
+      handles: false,
+      rig: activeWorkspaceStage === workspace.rig,
+    }));
+  }, [activeWorkspaceStage]);
   const [currentFrameNumber, setCurrentFrameNumber] = useState(studioRevisionData.metrics?.uncertain[0] ?? 1);
   const [isPlaybackActive, setIsPlaybackActive] = useState(false),
     [playbackSpeedFactor, setPlaybackSpeedFactor] = useState(0.5);
@@ -166,6 +190,7 @@ export default function StudioViewport({
           center: brushCenterPoint,
           part: meshPartIndex < 0 ? previousMeshSelection.part : meshPartIndex,
         })),
+      setDraftWeaponPose,
     )
       .then((activeRenderSession) => {
         if (!isSessionActive) {
@@ -190,10 +215,13 @@ export default function StudioViewport({
   }, [studioRevisionData, comparisonViewMode]);
   useEffect(() => {
     if (isRendererReady)
-      studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, viewDisplaySettings);
-  }, [isRendererReady, currentFrameNumber, viewDisplaySettings]);
+      studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, {
+        ...viewDisplaySettings,
+        handles: viewDisplaySettings.handles && !isPlaybackActive && !isEditingDisabled,
+      });
+  }, [isRendererReady, currentFrameNumber, viewDisplaySettings, isPlaybackActive, isEditingDisabled]);
   useEffect(() => {
-    if (!isPlaybackActive || !isRendererReady) return;
+    if (!isPlaybackActive || !isRendererReady || isModelView) return;
     let animationRequestId;
     const playbackStartTime = performance.now(),
       initialFrameIndex = currentFrameNumber - 1;
@@ -213,7 +241,10 @@ export default function StudioViewport({
     }
     animationRequestId = requestAnimationFrame(advanceAnimationFrame);
     return () => cancelAnimationFrame(animationRequestId);
-  }, [isPlaybackActive, isRendererReady, playbackSpeedFactor]);
+  }, [isPlaybackActive, isRendererReady, playbackSpeedFactor, isModelView]);
+  useEffect(() => {
+    setDraftWeaponPose(null);
+  }, [currentFrameNumber, studioRevisionData, comparisonViewMode, viewDisplaySettings]);
   const seekStudioFrame = (currentItemIndex) => {
     setIsPlaybackActive(false);
     setCurrentFrameNumber(currentItemIndex);
@@ -221,13 +252,14 @@ export default function StudioViewport({
   async function exportStudioFrames(shouldEncodeVideo) {
     setIsPlaybackActive(false);
     updateExportStatus(true);
+    setDraftWeaponPose(null);
     setExportProgressFrame(1);
     try {
       await captureStudioOutput(
         studioCanvasElement.current,
         studioRenderSession.current,
         studioRevisionData,
-        viewDisplaySettings,
+        { ...viewDisplaySettings, handles: false },
         shouldEncodeVideo,
         setExportProgressFrame,
       );
@@ -252,7 +284,7 @@ export default function StudioViewport({
       disabled={!!exportProgressFrame}
     >
       <div className="studio-row">
-        {studioRevisionData.tracks && (
+        {!showModelEditor && studioRevisionData.tracks && (
           <select
             aria-label="비교 방식"
             value={comparisonViewMode}
@@ -312,8 +344,76 @@ export default function StudioViewport({
             궤적
           </label>
         )}
+        {activeWorkspaceStage === workspace.motion &&
+          selectedStageKeys.includes(stages.final) &&
+          !isEditingDisabled && (
+            <label>
+              <input
+                type="checkbox"
+                checked={!!viewDisplaySettings.handles}
+                onChange={(inputChangeEvent) => {
+                  setIsPlaybackActive(false);
+                  setViewDisplaySettings({
+                    ...viewDisplaySettings,
+                    handles: inputChangeEvent.target.checked,
+                  });
+                }}
+              />
+              3D 제어점
+            </label>
+          )}
       </div>
       <div className="studio-grid">
+        <aside className="studio-browser">
+          <details>
+            <summary>메시 · {studioRevisionData.structure.parts.length}</summary>
+            {studioRevisionData.structure.parts.map((meshPartRecord, meshPartIndex) => (
+              <button
+                key={meshPartIndex}
+                aria-pressed={meshPartIndex === meshSelectionData.part}
+                onClick={() => setMeshSelectionData({ part: meshPartIndex, center: meshPartRecord.center })}
+              >
+                {meshPartRecord.name} <small>{meshPartRecord.triangles.toLocaleString()} △</small>
+              </button>
+            ))}
+          </details>
+          <details key={activeWorkspaceStage} open={activeWorkspaceStage === workspace.rig}>
+            <summary>노드 계층 · {studioRevisionData.structure.nodes.length}</summary>
+            {studioRevisionData.structure.nodes.map((rigNodeRecord, rigNodeIndex) => {
+              let parentNodeIndex = rigNodeRecord.parent,
+                nodeTreeDepth = 0;
+              while (parentNodeIndex != null) {
+                nodeTreeDepth++;
+                parentNodeIndex = studioRevisionData.structure.nodes[parentNodeIndex].parent;
+              }
+              return (
+                <button
+                  key={rigNodeIndex}
+                  aria-pressed={selectedRigNode === rigNodeIndex}
+                  style={{ paddingInlineStart: 0.5 + Math.min(nodeTreeDepth, 6) * 0.48 + 'rem' }}
+                  onClick={() => setSelectedRigNode(rigNodeIndex)}
+                >
+                  {nodeTreeDepth ? '└ ' : ''}
+                  {rigNodeRecord.name || rigNodeIndex}
+                </button>
+              );
+            })}
+          </details>
+          <details>
+            <summary>리비전</summary>
+            <div className="studio-row">
+              {[...studioRevisionData.revisions].reverse().map((revisionNumberValue) => (
+                <button
+                  key={revisionNumberValue}
+                  aria-pressed={revisionNumberValue === studioRevisionData.revision}
+                  onClick={() => openRevisionNumber(revisionNumberValue)}
+                >
+                  r{revisionNumberValue}
+                </button>
+              ))}
+            </div>
+          </details>
+        </aside>
         <div className="studio-player">
           <div className="studio-view" data-panels={selectedStageKeys.length}>
             <canvas key={comparisonViewMode} ref={studioCanvasElement} aria-label="모델과 무기 궤적" />
@@ -332,6 +432,27 @@ export default function StudioViewport({
           </div>
           {!isModelView && (
             <>
+              {editedFrameNumbers.length > 0 && (
+                <div className="studio-row">
+                  <label>
+                    저장한 키
+                    <select
+                      value={editedFrameNumbers.includes(currentFrameNumber) ? currentFrameNumber : ''}
+                      onChange={(inputChangeEvent) => seekStudioFrame(+inputChangeEvent.target.value)}
+                    >
+                      <option value="" disabled>
+                        키 선택
+                      </option>
+                      {editedFrameNumbers.map((savedFrameNumber) => (
+                        <option key={savedFrameNumber} value={savedFrameNumber}>
+                          {savedFrameNumber}F
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  <span>전체 {editedFrameNumbers.length}개</span>
+                </div>
+              )}
               <div className="studio-graph" aria-label="프레임별 검 회전량">
                 {studioRevisionData.tracks.final.degrees.map((currentNumericValue, currentItemIndex) => (
                   <button
@@ -341,7 +462,15 @@ export default function StudioViewport({
                     onClick={() => seekStudioFrame(currentItemIndex + 1)}
                     aria-label={currentItemIndex + 1 + 'F'}
                     className={
-                      studioRevisionData.metrics.uncertain.includes(currentItemIndex + 1) ? 'uncertain' : ''
+                      [
+                        studioRevisionData.metrics.slipFrames,
+                        studioRevisionData.metrics.wristFrames,
+                        studioRevisionData.metrics.collisionFrames,
+                      ].some((warningFrameList) => warningFrameList?.includes(currentItemIndex + 1))
+                        ? 'joint-alert'
+                        : studioRevisionData.metrics.uncertain.includes(currentItemIndex + 1)
+                          ? 'uncertain'
+                          : ''
                     }
                     aria-current={currentItemIndex + 1 === currentFrameNumber}
                     style={{
@@ -360,7 +489,13 @@ export default function StudioViewport({
                 onChange={(inputChangeEvent) => seekStudioFrame(+inputChangeEvent.target.value)}
               />
               <div className="studio-row">
-                <button onClick={() => setIsPlaybackActive(!isPlaybackActive)} disabled={!isRendererReady}>
+                <button
+                  onClick={() => {
+                    setDraftWeaponPose(null);
+                    setIsPlaybackActive(!isPlaybackActive);
+                  }}
+                  disabled={!isRendererReady}
+                >
                   {isPlaybackActive ? '일시정지' : '재생'}
                 </button>
                 <button onClick={() => seekStudioFrame(Math.max(1, currentFrameNumber - 1))}>이전</button>
@@ -371,6 +506,24 @@ export default function StudioViewport({
                 >
                   다음
                 </button>
+                <label>
+                  이동{' '}
+                  <input
+                    type="number"
+                    aria-label="이동할 프레임"
+                    min="1"
+                    max={studioRevisionData.metrics.frames}
+                    placeholder={String(currentFrameNumber)}
+                    onKeyDown={(keyboardInputEvent) => {
+                      if (
+                        keyboardInputEvent.key === 'Enter' &&
+                        keyboardInputEvent.target.validity.valid &&
+                        keyboardInputEvent.target.value
+                      )
+                        seekStudioFrame(+keyboardInputEvent.target.value);
+                    }}
+                  />
+                </label>
                 <output>
                   {currentFrameNumber} / {studioRevisionData.metrics.frames} F ·{' '}
                   {((currentFrameNumber - 1) / studioRevisionData.metrics.fps).toFixed(2)}초
@@ -411,6 +564,11 @@ export default function StudioViewport({
                     warningFrameList && (
                       <button
                         key={displayLabelText}
+                        title={
+                          !warningFrameList.length
+                            ? '이 항목에서 감지한 경고가 없습니다.'
+                            : '다음 경고 프레임으로 이동'
+                        }
                         disabled={!warningFrameList.length}
                         onClick={() =>
                           seekStudioFrame(
@@ -426,7 +584,10 @@ export default function StudioViewport({
                     ),
                 )}
               </div>
-              <p>주황 막대는 원본 손목선이 불안정한 프레임입니다. 파란 선은 손목으로 추정한 방향입니다.</p>
+              <p>
+                빨간 막대는 관절·접지·검날 경고, 주황 막대는 원본 손목선이 불안정한 프레임입니다. 파란 선은
+                손목으로 추정한 방향입니다.
+              </p>
               <div className="studio-row">
                 <button disabled={!isRendererReady} onClick={() => exportStudioFrames(true)}>
                   현재 화면 WebM 녹화
@@ -443,10 +604,73 @@ export default function StudioViewport({
             </>
           )}
         </div>
-        <fieldset disabled={isEditingDisabled}>
-          {isModelView ? (
+        <fieldset className="studio-properties" disabled={isEditingDisabled}>
+          {activeWorkspaceStage === workspace.motion &&
+            viewDisplaySettings.handles &&
+            selectedStageKeys.includes(stages.final) && (
+              <section className="studio-edit">
+                <strong>수정 · IK / {currentFrameNumber}F</strong>
+                <p>
+                  노랑은 파지 중심, 분홍은 검끝입니다. 다른 시점에서 깊이를 조정하세요. 프레임 이동 시 미저장
+                  키가 초기화됩니다.
+                </p>
+                {draftWeaponPose && (
+                  <>
+                    <output>
+                      {draftWeaponPose.center
+                        .map((axisPositionValue) => axisPositionValue.toFixed(3))
+                        .join(' / ')}{' '}
+                      m
+                    </output>
+                    <button
+                      onClick={() =>
+                        saveStudioRevision(commands.curve, () => ({
+                          curve: {
+                            start: Math.max(1, currentFrameNumber - 1),
+                            end: Math.min(studioRevisionData.metrics.frames, currentFrameNumber + 1),
+                            keys: [draftWeaponPose],
+                          },
+                        }))
+                      }
+                    >
+                      제어점 저장 · 베이크
+                    </button>
+                  </>
+                )}
+              </section>
+            )}
+          {activeWorkspaceStage === workspace.review || activeWorkspaceStage === workspace.output ? (
+            <section className="studio-edit">
+              <h3>{activeWorkspaceStage === workspace.review ? '검수 요약' : '출력 정보'}</h3>
+              <strong>
+                {studioRevisionData.project} · r{studioRevisionData.revision}
+              </strong>
+              {studioRevisionData.silhouette && (
+                <p>실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(2)}% / 95%</p>
+              )}
+              {studioRevisionData.appearance && (
+                <p>원화 재현도 {(studioRevisionData.appearance.total * 100).toFixed(3)}점</p>
+              )}
+              {studioRevisionData.metrics && (
+                <p>
+                  양손 파지 {studioRevisionData.metrics.final.both} / {studioRevisionData.metrics.frames}F
+                </p>
+              )}
+              <p>{studioRevisionData.quality_warnings?.join(' · ')}</p>
+              <p>
+                {activeWorkspaceStage === workspace.review
+                  ? '아래에서 원화와 모델을 비교합니다.'
+                  : '아래에서 저장할 파일을 선택하세요.'}
+              </p>
+            </section>
+          ) : activeWorkspaceStage === workspace.motion && !studioRevisionData.tracks ? (
+            <p>아래에서 AnimationGPT 이력을 연결하세요.</p>
+          ) : isModelView ? (
             <ModelEditPanel
-              key={studioRevisionData.revision}
+              key={[studioRevisionData.revision, activeWorkspaceStage].join('-')}
+              setSelectedRigNode={setSelectedRigNode}
+              rigMode={activeWorkspaceStage === workspace.rig}
+              selectedRigNode={activeRigNode}
               structure={studioRevisionData.structure}
               selection={meshSelectionData}
               onSelection={setMeshSelectionData}

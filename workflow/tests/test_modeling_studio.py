@@ -214,3 +214,139 @@ class StudioProjectTests(unittest.TestCase):
                     dict(start=1, end=4, keys=[invalid_key]),
                     np.array([0.0, 0.0, 1.0]),
                 )
+
+
+class AppearanceEvaluationTests(unittest.TestCase):
+    def test_frontmost_triangle_wins_in_either_order(self):
+        from workflow.domains.modeling_studio.appearance import visible_triangle_samples
+
+        projected_vertex_array = np.array(
+            [[1, 1, 0], [6, 1, 0], [1, 6, 0], [1, 1, 1], [6, 1, 1], [1, 6, 1]], float
+        )
+        triangle_index_array = np.arange(6).reshape(2, 3)
+        for expected_face_index, ordered_triangle_indices in enumerate(
+            (triangle_index_array[::-1], triangle_index_array)
+        ):
+            visible_face_indices, visible_weight_values = visible_triangle_samples(
+                projected_vertex_array, ordered_triangle_indices
+            )
+            self.assertEqual(visible_face_indices[2, 2], expected_face_index)
+            self.assertEqual(visible_face_indices[0, 0], -1)
+            np.testing.assert_allclose(visible_weight_values[2, 2], [0.6, 0.2, 0.2])
+
+    def test_identical_views_and_independent_silhouette_target(self):
+        from workflow.domains.modeling_studio.appearance import summarize_appearance_scores
+
+        model_pixel_mask = np.zeros((620, 414), bool)
+        model_pixel_mask[20:600, 139:275] = True
+        model_color_image = np.full((620, 414, 3), 255, np.uint8)
+        model_color_image[model_pixel_mask] = 95
+        comparison_view_list = [
+            (model_color_image, model_color_image, model_pixel_mask, model_pixel_mask, None)
+        ] * 8
+        appearance_score_data = summarize_appearance_scores(dict(views=[0.94] * 8), comparison_view_list)
+        self.assertEqual(
+            appearance_score_data["weights"],
+            dict(silhouette=0.35, face=0.20, hair=0.15, clothing=0.15, color=0.10, proportion=0.05),
+        )
+        self.assertEqual(
+            [
+                view_table_index
+                for view_table_index, component_score_record in enumerate(appearance_score_data["views"])
+                if "face" in component_score_record
+            ],
+            [0, 1, 7],
+        )
+        self.assertAlmostEqual(appearance_score_data["total"], 0.979)
+        self.assertLess(appearance_score_data["components"]["silhouette"], contract.SILHOUETTE_TARGET_IOU)
+
+    def test_selected_primitive_gets_independent_material(self):
+        from workflow.domains.modeling_studio.appearance import refine_surface_color
+
+        studio_binary_model = create_humanoid_model()
+        selected_mesh_record = dict(material=0)
+        shared_mesh_record = dict(material=0)
+        original_material_bytes = json.dumps(studio_binary_model.document["materials"][0])
+        reference_color_image = np.full((12, 12, 3), 110, np.uint8)
+        model_color_image = np.full_like(reference_color_image, 140)
+        shared_pixel_mask = np.ones((12, 12), bool)
+        visible_part_indices = np.zeros((12, 12), int)
+        visible_part_indices[:6] = 1
+        surface_edit_result = refine_surface_color(
+            studio_binary_model,
+            [(shared_mesh_record, None, None), (selected_mesh_record, None, None)],
+            [
+                (
+                    reference_color_image,
+                    model_color_image,
+                    shared_pixel_mask,
+                    shared_pixel_mask,
+                    visible_part_indices,
+                )
+            ],
+            1,
+        )
+        self.assertEqual(surface_edit_result["samples"], 72)
+        self.assertEqual(shared_mesh_record["material"], 0)
+        self.assertNotEqual(selected_mesh_record["material"], 0)
+        self.assertEqual(json.dumps(studio_binary_model.document["materials"][0]), original_material_bytes)
+        self.assertLess(surface_edit_result["updated"][0], surface_edit_result["previous"][0])
+
+
+class StudioWorkspaceTests(unittest.TestCase):
+    def test_mesh_material_acceptance_and_unchanged_baseline(self):
+        from workflow.domains.modeling_studio.improvement import accept_improvement_step
+
+        original_score_record = dict(total=0.65, components=dict(silhouette=0.93))
+        for new_total_value, new_overlap_value, expected_acceptance_flag in [
+            (0.66, 0.93, True),
+            (0.65, 0.94, False),
+            (0.64, 0.95, False),
+            (0.7, 0.929, False),
+        ]:
+            candidate_score_record = dict(total=new_total_value, components=dict(silhouette=new_overlap_value))
+            self.assertEqual(
+                accept_improvement_step(original_score_record, candidate_score_record), expected_acceptance_flag
+            )
+
+    def test_flat_face_and_edge_agreement(self):
+        from workflow.domains.modeling_studio.features import estimate_face_features, measure_edge_agreement
+
+        blank_gray_image = np.zeros((620, 414), np.float32)
+        missing_feature_boxes = estimate_face_features(blank_gray_image, (207, 310, 580))
+        self.assertTrue(
+            all(feature_box_values is None for feature_box_values in missing_feature_boxes.values())
+        )
+        empty_edge_mask = blank_gray_image > 1
+        self.assertIsNone(measure_edge_agreement(empty_edge_mask, empty_edge_mask))
+        empty_edge_mask[0:10, 40] = True
+        self.assertEqual(measure_edge_agreement(empty_edge_mask, np.roll(empty_edge_mask, 1, axis=1)), 1)
+        self.assertEqual(measure_edge_agreement(empty_edge_mask, np.roll(empty_edge_mask, 5, axis=1)), 0)
+
+    def test_ground_contacts_keep_original_and_automatic_tracks(self):
+        from workflow.domains.modeling_studio.contact import calculate_foot_offsets
+
+        source_joint_values = np.tile(DEFAULT_BODY_JOINTS, (6, 1, 1))
+        source_joint_values[:, :, 0] += np.arange(6)[:, None] * 0.015
+        original_joint_values = source_joint_values.copy()
+        ankle_world_points = source_joint_values[:, 7]
+        contact_offset_track, contact_frame_mask = calculate_foot_offsets(
+            ankle_world_points, source_joint_values[:, 10]
+        )
+        self.assertTrue(contact_frame_mask.all())
+        self.assertLess(np.ptp((ankle_world_points + contact_offset_track)[:, 0]), 1.0e-6)
+        previous_track_record, _ = bake_studio_animation(
+            create_humanoid_model(), source_joint_values, [], {}, True
+        )
+        edited_track_record, edited_motion_metrics = bake_studio_animation(
+            create_humanoid_model(), source_joint_values, [], {}, True, dict(feet=True)
+        )
+        self.assertEqual(previous_track_record["auto"], edited_track_record["auto"])
+        self.assertEqual(previous_track_record["source"], edited_track_record["source"])
+        self.assertGreater(edited_motion_metrics["footDriftMm"], 0.0)
+        np.testing.assert_array_equal(source_joint_values, original_joint_values)
+        for invalid_contact_record in (dict(fingers=True), dict(radius=-1), dict(feet=1)):
+            with self.assertRaises(ValueError):
+                bake_studio_animation(
+                    create_humanoid_model(), source_joint_values, [], {}, True, invalid_contact_record
+                )

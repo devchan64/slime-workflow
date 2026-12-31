@@ -6,6 +6,8 @@ import { managementCommand } from '../../managementCommand.js';
 import { managementServiceIds, managementCommandIds } from '../../managementIds.mjs';
 import { generationStatus } from '../../generationIds.mjs';
 import {
+  studioWorkspaceStages as workspace,
+  studioWorkspaceLabels,
   studioServiceName,
   studioCommandNames as commands,
   studioFileKinds as kinds,
@@ -24,6 +26,8 @@ const studioFileExtensions = {
   baked: 'glb',
   report: 'json',
   tracks: 'json',
+  heatmap: 'png',
+  comparison: 'png',
   mask: 'png',
 };
 const studioDownloadLabels = {
@@ -31,20 +35,294 @@ const studioDownloadLabels = {
   baked: '베이크 GLB',
   report: '검수 JSON',
   tracks: '궤적 JSON',
+  heatmap: '오차 히트맵 PNG',
+  comparison: '원화 비교 PNG',
   mask: '윤곽 비교 PNG',
 };
 const referencePngPrefix = 'data:image/png;base64,';
 const formatPercentageValue = (selectedInputValue) => (selectedInputValue * 100).toFixed(2) + '%';
+const appearanceComponentLabels = {
+  silhouette: '실루엣',
+  face: '얼굴·이목구비',
+  hair: '머리카락',
+  clothing: '의상 구조·디테일',
+  color: '색상·재질',
+  proportion: '신체 비율',
+};
+const formatStudioPoints = (scoreFractionValue) => (scoreFractionValue * 100).toFixed(3);
+const featureDisplayLabels = {
+  leftEye: '화면 왼쪽 눈',
+  rightEye: '화면 오른쪽 눈',
+  nose: '코',
+  mouth: '입',
+  chin: '턱선',
+};
+const edgeDisplayLabels = {
+  hairOutline: '머리 외곽',
+  hairLayers: '머리 내부',
+  clothingEdges: '의상 경계',
+  folds: '주름 후보',
+};
+const improvementStageLabels = { mesh: '메시', material: '재질' };
+function formatFeatureBox(featureBoxValues) {
+  if (!featureBoxValues) return '미검출';
+  const [horizontalPixelValue, verticalPixelValue, boxPixelWidth, boxPixelHeight] = featureBoxValues;
+  return (
+    '(' +
+    horizontalPixelValue.toFixed(1) +
+    ', ' +
+    verticalPixelValue.toFixed(1) +
+    ') · ' +
+    boxPixelWidth +
+    '×' +
+    boxPixelHeight
+  );
+}
+function ReviewFeatureDetails({ studioRevisionData }) {
+  const measuredFeatureData = studioRevisionData.features;
+  const [selectedDirectionIndex, setSelectedDirectionIndex] = useState(0);
+  if (!measuredFeatureData) return <p>원화 종합 평가를 실행하면 세부 비교와 히트맵이 생성됩니다.</p>;
+  const selectedEdgeScores = measuredFeatureData.edges[selectedDirectionIndex];
+  return (
+    <section className="studio-diagnostics">
+      <h3>부위별 오차 히트맵</h3>
+      <p>검정에서 노랑으로 갈수록 색 차이가 큽니다. 흰색은 배경입니다. 방향을 선택해 비교하세요.</p>
+      <div className="studio-row">
+        {measuredFeatureData.edges.map((edgeScoreRecord, directionIndexValue) => (
+          <button
+            key={directionIndexValue}
+            aria-pressed={directionIndexValue === selectedDirectionIndex}
+            onClick={() => setSelectedDirectionIndex(directionIndexValue)}
+          >
+            {directionIndexValue * 45}°
+          </button>
+        ))}
+      </div>
+      <div className="studio-triptych">
+        {[0, 1, 2].map((panelIndexValue) => (
+          <figure key={panelIndexValue}>
+            <figcaption>{['원화', '모델', '오차'][panelIndexValue]}</figcaption>
+            <div
+              style={{
+                backgroundImage:
+                  'url(' +
+                  referencePngPrefix +
+                  (panelIndexValue === 2 ? studioRevisionData.heatmap : studioRevisionData.comparison) +
+                  ')',
+                backgroundSize: panelIndexValue === 2 ? '400% 200%' : '800% 300%',
+                backgroundPosition:
+                  panelIndexValue === 2
+                    ? ((selectedDirectionIndex % 4) * 100) / 3 +
+                      '% ' +
+                      Math.floor(selectedDirectionIndex / 4) * 100 +
+                      '%'
+                    : (selectedDirectionIndex * 100) / 7 + '% ' + panelIndexValue * 50 + '%',
+              }}
+            />
+          </figure>
+        ))}
+      </div>
+      <div className="studio-metrics">
+        {Object.entries(edgeDisplayLabels).map(([edgeFieldName, edgeDisplayLabel]) => (
+          <span key={edgeFieldName}>
+            {edgeDisplayLabel}
+            <strong>
+              {selectedEdgeScores[edgeFieldName] == null
+                ? '미검출'
+                : formatPercentageValue(selectedEdgeScores[edgeFieldName])}
+            </strong>
+          </span>
+        ))}
+      </div>
+      <h3>정면 위치와 크기 · px</h3>
+      <p>명암으로 추정한 중심과 범위입니다. 세부 진단은 종합 점수와 별도로 표시합니다.</p>
+      <div className="studio-table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>부위</th>
+              <th>원화</th>
+              <th>모델</th>
+              <th>중심 차이</th>
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(featureDisplayLabels).map(([featureFieldName, featureDisplayLabel]) => {
+              const featureScoreData = measuredFeatureData.face[featureFieldName];
+              return (
+                <tr key={featureFieldName}>
+                  <th>{featureDisplayLabel}</th>
+                  <td>{formatFeatureBox(featureScoreData.reference)}</td>
+                  <td>{formatFeatureBox(featureScoreData.model)}</td>
+                  <td>{featureScoreData.offset?.toFixed(2) ?? '미검출'}</td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </section>
+  );
+}
+function AppearanceReviewPanel({ studioRevisionData, saveStudioRevision, disableStudioChanges }) {
+  const [improvementRoundCount, setImprovementRoundCount] = useState(2);
+  const [selectedPartIndex, setSelectedPartIndex] = useState(0);
+  const { appearance: currentAppearanceData, beforeAppearance: previousAppearanceData } = studioRevisionData;
+  return (
+    <GeneratorSectionCard
+      title="원화 재현도"
+      summary={
+        currentAppearanceData ? formatStudioPoints(currentAppearanceData.total) + '점' : '가람 대기 · 8방향'
+      }
+      defaultOpen={!!currentAppearanceData}
+    >
+      <p>
+        가람 대기 원화용 추정치입니다. 얼굴은 정면과 양 사선에서, 머리와 의상은 8방향에서 영역별 명암 구조와
+        색을 비교합니다. 실루엣 95% 판정은 별도로 유지합니다.
+      </p>
+      {disableStudioChanges && <p>처리가 끝나고 최신 리비전을 선택하면 평가·수정할 수 있습니다.</p>}
+      <button
+        disabled={disableStudioChanges}
+        onClick={() => saveStudioRevision(commands.evaluate, () => ({}))}
+      >
+        원화 종합 평가
+      </button>
+      {currentAppearanceData && (
+        <>
+          <table>
+            <thead>
+              <tr>
+                <th>측정 영역</th>
+                <th>가중치</th>
+                <th>수정 전</th>
+                <th>현재</th>
+              </tr>
+            </thead>
+            <tbody>
+              {Object.entries(appearanceComponentLabels).map(
+                ([componentFieldName, componentDisplayLabel]) => (
+                  <tr key={componentFieldName}>
+                    <th>{componentDisplayLabel}</th>
+                    <td>{Math.round(100 * currentAppearanceData.weights[componentFieldName])}%</td>
+                    <td>
+                      {previousAppearanceData
+                        ? formatStudioPoints(previousAppearanceData.components[componentFieldName])
+                        : '—'}
+                    </td>
+                    <td>{formatStudioPoints(currentAppearanceData.components[componentFieldName])}</td>
+                  </tr>
+                ),
+              )}
+            </tbody>
+            <tfoot>
+              <tr>
+                <th>종합</th>
+                <td>100%</td>
+                <td>{previousAppearanceData ? formatStudioPoints(previousAppearanceData.total) : '—'}</td>
+                <td>{formatStudioPoints(currentAppearanceData.total)}</td>
+              </tr>
+            </tfoot>
+          </table>
+          <ReviewFeatureDetails studioRevisionData={studioRevisionData} />
+          <details>
+            <summary>8방향 원화와 모델 전체 비교</summary>{' '}
+            <p>위에서부터 원화, 모델 기본색, 절대 색 차이 2배입니다. 열은 정면부터 45° 간격입니다.</p>
+            <img
+              src={referencePngPrefix + studioRevisionData.comparison}
+              alt="가람 원화와 모델의 여덟 방향 색상·구조 비교"
+            />
+          </details>
+          <div className="studio-row">
+            <label>
+              수정 부위
+              <select
+                value={selectedPartIndex}
+                onChange={(selectionChangeEvent) =>
+                  setSelectedPartIndex(Number(selectionChangeEvent.target.value))
+                }
+              >
+                {studioRevisionData.appearanceParts.map((materialDisplayName, meshPartIndex) => (
+                  <option key={meshPartIndex} value={meshPartIndex}>
+                    {meshPartIndex} · {materialDisplayName}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              disabled={disableStudioChanges}
+              onClick={() => saveStudioRevision(commands.refine, () => ({ part: selectedPartIndex }))}
+            >
+              부위 색상 자동 수정 · 재평가
+            </button>
+          </div>
+          <div className="studio-row">
+            <label>
+              개선 횟수
+              <select
+                value={improvementRoundCount}
+                onChange={(inputChangeEvent) => setImprovementRoundCount(+inputChangeEvent.target.value)}
+              >
+                {[1, 2, 3].map((roundCountValue) => (
+                  <option key={roundCountValue} value={roundCountValue}>
+                    {roundCountValue}회
+                  </option>
+                ))}
+              </select>
+            </label>
+            <button
+              disabled={disableStudioChanges}
+              onClick={() =>
+                saveStudioRevision(commands.improve, () => ({
+                  part: selectedPartIndex,
+                  rounds: improvementRoundCount,
+                }))
+              }
+            >
+              메시 · 재질 반복 개선
+            </button>
+          </div>
+          <p>반복 개선은 전신 윤곽과 선택한 재질을 차례로 평가합니다. 한 회 동안 개선이 없으면 멈춥니다.</p>
+          {studioRevisionData.improvements && (
+            <ol>
+              {studioRevisionData.improvements.map((editStepRecord, stepTableIndex) => (
+                <li key={stepTableIndex}>
+                  {editStepRecord.round}회 · {improvementStageLabels[editStepRecord.stage]} ·{' '}
+                  {editStepRecord.accepted ? '반영' : '유지'} ·{' '}
+                  {editStepRecord.reason ??
+                    formatStudioPoints(editStepRecord.before) +
+                      ' → ' +
+                      formatStudioPoints(editStepRecord.after)}
+                </li>
+              ))}
+            </ol>
+          )}
+          <p>
+            선택한 부위의 기본색 계수를 조절합니다. 실루엣이 유지되거나 개선되고 종합 점수가 오를 때만 새
+            리비전을 저장합니다.
+          </p>
+        </>
+      )}
+    </GeneratorSectionCard>
+  );
+}
 async function loadStudioRevision(projectNameValue, projectRevisionNumber) {
   const revisionManifestData = await executeStudioCommand(commands.read, {
     project: projectNameValue,
     revision: projectRevisionNumber,
   });
-  const [originalModelBytes, bakedModelBytes, motionTrackData, silhouetteMaskBytes] = await Promise.all(
-    [kinds.model, kinds.baked, kinds.tracks, kinds.mask].map((studioFileKind) =>
-      revisionManifestData.files[studioFileKind]
-        ? readStudioFile(revisionManifestData, studioFileKind)
-        : null,
+  const [
+    originalModelBytes,
+    bakedModelBytes,
+    motionTrackData,
+    silhouetteMaskBytes,
+    comparisonImageBytes,
+    heatmapImageBytes,
+  ] = await Promise.all(
+    [kinds.model, kinds.baked, kinds.tracks, kinds.mask, kinds.comparison, kinds.heatmap].map(
+      (studioFileKind) =>
+        revisionManifestData.files[studioFileKind]
+          ? readStudioFile(revisionManifestData, studioFileKind)
+          : null,
     ),
   );
   return {
@@ -52,6 +330,8 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber) {
     sourceModel: originalModelBytes,
     model: bakedModelBytes ?? originalModelBytes,
     mask: silhouetteMaskBytes,
+    comparison: comparisonImageBytes,
+    heatmap: heatmapImageBytes,
     tracks: motionTrackData ? JSON.parse(new TextDecoder().decode(decodeStudioBytes(motionTrackData))) : null,
   };
 }
@@ -69,6 +349,8 @@ export default function ModelingStudioPage() {
     studioOperationLock = useRef(false);
   const [isExportRunning, setIsExportRunning] = useState(false);
   const isStudioBusy = isCommandRunning || isExportRunning;
+  const [activeWorkspaceStage, setActiveWorkspaceStage] = useState(workspace.model);
+  const [useWideWorkspace, setUseWideWorkspace] = useState(false);
   const latestRevisionNumber = studioRevisionData?.revisions.at(-1);
   async function performStudioOperation(studioOperationTask) {
     if (studioOperationLock.current) return;
@@ -87,6 +369,11 @@ export default function ModelingStudioPage() {
   async function openStudioProject(projectNameValue, projectRevisionNumber) {
     if (!projectNameValue) return;
     const loadedRevisionData = await loadStudioRevision(projectNameValue, projectRevisionNumber);
+    if (
+      studioRevisionData?.project !== loadedRevisionData.project ||
+      (!studioRevisionData.tracks && loadedRevisionData.tracks)
+    )
+      setActiveWorkspaceStage(loadedRevisionData.tracks ? workspace.motion : workspace.model);
     setStudioRevisionData(loadedRevisionData);
     setSelectedMotionJob(loadedRevisionData.job ?? '');
     const projectPageUrl = new URL(location.href);
@@ -158,13 +445,35 @@ export default function ModelingStudioPage() {
     });
   return (
     <main className="single-generator-shell generator-page-standalone-shell">
-      <article className="single-generator-page generator-page-common studio-page">
+      <article
+        className="single-generator-page generator-page-common studio-page"
+        data-wide={useWideWorkspace}
+      >
         <GeneratorPageIdentity
           service={studioServiceName}
           changelogCard
           description="한 모델에서 조형과 리깅을 편집하고 원본 손목선, 자동 궤적, 양팔 IK를 비교합니다."
         />
         <GeneratorUsage generator={studioServiceName} />
+        {studioRevisionData && (
+          <nav aria-label="제작 단계" className="studio-row studio-navigation">
+            {Object.entries(studioWorkspaceLabels).map(
+              ([stageIdentifierValue, stageDisplayLabel], stageTableIndex) => (
+                <button
+                  key={stageIdentifierValue}
+                  disabled={isStudioBusy}
+                  aria-pressed={activeWorkspaceStage === stageIdentifierValue}
+                  onClick={() => setActiveWorkspaceStage(stageIdentifierValue)}
+                >
+                  <small>0{stageTableIndex + 1}</small> {stageDisplayLabel}
+                </button>
+              ),
+            )}
+            <button disabled={isStudioBusy} onClick={() => setUseWideWorkspace(!useWideWorkspace)}>
+              {useWideWorkspace ? '기본 폭' : '넓게 보기'}
+            </button>
+          </nav>
+        )}
         <fieldset disabled={isStudioBusy} className="studio-row">
           <label>
             프로젝트
@@ -264,7 +573,16 @@ export default function ModelingStudioPage() {
                 </span>
               )}
             </div>
+            {latestRevisionNumber !== studioRevisionData.revision && (
+              <p role="status">이전 리비전은 읽기 전용입니다. 편집하려면 위에서 새 리비전을 만드세요.</p>
+            )}
             <StudioViewport
+              activeWorkspaceStage={activeWorkspaceStage}
+              openRevisionNumber={(revisionNumberValue) =>
+                performStudioOperation(() =>
+                  openStudioProject(studioRevisionData.project, revisionNumberValue),
+                )
+              }
               onExport={setIsExportRunning}
               key={JSON.stringify([
                 studioRevisionData.project,
@@ -276,149 +594,171 @@ export default function ModelingStudioPage() {
               reportError={setStudioErrorMessage}
               disabled={isStudioBusy || latestRevisionNumber !== studioRevisionData.revision}
             />
-            <GeneratorSectionCard
-              title="AnimationGPT 모션 연결"
-              summary={studioRevisionData.job || '20fps · 22관절'}
-              defaultOpen={!studioRevisionData.tracks}
-            >
-              <p>
-                기존 생성기에서 새 동작을 만들거나 완료한 이력을 선택합니다. 새 모션은 기존 수정 키를 제외한
-                새 리비전으로 시작합니다.
-              </p>
-              <div className="studio-row">
-                <a href={animationGeneratorPath} target="_blank" rel="noreferrer">
-                  모션 생성기 열기
-                </a>
-                <button disabled={isStudioBusy} onClick={() => performStudioOperation(refreshMotionHistory)}>
-                  완료 이력 갱신
-                </button>
-              </div>
-              <label>
-                완료 모션
-                <select
-                  value={selectedMotionJob}
-                  onChange={(inputChangeEvent) => setSelectedMotionJob(inputChangeEvent.target.value)}
-                >
-                  <option value="">작업 선택</option>
-                  {availableMotionJobs.map((currentListItem) => (
-                    <option value={currentListItem.id} key={currentListItem.id}>
-                      {currentListItem.history_tag} · {currentListItem.id}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              <button
-                disabled={
-                  isStudioBusy || !selectedMotionJob || latestRevisionNumber !== studioRevisionData.revision
-                }
-                onClick={() =>
-                  saveStudioRevision(commands.motion, () => ({
-                    job: selectedMotionJob,
-                  }))
-                }
+            {activeWorkspaceStage === workspace.motion && (
+              <GeneratorSectionCard
+                title="AnimationGPT 모션 연결"
+                summary={studioRevisionData.job || '20fps · 22관절'}
+                defaultOpen={!studioRevisionData.tracks}
               >
-                리타기팅 · 궤적 생성
-              </button>
-            </GeneratorSectionCard>
-            <GeneratorSectionCard
-              title="8방향 실루엣"
-              summary={
-                studioRevisionData.silhouette
-                  ? '평균 ' + formatPercentageValue(studioRevisionData.silhouette.mean) + ' / 목표 95%'
-                  : '정면부터 45° 간격 · 목표 95%'
-              }
-              defaultOpen={!!studioRevisionData.silhouette}
-            >
-              <p>
-                장비 없는 대기 모델을 4열 2행 원화와 비교합니다. 주황은 부족, 청록은 초과, 남색은 일치한
-                영역입니다.
-              </p>
-              <div className="studio-row">
-                <input aria-label="8방향 원화" type="file" accept="image/png" ref={referenceFileInput} />
+                <p>
+                  기존 생성기에서 새 동작을 만들거나 완료한 이력을 선택합니다. 새 모션은 기존 수정 키를 제외한
+                  새 리비전으로 시작합니다.
+                </p>
+                <div className="studio-row">
+                  <a href={animationGeneratorPath} target="_blank" rel="noreferrer">
+                    모션 생성기 열기
+                  </a>
+                  <button
+                    disabled={isStudioBusy}
+                    onClick={() => performStudioOperation(refreshMotionHistory)}
+                  >
+                    완료 이력 갱신
+                  </button>
+                </div>
+                <label>
+                  완료 모션
+                  <select
+                    value={selectedMotionJob}
+                    onChange={(inputChangeEvent) => setSelectedMotionJob(inputChangeEvent.target.value)}
+                  >
+                    <option value="">작업 선택</option>
+                    {availableMotionJobs.map((currentListItem) => (
+                      <option value={currentListItem.id} key={currentListItem.id}>
+                        {currentListItem.history_tag} · {currentListItem.id}
+                      </option>
+                    ))}
+                  </select>
+                </label>
                 <button
-                  disabled={isStudioBusy || latestRevisionNumber !== studioRevisionData.revision}
+                  disabled={
+                    isStudioBusy || !selectedMotionJob || latestRevisionNumber !== studioRevisionData.revision
+                  }
                   onClick={() =>
-                    saveStudioRevision(commands.silhouette, async () => ({
-                      reference: await encodeStudioFile(referenceFileInput.current.files[0]),
+                    saveStudioRevision(commands.motion, () => ({
+                      job: selectedMotionJob,
                     }))
                   }
                 >
-                  원화 대조
+                  리타기팅 · 궤적 생성
                 </button>
-              </div>
-              {studioRevisionData.silhouette && (
-                <>
-                  <button
-                    disabled={isStudioBusy || latestRevisionNumber !== studioRevisionData.revision}
-                    onClick={() => saveStudioRevision(commands.optimize, () => ({}))}
-                  >
-                    단일 모델 윤곽 최적화
-                  </button>
-                  <strong>
-                    {studioRevisionData.silhouette.passed ? '목표 달성' : '목표 미달'} · 현재 정렬의 반대 방향
-                    비교 상한 {formatPercentageValue(studioRevisionData.silhouette.alignedBound)}
-                  </strong>
+              </GeneratorSectionCard>
+            )}
+            {activeWorkspaceStage === workspace.review && (
+              <>
+                {' '}
+                <GeneratorSectionCard
+                  title="8방향 실루엣"
+                  summary={
+                    studioRevisionData.silhouette
+                      ? '평균 ' + formatPercentageValue(studioRevisionData.silhouette.mean) + ' / 목표 95%'
+                      : '정면부터 45° 간격 · 목표 95%'
+                  }
+                  defaultOpen={!!studioRevisionData.silhouette}
+                >
                   <p>
-                    {studioRevisionData.silhouette.views
-                      .map(
-                        (selectedInputValue, currentItemIndex) =>
-                          currentItemIndex * 45 + '° ' + formatPercentageValue(selectedInputValue),
-                      )
-                      .join('　')}
+                    장비 없는 대기 모델을 4열 2행 원화와 비교합니다. 주황은 부족, 청록은 초과, 남색은 일치한
+                    영역입니다.
                   </p>
-                  <img
-                    src={referencePngPrefix + studioRevisionData.mask}
-                    alt="여덟 방향의 원화와 모델 윤곽 차이"
-                  />
-                </>
-              )}
-            </GeneratorSectionCard>
-            <GeneratorSectionCard title="검수 · 내보내기" summary="로컬 후보 · 자동 등록 없음" defaultOpen>
-              {studioRevisionData.quality_warnings?.length > 0 && (
-                <p role="status">{studioRevisionData.quality_warnings.join(' · ')}</p>
-              )}
-              {studioRevisionData.metrics && (
-                <p>
-                  최대 회전 변화　원본 {studioRevisionData.metrics.sourceMaxTurn.toFixed(1)}° → 자동{' '}
-                  {studioRevisionData.metrics.auto.maxTurn.toFixed(1)}° → 수정{' '}
-                  {studioRevisionData.metrics.final.maxTurn.toFixed(1)}° · 최대 도달 보정{' '}
-                  {studioRevisionData.metrics.reachMaxCm.toFixed(1)}cm · 발 이동 차이{' '}
-                  {studioRevisionData.metrics.footDriftMm.toFixed(2)}mm
-                </p>
-              )}
-              <div className="studio-row">
-                {Object.entries(studioDownloadLabels)
-                  .filter(([studioFileKind]) => studioRevisionData.files[studioFileKind])
-                  .map(([studioFileKind, displayLabelText]) => (
+                  <div className="studio-row">
+                    <input aria-label="8방향 원화" type="file" accept="image/png" ref={referenceFileInput} />
                     <button
-                      disabled={isStudioBusy}
-                      key={studioFileKind}
-                      onClick={() => downloadRevisionFile(studioFileKind)}
+                      disabled={isStudioBusy || latestRevisionNumber !== studioRevisionData.revision}
+                      onClick={() =>
+                        saveStudioRevision(commands.silhouette, async () => ({
+                          reference: await encodeStudioFile(referenceFileInput.current.files[0]),
+                        }))
+                      }
                     >
-                      {displayLabelText}
+                      원화 대조
                     </button>
-                  ))}
-              </div>
-              <p>
-                베이크 GLB에는 기존 클립과 Studio.Body, Studio.Auto, Studio.Final이 함께 들어갑니다. 최종
-                재생에는 Studio.Final을 선택하세요.
-              </p>
-              <details>
-                <summary>입력 해시 · 변경 이력</summary>
-                <pre>
-                  {JSON.stringify(
-                    {
-                      job: studioRevisionData.job,
-                      files: studioRevisionData.files,
-                      request: studioRevisionData.request,
-                      curves: studioRevisionData.curves,
-                    },
-                    null,
-                    2,
+                  </div>
+                  {studioRevisionData.silhouette && (
+                    <>
+                      <button
+                        disabled={isStudioBusy || latestRevisionNumber !== studioRevisionData.revision}
+                        onClick={() => saveStudioRevision(commands.optimize, () => ({}))}
+                      >
+                        단일 모델 윤곽 최적화
+                      </button>
+                      <strong>
+                        {studioRevisionData.silhouette.passed ? '목표 달성' : '목표 미달'} · 현재 정렬의 반대
+                        방향 비교 상한 {formatPercentageValue(studioRevisionData.silhouette.alignedBound)}
+                      </strong>
+                      <p>
+                        {studioRevisionData.silhouette.views
+                          .map(
+                            (selectedInputValue, currentItemIndex) =>
+                              currentItemIndex * 45 + '° ' + formatPercentageValue(selectedInputValue),
+                          )
+                          .join('　')}
+                      </p>
+                      <img
+                        src={referencePngPrefix + studioRevisionData.mask}
+                        alt="여덟 방향의 원화와 모델 윤곽 차이"
+                      />
+                    </>
                   )}
-                </pre>
-              </details>
-            </GeneratorSectionCard>
+                </GeneratorSectionCard>
+                {studioRevisionData.silhouette && (
+                  <AppearanceReviewPanel
+                    key={studioRevisionData.project + studioRevisionData.revision}
+                    studioRevisionData={studioRevisionData}
+                    saveStudioRevision={saveStudioRevision}
+                    disableStudioChanges={
+                      isStudioBusy || latestRevisionNumber !== studioRevisionData.revision
+                    }
+                  />
+                )}
+              </>
+            )}
+            {activeWorkspaceStage === workspace.output && (
+              <GeneratorSectionCard title="검수 · 내보내기" summary="로컬 후보 · 자동 등록 없음" defaultOpen>
+                {studioRevisionData.quality_warnings?.length > 0 && (
+                  <p role="status">{studioRevisionData.quality_warnings.join(' · ')}</p>
+                )}
+                {studioRevisionData.metrics && (
+                  <p>
+                    최대 회전 변화　원본 {studioRevisionData.metrics.sourceMaxTurn.toFixed(1)}° → 자동{' '}
+                    {studioRevisionData.metrics.auto.maxTurn.toFixed(1)}° → 수정{' '}
+                    {studioRevisionData.metrics.final.maxTurn.toFixed(1)}° · 최대 도달 보정{' '}
+                    {studioRevisionData.metrics.reachMaxCm.toFixed(1)}cm · 발 이동 차이{' '}
+                    {studioRevisionData.metrics.footDriftMm.toFixed(2)}mm
+                  </p>
+                )}
+                <div className="studio-row">
+                  {Object.entries(studioDownloadLabels)
+                    .filter(([studioFileKind]) => studioRevisionData.files[studioFileKind])
+                    .map(([studioFileKind, displayLabelText]) => (
+                      <button
+                        disabled={isStudioBusy}
+                        key={studioFileKind}
+                        onClick={() => downloadRevisionFile(studioFileKind)}
+                      >
+                        {displayLabelText}
+                      </button>
+                    ))}
+                </div>
+                <p>
+                  베이크 GLB에는 기존 클립과 Studio.Body, Studio.Auto, Studio.Final이 함께 들어갑니다. 최종
+                  재생에는 Studio.Final을 선택하세요.
+                </p>
+                <details>
+                  <summary>입력 해시 · 변경 이력</summary>
+                  <pre>
+                    {JSON.stringify(
+                      {
+                        job: studioRevisionData.job,
+                        files: studioRevisionData.files,
+                        request: studioRevisionData.request,
+                        curves: studioRevisionData.curves,
+                      },
+                      null,
+                      2,
+                    )}
+                  </pre>
+                </details>
+              </GeneratorSectionCard>
+            )}
           </>
         )}
         <details>

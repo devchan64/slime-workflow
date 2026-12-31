@@ -1,5 +1,6 @@
 """같은 장면에 몸체·자동·최종 클립을 추가한다. 가져온 클립을 덮어쓰지 않는다."""
 
+from . import contact
 import numpy as np
 from scipy.spatial.transform import Rotation
 from .contract import SOURCE_FRAME_RATE, STUDIO_CLIP_NAMES
@@ -130,8 +131,27 @@ def summarize_weapon_track(
 
 
 def bake_studio_animation(
-    studio_binary_model, raw_joint_positions, curve_edit_history, body_name_mapping, enable_reach_fit
+    studio_binary_model,
+    raw_joint_positions,
+    curve_edit_history,
+    body_name_mapping,
+    enable_reach_fit,
+    contact_options_data=None,
 ):
+    if contact_options_data is None:
+        contact_options_data = {}
+    if (
+        not isinstance(contact_options_data, dict)
+        or set(contact_options_data) - {"feet", "fingers", "radius"}
+        or any(
+            type(contact_options_data.get(option_field_name, False)) is not bool
+            for option_field_name in ("feet", "fingers")
+        )
+    ):
+        raise ValueError("발과 손가락 보정 옵션을 확인하세요.")
+    grip_radius_metres = float(contact_options_data.get("radius", contact.DEFAULT_GRIP_RADIUS))
+    if not 0.005 <= grip_radius_metres <= 0.05:
+        raise ValueError("손잡이 반경은 5~50mm입니다.")
     if (
         raw_joint_positions.ndim != 3
         or raw_joint_positions.shape[1:] != (22, 3)
@@ -189,6 +209,7 @@ def bake_studio_animation(
             local_position_array.copy(),
             local_rotation_array.copy(),
         )
+        finger_node_indices = []
         if motion_stage_index == 2:
             for curve_edit_record in curve_edit_history:
                 apply_curve_interval(
@@ -219,6 +240,25 @@ def bake_studio_animation(
                 world_rotation_track,
                 edited_local_rotations,
             )
+            if contact_options_data.get("feet"):
+                motion_review_data.update(
+                    footContacts=contact.apply_foot_contacts(
+                        studio_binary_model, body_node_indices, body_world_matrices, edited_local_rotations
+                    )
+                )
+            if contact_options_data.get("fingers"):
+                finger_node_indices = contact.apply_finger_contacts(
+                    studio_binary_model,
+                    body_node_indices,
+                    hand_center_indices,
+                    world_rotation_track @ grip_layout_data["axis"],
+                    studio_binary_model.calculate_world_transforms(
+                        edited_local_positions, edited_local_rotations
+                    ),
+                    edited_local_rotations,
+                    grip_radius_metres,
+                )
+                motion_review_data.update(fingerChains=len(finger_node_indices) // 2)
         mount_weapon_track(
             studio_binary_model,
             weapon_node_indices[0],
@@ -233,7 +273,7 @@ def bake_studio_animation(
             STUDIO_CLIP_NAMES[motion_stage_index],
             edited_local_positions,
             edited_local_rotations,
-            body_node_indices + [weapon_node_indices[0]],
+            body_node_indices + [weapon_node_indices[0]] + finger_node_indices,
         )
         motion_track_data[motion_stage_name], motion_review_data[motion_stage_name], world_transform_track = (
             summarize_weapon_track(

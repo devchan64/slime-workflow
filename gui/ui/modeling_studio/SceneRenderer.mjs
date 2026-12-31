@@ -1,3 +1,4 @@
+import { attachTrajectoryHandles } from './TrajectoryHandles.mjs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
@@ -131,6 +132,16 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     'position',
     new THREE.BufferAttribute(new Float32Array(maximumContactCount * 3), 3),
   );
+  const jointMarkerObjects = [7, 8, 10, 11, 20, 21].map((jointTableIndex) => {
+    const jointMarkerMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.028, 10, 8),
+      new THREE.MeshBasicMaterial({ color: 0xff5555, transparent: true, depthTest: false }),
+    );
+    jointMarkerMesh.visible = false;
+    jointMarkerMesh.renderOrder = 14;
+    displaySceneRoot.add(jointMarkerMesh);
+    return { jointTableIndex, jointMarkerMesh };
+  });
   const skeletonOverlayList = [];
   loadedSceneCopy.traverse((sceneGraphObject) => {
     if (sceneGraphObject.isSkinnedMesh) {
@@ -169,6 +180,14 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
           chains[currentItemIndex][1].map((jointTableIndex) => currentJointValues[jointTableIndex]),
         );
     });
+    for (const { jointTableIndex, jointMarkerMesh } of jointMarkerObjects) {
+      const warningJointList = motionTrackData?.jointWarnings?.[motionFrameIndex] ?? [];
+      jointMarkerMesh.visible =
+        sceneStageName === stages.final &&
+        viewDisplaySettings.paths &&
+        warningJointList.includes(jointTableIndex);
+      if (jointMarkerMesh.visible) jointMarkerMesh.position.fromArray(currentJointValues[jointTableIndex]);
+    }
     const bladeIntersectionPoints = bladeContactFrames?.[motionFrameIndex] ?? [];
     contactMarkerObject.visible = viewDisplaySettings.paths && bladeIntersectionPoints.length > 0;
     if (contactMarkerObject.visible) {
@@ -203,11 +222,22 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     animationStageMixer,
   };
 }
+function positionHeightNearFloor(solvedJointFrames, footJointIndex, frameTableIndex) {
+  const thresholdHeightValue =
+    Math.min(...solvedJointFrames.map((frameJointList) => frameJointList[footJointIndex][1])) + 0.025;
+  return (
+    Math.max(
+      solvedJointFrames[frameTableIndex][footJointIndex][1],
+      solvedJointFrames[frameTableIndex - 1][footJointIndex][1],
+    ) <= thresholdHeightValue
+  );
+}
 export async function createStudioRenderer(
   viewportCanvasElement,
   studioAssetRecord,
   selectedStageList,
   onSelectVertex,
+  updateDraftPose,
 ) {
   const binaryModelBytes = decodeStudioBytes(studioAssetRecord.model);
   const fileLoadingManager = new THREE.LoadingManager();
@@ -219,13 +249,42 @@ export async function createStudioRenderer(
   if (studioAssetRecord.tracks)
     loadedSceneAsset.userData.weaponName =
       studioAssetRecord.structure.nodes[studioAssetRecord.tracks.weaponNode].name;
+  let displayMotionTrack = studioAssetRecord.tracks;
+  if (studioAssetRecord.tracks) {
+    const reviewMetricData = studioAssetRecord.metrics;
+    const warningJointFrames = studioAssetRecord.tracks.solved.map((jointPositionList, frameTableIndex) => {
+      const warningJointList = [];
+      if (reviewMetricData.slipFrames?.includes(frameTableIndex + 1) && frameTableIndex > 0) {
+        const previousJointPositions = studioAssetRecord.tracks.solved[frameTableIndex - 1];
+        for (const footJointIndex of [7, 8, 10, 11]) {
+          const [positionWorldX, , positionWorldZ] = jointPositionList[footJointIndex];
+          const [previousWorldX, , previousWorldZ] = previousJointPositions[footJointIndex];
+          if (
+            Math.hypot(positionWorldX - previousWorldX, positionWorldZ - previousWorldZ) > 0.025 &&
+            positionHeightNearFloor(studioAssetRecord.tracks.solved, footJointIndex, frameTableIndex)
+          )
+            warningJointList.push(footJointIndex);
+        }
+      }
+      if (reviewMetricData.wristFrames?.includes(frameTableIndex + 1)) {
+        for (const wristNodeIndex of [20, 21]) {
+          const wristWorldPoint = vectorFromCoordinates(jointPositionList[wristNodeIndex]);
+          const forearmAxisValue = wristWorldPoint
+            .clone()
+            .sub(vectorFromCoordinates(jointPositionList[wristNodeIndex - 2]));
+          const palmAxisValue = vectorFromCoordinates(
+            studioAssetRecord.tracks.final.hands[frameTableIndex][wristNodeIndex - 20],
+          ).sub(wristWorldPoint);
+          if (THREE.MathUtils.radToDeg(forearmAxisValue.angleTo(palmAxisValue)) > 110)
+            warningJointList.push(wristNodeIndex);
+        }
+      }
+      return warningJointList;
+    });
+    displayMotionTrack = { ...studioAssetRecord.tracks, jointWarnings: warningJointFrames };
+  }
   const sceneDisplayStages = selectedStageList.map((currentEntryKey) =>
-    buildMotionStage(
-      loadedSceneAsset,
-      currentEntryKey,
-      studioAssetRecord.tracks,
-      studioAssetRecord.metrics?.fps,
-    ),
+    buildMotionStage(loadedSceneAsset, currentEntryKey, displayMotionTrack, studioAssetRecord.metrics?.fps),
   );
   const studioSceneRenderer = new THREE.WebGLRenderer({
     canvas: viewportCanvasElement,
@@ -366,6 +425,20 @@ export async function createStudioRenderer(
     );
     onSelectVertex(hitVertexPosition.toArray(), matchedPartIndex);
   }
+  const finalStageIndex = selectedStageList.indexOf(stages.final);
+  const trajectoryHandleSession =
+    finalStageIndex < 0
+      ? null
+      : attachTrajectoryHandles(
+          viewportCanvasElement,
+          sceneDisplayStages[finalStageIndex].displaySceneRoot,
+          studioSceneCamera,
+          cameraOrbitControls,
+          () => viewportDisplayBoxes[finalStageIndex],
+          studioAssetRecord.tracks.final,
+          drawStudioScene,
+          updateDraftPose,
+        );
   const resizeCanvasObserver = new ResizeObserver(resizeStudioScene);
   resizeStudioScene();
   setStudioCamera(studioCameraDirections.사선);
@@ -392,12 +465,14 @@ export async function createStudioRenderer(
         );
     },
     showStudioFrame(motionFrameIndex, viewDisplaySettings) {
+      trajectoryHandleSession?.displayFrameHandles(motionFrameIndex, !!viewDisplaySettings.handles);
       sceneDisplayStages.forEach((motionStageRecord) =>
         motionStageRecord.showStudioFrame(motionFrameIndex, viewDisplaySettings),
       );
       drawStudioScene();
     },
     dispose() {
+      trajectoryHandleSession?.releaseHandleEvents();
       resizeCanvasObserver.disconnect();
       cameraOrbitControls.dispose();
       viewportCanvasElement.removeEventListener('dblclick', pickStudioVertex);

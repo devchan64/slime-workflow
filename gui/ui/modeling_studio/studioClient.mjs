@@ -10,6 +10,9 @@ export const studioCommandNames = Object.freeze({
   curve: 'studio-curve',
   motion: 'studio-motion',
   restore: 'studio-restore',
+  improve: 'studio-improve',
+  evaluate: 'studio-evaluate',
+  refine: 'studio-refine',
   optimize: 'studio-optimize',
   silhouette: 'studio-silhouette',
   trajectory: 'studio-trajectory',
@@ -18,6 +21,8 @@ export const studioFileKinds = Object.freeze({
   model: 'model',
   baked: 'baked',
   tracks: 'tracks',
+  heatmap: 'heatmap',
+  comparison: 'comparison',
   mask: 'mask',
   report: 'report',
 });
@@ -85,3 +90,18 @@ export function downloadStudioBlob(outputFileName, downloadBlobData) {
   downloadAnchorElement.click();
   setTimeout(() => URL.revokeObjectURL(objectDownloadUrl), 30000);
 }
+
+export const studioWorkspaceStages = Object.freeze({
+  model: 'model',
+  rig: 'rig',
+  motion: 'motion',
+  review: 'review',
+  output: 'output',
+});
+export const studioWorkspaceLabels = Object.freeze({
+  model: '모델링',
+  rig: '리깅',
+  motion: '모션',
+  review: '검수',
+  output: '내보내기',
+});

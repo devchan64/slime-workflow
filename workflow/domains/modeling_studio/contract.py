@@ -16,7 +16,14 @@ EDIT_WEAPON_TRAJECTORY = "studio-curve"
 RESTORE_STUDIO_REVISION = "studio-restore"
 OPTIMIZE_STUDIO_SILHOUETTE = "studio-optimize"
 CHECK_STUDIO_SILHOUETTE = "studio-silhouette"
+EVALUATE_STUDIO_APPEARANCE = "studio-evaluate"
+REFINE_STUDIO_APPEARANCE = "studio-refine"
+IMPROVE_STUDIO_APPEARANCE = "studio-improve"
+IMPROVEMENT_TIMEOUT_SECONDS = 240
 STUDIO_COMMAND_NAMES = (
+    IMPROVE_STUDIO_APPEARANCE,
+    EVALUATE_STUDIO_APPEARANCE,
+    REFINE_STUDIO_APPEARANCE,
     LIST_STUDIO_PROJECTS,
     READ_STUDIO_REVISION,
     READ_STUDIO_FILE,
@@ -30,6 +37,8 @@ STUDIO_COMMAND_NAMES = (
     OPTIMIZE_STUDIO_SILHOUETTE,
 )
 STUDIO_FILE_NAMES = dict(
+    heatmap="heatmap.png",
+    comparison="comparison.png",
     model="model.glb",
     motion="joints.npy",
     tracks="tracks.json",
