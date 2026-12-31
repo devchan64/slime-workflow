@@ -1,3 +1,5 @@
+import { hasGazeBones } from './GazeAnchor.mjs';
+import { GazePanel } from './GazePanel.jsx';
 import { studioReviewShaders } from './ReviewShaders.mjs';
 import { portraitPartForName, portraitParts, portraitModes, portraitLabels, portraitDirections } from './PortraitReview.mjs';
 import { studioCommandNames as commands, studioWorkspaceStages as workspace } from './studioClient.mjs';
@@ -171,6 +173,9 @@ export default function StudioViewport({
   const studioCanvasElement = useRef(),
     studioRenderSession = useRef(),
     savedCameraState = useRef();
+  useEffect(() => {
+    setViewDisplaySettings((previous) => ({ ...previous, gazeAnchor: undefined }));
+  }, [studioRevisionData.project, studioRevisionData.revision]);
   const isModelView = comparisonViewMode === modelOnlyMode;
   const editingWeaponMotion = activeWorkspaceStage === workspace.motion && !isModelView;
   const skeletonOnly = editingWeaponMotion && !showCharacterMesh;
@@ -448,6 +453,14 @@ export default function StudioViewport({
             </label>
           )}
       </div>
+      {isModelView && hasGazeBones(studioRevisionData.structure.nodes) && (
+        <GazePanel
+          anchor={viewDisplaySettings.gazeAnchor}
+          showMarkers={!!viewDisplaySettings.eyeMarkers}
+          onMarkersChange={(eyeMarkers) => setViewDisplaySettings((previous) => ({ ...previous, eyeMarkers }))}
+          onChange={(gazeAnchor) => setViewDisplaySettings((previous) => ({ ...previous, gazeAnchor }))}
+        />
+      )}
       <div className="studio-grid">
         <aside className="studio-browser">
           <details>

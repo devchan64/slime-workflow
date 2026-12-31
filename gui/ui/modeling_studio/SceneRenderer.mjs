@@ -1,3 +1,4 @@
+import { createGazePreview } from './GazeAnchor.mjs';
 import { portraitCamera } from './PortraitReview.mjs';
 import { attachReviewShaders } from './ReviewShaders.mjs';
 import { attachTrajectoryHandles } from './TrajectoryHandles.mjs';
@@ -73,6 +74,7 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     weaponNodeName && loadedSceneCopy.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(weaponNodeName));
   const updateReviewDisplay =
     sceneStageName !== stages.source ? attachReviewShaders(loadedSceneCopy, weaponNodeObject) : null;
+  const previewGaze = sceneStageName === stages.model ? createGazePreview(loadedSceneCopy) : null;
   const animationStageMixer = new THREE.AnimationMixer(loadedSceneCopy);
   const selectedClipIndex = stageClipIndices[sceneStageName];
   if (selectedClipIndex !== undefined) {
@@ -182,9 +184,10 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     }
   });
   function showStudioFrame(motionFrameIndex, viewDisplaySettings) {
+    previewGaze?.(viewDisplaySettings.gazeAnchor);
     updateReviewDisplay?.(sceneStageName === stages.model
       ? viewDisplaySettings
-      : { ...viewDisplaySettings, portraitDisplay: {} });
+      : { ...viewDisplaySettings, portraitDisplay: {}, eyeMarkers: false });
     const currentJointValues =
       motionTrackData?.[
         sceneStageName === stages.source ? 'source' : sceneStageName === stages.final ? 'solved' : 'body'

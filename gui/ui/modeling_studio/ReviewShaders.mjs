@@ -1,5 +1,7 @@
-import { portraitPartForName, portraitModes } from './PortraitReview.mjs';
+import { portraitParts, portraitPartForName, portraitModes } from './PortraitReview.mjs';
 export const studioReviewShaders = ['기존 조명', '기본색', '툰 음영', '법선', '윤곽'];
+const vertexPositionChunk = '#include <begin_vertex>';
+const markerVarying = 'varying vec3 studioRestNormal;\n';
 const fragmentOutputChunk = '#include <opaque_fragment>';
 const reviewProgramKey = 'studio-surface-review';
 const reviewFragmentOutput = `
@@ -19,6 +21,14 @@ const reviewFragmentOutput = `
     float edge = smoothstep(0.08, 0.24, abs(normal.z));
     outgoingLight = vec3(edge);
   }
+  if (studioEyeMarkers) {
+    vec3 rest = normalize(studioRestNormal);
+    float dotRadius = length(rest.xy);
+    float crossDistance = min(abs(rest.x), abs(rest.y));
+    if (rest.z > 0.0 && dotRadius < 0.27 && (dotRadius < 0.065 || crossDistance < 0.018)) {
+      outgoingLight = vec3(0.0, 0.92, 1.0);
+    }
+  }
   ${fragmentOutputChunk}
 `;
 
@@ -28,34 +38,41 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
   const characterMeshList = [];
   const weaponMeshSet = new Set();
   weaponNodeObject?.traverse((childSceneNode) => weaponMeshSet.add(childSceneNode));
-  function cloneReviewMaterial(originalMeshMaterial, clayUniform) {
+  function cloneReviewMaterial(originalMeshMaterial, clayUniform, markerUniform) {
     if (!originalMeshMaterial.isMeshStandardMaterial) return originalMeshMaterial;
     const reviewMeshMaterial = originalMeshMaterial.clone();
     reviewMeshMaterial.customProgramCacheKey = () => reviewProgramKey;
     reviewMeshMaterial.onBeforeCompile = (compiledShaderProgram) => {
+      // 스키닝 전 안구 표면의 법선을 정점에 고정한다. UV와 무관하게 본을 따라간다.
+      compiledShaderProgram.uniforms.studioEyeMarkers = markerUniform;
+      compiledShaderProgram.vertexShader = markerVarying + compiledShaderProgram.vertexShader.replace(
+        vertexPositionChunk, vertexPositionChunk + '\n studioRestNormal = normal;'
+      );
       compiledShaderProgram.uniforms.studioClay = clayUniform;
       compiledShaderProgram.uniforms.studioReviewMode = reviewModeUniform;
       compiledShaderProgram.fragmentShader =
-        'uniform bool studioClay; uniform int studioReviewMode;\n' +
+        markerVarying + 'uniform bool studioEyeMarkers; uniform bool studioClay; uniform int studioReviewMode;\n' +
         compiledShaderProgram.fragmentShader.replace(fragmentOutputChunk, reviewFragmentOutput);
     };
     return reviewMeshMaterial;
   }
   sceneModelRoot.traverse((childSceneNode) => {
     if (!childSceneNode.isMesh || weaponMeshSet.has(childSceneNode)) return;
+    const markerUniform = { value: false };
     const clayUniform = { value: false };
     const part = portraitPartForName(childSceneNode.userData?.name ?? childSceneNode.name);
-    characterMeshList.push({ mesh: childSceneNode, part, clayUniform });
-    const cloneMaterial = (material) => cloneReviewMaterial(material, clayUniform);
+    characterMeshList.push({ mesh: childSceneNode, part, clayUniform, markerUniform });
+    const cloneMaterial = (material) => cloneReviewMaterial(material, clayUniform, markerUniform);
     childSceneNode.material = Array.isArray(childSceneNode.material)
       ? childSceneNode.material.map(cloneMaterial)
       : cloneMaterial(childSceneNode.material);
   });
   // 부모 메시를 숨기면 하위 무기도 사라지므로 메시 자체의 카메라 레이어만 전환한다.
-  return function updateReviewDisplay({ shaderMode = 0, skeletonOnly = false, portraitDisplay = {} }) {
+  return function updateReviewDisplay({ shaderMode = 0, skeletonOnly = false, portraitDisplay = {}, eyeMarkers = false }) {
     reviewModeUniform.value = shaderMode;
-    for (const { mesh, part, clayUniform } of characterMeshList) {
+    for (const { mesh, part, clayUniform, markerUniform } of characterMeshList) {
       const mode = portraitDisplay[part];
+      markerUniform.value = eyeMarkers && portraitParts[part] === portraitParts.eyes;
       clayUniform.value = mode === portraitModes.clay;
       mesh.layers.set(skeletonOnly || mode === portraitModes.hidden ? 1 : 0);
     }

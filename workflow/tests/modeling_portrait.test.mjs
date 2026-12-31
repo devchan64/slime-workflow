@@ -20,10 +20,13 @@ test('얼굴과 안구의 셰이더 및 머리카락 표시를 독립적으로 �
   }));
   const update = attachReviewShaders({ traverse: (visit) => meshes.forEach(visit) });
   const shaders = meshes.map(({ material }) => {
-    const shader = { uniforms: {}, fragmentShader: '#include <opaque_fragment>' };
+    const shader = { uniforms: {}, vertexShader: '#include <begin_vertex>', fragmentShader: '#include <opaque_fragment>' };
     material.onBeforeCompile(shader);
     return shader;
   });
+  update({ eyeMarkers: true });
+  assert.deepEqual(shaders.map((shader) => shader.uniforms.studioEyeMarkers.value), [false, true, false, false]);
+  assert.match(shaders[1].vertexShader, /studioRestNormal = normal/);
   update({ portraitDisplay: { eyes: portraitModes.clay, hair: portraitModes.hidden } });
   assert.deepEqual(meshes.map((mesh) => mesh.layers.index), [0, 0, 1, 0]);
   assert.deepEqual(shaders.map((shader) => shader.uniforms.studioClay.value), [false, true, false, false]);

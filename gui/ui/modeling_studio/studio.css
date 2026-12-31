@@ -295,3 +295,37 @@
   outline: 2px solid var(--accent);
   outline-offset: 2px;
 }
+
+.studio-page .studio-gaze {
+  margin-block: .5rem;
+}
+.studio-page .studio-gaze-pad {
+  width: min(100%, 12rem);
+  border: 1px solid currentColor;
+  border-radius: .5rem;
+  touch-action: none;
+  cursor: crosshair;
+  overflow: visible;
+}
+.studio-page .studio-gaze-fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15rem), 1fr));
+  flex: 1 1 30rem;
+  gap: .25rem;
+}
+.studio-page .studio-gaze-axis {
+  display: grid;
+  grid-template-columns: auto auto minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: .35rem;
+}
+.studio-page .studio-gaze-axis input {
+  width: 100%;
+}
+.studio-page .studio-gaze-fields {
+  margin-block: .5rem;
+}
+.studio-page .studio-gaze-fields output {
+  min-width: 3.5rem;
+  text-align: end;
+}
