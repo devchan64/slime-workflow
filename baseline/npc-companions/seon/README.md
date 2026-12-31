@@ -4,6 +4,12 @@
 
 [매니페스트](manifest.yaml) 기준으로 정면 전신, [4방향 시트](character-seon-four-directions-v1.png), [대화 초상화](character-seon-face-front-square-v1.png)를 채택했다. 비율 측정과 게임 등록은 별도로 관리한다.
 
+## 전투 무기
+
+세온은 미레와 같은 **눈금이 새겨진 양손 조사봉(스태프)**을 쓴다. [미레의 전투 자세](../mire/character-mire-staff-combat-side-768x768-v1.png)와 [전투 영상 입력 원화](../mire/character-mire-staff-combat-advance-1024x1024-v1.png)에서 봉의 형태와 양손 파지를 참고한다. 어두운 나뭇결, 빛바랜 눈금 세 줄, 손때가 밴 가운데 부분을 유지한다.
+
+준비·공격·피격 동작에서 봉의 길이와 양손의 앞뒤 순서를 일관되게 그린다. 얼굴·체형·복장은 세온의 채택 원화를 따른다. 기존 야외 대기와 걷기는 빈손으로 유지한다.
+
 ## 제작 기록
 
 2026-12-12 사용자가 비율 재생성 후보를 정면 전신 v1으로 채택했다. 현재 정면 기준은 [4방향 시트의 왼쪽 위 정면](character-seon-four-directions-v1.png)이다. 크롭 좌표는 [매니페스트](manifest.yaml)의 `body_front_reference`에 기록한다.
