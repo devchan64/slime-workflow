@@ -79,7 +79,7 @@ WRITER_TOKEN_HEADER = 'X-Writer-Token'
 
 def _gateway_request_limits(service: str, command: str) -> tuple[int, int]:
     """MCP 호출의 대기 시간과 응답 크기를 정한다. 허브의 긴 대기는 피어 대화에만 적용한다."""
-    if service == modeling_studio_contract.STUDIO_SERVICE_NAME and command == modeling_studio_contract.IMPROVE_STUDIO_APPEARANCE:
+    if service == modeling_studio_contract.STUDIO_SERVICE_NAME and command in modeling_studio_contract.LONG_STUDIO_COMMANDS:
         return modeling_studio_contract.IMPROVEMENT_TIMEOUT_SECONDS, DEFAULT_RESPONSE_BYTES
     if service == AGENT_HUB_SERVICE and command in HUB_CONVERSATION_COMMANDS:
         return 1230, DEFAULT_RESPONSE_BYTES
@@ -1452,6 +1452,18 @@ def list_management_gateway_commands(service: str | None = None) -> dict:
     if service is None:
         return {'services': sorted(name for name, commands in MANAGEMENT_SERVICE_COMMANDS.items()
                                    if any(not inspect_management_policy_rejection(name, cmd) for cmd in commands))}
+    if service == modeling_studio_contract.STUDIO_SERVICE_NAME:
+        # 장시간 실행 중인 MCP에서도 현재 게이트웨이의 등록표를 기준으로 조회한다.
+        try:
+            live = send_gateway_command(service, modeling_studio_contract.LIST_STUDIO_PROJECTS,
+                                        dict(commandsOnly=True))
+        except (ValueError, OSError) as error:
+            raise ToolError(f'스튜디오 명령 조회 실패: {error}') from error
+        if 'commands' not in live:
+            raise ToolError('게이트웨이가 스튜디오 명령 조회를 지원하지 않습니다. 실행 버전을 확인하세요.')
+        return dict(service=service, commands=sorted(
+            name for name in live['commands'] if not inspect_management_policy_rejection(service, name)
+        ))
     if service not in MANAGEMENT_SERVICE_COMMANDS:
         raise ToolError('등록되지 않은 관리 서비스입니다.')
     return {'service': service, 'commands': sorted(cmd for cmd in MANAGEMENT_SERVICE_COMMANDS[service]
@@ -1521,7 +1533,13 @@ def execute_management_gateway_command(service: str, command: str, payload: dict
     if service == HERMES_SERVICE_NAME and command in command_ids.USER_REVIEW_COMMANDS:
         raise ToolError('리포트 검수는 answer_review_report 또는 save_review_memo를 사용하세요.')
     try:
-        resolve_management_command(service, command, payload)
+        if (service == modeling_studio_contract.STUDIO_SERVICE_NAME
+                and command not in modeling_studio_contract.STUDIO_COMMAND_NAMES):
+            # 새 명령은 활성 등록표와 정책을 확인한다. 본 요청은 게이트웨이에서 다시 검증한다.
+            if not isinstance(payload, dict) or command not in list_management_gateway_commands(service)['commands']:
+                raise ToolError('지원하지 않는 스튜디오 명령입니다.')
+        else:
+            resolve_management_command(service, command, payload)
         token = None
         if service == WRITER_AGENT_SERVICE and command in WRITER_PAYLOAD_COMMAND_NAMES:
             token = send_gateway_command(service, 'writer-token', {})['csrf_token']

@@ -34,6 +34,7 @@ MAXIMUM_TRACK_WINDOW = 360
 PROJECT_WARNING_STATUS = "WARN"
 PROJECT_REVIEW_STATUS = "REVIEW"
 STUDIO_INPUT_FIELDS = {
+    studio_contract.APPLY_GEOMETRY: {"sourceHash", "candidateHash", "edits", "requestId"},
     studio_contract.IMPROVE_STUDIO_APPEARANCE: {"part", "rounds"},
     studio_contract.EVALUATE_STUDIO_APPEARANCE: {camera_fit.FIT_CAMERA_FIELD, pose_fit.FIT_POSE_FIELD},
     studio_contract.REFINE_STUDIO_APPEARANCE: {"part"},
@@ -105,6 +106,19 @@ def inspect_project_revision(project_root_directory, request_command_name, reque
         project_root_directory, request_payload_data.get("revision", available_revision_numbers[-1])
     )
     project_manifest_data = read_project_manifest(revision_directory_path)
+    if request_command_name in studio_contract.SURFACE_COMMANDS:
+        from . import surface
+
+        source = read_recorded_file(revision_directory_path, project_manifest_data, "model")
+        result = dict(revision=project_manifest_data["revision"], sourceHash=project_manifest_data["files"]["model"])
+        if request_command_name == studio_contract.INSPECT_SURFACE:
+            result.update(surface.inspect(parse_binary_model(source), request_payload_data))
+        else:
+            output, report = surface.preview(source, request_payload_data)
+            if "view" in request_payload_data:
+                report["view"] = surface.inspect(parse_binary_model(output), request_payload_data["view"])
+            result.update(report)
+        return result
     if request_command_name == studio_contract.READ_STUDIO_REVISION:
         return dict(**project_manifest_data, revisions=available_revision_numbers)
     if request_command_name == studio_contract.READ_STUDIO_FILE:
@@ -216,6 +230,16 @@ def prepare_project_inputs(
                 )
             )
             revision_file_bytes["model"] = current_studio_model.serialize_binary_model()
+    elif request_command_name == studio_contract.APPLY_GEOMETRY:
+        from . import surface
+
+        output, report = surface.preview(revision_file_bytes["model"], request_payload_data)
+        if not report["safeToApply"]:
+            raise ValueError("수정한 부위에 자기 교차가 남아 있습니다. 미리보기의 면 번호를 확인하세요.")
+        if report["candidateHash"] != request_payload_data["candidateHash"]:
+            raise ValueError("미리보기 해시가 다릅니다.")
+        revision_file_bytes["model"] = output
+        project_input_record["surfaceEdit"] = report
     elif request_command_name == studio_contract.EDIT_STUDIO_MODEL:
         current_studio_model = parse_binary_model(revision_file_bytes["model"])
         edit_studio_model(current_studio_model, request_payload_data["edit"])
@@ -371,6 +395,16 @@ def save_project_revision(project_root_directory, request_command_name, request_
         fcntl.flock(revision_lock_file, fcntl.LOCK_EX)
         existing_revision_numbers = list_project_revisions(project_root_directory)
         current_revision_number = max(existing_revision_numbers, default=0)
+        if request_command_name == studio_contract.APPLY_GEOMETRY:
+            request_id = request_payload_data["requestId"]
+            if not isinstance(request_id, str) or not PROJECT_NAME_PATTERN.fullmatch(request_id):
+                raise ValueError("요청 ID 형식을 확인하세요.")
+            for number in reversed(existing_revision_numbers):
+                saved = read_project_manifest(require_project_revision(project_root_directory, number))
+                if saved.get("request", {}).get("requestId") == request_id:
+                    if saved["request"] != request_payload_data:
+                        raise ValueError("이미 다른 작업에 사용한 요청 ID입니다.")
+                    return revision_result(saved)
         creating_new_project = request_command_name == studio_contract.CREATE_STUDIO_PROJECT
         expected_revision_number = 0 if creating_new_project else request_payload_data["base"]
         if (
@@ -425,23 +459,23 @@ def save_project_revision(project_root_directory, request_command_name, request_
         finally:
             if pending_revision_directory.exists():
                 shutil.rmtree(pending_revision_directory)
-        return dict(
-            project=project_root_directory.name,
-            revision=current_revision_number + 1,
-            files=project_input_record["files"],
-            metrics=project_input_record.get("metrics"),
-            silhouette=project_input_record.get("silhouette"),
-            improvements=project_input_record.get("improvements"),
-            appearance=project_input_record.get("appearance"),
-            beforeAppearance=project_input_record.get("beforeAppearance"),
-            surfaceEdit=project_input_record.get("surfaceEdit"),
-        )
+        return revision_result(project_input_record)
+
+
+def revision_result(record):
+    """동일 요청 재시도 시 처음 저장한 결과를 반환한다."""
+    return {key: record.get(key) for key in (
+        "project", "revision", "files", "metrics", "silhouette", "improvements",
+        "appearance", "beforeAppearance", "surfaceEdit",
+    )}
 
 
 def execute_studio_command(request_command_name, request_payload_data):
     project_storage_root = studio_contract.STUDIO_PROJECT_ROOT
     try:
         if request_command_name == studio_contract.LIST_STUDIO_PROJECTS:
+            if request_payload_data.get("commandsOnly") is True:
+                return dict(commands=studio_contract.STUDIO_COMMAND_NAMES)
             if not project_storage_root.exists():
                 return dict(projects=[])
             return dict(

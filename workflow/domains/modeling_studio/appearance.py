@@ -63,9 +63,13 @@ def load_surface_attributes(studio_binary_model, mesh_part_record, vertex_positi
 def visible_triangle_samples(projected_vertex_array, triangle_index_array, *, depth_view_list=None):
     """삼각형 경계 안의 정수 표본에서 깊이가 가장 큰 표면과 무게중심 좌표를 선택한다."""
     triangle_screen_points = projected_vertex_array[triangle_index_array, :2]
-    pixel_box_minimum = np.ceil(triangle_screen_points.min(1)).astype(int)
+    # 확대 검수에서 경계를 가로지르는 면은 표본 범위만 잘라 원래 보간 좌표를 보존한다.
+    pixel_box_minimum = np.maximum(0, np.ceil(triangle_screen_points.min(1)).astype(int))
+    pixel_box_maximum = np.minimum(
+        np.asarray(FRAME_IMAGE_SHAPE[::-1]) - 1, np.floor(triangle_screen_points.max(1)).astype(int)
+    )
     pixel_box_extents = np.maximum(
-        0, np.floor(triangle_screen_points.max(1)).astype(int) - pixel_box_minimum + 1
+        0, pixel_box_maximum - pixel_box_minimum + 1
     )
     triangle_sample_counts = pixel_box_extents.prod(1)
     cumulative_sample_counts = triangle_sample_counts.cumsum()

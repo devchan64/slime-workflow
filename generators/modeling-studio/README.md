@@ -173,3 +173,5 @@ PYTHONPATH=. .venv/bin/python generators/modeling-studio/garam_review.py clay "$
 양쪽 눈은 안구 방향 아래 화살표로 좌우와 상하를 한 단계씩 이동한다. 화살표 간격은 0.5°, 1°, 2°, 4° 중에서 선택한다. 시선 앵커를 펼치면 개별 눈에도 같은 간격을 적용한다. 슬라이더와 패드는 0.5° 단위의 미세 조정을 유지한다.
 
 구형 안구의 회전 기준점은 안구 메시의 스키닝 전 법선을 기준으로 정면에 표시한다. 텍스처를 무채색으로 바꿔도 청록색 표시가 본 회전을 따라간다. 실제 각도와 눈꺼풀 가림은 얼굴 정면과 양 사선에서 비교한다.
+
+인체 표면은 modeling-studio 서비스의 `studio-inspect-surface`, `studio-preview-geometry`, `studio-apply-geometry` 순서로 검수하고 저장한다. [MCP 연결과 편집 예시](../../skills/shared/slime-modeling-studio/references/surface-tools.md)를 따른다.

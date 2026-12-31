@@ -40,6 +40,19 @@ def check_proposal_command(reader, command, response):
 
 
 class HermesMcpTests(unittest.TestCase):
+    def test_studio_registry_follows_live_gateway_without_replaying_writes(self):
+        service = "modeling-studio"
+        command = "studio-new-test"
+        with patch.object(hermes_module_value, "send_gateway_command", side_effect=[
+            {"commands": [command]}, {"revision": 4}, {"commands": []},
+        ]) as send:
+            result = hermes_module_value.execute_management_gateway_command(service, command, {})
+            self.assertEqual(result["result"]["revision"], 4)
+            self.assertEqual(send.call_args_list[0].args, (service, "studio-list", {"commandsOnly": True}))
+            with self.assertRaises(ValueError):
+                hermes_module_value.execute_management_gateway_command(service, command, {})
+            self.assertEqual(send.call_count, 3)
+
     def test_palette_mcp_passes_explicit_options_and_readonly_history(self):
         with patch.object(hermes_module_value, 'send_gateway_command', return_value={'items':[], 'total':0}) as send:
             hermes_module_value.list_sprite_palette_history(offset=3, limit=7)

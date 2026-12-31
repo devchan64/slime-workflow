@@ -1240,6 +1240,9 @@ MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달�
 
 모션·포즈의 `/management/frame/modeling-studio/`와 통합 CLI, MCP가 `modeling-studio` 명령을 공유한다. 기존 AnimationGPT가 추론을 담당하고 스튜디오는 완료된 작업 ID를 읽는다. GUI에서 `?project=가람-롱소드`처럼 로컬 프로젝트를 지정할 수 있다. 로컬 데이터가 없는 환경에서는 새 프로젝트로 시작한다.
 
+
+인체 표면은 modeling-studio 서비스의 `studio-inspect-surface`, `studio-preview-geometry`, `studio-apply-geometry` 순서로 검수하고 저장한다. [MCP 연결과 편집 예시](../skills/shared/slime-modeling-studio/references/surface-tools.md)를 따른다.
+
 저장소 루트에서 `./scripts/workflow.sh command modeling-studio studio-list --payload-file request.json`을 실행한다. 목록 요청 파일은 빈 JSON 객체 `{}`다. 같은 명령을 통합 MCP의 `execute_management_gateway_command`에 전달할 때는 서비스, 명령과 입력을 다음과 같이 묶는다.
 
 ```json

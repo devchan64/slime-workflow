@@ -379,6 +379,10 @@ def edit_mesh_surface(studio_binary_model, model_edit_request, edit_operation_na
     mesh_node_index, mesh_part_record, vertex_position_array, triangle_index_array = list(
         studio_binary_model.collect_mesh_parts()
     )[selected_mesh_index]
+    if edit_operation_name in (MODEL_EDIT_OPERATIONS["mirror"], MODEL_EDIT_OPERATIONS["reduce"]):
+        from .topology import QUAD_DATA
+
+        mesh_part_record.get("extras", {}).pop(QUAD_DATA, None)
     if edit_operation_name == MODEL_EDIT_OPERATIONS["mirror"]:
         vertex_position_array, triangle_index_array = mirror_mesh_half(
             studio_binary_model, mesh_node_index, mesh_part_record, vertex_position_array,
