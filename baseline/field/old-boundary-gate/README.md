@@ -2,13 +2,18 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.old-boundary-gate.eagle-eye` | v1 | `93dabab3af6b0259d3e183426e0bc451a7593b9647391796fe275949ae499c35` |
+| [old-boundary-gate-eagle-eye-main.png](old-boundary-gate-eagle-eye-main.png) | 필드 전체 조감도 · r6 채택 | `baseline.field.old-boundary-gate.eagle-eye` | main | `5c75757f4ff3d8485908b1af808dca33e54b32c89400d6592d659ba51ca1af35` |
+| [old-boundary-gate-gate-stones-main.png](old-boundary-gate-gate-stones-main.png) | 문기둥과 석판길 · 국소 참고 | `baseline.field.old-boundary-gate.gate-stones` | main | `d03c5a526bfa161411335649fa4171f645a36f294d086bd367d2de1d144decec` |
+
+검수 리포트 `field-eagle-wide-03-r1`에서 승인한 r6 후보를 전체 조감도로 채택했다. 기존 조감도는 「문기둥과 석판길」 국소 참고 원화로 보존했다.
+
+2026-12-31 검수 리포트 `field-eagle-texture-06-r1`에서 승인한 ImageGen r2을 조감도 main으로 채택했다. 생성 원본은 `exec-c97bfd36-8893-46d4-95ac-dbb63d3990f8.png`이다.
 
 ### 필드 화풍 2차 검수 이력
 
 - OpenAI API로 제작한 세계관 삽화 「오래된 문기둥과 계속 이어지는 길」은 채택 후 폐기했다. 폐기 당시 SHA-256 `5ad3c58150aa840334c78215b4183a168c87016855850569033e03368c8f1616`.
 
-2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [old-boundary-gate-eagle-eye-v1.png](old-boundary-gate-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. `old-boundary-gate-eagle-eye-v1.png` — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 

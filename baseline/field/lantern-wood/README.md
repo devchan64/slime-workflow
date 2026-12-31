@@ -2,8 +2,15 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [lantern-wood-eagle-eye-v1.png](lantern-wood-eagle-eye-v1.png) | 이글아이뷰 다중 발광 참고 · r5 채택 | `baseline.field.lantern-wood.eagle-eye` | v1 | `7bb4e74de1ade5e308deb5d16abffb11698aff69925ca0d50d119de3a2b37312` |
+| [lantern-wood-eagle-eye-main.png](lantern-wood-eagle-eye-main.png) | 필드 전체 조감도 · r7 채택 | `baseline.field.lantern-wood.eagle-eye` | main | `aece4a3e1ff1405e403f30f018840a5f8a45983edf3cc24e802782f37e161d0d` |
+| [lantern-wood-trail-lighting-main.png](lantern-wood-trail-lighting-main.png) | 숲길 야간 조명 · 국소 참고 | `baseline.field.lantern-wood.trail-lighting` | main | `7bb4e74de1ade5e308deb5d16abffb11698aff69925ca0d50d119de3a2b37312` |
 | [lantern-wood-world-scene-v1.png](lantern-wood-world-scene-v1.png) | 세계관 장면: 숲길의 여러 빛무리 | `baseline.field.lantern-wood.world-scene` | v1 | `f140355087df2221705d0489e62f8028c6e37e094c657c57f045444d4a9f589e` |
+
+## 필드 전체 조감도 main
+
+북쪽은 화면 위다. 중앙 결계탑 앞 삼거리에서 서쪽 이슬온, 동쪽 달돌밭, 남쪽 은빛 습지로 이어진다. 동쪽 이동 제한은 유지한다. 이전 조감도 v1은 숲길 야간 조명 자료로 재분류했다. 게임 맵은 유지한다.
+
+2026-12-31 검수 리포트 `field-eagle-wide-01-r1`에서 승인한 ImageGen r7을 채택했다. 생성 원본은 `exec-510b6a3c-fd46-4c19-a8f0-1a80d7c5cd50.png`이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 
@@ -14,11 +21,11 @@
 - 검토: 나무뿌리 옆 빛나는 버섯과 고사리, 뒤로 이어지는 숲길이 보이며 인물·동물·인공 등불·문자는 없다. 버섯의 발광과 크기는 시각적 해석이며 실제 조명 효과·오브젝트 위치를 뜻하지 않는다.
 - 사용 범위: 지역 분위기와 재질의 시각 참고. 세부 배치·실제 조망·통행 판정 및 게임 기능은 맵 원본과 설정을 따른다.
 
-## 이글아이뷰 다중 발광 참고 v1
+## 숲길 야간 조명 main
 
 - 상태: 2026-12-16 사용자 채택. 기존 균류 근경을 대체하지 않는 제작용 베이스라인이다.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_18-23-25-d7e519ab`, 1536×1024 PNG. 직접 참조는 앞선 등불 숲 발광 보강본(`2026-12-16_18-21-59-724f57ff`, SHA-256 `d7e519abcb2dcf5018d218ac4d2a1801d2a548fa607f927d5a74ae151b6815b5`)과 위 지역 환경 참고 v1이다.
-- 사용 범위: 높은 사선 원경과 숲길을 유지하면서 자연 광원이 길 양옆, 수관 틈, 뿌리와 먼 공터에 여러 밝기의 빛무리로 보이는 표현을 참고한다. 반딧불과 세부 발광은 시각적 해석이며 실제 조명·배치·통행 효과를 뜻하지 않는다. 게임 런타임에는 등록하지 않는다.
+- 사용 범위: 숲길의 자연 광원이 길 양옆, 수관 틈, 뿌리와 먼 공터에 여러 밝기의 빛무리로 보이는 표현을 참고한다. 반딧불과 세부 발광은 시각적 해석이며 실제 조명·배치·통행 효과를 뜻하지 않는다. 게임 런타임에는 등록하지 않는다.
 
 ## 세계관 참고 삽화 v1 — 숲길의 여러 빛무리
 

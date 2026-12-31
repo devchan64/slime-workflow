@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [brine-bank-eagle-view-v1.png](brine-bank-eagle-view-v1.png) | 필드 조감 참고 · 이미지젠 r6 채택 | `baseline.field.brine-bank.eagle-view` | v1 | `190d946d6525584cf2c7192bf200ec6f79acab68529387cf3ac5f173ecdf9a9f` |
+| [brine-bank-eagle-view-main.png](brine-bank-eagle-view-main.png) | 필드 조감 참고 · r7 채택 | `baseline.field.brine-bank.eagle-view` | main | `c420925afeba33c2cb3a73dd62cc5ba7bbaee0c61c2bae881d7e0d38ec17ec15` |
 | [brine-bank-world-scene-v1.png](brine-bank-world-scene-v1.png) | 세계관 장면: 젖은 포대를 옮기는 마른 둔덕 | `baseline.field.brine-bank.world-scene` | v1 | `5b22caa57935779e2210eb5063f65fdc5953651f06122dc72433c1b7945404d2` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-05-r1`에서 승인한 ImageGen r7을 조감도 main으로 채택했다. 생성 원본은 `exec-6c943573-56a1-4508-9555-09d4ef6ab5e8.png`이다.
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [brine-bank-world-scene-v1.png](brine-bank-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

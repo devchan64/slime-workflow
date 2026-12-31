@@ -2,8 +2,11 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [windrow-road-eagle-eye-main.png](windrow-road-eagle-eye-main.png) | 이글아이뷰 환경 참고 | `baseline.field.windrow-road.eagle-eye` | main | `2a9d4264f1be1155d3cf423142e78d86bc0ee4c9d1c6ed778a8f888cee91df12` |
+| [windrow-road-eagle-eye-main.png](windrow-road-eagle-eye-main.png) | 필드 전체 조감도 · r6 채택 | `baseline.field.windrow-road.eagle-eye` | main | `a5f7e517ea800f8c0fb0115fa03105ce093777634678fdd187aba6b27386ade0` |
+| [windrow-road-orchard-grain-main.png](windrow-road-orchard-grain-main.png) | 과수와 곡물의 경계 · 국소 참고 | `baseline.field.windrow-road.orchard-grain` | main | `2a9d4264f1be1155d3cf423142e78d86bc0ee4c9d1c6ed778a8f888cee91df12` |
 | [windrow-road-world-scene-v1.png](windrow-road-world-scene-v1.png) | 세계관 장면: 과수원권에서 곡물권으로 이어지는 인계길 | `baseline.field.windrow-road.world-scene` | v1 | `1c471c3acce6338655f798c1f54caf006f721eda951cd56a0f5070f010258fd9` |
+
+검수 리포트 `field-eagle-wide-03-r1`에서 승인한 r6 후보를 전체 조감도로 채택했다. 기존 조감도는 「과수와 곡물의 경계」 국소 참고 원화로 보존했다.
 
 ## 조감도 main
 

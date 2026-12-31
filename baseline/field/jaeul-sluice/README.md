@@ -2,7 +2,9 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [jaeul-sluice-eagle-eye-main.png](jaeul-sluice-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.jaeul-sluice.eagle-eye` | main | `1cb6899ea42231ccdac46973691c12ecf32c7914d5848cd4d1c181c9f40d1f5e` |
+| [jaeul-sluice-eagle-eye-main.png](jaeul-sluice-eagle-eye-main.png) | 필드 전체 조감도 · r3 채택 | `baseline.field.jaeul-sluice.eagle-eye` | main | `d8d39f687adebafdf27493eedfa186d29ae9ad8bb6f195c04b4c257388e92261` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-07-r1`에서 승인한 ImageGen r3을 조감도 main으로 채택했다. 생성 원본은 `exec-823b8c58-083f-4b4b-98f3-df8bdd738243.png`이다.
 
 ## 이글아이뷰 제작 기준
 

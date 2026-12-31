@@ -2,8 +2,11 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [clover-bank-eagle-eye-v1.png](clover-bank-eagle-eye-v1.png) | 이글아이뷰 환경 참고 | `baseline.field.clover-bank.eagle-eye` | v1 | `9719026b6021bebaa2c16ba052d9c16efa42b8cea0682057171b1c2cb2f68912` |
+| [clover-bank-eagle-eye-main.png](clover-bank-eagle-eye-main.png) | 필드 전체 조감도 · r3 채택 | `baseline.field.clover-bank.eagle-eye` | main | `c5e84cc21663344fb835d636f7af5a87b85e8e0b23c3473607b3f3c4b8c80da9` |
+| [clover-bank-slope-fields-main.png](clover-bank-slope-fields-main.png) | 언덕 사면과 밭 · 국소 참고 | `baseline.field.clover-bank.slope-fields` | main | `9719026b6021bebaa2c16ba052d9c16efa42b8cea0682057171b1c2cb2f68912` |
 | [clover-bank-world-scene-v1.png](clover-bank-world-scene-v1.png) | 세계관 장면: 밭 가장자리의 토끼굴 | `baseline.field.clover-bank.world-scene` | v1 | `05c8ce907160b8a4932712492398b27e53242d5a30f411b2a7b9e09ccea6237f` |
+
+검수 리포트 `field-eagle-wide-03-r1`에서 승인한 r3 후보를 전체 조감도로 채택했다. 기존 조감도는 「언덕 사면과 밭」 국소 참고 원화로 보존했다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 

@@ -2,7 +2,9 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [broken-quarry-eagle-eye-v1.png](broken-quarry-eagle-eye-v1.png) | 이글아이뷰 환경 참고 · r14 채택 | `baseline.field.broken-quarry.eagle-eye` | v1 | `500fcfdf840c201036ea4cb42ae9d0b5e18d3bf29c5425d25a77912c181528f8` |
+| [broken-quarry-eagle-eye-main.png](broken-quarry-eagle-eye-main.png) | 이글아이뷰 환경 참고 · r15 채택 | `baseline.field.broken-quarry.eagle-eye` | main | `73b5f874fac3f370abce889567086985c2bbc0581ee6222a41edb81141b65a30` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-06-r1`에서 승인한 ImageGen r15을 조감도 main으로 채택했다. 생성 원본은 `exec-46429636-89aa-4168-a529-8dfc40de6e3a.png`이다.
 
 ## 배경에서 제외한 원화
 

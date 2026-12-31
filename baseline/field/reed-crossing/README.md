@@ -2,7 +2,7 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.reed-crossing.eagle-eye` | v1 | `58884f249abb2b7ff7d4b41d1090dc634eaef691bc244b79e89c3d3fc02ca356` |
+| [reed-crossing-eagle-eye-main.png](reed-crossing-eagle-eye-main.png) | 필드 전체 조감도 · r3 채택 | `baseline.field.reed-crossing.eagle-eye` | main | `8c59488cdd6eaf5d46c7d2fd9a3b17402976a504b1e13e18f67de1af8bae87f9` |
 | [reed-crossing-escort-v1.png](reed-crossing-escort-v1.png) | 운송대 후미와 호위 지점 | `baseline.field.reed-crossing.escort` | v1 | `dcc7d8d192673bb236e98d9d59b0b6346b691c7992fed25833c0f84f07c7500f` |
 | [reed-crossing-landing-post-v1.png](reed-crossing-landing-post-v1.png) | 인계터 03 · 쇠고리 말뚝과 바퀴 자국 | `baseline.field.reed-crossing.landing.post` | v1 | `80bf854d5cb39c0dacf11a090dfc87d287147fbe7d6948039579ca18a8967bee` |
 | [reed-crossing-landing-map-v1.png](reed-crossing-landing-map-v1.png) | 인계터 04 · 지도와 발자국 조사 지점 · r5 채택 | `baseline.field.reed-crossing.landing.map` | v1 | `d99a3ab25e077209ea47265b051074e6de241aa7bc2fb13e637b5807cf0d6841` |
@@ -16,6 +16,16 @@
 | [reed-crossing-empty-yard-approach-v1.png](reed-crossing-empty-yard-approach-v1.png) | 빈 적재장 01 · 갈대나루 쪽 진입로 | `baseline.field.reed-crossing.empty-yard.approach` | v1 | `74d911215506233189f78d065798315cc72a8f1a2b5e7bc25d4a3ea5c7e790f6` |
 | [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) | 빈 적재장 02 · 습지와 적재장 조감도 | `baseline.field.reed-crossing.empty-yard.overview` | v1 | `af3fdf04846488182ca2454a70e0d8ab000846546e5757f9277d0f9bd00f8066` |
 | [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png) | 빈 적재장 06 · 두 바퀴 정차 흔적과 출문 방향 | `baseline.field.reed-crossing.empty-yard.ruts` | v1 | `1d2e8a63dd1a9a0826d7695146ebb27e5bd1bb24b0edcb17f88b31050f8f8778` |
+
+## 필드 전체 조감도 main
+
+북쪽은 화면 위다. 중앙 섬의 결계탑에서 둑길을 따라 남쪽 안개 호수와 동쪽 갈대나루로 이어진다. 이전 r2는 폐기해 현행 목록에서 제외했다. 게임 맵은 유지한다.
+
+2026-12-31 검수 리포트 `field-eagle-wide-01-r1`에서 승인한 ImageGen r3을 채택했다. 생성 원본은 `exec-2c7ed6b2-6dc7-491e-914a-d693e0fbcbcc.png`이다.
+
+## 이전 제작 이력
+
+2026-12-31 검수 리포트 `field-eagle-texture-05-r1`에서 승인한 ImageGen r2를 이전 조감도로 채택했다. 생성 원본은 `exec-e00fc244-b900-4a60-8e2d-4ba1e667b48d.png`이다.
 
 ## 배경에서 제외한 원화
 
@@ -36,7 +46,7 @@
 
 필드 전용으로 분리한 빈 적재장 전경은 폐기했다. 25장면의 EP01-041 원본은 유지한다.
 
-2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [reed-crossing-eagle-eye-v1.png](reed-crossing-eagle-eye-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
+2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. `reed-crossing-eagle-eye-v1.png` — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 
 스토리 삽화는 에셋 저장소의 등록 원본에 연결한다. 장면의 시각적 참고이며 그림 속 시설·소품의 위치나 통행을 실제 맵의 배치로 확정하지 않는다. [현장 검수 기록](../../../../slime-lore/world/character-story/garam/gameplay/scene-triggers-main.md)에 따르면 중계소·적재장과 말뚝 등의 현장 표현은 미확정이다. 실제 위치와 이동은 등록 맵 원본을 따른다.
 

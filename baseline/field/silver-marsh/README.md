@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [silver-marsh-eagle-eye-v1.png](silver-marsh-eagle-eye-v1.png) | 이글아이뷰 원경 참고 | `baseline.field.silver-marsh.eagle-eye` | v1 | `451c1b18efb10434ccf2e8ea264825312de2b0465db6265e4dec93c76359dbd8` |
+| [silver-marsh-eagle-eye-main.png](silver-marsh-eagle-eye-main.png) | 이글아이뷰 원경 참고 · r7 채택 | `baseline.field.silver-marsh.eagle-eye` | main | `ac5eb03d1eb1a1520f735fc581656cd9fdb74bb0ca00e233db83f0899eb630b7` |
 | [silver-marsh-world-scene-v1.png](silver-marsh-world-scene-v1.png) | 세계관 장면: 갈대 사이 작은 수면과 마른 길 | `baseline.field.silver-marsh.world-scene` | v1 | `6350d625503d751f3be6ba81a141a9a4ec7ff2358ca256cc8d3a808cb25e64db` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-07-r1`에서 승인한 ImageGen r7을 조감도 main으로 채택했다. 생성 원본은 `exec-5bccadc8-b722-428d-9696-dd406dc0132a.png`이다.
 
 ### 필드 화풍 2차 검수 채택본
 

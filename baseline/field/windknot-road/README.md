@@ -2,9 +2,12 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [windknot-road-eagle-eye-main.png](windknot-road-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.windknot-road.eagle-eye` | main | `30be7e359a095c87bbff332c92cccc1a5b159ae641c43e66afb0a9f0b6b5faf4` |
+| [windknot-road-eagle-eye-main.png](windknot-road-eagle-eye-main.png) | 필드 전체 조감도 · r3 채택 | `baseline.field.windknot-road.eagle-eye` | main | `f16a9ec478c4822eacce946de51670de233bafcf05079896b2d4e810d83f98ea` |
+| [windknot-road-cart-workshop-main.png](windknot-road-cart-workshop-main.png) | 수레 작업장과 결계탑 · 국소 참고 | `baseline.field.windknot-road.cart-workshop` | main | `30be7e359a095c87bbff332c92cccc1a5b159ae641c43e66afb0a9f0b6b5faf4` |
 
-2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-970cb897-fdfe-4051-985d-42aa15a9878a.png`이다.
+검수 리포트 `field-eagle-wide-02-r1`에서 승인한 ImageGen r3를 전체 조감도로 채택했다. 생성 원본은 `exec-61140a5e-c47a-4517-943d-1345396d12f0.png`이다. 이전 r2는 수레 작업장과 결계탑의 국소 참고 원화로 재분류했다.
+
+2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 이전 조감도로 채택했다. 생성 원본은 `exec-970cb897-fdfe-4051-985d-42aa15a9878a.png`이다.
 
 ## 이글아이뷰 제작 기준
 

@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [old-orchard-eagle-eye-v1.png](old-orchard-eagle-eye-v1.png) | 이글아이뷰 원경 참고 · r5 채택 | `baseline.field.old-orchard.eagle-eye` | v1 | `30b7393913b9b62158ce9be1dc7f3398a145a293cbfc23dd4d4536e182f2beaa` |
+| [old-orchard-eagle-eye-main.png](old-orchard-eagle-eye-main.png) | 이글아이뷰 원경 참고 · r6 채택 | `baseline.field.old-orchard.eagle-eye` | main | `5e0940e63ab485f6782f156aab78fba6569e41937ce6bdbcff39082c01046311` |
 | [old-orchard-world-scene-v1.png](old-orchard-world-scene-v1.png) | 세계관 장면: 낙과와 다시 돌보는 과수 · r5 채택 | `baseline.field.old-orchard.world-scene` | v1 | `845f8e057b1d8dc6002c78cdc3b7a16bde18e740d092b358798ed7b5aadd6fd8` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-06-r1`에서 승인한 ImageGen r6을 조감도 main으로 채택했다. 생성 원본은 `exec-0ceae5e1-c13f-4cd3-a1d9-e8acbb8ce6e0.png`이다.
 
 ## 이전 지역 환경 참고 v1 — 제작 이력
 

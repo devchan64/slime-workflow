@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [mist-lake-eagle-eye-main.png](mist-lake-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.mist-lake.eagle-eye` | main | `7f9f1c761ee0959c8c3b8a6499cc6343f1c8377a78fbc2642882d3d158cc0414` |
+| [mist-lake-eagle-eye-main.png](mist-lake-eagle-eye-main.png) | 필드 전체 조감도 · r3 채택 | `baseline.field.mist-lake.eagle-eye` | main | `c77e78b2c3f23d8af0925b29e6541d5e8e37201fd0e8a52903d468267178812c` |
 | [mist-lake-world-scene-v1.png](mist-lake-world-scene-v1.png) | 세계관 장면: 안개 속 육상 길과 물 경계 | `baseline.field.mist-lake.world-scene` | v1 | `9c9e640d7a2be979e80c42253711a288f0a1a25bc0aaa3e75ad37dc0d928bd1c` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-05-r1`에서 승인한 ImageGen r3을 조감도 main으로 채택했다. 생성 원본은 `exec-ba874804-4860-477d-b3fe-824c9345aefe.png`이다.
 
 ## 이글아이뷰 구도 설계표
 

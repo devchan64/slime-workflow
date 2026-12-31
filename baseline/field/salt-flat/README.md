@@ -2,8 +2,10 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [salt-flat-eagle-view-v1.png](salt-flat-eagle-view-v1.png) | 필드 조감 참고 · 이미지젠 r5 채택 | `baseline.field.salt-flat.eagle-view` | v1 | `22d625dfe6e0fd0f3373af965f7d7493e51272a68fccd8de7e21eaa9f7270f36` |
+| [salt-flat-eagle-view-main.png](salt-flat-eagle-view-main.png) | 필드 조감 참고 · r6 채택 | `baseline.field.salt-flat.eagle-view` | main | `76c9eb959630b98bf3c3c1ed92f657af832394e8d0cb3b545507fd21608fe2cc` |
 | [salt-flat-world-scene-v1.png](salt-flat-world-scene-v1.png) | 세계관 장면: 소금 껍질과 얕은 염수의 건조선 · 이미지젠 r5 채택 | `baseline.field.salt-flat.world-scene` | v1 | `3b59015d1c34f4e38de2b383ee7477a7c20a2072b50cbb6f9abfd659fd85d7d5` |
+
+2026-12-31 검수 리포트 `field-eagle-texture-05-r1`에서 승인한 ImageGen r6을 조감도 main으로 채택했다. 생성 원본은 `exec-8144509a-27d9-4f2a-aabd-3f5678c7e884.png`이다.
 
 ## 필드 조감 참고 v1
 

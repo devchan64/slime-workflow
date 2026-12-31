@@ -2,10 +2,17 @@
 
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
-| [root-trail-eagle-view-v1.png](root-trail-eagle-view-v1.png) | 필드 조감 참고 · r5 채택 | `baseline.field.root-trail.eagle-view` | v1 | `56b0a63815402d43d8b4ea1721b01575c4f73227d86463ab165c6fb621c5a873` |
+| [root-trail-eagle-view-main.png](root-trail-eagle-view-main.png) | 필드 전체 조감도 · r7 채택 | `baseline.field.root-trail.eagle-view` | main | `61892a4a9cf2d5f18376c0d9c35d10dc6c07b915ee10e11cadc1b782950ebb20` |
+| [root-trail-exposed-roots-main.png](root-trail-exposed-roots-main.png) | 노출된 나무뿌리 · 국소 참고 | `baseline.field.root-trail.exposed-roots` | main | `56b0a63815402d43d8b4ea1721b01575c4f73227d86463ab165c6fb621c5a873` |
 | [root-trail-world-scene-v1.png](root-trail-world-scene-v1.png) | 세계관 장면: 뿌리 아래 남은 옛 수레 홈 · r5 채택 | `baseline.field.root-trail.world-scene` | v1 | `9affdc8ab1c4292401c13ba04a337e82ab633a57ec00a31347bb4be5d6fd02e3` |
 
-## 필드 조감 참고 v1
+## 필드 전체 조감도 main
+
+북쪽은 화면 위다. 중앙 결계탑에서 북쪽 이끼 공터와 남쪽 푸른 숲으로 이어진다. 서쪽 샛길은 큰 나무뿌리에서 끝난다.
+
+검수 리포트 `field-eagle-wide-04-r1`에서 승인한 ImageGen r7을 전체 조감도로 채택했다. 생성 원본은 `exec-a12871ec-a747-4003-a7db-7cf7356d4919.png`이다. 기존 조감도는 노출된 나무뿌리의 국소 참고 원화로 재분류했다.
+
+## 노출된 나무뿌리 main
 
 - 상태: 2026-12-15 사용자 채택. 제작용 베이스라인이며 게임에 직접 표시하는 등록 에셋은 아니다.
 - 출처: OpenAI 이미지 편집 작업 `2026-12-15_23-06-56-4c04f0b8`. 뿌리 오솔길 전체 맵 PNG SHA-256 `77395a725721a7b99df43f72a127926f9b70be6fceafa10ed4b5359059c87aba`를 직접 참조했다.
