@@ -68,11 +68,13 @@ class SaenyeokReleaseTest(TestCase):
     def test_new_illustrations_wait_for_their_narrative_cue(self):
         scenes = self.book["scenes"]
         first_visible = {
+            "48.10": 1, "53.06": 1, "56.03": 1, "58.09": 1, "62.07": 1, "63.03": 1,
             "48.09": 1, "53.03": 1, "54.10": 1, "58.06": 1,
             "59.02": 3, "60.11": 0, "62.02": 1, "63.09": 1,
         }
         for index, route in enumerate(self.book["routes"]):
             self.assertEqual("62.02" in route["scenes"], route["choices"][-1] == "함께 남는다")
+            self.assertEqual("62.07" in route["scenes"], route["choices"][-1] == "함께 남는다")
             for key, start in first_visible.items():
                 if key not in route["scenes"]:
                     continue
