@@ -33,8 +33,12 @@ review_dir=$(mktemp -d ../.qa/field-review.XXXXXXXX) || exit 1
 matrix=skills/shared/slime-game-qa/scripts/field_review_matrix.py
 .venv/bin/python "$matrix" > "$review_dir/all.csv"
 .venv/bin/python "$matrix" iseulon stonewarm > "$review_dir/selected.csv"
+# 기록을 채운 뒤 생성 때와 같은 범위로 검사한다. 입력 파일에 출력을 리다이렉트하지 않는다.
+.venv/bin/python "$matrix" --check "$review_dir/all.csv"
+.venv/bin/python "$matrix" --check "$review_dir/selected.csv" iseulon stonewarm
 ```
 
+- `--check`는 원장 해시·월드맵 등록 여부·시점 누락과 범위 밖 행을 검사한다. 추가 관찰 행도 관찰칸부터 판정까지 빈 칸을 확인한다. 미판정·차이·재검 대기는 확인 필요로 출력한다. 종료 코드는 확인 사항 없음 0, 확인 필요 1, 입력 오류 2다. 한 행에서 여러 건이 나올 수 있다. 자유 서술 내용과 첨부 화면의 진위, 검수 이후 공용 렌더러 변경은 별도 대조한다.
 - 전체 또는 요청한 ID의 표를 선택한다. 도시 원장은 `slime-assets/ledger/maps/cities`, 야외는 `outdoor`다. 월드맵에만 있는 ID와 배치 원장에만 있는 ID는 공개·스토리 전용·발행 대기 여부를 확인하고 제외 근거를 남긴다. 종료 때 같은 범위로 새 표를 만들어 ID와 원장 파일 해시가 바뀐 행을 다시 확인한다. CSV의 해시는 원장 파일 기준이며 서버 소비자 잠금과 실행 세대는 별도로 확인한다.
 - 작업 단위로 맵 세대·잠금, 공용 렌더러·검수 빌드·게임 커밋, 채택 원화·빌보드 키와 해시, 테스트 계정 복구 기록을 연결한다. 원장 파일이 같아도 소비자나 공용 에셋이 바뀌면 영향받는 지점을 재검한다.
 - 한 행은 지도 하나의 한 방향이다. 관찰칸은 열·행 순으로 쓰고, 출구·시설이 여럿이면 관찰 지점별로 행을 추가한다. 사전계산에는 알파 겹침과 통행 변화를, 양쪽 화면 근거에는 캡처 경로나 관찰 조건·결과를 적는다. 판정은 **미판정 / 일치 / 차이 / 재검 대기**로 나눈다. 계산만 했거나 화면 한쪽이 비었으면 미판정이다. 수정 전 증거를 남기고 재검 근거에 새 판본과 확인 결과를 적는다. 전체 집계는 지도 ID와 시점의 조합으로 세고 남은 미판정 지점을 따로 보고한다.
