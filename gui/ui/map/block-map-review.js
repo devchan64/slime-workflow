@@ -554,16 +554,17 @@ const componentView={
     currentMapLoadController.signal.throwIfAborted();
     currentCameraRotation=reviewQuarterTurns;
     if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
-    renderSharedReviewMap(previewOnly,{character:true,safe:true,edges:false,tileEdges:false,blockedAreas:false});
+    const actorContacts=[];
+    renderSharedReviewMap(previewOnly,{actorContacts,character:true,safe:true,edges:false,tileEdges:false,blockedAreas:false});
     if(previewOnly){
      const image=await currentSharedFieldView.captureReviewFrame();
      currentMapLoadController.signal.throwIfAborted();
-     rotationReviewRecords.push({map:currentMapRecord.id,angle:reviewQuarterTurns*QUARTER_TURN_DEGREES,
+     rotationReviewRecords.push({actorContacts,map:currentMapRecord.id,angle:reviewQuarterTurns*QUARTER_TURN_DEGREES,
       character:currentCharacterCell,scale:currentScaleValue,image});
      continue;
     }
     const currentReviewFrame=isFieldMapReview?currentFieldFrame:createFieldReviewFrame(currentTownCamera.currentTownSurface,currentCameraRotation);
-    rotationReviewRecords.push({map:currentMapRecord.id,angle:currentCameraRotation*QUARTER_TURN_DEGREES,
+    rotationReviewRecords.push({actorContacts,map:currentMapRecord.id,angle:currentCameraRotation*QUARTER_TURN_DEGREES,
      character:currentCharacterCell,scale:currentScaleValue,
      ...currentSharedFieldView.inspectDisplayedLayers(currentMapRecord,currentReviewFrame)});
    }

@@ -54,10 +54,15 @@ test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 �
       currentCameraRotation:2, currentScaleValue:1, currentOffsetX:17,currentOffsetY:23, currentFieldFrame:{}, QUARTER_TURN_DEGREES:90,
       createTownCamera:(_,currentRotationValue)=>({currentTownSurface:{},currentRotationValue}),
       createFieldReviewFrame:()=>({}), currentSharedFieldView:{inspectDisplayedLayers:()=>({})},
-      renderSharedReviewMap:()=>renderedQuarterTurns.push(reviewHandlerScope.currentCameraRotation),
+      renderSharedReviewMap:(_,options)=>{
+        renderedQuarterTurns.push(reviewHandlerScope.currentCameraRotation);
+        options?.actorContacts.push({actor:'hero',occluder:reviewHandlerScope.currentCameraRotation});
+      },
     };
     const currentComponentView = runInNewContext('({'+rotationHandlerSource+'})',reviewHandlerScope);
-    assert.deepEqual(Array.from(await currentComponentView.inspectMapRotations(),rotationViewRecord=>rotationViewRecord.angle),[0,90,180,270]);
+    const records=await currentComponentView.inspectMapRotations();
+    assert.deepEqual(Array.from(records,record=>record.actorContacts[0].occluder),[0,1,2,3]);
+    assert.deepEqual(Array.from(records,rotationViewRecord=>rotationViewRecord.angle),[0,90,180,270]);
     assert.deepEqual(renderedQuarterTurns,[0,1,2,3,2]);
     await assert.rejects(currentComponentView.inspectMapRotations(async currentReviewAngle=>{
       if(currentReviewAngle===90)throw Error('cancelled');
@@ -69,6 +74,7 @@ test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 �
       return 'frame-'+reviewHandlerScope.currentCameraRotation;
     };
     const previews=await currentComponentView.inspectMapRotations(undefined,previewOptions);
+    assert.deepEqual(Array.from(previews,record=>record.actorContacts[0].occluder),[0,1,2,3]);
     assert.deepEqual(Array.from(previews,record=>record.image),['frame-0','frame-1','frame-2','frame-3']);
     assert.equal(reviewHandlerScope.currentOffsetX,17);
     assert.equal(reviewHandlerScope.currentOffsetY,23);

@@ -160,6 +160,19 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
  let currentResolveReady;
  let currentRejectReady;
  const registeredSceneLayers=new WeakMap();
+ // 결과에는 장면이 폐기된 뒤에도 읽을 수 있는 식별자만 남긴다.
+ function describeReviewObject(object){
+  const source=registeredSceneLayers.get(object);
+  return [source?.id,object.texture?.key].filter(Boolean).join(' · ') || object.type;
+ }
+ function updateReviewOcclusion(actorContacts){
+  if(!actorContacts)return updateFieldActorOcclusion(currentFieldScene);
+  updateFieldActorOcclusion(currentFieldScene,{
+   onActorOccluded(occluder,actor){
+    actorContacts.push({occluder:describeReviewObject(occluder),actor:describeReviewObject(actor)});
+   }
+  });
+ }
  function registerReviewLayer(sceneLayerResult,layerSourceRecord){
   for(const currentLayerImage of [sceneLayerResult].flat()){
    if(currentLayerImage)registeredSceneLayers.set(currentLayerImage,layerSourceRecord);
@@ -525,7 +538,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     currentFieldActorObjects=currentFieldScene.children.list.filter(currentSceneObject=>!previousSceneObjects.has(currentSceneObject));
     currentFieldActorSignature=currentActorSignature;
    }
-   updateFieldActorOcclusion(currentFieldScene);
+   updateReviewOcclusion(currentViewSettings.actorContacts);
   },
   readAppliedBuildingTextures(){return [...currentAppliedBuildingTextures].sort();},
   renderTown(currentMapRecord,currentViewSettings,currentTownCamera){
@@ -637,7 +650,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    }
    for(const currentMeshGraphic of currentTownMeshObjects)currentMeshGraphic.setVisible(currentViewSettings.edges);
    updateSharedReviewCamera(currentViewSettings);
-   updateFieldActorOcclusion(currentFieldScene);
+   updateReviewOcclusion(currentViewSettings.actorContacts);
   },
   destroy:disposeSharedFieldReview
  };

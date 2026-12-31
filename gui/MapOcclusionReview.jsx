@@ -11,6 +11,14 @@ function formatLayerIdentity(currentLayerRecord) {
   return [reviewLayerNames[currentLayerRecord.kind],currentLayerRecord.id,currentLayerRecord.textureKey].filter(Boolean).join(' ');
 }
 
+function ActorContacts({contacts}){
+  if(!contacts)return <p>인물 가림 기록이 없습니다. 검수 화면을 다시 불러오세요.</p>;
+  return <details>
+    <summary>인물을 직접 가린 전경 {contacts.length}건</summary>
+    <ol>{contacts.map(({occluder,actor},index)=><li key={index}>{occluder} → {actor}</li>)}</ol>
+  </details>;
+}
+
 function RotationReviewResult({rotationReviewRecord}) {
   const {angle,measuredLayerRecords,roadCoverRecords,missingSourceIds,unavailableLayerIds,captureLayerErrors}=rotationReviewRecord;
   const roadSurfaceCount=roadCoverRecords.filter(groundLayerRecord=>groundLayerRecord.kind===fieldLayerKinds.road).length;
@@ -24,6 +32,7 @@ function RotationReviewResult({rotationReviewRecord}) {
   const [showLayerDetails,setShowLayerDetails]=useState(false);
   return <details onToggle={toggleLayerEvent=>setShowLayerDetails(toggleLayerEvent.currentTarget.open)}>
     <summary>{angle}° · 표시 {measuredLayerRecords.length}개 · 도로 {roadSurfaceCount}면 · 도로 그림 {roadImageCount}면 · 출구 연결 재질 {exitMaterialCount}면 · 겹침 {coveredLayerRecords.length}건 · 미판정 {uncertainLayerIds.size}개</summary>
+    <ActorContacts contacts={rotationReviewRecord.actorContacts}/>
     {uncertainLayerIds.size>0 && <p>미판정 대상 또는 누락된 원본 {[...uncertainLayerIds].join(', ')}</p>}
     {captureLayerErrors.map((layerCaptureError,errorRecordIndex)=><p key={errorRecordIndex}>{layerCaptureError.id} · {layerCaptureError.reason}</p>)}
     <ol>{showLayerDetails && coveredLayerRecords.map((currentLayerRecord,layerRecordIndex)=>{
@@ -94,8 +103,9 @@ export default function MapOcclusionReview({currentComponentView,currentMapDraft
     {firstReviewRecord?.image && <>
       <p role="status">{firstReviewRecord.map} · 관찰 칸 ({firstReviewRecord.character.column}, {firstReviewRecord.character.row}) · 촬영 시점의 전체 지도입니다. 게임의 배회 개체와 동행에 따라 가림이 달라질 수 있습니다.</p>
       <div className="map-rotation-frames">
-        {rotationReviewRecords.map(({angle,image,map,scale})=><figure key={angle}>
+        {rotationReviewRecords.map(({angle,image,map,scale,actorContacts})=><figure key={angle}>
           <figcaption>{angle}° · {Math.round(scale*100)}%</figcaption>
+          <ActorContacts contacts={actorContacts}/>
           <img src={image} alt={map+' '+angle+'° 전체 지도'}/>
         </figure>)}
       </div>
