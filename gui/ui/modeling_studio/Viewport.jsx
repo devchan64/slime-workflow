@@ -1,3 +1,4 @@
+import { guideDefaults, guideSettings, guideMode, surfaceGuides } from './SurfaceGuides.mjs';
 import { hasGazeBones } from './GazeAnchor.mjs';
 import { GazePanel } from './GazePanel.jsx';
 import { studioReviewShaders } from './ReviewShaders.mjs';
@@ -16,6 +17,7 @@ const compareModesList = {
 };
 const modelOnlyMode = Object.keys(compareModesList).at(-1);
 const firstCompareMode = Object.keys(compareModesList)[0];
+const halfViewPercent = 50;
 const spriteExportRate = 6;
 const spriteFrameHeight = 256;
 async function captureStudioOutput(
@@ -149,6 +151,7 @@ export default function StudioViewport({
   const [showCharacterMesh, setShowCharacterMesh] = useState(false);
   const [viewDisplaySettings, setViewDisplaySettings] = useState({
     shaderMode: 0,
+    guideValues: guideDefaults,
     portraitDisplay: {},
     paths: true,
     rig: false,
@@ -179,6 +182,15 @@ export default function StudioViewport({
   const isModelView = comparisonViewMode === modelOnlyMode;
   const editingWeaponMotion = activeWorkspaceStage === workspace.motion && !isModelView;
   const skeletonOnly = editingWeaponMotion && !showCharacterMesh;
+  const activeGuide = !skeletonOnly && surfaceGuides[viewDisplaySettings.shaderMode];
+  const [compareLighting, setCompareLighting] = useState(false);
+  const [splitPosition, setSplitPosition] = useState(halfViewPercent);
+  const [inspectPoint, setInspectPoint] = useState(false);
+  const inspectingSurface = Boolean(isModelView && activeGuide);
+  const dividerPercent = inspectingSurface && compareLighting ? splitPosition : 0;
+  useEffect(() => {
+    if (!inspectingSurface) setInspectPoint(false);
+  }, [inspectingSurface]);
   const displayedStudioAsset = isModelView
     ? {
         ...studioRevisionData,
@@ -233,12 +245,17 @@ export default function StudioViewport({
       studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, {
         ...viewDisplaySettings,
         skeletonOnly,
+        dividerPercent,
+        inspectPoint: inspectingSurface && inspectPoint,
         handles: viewDisplaySettings.handles && !isPlaybackActive && !isEditingDisabled,
       });
   }, [
     isRendererReady,
     currentFrameNumber,
     skeletonOnly,
+    dividerPercent,
+    inspectPoint,
+    inspectingSurface,
     viewDisplaySettings,
     isPlaybackActive,
     isEditingDisabled,
@@ -292,6 +309,8 @@ export default function StudioViewport({
       studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, {
         ...viewDisplaySettings,
         skeletonOnly,
+        dividerPercent,
+        inspectPoint: inspectingSurface && inspectPoint,
       });
       updateExportStatus(false);
       setExportProgressFrame(0);
@@ -516,8 +535,83 @@ export default function StudioViewport({
           {editingWeaponMotion && viewDisplaySettings.paths && (
             <small>파지점 · 왼손 하늘색 / 오른손 주황색</small>
           )}
+          {activeGuide && (
+            <section className="studio-surface-guide" aria-label="표면 검수 가이드">
+              <div className="studio-row">
+                <strong>{activeGuide.label}</strong>
+                {activeGuide.controls.map((key) => {
+                  const setting = guideSettings[key];
+                  const value = viewDisplaySettings.guideValues[key];
+                  return (
+                    <label key={key}>
+                      {setting.label}
+                      <input type="range" aria-label={setting.label} min={setting.min} max={setting.max}
+                        step={setting.step} value={value}
+                        onChange={(event) => {
+                          const next = event.target.valueAsNumber;
+                          setViewDisplaySettings((previous) => ({
+                            ...previous, guideValues: { ...previous.guideValues, [key]: next },
+                          }));
+                        }} />
+                      <output>{value}{setting.unit}</output>
+                    </label>
+                  );
+                })}
+                <button type="button" onClick={() => {
+                  setSplitPosition(halfViewPercent);
+                  setViewDisplaySettings((previous) => ({
+                    ...previous,
+                    guideValues: {
+                      ...previous.guideValues,
+                      ...Object.fromEntries(activeGuide.controls.map((key) => [key, guideDefaults[key]])),
+                    },
+                  }));
+                }}>설정 초기화</button>
+                <button type="button" onClick={() => setViewDisplaySettings((previous) => ({
+                  ...previous, shaderMode: 0,
+                }))}>기존 조명</button>
+              </div>
+              {isModelView && (
+                <div className="studio-row">
+                  <label>
+                    <input type="checkbox" checked={compareLighting}
+                      onChange={(event) => setCompareLighting(event.target.checked)} />
+                    기존 조명과 분할 비교
+                  </label>
+                  {compareLighting && (
+                    <label>
+                      경계
+                      <input type="range" aria-label="분할 경계" min={0} max={100}
+                        value={splitPosition} onChange={(event) => setSplitPosition(event.target.valueAsNumber)} />
+                      <output>{splitPosition}%</output>
+                    </label>
+                  )}
+                  <label>
+                    <input type="checkbox" checked={inspectPoint}
+                      onChange={(event) => setInspectPoint(event.target.checked)} />
+                    더블클릭 확대
+                  </label>
+                  <button type="button" onClick={() => studioRenderSession.current?.fitStudioModel()}>
+                    전신 복귀
+                  </button>
+                </div>
+              )}
+              <small>{activeGuide.hint}</small>
+              {inspectingSurface && inspectPoint && <small>모델을 더블클릭하면 정점 선택을 유지하고 해당 지점을 확대합니다.</small>}
+              {viewDisplaySettings.shaderMode >= guideMode.mean && (
+                <small><span className="studio-curvature-scale" aria-hidden="true" /> 파랑 − · 회색 0 · 주황 +　화면 법선 기반 추정값입니다. 회전해서 확인하세요.</small>
+              )}
+            </section>
+          )}
           <div className="studio-view" data-panels={selectedStageKeys.length}>
             <canvas key={comparisonViewMode} ref={studioCanvasElement} aria-label="모델과 무기 궤적" />
+            {inspectingSurface && compareLighting && (
+              <>
+                <div className="studio-divider" aria-hidden="true" style={{ left: splitPosition + '%' }} />
+                <span style={{ bottom: '2%', left: '2%' }}>기존 조명</span>
+                <span style={{ bottom: '2%', right: '2%' }}>{activeGuide.label}</span>
+              </>
+            )}
             {selectedStageKeys.map((motionStageRecord, currentItemIndex) => (
               <span
                 key={motionStageRecord}
@@ -773,6 +867,7 @@ export default function StudioViewport({
               rigMode={activeWorkspaceStage === workspace.rig}
               selectedRigNode={activeRigNode}
               structure={studioRevisionData.structure}
+              inspectPoint={inspectingSurface && inspectPoint}
               selection={meshSelectionData}
               onSelection={setMeshSelectionData}
               save={saveStudioRevision}

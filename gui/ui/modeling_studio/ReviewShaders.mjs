@@ -1,11 +1,17 @@
+import { guideMode, guideShader, guideUniforms, surfaceGuides } from './SurfaceGuides.mjs';
 import { portraitParts, portraitPartForName, portraitModes } from './PortraitReview.mjs';
-export const studioReviewShaders = ['기존 조명', '기본색', '툰 음영', '법선', '윤곽'];
+export const studioReviewShaders = ['기존 조명', '기본색', '툰 음영', '법선', '윤곽', ...Object.values(surfaceGuides).map(({ label }) => label)];
 const vertexPositionChunk = '#include <begin_vertex>';
-const markerVarying = 'varying vec3 studioRestNormal;\n';
+const projectionChunk = '#include <project_vertex>';
+const markerVarying = 'varying float studioScreenX; varying vec3 studioRestNormal;\n';
 const fragmentOutputChunk = '#include <opaque_fragment>';
 const reviewProgramKey = 'studio-surface-review';
 const reviewFragmentOutput = `
-  if (studioClay) {
+  if (studioReviewMode >= ${guideMode.zebra}) {
+    // 미분 계산은 분할선 양쪽에서 실행해야 경계의 곡률이 깨지지 않는다.
+    vec3 guideLight = studioSurfaceGuide(-vViewPosition, nonPerturbedNormal, studioReviewMode);
+    if (studioScreenX >= studioDivider) outgoingLight = guideLight;
+  } else if (studioClay) {
     float diffuse = max(0.0, dot(normal, normalize(vec3(-0.42, 0.53, 0.73))));
     outgoingLight = vec3(0.12 + 0.67 * diffuse);
   } else if (studioReviewMode == 1) {
@@ -34,7 +40,11 @@ const reviewFragmentOutput = `
 
 // 스키닝과 색 공간 변환은 Three.js에 맡기고 복제한 재질의 최종 조명만 바꾼다.
 export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
+  const dividerUniform = { value: 0 };
   const reviewModeUniform = { value: 0 };
+  const guideParameters = Object.fromEntries(
+    Object.entries(guideUniforms()).map(([key, value]) => [key, { value }]),
+  );
   const characterMeshList = [];
   const weaponMeshSet = new Set();
   weaponNodeObject?.traverse((childSceneNode) => weaponMeshSet.add(childSceneNode));
@@ -47,11 +57,13 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
       compiledShaderProgram.uniforms.studioEyeMarkers = markerUniform;
       compiledShaderProgram.vertexShader = markerVarying + compiledShaderProgram.vertexShader.replace(
         vertexPositionChunk, vertexPositionChunk + '\n studioRestNormal = normal;'
-      );
+      ).replace(projectionChunk, projectionChunk + '\n studioScreenX = 0.5 + 0.5 * gl_Position.x / gl_Position.w;');
+      compiledShaderProgram.uniforms.studioDivider = dividerUniform;
+      Object.assign(compiledShaderProgram.uniforms, guideParameters);
       compiledShaderProgram.uniforms.studioClay = clayUniform;
       compiledShaderProgram.uniforms.studioReviewMode = reviewModeUniform;
       compiledShaderProgram.fragmentShader =
-        markerVarying + 'uniform bool studioEyeMarkers; uniform bool studioClay; uniform int studioReviewMode;\n' +
+        guideShader + markerVarying + 'uniform float studioDivider; uniform bool studioEyeMarkers; uniform bool studioClay; uniform int studioReviewMode;\n' +
         compiledShaderProgram.fragmentShader.replace(fragmentOutputChunk, reviewFragmentOutput);
     };
     return reviewMeshMaterial;
@@ -68,8 +80,12 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
       : cloneMaterial(childSceneNode.material);
   });
   // 부모 메시를 숨기면 하위 무기도 사라지므로 메시 자체의 카메라 레이어만 전환한다.
-  return function updateReviewDisplay({ shaderMode = 0, skeletonOnly = false, portraitDisplay = {}, eyeMarkers = false }) {
+  return function updateReviewDisplay({ shaderMode = 0, guideValues, dividerPercent = 0, skeletonOnly = false, portraitDisplay = {}, eyeMarkers = false }) {
     reviewModeUniform.value = shaderMode;
+    dividerUniform.value = surfaceGuides[shaderMode] ? dividerPercent / 100 : 0;
+    if (surfaceGuides[shaderMode]) {
+      for (const [key, value] of Object.entries(guideUniforms(guideValues))) guideParameters[key].value = value;
+    }
     for (const { mesh, part, clayUniform, markerUniform } of characterMeshList) {
       const mode = portraitDisplay[part];
       markerUniform.value = eyeMarkers && portraitParts[part] === portraitParts.eyes;

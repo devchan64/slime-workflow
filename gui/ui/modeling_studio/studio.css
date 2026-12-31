@@ -329,3 +329,36 @@
   min-width: 3.5rem;
   text-align: end;
 }
+
+.studio-page .studio-surface-guide {
+  display: grid;
+  gap: .5rem;
+  margin-block: .5rem;
+  padding: .75rem;
+  border: 1px solid color-mix(in srgb, currentColor 28%, transparent);
+  border-radius: .65rem;
+}
+.studio-page .studio-surface-guide input[type="range"] {
+  width: 7rem;
+  accent-color: var(--accent);
+}
+.studio-surface-guide output {
+  font-variant-numeric: tabular-nums;
+  min-width: 3ch;
+}
+.studio-curvature-scale {
+  display: inline-block;
+  vertical-align: middle;
+  width: 5rem;
+  height: .65rem;
+  border-radius: .3rem;
+  background: linear-gradient(90deg, #1d81fc, #a2a2a2, #ff6921);
+}
+.studio-view .studio-divider {
+  position: absolute;
+  inset-block: 0;
+  width: 2px;
+  background: white;
+  box-shadow: 0 0 3px #000;
+  pointer-events: none;
+}

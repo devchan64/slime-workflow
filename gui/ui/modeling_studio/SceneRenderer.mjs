@@ -1,3 +1,4 @@
+import { orbitDistance } from './SurfaceGuides.mjs';
 import { createGazePreview } from './GazeAnchor.mjs';
 import { portraitCamera } from './PortraitReview.mjs';
 import { attachReviewShaders } from './ReviewShaders.mjs';
@@ -388,7 +389,7 @@ export async function createStudioRenderer(
     cameraOrbitControls.target.copy(cameraTargetPoint);
     studioSceneCamera.position
       .copy(cameraTargetPoint)
-      .addScaledVector(vectorFromCoordinates(cameraDirectionVector).normalize(), 10);
+      .addScaledVector(vectorFromCoordinates(cameraDirectionVector).normalize(), orbitDistance);
     studioSceneCamera.zoom = cameraZoomLevel;
     studioSceneCamera.updateProjectionMatrix();
     cameraOrbitControls.update();
@@ -436,6 +437,11 @@ export async function createStudioRenderer(
       motionZoomFactor,
     );
   }
+  let inspectPoint = false;
+  function focusAlongCurrentAxis(target, zoom) {
+    const direction = studioSceneCamera.position.clone().sub(cameraOrbitControls.target);
+    setStudioCamera(direction.toArray(), target, zoom);
+  }
   function pickStudioVertex(pointerInputEvent) {
     if (studioAssetRecord.tracks) return;
     const canvasClientBounds = viewportCanvasElement.getBoundingClientRect();
@@ -452,6 +458,11 @@ export async function createStudioRenderer(
       true,
     )[0];
     if (!meshIntersectionResult) return;
+    // 검수 중에는 월드 좌표로 카메라만 옮기고 편집용 로컬 정점 선택은 보존한다.
+    if (inspectPoint) {
+      focusAlongCurrentAxis(meshIntersectionResult.point, Math.max(4, studioSceneCamera.zoom));
+      return;
+    }
     const hitVertexPosition = new THREE.Vector3().fromBufferAttribute(
       meshIntersectionResult.object.geometry.attributes.position,
       meshIntersectionResult.face.a,
@@ -485,6 +496,9 @@ export async function createStudioRenderer(
   return {
     setStudioCamera,
     fitMotionCamera,
+    fitStudioModel() {
+      focusAlongCurrentAxis(centerPositionValue, 1);
+    },
     readStudioCamera() {
       return [
         studioSceneCamera.position.clone().sub(cameraOrbitControls.target).toArray(),
@@ -513,6 +527,7 @@ export async function createStudioRenderer(
         );
     },
     showStudioFrame(motionFrameIndex, viewDisplaySettings) {
+      inspectPoint = Boolean(viewDisplaySettings.inspectPoint);
       trajectoryHandleSession?.displayFrameHandles(motionFrameIndex, !!viewDisplaySettings.handles);
       sceneDisplayStages.forEach((motionStageRecord) =>
         motionStageRecord.showStudioFrame(motionFrameIndex, viewDisplaySettings),

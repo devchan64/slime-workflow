@@ -70,6 +70,7 @@ export function ModelEditPanel({
   rigMode,
   selectedRigNode,
   setSelectedRigNode,
+  inspectPoint = false,
   selection: meshSelectionData,
   onSelection: updateMeshSelection,
   save: saveStudioRevision,
@@ -220,7 +221,9 @@ export function ModelEditPanel({
       )}
       {isBrushEdit && (
         <>
-          <p>모델에서 더블클릭해 원본 정점을 선택합니다.</p>
+          <p>{inspectPoint
+            ? '확대 검수 중입니다. 정점을 선택하려면 더블클릭 확대를 끄세요.'
+            : '모델에서 더블클릭해 원본 정점을 선택합니다.'}</p>
           <CoordinateInput
             title="중심 m"
             values={meshSelectionData.center}
