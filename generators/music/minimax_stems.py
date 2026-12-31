@@ -9,6 +9,7 @@ import gc
 import os
 from pathlib import Path
 import subprocess
+from tempfile import TemporaryDirectory
 import sys
 
 from generators.music.contracts import WORKFLOW_ROOT_DIRECTORY, read_music_record, resolve_music_paths
@@ -30,7 +31,10 @@ def separate_minimax(attempt, recorder):
     recorder.update_generation_stage('separation')
     env = dict(os.environ, PYTORCH_ALLOC_CONF='expandable_segments:False')
     env.pop('PYTORCH_CUDA_ALLOC_CONF', None)
-    subprocess.run([*separation_command(), str(attempt)], cwd=WORKFLOW_ROOT_DIRECTORY, env=env, check=True)
+    # ROCm 컴파일러가 사용자 할당량이 작은 시스템 /tmp를 쓰지 않도록 자식에만 지정한다.
+    with TemporaryDirectory(dir=attempt.resolve(), prefix='demucs-') as scratch:
+        env.update(TMPDIR=scratch, TMP=scratch, TEMP=scratch)
+        subprocess.run([*separation_command(), str(attempt)], cwd=WORKFLOW_ROOT_DIRECTORY, env=env, check=True)
     return read_music_record(attempt/'separation.json')
 
 

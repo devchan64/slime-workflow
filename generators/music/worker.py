@@ -16,6 +16,7 @@ from generators.music.audio_layout import (
     REQUEST_FILENAME,
     RESULT_FILENAME,
 )
+from generators.music.stem_recovery import restore_stem_source, save_stem_source
 from generators.music.minimax_progress import MiniMaxTelemetryRecorder, arrangement_key
 from generators.music.service_constants import MINIMAX_MUSIC_SERVICE, SOUND_EFFECT_SERVICE
 from workflow.common.gpu_job_contract import (
@@ -49,7 +50,7 @@ def collect_music_durations(current_storage_root,current_request_record,current_
             continue
         current_previous_metrics = read_music_record(current_result_path.parent/'metrics.json')
         current_previous_result = read_music_record(current_result_path)
-        if current_previous_result.get('included_download') or current_previous_result.get('runtime_sha256') != calculate_music_checksum(current_runtime_path):
+        if current_previous_result.get('restored_from_attempt') or current_previous_result.get('included_download') or current_previous_result.get('runtime_sha256') != calculate_music_checksum(current_runtime_path):
             continue
         if current_previous_metrics['status'] == WORKER_COMPLETED_STATE and current_previous_metrics.get('gpu_name') == current_device_name and all(current_previous_request.get(current_field_name)==current_request_record.get(current_field_name) for current_field_name in current_condition_fields):
             current_duration_samples.append(current_previous_metrics['elapsed_seconds'])
@@ -103,9 +104,11 @@ def execute_music_worker(current_service_name,current_job_root):
         current_torch_module.cuda.reset_peak_memory_stats()
         current_device_name = current_torch_module.cuda.get_device_name()
         current_metrics_recorder.current_run_state['gpu_name'] = current_device_name
+        separate = current_service_name == MINIMAX_MUSIC_SERVICE and current_request_record.get('separate_mr')
+        restored = restore_stem_source(current_attempt_root, current_request_record) if separate else None
         # 준비 다운로드 시간은 조건이 일정하지 않으므로 추정 표본으로 쓰지 않는다.
         current_model_ready = (resolve_music_paths(current_service_name)[1]/'prepared.json').exists()
-        if current_model_ready and current_request_record['action']==GENERATION_COMMAND_NAME:
+        if not restored and current_model_ready and current_request_record['action']==GENERATION_COMMAND_NAME:
             current_metrics_recorder.historical_duration_values = collect_music_durations(current_storage_root,current_request_record,current_device_name)
         if current_service_name == SOUND_EFFECT_SERVICE and current_request_record['action'] == PREPARATION_COMMAND_NAME:
             from generators.sound_effects.prepare_record_guard import guarded_refresh
@@ -124,7 +127,9 @@ def execute_music_worker(current_service_name,current_job_root):
         if current_request_record['action']==PREPARATION_COMMAND_NAME:
             current_result_record = {'attempt':current_attempt_root.name,'prepared':True,'model_id':current_request_record['model_id']}
         else:
-            if current_request_record.get('min_duration_seconds',0):
+            if restored:
+                current_result_record = restored
+            elif current_request_record.get('min_duration_seconds',0):
                 from generators.music.minimum_duration import apply_minimax_minimum_duration
                 current_control_checksum = calculate_music_checksum(WORKFLOW_ROOT_DIRECTORY/'generators/music/minimum_duration.py')
                 write_record_atomically(current_attempt_root/'duration-control.json',{'min_duration_seconds':current_request_record['min_duration_seconds'],'control_sha256':current_control_checksum})
@@ -134,7 +139,9 @@ def execute_music_worker(current_service_name,current_job_root):
                 current_result_record['min_duration_seconds'] = current_request_record['min_duration_seconds']
             else:
                 current_result_record = current_inference_callback(current_service_name,current_request_record,current_attempt_root,current_metrics_recorder)
-            if current_service_name == MINIMAX_MUSIC_SERVICE and current_request_record.get('separate_mr'):
+            if separate:
+                if not restored:
+                    save_stem_source(current_attempt_root, current_result_record)
                 from generators.music.minimax_stems import separate_minimax
                 current_result_record.update(separate_minimax(current_attempt_root, current_metrics_recorder))
         current_result_record['included_download'] = not current_model_ready
