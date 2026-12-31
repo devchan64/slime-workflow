@@ -1,6 +1,6 @@
 ---
 name: slime-video-editing
-description: SLIME에서 원본 MP4를 MiniMax H3 Ref2VA에 입력해 기존 동작을 살리면서 복장·인물·효과를 바꾸거나 모션을 보정하고 편집 전후를 비교한다. 원화 기반 새 영상은 slime-video-generation으로 연결한다.
+description: SLIME에서 원본 MP4를 MiniMax H3 Ref2VA로 편집해 복장·인물·효과와 모션을 보정하고 전후를 비교한다. Ref2VA 편집 실패, ROCm SDPA 수치 오류 진단과 동일 조건 재실행에도 사용한다. 원화 기반 새 영상은 slime-video-generation으로 연결한다.
 ---
 
 # 원본 영상 편집
@@ -48,3 +48,11 @@ description: SLIME에서 원본 MP4를 MiniMax H3 Ref2VA에 입력해 기존 동
 편집 실행 요청이면 원본 MP4와 참조 순서를 확인해 접수한다. Hermes 제안에서 첨부가 필요하면 생성기 화면에서 원본을 연결한다. [이력 태그](../slime-ledger-edit/SKILL.md#에셋-한국어-라벨)와 편집 작업 ID를 원본 ID와 함께 기록한다. 검수만 요청하면 새 작업을 만들지 않는다.
 
 완료 후 같은 시각의 원본과 편집본을 나란히 비교한다. FPS가 다르면 각 영상에서 프레임 번호를 따로 기록한다. 변경 대상의 잔여물, 얼굴·복장 변형, 검날과 손의 연속성, 접지·타점·복귀 시차를 확인한다. 요청한 수정의 성공 여부와 원래 동작이 보존됐는지를 각각 보고한다.
+
+## Ref2VA 수치 오류와 동일 조건 재실행
+
+- 현황 확인·검수·원인 조사만 요청받으면 재접수하지 않는다. 작업 ID와 시도 ID를 구분하고 실패한 시도의 `error.json`과 `metrics.json`을 먼저 확인한다. 메모리 보호 중단과 NaN·Inf 검출을 구분한다.
+- [SDPA 수치 진단](../../../workflow/generators/minimax_h3_ref2va/README.md#sdpa-수치-진단)의 적용 범위를 확인한다. `numeric-boundaries.json`에서 참조 VAE와 평가별 입력을, `numeric-layer.json`에서 최초 검출 계층과 Q·K·V 및 출력을 확인한다. 모델 반환값에서만 검출됐다면 `numeric-diagnostics.json`을 확인한다. `contiguous-attention.jsonl`은 형상별 호출 전 기록이므로 마지막 행으로 실패 연산을 단정하지 않는다.
+- Q·K·V가 이미 손상됐다면 앞선 입력과 투영 연산을 추적한다. 유한한 Q·K·V에서 SDPA 출력이 손상됐다면 로컬 `failed-qkv.pt` 보존 여부와 같은 입력의 Math BF16·FP32 비교 결과를 확인한다. 진단 파일이 없으면 검사 여부를 미확인으로 남긴다.
+- 동일 조건 재실행 요청에는 원본 MP4와 순서별 참조 PNG 해시, 저장 요청을 대조한다. `minimax-h3-ref2va resume-preview`에서 재개 가능 여부와 지문을 확인하고 같은 작업에 `resume-reviewed`를 사용한다. 지문이 바뀌거나 재개가 차단되면 원인을 확인하고 중복 접수하지 않는다. 해상도·시드·프롬프트·Turbo·어텐션 설정을 임의로 바꾸지 않는다.
+- 두 시도의 `request.json`, `runtime-environment.json`, 실제 어텐션 형상·헤드 분할과 진단 코드 변경을 대조한다. 검사로 동기화와 메모리 할당이 달라질 수 있다. 한 번 정상 완료하면 해당 시도에서 미재현으로 기록한다. [ROCm 사례집](../../../docs/rocm-nan-cases.md)에 관측 근거와 미확인 원인을 구분하고 영상 품질은 별도로 판정한다.
