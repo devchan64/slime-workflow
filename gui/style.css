@@ -1706,3 +1706,7 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .ag-motion form fieldset { display: grid; gap: .8rem; min-width: 0; }
 .ag-motion form textarea { width: 100%; min-height: 6rem; resize: vertical; }
 .ag-motion .ag-actions input[type=number] { width: 7rem; }
+
+.map-rotation-frames {display:grid;max-width:60rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}
+.map-rotation-frames figure {margin:0;min-width:0}
+.map-rotation-frames img {display:block;width:100%;height:auto}

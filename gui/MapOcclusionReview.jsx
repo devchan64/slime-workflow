@@ -44,7 +44,9 @@ export default function MapOcclusionReview({currentComponentView,currentMapDraft
   const reviewProgressDialog=useRef(null);
   const [isReviewRunning,setReviewRunning]=useState(false);
   const [currentReviewAngle,setCurrentReviewAngle]=useState(0);
-  async function inspectCurrentMap(){
+  const [isPreviewMode,setPreviewMode]=useState(false);
+  async function inspectCurrentMap(previewOnly){
+    setPreviewMode(previewOnly);
     const activeReviewDialog=reviewProgressDialog.current;
     if(isReviewRunning || activeReviewDialog.open)return;
     activeReviewDialog.showModal();
@@ -58,8 +60,13 @@ export default function MapOcclusionReview({currentComponentView,currentMapDraft
         // 먼저 진행 상태를 그리고 다음 프레임에서 한 방향만 계산한다.
         await new Promise(resolveReviewFrame=>requestAnimationFrame(()=>requestAnimationFrame(resolveReviewFrame)));
         if(!activeReviewDialog.open || !activeReviewDialog.isConnected)throw Error('가림 검사를 취소했습니다.');
-      });
+      },{previewOnly});
+      if(!activeReviewDialog.open || !activeReviewDialog.isConnected)throw Error('검사를 취소했습니다.');
       for(const rotationReviewRecord of rotationReviewRecords){
+        if(previewOnly){
+          if(!rotationReviewRecord.image)throw Error('네 방향 보기 기능을 새로 불러오세요.');
+          continue;
+        }
         const {measuredLayerRecords,roadCoverRecords,missingSourceIds,unavailableLayerIds,captureLayerErrors}=rotationReviewRecord;
         if(![measuredLayerRecords,roadCoverRecords,missingSourceIds,unavailableLayerIds,captureLayerErrors].every(Array.isArray)){
           throw Error(`검사 결과가 불완전합니다. 페이지를 새로 불러오세요. 받은 항목 ${Object.keys(rotationReviewRecord).join(", ")}`);
@@ -77,13 +84,23 @@ export default function MapOcclusionReview({currentComponentView,currentMapDraft
   }
   const firstReviewRecord=rotationReviewRecords[0];
   return <section className="ui-control-panel" aria-label="지도 가림 검사">
-    <button type="button" disabled={isReviewRunning} onClick={inspectCurrentMap}>네 방향 가림 검사</button>
+    <button type="button" disabled={isReviewRunning} onClick={()=>inspectCurrentMap(false)}>네 방향 가림 검사</button>
+    <button type="button" disabled={isReviewRunning} onClick={()=>inspectCurrentMap(true)}>네 방향 전체 보기</button>
     <dialog ref={reviewProgressDialog} aria-label="가림 검사 진행">
-      <p role="status">{currentReviewAngle}° 가림 계산 중</p>
+      <p role="status">{currentReviewAngle}° {isPreviewMode?"지도 촬영 중":"가림 계산 중"}</p>
       <button type="button" onClick={()=>reviewProgressDialog.current.close()}>검사 취소</button>
     </dialog>
     {reviewFailureMessage && <p role="alert">{reviewFailureMessage}</p>}
-    {firstReviewRecord && <>
+    {firstReviewRecord?.image && <>
+      <p role="status">{firstReviewRecord.map} · 관찰 칸 ({firstReviewRecord.character.column}, {firstReviewRecord.character.row}) · 촬영 시점의 전체 지도입니다. 게임의 배회 개체와 동행에 따라 가림이 달라질 수 있습니다.</p>
+      <div className="map-rotation-frames">
+        {rotationReviewRecords.map(({angle,image,map,scale})=><figure key={angle}>
+          <figcaption>{angle}° · {Math.round(scale*100)}%</figcaption>
+          <img src={image} alt={map+' '+angle+'° 전체 지도'}/>
+        </figure>)}
+      </div>
+    </>}
+    {firstReviewRecord && !firstReviewRecord.image && <>
       <p role="status">{firstReviewRecord.map} · 관찰 칸 ({firstReviewRecord.character.column}, {firstReviewRecord.character.row}) · 배율 {Math.round(firstReviewRecord.scale*100)}% · 검사 시점의 계산 결과</p>
       <p>앞쪽 그림이 가린 면적순입니다. 명패는 사각형으로 추정하며 도로 그림과 출구에서 상하좌우로 이어지는 같은 바닥 그림은 별도로 셉니다. 통행·보호 여부는 따로 확인하세요. 절벽과 움직이는 효과는 화면에서 별도로 확인하세요.</p>
       {rotationReviewRecords.map(rotationReviewRecord=><RotationReviewResult key={rotationReviewRecord.angle} rotationReviewRecord={rotationReviewRecord}/>)}

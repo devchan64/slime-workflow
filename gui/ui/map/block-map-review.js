@@ -544,7 +544,8 @@ function displayWalls(overrides){
 
 const componentView={
  // 검수 요청 때만 픽셀을 읽고 성공·실패 모두 사용자가 보던 카메라와 표시 설정을 복원한다.
- async inspectMapRotations(beforeReviewRotation){
+ async inspectMapRotations(beforeReviewRotation,{previewOnly=false}={}){
+  const originalViewport=[currentScaleValue,currentOffsetX,currentOffsetY];
   const originalCameraRotation=currentCameraRotation;
   const rotationReviewRecords=[];
   try{
@@ -553,7 +554,14 @@ const componentView={
     currentMapLoadController.signal.throwIfAborted();
     currentCameraRotation=reviewQuarterTurns;
     if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
-    renderSharedReviewMap(false,{character:true,safe:true,edges:false,tileEdges:false,blockedAreas:false});
+    renderSharedReviewMap(previewOnly,{character:true,safe:true,edges:false,tileEdges:false,blockedAreas:false});
+    if(previewOnly){
+     const image=await currentSharedFieldView.captureReviewFrame();
+     currentMapLoadController.signal.throwIfAborted();
+     rotationReviewRecords.push({map:currentMapRecord.id,angle:reviewQuarterTurns*QUARTER_TURN_DEGREES,
+      character:currentCharacterCell,scale:currentScaleValue,image});
+     continue;
+    }
     const currentReviewFrame=isFieldMapReview?currentFieldFrame:createFieldReviewFrame(currentTownCamera.currentTownSurface,currentCameraRotation);
     rotationReviewRecords.push({map:currentMapRecord.id,angle:currentCameraRotation*QUARTER_TURN_DEGREES,
      character:currentCharacterCell,scale:currentScaleValue,
@@ -561,6 +569,7 @@ const componentView={
    }
    return rotationReviewRecords;
   }finally{
+   [currentScaleValue,currentOffsetX,currentOffsetY]=originalViewport;
    currentCameraRotation=originalCameraRotation;
    if(!isFieldMapReview)currentTownCamera=createTownCamera(currentMapRecord,currentCameraRotation);
    if(!currentMapLoadController.signal.aborted)renderSharedReviewMap(false);

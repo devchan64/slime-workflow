@@ -316,6 +316,26 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
     .filter(currentSourceId=>!currentSourceId||!measuredSourceIds.has(currentSourceId));
    return {...sceneCaptureResult,missingSourceIds};
   },
+  // WebGL 버퍼가 비워지기 전에 실제 한 프레임을 읽는다. 원본 해상도는 유지한다.
+  captureReviewFrame(){
+   return new Promise((resolveFrame,rejectFrame)=>{
+    const renderEvent=Phaser.Core.Events.POST_RENDER;
+    const frameTimeout=setTimeout(()=>{
+     currentFieldGame.events.off(renderEvent,readRenderedFrame);
+     rejectFrame(Error('지도 화면을 가져오지 못했습니다. 다시 시도하세요.'));
+    },MAP_EXPORT_TIMEOUT_MS);
+    function readRenderedFrame(){
+     clearTimeout(frameTimeout);
+     try{
+      if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
+      const frameSource=currentMapCanvas.toDataURL('image/png');
+      if(frameSource==='data:,')throw Error('지도 화면의 크기를 확인하세요.');
+      resolveFrame(frameSource);
+     }catch(captureError){rejectFrame(captureError);}
+    }
+    currentFieldGame.events.once(renderEvent,readRenderedFrame);
+   });
+  },
   async exportWholeMapImage(currentGroundPoints){
    if(currentHoverGraphic?.scene)currentHoverGraphic.destroy();
    currentHoverGraphic=null;

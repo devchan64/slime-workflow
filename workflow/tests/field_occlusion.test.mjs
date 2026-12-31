@@ -51,7 +51,7 @@ test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 �
     const renderedQuarterTurns = [];
     const reviewHandlerScope = {
       currentMapLoadController:new AbortController(), isFieldMapReview, currentMapRecord:{id:'sample'}, currentCharacterCell:{column:2,row:1},
-      currentCameraRotation:2, currentScaleValue:1, currentFieldFrame:{}, QUARTER_TURN_DEGREES:90,
+      currentCameraRotation:2, currentScaleValue:1, currentOffsetX:17,currentOffsetY:23, currentFieldFrame:{}, QUARTER_TURN_DEGREES:90,
       createTownCamera:(_,currentRotationValue)=>({currentTownSurface:{},currentRotationValue}),
       createFieldReviewFrame:()=>({}), currentSharedFieldView:{inspectDisplayedLayers:()=>({})},
       renderSharedReviewMap:()=>renderedQuarterTurns.push(reviewHandlerScope.currentCameraRotation),
@@ -63,6 +63,19 @@ test('실제 회전 검사 핸들러가 야외와 도시 모두 네 시점을 �
       if(currentReviewAngle===90)throw Error('cancelled');
     }),/cancelled/);
     assert.deepEqual(renderedQuarterTurns.slice(-2),[0,2]);
+    const previewOptions={previewOnly:true};
+    reviewHandlerScope.currentSharedFieldView.captureReviewFrame=async()=>{
+      Object.assign(reviewHandlerScope,{currentScaleValue:.4,currentOffsetX:0,currentOffsetY:0});
+      return 'frame-'+reviewHandlerScope.currentCameraRotation;
+    };
+    const previews=await currentComponentView.inspectMapRotations(undefined,previewOptions);
+    assert.deepEqual(Array.from(previews,record=>record.image),['frame-0','frame-1','frame-2','frame-3']);
+    assert.equal(reviewHandlerScope.currentOffsetX,17);
+    assert.equal(reviewHandlerScope.currentOffsetY,23);
+    assert.equal(reviewHandlerScope.currentScaleValue,1);
+    reviewHandlerScope.currentSharedFieldView.captureReviewFrame=async()=>{throw Error('snapshot failed')};
+    await assert.rejects(currentComponentView.inspectMapRotations(undefined,previewOptions),/snapshot failed/);
+    assert.equal(reviewHandlerScope.currentCameraRotation,2);
     reviewHandlerScope.currentSharedFieldView.inspectDisplayedLayers=()=>{throw Error('missing frame')};
     await assert.rejects(()=>currentComponentView.inspectMapRotations(),/missing frame/);
     assert.deepEqual(renderedQuarterTurns.slice(-2),[0,2]);
