@@ -3,6 +3,7 @@ import sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]))
 from workflow.generators.sam2 import contract as sam2
+from workflow.domains.modeling_studio import contract as modeling_studio_contract
 from workflow.domains.animationgpt import contract as motion
 from workflow.common.management_service_contract import (
     AGENT_HUB_SERVICE, HUB_COMMAND_PREFIX, CHARACTER_ANIMATION_SERVICE,
@@ -197,6 +198,11 @@ MANAGEMENT_SERVICE_COMMANDS[MODEL_DOWNLOAD_SERVICE] = (
 )
 MANAGEMENT_SERVICE_ROUTES[HERMES_MODEL_SERVICE] = '/hermes-model'
 MANAGEMENT_SERVICE_COMMANDS[HERMES_MODEL_SERVICE] = (MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME)
+STUDIO_SERVICE_NAME = modeling_studio_contract.STUDIO_SERVICE_NAME
+MANAGEMENT_SERVICE_ROUTES[STUDIO_SERVICE_NAME] = '/' + STUDIO_SERVICE_NAME
+MANAGEMENT_SERVICE_COMMANDS[STUDIO_SERVICE_NAME] = modeling_studio_contract.STUDIO_COMMAND_NAMES
+for studio_command_name in modeling_studio_contract.STUDIO_COMMAND_NAMES:
+    MANAGEMENT_COMMAND_ROUTES[studio_command_name] = ('POST', '/' + studio_command_name)
 MANAGEMENT_SERVICE_ROUTES[ANIMATIONGPT_MODEL_SERVICE] = '/animationgpt'
 MANAGEMENT_SERVICE_COMMANDS[ANIMATIONGPT_MODEL_SERVICE] = (
     GENERATION_COMMAND_NAME, MODEL_STATUS_COMMAND, PREPARATION_COMMAND_NAME, JOB_STATUS_COMMAND,
@@ -721,6 +727,7 @@ MANAGEMENT_COMMAND_DESCRIPTIONS = {sam2.SERVICE: 'SAM 2.1 CPU 영상 분리 · �
 
 MANAGEMENT_COMMAND_DESCRIPTIONS[MODEL_DOWNLOAD_SERVICE]='공유 모델 다운로드와 Samba 백업 조회·비교·스냅샷 백업·검증 · JSON 입력은 --payload-file'
 MANAGEMENT_COMMAND_DESCRIPTIONS[HERMES_MODEL_SERVICE]='Qwen3.8 27B IQ4_XS 모델 다운로드와 SHA-256 검증'
+MANAGEMENT_COMMAND_DESCRIPTIONS[STUDIO_SERVICE_NAME] = '3D 모델링 스튜디오 · 메시, 리깅, AnimationGPT, 무기 궤적, IK'
 MANAGEMENT_COMMAND_DESCRIPTIONS[ANIMATIONGPT_MODEL_SERVICE]='AnimationGPT 모델 준비 · CPU 모션 생성 · 22관절과 BODY18 영상'
 MANAGEMENT_COMMAND_DESCRIPTIONS[MINIMAX_ENCODER_SERVICE]='MiniMax 공유 INT8 인코더의 Samba 복원과 SHA-256 검증'
 MANAGEMENT_COMMAND_DESCRIPTIONS['minimax-h3-image-licenses']='MiniMax H3 Image 공식 라이선스 문서 준비와 SHA-256 검증'
@@ -819,6 +826,9 @@ def _dispatch_gateway_request(
         command_response_data = _execute_agent_hub_command(operation_command_name, command_payload_value, gateway_request_handler)
     elif service_command_name in LICENSE_ONLY_SERVICES:
         command_response_data = _execute_license_document_command(service_command_name, operation_command_name)
+    elif service_command_name == STUDIO_SERVICE_NAME:
+        from workflow.domains.modeling_studio.service import execute_studio_command
+        command_response_data = execute_studio_command(operation_command_name, command_payload_value)
     elif service_command_name == ANIMATIONGPT_MODEL_SERVICE:
         if operation_command_name in MODEL_MANAGEMENT_COMMANDS:
             command_response_data = _execute_animationgpt_model_command(operation_command_name)
@@ -1318,6 +1328,8 @@ GUI_PAYLOAD_COMMANDS = frozenset(
 
 def _payload_file_help(service_command_name, operation_command_name):
     """JSON 파일을 그대로 전송할 명령만 도움말을 반환한다. 이미지 전용 옵션은 별도로 처리한다."""
+    if service_command_name == STUDIO_SERVICE_NAME:
+        return '스튜디오 JSON 요청 파일 · 목록은 빈 객체, 변경은 project와 base 사용'
     if operation_command_name in USER_REVIEW_COMMANDS:
         return "사용자 전용입니다. 리포트 페이지에서 직접 답변하세요."
     if service_command_name == HERMES_SERVICE_NAME:

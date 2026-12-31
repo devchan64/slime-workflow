@@ -1235,3 +1235,15 @@ MCP에서 `list_management_gateway_commands`에 service `game-admin`을 전달�
 ## AnimationGPT 전투 모션 생성
 
 [AnimationGPT 모션 생성기](../workflow/domains/animationgpt/README.md)는 `/management/frame/animationgpt-generator/`와 통합 CLI `animationgpt`에서 같은 22관절 생성·상태·취소·이력·결과 다운로드 명령을 사용한다. 모델 준비 명령도 유지된다.
+
+## 3D 모델링 스튜디오
+
+모션·포즈의 `/management/frame/modeling-studio/`와 통합 CLI, MCP가 `modeling-studio` 명령을 공유한다. 기존 AnimationGPT가 추론을 담당하고 스튜디오는 완료된 작업 ID를 읽는다. GUI에서 `?project=가람-롱소드`처럼 로컬 프로젝트를 지정할 수 있다. 로컬 데이터가 없는 환경에서는 새 프로젝트로 시작한다.
+
+저장소 루트에서 `./scripts/workflow.sh command modeling-studio studio-list --payload-file request.json`을 실행한다. 목록 요청 파일은 빈 JSON 객체 `{}`다. 같은 명령을 통합 MCP의 `execute_management_gateway_command`에 전달할 때는 서비스, 명령과 입력을 다음과 같이 묶는다.
+
+```json
+{"service":"modeling-studio","command":"studio-trajectory","payload":{"project":"가람-롱소드","revision":3,"start":42,"end":44}}
+```
+
+에이전트는 `studio-read`에서 최신 리비전과 원본 작업을 확인한 후 궤적과 오차를 읽는다. [입력 예시와 복원 절차](modeling-studio/architecture-main.md)를 따른다. MCP는 새 파일 경로를 받지 않는다. 편집과 복원은 새 로컬 후보만 만든다.

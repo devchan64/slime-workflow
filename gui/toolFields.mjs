@@ -9,7 +9,7 @@ export const toolFieldLabels = new Map([
 
 const fieldByTool = new Map([
   ["story-editor","game-ui"],
-  ["dwpose-generator","motion"], ["kimodo-generator","motion"], ["animationgpt-generator","motion"],
+  ["dwpose-generator","motion"], ["kimodo-generator","motion"], ["modeling-studio","motion"], ["animationgpt-generator","motion"],
   ["sprite-palette-tool","assets"], ["sprite-sheet-editor","assets"], ["asset-editor","assets"], ["building-editor","assets"], ["effect-editor","assets"],
 ]);
 

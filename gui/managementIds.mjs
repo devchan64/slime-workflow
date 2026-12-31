@@ -2,6 +2,7 @@
 export const managementServiceIds = Object.freeze({
   agentHub: "agent-hub",
   animationGpt: "animationgpt",
+  modelingStudio: "modeling-studio",
   hermesModel: "hermes-model",
   lightx2vRuntime: "lightx2v-runtime",
   minimaxH3Int8Encoder: "minimax-h3-int8-encoder",

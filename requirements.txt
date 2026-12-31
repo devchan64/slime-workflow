@@ -4,3 +4,6 @@ PyYAML>=6.0
 jsonschema>=4.23
 opencv-python-headless>=4.10
 ./vendor/slime_engine-1.51.0-py3-none-any.whl
+
+numpy>=2.0
+scipy>=1.14

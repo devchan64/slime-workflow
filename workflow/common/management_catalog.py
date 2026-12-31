@@ -27,6 +27,7 @@ NATIVE_MANAGEMENT_APPLICATIONS = frozenset(['agent-hub',
  'dwpose-generator',
  'effect-editor',
  'hermes-agent',
+ 'modeling-studio',
  'animationgpt-generator',
  'kimodo-generator',
  'map-review',
@@ -54,6 +55,7 @@ NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'prompt-trans
 NATIVE_MANAGEMENT_APPLICATIONS = NATIVE_MANAGEMENT_APPLICATIONS | {'hermes-agent', 'agent-hub'}
 LEGACY_PAGE_IDENTIFIER_VALUES={'map-review':'map-review-iseulon','animation-2':'animation-1','animation-3':'animation-1'}
 REACT_REVIEW_PATHS = {'animationgpt-generator': '/management/frame/animationgpt-generator/',
+ 'modeling-studio': '/management/frame/modeling-studio/',
  'kimodo-generator': '/management/frame/kimodo-generator/',
  'asset-editor': '/management/frame/asset-editor/',
  'sprite-sheet-editor': '/management/frame/sprite-sheet-editor/',
@@ -98,6 +100,7 @@ DEFAULT_PAGE_RECORDS=(
     {'id':'world-map','label':'월드맵 검수','path':REACT_REVIEW_PATHS['world-map'],'category':MAP_REVIEW_CATEGORY,'uiMode':'react','description':'전체 맵 썸네일·노드·연결·원본 해시 검증'},
     {'id': 'sfx-dasheng-audiogen', 'label': 'Dasheng-AudioGen 효과음 생성기', 'path': REACT_REVIEW_PATHS['sfx-dasheng-audiogen'], 'category': 'sound-management', 'uiMode': 'react', 'description': '로컬 ROCm · 길이 자동 예측 · 시드 · 16kHz WAV'},
     {'id': 'music-minimax', 'label': 'MiniMax Music 3 음악 생성기', 'path': REACT_REVIEW_PATHS['music-minimax'], 'category': 'sound-management', 'uiMode': 'react', 'description': '연주곡·가사 입력과 최소·최대 길이 설정'},
+    {'id':'modeling-studio','label':'3D 모델링 스튜디오','path':REACT_REVIEW_PATHS['modeling-studio'],'category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'메시 · 리깅 · AnimationGPT · 무기 궤적과 IK · GLB 내보내기'},
     {'id':'animationgpt-generator','label':'AnimationGPT 모션 생성기','path':REACT_REVIEW_PATHS['animationgpt-generator'],'category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'CPU · 영어 전투 동작 설명 → 22관절 모션과 BODY18 영상'},
     {'id':'kimodo-generator','label':'Kimodo 모션 생성기','path':'/management/frame/kimodo-generator/','category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'ROCm · SOMA v1.2 · 텍스트→3D 모션 · 비양자화 BF16 인코더'},
     {'id':'minimax-h3-i2v-generator','label':'MiniMax H3 영상 생성기','path':'/management/frame/minimax-h3-i2v-generator/','category':ANIMATION_TOOL_CATEGORY,'uiMode':'react','description':'FL2VA 프레임 지정 · Ref2VA 고해상도 원화 참조'},

@@ -344,6 +344,10 @@ def _bind_generation_services(hermes_document_service):
     service_binding_records[sam2_service_contract.SERVICE] = bind_stored_management_service(
         _decline_unregistered_route, sam2_job_directory
     )
+    from workflow.domains.modeling_studio import contract as modeling_studio_contract
+    service_binding_records[modeling_studio_contract.STUDIO_SERVICE_NAME] = ManagementServiceBinding(
+        _decline_unregistered_route, modeling_studio_contract.STUDIO_PROJECT_ROOT, _reject_model_download_folder
+    )
     motion_service = management_command_registry.ANIMATIONGPT_MODEL_SERVICE
     motion_jobs, _ = resolve_generation_paths(management_runtime_environment.WORKFLOW_ROOT_DIRECTORY, motion_service)
     service_binding_records[motion_service] = bind_stored_management_service(_decline_unregistered_route, motion_jobs)
