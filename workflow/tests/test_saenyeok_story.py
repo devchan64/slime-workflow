@@ -18,9 +18,9 @@ class SaenyeokReleaseTest(TestCase):
         scenes = self.book["scenes"]
         hidden = {key for key, scene in scenes.items() if scene.get("picture") == "text-only"}
         self.assertEqual(hidden, {
-            "08.02", "08.11", "09.10", "11.03", "11.12", "13.06", "14.03",
-            "15.01", "16.06", "16.10", "17.03", "19.11", "20.06", "21.04",
-            "21.10", "22.04", "23.06", "24.10", "25.08", "28.06", "30.11",
+            "08.11", "09.10", "11.03", "11.12", "14.03",
+            "16.10", "17.03", "20.06", "21.04",
+            "21.10", "22.04", "23.06", "24.10", "28.06", "30.11",
             "32.07", "37.02", "37.08", "39.11", "41.03", "41.09", "42.09",
             "45.07", "45.09",
         })
@@ -34,6 +34,25 @@ class SaenyeokReleaseTest(TestCase):
                 if key not in hidden:
                     continue
                 with self.subTest(scene=key, choices=route["choices"]):
+                    self.assertTrue(scenes[key]["lines"])
+                    self.assertNotIn("picture", scenes[path[index + 1]])
+
+    def test_hold_uses_the_previous_illustrated_scene_on_every_route(self):
+        scenes = self.book["scenes"]
+        sources = {
+            "08.02": "08.01", "13.06": "13.05", "15.01": "14.11",
+            "16.06": "16.05", "19.11": "19.10", "25.08": "25.07",
+        }
+        held = {key for key, scene in scenes.items() if scene.get("picture") == "hold"}
+        self.assertEqual(held, set(sources))
+        for route in self.book["routes"]:
+            path = route["scenes"]
+            for key, source in sources.items():
+                with self.subTest(scene=key, choices=route["choices"]):
+                    index = path.index(key)
+                    self.assertGreater(index, 0)
+                    self.assertEqual(path[index - 1], source)
+                    self.assertNotIn("picture", scenes[source])
                     self.assertTrue(scenes[key]["lines"])
                     self.assertNotIn("picture", scenes[path[index + 1]])
 
