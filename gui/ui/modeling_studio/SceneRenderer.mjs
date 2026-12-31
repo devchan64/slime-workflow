@@ -1,3 +1,4 @@
+import { attachReviewShaders } from './ReviewShaders.mjs';
 import { attachTrajectoryHandles } from './TrajectoryHandles.mjs';
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -66,6 +67,11 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
   );
   const loadedSceneCopy = cloneSkeleton(inputModelAsset.scene);
   if (sceneStageName !== stages.source) displaySceneRoot.add(loadedSceneCopy);
+  const weaponNodeName = inputModelAsset.userData?.weaponName;
+  const weaponNodeObject =
+    weaponNodeName && loadedSceneCopy.getObjectByName(THREE.PropertyBinding.sanitizeNodeName(weaponNodeName));
+  const updateReviewDisplay =
+    sceneStageName !== stages.source ? attachReviewShaders(loadedSceneCopy, weaponNodeObject) : null;
   const animationStageMixer = new THREE.AnimationMixer(loadedSceneCopy);
   const selectedClipIndex = stageClipIndices[sceneStageName];
   if (selectedClipIndex !== undefined) {
@@ -78,14 +84,17 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     clipActionObject.setLoop(THREE.LoopOnce, 1);
     clipActionObject.clampWhenFinished = true;
     clipActionObject.play();
-    const weaponSceneObject = inputModelAsset.userData?.weaponName;
-    if (sceneStageName === stages.body && weaponSceneObject) {
-      const weaponBoneObject = loadedSceneCopy.getObjectByName(
-        THREE.PropertyBinding.sanitizeNodeName(weaponSceneObject),
-      );
-      if (weaponBoneObject) weaponBoneObject.visible = false;
-    }
+    if (sceneStageName === stages.body && weaponNodeObject) weaponNodeObject.visible = false;
   }
+  const gripMarkerMeshes = [0x52e9ff, 0xffad46].map((gripMarkerColor) => {
+    const gripMarkerMesh = new THREE.Mesh(
+      new THREE.SphereGeometry(0.021, 12, 8),
+      new THREE.MeshBasicMaterial({ color: gripMarkerColor, depthTest: false, transparent: true }),
+    );
+    gripMarkerMesh.renderOrder = 14;
+    displaySceneRoot.add(gripMarkerMesh);
+    return gripMarkerMesh;
+  });
   const rigLineObjects = chains.map(([guideLineColor, jointIndexList]) =>
     createGuideLine(
       displaySceneRoot,
@@ -93,6 +102,22 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
       jointIndexList.map(() => [0, 0, 0]),
     ),
   );
+  // 관절점은 연결선 버퍼를 공유하므로 재생 중에도 같은 프레임의 좌표를 쓴다.
+  for (const rigLineObject of rigLineObjects) {
+    const chainJointPoints = new THREE.Points(
+      rigLineObject.geometry,
+      new THREE.PointsMaterial({
+        size: 4,
+        sizeAttenuation: false,
+        color: rigLineObject.material.color,
+        transparent: true,
+        depthTest: false,
+      }),
+    );
+    chainJointPoints.frustumCulled = false;
+    chainJointPoints.renderOrder = 11;
+    rigLineObject.add(chainJointPoints);
+  }
   const handGuideObject = createGuideLine(displaySceneRoot, sceneStageColors[sceneStageName] ?? 0xffffff, [
     [0, 0, 0],
     [0, 0, 0],
@@ -156,6 +181,7 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     }
   });
   function showStudioFrame(motionFrameIndex, viewDisplaySettings) {
+    updateReviewDisplay?.(viewDisplaySettings);
     const currentJointValues =
       motionTrackData?.[
         sceneStageName === stages.source ? 'source' : sceneStageName === stages.final ? 'solved' : 'body'
@@ -173,7 +199,8 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     skeletonOverlayList.forEach((sceneGraphObject) => (sceneGraphObject.visible = viewDisplaySettings.rig));
     rigLineObjects.forEach((guideLineObject, currentItemIndex) => {
       guideLineObject.visible =
-        !!currentJointValues && (sceneStageName === stages.source || viewDisplaySettings.rig);
+        !!currentJointValues &&
+        (sceneStageName === stages.source || viewDisplaySettings.skeletonOnly || viewDisplaySettings.rig);
       if (guideLineObject.visible)
         setGuideEndpoints(
           guideLineObject,
@@ -201,9 +228,13 @@ function buildMotionStage(inputModelAsset, sceneStageName, motionTrackData, moti
     handGuideObject.visible = !!currentJointValues && viewDisplaySettings.paths;
     tipMarkerObject.visible = handGuideObject.visible;
     if (tipLineObject) tipLineObject.visible = viewDisplaySettings.paths;
+    for (const gripMarkerMesh of gripMarkerMeshes)
+      gripMarkerMesh.visible = handGuideObject.visible && !!stageTrackValues?.hands;
     if (!handGuideObject.visible) return;
     const [leftHandPosition, rightHandPosition] =
       stageTrackValues?.hands?.[motionFrameIndex] ?? currentJointValues.slice(20);
+    gripMarkerMeshes[0].position.fromArray(leftHandPosition);
+    gripMarkerMeshes[1].position.fromArray(rightHandPosition);
     const projectedWeaponTip =
       stageTrackValues?.tip?.[motionFrameIndex] ??
       vectorFromCoordinates(rightHandPosition)
@@ -454,6 +485,13 @@ export async function createStudioRenderer(
         cameraOrbitControls.target.clone(),
         studioSceneCamera.zoom,
       ];
+    },
+    focusStudioHead(headCenterCoordinates) {
+      setStudioCamera(
+        studioSceneCamera.position.clone().sub(cameraOrbitControls.target).toArray(),
+        vectorFromCoordinates(headCenterCoordinates),
+        5,
+      );
     },
     focusStudioHands(motionFrameIndex) {
       const gripCenterValue = studioAssetRecord.tracks?.final.center[motionFrameIndex];

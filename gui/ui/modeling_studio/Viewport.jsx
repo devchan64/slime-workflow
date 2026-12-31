@@ -1,3 +1,5 @@
+import { studioReviewShaders } from './ReviewShaders.mjs';
+const portraitMeshName = 'Portrait';
 import { studioCommandNames as commands, studioWorkspaceStages as workspace } from './studioClient.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import { createStudioRenderer, studioCameraDirections } from './SceneRenderer.mjs';
@@ -139,7 +141,12 @@ export default function StudioViewport({
     ),
   ].sort((firstFrameNumber, secondFrameNumber) => firstFrameNumber - secondFrameNumber);
   const selectedStageKeys = compareModesList[comparisonViewMode];
+  const portraitMeshPart = studioRevisionData.structure.parts.find(
+    (meshPartRecord) => meshPartRecord.name === portraitMeshName,
+  );
+  const [showCharacterMesh, setShowCharacterMesh] = useState(false);
   const [viewDisplaySettings, setViewDisplaySettings] = useState({
+    shaderMode: 0,
     paths: true,
     rig: false,
   });
@@ -164,6 +171,8 @@ export default function StudioViewport({
     studioRenderSession = useRef(),
     savedCameraState = useRef();
   const isModelView = comparisonViewMode === modelOnlyMode;
+  const editingWeaponMotion = activeWorkspaceStage === workspace.motion && !isModelView;
+  const skeletonOnly = editingWeaponMotion && !showCharacterMesh;
   const displayedStudioAsset = isModelView
     ? {
         ...studioRevisionData,
@@ -217,9 +226,17 @@ export default function StudioViewport({
     if (isRendererReady)
       studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, {
         ...viewDisplaySettings,
+        skeletonOnly,
         handles: viewDisplaySettings.handles && !isPlaybackActive && !isEditingDisabled,
       });
-  }, [isRendererReady, currentFrameNumber, viewDisplaySettings, isPlaybackActive, isEditingDisabled]);
+  }, [
+    isRendererReady,
+    currentFrameNumber,
+    skeletonOnly,
+    viewDisplaySettings,
+    isPlaybackActive,
+    isEditingDisabled,
+  ]);
   useEffect(() => {
     if (!isPlaybackActive || !isRendererReady || isModelView) return;
     let animationRequestId;
@@ -259,14 +276,17 @@ export default function StudioViewport({
         studioCanvasElement.current,
         studioRenderSession.current,
         studioRevisionData,
-        { ...viewDisplaySettings, handles: false },
+        { ...viewDisplaySettings, shaderMode: 0, handles: false },
         shouldEncodeVideo,
         setExportProgressFrame,
       );
     } catch (renderFailureReason) {
       reportStudioError(renderFailureReason.message);
     } finally {
-      studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, viewDisplaySettings);
+      studioRenderSession.current?.showStudioFrame(currentFrameNumber - 1, {
+        ...viewDisplaySettings,
+        skeletonOnly,
+      });
       updateExportStatus(false);
       setExportProgressFrame(0);
     }
@@ -298,6 +318,42 @@ export default function StudioViewport({
             ))}
           </select>
         )}
+        {editingWeaponMotion && (
+          <label>
+            <input
+              type="checkbox"
+              checked={showCharacterMesh}
+              onChange={(inputChangeEvent) => setShowCharacterMesh(inputChangeEvent.target.checked)}
+            />{' '}
+            캐릭터 메시
+          </label>
+        )}
+        {!skeletonOnly && (
+          <label>
+            검수 셰이더{' '}
+            <select
+              aria-label="검수 셰이더"
+              value={viewDisplaySettings.shaderMode}
+              onChange={(inputChangeEvent) =>
+                setViewDisplaySettings({
+                  ...viewDisplaySettings,
+                  shaderMode: Number(inputChangeEvent.target.value),
+                })
+              }
+            >
+              {studioReviewShaders.map((shaderDisplayLabel, shaderModeIndex) => (
+                <option key={shaderDisplayLabel} value={shaderModeIndex}>
+                  {shaderDisplayLabel}
+                </option>
+              ))}
+            </select>
+          </label>
+        )}
+        {isModelView && portraitMeshPart && (
+          <button onClick={() => studioRenderSession.current?.focusStudioHead(portraitMeshPart.center)}>
+            두상 확대
+          </button>
+        )}
         {Object.keys(studioCameraDirections).map((displayLabelText) => (
           <button
             key={displayLabelText}
@@ -327,7 +383,7 @@ export default function StudioViewport({
               })
             }
           />{' '}
-          골격
+          {skeletonOnly ? '리그 본 추가 표시' : '골격'}
         </label>
         {!isModelView && (
           <label>
@@ -415,6 +471,9 @@ export default function StudioViewport({
           </details>
         </aside>
         <div className="studio-player">
+          {editingWeaponMotion && viewDisplaySettings.paths && (
+            <small>파지점 · 왼손 하늘색 / 오른손 주황색</small>
+          )}
           <div className="studio-view" data-panels={selectedStageKeys.length}>
             <canvas key={comparisonViewMode} ref={studioCanvasElement} aria-label="모델과 무기 궤적" />
             {selectedStageKeys.map((motionStageRecord, currentItemIndex) => (

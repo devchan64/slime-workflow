@@ -60,7 +60,7 @@ def load_surface_attributes(studio_binary_model, mesh_part_record, vertex_positi
     return np.column_stack((vertex_color_values, texture_coordinate_values)), texture_pixel_values
 
 
-def visible_triangle_samples(projected_vertex_array, triangle_index_array):
+def visible_triangle_samples(projected_vertex_array, triangle_index_array, *, depth_view_list=None):
     """삼각형 경계 안의 정수 표본에서 깊이가 가장 큰 표면과 무게중심 좌표를 선택한다."""
     triangle_screen_points = projected_vertex_array[triangle_index_array, :2]
     pixel_box_minimum = np.ceil(triangle_screen_points.min(1)).astype(int)
@@ -127,6 +127,11 @@ def visible_triangle_samples(projected_vertex_array, triangle_index_array):
         )
         triangle_buffer_indices[visible_pixel_coordinates] = valid_face_indices[visible_pixel_mask]
         weight_buffer_values[visible_pixel_coordinates] = valid_weight_values[visible_pixel_mask]
+    if depth_view_list is not None:
+        # 카메라 쪽이 양수인 직교 투영 깊이(m). 배경은 측정값과 구분한다.
+        depth_view_list.append(
+            np.where(triangle_buffer_indices >= 0, depth_buffer_values, np.nan).astype(np.float32)
+        )
     return triangle_buffer_indices, weight_buffer_values
 
 
@@ -137,6 +142,8 @@ def render_surface_view(
     vertex_attribute_values,
     texture_image_list,
     vertex_part_indices,
+    *,
+    depth_view_list=None,
 ):
     depth_projection_axis = np.cross(horizontal_projection_axis, [0, 1, 0])
     projected_vertex_array = np.column_stack(
@@ -149,7 +156,7 @@ def render_surface_view(
         )
     )
     visible_face_indices, visible_weight_values = visible_triangle_samples(
-        projected_vertex_array, triangle_index_array
+        projected_vertex_array, triangle_index_array, depth_view_list=depth_view_list
     )
     visible_pixel_mask = visible_face_indices >= 0
     visible_vertex_indices = triangle_index_array[visible_face_indices[visible_pixel_mask]]
@@ -192,7 +199,7 @@ def encode_surface_colors(linear_color_values):
     ).astype(np.uint8)
 
 
-def collect_comparison_views(studio_binary_model, reference_image_bytes):
+def collect_comparison_views(studio_binary_model, reference_image_bytes, *, depth_view_list=None):
     world_vertex_positions, triangle_index_array, source_mesh_parts = projection.collect_world_geometry(
         studio_binary_model
     )
@@ -238,6 +245,7 @@ def collect_comparison_views(studio_binary_model, reference_image_bytes):
             vertex_attribute_values,
             texture_image_list,
             vertex_part_indices,
+            depth_view_list=depth_view_list,
         )
         comparison_view_list.append(
             (reference_color_image, model_color_image, aligned_pixel_mask, model_pixel_mask, model_part_indices)

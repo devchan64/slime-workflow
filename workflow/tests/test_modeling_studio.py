@@ -227,12 +227,33 @@ class AppearanceEvaluationTests(unittest.TestCase):
         for expected_face_index, ordered_triangle_indices in enumerate(
             (triangle_index_array[::-1], triangle_index_array)
         ):
+            mesh_depth_views = []
             visible_face_indices, visible_weight_values = visible_triangle_samples(
-                projected_vertex_array, ordered_triangle_indices
+                projected_vertex_array,
+                ordered_triangle_indices,
+                depth_view_list=mesh_depth_views,
             )
+            self.assertEqual(mesh_depth_views[0][2, 2], 1.0)
+            self.assertTrue(np.isnan(mesh_depth_views[0][0, 0]))
             self.assertEqual(visible_face_indices[2, 2], expected_face_index)
             self.assertEqual(visible_face_indices[0, 0], -1)
             np.testing.assert_allclose(visible_weight_values[2, 2], [0.6, 0.2, 0.2])
+
+    def test_depth_order_ignores_scale_and_rejects_flat_inputs(self):
+        from workflow.domains.modeling_studio.depth_review import compare_depth_ranks
+
+        reference_depth_map = np.arange(100).reshape(10, 10)
+        shared_pixel_mask = np.ones_like(reference_depth_map, dtype=bool)
+        for depth_scale_factor in (1, -1):
+            mesh_depth_map = 15 + reference_depth_map * depth_scale_factor
+            self.assertAlmostEqual(
+                compare_depth_ranks(reference_depth_map, mesh_depth_map, shared_pixel_mask),
+                depth_scale_factor,
+            )
+        self.assertIsNone(
+            compare_depth_ranks(reference_depth_map, shared_pixel_mask.astype(float), shared_pixel_mask)
+        )
+        self.assertIsNone(compare_depth_ranks(reference_depth_map, reference_depth_map, ~shared_pixel_mask))
 
     def test_identical_views_and_independent_silhouette_target(self):
         from workflow.domains.modeling_studio.appearance import summarize_appearance_scores
