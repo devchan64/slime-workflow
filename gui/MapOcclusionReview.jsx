@@ -1,0 +1,64 @@
+import React,{useState} from 'react';
+
+const reviewLayerNames = Object.freeze({
+  scenery:'소품',building:'건물',guard:'경비센터',road:'도로',actor:'인물',
+  exit:'출구',entrance:'입구',sign:'명패',
+});
+
+function formatLayerIdentity(currentLayerRecord) {
+  return [reviewLayerNames[currentLayerRecord.kind],currentLayerRecord.id].join(' ');
+}
+
+function RotationReviewResult({rotationReviewRecord}) {
+  const {angle,measuredLayerRecords,roadCoverRecords,missingSourceIds,unavailableLayerIds,captureLayerErrors}=rotationReviewRecord;
+  const allLayerRecords=[...measuredLayerRecords,...roadCoverRecords];
+  const uncertainLayerIds=new Set([...missingSourceIds,...unavailableLayerIds,
+    ...allLayerRecords.filter(currentLayerRecord=>currentLayerRecord.incomplete).map(currentLayerRecord=>currentLayerRecord.id)]);
+  const coveredLayerRecords=allLayerRecords.filter(currentLayerRecord=>currentLayerRecord.coveredRatio>0)
+    .sort((firstLayerRecord,secondLayerRecord)=>secondLayerRecord.coveredRatio-firstLayerRecord.coveredRatio);
+  return <details>
+    <summary>{angle}° · 표시 {measuredLayerRecords.length}개 · 도로 {roadCoverRecords.length}면 · 겹침 {coveredLayerRecords.length}건 · 미판정 {uncertainLayerIds.size}개</summary>
+    {uncertainLayerIds.size>0 && <p>미판정 대상 또는 누락된 원본 {[...uncertainLayerIds].join(', ')}</p>}
+    {captureLayerErrors.map((layerCaptureError,errorRecordIndex)=><p key={errorRecordIndex}>{layerCaptureError.id} · {layerCaptureError.reason}</p>)}
+    <ol>{coveredLayerRecords.map((currentLayerRecord,layerRecordIndex)=>{
+      const {position,coveredRatio,coveringLayerAreas,approximate,incomplete}=currentLayerRecord;
+      const usesEstimatedPlate=approximate||coveringLayerAreas.some(currentCoverLayer=>currentCoverLayer.approximate);
+      return <li key={layerRecordIndex}>
+        {formatLayerIdentity(currentLayerRecord)} ({position?.column}, {position?.row}) · {(100*coveredRatio).toFixed(1)}%
+        {incomplete?' 이상 · 미판정':''}{usesEstimatedPlate?' · 명패 근사':''} · 앞쪽 {coveringLayerAreas.map(formatLayerIdentity).join(', ')}
+      </li>;
+    })}</ol>
+  </details>;
+}
+
+export default function MapOcclusionReview({currentComponentView,currentMapDraft}) {
+  const [lastMapReview,setLastMapReview]=useState(null);
+  const rotationReviewRecords=lastMapReview?.draft===currentMapDraft ? lastMapReview?.records ?? [] : [];
+  const [reviewFailureMessage,setReviewFailureMessage]=useState('');
+  function inspectCurrentMap(){
+    try {
+      const rotationReviewRecords=currentComponentView.inspectMapRotations();
+      for(const rotationReviewRecord of rotationReviewRecords){
+        const {measuredLayerRecords,roadCoverRecords,missingSourceIds,unavailableLayerIds,captureLayerErrors}=rotationReviewRecord;
+        if(![measuredLayerRecords,roadCoverRecords,missingSourceIds,unavailableLayerIds,captureLayerErrors].every(Array.isArray)){
+          throw Error(`검사 결과가 불완전합니다. 페이지를 새로 불러오세요. 받은 항목 ${Object.keys(rotationReviewRecord).join(", ")}`);
+        }
+      }
+      setLastMapReview({draft:currentMapDraft,records:rotationReviewRecords});
+      setReviewFailureMessage('');
+    } catch (reviewCaptureError) {
+      setLastMapReview(null);
+      setReviewFailureMessage(reviewCaptureError.message);
+    }
+  }
+  const firstReviewRecord=rotationReviewRecords[0];
+  return <section className="ui-control-panel" aria-label="지도 가림 검사">
+    <button type="button" onClick={inspectCurrentMap}>네 방향 가림 검사</button>
+    {reviewFailureMessage && <p role="alert">{reviewFailureMessage}</p>}
+    {firstReviewRecord && <>
+      <p role="status">{firstReviewRecord.map} · 관찰 칸 ({firstReviewRecord.character.column}, {firstReviewRecord.character.row}) · 배율 {Math.round(firstReviewRecord.scale*100)}% · 검사 시점의 계산 결과</p>
+      <p>앞쪽 그림이 가린 면적순입니다. 명패는 사각형으로 추정하며 도로 겹침은 통행 가능 여부와 다릅니다. 절벽과 움직이는 효과는 화면에서 별도로 확인하세요.</p>
+      {rotationReviewRecords.map(rotationReviewRecord=><RotationReviewResult key={rotationReviewRecord.angle} rotationReviewRecord={rotationReviewRecord}/>)}
+    </>}
+  </section>;
+}

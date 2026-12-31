@@ -1,3 +1,4 @@
+import MapOcclusionReview from "./MapOcclusionReview.jsx";
 import { brushTool } from './ui/map/map-brush-controls.js';
 import { draftAction, mapObjectKind } from './mapDraftIds.mjs';
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
@@ -509,6 +510,7 @@ export default function MapReview(){
           onLocate={locateComponent} onInspect={entry=>{setBatch(false);inspectCell(entry.position,entry);}}/>}
       </div>
     </div>
+    {ready && componentView && <MapOcclusionReview key={title} currentMapDraft={draft} currentComponentView={componentView}/> }
     <details><summary>지도 키보드 조작법</summary>
       <p id="map-keyboard-help">지도에 초점을 둔 뒤 방향키로 화면 이동, Shift+방향키로 캐릭터 이동, +·−로 확대·축소, 0으로 전체 보기를 사용할 수 있습니다.{field && " 셀 검수에서 열·행 입력으로도 조회할 수 있습니다."}</p>
     </details>
