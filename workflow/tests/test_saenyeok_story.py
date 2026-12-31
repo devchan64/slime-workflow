@@ -42,18 +42,27 @@ class SaenyeokReleaseTest(TestCase):
         sources = {
             "08.02": "08.01", "13.06": "13.05", "15.01": "14.11",
             "16.06": "16.05", "19.11": "19.10", "25.08": "25.07",
+            "49.05": "49.04", "49.07": "49.06", "51.01": "50.10",
+            "55.02": "55.01", "55.06": "55.05", "55.10": "55.09",
+            "56.06": "56.05", "57.02": "57.01", "61.05": "61.04", "62.09": "62.08",
         }
         held = {key for key, scene in scenes.items() if scene.get("picture") == "hold"}
         self.assertEqual(held, set(sources))
-        for route in self.book["routes"]:
+        for route_index, route in enumerate(self.book["routes"]):
             path = route["scenes"]
-            for key, source in sources.items():
+            ending = "61.05" if route["choices"][-1] == "먼저 깨운다" else "62.09"
+            expected = (held - {"61.05", "62.09"}) | {ending}
+            self.assertEqual(held.intersection(path), expected)
+            for key in expected:
+                source = sources[key]
                 with self.subTest(scene=key, choices=route["choices"]):
                     index = path.index(key)
                     self.assertGreater(index, 0)
                     self.assertEqual(path[index - 1], source)
                     self.assertNotIn("picture", scenes[source])
-                    self.assertTrue(scenes[key]["lines"])
+                    scene = scenes[key]
+                    lines = scene["variants"][route_index] if "variants" in scene else scene["lines"]
+                    self.assertTrue(lines)
                     self.assertNotIn("picture", scenes[path[index + 1]])
 
     def test_reunion_mentions_only_the_selected_document(self):
