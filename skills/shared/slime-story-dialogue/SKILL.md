@@ -15,6 +15,8 @@ description: SLIME 캐릭터 이름을 짓거나 검수·변경하고 메인스�
 
 ## 사건과 서사 연속성
 
+이동 버튼이 열리기 직전 문장과 도착 직후 문장을 짝지어 인물의 현재 위치와 시제를 확인한다. 선택 순서가 달라지는 회상은 해당 경로에서 먼저 접한 사실만 쓴다. 조사 정답에 필요한 단서는 선택 전에 읽을 수 있는 문장이나 실제 표시 크기에서 식별되는 그림으로 확인한다.
+
 사건을 추가하거나 순서를 바꿀 때는 [서사 연속성 기준](../../../docs/story-editor/narrative-main.md)과 [사건별 검증 절차](references/writing-main.md#사건과-지역-장의-연속성)를 따른다. 앞선 선택과 인계 결과를 후속 장면까지 대조한다.
 
 새녘편을 집필하거나 다른 작품에 별우물 설정을 인용할 때는 [별우물의 밤샘 당번과 꿈의 기록](https://github.com/devchan64/slime-lore/blob/main/world/society/saenyeok-observation-main.md)과 해당 장 원문을 함께 읽는다. 로컬 원본은 `slime-lore/world/society/saenyeok-observation-main.md`다.
