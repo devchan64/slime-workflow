@@ -65,6 +65,27 @@ class SaenyeokReleaseTest(TestCase):
                     self.assertTrue(lines)
                     self.assertNotIn("picture", scenes[path[index + 1]])
 
+    def test_new_illustrations_wait_for_their_narrative_cue(self):
+        scenes = self.book["scenes"]
+        first_visible = {
+            "48.09": 1, "53.03": 1, "54.10": 1, "58.06": 1,
+            "59.02": 3, "60.11": 0, "62.02": 1, "63.09": 1,
+        }
+        for index, route in enumerate(self.book["routes"]):
+            self.assertEqual("62.02" in route["scenes"], route["choices"][-1] == "함께 남는다")
+            for key, start in first_visible.items():
+                if key not in route["scenes"]:
+                    continue
+                with self.subTest(scene=key, route=index):
+                    scene = scenes[key]
+                    self.assertNotIn("picture", scene)
+                    lines = scene["variants"][index] if "variants" in scene else scene["lines"]
+                    self.assertGreater(len(lines), start)
+                    self.assertEqual(
+                        [line.get("picture") for line in lines],
+                        ["text-only"] * start + [None] * (len(lines) - start),
+                    )
+
     def test_reunion_mentions_only_the_selected_document(self):
         variants = self.book["scenes"]["63.01"]["variants"]
         expected = {"먼저 깨운다": "함께 서명한 종이를", "함께 남는다": "채택 뒤 남긴 별지를"}

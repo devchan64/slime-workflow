@@ -54,6 +54,9 @@ READING_BOOK = "63.08"
 ACTION_PREFIX = {61: "먼저 깨운 경우 ", 62: "남은 경우 "}
 SHARED_PREFIX = "양쪽 모두 "
 FINAL_SMILE = "63.11"
+# 첫 지문을 읽은 다음 발화부터 공개한다. 담 너머 손짓은 마지막 지문까지 기다린다.
+AFTER_NARRATION = ("48.09", "53.03", "54.10", "58.06", "62.02", "63.09")
+OFFERED_HAND = "59.02"
 PAPER_ORIGINAL = "새녘이 마당에서 함께 서명한 종이 또는 채택 뒤 남긴 별지를 자기 쪽에만 넣는다."
 PAPER_BY_CHAPTER = {
     61: "새녘이 마당에서 함께 서명한 종이를 자기 쪽에만 넣는다.",
@@ -344,6 +347,18 @@ def compile_story(source):
     paper = scenes[PAPER_SCENE]
     paper.update(variants=paper_variants(paper.pop("lines"), combinations))
     show_reading_book_action(scenes[READING_BOOK]["variants"], combinations)
+    for scene_id in AFTER_NARRATION:
+        scene = scenes[scene_id]
+        scripts = scene["variants"] if "variants" in scene else [scene["lines"]]
+        for lines in scripts:
+            if len(lines) < 2 or lines[0]["speaker"] or not lines[1]["speaker"]:
+                raise ValueError(f"{scene_id} 첫 지문과 대화 위치를 확인하세요.")
+            lines[0].update(picture=TEXT_ONLY)
+    hand = scenes[OFFERED_HAND]["lines"]
+    if len(hand) != 4 or hand[-1]["speaker"]:
+        raise ValueError("59.02 마지막 손짓 지문을 확인하세요.")
+    for line in hand[:-1]:
+        line.update(picture=TEXT_ONLY)
     # 새녘의 대답까지는 그림을 숨기고 문이 다시 열리는 지문에서 공개한다.
     ending = scenes[FINAL_SMILE]["lines"]
     if len(ending) != 5 or ending[-1]["speaker"]:
