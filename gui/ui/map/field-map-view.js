@@ -1,3 +1,4 @@
+import {reviewDepthOptions} from './field-map-renderer.js';
 import {gameSurfacePolicy,applyTerrainAmbientTint,mountTerrainEffectLayer} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 import {createTownTerrainBlend,resolveCityTileTextures,resolveTownGroundFrame,resolveReedFrameForMap,drawWaypoint,updateWaypointLabels,resolveFieldTileTextures,collectTerrainTextureSources,createTerrainAtlas,TERRAIN_ATLAS,drawCityBuildingSprite,resolveCityGroundDepth,TERRAIN_DEPTH,mapAnnotationDepth,resolveMapTileSize,resolveGrassFrameForMap,resolvePavingFrameForMap,selectFieldRoadFrame} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/town-renderer.mjs';
 import {GAME_EFFECT_KEYS,GAME_TOWER_TEXTURE,RENDER_DATA,MAP_BUFFER_WIDTH,MAP_BUFFER_HEIGHT,drawActorContactShadow,roadConnections,waterConnections} from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/game-render-profile.mjs';
@@ -471,7 +472,8 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
    if(currentReviewDisposed)throw Error('맵 검수 화면이 닫혔습니다.');
    const surface={...currentMapRecord,...gameSurfacePolicy(currentMapRecord)};
    const currentMapSignature=JSON.stringify([currentMapRecord.id,currentViewSettings.rotation,currentViewSettings.edges,currentViewSettings.tileEdges,currentViewSettings.blockedAreas,currentViewSettings.temporaryBillboard]);
-   const currentDepthPosition=currentCellPosition=>resolveFieldSurfaceDepth(currentCellPosition,currentMapRecord,{...FIELD_RENDER_METRICS,rotation:currentViewSettings.rotation});
+   const depthOptions=reviewDepthOptions(currentMapRecord,currentViewSettings.rotation);
+   const currentDepthPosition=currentCellPosition=>resolveFieldSurfaceDepth(currentCellPosition,currentMapRecord,depthOptions);
    if(currentMapSignature!==currentTownMapSignature){
     for(const currentRenderObject of [...currentFieldScene.children.list])if(currentRenderObject.scene)currentRenderObject.destroy();
     drawMapBackdrop(currentMapRecord,currentProjectPosition);
@@ -493,7 +495,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
         currentScreenPoint,currentTileDimensions,currentViewSettings.rotation,groundDepth);
       const currentTileTextures=resolveCityTileTextures(currentFieldScene,currentTerrainName,currentMapRecord.id,currentConnectionMask);
       if(blend)currentTileTextures.ground=blend.ground;
-      drawFieldCellObjects(currentFieldScene,currentCellPosition,surface,{...FIELD_RENDER_METRICS,...(!elevated && blend ? {groundDepth} : {}),tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,originX:0,originY:0,rotation:currentViewSettings.rotation},currentTileTextures,currentCellDepth,currentViewSettings.edges);
+      drawFieldCellObjects(currentFieldScene,currentCellPosition,surface,{...FIELD_RENDER_METRICS,...(!elevated && blend ? {groundDepth} : {}),tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,originX:0,originY:0,...depthOptions},currentTileTextures,currentCellDepth,currentViewSettings.edges);
      }else{
       const garden=drawGardenTile(currentFieldScene,currentMapRecord,currentCellPosition,currentTerrainName,
         currentScreenPoint,currentTileDimensions,currentViewSettings.rotation,groundDepth);
@@ -510,7 +512,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      drawReviewTileBoundary(currentFieldScene,currentProjectPosition(currentTilePosition),currentTileDimensions.width,currentTileDimensions.height,resolveCityGroundDepth(currentDepthPosition(currentTilePosition),currentMapRecord)+TERRAIN_DEPTH.surface+.01);
     }
     const scenery=currentMapRecord.objects??[];
-    const options={tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation};
+    const options={tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,...depthOptions};
     for(const object of scenery){
      const center=currentProjectPosition(object.position);
      const depth=resolveFieldSceneryDepth(object,currentMapRecord,options);
@@ -535,7 +537,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const currentWaypointPoint=currentProjectPosition(currentConnectionRecord);
      currentTownWaypointObjects.push(drawWaypoint(currentFieldScene,currentConnectionRecord,currentWaypointPoint.x,currentWaypointPoint.y).setDepth(mapAnnotationDepth(currentMapRecord)));
     }
-    if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;drawTemporaryBillboard(p,currentMapRecord,currentProjectPosition(p),{...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,rotation:currentViewSettings.rotation});}
+    if(currentViewSettings.temporaryBillboard){const p=currentViewSettings.temporaryBillboard;drawTemporaryBillboard(p,currentMapRecord,currentProjectPosition(p),{...FIELD_RENDER_METRICS,tileWidth:currentTileDimensions.width,tileHeight:currentTileDimensions.height,...depthOptions});}
     currentTownMapSignature=currentMapSignature;
    }
    const currentActorSignature=JSON.stringify([currentViewSettings.character,currentViewSettings.characterCell,currentViewSettings.storyFrame?.actors,currentViewSettings.storyFrame?.markers,currentViewSettings.storyFrame&&currentViewSettings.scale,currentMapRecord.ambientTint]);

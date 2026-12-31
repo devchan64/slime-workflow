@@ -54,3 +54,27 @@ test('바닥 위와 화면 밖의 좌표를 구분한다', () => {
   assert.equal(pickFieldReviewSurface(selectionScreenPoint, fieldReviewFrame, true), null);
   assert.equal(pickFieldReviewCell({ x: 11, y: 11 }, fieldReviewFrame), null);
 });
+
+test('직사각형 지도 네 시점에서 지면과 소품의 깊이는 게임의 회전된 셀 순서를 따른다', async () => {
+  const {reviewDepthOptions} = await import('data:text/javascript,' + encodeURIComponent(fieldAdapterSource));
+  const {resolveFieldSurfaceDepth, resolveFieldSceneryDepth} = await import(
+    new URL('field-renderer.mjs', fieldRendererDirectory)
+  );
+  const map = {columns: 7, rows: 4};
+  const base = resolveFieldSurfaceDepth({column: 0, row: 0}, map);
+  for (let column = 0; column < map.columns; column++) {
+    for (let row = 0; row < map.rows; row++) {
+      const cell = {column, row};
+      const views = [cell, {column: 3-row, row: column}, {column: 6-column, row: 3-row}, {column: row, row: 6-column}];
+      for (const [rotation, view] of views.entries()) {
+        const options = reviewDepthOptions(map, rotation);
+        const depth = resolveFieldSurfaceDepth(cell, map, options);
+        assert.equal(depth, resolveFieldSurfaceDepth(view, map));
+        assert.ok(depth >= base);
+        const decoration = {kind: 'decoration', position: cell, tileAnchor: 'center'};
+        assert.equal(resolveFieldSceneryDepth(decoration, map, options),
+          resolveFieldSceneryDepth({...decoration, position: view}, map));
+      }
+    }
+  }
+});

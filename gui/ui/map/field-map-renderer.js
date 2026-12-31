@@ -1,5 +1,6 @@
 import {
   gameSurfacePolicy,
+  rotateSurfacePosition,
   resolveMapRenderOptions,
   buildFieldCellGeometry,
   projectSurfaceCell,
@@ -7,12 +8,20 @@ import {
   containsSurfacePoint,
 } from './vendor/field-renderer/__FIELD_RENDERER_VERSION__/field-renderer.mjs';
 
+// 게임은 회전한 맵의 좌상단부터 깊이를 센다. 검수 화면의 투영 원점은 그대로 두고
+// 반대 꼭짓점이 음수로 이동한 만큼만 보정해 외곽 배경이 지형 위로 올라오지 않게 한다.
+export function reviewDepthOptions(map, rotation = 0) {
+  const corner = rotateSurfacePosition({column: map.columns - 1, row: map.rows - 1}, rotation);
+  const depthOrigin = {column: Math.max(0, -corner.column), row: Math.max(0, -corner.row)};
+  return {rotation, depthOrigin};
+}
+
 // 검수 어댑터는 공용 렌더러의 면 목록으로 화면 범위와 선택만 계산한다.
 export function createFieldReviewFrame(map, currentQuarterTurns) {
   const currentMapSurface = {...map, ...gameSurfacePolicy(map)};
   const currentRenderOptions = {
     ...resolveMapRenderOptions(currentMapSurface),
-    rotation: currentQuarterTurns,
+    ...reviewDepthOptions(map, currentQuarterTurns),
   };
   const currentCellRecords = [];
   for (let currentRowIndex = 0; currentRowIndex < currentMapSurface.rows; currentRowIndex++)
