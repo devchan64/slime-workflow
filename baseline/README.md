@@ -56,6 +56,26 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
   - 페인 신장 175cm 기준으로 왼쪽부터 페인 장창 약 188cm, 만월 장창 약 181cm, 장봉 약 156cm, 양손 연습검 약 127cm다. 머리카락을 포함한 그림에서 환산한 작화 참고값이다. 가슴 보호구는 아래 판정 장비 원화를 따른다.
 - [페인편 대련 판정 장비](props/feinn-judging-main.png) · `baseline.props.feinn-judging` · `main` · ImageGen · `feinn-equipment-continuity-r1/feinn-judging` · SHA-256 `2d054ede98d84f46ec8b941a44da7a9d1864ba90df53e48c4a6b28281e8f248a`
   - 가슴 유효 면에 닫힌 원과 옆끈의 열린 잔광을 구분한다. 판정석은 한 쌍이다. 57.12~58.02는 뒷덮개의 절개와 실 위치만 참조한다. 60.03의 옆끈은 교체한 덮개와 별개다.
+- [페인편 갈대나루 섬유 짐](props/feinn-fiber-main.png) · `baseline.props.feinn-fiber` · `main` · ImageGen · `feinn-recurring-props-01-r1/feinn-fiber` · SHA-256 `f0fe378857012e3e673c7a8c9320d4b5c7184bd8535104747b7e58868e5b350c`
+  - 01·09·56장. 널청에서는 젖은 천을 길게 펴고 하역 중에는 접은 짐을 주고받는다.
+- [페인편 두 교관의 국그릇과 숟가락](props/feinn-tableware-main.png) · `baseline.props.feinn-tableware` · `main` · ImageGen · `feinn-recurring-props-01-r2/feinn-tableware` · SHA-256 `8b72c94dfdd7268dbd036122054eefabf1af7c673db1fd3867696c9be1f67204`
+  - 01·08·32·50·61장. 두 교관의 식기는 갈색 테가 있는 국그릇과 붉은 나무 숟가락이다. 인물보다 눈에 띄는 잔금·반점·반사광을 줄이고 갈색 테와 접촉 그림자는 남긴다.
+- [페인편 도장 연결문과 새집의 열쇠](props/feinn-keys-main.png) · `baseline.props.feinn-keys` · `main` · ImageGen · `feinn-recurring-props-01-r1/feinn-keys` · SHA-256 `a60834cb8ef5cc4c774020320f1d6149882e66a4e49650547678f1ec27c1f293`
+  - 07장 연결문은 둥근 철제 열쇠 하나, 30~31장 새집은 같은 모양의 황동 열쇠 둘이다. 50장 겨울 집 열쇠와 섞지 않는다.
+- [페인편 가새의 매달린 연습 인형](props/feinn-dummy-main.png) · `baseline.props.feinn-dummy` · `main` · ImageGen · `feinn-recurring-props-01-r1/feinn-dummy` · SHA-256 `17c36cb17058a81be00a8b5891a24b745cfa1b6a082768ad10eb715c984f276e`
+  - 16장. 윗고리에서 분리되는 천 인형으로 발이 따로 흔들린다. 켠이 내린 뒤 가새가 벽에 걸어 둔다.
+- [페인편 비껴의 장창 미끄럼끈](props/feinn-grip-main.png) · `baseline.props.feinn-grip` · `main` · ImageGen · `feinn-recurring-props-01-r1/feinn-grip` · SHA-256 `018c5f97bf05811da16ef8ece19d1ecb481f7046f6a2de4036c4277515d4beeb`
+  - 43.05~47.03. 비껴의 창에만 묶인 미끄럼끈이다. 조정 뒤 두 손가락 길이만 남긴다. 만월의 뒷덮개 실과 구분한다.
+- [페인편 살랑의 여섯째 결승 부채](props/feinn-handfan-main.png) · `baseline.props.feinn-handfan` · `main` · ImageGen · `feinn-recurring-props-02-r1/feinn-handfan` · SHA-256 `de909187c82944c995129f2efbdbd481550ab07c79072588698ba321e2b632e9`
+  - 03장. 여섯째 결승 기념품이다. 배에서 난간과 겹쳐 보면 만월의 낮은 뒷손부터 가려진다. 판정 자료로 쓰지 않는다.
+- [페인편 살랑의 양면 둥근 부채](props/feinn-fan-main.png) · `baseline.props.feinn-fan` · `main` · ImageGen · `feinn-recurring-props-02-r1/feinn-fan` · SHA-256 `7b4449345f1d4cec25080ebd96aa511df9728b276912415b4a985ba44c0478d0`
+  - 06장. 둥근 부채 한 자루의 앞면은 해, 뒷면은 물에 비친 빛이다. 테와 손잡이를 유지한다.
+- [페인편 길드 창구에서 보이는 증서 겉면](props/feinn-credential-main.png) · `baseline.props.feinn-credential` · `main` · ImageGen · `feinn-recurring-props-02-r1/feinn-credential` · SHA-256 `9db77dbd3e3940488e4a5d02ea823770bbb045bf4c7baffcd8f8bcf5963be3f0`
+  - 10·12·30·59·65장. 닫힌 증서의 겉면만 보인다. 신원과 잔액을 가리고 59장에서는 사비 대련의 보증금 반환 때만 쓴다.
+- [페인편 두 교관의 얼굴이 맞닿는 부채](props/feinn-splitfan-main.png) · `baseline.props.feinn-splitfan` · `main` · ImageGen · `feinn-recurring-props-02-r1/feinn-splitfan` · SHA-256 `915cff0a448a3f33d47b0883ca2c8acd3bf0f0ee16e4e84ea2b9df5317c9b891`
+  - 29·38장. 접부채를 펼치면 왼쪽 페인과 오른쪽 만월의 얼굴이 중앙 주름에서 맞닿는다. 응원 상품에만 쓴다.
+- [페인편 간판 고정 못 두 개와 공용 옷걸이](props/feinn-nails-main.png) · `baseline.props.feinn-nails` · `main` · ImageGen · `feinn-recurring-props-02-r1/feinn-nails` · SHA-256 `ad394aa53e2b45b0d729864551f441336b02c37e1496c532eb1b9b26df0b6389`
+  - 38장 경유 시 관리인이 간판에서 뺀 못 두 개를 공구함에 보관했다가 61장에 공용 옷걸이를 고정하는 데 쓴다. 두 판의 구멍 간격을 맞춘다.
 - [목재 기중기 4면 정투상도](props/quarry-wooden-derrick-orthographic-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 외형 기준. `baseline.props.quarry-wooden-derrick-orthographic` · `main` · Antigravity 제작, 회전판 위에 권양기를 배치한 정투상도 r4 채택 · 1024×1024 JPG · SHA-256 `f0093caa9239fcdcac77bafa130dc478b31d16f7ac1a5feb1e49a0b5d1a34418`
 - [목재 기중기 쿼터뷰](props/quarry-wooden-derrick-quarter-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 사선 외형 기준. `baseline.props.quarry-wooden-derrick-quarter` · `main` · Antigravity 제작, 정투상도 r4 기반 쿼터뷰 r13 채택 · 1024×1024 JPG · SHA-256 `0920cb88a522773456cb490c3d8c095ea882d4a4eb3dcd5afd7f0d63b5a90281`
 - [가람](player/garam/README.md)의 외형과 전투 시작 프레임, 동작은 `player/garam/`에 보관한다.
