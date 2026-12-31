@@ -99,3 +99,25 @@ test('같은 위치의 도로 윗면들은 서로 가리지 않고 앞쪽 물체
     assert.equal(roadCoverRecords[roadLayerIndex].coveredRatio,.5);
   }
 });
+
+test('돌담 모서리는 공용 렌더러가 반환한 회전별 이미지를 한 번만 검사한다', () => {
+  const fieldViewSource=readFileSync(new URL('../../gui/ui/map/field-map-view.js',import.meta.url),'utf8');
+  const decorationLoopSource=fieldViewSource.slice(fieldViewSource.indexOf('for(const object of scenery){'),
+    fieldViewSource.indexOf('for(const currentBuildingRecord of currentMapRecord.buildings)'));
+  for(const cameraQuarterTurns of [0,1,2,3]){
+    const curvedWallImage={rotation:cameraQuarterTurns};
+    const wallSourceRecord={id:'wall',position:{column:23,row:11}};
+    const registeredWallLayers=[];
+    runInNewContext(decorationLoopSource,{
+      scenery:[wallSourceRecord],currentFieldScene:{},currentMapRecord:{},currentViewSettings:{rotation:cameraQuarterTurns},
+      currentTileDimensions:{},options:{},fieldLayerKinds,
+      currentProjectPosition:()=>({}),resolveFieldSceneryDepth:()=>1,
+      drawCourtyardBend:(_scene,_map,_object,_objects,_center,_dimensions,currentCameraRotation)=>{
+        assert.equal(currentCameraRotation,cameraQuarterTurns);
+        return curvedWallImage;
+      },
+      registerReviewLayer:(currentLayerImage,currentLayerSource)=>registeredWallLayers.push([currentLayerImage,currentLayerSource.id]),
+    });
+    assert.deepEqual(registeredWallLayers,[[curvedWallImage,'wall']]);
+  }
+});

@@ -563,7 +563,10 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const depth=resolveFieldSceneryDepth(object,currentMapRecord,options);
      const bend=drawCourtyardBend(currentFieldScene,currentMapRecord,object,scenery,center,
        currentTileDimensions,currentViewSettings.rotation,depth);
-     if(bend)continue;
+     if(bend){
+      registerReviewLayer(bend,{id:object.id,kind:fieldLayerKinds.scenery,position:object.position});
+      continue;
+     }
      const placement=resolveFieldSceneryPlacement(object,center,options);
      const {visual,anchor}=gardenDecorationDisplay(currentMapRecord,object,currentViewSettings.rotation,
        currentTileDimensions,placement.screen);
