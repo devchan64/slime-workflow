@@ -69,7 +69,7 @@ function BattleCanvas({actors,request,zoom,backgroundId,paused,heightGuide,ancho
       const Phaser=await import('./ui/map/vendor/field-renderer/phaser.mjs');
       const backgroundOption=BATTLE_BACKGROUND_OPTIONS.find(option=>option.id===backgroundId);
       if(!backgroundOption)throw Error('등록된 전투 배경을 찾을 수 없습니다: '+backgroundId);
-      const background=await loadImage('/management/map-assets/files/assets/backgrounds/battle/'+backgroundOption.imageId+'-v1.png');
+      const background=await loadImage(managementRequestPaths.battleBackground(backgroundOption.imageId));
       const impactImage=await loadImage(managementRequestPaths.battleImpactImage);
       const entries=await Promise.all(actors.map(async actor=>{const sheets={};for(const action of [spriteAction.idle,spriteAction.attack,spriteAction.hurt]){const record=actor[action];if(record)sheets[action]={...record,animation:action===spriteAction.idle&&!record.isReady?createBoardActorAnimation(record.animation):new CellAnimation(record.animation),image:await imageFromData(record.image)};}const fallbackClip=!actor.fallbackIdle?sheets.idle.animation.data.clips[0]:createBoardActorAnimation(actor.fallbackIdle.animation).data.clips.find(clip=>actor.fallbackIdle.clipId?clip.clipId===actor.fallbackIdle.clipId:clip.action===spriteAction.idle);if(!fallbackClip)throw Error('대기 애니메이션이 없습니다: '+actor.id);return {...actor,sheets,fallbackDurations:fallbackClip.frames.map(frame=>frame.durationMs)};}));
       if(disposed)return;
