@@ -5,10 +5,12 @@ from io import BytesIO
 import json
 from pathlib import Path
 import subprocess
+import re
 from threading import BoundedSemaphore
 
 from PIL import Image
 
+from .palette_commands import PALETTE_FRINGE, PALETTE_LOAD_COMMAND, PALETTE_RESULT_IMAGE
 from .palette_history import decode_palette_image, execute_palette_command, save_palette_record
 
 PALETTE_WORKER_PATH = Path(__file__).with_name('palette_worker.mjs')
@@ -41,11 +43,13 @@ def run_palette_worker(before_image_bytes, sheet_output_settings):
 def resize_palette_history(command_payload_value):
     input_from_history = 'id' in command_payload_value
     allowed_input_fields = {'id'} if input_from_history else {'png', 'name', 'columns', 'rows', 'sourcePalette'}
-    if set(command_payload_value) - allowed_input_fields - {'width', 'height', 'optimize', 'cleanup', 'dryRun', 'margin'}:
+    if PALETTE_FRINGE not in command_payload_value and set(command_payload_value) - allowed_input_fields - {'width', 'height', 'optimize', 'cleanup', 'dryRun', 'margin'}:
         raise ValueError('이력 ID와 새 PNG 입력을 섞을 수 없습니다. 요청 항목을 확인하세요.')
     if not PALETTE_WORKER_SLOT.acquire(blocking=False):
         raise ValueError('다른 시트를 축소 중입니다. 완료 후 다시 시도하세요.')
     try:
+        if PALETTE_FRINGE in command_payload_value:
+            return clean_history_fringe(command_payload_value)
         return process_palette_resize(command_payload_value, input_from_history)
     finally:
         PALETTE_WORKER_SLOT.release()
@@ -89,3 +93,44 @@ def process_palette_resize(payload, input_from_history):
         result = save_palette_record(dict(settings=settings, source=source, before=before,
                                           result=base64.b64encode(result_image_bytes).decode('ascii')))
     return dict(result, sha256=hashlib.sha256(result_image_bytes).hexdigest(), bytes=len(result_image_bytes))
+
+
+def clean_history_fringe(payload):
+    """최종 시트만 한 번 보정한다. 미리보기와 무변경 요청은 이력을 만들지 않는다."""
+    if set(payload) != {'id', PALETTE_FRINGE, 'dryRun'} or type(payload['dryRun']) is not bool:
+        raise ValueError('잔색 보정은 이력 ID, fringe, dryRun만 지정하세요.')
+    options = payload[PALETTE_FRINGE]
+    if not isinstance(options, dict) or set(options) - {'brightness', 'maxChroma', 'keepColors'}:
+        raise ValueError('잔색 선택 설정 오류')
+    rules = dict({'brightness': 190, 'maxChroma': 32, 'keepColors': []}, **options)
+    for key in ('brightness', 'maxChroma'):
+        if type(rules[key]) is not int or not 0 <= rules[key] <= 255:
+            raise ValueError('밝기와 채널 차이는 0~255 정수여야 합니다.')
+    colors = rules['keepColors']
+    if not isinstance(colors, list) or len(colors) > 255 or not all(
+            isinstance(color, str) and re.fullmatch(r'[0-9a-fA-F]{6}', color) for color in colors):
+        raise ValueError('유지 색상은 6자리 HEX 배열이어야 합니다.')
+
+    def load_image(kind):
+        return execute_palette_command(PALETTE_LOAD_COMMAND, dict(id=payload['id'], image=kind))
+
+    current = load_image(PALETTE_RESULT_IMAGE)
+    original, _ = decode_palette_image(current['png'])
+    settings = current['record']['settings']
+    worker = dict(settings, fringe=rules)
+    result = run_palette_worker(original, worker)
+    # PNG 직렬화 이후에도 워커가 검증한 RGBA와 일치해야 발행한다.
+    with Image.open(BytesIO(result)) as decoded:
+        if hashlib.sha256(decoded.tobytes()).hexdigest() != worker['pixelDigest']:
+            raise ValueError('잔색 보정 PNG 픽셀 검증 실패')
+    verification = worker['verification']
+    report = dict(parentId=payload['id'], sourceSha256=hashlib.sha256(original).hexdigest(),
+                  sha256=hashlib.sha256(result).hexdigest(), dryRun=payload['dryRun'],
+                  saved=False, verification=verification)
+    if payload['dryRun'] or not verification['removed']:
+        return report
+    settings['processing'] = dict(settings['processing'], parentId=payload['id'],
+                                  fringe=rules, verification=verification)
+    record = save_palette_record(dict(settings=settings, source=load_image('source')['png'],
+                                      before=load_image('before')['png'], result=base64.b64encode(result).decode()))
+    return {**record, **report, 'saved': True}

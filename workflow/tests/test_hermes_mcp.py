@@ -55,6 +55,10 @@ class HermesMcpTests(unittest.TestCase):
 
     def test_palette_mcp_passes_explicit_options_and_readonly_history(self):
         with patch.object(hermes_module_value, 'send_gateway_command', return_value={'items':[], 'total':0}) as send:
+            hermes_module_value.clean_sprite_palette_fringe('job')
+            send.assert_called_once_with('character-animation', 'palette-resize', dict(
+                id='job', dryRun=True, fringe=dict(brightness=190, maxChroma=32, keepColors=[])))
+            send.reset_mock()
             hermes_module_value.list_sprite_palette_history(offset=3, limit=7)
             send.assert_called_once_with('character-animation', 'palette-history', {'offset':3,'limit':7})
             self.assertTrue(hermes_module_value.list_sprite_palette_history.test_annotations['read_only_hint'])

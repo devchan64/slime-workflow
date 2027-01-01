@@ -1262,6 +1262,8 @@ def build_palette_payload(args):
 
 
 def export_palette_response(args, payload, result, server_base_address):
+    if result.get('saved') is False:
+        return result
     record = result.get('record',result)
     if args.output:
         image_response = result if args.command == PALETTE_LOAD_COMMAND else execute_management_command(

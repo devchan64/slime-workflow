@@ -306,6 +306,19 @@ python3 tools/manager.py command character-animation palette-load --id "$ID" --i
 
 `ID`는 조회한 이력 ID로 설정한다. 기본값은 한 칸 256×256, 두 후처리 옵션 켬이다. 새 PNG는 기본 1열 1행이며 HEX 파일을 생략하면 시트에서 최대 64색을 추출한다. `--dry-run`은 계산한 PNG의 SHA-256과 설정을 돌려주며 저장하지 않는다. 출력 경로는 기존 파일과 겹치지 않게 정한다. `--payload-file` JSON도 지원한다.
 
+**최종 시트의 밝은 잔색 정리**
+
+팔레트 도구의 마술봉에서 **밝은 잔색 선택**을 누르면 현재 편집 범위의 새 선택이 만들어진다. 투명 픽셀과 상하좌우로 맞닿은 한 겹만 검사한다. 다른 셀은 이웃에서 제외한다. RGB 최솟값이 최소 밝기 이상이고 최댓값과 최솟값의 차이가 지정한 한도 이하여야 한다. 기본값은 190과 32다. 선택을 확인하고 필요한 부분을 빼고 **선택 제거**를 누른다.
+
+MCP `clean_sprite_palette_fringe(history_id, brightness=190, max_chroma=32, keep_colors=[], dry_run=True)`는 저장된 최종 PNG를 직접 검사한다. GUI의 임시 보호 영역은 전송되지 않는다. 흰 장식·눈·검날 색은 `keep_colors`로 지정한다. 같은 색의 일부만 보호할 때는 GUI를 사용한다.
+
+```sh
+printf '{"id":"%s","fringe":{"brightness":190,"maxChroma":32,"keepColors":["FFF0D0"]},"dryRun":true}' "$ID" > fringe.json
+python3 tools/manager.py command character-animation palette-resize --payload-file fringe.json
+```
+
+`verification.counts`는 왼쪽 위부터 행 순서로 센 셀별 픽셀 수다. `removed`는 총 선택 수이며 `outsideChanged`는 0이어야 한다. 미리보기는 저장하지 않는다. 같은 설정에서 `dry_run=False` 또는 JSON의 `dryRun`을 false로 바꾸면 선택 부분을 투명하게 지운다. 선택 외부 RGBA와 PNG 재해독 검증을 통과하고 변경이 있을 때만 새 이력 ID가 생긴다. 원본과 축소 전 시트는 유지된다. 재축소하면 최종 잔색 보정은 이어지지 않는다.
+
 통합 MCP에서 `list_sprite_palette_history(offset, limit)`로 이력을 찾고 `read_sprite_palette_image(history_id, image)`로 source, before, result PNG를 확인한다. `resize_sprite_palette_sheet`에 `history_id` 또는 `png_base64` 중 하나를 전달한다. 새 PNG에만 `columns`, `rows`, `name`, `palette`(6자리 HEX 배열)를 지정한다. 두 입력 모두 `width`, `height`, `optimize`, `cleanup`, `dry_run`을 지원한다. 저장 후 응답을 받지 못하면 재실행 전에 이력 목록에서 결과를 확인한다.
 
 ### 앵커 좌표 생성 이력

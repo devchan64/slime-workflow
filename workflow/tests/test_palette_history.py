@@ -32,6 +32,42 @@ class PaletteHistoryTests(unittest.TestCase):
             command_payload_value), ('POST', '/character-animation/' + operation_command_name.replace('-', '/')))
         return execute_management_command('character-animation', operation_command_name, command_payload_value)
 
+    def test_fringe_preview_and_save_keep_original_grid_and_color(self):
+        image = Image.new('RGBA', (6, 2), 'black')
+        image.putpixel((0, 0), (17, 18, 19, 0))
+        image.putpixel((1, 0), (240, 240, 240, 255))
+        image.putpixel((2, 0), (255, 255, 255, 255))
+        image.putpixel((3, 0), (0, 0, 0, 0))
+        image.putpixel((4, 0), (240, 240, 240, 255))
+        image.putpixel((3, 1), (255, 255, 255, 255))
+        buffer = BytesIO()
+        image.save(buffer, 'PNG')
+        encoded = base64.b64encode(buffer.getvalue()).decode()
+        settings = dict(self.save_payload_value['settings'], width=3, palette=['000000','F0F0F0','FFFFFF'])
+        parent = self.run_palette_command('palette-save', dict(source=encoded, before=encoded,
+                                                               result=encoded, settings=settings))
+        payload = dict(id=parent['id'], fringe=dict(keepColors=['ffffff']), dryRun=True)
+        preview = self.run_palette_command('palette-resize', payload)
+        self.assertEqual(preview['verification'], dict(counts=[1,1], removed=2, outsideChanged=0))
+        self.assertFalse(preview['saved'])
+        self.assertEqual(len(list(self.history_root_path.iterdir())), 1)
+        saved = self.run_palette_command('palette-resize', dict(payload, dryRun=False))
+        self.assertEqual(preview['sha256'], saved['sha256'])
+        self.assertNotEqual(saved['id'], parent['id'])
+        self.assertEqual(self.run_palette_command('palette-load', dict(id=parent['id'],image='result'))['png'], encoded)
+        updated = self.run_palette_command('palette-load', dict(id=saved['id'],image='result'))
+        for x in (1,4):
+            image.putpixel((x,0), (0,0,0,0))
+        self.assertEqual(Image.open(BytesIO(base64.b64decode(updated['png']))).tobytes(), image.tobytes())
+        no_change = self.run_palette_command('palette-resize', dict(payload,id=saved['id'],dryRun=False))
+        self.assertFalse(no_change['saved'])
+        self.assertEqual(len(list(self.history_root_path.iterdir())), 2)
+
+    def test_fringe_rejects_invalid_inputs(self):
+        for rules in (None, {'brightness': True}, {'maxChroma': 256}, {'keepColors':['#fff']}):
+            with self.assertRaises(ValueError):
+                self.run_palette_command('palette-resize',dict(id='invalid', fringe=rules, dryRun=True))
+
     def test_palette_reset_scope_and_confirmation(self):
         run = self.run_palette_command
         preview = lambda: run('palette-reset-preview', {})

@@ -1,4 +1,5 @@
-import { maskMode, maskTool, wandCombine } from './paletteIds.mjs';
+import { selectBackgroundFringe } from './selectBackgroundFringe.mjs';
+import { colorRole, maskMode, maskTool, wandCombine } from './paletteIds.mjs';
 import ToggleSwitch from "../../../ToggleSwitch.jsx";
 import SegmentedControl from "../../../SegmentedControl.jsx";
 import { mergeFootShadowMask } from "./footShadowIndices.mjs";
@@ -41,6 +42,8 @@ export function useSpriteWand(
   outlineDepthPixels,
   setPlaybackRunning,
 ) {
+  const [brightness, setBrightness] = useState(190);
+  const [maxChroma, setMaxChroma] = useState(32);
   const [brushRemovesPixels, setBrushRemovesPixels] = useState(false);
   const [brushActive, setBrushActive] = useState(false);
   const [brushPixelRadius, setBrushPixelRadius] = useState(4);
@@ -72,6 +75,9 @@ export function useSpriteWand(
   );
   const selectedPixelMask = useMemo(() => {
     if (!pendingSelectionSeed || !frameColorIndices || !wandToolActive) return null;
+    if (pendingSelectionSeed.fringeMask) {
+      return pendingSelectionSeed.frame === frameColorIndices ? pendingSelectionSeed.fringeMask : null;
+    }
     const newPixelMask = selectWandPixels(
       frameColorIndices,
       convertedSheetData.frameWidthPixels,
@@ -228,6 +234,24 @@ export function useSpriteWand(
     clearWandSelection();
     setManualFrameHistory({});
   }
+  function selectBrightEdges() {
+    const { frameWidthPixels: width, frameHeightPixels: height, processWholeSheet,
+      columnCountValue, rowCountValue, colorHexValues, bladeGuards } = convertedSheetData;
+    const indices = currentFrameMasks.outputColorIndices;
+    const colors = colorHexValues.map(hex => hex.match(/../g).map(pair => parseInt(pair, 16)));
+    const fringeMask = selectBackgroundFringe({
+      width, height, brightness, maxChroma,
+      cellWidth: processWholeSheet ? width / columnCountValue : width,
+      cellHeight: processWholeSheet ? height / rowCountValue : height,
+      visible: i => indices[i] && !currentFrameMasks.automaticPixelMask[i],
+      protectedAt: i => currentEyeGuard?.[i] || bladeGuards?.[currentFrameIndex]?.[i]
+        || effectiveColorRoles[colorHexValues[indices[i] - 1]] === colorRole.keep,
+      colorAt: i => colors[indices[i] - 1],
+    });
+    setPlaybackRunning(false);
+    setPendingSelectionSeed({ fringeMask, frame: frameColorIndices });
+  }
+
   function selectFrameRegion(seedPixelIndex, pointerClickEvent) {
     const requestedCombineMode = resolveWandCombineMode(pointerClickEvent, selectionCombineMode);
     const replaceSelection = requestedCombineMode === wandCombine.replace;
@@ -492,6 +516,18 @@ export function useSpriteWand(
       </div>
       {wandToolActive && (
         <>
+          <label>최소 밝기 {brightness}
+            <input type="range" min="0" max="255" value={brightness}
+              onChange={event => { clearWandSelection(); setBrightness(event.target.valueAsNumber); }} />
+          </label>
+          <label>최대 RGB 차이 {maxChroma}
+            <input type="range" min="0" max="255" value={maxChroma}
+              onChange={event => { clearWandSelection(); setMaxChroma(event.target.valueAsNumber); }} />
+          </label>
+          <button type="button" disabled={!currentFrameMasks} onClick={selectBrightEdges}
+            title="투명 영역과 맞닿은 밝은 저채도 픽셀 한 겹을 새로 선택합니다">
+            밝은 잔색 선택
+          </button>
           <SegmentedControl
             label="선택 방식"
             value={selectionCombineMode}

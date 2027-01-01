@@ -866,6 +866,17 @@ def read_sprite_palette_image(history_id: str, image: str = 'result'):
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
+def clean_sprite_palette_fringe(history_id: str, brightness: int = 190, max_chroma: int = 32,
+                                keep_colors: list[str] | None = None, dry_run: bool = True) -> dict:
+    """최종 시트의 투명 경계 한 겹에서 밝은 잔색을 선택한다. 기본은 셀별 제거 수와 검증만 반환한다.
+    최소 RGB 밝기와 최대 채널 차이는 0~255다. 유지할 색은 6자리 HEX로 명시한다.
+    dry_run=False일 때만 변경 결과를 별도 저장한다. 눈과 장비의 밝은 윤곽도 검수한다."""
+    return call_sprite_palette(PALETTE_RESIZE_COMMAND, dict(
+        id=history_id, dryRun=dry_run,
+        fringe=dict(brightness=brightness, maxChroma=max_chroma, keepColors=keep_colors or [])))
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=False, open_world_hint=False))
 def resize_sprite_palette_sheet(history_id: str | None = None, width: int = 256, height: int = 256,
                                 optimize: bool = True, cleanup: bool = True, dry_run: bool = False,
                                 png_base64: str | None = None, columns: int | None = None,

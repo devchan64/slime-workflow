@@ -21,3 +21,6 @@ SPRITE_PALETTE_HELP = {
     PALETTE_LOAD_COMMAND: '이력 id와 image(source, before, result 중 하나)를 담은 JSON',
 }
 SPRITE_PALETTE_COMMANDS = tuple(SPRITE_PALETTE_HELP)
+
+PALETTE_FRINGE = 'fringe'
+PALETTE_RESULT_IMAGE = 'result'

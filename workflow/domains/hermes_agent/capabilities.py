@@ -348,6 +348,13 @@ HERMES_MCP_ONLY_TOOLS = (
         'note': '원본, 축소 전 보정본 또는 축소 결과를 읽는다.',
     },
     {
+        'name': 'clean_sprite_palette_fringe', 'label': '팔레트 최종 시트 배경 잔색 보정',
+        'required': ['history_id'],
+        'optional': ['brightness', 'max_chroma', 'keep_colors', 'dry_run'],
+        'effect': 'write', 'gpu': 'none', 'retry': 'inspect_before_retry',
+        'note': '기본은 미리보기다. 저장 전에 셀별 선택 수와 유지 색상을 검토한다.',
+    },
+    {
         'name': 'resize_sprite_palette_sheet', 'label': '스프라이트 시트 축소',
         'required': [],
         'optional': ['history_id', 'width', 'height', 'optimize', 'cleanup', 'dry_run', 'png_base64', 'columns', 'rows', 'palette', 'name', 'margin'],
