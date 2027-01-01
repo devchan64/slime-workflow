@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [ash-edge-eagle-view-v1.png](ash-edge-eagle-view-v1.png) | 필드 조감 보완 · 이미지젠 r5 채택 | `baseline.field.ash-edge.eagle-view` | v1 | `41e8e85a0a8df07409d1b76917582e48fbf478b4e8a34a5bd2d11f59765e40fe` |
 | [ash-edge-world-scene-v1.png](ash-edge-world-scene-v1.png) | 세계관 장면: 잿층과 새잎의 경계 · 이미지젠 r6 채택 | `baseline.field.ash-edge.world-scene` | v1 | `02e5599810e97a9eb1cbe42cf0642002ff11bce8049c49b8333824c6344167a3` |
+| [ash-edge-battleaction-main.png](ash-edge-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.ash-edge.battleaction` | main | `c01822b28a8ac33226b2a3262528fe51eb14916de7fc932176dc1cb7ac9febd2` |
+
+ImageGen · 검수 리포트 `field-action-texture-11-15-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ### 필드 화풍 3차 검수 당시의 채택 기록
 

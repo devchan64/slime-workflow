@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [dry-creek-eagle-view-main.png](dry-creek-eagle-view-main.png) | 필드 조감 참고 | `baseline.field.dry-creek.eagle-view` | main | `f60aa3feabb98d8f51274bc398b1ec241fc1ad88e34fe55c5b03181b2eec3f54` |
 | [dry-creek-world-scene-v1.png](dry-creek-world-scene-v1.png) | 세계관 장면: 물이 옮겨 간 자리 | `baseline.field.dry-creek.world-scene` | v1 | `29ead0ef218dcd341d3f3b33573cd93076837741940adde13fbb8af079305e13` |
+| [dry-creek-battleaction-main.png](dry-creek-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.dry-creek.battleaction` | main | `14d2f7602cebf1f29ebda3310fd8c936a8cc41b936a569e206c3b7cc08f4f82f` |
+
+ImageGen · 검수 리포트 `field-action-texture-11-15-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ## 조감도 main
 

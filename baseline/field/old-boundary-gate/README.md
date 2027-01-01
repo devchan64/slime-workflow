@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [old-boundary-gate-eagle-eye-main.png](old-boundary-gate-eagle-eye-main.png) | 필드 전체 조감도 · r6 채택 | `baseline.field.old-boundary-gate.eagle-eye` | main | `5c75757f4ff3d8485908b1af808dca33e54b32c89400d6592d659ba51ca1af35` |
 | [old-boundary-gate-gate-stones-main.png](old-boundary-gate-gate-stones-main.png) | 문기둥과 석판길 · 국소 참고 | `baseline.field.old-boundary-gate.gate-stones` | main | `d03c5a526bfa161411335649fa4171f645a36f294d086bd367d2de1d144decec` |
+| [old-boundary-gate-battleaction-main.png](old-boundary-gate-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.old-boundary-gate.battleaction` | main | `7e23db82c24fdd3ec91756af64063725e7c1dc5dd50df957d848e003aa23da88` |
+
+ImageGen · 검수 리포트 `field-action-texture-11-15-r27-1`에서 승인한 액션 카드 배경 원화.
 
 검수 리포트 `field-eagle-wide-03-r1`에서 승인한 r6 후보를 전체 조감도로 채택했다. 기존 조감도는 「문기둥과 석판길」 국소 참고 원화로 보존했다.
 

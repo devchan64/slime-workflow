@@ -5,6 +5,9 @@
 | [root-trail-eagle-view-main.png](root-trail-eagle-view-main.png) | 필드 전체 조감도 · r7 채택 | `baseline.field.root-trail.eagle-view` | main | `61892a4a9cf2d5f18376c0d9c35d10dc6c07b915ee10e11cadc1b782950ebb20` |
 | [root-trail-exposed-roots-main.png](root-trail-exposed-roots-main.png) | 노출된 나무뿌리 · 국소 참고 | `baseline.field.root-trail.exposed-roots` | main | `56b0a63815402d43d8b4ea1721b01575c4f73227d86463ab165c6fb621c5a873` |
 | [root-trail-world-scene-v1.png](root-trail-world-scene-v1.png) | 세계관 장면: 뿌리 아래 남은 옛 수레 홈 · r5 채택 | `baseline.field.root-trail.world-scene` | v1 | `9affdc8ab1c4292401c13ba04a337e82ab633a57ec00a31347bb4be5d6fd02e3` |
+| [root-trail-battleaction-main.png](root-trail-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.root-trail.battleaction` | main | `21ca37efba2b14f5da9b1180e45bd3a8c28f753f4aba3aef1bff87dc1a7d6834` |
+
+ImageGen · 검수 리포트 `field-action-texture-11-15-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ## 필드 전체 조감도 main
 
