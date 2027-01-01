@@ -2,6 +2,7 @@
 
 from math import fsum, isfinite
 from .head_review import VIEW_COUNT, IOU_FLOOR
+from .contract import SILHOUETTE_TARGET_IOU
 
 PARTS = ("head", "jaw", "eyes", "nose", "mouth", "earOuter", "earInner")
 CHECKS = ("symmetry", "closedSurface", "selfIntersectionFree", "eyeClearance")
@@ -38,11 +39,11 @@ def assess(scores, checks, grades):
     rework = [k for k in PARTS if grades.get(k) == REWORK]
     return dict(
         meanIoU=mean,
-        silhouettePassed=mean >= IOU_FLOOR,
+        silhouettePassed=mean >= SILHOUETTE_TARGET_IOU,
         reviewViews=[i for i, x in enumerate(scores) if x < IOU_FLOOR],
         failedChecks=failed,
         missingChecks=missing,
         pendingParts=pending,
         rework=rework,
-        meetsGoal=mean >= IOU_FLOOR and not (failed or missing or pending or rework),
+        meetsGoal=mean >= SILHOUETTE_TARGET_IOU and not (failed or missing or pending or rework),
     )

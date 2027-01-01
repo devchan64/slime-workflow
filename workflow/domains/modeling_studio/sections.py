@@ -114,3 +114,19 @@ def sculpt(points, spec):
     result = points.astype(float, copy=True)
     result[mask] += delta @ basis[:, 1:].T
     return result
+
+
+def interior_chord(outline: np.ndarray) -> tuple[float, float]:
+    """단면 원점이 속한 연속 구간만 측정해 다른 주름과 빈 공간을 제외한다."""
+    ring = np.asarray(outline, float)
+    if ring.ndim != 2 or ring.shape[1] != 2 or len(ring) < 3 or not np.isfinite(ring).all():
+        raise ValueError("유한한 2차원 단면 폐곡선이 필요합니다.")
+    following = np.roll(ring, -1, axis=0)
+    crosses = (ring[:, 1] > 0) != (following[:, 1] > 0)
+    start = ring[crosses]
+    delta = following[crosses] - start
+    hits = np.sort(start[:, 0] - start[:, 1] * delta[:, 0] / delta[:, 1])
+    left = np.searchsorted(hits, 0)
+    if left % 2 == 0 or left >= len(hits) or hits[left] <= 0:
+        raise ValueError("단면 원점이 내부에 없습니다.")
+    return float(hits[left-1]), float(hits[left])

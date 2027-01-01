@@ -28,3 +28,19 @@ class DisplayModelTests(unittest.TestCase):
             source = self.model.serialize_binary_model()
             self.assertIs(source, display_glb.compact(source))
             del self.model.document[key]
+
+    def test_skin_and_blink_buffers_survive_compaction(self):
+        matrices = np.eye(4)[None]
+        delta = np.eye(3) * .01
+        bind = self.model.append_accessor_values(matrices, geometry.GLB_MATRIX_FORMAT)
+        blink = self.model.append_accessor_values(delta, geometry.GLB_VECTOR_FORMAT)
+        self.model.document["skins"] = [dict(joints=[0], inverseBindMatrices=bind)]
+        self.model.meshes[0]["primitives"][0]["targets"] = [dict(POSITION=blink)]
+        source = self.model.serialize_binary_model()
+        output = display_glb.compact(source)
+        self.assertLess(len(output), len(source))
+        saved = geometry.parse_binary_model(output)
+        target = saved.meshes[0]["primitives"][0]["targets"][0]["POSITION"]
+        inverse = saved.document["skins"][0]["inverseBindMatrices"]
+        np.testing.assert_allclose(saved.read_accessor_values(target), delta)
+        np.testing.assert_allclose(saved.read_accessor_values(inverse).reshape(1, 4, 4), matrices)

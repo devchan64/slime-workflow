@@ -177,7 +177,7 @@ class StudioProjectTests(unittest.TestCase):
         hollow_view_mask[200:420, 165:248] = False
         projected_view_masks = [full_view_mask] * 8
         report, _ = compare_reference_views(projected_view_masks, projected_view_masks)
-        self.assertEqual(report["target"], 0.95)
+        self.assertEqual(report["target"], 0.96)
         self.assertTrue(report["passed"])
         report, _ = compare_reference_views(projected_view_masks, [full_view_mask] * 4 + [hollow_view_mask] * 4)
         self.assertLessEqual(report["mean"], report["alignedBound"] + 1e-9)

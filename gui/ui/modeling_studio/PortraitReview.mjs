@@ -1,7 +1,8 @@
 // GLTFLoader는 공백을 정리하기 전 원래 노드 이름을 userData.name에 보존한다.
 export const portraitParts = Object.freeze({
   face: { label: '얼굴', names: ['Head and ears', 'Portrait', 'Head', 'SkullMesh'] },
-  eyes: { label: '안구', names: ['Eyes', 'Eye_L', 'Eye_R'] },
+  eyes: { label: '안구', names: ['Eyes', 'Eye_L', 'Eye_R', 'EyePositiveX', 'EyeNegativeX'] },
+  lashes: { label: '속눈썹', names: ['UpperLash_L', 'UpperLash_R'] },
   hair: { label: '머리카락', names: ['Hair', 'Hair and ears'] },
 });
 

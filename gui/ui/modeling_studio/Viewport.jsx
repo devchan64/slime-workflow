@@ -1,7 +1,7 @@
 import { fullSection, sectionChoices, sectionEyes, sectionLimit } from './SectionReview.mjs';
 import { inspectionViews, rotateInspectionCamera } from './InspectionCamera.mjs';
 import { guideDefaults, guideSettings, guideMode, surfaceGuides } from './SurfaceGuides.mjs';
-import { hasGazeBones } from './GazeAnchor.mjs';
+import { hasGazeBones, jawBone } from './GazeAnchor.mjs';
 import { GazePanel } from './GazePanel.jsx';
 import { studioReviewShaders } from './ReviewShaders.mjs';
 import { portraitPartForName, portraitParts, portraitModes, portraitLabels, portraitDirections } from './PortraitReview.mjs';
@@ -186,7 +186,7 @@ export default function StudioViewport({
   const [showCharacterMesh, setShowCharacterMesh] = useState(initial.showCharacterMesh ?? false);
   const [viewDisplaySettings, setViewDisplaySettings] = useState({
     shaderMode: initial.shaderMode ?? 0,
-    guideValues: initial.guideValues ?? guideDefaults,
+    guideValues: { ...guideDefaults, ...initial.guideValues },
     portraitDisplay: {},
     paths: initial.paths ?? true,
     rig: initial.stage === activeWorkspaceStage ? initial.rig : activeWorkspaceStage === workspace.rig,
@@ -627,10 +627,12 @@ export default function StudioViewport({
       </div>
       <details className="studio-gaze-tools" {...panelProps(panelNames.gaze)}>
         <summary>
-          안구 방향 · {canAdjustGaze ? '시선 조절' : isModelView ? '좌우 안구 본 필요' : '모델 보기 전용'}
+          시선과 표정 · {canAdjustGaze ? '시선 조절' : isModelView ? '좌우 안구 본 필요' : '모델 보기 전용'}
         </summary>
         {canAdjustGaze ? (
           <GazePanel
+            hasJaw={studioRevisionData.structure.nodes.some((node) => node.name === jawBone)}
+            morphNames={studioRevisionData.structure.morphNames}
             anchor={viewDisplaySettings.gazeAnchor}
             showMarkers={!!viewDisplaySettings.eyeMarkers}
             onMarkersChange={(eyeMarkers) =>
@@ -819,7 +821,7 @@ export default function StudioViewport({
               {inspectingSurface && inspectPoint && (
                 <small>모델을 더블클릭하면 정점 선택을 유지하고 해당 지점을 확대합니다.</small>
               )}
-              {viewDisplaySettings.shaderMode >= guideMode.mean && (
+              {shaderMode >= guideMode.mean && shaderMode <= guideMode.minimum && (
                 <small>
                   <span className="studio-curvature-scale" aria-hidden="true" /> 파랑 − · 회색 0 · 주황
                   +　화면 법선 기반 추정값입니다. 회전해서 확인하세요.
@@ -1054,9 +1056,9 @@ export default function StudioViewport({
                 {studioRevisionData.project} · {studioRevisionData.reviewLabel ?? `r${studioRevisionData.revision}`}
               </strong>
               {studioRevisionData.silhouette ? (
-                <p>실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(2)}% / 95%</p>
+                <p>실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(2)}% / 96%</p>
               ) : (
-                <p>실루엣 미평가 · 목표 95%</p>
+                <p>실루엣 미평가 · 목표 96%</p>
               )}
               {studioRevisionData.appearance ? (
                 <p>원화 재현도 {(studioRevisionData.appearance.total * 100).toFixed(3)}점</p>

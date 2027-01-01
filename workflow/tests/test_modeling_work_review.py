@@ -65,3 +65,42 @@ class WorkReviewTest(unittest.TestCase):
         model.symlink_to(self.root / "r1" / "model.glb")
         with self.assertRaises(ValueError):
             self.call("studio-file", kind="model", reviewId="ear")
+
+    def test_register_is_atomic_and_never_replaces_prior_evidence(self):
+        image = self.item["comparison"]
+        before = self.index.read_bytes()
+        updated = dict(self.item, shapeEvidence=image)
+        with self.assertRaises(ValueError):
+            work_review.register(
+                self.root,
+                dict(
+                    ear=updated,
+                    other=dict(self.item, comparison=dict(image, sha256="bad")),
+                ),
+            )
+        self.assertEqual(before, self.index.read_bytes())
+        work_review.register(self.root, dict(ear=updated))
+        result = self.call("studio-file", kind="model", reviewId="ear")
+        self.assertEqual(result["shapeEvidence"], result["comparison"])
+        with self.assertRaises(ValueError):
+            work_review.register(self.root, dict(ear=self.item))
+
+    def test_reject_oversized_display_before_writing_index(self):
+        from workflow.domains.modeling_studio import modeling
+
+        before = self.index.read_bytes()
+        with patch.object(work_review, "REVIEW_TRIANGLES", 1):
+            with self.assertRaisesRegex(ValueError, "삼각형"):
+                work_review.register(self.root, {"oversized": self.item})
+        self.assertEqual(self.index.read_bytes(), before)
+
+    def test_shaded_comparison_optional_and_hash_checked(self):
+        self.assertNotIn("shadedComparison", work_review.load(self.root, "ear"))
+        updated = dict(self.item, shadedComparison=self.item["comparison"])
+        work_review.register(self.root, dict(ear=updated))
+        result = self.call("studio-file", kind="model", reviewId="ear")
+        self.assertEqual(result["shadedComparison"], result["comparison"])
+        bad = dict(updated, shadedComparison=dict(self.item["comparison"], sha256="bad"))
+        with self.assertRaises(ValueError):
+            work_review.register(self.root, dict(other=bad))
+        self.assertNotIn("other", work_review.entries(self.root))

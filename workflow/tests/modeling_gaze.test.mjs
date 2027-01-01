@@ -90,3 +90,51 @@ test('단계별 이동은 반도 단위를 유지하고 상하·좌우 한계에
   assert.equal(stepGaze(-7, -4, 8), -8);
   assert.equal(stepGaze(11.5, 1, 12), 12);
 });
+
+test('눈 감기는 이름에 따라 좌우 독립 적용하고 정면 초기화 때 다른 표정은 유지한다', () => {
+  const head = new Group();
+  for (const name of ['Eye_L', 'Eye_R']) {
+    const eye = new Bone();
+    eye.name = name;
+    head.add(eye);
+  }
+  head.morphTargetDictionary = { Blink_R: 0, Smile: 1, Blink_L: 2 };
+  head.morphTargetInfluences = [0, .4, 0];
+  const pose = createGazePreview(head);
+  pose({ ...neutralAnchor, blinkLeft: 1, blinkRight: .25, converge: true });
+  assert.deepEqual(head.morphTargetInfluences, [.25, .4, 1]);
+  pose({ ...neutralAnchor, blinkLeft: -1, blinkRight: 2 });
+  assert.deepEqual(head.morphTargetInfluences, [1, .4, 0]);
+  pose();
+  assert.deepEqual(head.morphTargetInfluences, [0, .4, 0]);
+});
+
+test('하악은 기준 회전에서 열리고 시선 변경과 반복 렌더에서 각도가 누적되지 않는다', () => {
+  const head = new Group();
+  for (const name of ['Eye_L', 'Eye_R', 'Jaw']) {
+    const bone = new Bone();
+    bone.name = name;
+    head.add(bone);
+  }
+  const jaw = head.getObjectByName('Jaw');
+  jaw.rotation.x = .1;
+  const pose = createGazePreview(head);
+  for (const yaw of [0, 8, -8]) {
+    pose({ ...neutralAnchor, yaw, jawOpen: 30 });
+    assert.ok(Math.abs(jaw.rotation.x - .1 - 14 * Math.PI / 180) < 1e-6);
+  }
+  pose();
+  assert.ok(Math.abs(jaw.rotation.x - .1) < 1e-6);
+});
+
+test('발음 전환은 이전 입 모양을 해제하고 시선과 눈 감기를 보존한다', async () => {
+  const { applyMouthPreset, mouthPresets } = await import('../../gui/ui/modeling_studio/GazeAnchor.mjs');
+  const anchor = { ...neutralAnchor, yaw: 4, blinkLeft: .7, lipSmile: 1 };
+  const rounded = applyMouthPreset(anchor, mouthPresets.find((item) => item.lipRound === 1));
+  assert.equal(rounded.lipSmile, 0);
+  assert.equal(rounded.lipRound, 1);
+  assert.equal(rounded.jawOpen, 6);
+  assert.equal(rounded.blinkLeft, .7);
+  assert.equal(rounded.yaw, 4);
+  assert.equal(anchor.lipSmile, 1);
+});

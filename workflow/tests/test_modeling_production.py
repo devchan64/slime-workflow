@@ -54,7 +54,7 @@ class ProductionTests(unittest.TestCase):
                                        lambda root, rev: previous.serialize_binary_model(), lambda root, rev: (source, b"png", []))
         align.assert_called_once()
         self.assertEqual(result["compareTo"], 2)
-        self.assertTrue(result["silhouetteFloorMet"])
+        self.assertFalse(result["silhouetteFloorMet"])
         self.assertEqual(result["regions"][0]["deltaPx"], -1)
         self.assertIsNone(result["regions"][1]["deltaPx"])
 

@@ -47,3 +47,10 @@ test('프로젝트별 두상과 분리형 안구를 동일한 검수 도구에 �
   assert.equal(portraitPartForName('Hair and ears'), 'hair');
   assert.equal(portraitPartForName('Body'), undefined);
 });
+
+test('속눈썹은 얼굴과 안구 표시에서 독립한다', () => {
+  assert.equal(portraitPartForName('UpperLash_L'), 'lashes');
+  assert.equal(portraitPartForName('UpperLash_R'), 'lashes');
+  assert.equal(portraitPartForName('EyePositiveX'), 'eyes');
+  assert.equal(portraitPartForName('Head'), 'face');
+});

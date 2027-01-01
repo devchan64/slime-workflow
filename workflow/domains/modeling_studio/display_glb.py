@@ -1,8 +1,10 @@
-"""화면 전용 정적 GLB에서 이전 편집이 남긴 미참조 버퍼를 제외한다."""
+"""화면 전용 GLB에서 이전 편집이 남긴 미참조 버퍼를 제외한다."""
 from .geometry import parse_binary_model
 
 DISPLAY = "displayOnly"
-UNSUPPORTED = {"skins", "animations", "images", "extensionsUsed", "extensionsRequired"}
+SKINS = "skins"
+INVERSE_BIND = "inverseBindMatrices"
+UNSUPPORTED = {"animations", "images", "extensionsUsed", "extensionsRequired"}
 VIEW = "bufferView"
 VIEWS = "bufferViews"
 ACCESSORS = "accessors"
@@ -13,16 +15,21 @@ SPARSE = "sparse"
 
 
 def compact(source):
-    """참조 종류를 확실히 알 수 있는 정적 메시만 재포장한다. 원본과 속성 값은 유지한다."""
+    """참조 종류를 확실히 알 수 있는 메시와 스킨만 재포장한다. 원본과 속성 값은 유지한다."""
     model = parse_binary_model(source, readonly=True)
     doc = model.document
     if UNSUPPORTED.intersection(doc):
         return source
     references = []
+    if SKINS in doc:
+        skins = doc[SKINS]
+        if not skins or any(INVERSE_BIND not in skin for skin in skins):
+            return source
+        references.extend((skin, INVERSE_BIND) for skin in skins)
     for mesh in model.meshes:
         for primitive in mesh["primitives"]:
-            if TARGETS in primitive:
-                return source
+            for target in primitive.get(TARGETS, []):
+                references.extend((target, field) for field in target)
             if INDICES in primitive:
                 references.append((primitive, INDICES))
             attrs = primitive[ATTRIBUTES]

@@ -19,6 +19,8 @@ from .geometry import (
 from .symmetry import MIRROR_SOURCE_FIELD, mirror_mesh_half, protects_hair_geometry
 from .trajectory import normalize_vector_rows, rotate_between_vectors
 
+MORPH_NAMES = "targetNames"
+
 MODEL_EDIT_OPERATIONS = dict(
     add="primitive",
     sculpt="sculpt",
@@ -508,7 +510,9 @@ def edit_studio_model(studio_binary_model, model_edit_request):
     studio_binary_model.rebuild_parent_lookup()
 
 
-def inspect_model_structure(studio_binary_model):
+def inspect_model_structure(studio_binary_model, *, triangle_limit=None):
+    if triangle_limit is None:
+        triangle_limit = MAXIMUM_MODEL_TRIANGLES
     mesh_parts_summary = [
         dict(
             node=mesh_node_index,
@@ -521,10 +525,21 @@ def inspect_model_structure(studio_binary_model):
         for mesh_node_index, mesh_part_record, vertex_position_values, mesh_triangle_indices in studio_binary_model.collect_mesh_parts()
     ]
     triangle_count_total = sum(mesh_part_data["triangles"] for mesh_part_data in mesh_parts_summary)
-    if not 0 < triangle_count_total <= MAXIMUM_MODEL_TRIANGLES:
-        raise ValueError("삼각형 수가 1~500,000개인 모델을 사용하세요.")
+    if not 0 < triangle_count_total <= triangle_limit:
+        raise ValueError(f"삼각형 수가 1~{triangle_limit:,}개인 모델을 사용하세요.")
     return dict(
         parts=mesh_parts_summary,
+        morphNames=sorted({
+            name
+            for mesh in studio_binary_model.document.get("meshes", [])
+            if isinstance(mesh.get("extras"), dict)
+            for names in [mesh["extras"].get(MORPH_NAMES)]
+            if isinstance(names, list) and any(
+                len(primitive.get("targets", [])) == len(names)
+                for primitive in mesh.get("primitives", [])
+            )
+            for name in names if isinstance(name, str)
+        }),
         triangles=triangle_count_total,
         nodes=[
             dict(

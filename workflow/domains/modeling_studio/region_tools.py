@@ -76,22 +76,9 @@ def inspect(points, data, request):
     return result
 
 
-def deform(points, data, edit):
-    """대응점은 고정한다. 경계 블렌드는 변위를 조화 보간하고 ARAP는 국소 회전을 반복 추정한다."""
-    handles = edit[PAIRS]
-    ids = indices(handles["indices"], len(points))
-    goals = np.asarray(handles["positions"], float)
-    rounds = edit.get("iterations", 4)
-    if (
-        goals.shape != (len(ids), 3)
-        or not np.isfinite(goals).all()
-        or np.any(np.linalg.norm(goals - points[ids], axis=1) > MAX_MOVE)
-        or type(rounds) is not int
-        or not 1 <= rounds <= MAX_ITERATIONS
-    ):
-        raise ValueError("대응점의 위치와 반복 횟수를 확인하세요.")
+def _prepare_system(points, data, ids, radius):
+    """고정된 원본과 제어점 순서, 표면 반경에만 유효한 선형계를 만든다."""
     edges, lengths = data[3:5]
-    radius = float(edit["radius"])
     d = distances(graph(points, edges, lengths), ids, radius)
     free = np.flatnonzero((d > 0) & (d < radius))
     if not 0 < len(free) <= MAX_FREE:
@@ -106,10 +93,52 @@ def deform(points, data, edit):
     lap = (diags(np.asarray(adj.sum(axis=1)).ravel()) - adj).tocsr()[unknown]
     solve = splu(lap[:, unknown].tocsc()).solve
     rest = points[local].astype(float)
+    return local, i, j, unknown, fixed, lap, solve, rest
+
+
+class DeformationBatch:
+    """불변 원본 하나에 대해서만 직전 선형계를 재사용하고 후보 위치는 보관하지 않는다."""
+
+    def __init__(self, points, data):
+        self.points = points
+        self.data = data
+        self.key = None
+        self.system = None
+        self.preparations = 0
+
+    def deform(self, edit):
+        points = self.points
+        handles = edit[PAIRS]
+        ids = indices(handles["indices"], len(points))
+        goals = np.asarray(handles["positions"], float)
+        rounds = edit.get("iterations", 4)
+        if (
+            goals.shape != (len(ids), 3)
+            or not np.isfinite(goals).all()
+            or np.any(np.linalg.norm(goals - points[ids], axis=1) > MAX_MOVE)
+            or type(rounds) is not int
+            or not 1 <= rounds <= MAX_ITERATIONS
+        ):
+            raise ValueError("대응점의 위치와 반복 횟수를 확인하세요.")
+        radius = float(edit["radius"])
+        key = (tuple(ids), radius)
+        if key != self.key:
+            self.system = _prepare_system(points, self.data, ids, radius)
+            self.key = key
+            self.preparations += 1
+        return _solve(points, self.system, goals, rounds, edit["operation"])
+
+
+def deform(points, data, edit):
+    return DeformationBatch(points, data).deform(edit)
+
+
+def _solve(points, system, goals, rounds, operation):
+    local, i, j, unknown, fixed, lap, solve, rest = system
     current = rest.copy()
     current[fixed] = goals
     current[unknown] += solve(-lap[:, fixed] @ (goals - rest[fixed]))
-    if edit["operation"] == ARAP:
+    if operation == ARAP:
         original = rest[i] - rest[j]
         for _ in range(rounds):
             covariance = np.zeros((len(local), 3, 3))

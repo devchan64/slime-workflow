@@ -300,7 +300,7 @@ function CameraAlignmentReport({ studioRevisionData }) {
   return (
     <section className="studio-diagnostics">
       <h3>원화별 카메라 정합</h3>
-      <p>고정 시점 → 정합 시점 · 전신 윤곽으로 추정한 직교 카메라입니다. 95% 판정은 고정 시점을 사용합니다.</p>
+      <p>고정 시점 → 정합 시점 · 전신 윤곽으로 추정한 직교 카메라입니다. 96% 판정은 고정 시점을 사용합니다.</p>
       <p>
         실루엣 {formatPercentageValue(fixedScoreReport.components.silhouette)} → {formatPercentageValue(fittedScoreReport.components.silhouette)}
         {' · '}얼굴 {formatStudioPoints(fixedScoreReport.components.face)} → {formatStudioPoints(fittedScoreReport.components.face)}
@@ -458,7 +458,7 @@ function AppearanceReviewPanel({ studioRevisionData, saveStudioRevision, disable
     >
       <p>
         가람 대기 원화용 추정치입니다. 얼굴은 정면과 양 사선에서, 머리와 의상은 8방향에서 영역별 명암 구조와
-        색을 비교합니다. 실루엣 95% 판정은 별도로 유지합니다.
+        색을 비교합니다. 실루엣 96% 판정은 별도로 유지합니다.
       </p>
       {!studioRevisionData.silhouette ? (
         <p>8방향 원화를 먼저 대조하세요.</p>
@@ -615,7 +615,16 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
     return {
       project, revision, revisions, workReviews, reviewId, reviewLabel: review.label,
       model: review.data, sourceModel: review.data, structure: review.structure,
-      comparison: review.comparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },
+      comparison: review.comparison, shapeEvidence: review.shapeEvidence, lidSections: review.lidSections,
+      oralPoses: review.oralPoses, expressionPoses: review.expressionPoses,
+      dentalViews: review.dentalViews,
+      earOutlines: review.earOutlines,
+      visibleEarOutlines: review.visibleEarOutlines,
+      earSections: review.earSections,
+      earStructures: review.earStructures,
+      earPlacement: review.earPlacement,
+      earVolume: review.earVolume,
+      shadedComparison: review.shadedComparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },
     };
   }
   const [
@@ -987,6 +996,93 @@ export default function ModelingStudioPage() {
                 </button>
               </GeneratorSectionCard>
             )}
+            {studioRevisionData.shadedComparison && (
+              <details open>
+                <summary>단색 음영 비교 · 원화 / 이전 후보 / 현재 후보</summary>
+                <p>두 후보에 같은 조명을 적용했습니다. 정점색을 제외하고 주변 면이 빛을 가리는 정도를 반영했습니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.shadedComparison}
+                  alt={studioRevisionData.reviewLabel + ' 원화와 전후 후보의 단색 음영 비교'} />
+              </details>
+            )}
+            {(studioRevisionData.visibleEarOutlines || studioRevisionData.earOutlines) && (
+              <details open>
+                <summary>귀 사선 윤곽 · 원화 / 이전 / 후보 / 중첩</summary>
+                <p>앞 사선 두 방향과 뒤 사선 두 방향입니다. 마지막 행에서 청록은 원화 추정선, 노랑은 귀 영역의 투영선, 빨강은 최대 편차입니다. {studioRevisionData.visibleEarOutlines ? "두상에 가린 면은 제외했습니다." : "두상에 가린 면도 투영됩니다."}</p>
+                <img src={referencePngPrefix + (studioRevisionData.visibleEarOutlines || studioRevisionData.earOutlines)}
+                  alt="원화와 두 후보의 단색 귀 비교 및 윤곽선 오차" />
+              </details>
+            )}
+            {studioRevisionData.earVolume && (
+              <details open>
+                <summary>귀 볼륨 · 고정 위치와 중심 정합 비교</summary>
+                <p>렌더는 고정 시점입니다. 오른쪽 열만 귀 중심을 맞춰 상대 깊이 편차를 계산했습니다. 각 열에서 전후 변화만 비교하세요. 대시는 표본 부족입니다.</p>
+                <a href={referencePngPrefix + studioRevisionData.earVolume} download="ear-volume.png">비교표 원본 저장</a>
+                <img src={referencePngPrefix + studioRevisionData.earVolume} alt="여덟 시점에서 위치 보정 전후의 구조별 귀 볼륨 비교" />
+              </details>
+            )}
+            {studioRevisionData.earPlacement && (
+              <details open>
+                <summary>귀 위치와 형상 오차 분리 · 8방향</summary>
+                <p>청록은 원화 추정선, 보라는 이전 후보, 주황은 현재 후보입니다. 고정은 실제 투영 오차입니다. 중심 정합은 윤곽 중심만 옮겨 계산한 형상 오차입니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.earPlacement} alt="시점별 귀 윤곽의 위치와 형상 비교" />
+              </details>
+            )}
+            {studioRevisionData.earStructures && (
+              <details open>
+                <summary>귀 구조별 볼륨 · 8방향 비교</summary>
+                <p>원화에 표시한 7개 영역과 같은 위치의 메시를 비교합니다. 상대 깊이 편차는 AI 추정값을 사용합니다. 초록은 감소, 주황은 증가, 대시는 가림 또는 표본 부족입니다.</p>
+                <a href={referencePngPrefix + studioRevisionData.earStructures} download="ear-structures.png">비교표 원본 저장</a>
+                <img src={referencePngPrefix + studioRevisionData.earStructures} alt="시점별 원화 구조선과 전후 단색 렌더, 구조별 상대 깊이 편차" />
+              </details>
+            )}
+            {studioRevisionData.earSections && (
+              <details open>
+                <summary>귓바퀴 단면 · 귓불에서 이륜 상단까지</summary>
+                <p>파랑은 이전 후보, 초록은 현재 후보입니다. 가로선은 각 단면의 중심을 지나는 메시 두께입니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.earSections} alt="귀 네 구간의 단면과 두께 비교" />
+              </details>
+            )}
+            {studioRevisionData.dentalViews && (
+              <details>
+                <summary>치열 분리 검수 · 정면 / 측면 / 상하 교합면</summary>
+                <p>각 시점을 따로 확대했습니다. 위아래 앞니의 겹침은 측면에서 확인하세요.</p>
+                <img src={referencePngPrefix + studioRevisionData.dentalViews}
+                  alt="잇몸과 치아만 표시한 중립 자세의 네 시점" />
+              </details>
+            )}
+            {studioRevisionData.expressionPoses && (
+              <details>
+                <summary>입 모양 비교 · 정점색과 단색 음영</summary>
+                <p>위에서부터 다물기, 미소, 아, 이, 우, 오, 입을 벌린 미소입니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.expressionPoses}
+                  alt="표정과 모음별 입술 및 치아 노출 비교" />
+              </details>
+            )}
+            {studioRevisionData.oralPoses && (
+              <details>
+                <summary>입 벌리기 · 0° / 7° / 14°</summary>
+                <p>왼쪽은 정점색, 오른쪽은 단색 음영입니다. 입꼬리와 치아 노출을 비교하세요.</p>
+                <img src={referencePngPrefix + studioRevisionData.oralPoses}
+                  alt="하악 회전 단계별 입술과 구강 검수" />
+              </details>
+            )}
+            {studioRevisionData.lidSections && (
+              <details>
+                <summary>눈꺼풀 단면 · 열림 / 반감김 / 감김</summary>
+                <p>왼쪽부터 무채색 음영, 안구 중심 단면, 눈꼬리 쪽 단면입니다. 노란색은 새 눈꺼풀, 파란색은 안구, 회색은 기존 두상입니다. 속눈썹 색은 제외했습니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.lidSections}
+                  alt="눈 감기 단계별 무채색 음영과 눈꺼풀 및 안구 단면" />
+              </details>
+            )}
+            {studioRevisionData.shapeEvidence && (
+              <details open>
+                <summary>귀 뒤쪽 · 채색과 실제 굴곡 구분</summary>
+                <p>원화 / 조명 없는 정점색 / 색 경계 후보 / 좌광 / 우광 / 메시 깊이 / 가시 단면</p>
+                <p>청록은 깊이와 법선 변화가 작지만 색이 급변한 곳입니다. 금색 등고선은 5mm 간격이며 단면의 세 색은 왼쪽 깊이 그림의 표본 높이와 같습니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.shapeEvidence}
+                  alt={studioRevisionData.reviewLabel + ' 귀 후방 사선과 정후면의 조명 및 실제 깊이 비교'} />
+              </details>
+            )}
             {studioRevisionData.reviewId && (
               <details open>
                 <summary>8방향 원화 비교 · 원화 / 무채색 / 채색</summary>
@@ -1003,8 +1099,8 @@ export default function ModelingStudioPage() {
                   title="8방향 실루엣"
                   summary={
                     studioRevisionData.silhouette
-                      ? '평균 ' + formatPercentageValue(studioRevisionData.silhouette.mean) + ' / 목표 95%'
-                      : '정면부터 45° 간격 · 목표 95%'
+                      ? '평균 ' + formatPercentageValue(studioRevisionData.silhouette.mean) + ' / 목표 96%'
+                      : '정면부터 45° 간격 · 목표 96%'
                   }
                   defaultOpen
                 >

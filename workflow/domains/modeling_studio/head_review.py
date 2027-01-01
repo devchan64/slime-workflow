@@ -1,9 +1,11 @@
 """정합을 고정한 두상 검수. 형상 측정과 육안 판정은 별도로 기록한다."""
+from copy import deepcopy
+
 import numpy as np
 from scipy.ndimage import binary_erosion
 from scipy.spatial import cKDTree
 
-from . import depth_contours, geometry, surface
+from . import depth_contours, geometry, surface, local_depth
 
 INTERVALS_MM = (1, 2, 4)
 VIEW_COUNT = 8
@@ -60,7 +62,7 @@ def contour_metrics(reference, mesh, valid, height, interval):
                 error=distribution(np.concatenate(samples)) if samples else None)
 
 
-def measure_view(reference, mesh, height, regions, *, calibrated=None, actual=None, landmarks=None):
+def measure_view(reference, mesh, height, regions, *, calibrated=None, actual=None, landmarks=None, _baseline=None):
     """배경을 제외한 동일 좌표계의 마스크와 기준본에서 환산한 깊이(mm)를 받는다."""
     left, right = [np.asarray(mask, bool) for mask in (reference, mesh)]
     if left.ndim != 2 or left.shape != right.shape or not left.any() or not np.isfinite(height) or height <= 0:
@@ -72,12 +74,17 @@ def measure_view(reference, mesh, height, regions, *, calibrated=None, actual=No
         for depth in (calibrated, actual):
             if depth.shape != left.shape or not np.isfinite(depth[interior]).all():
                 raise ValueError("깊이맵 크기와 유효 영역을 확인하세요.")
+    # 전체 가시 마스크가 같아야 경계 침식과 영역별 표본도 동일하다.
+    reuse = _baseline is not None and np.array_equal(right, _baseline[0])
     metrics = {}
     for name, region in {**regions, WHOLE: np.ones_like(left)}.items():
         region = np.asarray(region, bool)
         if region.shape != left.shape or not (region & left).any():
             raise ValueError(f"{name} 원화 영역을 확인하세요.")
         valid = region & interior
+        if reuse and (actual is None or np.array_equal(actual[valid], _baseline[1][valid])):
+            metrics[name] = deepcopy(_baseline[2][name])
+            continue
         record = dict(coverage=float(valid.sum() / (region & left).sum()),
                       boundary=boundary_metrics(left, right, region, height), depth=None)
         if calibrated is not None and valid.sum() >= MIN_INTERIOR:
@@ -94,8 +101,11 @@ def measure_view(reference, mesh, height, regions, *, calibrated=None, actual=No
         if values.shape != (2, 2) or not np.isfinite(values).all():
             raise ValueError(f"{name} 원화와 투영 기준점이 필요합니다.")
         points[name] = float(np.linalg.norm(values[0] - values[1]) * 100 / height)
-    return dict(iou=float((left & right).sum() / (left | right).sum()),
-                regions=metrics, landmarkErrorPct=points or None)
+    return dict(
+        iou=float((left & right).sum() / (left | right).sum()),
+        regions=metrics,
+        landmarkErrorPct=points or None,
+    )
 
 
 def review_mesh(glb, part, views, references):
@@ -103,21 +113,74 @@ def review_mesh(glb, part, views, references):
     if len(views) != VIEW_COUNT or len(references) != VIEW_COUNT:
         raise ValueError("여덟 방향 모두 필요합니다.")
     vertices, faces = surface.read_part(geometry.parse_binary_model(glb), part)[2:4]
-    results = []
+    return review_batch([vertices], faces, views, references)[0]
+
+
+def review_batch(candidates, faces, views, references):
+    """동일 토폴로지의 월드 좌표(m)를 시점별로 평가한다. 한 시점의 버퍼만 보관한다."""
+    if not len(candidates) or len(views) != VIEW_COUNT or len(references) != VIEW_COUNT:
+        raise ValueError("후보와 여덟 방향이 모두 필요합니다.")
+    points = [np.asarray(item, dtype=float) for item in candidates]
+    base = points[0]
+    if (
+        base.ndim != 2
+        or base.shape[1] != 3
+        or any(
+            item.shape != base.shape or not np.isfinite(item).all() for item in points
+        )
+    ):
+        raise ValueError("모든 후보의 유한한 정점 좌표와 개수를 확인하세요.")
+    editable = np.zeros(len(base), dtype=bool)
+    for item in points[1:]:
+        editable |= (base != item).any(1)
+    reusable = editable.any() and not editable[faces].any(1).all()
+    results = [[] for _ in points]
     for index, (view, reference) in enumerate(zip(views, references)):
         if view["slot"] != index:
             raise ValueError("시점 순서를 확인하세요.")
-        depth, mask, _, _ = depth_contours.rasterize(vertices, faces, index, view)
-        projected = depth_contours.project(vertices, index, view)
-        landmarks = {}
-        for name, (point, vertex) in reference.get("anchors", {}).items():
-            if not isinstance(vertex, int) or not 0 <= vertex < len(vertices):
-                raise ValueError(f"{name} 정점 인덱스를 확인하세요.")
-            landmarks[name] = (point, projected[vertex, :2])
-        calibrated = reference.get("calibrated")
-        results.append(measure_view(reference["mask"], mask, reference["height"], reference["regions"],
-                                    actual=depth if calibrated is not None else None,
-                                    calibrated=calibrated, landmarks=landmarks))
+        cache = (
+            local_depth.LocalDepth(base, faces, editable, index, view)
+            if reusable
+            else None
+        )
+        baseline = None
+        for vertices, records in zip(points, results):
+            if cache is None:
+                depth, mask, _, _ = depth_contours.rasterize(
+                    vertices, faces, index, view
+                )
+            else:
+                depth, mask, _, _ = cache.rasterize(vertices)
+            record = _measure_projection(
+                vertices, depth, mask, index, view, reference, baseline
+            )
+            records.append(record)
+            if cache is not None and baseline is None:
+                baseline = (mask, depth, record["regions"])
+    return [_summarize_review(records) for records in results]
+
+
+def _measure_projection(vertices, depth, mask, index, view, reference, baseline):
+    projected = depth_contours.project(vertices, index, view)
+    landmarks = {}
+    for name, (point, vertex) in reference.get("anchors", {}).items():
+        if not isinstance(vertex, int) or not 0 <= vertex < len(vertices):
+            raise ValueError(f"{name} 정점 인덱스를 확인하세요.")
+        landmarks[name] = (point, projected[vertex, :2])
+    calibrated = reference.get("calibrated")
+    return measure_view(
+        reference["mask"],
+        mask,
+        reference["height"],
+        reference["regions"],
+        actual=depth if calibrated is not None else None,
+        calibrated=calibrated,
+        landmarks=landmarks,
+        _baseline=baseline,
+    )
+
+
+def _summarize_review(results):
     for record in results:
         record["flags"] = review_flags(record)
     scores = [record["iou"] for record in results]

@@ -136,7 +136,16 @@ def inspect_project_revision(project_root_directory, request_command_name, reque
         report.update(revision=project_manifest_data["revision"], sourceHash=project_manifest_data["files"][kind])
         return report
     if request_command_name in studio_contract.SURFACE_COMMANDS:
-        from . import depth_contours, surface
+        from . import candidate_batch, depth_contours, surface
+
+        if candidate_batch.FIELD in request_payload_data:
+            if request_command_name != studio_contract.PREVIEW_GEOMETRY:
+                raise ValueError("일괄 선별은 미리보기 전용입니다.")
+            source = candidate_batch.source_for_request(
+                project_root_directory, request_payload_data,
+                lambda: read_recorded_file(revision_directory_path, project_manifest_data, studio_contract.MODEL_KIND),
+            )
+            return candidate_batch.screen(source, request_payload_data)
 
         source = read_recorded_file(revision_directory_path, project_manifest_data, "model")
         result = dict(revision=project_manifest_data["revision"], sourceHash=project_manifest_data["files"]["model"])
@@ -426,7 +435,7 @@ def calculate_project_outputs(project_input_record, revision_file_bytes):
         )
     quality_warning_list = []
     if "silhouette" in project_input_record and not project_input_record["silhouette"]["passed"]:
-        quality_warning_list.append("8방향 실루엣 평균이 95% 미만입니다.")
+        quality_warning_list.append(f"8방향 실루엣 평균이 {project_input_record['silhouette']['target']:.0%} 미만입니다.")
     if "metrics" in project_input_record:
         for warning_field_name, warning_display_label in [
             ("collisionFrames", "검날 중심선 교차"),
@@ -554,6 +563,18 @@ def execute_studio_command(request_command_name, request_payload_data):
         project_root_directory = project_storage_root / project_name_value
         if project_root_directory.is_symlink():
             raise ValueError("연결된 외부 프로젝트는 지원하지 않습니다.")
+        if request_command_name == studio_contract.INSPECT_FACE:
+            from . import face_motion_review
+
+            if not list_project_revisions(project_root_directory):
+                raise ValueError("프로젝트를 찾을 수 없습니다.")
+            return face_motion_review.run(project_root_directory, request_payload_data)
+        if request_command_name == studio_contract.REPLAY_HEAD:
+            from . import replay_review
+
+            if not list_project_revisions(project_root_directory):
+                raise ValueError("프로젝트를 찾을 수 없습니다.")
+            return replay_review.run(project_root_directory, request_payload_data)
         if request_command_name in STUDIO_INPUT_FIELDS:
             return save_project_revision(project_root_directory, request_command_name, request_payload_data)
         if request_command_name in studio_contract.STUDIO_COMMAND_NAMES:

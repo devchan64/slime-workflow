@@ -3,12 +3,12 @@ import hashlib
 import json
 
 from . import camera_fit, frozen_review, jawline, motion_review
+from .contract import SILHOUETTE_TARGET_IOU
 from .geometry import parse_binary_model
 
 FIELD = "productionReview"
 REGIONS_FILE = "regions.json"
 REFERENCE_KIND = "reference"
-MINIMUM_MEAN = 0.95
 POSES = "poses"
 MAX_POSES = 3
 EDITABLE_PART = "editablePart"
@@ -131,7 +131,7 @@ def review(root, candidate, options, previous, read_model, read_fit):
         beforeHash=hashlib.sha256(original).hexdigest(),
         afterHash=hashlib.sha256(candidate).hexdigest(),
         beforeMean=before["mean"], afterMean=after["mean"],
-        silhouetteFloorMet=after["mean"] >= MINIMUM_MEAN,
+        silhouetteFloorMet=after["mean"] >= SILHOUETTE_TARGET_IOU,
         views=[dict(view=new["view"], before=old["iou"], after=new["iou"])
                for old, new in zip(before["views"], after["views"], strict=True)],
         regions=region_changes(before, after), motionPlan=motion_plan(model),

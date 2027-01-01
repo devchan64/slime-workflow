@@ -460,7 +460,7 @@ def define_helix(base, colors):
     return result, colors
 
 
-HELIX_HASH = "4ae5d820b3f99b678d996d6614af24b979c2c40522c0f7387fd00f6340752078"
+INITIAL_HELIX_HASH = "4ae5d820b3f99b678d996d6614af24b979c2c40522c0f7387fd00f6340752078"
 
 
 def define_antihelix(base, colors):
@@ -2096,7 +2096,7 @@ SCULPT_BY_HASH = {
     SHELL_HASH: refine_neck,
     ALIGNED_HASH: round_lobes,
     LOBE_HASH: define_helix,
-    HELIX_HASH: define_antihelix,
+    INITIAL_HELIX_HASH: define_antihelix,
 }
 
 

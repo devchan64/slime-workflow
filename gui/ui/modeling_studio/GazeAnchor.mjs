@@ -1,5 +1,33 @@
 import { Euler, MathUtils, Vector3 } from 'three';
 
+export const jawBone = 'Jaw';
+export const jawLimit = 14;
+export const lipControls = [
+  { name: 'LipSmile', field: 'lipSmile', label: '미소' },
+  { name: 'LipRound', field: 'lipRound', label: '입술 모으기' },
+  { name: 'LipSpread', field: 'lipSpread', label: '입술 펼치기' },
+];
+
+export const mouthPresets = [
+  { label: '다물기', jawOpen: 0 },
+  { label: '미소', jawOpen: 3, lipSmile: 1 },
+  { label: '아', jawOpen: 14 },
+  { label: '이', jawOpen: 4, lipSpread: 1 },
+  { label: '우', jawOpen: 6, lipRound: 1 },
+  { label: '오', jawOpen: 11, lipRound: .78 },
+];
+
+export function applyMouthPreset(anchor, preset) {
+  const next = { ...anchor, jawOpen: preset.jawOpen };
+  for (const { field } of lipControls) next[field] = preset[field] ?? 0;
+  return next;
+}
+
+export const blinkControls = [
+  { name: 'Blink_L', field: 'blinkLeft', label: '왼눈 감기' },
+  { name: 'Blink_R', field: 'blinkRight', label: '오른눈 감기' },
+];
+
 export const eyeBones = Object.freeze({ left: 'Eye_L', right: 'Eye_R' });
 export const gazeLimits = Object.freeze({ yaw: 12, pitch: 8 });
 export const gazeSteps = Object.freeze([0.5, 1, 2, 4]);
@@ -46,6 +74,17 @@ export function createGazePreview(scene) {
   const left = scene.getObjectByName(eyeBones.left);
   const right = scene.getObjectByName(eyeBones.right);
   if (!left?.isBone || !right?.isBone || left.parent !== right.parent) return null;
+  const jaw = scene.getObjectByName(jawBone);
+  const jawRest = jaw?.isBone && jaw.parent === left.parent ? jaw.quaternion.clone() : null;
+  const expressions = [];
+  scene.traverse((mesh) => {
+    for (const { name, field } of [...blinkControls, ...lipControls]) {
+      const index = mesh.morphTargetDictionary?.[name];
+      if (Number.isInteger(index) && mesh.morphTargetInfluences?.length > index) {
+        expressions.push({ mesh, index, field });
+      }
+    }
+  });
   const rotation = new Euler();
   const target = new Vector3();
   const ray = new Vector3();
@@ -57,6 +96,14 @@ export function createGazePreview(scene) {
     eye.quaternion.setFromEuler(rotation);
   }
   return (anchor = neutralAnchor) => {
+    if (jawRest) {
+      const opening = MathUtils.clamp(anchor.jawOpen ?? 0, 0, jawLimit);
+      jaw.quaternion.copy(jawRest);
+      jaw.rotateX(MathUtils.degToRad(opening));
+    }
+    for (const { mesh, index, field } of expressions) {
+      mesh.morphTargetInfluences[index] = MathUtils.clamp(anchor[field] ?? 0, 0, 1);
+    }
     if (anchor.converge) {
       // 두 눈 사이를 원점으로 하는 머리 로컬 좌표계에서 공통 주시점을 계산한다.
       target.set(

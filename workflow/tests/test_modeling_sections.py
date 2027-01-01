@@ -70,3 +70,12 @@ class SectionTests(unittest.TestCase):
         for missing in ("radius", "controls"):
             with self.assertRaises(ValueError):
                 sections.sculpt(self.points, {k: v for k, v in self.spec.items() if k != missing})
+
+
+class ChordTest(unittest.TestCase):
+    def test_excludes_second_fold(self):
+        ring = [[-2,-1],[1,-1],[1,1],[3,1],[3,-1],[5,-1],[5,2],[-2,2]]
+        self.assertEqual(sections.interior_chord(ring), (-2,1))
+        self.assertEqual(sections.interior_chord(ring[::-1]), (-2,1))
+        with self.assertRaises(ValueError):
+            sections.interior_chord(np.array(ring)-[2,0])

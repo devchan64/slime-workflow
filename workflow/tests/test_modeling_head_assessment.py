@@ -22,12 +22,12 @@ class HeadAssessmentTest(unittest.TestCase):
         )
 
     def test_visual_and_geometry_requirements(self):
-        scores = [0.94, 0.98] + [0.95] * 6
+        scores = [0.94, 0.98] + [0.96] * 6
         result = review.assess(scores, self.checks, self.grades)
         self.assertTrue(result["meetsGoal"])
         self.assertEqual(result["reviewViews"], [0])
         self.assertFalse(
-            review.assess([0.949] * 8, self.checks, self.grades)["meetsGoal"]
+            review.assess([0.959999] * 8, self.checks, self.grades)["meetsGoal"]
         )
         self.assertFalse(review.assess(scores, {}, self.grades)["meetsGoal"])
         self.grades["earInner"] = "C"

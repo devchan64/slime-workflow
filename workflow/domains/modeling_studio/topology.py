@@ -9,6 +9,8 @@ PAIR_MODE = "pair"
 FULL_MODE = "full"
 PAIR_LIMIT = 8000000
 BATCH = 32768
+PARTITION_SIZE = 250000
+MAX_PARTITIONS = 16
 
 
 def dot(a, b):
@@ -16,6 +18,25 @@ def dot(a, b):
 
 
 def candidates(triangles, eps):
+    """큰 메시를 겹치는 구간으로 나누고 두 면의 최소 좌표 중 큰 쪽이 속한 구간만 보고한다."""
+    if len(triangles) <= PARTITION_SIZE:
+        yield from _local_candidates(triangles, eps)
+        return
+    count = min(MAX_PARTITIONS, (len(triangles) + PARTITION_SIZE - 1) // PARTITION_SIZE)
+    axis = np.ptp(triangles.reshape(-1, 3), axis=0).argmax()
+    low = triangles[:, :, axis].min(axis=1)
+    high = triangles[:, :, axis].max(axis=1)
+    cuts = np.unique(np.quantile(low, np.arange(1, count) / count))
+    for start, end in zip(np.r_[-np.inf, cuts], np.r_[cuts, np.inf]):
+        indices = np.flatnonzero((high + eps >= start) & (low < end))
+        for first, second in _local_candidates(triangles[indices], eps):
+            a, b = indices[first], indices[second]
+            keep = np.maximum(low[a], low[b]) >= start
+            if keep.any():
+                yield a[keep], b[keep]
+
+
+def _local_candidates(triangles, eps):
     """삼각형을 감싸는 정육면체의 반경별로 묶어 긴 면 한 개가 탐색 범위를 키우지 않게 한다."""
     low, high = triangles.min(1), triangles.max(1)
     center = (low + high) * 0.5

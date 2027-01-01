@@ -1,6 +1,9 @@
 """프로젝트 내부의 명시적으로 등록한 읽기 전용 검수본만 공개한다."""
 
 import base64
+import fcntl
+import os
+import tempfile
 import hashlib
 import json
 import re
@@ -9,12 +12,28 @@ from . import display_glb
 from .geometry import parse_binary_model
 from .modeling import inspect_model_structure
 
+# 독립 구형 안구와 속눈썹을 포함한 읽기 전용 검수본에만 여유를 둔다.
+REVIEW_TRIANGLES = 550_000
 INDEX = "studio-reviews.json"
 FIELD = "reviewId"
 MODEL = "model"
 COMPARISON = "comparison"
 ALLOWED = re.compile(r"(?:reviews/r\d+\.\d+|comparison-r\d+\.\d+(?:/[\w-]+)?)/[\w.-]+")
-SUFFIX = {MODEL: ".glb", COMPARISON: ".png"}
+EVIDENCE = "shapeEvidence"
+SHADED = "shadedComparison"
+LID_SECTIONS = "lidSections"
+ORAL_POSES = "oralPoses"
+EXPRESSIONS = "expressionPoses"
+DENTAL_VIEWS = "dentalViews"
+EAR_OUTLINES = "earOutlines"
+VISIBLE_EAR_OUTLINES = "visibleEarOutlines"
+EAR_SECTIONS = "earSections"
+EAR_STRUCTURES = "earStructures"
+EAR_PLACEMENT = "earPlacement"
+EAR_VOLUME = "earVolume"
+OPTIONAL_IMAGES = (EVIDENCE, SHADED, LID_SECTIONS, ORAL_POSES, EXPRESSIONS, DENTAL_VIEWS, EAR_OUTLINES, VISIBLE_EAR_OUTLINES, EAR_SECTIONS, EAR_STRUCTURES, EAR_PLACEMENT, EAR_VOLUME)
+LOCK = ".studio-reviews.lock"
+SUFFIX = {MODEL: ".glb", COMPARISON: ".png", **dict.fromkeys(OPTIONAL_IMAGES, ".png")}
 
 
 def entries(root):
@@ -47,13 +66,53 @@ def load(root, key):
     item = items[key]
     data = display_glb.compact(read_asset(root, item, MODEL))
     image = read_asset(root, item, COMPARISON)
-    return dict(
+    result = dict(
         reviewId=key,
         label=item["label"],
         meanIoU=item["meanIoU"],
-        structure=inspect_model_structure(parse_binary_model(data, readonly=True)),
+        structure=inspect_model_structure(parse_binary_model(data, readonly=True), triangle_limit=REVIEW_TRIANGLES),
         data=base64.b64encode(data).decode(),
         comparison=base64.b64encode(image).decode(),
         sha256=hashlib.sha256(data).hexdigest(),
         sourceHash=item[MODEL]["sha256"],
     )
+
+    for kind in OPTIONAL_IMAGES:
+        if kind in item:
+            result[kind] = base64.b64encode(read_asset(root, item, kind)).decode()
+    return result
+
+
+def register(root, additions):
+    """로컬 검수 도구가 완성된 파일을 한 번에 등록한다. 기존 모델과 비교표는 교체하지 않는다."""
+    index = root / INDEX
+    with os.fdopen(
+        os.open(root / LOCK, os.O_RDWR | os.O_CREAT | os.O_NOFOLLOW, 0o600), "r+"
+    ) as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        if index.is_symlink():
+            raise ValueError("검수 목록에 링크를 사용할 수 없습니다.")
+        current = entries(root)
+        for key, item in additions.items():
+            if not key or not item["label"] or not 0 <= item["meanIoU"] <= 1:
+                raise ValueError("검수 ID와 이름, 실루엣을 확인하세요.")
+            if key in current and any(
+                item.get(k) != v for k, v in current[key].items()
+            ):
+                raise ValueError("동일 ID의 검수 자료를 덮어쓸 수 없습니다.")
+            for kind in SUFFIX:
+                if kind not in OPTIONAL_IMAGES or kind in item:
+                    payload = read_asset(root, item, kind)
+                    if kind == MODEL:
+                        display = display_glb.compact(payload)
+                        inspect_model_structure(parse_binary_model(display, readonly=True), triangle_limit=REVIEW_TRIANGLES)
+            current[key] = item
+        with tempfile.NamedTemporaryFile(mode="w", dir=root, delete=False) as tmp:
+            try:
+                json.dump(current, tmp, ensure_ascii=False, indent=2, allow_nan=False)
+                tmp.flush()
+                os.fsync(tmp.fileno())
+                os.replace(tmp.name, index)
+            finally:
+                if os.path.exists(tmp.name):
+                    os.unlink(tmp.name)

@@ -1,9 +1,12 @@
 // 기존 검수 모드 0~4와 영상 출력의 기본값 0을 유지한다.
 export const guideMode = Object.freeze({
-  zebra: 5, matcap: 6, depth: 7, mean: 8, gaussian: 9, maximum: 10, minimum: 11,
+  zebra: 5, matcap: 6, depth: 7, mean: 8, gaussian: 9, maximum: 10, minimum: 11, monochrome: 12,
 });
 export const orbitDistance = 10;
 export const guideSettings = {
+  lightYaw: { label: '광원 좌우', min: -90, max: 90, step: 5, initial: -45, unit: '°' },
+  lightPitch: { label: '광원 높이', min: -90, max: 90, step: 5, initial: 35, unit: '°' },
+  fillLight: { label: '보조광', min: 0, max: 60, step: 1, initial: 9, unit: '%' },
   stripes: { label: '줄무늬 밀도', min: 2, max: 32, step: 1, initial: 10 },
   angle: { label: '기울기', min: 0, max: 180, step: 5, initial: 0, unit: '°' },
   gloss: { label: '광택', min: 1, max: 10, step: 1, initial: 5 },
@@ -13,6 +16,10 @@ export const guideSettings = {
 };
 const curvatureControls = ['sensitivity'];
 export const surfaceGuides = {
+  [guideMode.monochrome]: {
+    label: '단색 음영', controls: ['lightYaw', 'lightPitch', 'fillLight'],
+    hint: '색과 노멀맵을 제외한 표면입니다. 광원을 좌우로 옮겨 돌출과 함몰을 비교하세요.',
+  },
   [guideMode.zebra]: {
     label: '제브라', controls: ['stripes', 'angle'],
     hint: '회전하면서 줄이 급히 꺾이거나 물결치는 곳을 확인하세요.',
@@ -44,7 +51,13 @@ export const guideDefaults = Object.fromEntries(
 
 export function guideUniforms(settings = {}) {
   const values = { ...guideDefaults, ...settings };
+  const yaw = values.lightYaw * Math.PI / 180;
+  const pitch = values.lightPitch * Math.PI / 180;
   return {
+    studioLightX: Math.sin(yaw) * Math.cos(pitch),
+    studioLightY: Math.sin(pitch),
+    studioLightZ: Math.cos(yaw) * Math.cos(pitch),
+    studioFillLight: values.fillLight / 100,
     studioStripeCount: values.stripes,
     studioStripeAngle: values.angle * Math.PI / 180,
     studioGloss: values.gloss,
@@ -57,6 +70,7 @@ export function guideUniforms(settings = {}) {
 // 직교 카메라의 뷰 공간에서 위치와 기하 법선의 미분을 접평면 기저로 옮긴다.
 // 메시 바깥을 향하는 법선을 기준으로 볼록한 구의 두 주곡률이 양수가 된다.
 export const guideShader = `
+uniform float studioLightX, studioLightY, studioLightZ, studioFillLight;
 uniform float studioStripeCount, studioStripeAngle, studioGloss;
 uniform float studioDepthCenter, studioDepthSpan, studioSensitivity;
 
@@ -97,6 +111,12 @@ vec3 studioBend(vec3 p, vec3 n, int mode) {
 }
 
 vec3 studioSurfaceGuide(vec3 p, vec3 n, int mode) {
+  if (mode == ${guideMode.monochrome}) {
+    // 카메라 기준 광원을 사용해 모델 회전과 무관하게 같은 방향에서 비춘다.
+    vec3 keyDirection = vec3(studioLightX, studioLightY, studioLightZ);
+    float lambert = max(dot(n, keyDirection), 0.0);
+    return vec3(mix(studioFillLight, 0.88, lambert));
+  }
   vec3 reflection = reflect(vec3(0.0,0.0,-1.0), n);
   if (mode == ${guideMode.zebra}) {
     float phase = dot(reflection.xy, vec2(cos(studioStripeAngle), sin(studioStripeAngle))) * studioStripeCount * 3.14159265;

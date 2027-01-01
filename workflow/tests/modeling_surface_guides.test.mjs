@@ -7,7 +7,7 @@ import {
 
 test('기존 표시 순서를 보존하며 모든 표면 가이드에 유효한 조절 범위를 제공한다', () => {
   assert.deepEqual(studioReviewShaders.slice(0, 5), ['기존 조명', '기본색', '툰 음영', '법선', '윤곽']);
-  assert.equal(Object.keys(surfaceGuides).length, 7);
+  assert.equal(Object.keys(surfaceGuides).length, 8);
   for (const mode of Object.values(guideMode)) {
     const guide = surfaceGuides[mode];
     assert.equal(studioReviewShaders[mode], guide.label);
@@ -65,5 +65,33 @@ test('검수 경계는 투영 후 가로 위치를 사용하고 기존 조명으
     assert.equal(shader.uniforms.studioDivider.value, dividerPercent / 100);
   }
   update({ shaderMode: 0, dividerPercent: 63 });
+  assert.equal(shader.uniforms.studioDivider.value, 0);
+});
+
+test('단색 음영은 기하 법선과 카메라 기준 광원만 사용하며 좌우 반전과 비교 표시를 지원한다', () => {
+  assert.equal(studioReviewShaders[12], '단색 음영');
+  const mesh = {
+    name: 'Head', isMesh: true, layers: { set() {} },
+    material: { isMeshStandardMaterial: true, clone: () => ({}) },
+  };
+  const update = attachReviewShaders({ traverse: (visit) => visit(mesh) });
+  const shader = { uniforms: {}, vertexShader: '', fragmentShader: '#include <opaque_fragment>' };
+  mesh.material.onBeforeCompile(shader);
+  assert.match(shader.fragmentShader, /studioSurfaceGuide\(-vViewPosition, nonPerturbedNormal/);
+  assert.match(shader.fragmentShader, /mode == 12[^}]*vec3\(mix\(studioFillLight, 0.88, lambert\)\)/);
+  for (const lightYaw of [-90, 0, 90]) {
+    update({
+      shaderMode: guideMode.monochrome, dividerPercent: 40,
+      guideValues: { lightYaw, lightPitch: 0, fillLight: 15 },
+    });
+    const u = shader.uniforms;
+    assert.equal(u.studioLightX.value, Math.sign(lightYaw));
+    assert.equal(u.studioLightY.value, 0);
+    assert.ok(Math.abs(u.studioLightZ.value - Number(!lightYaw)) < 1e-9);
+    assert.equal(u.studioFillLight.value, 0.15);
+    assert.equal(u.studioDivider.value, 0.4);
+  }
+  update({ shaderMode: 0 });
+  assert.equal(shader.uniforms.studioReviewMode.value, 0);
   assert.equal(shader.uniforms.studioDivider.value, 0);
 });
