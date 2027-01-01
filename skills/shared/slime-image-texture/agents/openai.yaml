@@ -1,0 +1,4 @@
+interface:
+  display_name: "이미지 질감 검수"
+  short_description: "이미지의 미세 명암을 측정하고 기준작과 영역별 질감을 비교합니다"
+  default_prompt: "$slime-image-texture 스킬로 지정한 이미지와 기준작의 질감을 비교해 주세요."

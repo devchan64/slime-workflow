@@ -44,6 +44,7 @@
 
 ### 전투 필드
 
+- 개별 그림과 수정 전후의 잔질감은 [이미지 질감 측정](../shared/slime-image-texture/SKILL.md)으로 같은 영역과 방향에서 비교한다.
 - 액션 카드 배경은 [질감 검수 도구](../../docs/tools/battlefield-backgrounds.md#액션-카드-배경-질감-검수)로 달돌밭·줄둑의 발밑과 대조한다. 전술 이동용 전투 바닥과 구분한다.
 
 - `battlefield_encounters.yaml`의 `data.mapBattlefields`에서 원 필드와 전장 ID를 연결하고 `terrain/battlefields/<전장ID>.yaml`을 읽는다. 전용 전장은 실제 조우의 참조를 확인한다. 같은 지역의 여러 전장은 각각 격자 크기, 지면, 고저, 장애물, 양 진영 시작 칸과 접근로를 비교한다.

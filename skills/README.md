@@ -21,6 +21,7 @@ Codex, Hermes, Antigravity가 slime-workflow의 `skills/` 원본을 직접 읽�
 | 전투 모션 생성 | [slime-animationgpt](shared/slime-animationgpt/SKILL.md) | AnimationGPT 22관절 CPU 모션 및 BODY18 검수 |
 | 종 선정 | [몬스터 생태](domains/monster-ecology-main.md) | 종·장소·행동 근거와 보류 사유. 포즈 제작에는 외형과 동작만 전달 |
 | 필드 편성 | [필드 배치](domains/field-placement-main.md) | 배치·조우별 변경안과 버전, 보호 중인 채널 |
+| 이미지 질감 | [slime-image-texture](shared/slime-image-texture/SKILL.md) | 기준작과 영역별 밝기 차이, 투명 여백 제외 및 액션 카드 질감 검수 |
 | 전투필드 검수 | [전투필드 검수](shared/slime-battlefield-review/SKILL.md) | 장면·영역별 재현 조건, 고저·빌보드·우회 경로와 검증 범위 |
 | 난이도 비교 | [전투 밸런스](shared/slime-game-qa/references/balance-main.md) | 동일 조건으로 비교한 승률과 승리 비용. 수치 변경은 별도 요청으로 처리 |
 | 캐릭터 스토리 구현 | [장면과 필드 연결](domains/character-story-implementation-main.md) | 분기·저장 검증, 필드별 이글아이뷰와 게임 연결 기록 |

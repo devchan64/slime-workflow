@@ -9,11 +9,11 @@ from datetime import datetime
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import yaml
 from PIL import Image
 
 from gui.ui_assets import read_review_shared_styles
+from workflow.common.image_texture import ACTION_AREA, Direction, measure_texture
 
 ROOT = Path(__file__).resolve().parents[1]
 ASSETS = ROOT.parent / 'slime-assets'
@@ -33,24 +33,13 @@ FIELD_SUFFIX = '-v1.png'
 ACTION_SUFFIX = '-battleaction-main.png'
 README = 'README.md'
 MAP_ID = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
-AREA = (0.20, 0.61, 0.80, 0.84)
-ZONE_COUNT = 3
-PERCENTILE = 95
 STYLE_SLOT = '<!-- shared-styles -->'
 DATA_SLOT = '<!-- measurements -->'
 
 
 def measure(image: Image.Image) -> dict:
-    """같은 원본 배율에서 세로 이웃의 절대 밝기 차이를 측정한다. 경계는 오른쪽·아래 제외."""
-    width, height = image.size
-    box = tuple(int(value * size) for value, size in zip(AREA, (width, height) * 2))
-    pixels = np.asarray(image.crop(box).convert('L'), dtype=np.int16)
-    if pixels.shape[0] < 2 or pixels.shape[1] < ZONE_COUNT:
-        raise ValueError(f'발밑 측정 영역 부족 {image.size}')
-    diff = np.abs(np.diff(pixels, axis=0))
-    return dict(box=box, mean=round(float(diff.mean()), 2),
-                p95=round(float(np.percentile(diff, PERCENTILE)), 1),
-                zones=[round(float(zone.mean()), 2) for zone in np.array_split(diff, ZONE_COUNT, axis=1)])
+    """기존 검수표의 발밑 영역과 세로 방향을 유지한다."""
+    return measure_texture(image, ACTION_AREA, Direction.VERTICAL)
 
 
 def snapshot(path: Path, name: str, out: Path, expected: str, size: tuple | None = None) -> dict:
@@ -114,7 +103,7 @@ def collect(out: Path, keys: list[str]) -> dict:
         target = fields if field else scenes
         target.append(snapshot(ASSETS / path, name, out, row['sha256'], (row['width'], row['height'])))
     fields.sort(key=lambda item: -item['mean'])
-    return dict(area=AREA, references=refs, fields=fields, scenes=scenes)
+    return dict(area=ACTION_AREA, references=refs, fields=fields, scenes=scenes)
 
 
 def render(report: dict) -> str:
