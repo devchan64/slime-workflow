@@ -1,6 +1,7 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
 from .sprite_motion import (
     COMPANION_ACTIONS,
+    COMPANION_SINGLE_SHOT_ACTIONS,
     companion_context,
     sprite_clip_id,
     ATTACK_ACTION,
@@ -1489,7 +1490,7 @@ def register_new_companion_sprite(request):
     coords = exported['coordinates']; frames = coords['frames']
     animation = {'animationId': f'character.{actor}.{action}', 'version': version, PLAYBACK_FPS_FIELD: 6,
                  'sheet': coords['sheet'], 'frames': [{k: frame[k] for k in ('frameId', 'rect', 'anchor')} for frame in frames],
-                 'clips': [{'clipId': sprite_clip_id(action, DOWN_RIGHT_DIRECTION), 'action': action, 'direction': DOWN_RIGHT_DIRECTION, 'loop': action != ATTACK_ACTION, 'nextClipId': None,
+                 'clips': [{'clipId': sprite_clip_id(action, DOWN_RIGHT_DIRECTION), 'action': action, 'direction': DOWN_RIGHT_DIRECTION, 'loop': action not in COMPANION_SINGLE_SHOT_ACTIONS, 'nextClipId': None,
                             'frames': [{'frameId': frame['frameId'], 'durationMs': 166 if i % 3 == 1 else 167} for i, frame in enumerate(frames)]}]}
     image_bytes = base64.b64decode(exported['image'])
     prefix = f'assets/characters/{actor}/animations/{action}/{action}-{version}'

@@ -35,7 +35,7 @@ class SheetVersionTests(unittest.TestCase):
         label_path.parent.mkdir(parents=True)
         label_ids = ('monster.fox.idle', 'monster.fox.walk', 'monster.other.idle',
                      'monster.spore-snail.hide', 'monster.spore-snail.release',
-                     'character.fox.idle', 'character.fox.attack', 'character.yuna.walk')
+                     'character.fox.idle', 'character.fox.attack', 'character.fox.hurt', 'character.yuna.walk')
         label_path.write_text(yaml.safe_dump(dict(schemaVersion=1, animations=[
             dict(animationId=identifier, displayNameKo='검수용 동작') for identifier in label_ids])))
         self.registry = self.root/'registration-fixture.yaml'
@@ -139,6 +139,17 @@ class SheetVersionTests(unittest.TestCase):
         self.register('v1', expectedMetadataSha256=token, payload=payload('blue'))
         with self.assertRaises(ValueError):
             self.register('v1', expectedMetadataSha256=token)
+
+    def test_companion_hurt_is_single_shot_in_battle(self):
+        del self.request['monster']
+        self.request.update(companion='fox', action='hurt', expectedBinding=None,
+                            referenceBodyHeight=3, alignmentReviewed=True)
+        self.assertEqual(editor.companion_context('hurt'), 'battle')
+        with patch.object(editor, 'active_companion_binding', return_value={'binding': None}):
+            trial = self.register('test')
+        clip, = json.loads(Path(trial['metadata']).read_bytes())['clips']
+        self.assertEqual(clip['clipId'], 'hurt.down_right')
+        self.assertFalse(clip['loop'])
 
     def test_companion_keeps_main_path_and_rejects_stale_review(self):
         del self.request['monster']
