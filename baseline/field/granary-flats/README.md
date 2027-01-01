@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [granary-flats-eagle-eye-main.png](granary-flats-eagle-eye-main.png) | 이글아이뷰 원경 참고 · r10 채택 | `baseline.field.granary-flats.eagle-eye` | main | `d8355623f4854ccc685aea1d9a0f5e012f2547cf1d7b773c217972ff777f697c` |
 | [granary-flats-world-scene-v1.png](granary-flats-world-scene-v1.png) | 세계관 장면: 배수로를 건너는 밭길 | `baseline.field.granary-flats.world-scene` | v1 | `a80fcebef249848a70e6adf1a5e4c6944c1619e4505685a5b8c701d25f217579` |
+| [granary-flats-battleaction-main.png](granary-flats-battleaction-main.png) | 전투 액션 카드 배경 · r27.3 채택 | `baseline.field.granary-flats.battleaction` | main | `dc6eb3127ce894147ad0e45a2fbfc90d2a72b670f71c52e2fa85cd75566c8ed7` |
+
+ImageGen · 검수 리포트 `field-action-texture-top5-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ### 필드 화풍 3차 검수 채택본
 

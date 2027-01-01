@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [mill-ridge-eagle-view-v1.png](mill-ridge-eagle-view-v1.png) | 필드 조감 참고 · r5 채택 | `baseline.field.mill-ridge.eagle-view` | v1 | `98b04fd47ec17cecfe803eea8dca69386762667e41099ec0bd228fbd5a226471` |
 | [mill-ridge-world-scene-v1.png](mill-ridge-world-scene-v1.png) | 세계관 장면: 맷돌을 살피는 돌턱 길 | `baseline.field.mill-ridge.world-scene` | v1 | `785c3d9c357f5bcabd24fe3beb1367ebb906b955894f187a389cd1ddacea4ec9` |
+| [mill-ridge-battleaction-main.png](mill-ridge-battleaction-main.png) | 전투 액션 카드 배경 · r27.3 채택 | `baseline.field.mill-ridge.battleaction` | main | `72db9262e15d6d90b319f8e932c5f54e525370cb5ad17d630ce885f4c9fb6f53` |
+
+ImageGen · 검수 리포트 `field-action-texture-top5-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ### 필드 화풍 2차 검수 채택본
 

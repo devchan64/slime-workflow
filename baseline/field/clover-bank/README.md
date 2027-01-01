@@ -5,6 +5,9 @@
 | [clover-bank-eagle-eye-main.png](clover-bank-eagle-eye-main.png) | 필드 전체 조감도 · r3 채택 | `baseline.field.clover-bank.eagle-eye` | main | `c5e84cc21663344fb835d636f7af5a87b85e8e0b23c3473607b3f3c4b8c80da9` |
 | [clover-bank-slope-fields-main.png](clover-bank-slope-fields-main.png) | 언덕 사면과 밭 · 국소 참고 | `baseline.field.clover-bank.slope-fields` | main | `9719026b6021bebaa2c16ba052d9c16efa42b8cea0682057171b1c2cb2f68912` |
 | [clover-bank-world-scene-v1.png](clover-bank-world-scene-v1.png) | 세계관 장면: 밭 가장자리의 토끼굴 | `baseline.field.clover-bank.world-scene` | v1 | `05c8ce907160b8a4932712492398b27e53242d5a30f411b2a7b9e09ccea6237f` |
+| [clover-bank-battleaction-main.png](clover-bank-battleaction-main.png) | 전투 액션 카드 배경 · r27.3 채택 | `baseline.field.clover-bank.battleaction` | main | `701b1761da260546128116f4fd5e270da781c222f5c4f8e3467442cdfbc83488` |
+
+ImageGen · 검수 리포트 `field-action-texture-top5-r27-1`에서 승인한 액션 카드 배경 원화.
 
 검수 리포트 `field-eagle-wide-03-r1`에서 승인한 r3 후보를 전체 조감도로 채택했다. 기존 조감도는 「언덕 사면과 밭」 국소 참고 원화로 보존했다.
 

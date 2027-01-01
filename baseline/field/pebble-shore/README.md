@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [pebble-shore-eagle-eye-main.png](pebble-shore-eagle-eye-main.png) | 필드 전체 조감도 · r4 채택 | `baseline.field.pebble-shore.eagle-eye` | main | `efcb0888262d84579e2fa73f147ff5173a18ebda7ff52b01212b0287c6e2459b` |
 | [pebble-shore-world-scene-v1.png](pebble-shore-world-scene-v1.png) | 세계관 장면: 둥근 돌과 호숫가 마른 길 | `baseline.field.pebble-shore.world-scene` | v1 | `035d50dbb0a90395b9b2ab0ac577d69d57a39e16337cc20cb298262380b8707c` |
+| [pebble-shore-battleaction-main.png](pebble-shore-battleaction-main.png) | 전투 액션 카드 배경 · r27.4 채택 | `baseline.field.pebble-shore.battleaction` | main | `9f8854df5b1bbb1f634ce577fd623d21dda4572b083a28205a8dae7e6f5be593` |
+
+ImageGen · 검수 리포트 `field-action-texture-top5-r27-1`에서 승인한 액션 카드 배경 원화.
 
 2026-12-31 검수 리포트 `field-eagle-texture-05-r1`에서 승인한 ImageGen r4을 조감도 main으로 채택했다. 생성 원본은 `exec-5caf508a-671a-422c-8cf2-fd6a1b7c32e2.png`이다.
 
