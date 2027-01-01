@@ -44,6 +44,44 @@ class SimulationTests(unittest.TestCase):
         with self.assertRaises(RuntimeError):
             sim.BattleCapture().execute("UPDATE game.players", [])
 
+    def test_battle_uses_each_step_of_the_same_scene(self):
+        # 서버가 전투 기록과 동행자를 구분할 때 쓰는 장면 내 단계까지 전달한다.
+        profile = dict(position=dict(column=1, row=1))
+        encounter = dict(mapId="field", encounterPosition=dict(column=4, row=7))
+        with patch.object(sim.story, "begin_battle", side_effect=StopIteration) as start:
+            for step_id in ("guard", "battle"):
+                with self.assertRaises(StopIteration):
+                    sim.fight({"field": {}}, ("one", step_id), encounter, profile, 1)
+                scene, replay = start.call_args.args[3:5]
+                self.assertEqual((scene, replay.step_id), ("one", step_id))
+                self.assertEqual(replay.current_request_id, "test")
+                self.assertEqual(start.call_args.args[1]["data"]["position"], encounter["encounterPosition"])
+        self.assertEqual(profile["position"], dict(column=1, row=1))
+
+    def test_route_report_uses_the_battle_position_and_step_companions(self):
+        position = dict(column=4, row=7)
+        encounter = dict(mapId="field", encounterPosition=position)
+        field = dict(name="field")
+        with (patch.object(sim.story_playback, "release", return_value=({}, {})),
+              patch.object(sim, "encounters", return_value={self.key: encounter}),
+              patch.object(sim, "loaded_fields", return_value={"field": field}),
+              patch.object(sim, "profiles", return_value=[]),
+              patch.object(sim, "compare", return_value={}),
+              patch.object(sim.story, "story_battlefield", return_value=dict(id="arena")) as board,
+              patch.object(sim.party, "party_summary", return_value=[]) as companions):
+            report = sim.simulate_routes([(self.key,)], [100], 0, 1, [], False)
+        board.assert_called_once_with(field, encounter, position, scene_id="one")
+        companions.assert_called_once_with(*self.key)
+        self.assertEqual(report["stages"][0]["arena"], "arena")
+
+    def test_same_map_cannot_share_boards_across_scenes_or_positions(self):
+        encounter = dict(mapId="field")
+        first = dict(column=4, row=7)
+        second = dict(column=5, row=7)
+        key = sim.board_key("one", encounter, first)
+        self.assertNotEqual(key, sim.board_key("two", encounter, first))
+        self.assertNotEqual(key, sim.board_key("one", encounter, second))
+
     def test_stage_roles_only_count_completed_visits(self):
         guard = dict(companion="raon", action="GUARD", leader=False, turn=1)
         ally = dict(guard, action="SKILL", effect="rally_guard")

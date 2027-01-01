@@ -14,7 +14,7 @@ from slime_engine import spawn
 from app import postgres_game_story as story, story_companions as party, story_journey, story_playback
 from app import escort_ai, postgres_game_combat as combat, story_duel
 from app.battle_commands import Action
-from app.domain.battle_footprint import ID, UNITS
+from app.domain.battle_footprint import ID, POSITION, UNITS
 from app.domain.battle_skills import EFFECT, PROTECT, RALLY, SWAP
 from app.domain.game_states import ACTION_ATTACK, ACTION_SKILL, ENEMY_SIDE
 from app.postgres_game_tactics import SKILL_ACTIONS
@@ -32,6 +32,7 @@ SKILLS = ("longsword_crushing_cut", "longsword_sweep", "longsword_cut")
 RULES = [dict(condition="ALWAYS", action="SKILL", actionId=k) for k in SKILLS]
 RULES += [dict(condition="ALWAYS", action=k) for k in ("ATTACK", "APPROACH", "END_TURN")]
 INSERT = "INSERT INTO game.battles"
+ENCOUNTER_POSITION = "encounterPosition"
 REPLAY = dict(current_request_id="test")
 PLAYER = dict(id="hero", channel="test")
 RANDOM_KEYS = ("movementRandom", "damageRandom")
@@ -162,13 +163,17 @@ def summarize_stage_roles(trials, stage_index: int) -> dict:
 
 def fight(fields, key: Stage, encounter: dict, player_data: dict, seed: int) -> dict:
     data = deepcopy(player_data)
+    if ENCOUNTER_POSITION in encounter:
+        data[POSITION] = deepcopy(encounter[ENCOUNTER_POSITION])
     capture = BattleCapture()
-    field = fields[encounter["mapId"]]
+    field = fields[encounter[story.MAP_ID]]
     companion_events = []
     with (patch.object(spawn, "BATTLE_POSITION_RANDOMIZER", random.Random(seed)),
           patch.object(combat, RECORD_ACTION_METHOD, observe_companion_actions(companion_events))):
-        story.begin_battle(capture, dict(PLAYER, data=data), field, key[0],
-                           SimpleNamespace(**REPLAY), deepcopy(encounter), 0, fields)
+        scene_id, step_id = key
+        replay = SimpleNamespace(step_id=step_id, **REPLAY)
+        story.begin_battle(capture, dict(PLAYER, data=data), field, scene_id,
+                           replay, deepcopy(encounter), 0, fields)
         battle = capture.battle
         for offset, name in enumerate(RANDOM_KEYS):
             if name in battle:
@@ -243,8 +248,10 @@ def review(output, *, routes=None, percentages=(70, 75, 80, 85, 100), start=0, c
     return report["rows"]
 
 
-def board_key(encounter):
-    return encounter["mapId"], encounter.get(story.FIXED_BATTLEFIELD)
+def board_key(scene_id, encounter, leader_position):
+    """장면마다 전장 등록이 다르고, 고정 전장이 없으면 선두 위치로 전투 영역이 결정된다."""
+    return (scene_id, encounter[story.MAP_ID], encounter.get(story.FIXED_BATTLEFIELD),
+            tuple(sorted((leader_position or {}).items())))
 
 
 def simulate_routes(routes, percentages, start, count, changes, sword):
@@ -262,19 +269,23 @@ def simulate_routes(routes, percentages, start, count, changes, sword):
     pool = list(profiles())
     seeds = range(start, start + count)
     boards = {}
-    for encounter in selected.values():
-        key = board_key(encounter)
-        if key not in boards:
-            boards[key] = story.story_battlefield(fields[key[0]], encounter)
+    resolve_board = story.story_battlefield
 
-    def board_for(field, encounter):
-        return boards[board_key(encounter)]
+    def board_for(field, encounter, leader_position=None, *, scene_id=None):
+        key = board_key(scene_id, encounter, leader_position)
+        if key not in boards:
+            boards[key] = resolve_board(field, encounter, leader_position, scene_id=scene_id)
+        return boards[key]
 
     with patch.object(story_playback, "release", lambda: snapshot), \
          patch.object(party, "encounter_party", cache(party.encounter_party)), \
          patch.object(story, "story_battlefield", board_for):
-        stages = [dict(scene=k[0], step=k[1], arena=boards[board_key(e)]["id"], encounter=e,
-                       companions=party.party_summary(k[0])) for k, e in selected.items()]
+        stages = []
+        for (scene_id, step_id), encounter in selected.items():
+            board = board_for(fields[encounter[story.MAP_ID]], encounter,
+                              encounter.get(ENCOUNTER_POSITION), scene_id=scene_id)
+            stages.append(dict(scene=scene_id, step=step_id, arena=board[ID], encounter=encounter,
+                               companions=party.party_summary(scene_id, step_id)))
         rows = [compare(fields, catalogs, route, p, pool, seeds, sword)
                 for route in routes for p in percentages]
     digest = sha256(json.dumps(stages, sort_keys=True).encode()).hexdigest()
