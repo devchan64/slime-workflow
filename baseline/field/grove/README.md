@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [grove-eagle-view-v1.png](grove-eagle-view-v1.png) | 필드 조감 참고 · 이미지젠 r5 채택 | `baseline.field.grove.eagle-view` | v1 | `68d976345ab6aa289a233e3bbf3bd9b09ca9b298e94c8376fe64d49e39f7de52` |
 | [grove-world-scene-v1.png](grove-world-scene-v1.png) | 세계관 장면: 운반길과 짐승의 영역 | `baseline.field.grove.world-scene` | v1 | `566e44f6cf693d6f08ebdc9d918994e803dbc0c9759d327600f2924f9013b696` |
+| [grove-battleaction-main.png](grove-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.grove.battleaction` | main | `39804975aba61c388a36ac7fe7f689fe8c1d620caddc13a31c9a92e0b0954ae2` |
+
+ImageGen · 검수 리포트 `field-action-texture-21-25-r27-1`에서 승인한 액션 카드 배경 원화.
 
 2026-12-21 화풍 재검수 후 OpenAI Images API로 새로 제작했다. [grove-world-scene-v1.png](grove-world-scene-v1.png) — v1 채택. 아래의 이전 제작 기록은 당시 원본 기준이다.
 

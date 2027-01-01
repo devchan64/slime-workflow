@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [silver-marsh-eagle-eye-main.png](silver-marsh-eagle-eye-main.png) | 이글아이뷰 원경 참고 · r7 채택 | `baseline.field.silver-marsh.eagle-eye` | main | `ac5eb03d1eb1a1520f735fc581656cd9fdb74bb0ca00e233db83f0899eb630b7` |
 | [silver-marsh-world-scene-v1.png](silver-marsh-world-scene-v1.png) | 세계관 장면: 갈대 사이 작은 수면과 마른 길 | `baseline.field.silver-marsh.world-scene` | v1 | `6350d625503d751f3be6ba81a141a9a4ec7ff2358ca256cc8d3a808cb25e64db` |
+| [silver-marsh-battleaction-main.png](silver-marsh-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.silver-marsh.battleaction` | main | `1e39b5d8fe2b7768b825cb51822d05fc1795301c77da28e7605465c39b8832f6` |
+
+ImageGen · 검수 리포트 `field-action-texture-21-25-r27-1`에서 승인한 액션 카드 배경 원화.
 
 2026-12-31 검수 리포트 `field-eagle-texture-07-r1`에서 승인한 ImageGen r7을 조감도 main으로 채택했다. 생성 원본은 `exec-5bccadc8-b722-428d-9696-dd406dc0132a.png`이다.
 

@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [wind-hills-eagle-view-main.png](wind-hills-eagle-view-main.png) | 필드 조감 참고 · r8 채택 | `baseline.field.wind-hills.eagle-view` | main | `cc257d21dd4a9524b36b37944e12930f5c7bfd15a183979460a1e55a44340162` |
 | [wind-hills-world-scene-v1.png](wind-hills-world-scene-v1.png) | 세계관 장면: 바람에 노출된 운반길 · r5 채택 | `baseline.field.wind-hills.world-scene` | v1 | `fb659806edd075a904ad9fc8266d9c90bc3ac5609e8bd6769a22c8a7cafd84ad` |
+| [wind-hills-battleaction-main.png](wind-hills-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.wind-hills.battleaction` | main | `a891fefafbea16117239a60d04154b98e1e3b3a5df4c9587224fadba9f18911e` |
+
+ImageGen · 검수 리포트 `field-action-texture-21-25-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ## 필드 조감 참고 main
 

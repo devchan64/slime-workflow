@@ -16,6 +16,9 @@
 | [서쪽 옆문과 은신 통로](meadow-prologue-depot-passage-v1.png) | 프롤로그 저장고 · r4 채택 | `baseline.field.meadow.prologue-depot.passage` | v1 | `630dbb8dfd034c51ec59343c62fe9e410af38944e8e165ed68be72d7ac3a99dc` |
 | [심문 관찰 지점](meadow-prologue-depot-witness-v1.png) | 프롤로그 저장고 · r2 채택 | `baseline.field.meadow.prologue-depot.witness` | v1 | `185b9875ecb84a576d86dca0149a2ecda9a38127e3daa06aa87b085b03775d72` |
 | [감금실과 중앙 통로](meadow-prologue-depot-hall-v1.png) | 프롤로그 저장고 · r8 채택 | `baseline.field.meadow.prologue-depot.hall` | v1 | `2db372bbbe82935e746d6e848fe1f97c2a1fa5496481ee7564ccb885c9e09249` |
+| [meadow-battleaction-main.png](meadow-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.meadow.battleaction` | main | `b943a7a20a8b8cb720e1f0dcb0d4a6bd31a4cc40e79fb88c1b92c8a6434eea5f` |
+
+ImageGen · 검수 리포트 `field-action-texture-21-25-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ### 저장고 내부 재제작
 

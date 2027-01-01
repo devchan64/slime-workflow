@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [salt-flat-eagle-view-main.png](salt-flat-eagle-view-main.png) | 필드 조감 참고 · r6 채택 | `baseline.field.salt-flat.eagle-view` | main | `76c9eb959630b98bf3c3c1ed92f657af832394e8d0cb3b545507fd21608fe2cc` |
 | [salt-flat-world-scene-v1.png](salt-flat-world-scene-v1.png) | 세계관 장면: 소금 껍질과 얕은 염수의 건조선 · 이미지젠 r5 채택 | `baseline.field.salt-flat.world-scene` | v1 | `3b59015d1c34f4e38de2b383ee7477a7c20a2072b50cbb6f9abfd659fd85d7d5` |
+| [salt-flat-battleaction-main.png](salt-flat-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.salt-flat.battleaction` | main | `84320c8b53634d84cee48500484c144ed1e52e371b21aedf874c039ba8acc24b` |
+
+ImageGen · 검수 리포트 `field-action-texture-21-25-r27-1`에서 승인한 액션 카드 배경 원화.
 
 2026-12-31 검수 리포트 `field-eagle-texture-05-r1`에서 승인한 ImageGen r6을 조감도 main으로 채택했다. 생성 원본은 `exec-8144509a-27d9-4f2a-aabd-3f5678c7e884.png`이다.
 
