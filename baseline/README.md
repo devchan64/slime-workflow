@@ -79,6 +79,7 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 - [목재 기중기 4면 정투상도](props/quarry-wooden-derrick-orthographic-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 외형 기준. `baseline.props.quarry-wooden-derrick-orthographic` · `main` · Antigravity 제작, 회전판 위에 권양기를 배치한 정투상도 r4 채택 · 1024×1024 JPG · SHA-256 `f0093caa9239fcdcac77bafa130dc478b31d16f7ac1a5feb1e49a0b5d1a34418`
 - [목재 기중기 쿼터뷰](props/quarry-wooden-derrick-quarter-main.jpg) · 깨진 채석장과 돌온재의 공용 소품 사선 외형 기준. `baseline.props.quarry-wooden-derrick-quarter` · `main` · Antigravity 제작, 정투상도 r4 기반 쿼터뷰 r13 채택 · 1024×1024 JPG · SHA-256 `0920cb88a522773456cb490c3d8c095ea882d4a4eb3dcd5afd7f0d63b5a90281`
 - [흰마루 게시판](props/whiteridge-notice-board-main.png) · `baseline.props.whiteridge-notice-board` · `main` · MiniMax H3 `2026-12-31_12-34-23-4b5f510b` · SHA-256 `4a23911b9f0534c96236be401d421f373fdb40490dddb451149551883c3d09e8`
+- [바람매듭 게시판](props/windknot-notice-board-main.png) · `baseline.props.windknot-notice-board` · `main` · MiniMax H3 `2026-12-31_12-34-23-9740aa49` · SHA-256 `0343db6b1bded45f2286ba4a3a8239f256215cecb7ed7c0affe805b346c22854`
 - [가람](player/garam/README.md)의 외형과 전투 시작 프레임, 동작은 `player/garam/`에 보관한다.
 - [가람 기준 키 비교 PNG](height-comparison/) · [키 설정과 검수 기준](../docs/character-baseline-body-first.md#가람-기준-키-비교)
 - [NPC 목록](npc-main.md)에서 인물별 `npc-<분류>/<경로명>/manifest.yaml`을 확인한다. 개명한 인물은 현재 이름에 맞춘 경로명을 사용한다. 등록 ID와 원화 참조 ID는 제작 기록의 값을 유지한다.
