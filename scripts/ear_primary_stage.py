@@ -120,7 +120,7 @@ def compare(root, views, parts):
     return panel, scores
 
 
-def register(root, out, scores, *, label="귀 독립 배치", images=None):
+def register(root, out, scores, *, label="귀 독립 배치", images=None, integrated=False):
     revision = out.name.removeprefix(REVISION_PREFIX)
     key = KEY_PREFIX + revision
 
@@ -132,7 +132,9 @@ def register(root, out, scores, *, label="귀 독립 배치", images=None):
         }
 
     record = {
-        "label": f"{label} · 기본 3방향만 · 미접합 · {revision}",
+        "label": f"{label} · 기본 3방향만 · {revision}"
+        if integrated
+        else f"{label} · 기본 3방향만 · 미접합 · {revision}",
         "meanIoU": float(np.mean([v["iou"] for v in scores.values()])),
         work.MODEL: asset(MODEL),
         work.COMPARISON: asset(CHART),

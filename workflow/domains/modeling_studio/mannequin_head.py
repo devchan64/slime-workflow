@@ -379,13 +379,14 @@ def match(p, i, masks):
     return camera(i, *args.x)
 
 
-def fit(p, f, mirror, views, masks, D):
+def fit(p, f, mirror, views, masks, D, *, slots=None):
     """각 방향의 가시 표면에 등고선 잔차를 투영하고 대칭 정점의 변위를 합친다."""
     normals = modeling.calculate_vertex_normals(world(p), f)
     total = np.zeros(len(p))
     weight = np.zeros(len(p))
     calibrations = []
-    for i, v in enumerate(views):
+    for i in range(len(views)) if slots is None else slots:
+        v = views[i]
         d, b, _, _ = dc.rasterize(world(p), f, i, v)
         d, b = d[103:517], b[103:517]
         ok = binary_erosion(b & masks[i], iterations=6)

@@ -135,3 +135,17 @@ class PairedShellTest(unittest.TestCase):
         _, _, sx, _, *_ = remap(mask, rear, depth, REAR)
         self.assertEqual(sx[200, 60], 55)
         self.assertEqual(sx[200, 353], 358)
+
+    def test_cut_mirror_removes_cap_and_shares_center(self):
+        from scripts.head_front_cut import mirror_half
+        from workflow.domains.modeling_studio import surface
+
+        p = np.array(
+            [[0.0, 0.0, 0.0], [0.0, 1.0, 0.0], [0.0, 0.0, 1.0], [1.0, 0.0, 0.0]]
+        )
+        f = np.array([[0, 2, 1], [0, 1, 3], [1, 2, 3], [2, 0, 3]])
+        q, g = mirror_half(p, f)
+        self.assertEqual((len(q), len(g)), (5, 6))
+        _, counts, wrong = surface.edge_table(g)
+        self.assertFalse(wrong)
+        self.assertTrue(np.all(counts == 2))
