@@ -29,6 +29,9 @@ SURFACE_COMMANDS = (INSPECT_SURFACE, PREVIEW_GEOMETRY, APPLY_GEOMETRY)
 INSPECT_MOTION = "studio-inspect-motion"
 CUT_EARS = "studio-cut-ears"
 MAP_CONTOURS = "studio-map-contours"
+COMPARE_CONTOUR_SHAPE = "studio-compare-contour-shape"
+PREVIEW_LEVEL = "studio-preview-level-brush"
+PREVIEW_PATH_HEIGHT = "studio-preview-path-height"
 REPLAY_HEAD = "studio-replay-head"
 INSPECT_FACE = "studio-inspect-face"
 MODEL_KIND = "model"
@@ -38,6 +41,9 @@ STUDIO_COMMAND_NAMES = (
     REPLAY_HEAD,
     CUT_EARS,
     MAP_CONTOURS,
+    COMPARE_CONTOUR_SHAPE,
+    PREVIEW_PATH_HEIGHT,
+    PREVIEW_LEVEL,
     INSPECT_FACE,
     INSPECT_MOTION,
     *SURFACE_COMMANDS,

@@ -5,7 +5,10 @@ from .geometry import parse_binary_model
 DISPLAY = "displayOnly"
 SKINS = "skins"
 INVERSE_BIND = "inverseBindMatrices"
-UNSUPPORTED = {"animations", "images", "extensionsUsed", "extensionsRequired"}
+ANIMATIONS = "animations"
+SAMPLERS = "samplers"
+ANIMATION_FIELDS = ("input", "output")
+UNSUPPORTED = {"images", "extensionsUsed", "extensionsRequired"}
 VIEW = "bufferView"
 VIEWS = "bufferViews"
 ACCESSORS = "accessors"
@@ -16,7 +19,7 @@ SPARSE = "sparse"
 
 
 def compact(source):
-    """참조 종류를 확실히 알 수 있는 메시와 스킨만 재포장한다. 원본과 속성 값은 유지한다."""
+    """참조 종류를 확실히 알 수 있는 메시와 스킨, 애니메이션만 재포장한다. 원본과 속성 값은 유지한다."""
     model = parse_binary_model(source, readonly=True)
     return compact_model(model, source)
 
@@ -27,6 +30,18 @@ def compact_model(model, source=None):
     if UNSUPPORTED.intersection(doc):
         return source if source is not None else model.serialize_binary_model()
     references = []
+    # 채널의 sampler 번호는 클립 내부 순번이며 재배치 대상은 입출력 접근자뿐이다.
+    if ANIMATIONS in doc:
+        clips = doc[ANIMATIONS]
+        if not clips or any(not clip.get(SAMPLERS) for clip in clips):
+            return source if source is not None else model.serialize_binary_model()
+        for clip in clips:
+            for sampler in clip[SAMPLERS]:
+                for field in ANIMATION_FIELDS:
+                    index = sampler.get(field)
+                    if type(index) is not int or not 0 <= index < len(doc[ACCESSORS]):
+                        return source if source is not None else model.serialize_binary_model()
+                    references.append((sampler, field))
     if SKINS in doc:
         skins = doc[SKINS]
         if not skins or any(INVERSE_BIND not in skin for skin in skins):

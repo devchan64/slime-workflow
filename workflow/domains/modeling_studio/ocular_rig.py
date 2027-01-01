@@ -87,7 +87,7 @@ def bind_eye(model, item, center, radius, iris_radius, joint, sign):
     )
 
 
-def build(source, center, radius, iris_radius):
+def build(source, center, radius, iris_radius, *, preserve_socket=False):
     """마네킨의 정적 두상과 두 안구를 새 GLB로 반환한다. 중심은 +X 쪽 월드 미터 좌표다."""
     model = geometry.parse_binary_model(display_glb.compact(source))
     center = np.asarray(center, float)
@@ -105,8 +105,9 @@ def build(source, center, radius, iris_radius):
     if any(not np.allclose(item[-1][:3, :3], np.eye(3)) for item in items):
         raise ValueError("기본 자세 회전을 먼저 적용하세요.")
     head = items[0]
-    fitted = fit_socket(head[2], head[3], center, radius)
-    surface.write_part(model, head, fitted, head[3])
+    if not preserve_socket:
+        fitted = fit_socket(head[2], head[3], center, radius)
+        surface.write_part(model, head, fitted, head[3])
     root = model.append_model_node(ROOT)
     bones = []
     inverse = np.tile(np.eye(4), (2, 1, 1))
@@ -121,7 +122,7 @@ def build(source, center, radius, iris_radius):
         inverse.transpose(0, 2, 1), geometry.GLB_MATRIX_FORMAT
     )
     model.document[SKINS] = [
-        dict(skeleton=root, joints=bones, inverseBindMatrices=matrices)
+        {"skeleton": root, "joints": bones, "inverseBindMatrices": matrices}
     ]
     data = model.serialize_binary_model()
     saved = geometry.parse_binary_model(data, readonly=True)
@@ -134,3 +135,23 @@ def build(source, center, radius, iris_radius):
         if clearance <= 0:
             raise ValueError("안구가 안와에 닿습니다.")
     return data
+
+
+def bind_existing_globes(source, iris_radius):
+    """기존 두상과 대칭 구의 중심을 보존한다. 안와 간격은 저장본에서 검사한다."""
+    model = geometry.parse_binary_model(source, readonly=True)
+    centers = []
+    radii = []
+    for index in (1, 2):
+        _, _, points, _, transform = surface.read_part(model, index)
+        pivot = transform[:3, 3]
+        centers.append(pivot)
+        radii.append(np.linalg.norm(points - pivot, axis=1).mean())
+    if (
+        not np.allclose(centers[0] * [-1, 1, 1], centers[1], atol=1e-7, rtol=0)
+        or abs(radii[0] - radii[1]) > 1e-7
+    ):
+        raise ValueError("좌우 안구 중심과 반경의 대칭을 확인하세요.")
+    if not 0 < radii[0] < centers[0][0]:
+        raise ValueError("안구가 중심선을 넘습니다.")
+    return build(source, centers[0], radii[0], iris_radius, preserve_socket=True)

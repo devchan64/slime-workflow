@@ -583,6 +583,16 @@ def execute_studio_command(request_command_name, request_payload_data):
         project_root_directory = project_storage_root / project_name_value
         if project_root_directory.is_symlink():
             raise ValueError("연결된 외부 프로젝트는 지원하지 않습니다.")
+        if request_command_name in (studio_contract.COMPARE_CONTOUR_SHAPE, studio_contract.PREVIEW_PATH_HEIGHT, studio_contract.PREVIEW_LEVEL):
+            from . import contour_shape
+
+            if not list_project_revisions(project_root_directory):
+                raise ValueError("프로젝트를 찾을 수 없습니다.")
+            if request_command_name == studio_contract.PREVIEW_LEVEL:
+                return contour_shape.preview_level(project_root_directory, request_payload_data)
+            if request_command_name == studio_contract.PREVIEW_PATH_HEIGHT:
+                return contour_shape.preview(project_root_directory, request_payload_data)
+            return contour_shape.run(project_root_directory, request_payload_data)
         if request_command_name == studio_contract.MAP_CONTOURS:
             from . import ear_warp_review
 

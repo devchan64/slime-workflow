@@ -31,7 +31,7 @@ class DisplayModelTests(unittest.TestCase):
 
     def test_skin_and_blink_buffers_survive_compaction(self):
         matrices = np.eye(4)[None]
-        delta = np.eye(3) * .01
+        delta = np.eye(3) * 0.01
         bind = self.model.append_accessor_values(matrices, geometry.GLB_MATRIX_FORMAT)
         blink = self.model.append_accessor_values(delta, geometry.GLB_VECTOR_FORMAT)
         self.model.document["skins"] = [dict(joints=[0], inverseBindMatrices=bind)]
@@ -43,4 +43,42 @@ class DisplayModelTests(unittest.TestCase):
         target = saved.meshes[0]["primitives"][0]["targets"][0]["POSITION"]
         inverse = saved.document["skins"][0]["inverseBindMatrices"]
         np.testing.assert_allclose(saved.read_accessor_values(target), delta)
-        np.testing.assert_allclose(saved.read_accessor_values(inverse).reshape(1, 4, 4), matrices)
+        np.testing.assert_allclose(
+            saved.read_accessor_values(inverse).reshape(1, 4, 4), matrices
+        )
+
+    def test_multiple_clips_share_time_accessor(self):
+        times = self.model.append_accessor_values(
+            np.arange(3.0), geometry.GLB_SCALAR_FORMAT
+        )
+        values = self.model.append_accessor_values(
+            np.eye(3), geometry.GLB_VECTOR_FORMAT
+        )
+        self.model.document["animations"] = [
+            {
+                "samplers": [{"input": times, "output": values}],
+                "channels": [
+                    {"sampler": 0, "target": {"node": 0, "path": "translation"}}
+                ],
+            }
+            for _ in range(2)
+        ]
+        source = self.model.serialize_binary_model()
+        output = display_glb.compact(source)
+        self.assertLess(len(output), len(source))
+        self.assertEqual(display_glb.compact(output), output)
+        saved = geometry.parse_binary_model(output)
+        for clip in saved.document["animations"]:
+            sampler = clip["samplers"][0]
+            self.assertEqual(clip["channels"][0]["sampler"], 0)
+            np.testing.assert_array_equal(
+                saved.read_accessor_values(sampler["input"]).ravel(), np.arange(3.0)
+            )
+            np.testing.assert_array_equal(
+                saved.read_accessor_values(sampler["output"]), np.eye(3)
+            )
+
+    def test_missing_animation_output_preserves_source(self):
+        self.model.document["animations"] = [{"samplers": [{"input": 0}]}]
+        source = self.model.serialize_binary_model()
+        self.assertIs(source, display_glb.compact(source))

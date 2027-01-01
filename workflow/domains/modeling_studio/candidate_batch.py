@@ -32,6 +32,9 @@ EDIT_FIELDS = {
     PART,
     OPERATION,
     region_tools.PAIRS,
+    region_tools.CURVE,
+    region_tools.HEIGHTS,
+    region_tools.RADII,
     region_transfer.LOCKS,
     surface.MIRROR_OFFSETS,
     "radius",
@@ -70,7 +73,7 @@ class CandidateBatch:
             or edit[PART] != self.part
             or edit.get(OPERATION) not in region_tools.OPERATIONS
         ):
-            raise ValueError("동일 부품의 ARAP 또는 경계 보간만 묶을 수 있습니다.")
+            raise ValueError("동일 부품의 ARAP, 경계 보간 또는 패스 높이 조절만 묶을 수 있습니다.")
         mirror = edit.get(surface.MIRROR_OFFSETS, False)
         if type(mirror) is not bool:
             raise ValueError("대칭 복사 여부를 확인하세요.")

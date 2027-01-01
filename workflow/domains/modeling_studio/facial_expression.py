@@ -1,6 +1,7 @@
 """정면 +Z, 위쪽 +Y인 두상의 입 중심과 입 너비로 좌우 대칭 표정을 계산한다."""
 
 import numpy as np
+
 from . import display_glb, geometry, modeling, surface
 
 SMILE = "LipSmile"
@@ -51,6 +52,37 @@ def offsets(points, center, half_width):
     }
 
 
+ANIMATIONS = "animations"
+WEIGHTS = "weights"
+CHANNELS = "channels"
+SAMPLERS = "samplers"
+CUBIC = "CUBICSPLINE"
+
+
+def extend_keys(model, node, count, added):
+    """새 모프의 기본값을 0으로 둔다. 공유 샘플러를 분리하고 큐빅 접선도 확장한다."""
+    for clip in model.document.get(ANIMATIONS, []):
+        for channel in clip[CHANNELS]:
+            target = channel["target"]
+            if target.get("node") != node or target["path"] != WEIGHTS:
+                continue
+            samplers = clip[SAMPLERS]
+            sampler = samplers[channel["sampler"]]
+            frames = len(model.read_accessor_values(sampler["input"]))
+            rows = frames * (3 if sampler.get("interpolation") == CUBIC else 1)
+            keys = model.read_accessor_values(sampler["output"])
+            if not count or keys.size != rows * count:
+                raise ValueError("기존 표정 키와 모프 수가 다릅니다.")
+            padded = np.pad(keys.reshape(rows, count), ((0, 0), (0, added)))
+            output = model.append_accessor_values(padded, geometry.GLB_SCALAR_FORMAT)
+            index = channel["sampler"]
+            if sum(item["sampler"] == index for item in clip[CHANNELS]) > 1:
+                channel["sampler"] = len(samplers)
+                sampler = sampler.copy()
+                samplers.append(sampler)
+            sampler["output"] = output
+
+
 def generate(blob, center, half_width, part_index=0):
     """기존 눈 감기 변형 및 본을 보존한다. 표정 이름이 중복되면 저장 전에 거부한다."""
     model = geometry.parse_binary_model(blob)
@@ -75,6 +107,7 @@ def generate(blob, center, half_width, part_index=0):
             values, geometry.GLB_VECTOR_FORMAT, include_value_bounds=True
         )
 
+    extend_keys(model, node, len(targets), len(fields))
     neutral = surface.calculate_vertex_normals(points, faces)
     zero_color = (
         vector(np.zeros_like(points))

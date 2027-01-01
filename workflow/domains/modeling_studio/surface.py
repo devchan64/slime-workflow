@@ -28,7 +28,10 @@ FILL, SCRAPE, MATCH, FAIR, RELAX = "fill", "scrape", "match", "fair", "relax"
 CLEAN, SPLIT, FLIP, PAIR = "clean", "split", "flip", "mirrorPair"
 MIRROR = MODEL_EDIT_OPERATIONS["mirror"]
 CONTOUR_RELAX = "contourRelax"
-HEIGHT_TOOLS = (FILL, SCRAPE, MATCH, CONTOUR_RELAX)
+LEVEL = "levelBrush"
+LEVEL_MODE = "mode"
+LEVEL_FIELDS = {"center", "radius", "strength", "maxMove", "locked", LEVEL_MODE, region_transfer.LOCKS}
+HEIGHT_TOOLS = (FILL, SCRAPE, MATCH, CONTOUR_RELAX, LEVEL)
 COLLAPSE = "collapse"
 REMESH = (SPLIT, FLIP, COLLAPSE)
 PATCH_TOOLS = (*HEIGHT_TOOLS, FAIR, RELAX, *REMESH)
@@ -141,7 +144,21 @@ def render_map(points, faces, curvature, yaw, limit, bounds):
     return base64.b64encode(buffer.getvalue()).decode()
 
 
-def patch(points, faces, edit, data):
+def robust_height(design, height, weight, fit, radius):
+    """외곽 띠의 이상점이 중심부 높이를 끌어당기지 않도록 잔차로 가중치를 갱신한다."""
+    for _ in range(3):
+        residual = height - design @ fit
+        deviation = abs(residual - np.median(residual))
+        threshold = max(radius * 1e-5, 2.0 * np.median(deviation))
+        adjusted = weight * np.sqrt(threshold / np.maximum(deviation, threshold))
+        matrix = design * adjusted[:, None]
+        if np.linalg.cond(matrix) > 100:
+            raise ValueError("주변 높이의 유효 표본이 한쪽에 치우쳤습니다.")
+        fit = np.linalg.lstsq(matrix, height * adjusted, rcond=None)[0]
+    return fit
+
+
+def patch(points, faces, edit, data, *, level_report=None):
     _, _, normals, edges, lengths, border = data
     radius = float(edit["radius"])
     center = np.asarray(edit["center"], float)
@@ -192,10 +209,16 @@ def patch(points, faces, edit, data):
             raise ValueError("기준 띠가 부족하거나 편향되었습니다. 반경을 변경하세요.")
         height = (points - points[seed]) @ axis
         fit = np.linalg.lstsq(matrix, height[ring] * weight, rcond=None)[0]
+        mode = operation
+        if operation == LEVEL:
+            mode = edit.get(LEVEL_MODE, MATCH)
+            if mode not in (MATCH, FILL, SCRAPE) or radius > 0.1 or cap > 0.003:
+                raise ValueError("평탄화 방식과 반경(100mm), 이동 상한(3mm)을 확인하세요.")
+            fit = robust_height(design[ring], height[ring], weight, fit, radius)
         gap = design @ fit - height
-        if operation == FILL:
+        if mode == FILL:
             gap = gap.clip(min=0)
-        elif operation == SCRAPE:
+        elif mode == SCRAPE:
             gap = gap.clip(max=0)
         move = gap[:, None] * axis
         if operation == CONTOUR_RELAX:
@@ -232,6 +255,17 @@ def patch(points, faces, edit, data):
         result = mirror_offsets(points, result)
     if np.any((face_vectors(points, faces) * face_vectors(result, faces)).sum(1) <= 0):
         raise ValueError("면이 뒤집힙니다. 강도를 줄이세요.")
+    if operation == LEVEL and level_report is not None:
+        target = design[inside] @ fit
+        old_gap = height[inside] - target
+        new_gap = (result[inside] - points[seed]) @ axis - target
+        level_report.update(
+            seed=int(seed), ringSamples=int(ring.sum()),
+            centerBeforeMm=float((height[seed] - design[seed] @ fit) * 1000),
+            centerAfterMm=float(((result[seed]-points[seed]) @ axis - design[seed] @ fit)*1000),
+            beforeMaeMm=float(np.abs(old_gap).mean()*1000),
+            afterMaeMm=float(np.abs(new_gap).mean()*1000),
+        )
     return result, faces
 
 

@@ -10,7 +10,10 @@ CURVE = "featureCurve"
 PAIRS = "regionCorrespondence"
 ARAP = "arapDeform"
 BLEND = "boundaryBlend"
-OPERATIONS = (ARAP, BLEND)
+STROKE = "pathHeight"
+HEIGHTS = "heights"
+RADII = "radii"
+OPERATIONS = (ARAP, BLEND, STROKE)
 MAX_HANDLES = 512
 MAX_FREE = 20000
 MAX_MOVE = 0.05
@@ -96,6 +99,54 @@ def _prepare_system(points, data, ids, radius):
     return local, i, j, unknown, fixed, lap, solve, rest
 
 
+def _stroke_field(points, data, controls, widths):
+    """경로의 누적 길이와 각 정점에서 가장 가까운 경로점을 원본별로 계산한다."""
+    mesh = graph(points, *data[3:5])
+    path = np.asarray(feature_curve(mesh, controls))
+    if len(np.unique(path)) != len(path):
+        raise ValueError("되돌아가거나 교차하는 경로는 나눠서 지정하세요.")
+    arc = np.r_[0.0, np.cumsum(np.linalg.norm(np.diff(points[path], axis=0), axis=1))]
+    if np.any(np.diff(arc) <= 0):
+        raise ValueError("길이가 0인 경로 구간입니다.")
+    knots = arc[np.flatnonzero(np.isin(path, controls))]
+    distance, _, nearest = dijkstra(
+        mesh,
+        indices=path,
+        directed=False,
+        min_only=True,
+        return_predecessors=True,
+        limit=max(widths),
+    )
+    ids = np.flatnonzero(np.isfinite(distance))
+    if len(ids) > MAX_FREE:
+        raise ValueError("패스 영향 범위를 줄이세요.")
+    along = np.zeros(len(points))
+    along[path] = arc
+    position = along[nearest[ids]]
+    width = np.interp(position, knots, widths)
+    t = np.minimum(1, distance[ids] / width)
+    weight = (1 - t) ** 2 * (1 + 2 * t)
+    # 최단 경로의 계단 자국을 줄이되 경로 높이와 바깥 경계는 고정한다.
+    local = mesh[ids][:, ids]
+    local.data.fill(1.0)
+    local = local + local.T
+    degree = np.maximum(1, local.sum(axis=1).A1)
+    return ids, position, knots, weight, local, degree, t
+
+
+def _profile(values, count, limit, positive=False):
+    profile = np.asarray(values)
+    if (
+        profile.shape != (count,)
+        or profile.dtype.kind not in "iuf"
+        or not np.isfinite(profile).all()
+        or np.any(np.abs(profile.astype(float)) > limit)
+        or (positive and np.any(profile <= 0))
+    ):
+        raise ValueError("제어점별 높이와 양의 반경을 미터 단위로 확인하세요.")
+    return profile.astype(float)
+
+
 class DeformationBatch:
     """불변 원본 하나에 대해서만 직전 선형계를 재사용하고 후보 위치는 보관하지 않는다."""
 
@@ -106,7 +157,29 @@ class DeformationBatch:
         self.system = None
         self.preparations = 0
 
+    def stroke(self, edit):
+        """원본 법선 방향의 절대 변위로 매번 다시 계산한다."""
+        controls = indices(edit[CURVE], len(self.points))
+        heights = _profile(edit[HEIGHTS], len(controls), MAX_MOVE)
+        widths = _profile(edit[RADII], len(controls), 0.5, positive=True)
+        key = (STROKE, tuple(controls), tuple(widths))
+        if self.key != key:
+            self.system = _stroke_field(self.points, self.data, controls, widths)
+            self.key = key
+            self.preparations += 1
+        ids, position, knots, weight, local, degree, t = self.system
+        offset = np.interp(position, knots, heights) * weight
+        free = (t > 0) & (t < 1)
+        for _ in range(3):
+            average = (local @ offset) / degree
+            offset[free] = (average[free] + offset[free]) * 0.5
+        result = self.points.copy()
+        result[ids] += self.data[2][ids] * offset[:, None]
+        return result
+
     def deform(self, edit):
+        if edit["operation"] == STROKE:
+            return self.stroke(edit)
         points = self.points
         handles = edit[PAIRS]
         ids = indices(handles["indices"], len(points))

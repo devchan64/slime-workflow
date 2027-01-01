@@ -1,4 +1,5 @@
 import unittest
+
 import numpy as np
 from scipy.spatial.transform import Rotation
 
@@ -59,3 +60,39 @@ class OcularRigTests(unittest.TestCase):
         for radius in [0.009, 0.04, float("nan")]:
             with self.assertRaises(ValueError):
                 ocular_rig.build(self.source, [0.035, 0, 0.04], radius, 0.009)
+
+    def test_preserve_socket_with_existing_spheres(self):
+        model = geometry.parse_binary_model(self.source)
+        for index, sign in enumerate((1, -1), 1):
+            model.nodes[index][geometry.NODE_POSITION_FIELD] = [0.035 * sign, 0, 0.04]
+        source = model.serialize_binary_model()
+        data = ocular_rig.bind_existing_globes(source, 0.009)
+        saved = geometry.parse_binary_model(data)
+        np.testing.assert_array_equal(
+            ocular_rig.surface.read_part(model, 0)[2],
+            ocular_rig.surface.read_part(saved, 0)[2],
+        )
+        model.nodes[2][geometry.NODE_POSITION_FIELD][0] = -0.04
+        with self.assertRaises(ValueError):
+            ocular_rig.bind_existing_globes(model.serialize_binary_model(), 0.009)
+
+    def test_refit_keeps_neutral_skin_matrices_at_identity(self):
+        from scripts import head_blink_preview as blink
+
+        source = ocular_rig.build(self.source, *self.parameters)
+        model = geometry.parse_binary_model(source)
+        p, f = ocular_rig.surface.read_part(model, 0)[2:4]
+        blink.refit_globes(model, p, p.copy(), f, 52, 19)
+        saved = geometry.parse_binary_model(model.serialize_binary_model())
+        world = saved.calculate_world_transforms()
+        for index, (node, prim, points, _) in enumerate(
+            list(saved.collect_mesh_parts())[1:]
+        ):
+            matrices = saved.calculate_vertex_matrices(node, prim, world)
+            np.testing.assert_allclose(
+                matrices, np.broadcast_to(np.eye(4), matrices.shape), atol=1e-7
+            )
+            center = np.array([0.035 * (-1) ** index, 0, 0.052])
+            np.testing.assert_allclose(
+                np.linalg.norm(points - center, axis=1), 0.019, atol=1e-7
+            )

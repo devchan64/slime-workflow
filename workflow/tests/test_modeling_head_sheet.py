@@ -117,10 +117,17 @@ class OrbitTests(unittest.TestCase):
     def test_depth_only_edit_preserves_bridge_ears_and_symmetry(self):
         from workflow.domains.modeling_studio import mannequin_pinna
 
-        base = np.array([
-            [55, 193, 116], [-55, 193, 116], [0, 193, 124],
-            [124, 215, -27], [67, 154, 110], [69, 240, 105],
-        ], dtype=float)
+        base = np.array(
+            [
+                [55, 193, 116],
+                [-55, 193, 116],
+                [0, 193, 124],
+                [124, 215, -27],
+                [67, 154, 110],
+                [69, 240, 105],
+            ],
+            dtype=float,
+        )
         edited = mannequin_pinna.shape_orbit(base)
         np.testing.assert_array_equal(edited[:, :2], base[:, :2])
         np.testing.assert_array_equal(edited[2:4], base[2:4])
@@ -134,7 +141,7 @@ class MultiviewFitTests(unittest.TestCase):
         from workflow.domains.modeling_studio.multiview_fit import fit_depth_weights
 
         def shared(t):
-            return (np.arange(8) + 2 - t[0])**2
+            return (np.arange(8) + 2 - t[0]) ** 2
 
         def conflicting(t):
             return np.abs(np.array([1] * 7 + [-1]) - t[0])
@@ -142,7 +149,7 @@ class MultiviewFitTests(unittest.TestCase):
         self.assertTrue(np.all(shared(fit_depth_weights(shared, 1)) < shared([0])))
         np.testing.assert_array_equal(fit_depth_weights(conflicting, 1), [0])
         with self.assertRaises(ValueError):
-            fit_depth_weights(lambda t: [np.nan]*8, 1)
+            fit_depth_weights(lambda t: [np.nan] * 8, 1)
 
 
 class EarSectionTests(unittest.TestCase):
@@ -165,7 +172,7 @@ class EarSectionTests(unittest.TestCase):
     def test_restore_ear_ends_keeps_open_middle(self):
         from workflow.domains.modeling_studio import mannequin_pinna
 
-        prior = np.array([[110., y, -20.] for y in (173, 185, 217, 251, 265)])
+        prior = np.array([[110.0, y, -20.0] for y in (173, 185, 217, 251, 265)])
         opened = prior + 1
         result = mannequin_pinna.preserve_ear_ends(opened, prior)
         np.testing.assert_array_equal(result[[0, 1, 3, 4]], prior[[0, 1, 3, 4]])
@@ -176,16 +183,21 @@ class EarSectionTests(unittest.TestCase):
 
         for count, slots in [(100, 8), (157442, 7)]:
             with self.assertRaises(ValueError):
-                mannequin_pinna.concha_visibility(np.zeros((count, 3)), [], [{}] * slots)
+                mannequin_pinna.concha_visibility(
+                    np.zeros((count, 3)), [], [{}] * slots
+                )
 
 
 class ProfileFitTests(unittest.TestCase):
     def test_profile_moves_nose_symmetrically_and_preserves_chin(self):
         from unittest.mock import patch
+
         from workflow.domains.modeling_studio import mannequin_pinna
 
-        points = np.array([[5., 242., 145.], [-5., 242., 145.], [0., 316., 125.]])
-        errors = np.full((2, 414), 4.)
+        points = np.array(
+            [[5.0, 242.0, 145.0], [-5.0, 242.0, 145.0], [0.0, 316.0, 125.0]]
+        )
+        errors = np.full((2, 414), 4.0)
         with patch.object(mannequin_pinna, "profile_errors", return_value=errors):
             adjusted = mannequin_pinna.profile_fit(points, None, None, None)
         self.assertGreater(adjusted[0, 2], points[0, 2])
@@ -207,15 +219,21 @@ class ProfileFitTests(unittest.TestCase):
         rings[:, :, 1] = np.arange(328)[:, None]
         adjusted, _ = mannequin_pinna.round_rim_section(points, np.zeros_like(points))
         np.testing.assert_array_equal(adjusted[:, :2], points[:, :2])
-        self.assertGreater(np.max(np.abs(adjusted[:, 2])), 1.)
+        self.assertGreater(np.max(np.abs(adjusted[:, 2])), 1.0)
 
 
 class VisibleEyeTests(unittest.TestCase):
     def test_curve_keeps_front_projection_and_avoids_nose_and_rear(self):
         from workflow.domains.modeling_studio import mannequin_pinna
 
-        points = np.array([[45., 193., 106.], [-45., 193., 106.],
-                           [0., 193., 133.], [45., 193., -100.]])
+        points = np.array(
+            [
+                [45.0, 193.0, 106.0],
+                [-45.0, 193.0, 106.0],
+                [0.0, 193.0, 133.0],
+                [45.0, 193.0, -100.0],
+            ]
+        )
         result = mannequin_pinna.curve_visible_eye(points)
         np.testing.assert_array_equal(result[:, :2], points[:, :2])
         np.testing.assert_array_equal(result[2:], points[2:])
@@ -228,7 +246,7 @@ class EyeDomeTests(unittest.TestCase):
         from workflow.domains.modeling_studio import mannequin_pinna
 
         heights = np.arange(-6, 7, dtype=float)
-        points = np.column_stack((np.full(13, 55.), 193 + heights, np.full(13, 105.)))
+        points = np.column_stack((np.full(13, 55.0), 193 + heights, np.full(13, 105.0)))
         paired = np.vstack((points, points * [-1, 1, 1]))
         output = mannequin_pinna.fit_eye_dome(paired)
         np.testing.assert_array_equal(output[:, :2], paired[:, :2])
@@ -244,23 +262,30 @@ class TragusTests(unittest.TestCase):
         rings = source[1:-1].reshape(328, 480, 3)
         rings[220, 124] = [114, 222, -11]
         rings[220, 118] = [114, 217, 1]
-        result, _ = mannequin_pinna.align_concha_and_tragus(source, np.zeros_like(source))
+        result, _ = mannequin_pinna.align_concha_and_tragus(
+            source, np.zeros_like(source)
+        )
         changed = result[1:-1].reshape(rings.shape)
         self.assertLess(changed[220, 124, 0], 114)
         self.assertGreater(changed[220, 118, 0], 114)
-        np.testing.assert_array_equal(changed[220, -124], changed[220, 124] * [-1, 1, 1])
+        np.testing.assert_array_equal(
+            changed[220, -124], changed[220, 124] * [-1, 1, 1]
+        )
 
 
 class EarSectionAngleTests(unittest.TestCase):
     def test_mirrored_helix_is_measured_without_including_lobule(self):
         from unittest.mock import patch
+
         from workflow.domains.modeling_studio import mannequin_pinna
 
         normals = np.zeros((157442, 3))
         normals[:, 2] = 1
         chart = normals[1:-1].reshape(328, 480, 3)
         chart[220, -144] = [1, 0, 0]
-        with patch.object(mannequin_pinna.modeling, "calculate_vertex_normals", return_value=normals):
+        with patch.object(
+            mannequin_pinna.modeling, "calculate_vertex_normals", return_value=normals
+        ):
             result = mannequin_pinna.ear_section_angles(normals, None)
         self.assertEqual(result["helix"]["max"], 90)
         self.assertEqual(result["lobule"]["max"], 0)
@@ -274,7 +299,7 @@ class InnerFoldTests(unittest.TestCase):
         points[121] = [112, 219, -16]
         points[361] = [-112, 219, -16]
         points[39] = [54, 193, 107]
-        colors = np.full_like(points, 172.)
+        colors = np.full_like(points, 172.0)
         adjusted, painted = mannequin_pinna.align_inner_fold(points, colors)
         np.testing.assert_array_equal(adjusted[39], points[39])
         np.testing.assert_array_equal(painted[39], colors[39])
@@ -314,14 +339,17 @@ class EarRedistributionTests(unittest.TestCase):
 class EarFoldProjectionTests(unittest.TestCase):
     def test_projection_color_cannot_change_ear_geometry(self):
         from unittest.mock import patch
+
         from workflow.domains.modeling_studio import mannequin_pinna
 
         points = np.zeros((157442, 3))
-        projected = np.broadcast_to([90., 320., 1.], points.shape)
+        projected = np.broadcast_to([90.0, 320.0, 1.0], points.shape)
         images = np.zeros((8, 414, 414, 3), dtype=np.uint8)
         with patch.object(mannequin_pinna.dc, "project", return_value=projected):
             a, dark = mannequin_pinna.refine_ear_folds(points, points, images, [{}] * 8)
-            b, light = mannequin_pinna.refine_ear_folds(points, points, images + 240, [{}] * 8)
+            b, light = mannequin_pinna.refine_ear_folds(
+                points, points, images + 240, [{}] * 8
+            )
         np.testing.assert_array_equal(a, b)
         self.assertFalse(np.array_equal(dark, light))
 
@@ -437,8 +465,16 @@ class ProfileDomeTests(unittest.TestCase):
     def test_profile_shape_keeps_front_and_does_not_move_hidden_side(self):
         from workflow.domains.modeling_studio import mannequin_pinna
 
-        points = np.array([[55., 193, 104], [-55, 193, 104], [0, 193, 130],
-                           [55, 193, -100], [50, 270, 112], [124, 180, -10]])
+        points = np.array(
+            [
+                [55.0, 193, 104],
+                [-55, 193, 104],
+                [0, 193, 130],
+                [55, 193, -100],
+                [50, 270, 112],
+                [124, 180, -10],
+            ]
+        )
         original = points.copy()
         shaped = mannequin_pinna.fit_profile_dome(points)
         np.testing.assert_array_equal(points, original)
@@ -484,6 +520,7 @@ class HelixShapeTests(unittest.TestCase):
 class VisibleEarLayerTests(unittest.TestCase):
     def test_only_visible_front_samples_move_symmetric_pair(self):
         from unittest.mock import patch
+
         from workflow.domains.modeling_studio import mannequin_pinna as pin
 
         xyz = np.zeros((328 * 480 + 2, 3))
@@ -524,10 +561,17 @@ class NoseLipProfileTests(unittest.TestCase):
     def test_symmetric_wings_and_lower_lip_preserve_nose_tip_and_ears(self):
         from workflow.domains.modeling_studio import mannequin_pinna as pin
 
-        points = np.array([
-            [0, 245, 159], [16, 249, 146], [-16, 249, 146],
-            [0, 298, 132], [135, 222, -44], [0, 288, -140],
-        ], dtype=float)
+        points = np.array(
+            [
+                [0, 245, 159],
+                [16, 249, 146],
+                [-16, 249, 146],
+                [0, 298, 132],
+                [135, 222, -44],
+                [0, 288, -140],
+            ],
+            dtype=float,
+        )
         colors = np.full_like(points, 180)
         result, tint = pin.refine_nose_lips(points, colors)
         np.testing.assert_array_equal(result[:, :2], points[:, :2])
@@ -587,7 +631,9 @@ class RearFoldTests(unittest.TestCase):
     def test_rear_fold_and_ear_rim_use_distinct_sources(self):
         from workflow.domains.modeling_studio import mannequin_pinna as pin
 
-        self.assertIs(pin.SCULPT_BY_HASH[pin.ROUND_ATTACHMENT_HASH], pin.separate_rear_folds)
+        self.assertIs(
+            pin.SCULPT_BY_HASH[pin.ROUND_ATTACHMENT_HASH], pin.separate_rear_folds
+        )
         self.assertIs(pin.SCULPT_BY_HASH[pin.ATTACHMENT_HASH], pin.round_projected_rim)
 
 
@@ -628,7 +674,9 @@ class IrisDepthTests(unittest.TestCase):
     def test_eye_profile_preserves_paint_and_frontal_positions(self):
         from workflow.domains.modeling_studio import mannequin_pinna as pin
 
-        source = np.array([[48., 180., 105.], [-48., 180., 105.], [48., 180., -90.]])
+        source = np.array(
+            [[48.0, 180.0, 105.0], [-48.0, 180.0, 105.0], [48.0, 180.0, -90.0]]
+        )
         colors = np.full_like(source, 125)
         result, paint = pin.refine_iris_profile(source, colors)
         np.testing.assert_array_equal(source[:, :2], result[:, :2])
@@ -645,7 +693,9 @@ class IndependentGlobeTests(unittest.TestCase):
         left, faces, colors = socket.globe(1)
         right, mirrored, tint = socket.globe(-1)
         np.testing.assert_allclose(left * [-1, 1, 1], right)
-        np.testing.assert_allclose(np.linalg.norm(left - socket.EYE_CENTER, axis=1), socket.EYE_RADIUS)
+        np.testing.assert_allclose(
+            np.linalg.norm(left - socket.EYE_CENTER, axis=1), socket.EYE_RADIUS
+        )
         np.testing.assert_array_equal(faces[:, ::-1], mirrored)
         np.testing.assert_array_equal(colors, tint)
         self.assertGreater(left[:, 0].min(), 0)
@@ -661,11 +711,11 @@ class GlobeClearanceTests(unittest.TestCase):
     def test_rotation_checks_triangle_interior_and_edges(self):
         from workflow.domains.modeling_studio.mannequin_socket import rotation_clearance
 
-        head = np.array([[-2., -2., 2.], [2., -2., 2.], [0., 2., 2.]])
+        head = np.array([[-2.0, -2.0, 2.0], [2.0, -2.0, 2.0], [0.0, 2.0, 2.0]])
         faces = np.array([[0, 1, 2]])
-        for y, gap in [(0., 1.), (-4., np.sqrt(8) - 1)]:
-            pivot = np.array([0., y, 0.])
-            eye = np.array([[0., y, 1.]])
+        for y, gap in [(0.0, 1.0), (-4.0, np.sqrt(8) - 1)]:
+            pivot = np.array([0.0, y, 0.0])
+            eye = np.array([[0.0, y, 1.0]])
             self.assertAlmostEqual(rotation_clearance(head, faces, eye, pivot), gap)
 
 
@@ -673,8 +723,56 @@ class LidCoordinatesTests(unittest.TestCase):
     def test_socket_mask_and_rear_exclusion(self):
         from workflow.domains.modeling_studio import mannequin_socket as socket
 
-        points = np.array([[57., 193., 100.], [-57., 193., 100.], [57., 193., -70.]])
+        points = np.array(
+            [[57.0, 193.0, 100.0], [-57.0, 193.0, 100.0], [57.0, 193.0, -70.0]]
+        )
         _, _, signed = socket.lid_coordinates(points)
         np.testing.assert_array_equal(signed, [1, 1, -1])
         with self.assertRaises(ValueError):
             socket.render_eye_details(None, None, None, [{}] * 8, scale=5)
+
+
+class WholeHeadInputTests(unittest.TestCase):
+    def test_inference_uses_full_tiles_and_rejects_replaced_pixels(self):
+        import tempfile
+        from pathlib import Path
+        from unittest.mock import patch
+
+        import cv2
+
+        tile = np.full((80, 80, 3), 255, np.uint8)
+        tile[5:75, 10:70] = [200, 150, 98]
+        tile[35:40, 12:67] = [166, 135, 83]
+        image = np.tile(tile, (2, 4, 1))
+        expected, _ = head_sheet.split_sheet(image)
+        calls = []
+
+        def infer(processor, model, frame, *, device):
+            calls.append(frame.copy())
+            return frame[:, :, 0].astype(float), None
+
+        with tempfile.TemporaryDirectory() as folder:
+            source = Path(folder) / "reference.png"
+            out = Path(folder) / "depth"
+            cv2.imwrite(str(source), image[:, :, ::-1])
+            with (
+                patch.object(
+                    head_sheet.estimator,
+                    "prepare_mono_estimator",
+                    return_value=(None, None),
+                ),
+                patch.object(
+                    head_sheet.estimator, "infer_mono_depth", side_effect=infer
+                ),
+            ):
+                head_sheet.prepare_sheet(source, out, "cpu")
+            np.testing.assert_array_equal(calls, expected)
+            with np.load(out / head_sheet.ARCHIVE) as archive:
+                head_sheet.validate_full_sheet(source, archive)
+                changed = dict(archive)
+            changed["rgb"][1, :30] = 0
+            with self.assertRaises(ValueError):
+                head_sheet.validate_full_sheet(source, changed)
+            image[:10, 12:20] = [200, 150, 98]
+            with self.assertRaises(ValueError):
+                head_sheet.split_sheet(image)

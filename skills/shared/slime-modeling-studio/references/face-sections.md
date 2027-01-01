@@ -78,3 +78,55 @@
 regionChart에 원본과 대상의 topology_key를 sourceTopology와 targetTopology로 저장한다. grid는 원본 정점 번호의 직사각 격자, targets는 대상 번호, samples는 같은 순서의 격자 내부 실수 [행, 열], box는 대상 편집 범위다. 격자 정점을 모두 포함한 원본 regionSnapshot을 사용한다. 생성 시 정점 재번호화 결과까지 반영한 뒤 원래 생성본의 정점 위치와 면 연결을 재현해 확인한다. 원래 생성 시 추가된 조형 변위는 이전 형상 이식에 중복 적용하지 않는다.
 
 두 변형 연산의 radius는 핸들로부터 메시 변을 따라 잰 거리다. 경계 밖은 고정한다. 자유 정점은 최대 2만 개다. 접힌 면의 잘못된 대응을 막으려면 구조선을 부위별로 분리하고 조형 전후의 단면과 보호 영역을 대조한다. 같은 strength라도 법선 투영과 3축 보간의 실제 이동량은 다르므로 maxMove를 함께 기록한다.
+
+### 패스 높이 조절
+
+Maxon [Curve Mode](https://help.maxon.net/zbr/en-us/Content/html/user-guide/3d-modeling/sculpting/sculpting-brushes/strokes/curve-mode/curve-mode.html)와 [Curve Modifiers](https://help.maxon.net/zbr/en-us/Content/html/reference-guide/stroke/curve-modifiers/curve-modifiers.html)의 경로 재편집과 강도·크기 변화 방식을 참고했다. 여기서는 메시 변을 따라 제어점을 연결한다. 경로를 옮길 때 같은 원본에서 다시 계산한다.
+
+1. 편집 가능한 모델은 `studio-inspect-surface`의 `featureCurve`로 정점 순서를 확인한다. 2~32개의 중복 없는 제어점을 사용한다. 되돌아가거나 교차하면 경로를 나눈다.
+2. `studio-preview-geometry`의 단독 edits 항목에 `operation: pathHeight`, part, featureCurve, heights, radii를 넣는다. 양수는 법선 방향, 음수는 반대 방향이다. 높이와 양의 반경은 제어점마다 하나씩 미터로 쓴다. 양끝 높이를 0으로 두면 끝점이 고정된다. 호 길이로 높이와 반경을 선형 보간하고 표면 거리에 따라 부드럽게 감쇠한다. 인접한 다른 메시로 번지지 않는다. 필요하면 regionLocks와 mirrorOffsets를 지정한다.
+3. candidateBatch로 같은 경로·반경의 높이 후보를 비교하면 계산을 재사용한다. 채택 전 전체 미리보기에서 면 뒤집힘·충돌·대칭·실루엣을 확인한다. 기존 저장 절차를 유지한다.
+
+r27.1 전용 검수본은 먼저 `studio-compare-contour-shape`에서 sourceHash를 읽는다. 다음은 r27.182에서만 유효한 MCP `execute_management_gateway_command` 예시다.
+
+```json
+{
+  "service": "modeling-studio",
+  "command": "studio-preview-path-height",
+  "payload": {
+    "project": "표준-마네킨-두상-정면적층",
+    "reviewId": "head-profile-r27.182",
+    "sourceHash": "dfb1a338622fac0d6a859f924ae85b0b175c1e7d4d98163c0585295d7886990a",
+    "pathPreview": {
+      "featureCurve": [50028,50317,56625,60227,60661],
+      "heights": [0,0,-0.0004,-0.001,0],
+      "radii": [0.004,0.006,0.012,0.012,0.008]
+    }
+  }
+}
+```
+
+전용 명령은 +X 피부의 변위를 반대편에 복사하고 before·after에 각각 측면을 재정합해 반환한다. 이동량과 목 단면, 귀밑·턱·턱끝의 등고선을 함께 확인한다. 표정 타깃 이전, 자기 교차, 동작 관통과 8방향 검수는 수행하지 않는다. safeToApply는 항상 false이며 파일을 저장하지 않는다.
+
+### 주변 높이 평탄화
+
+전체 원화 깊이와 실제 단면에서 주변과 다른 패임·돌출을 찾는다. 하악각이나 이륜처럼 의도된 경계가 반경 안에 들어오면 반경을 줄이거나 정점을 잠근다. 표면을 따라 반경의 1~1.7배에 있는 띠에서 이차 곡면을 추정한다. 튀는 높이는 반복해서 가중치를 줄인다. 표본이 부족하거나 한쪽에 몰리면 중심을 옮긴다.
+
+일반 모델은 `studio-preview-geometry`의 edit에 `operation: levelBrush`와 part를 넣는다. center는 바인드 월드 m, radius는 최대 0.1m, strength는 0 초과 1 이하, maxMove는 반경 이하이면서 최대 0.003m다. mode는 match로 양방향을 맞추거나 fill로 패임만, scrape로 돌출만 조절한다. 일반 연산은 지정한 쪽만 편집한다. locked는 고정 정점 번호다. 전체 미리보기와 저장 검증 절차를 따른다.
+
+r27.1 정합 검수본의 전용 명령은 +X 피부에서 대칭 복사한다. 먼저 `studio-compare-contour-shape`의 sourceHash를 확인한다. 아래 입력은 r27.185 전용이다.
+
+```json
+{
+  "service":"modeling-studio",
+  "command":"studio-preview-level-brush",
+  "payload":{
+    "project":"표준-마네킨-두상-정면적층",
+    "reviewId":"head-profile-r27.185",
+    "sourceHash":"0470ed0a3eacd6dbcd534ae582de0a247247c9b2cfbc534c466047048da778a4",
+    "levelBrush":{"center":[0.057463642209768295,0.7683455348014832,0.016508160158991814],"radius":0.009,"strength":0.75,"maxMove":0.001,"mode":"match"}
+  }
+}
+```
+
+heightFit의 중심 높이는 바깥 띠로 추정한 곡면에 비해 낮으면 음수, 높으면 양수다. 평균 절대 잔차는 편집한 쪽의 안쪽 정점 기준이다. before·after의 mandibleContrast, 등고선 방향과 곡률, 목 단면을 함께 확인한다. 전용 명령은 읽기 전용이다. 같은 payload를 JSON으로 보관하면 `scripts.head_profile_smooth --level-request`에 전달해 새 검수 후보를 만들 수 있다. 표정·관통·8방향 검수 후에만 등록한다.

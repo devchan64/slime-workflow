@@ -148,6 +148,7 @@ def build(root):
 
 
 def run(root, out, publish_review=False):
+    mapping.validate_mapping(root)
     start = time.perf_counter()
     pair, blob, views = build(root)
     print("generated", time.perf_counter() - start, flush=True)

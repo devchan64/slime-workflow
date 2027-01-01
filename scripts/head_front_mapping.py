@@ -10,10 +10,32 @@ from scipy.ndimage import binary_erosion, map_coordinates
 
 from scripts import ear_primary_review as review
 from scripts import ear_rear_levels as levels
+from workflow.domains.modeling_studio import frozen_review
 
 ARCHIVE = "mapped-reference.npz"
 CHART = "reference-contours.png"
 REPORT = "mapping.json"
+MAPPING_FIELDS = ("depth", "mask", "x", "y")
+
+
+def validate_mapping(root, archive=None):
+    """두상 원화의 전체 셀에서 만든 깊이만 허용하고 저장된 좌표와 깊이를 재현한다."""
+    inputs = root / review.trial.INPUTS
+    sheet = review.trial.head_sheet
+    with np.load(inputs / review.trial.DEPTH / sheet.ARCHIVE) as raw:
+        sheet.validate_full_sheet(inputs / frozen_review.REFERENCE, raw)
+        if archive is None:
+            return
+        masks, depths = raw[sheet.MASKS], raw[sheet.DEPTHS]
+    with np.load(archive) as saved:
+        for slot in review.VIEWS:
+            mask, depth = masks[slot], depths[slot]
+            if slot == review.REAR:
+                mask, depth = mask[:, ::-1], depth[:, ::-1]
+            fields = remap(masks[review.FRONT], mask, depth, slot)
+            for key, expected in zip(MAPPING_FIELDS, fields[:4], strict=True):
+                if not np.array_equal(saved[f"{key}{slot}"], expected, equal_nan=True):
+                    raise ValueError(f"전체 두상 깊이 매핑 불일치 {slot} {key}")
 
 
 def anchors(mask, slot):
@@ -72,6 +94,7 @@ def remap(front, mask, depth, slot):
 
 
 def run(root, out):
+    validate_mapping(root)
     sheet = Image.new("RGB", (1242, 456), "#142333")
     pen = ImageDraw.Draw(sheet)
     stats = {}

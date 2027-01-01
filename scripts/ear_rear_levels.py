@@ -17,8 +17,9 @@ BOX = np.s_[160:288, 40:120]
 SIZE = (320, 512)
 
 
-def levels(field, mask):
-    low, high = np.percentile(field[mask], [5, 95])
+def levels(field, mask, *, bounds=None):
+    """편집 전후 비교에서는 동일한 깊이 범위를 지정해 등고선 높이를 고정할 수 있다."""
+    low, high = np.percentile(field[mask], [5, 95]) if bounds is None else bounds
     if not high > low:
         raise ValueError("유효한 깊이 변화가 없습니다.")
     normalized = (field - low) / (high - low)

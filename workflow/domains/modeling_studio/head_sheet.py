@@ -16,6 +16,34 @@ ARCHIVE = "head-sheet.npz"
 GUIDES = "guides.png"
 COLUMNS = 4
 ROWS = 2
+SOURCE_HASH = "sha256"
+COLORS = "rgb"
+MASKS = "mask"
+DEPTHS = "depth"
+REVISION = "revision"
+FULL_FRAME = "whole-head-tile"
+
+
+def validate_full_sheet(source, data):
+    """기존 아카이브도 원화 전체 셀과 픽셀 단위로 대조한다."""
+    raw = source.read_bytes()
+    if hashlib.sha256(raw).hexdigest() != str(data[SOURCE_HASH]):
+        raise ValueError("원화 해시 불일치")
+    image = cv2.imdecode(np.frombuffer(raw, np.uint8), cv2.IMREAD_COLOR)
+    if image is None:
+        raise ValueError("원화 읽기 실패")
+    rgb, masks = split_sheet(image[:, :, ::-1])
+    if not np.array_equal(data[COLORS], rgb) or not np.array_equal(data[MASKS], masks):
+        raise ValueError("전체 두상 원화와 입력 픽셀 또는 마스크가 다릅니다.")
+    depths = data[DEPTHS]
+    if (
+        depths.shape != masks.shape
+        or not np.isfinite(depths).all()
+        or np.any(np.ptp(depths, axis=(1, 2)) <= 0)
+    ):
+        raise ValueError("전체 두상 깊이 누락")
+    if str(data[REVISION]) != estimator.DA3_MODEL_REVISION:
+        raise ValueError("DA3 모델 리비전 불일치")
 
 
 def split_sheet(image):
@@ -31,6 +59,8 @@ def split_sheet(image):
     ]
     if any(not mask.any() or mask.all() for mask in masks):
         raise ValueError("시트의 배경과 피부색 분리를 확인하세요.")
+    if any(mask[[0, -1], :].any() or mask[:, [0, -1]].any() for mask in masks):
+        raise ValueError("두상이 셀 경계에 닿았습니다. 얼굴 전체와 여백을 포함하세요.")
     return np.array(tiles), np.array(masks)
 
 
@@ -68,6 +98,7 @@ def prepare_sheet(source, output, device):
         raise OSError("등고선 저장 실패")
     np.savez_compressed(
         output / ARCHIVE,
+        inferenceScope=FULL_FRAME,
         rgb=rgb,
         mask=masks,
         depth=depths,
