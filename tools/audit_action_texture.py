@@ -30,6 +30,7 @@ MANIFEST = 'texture.json'
 LOG = 'audit.log'
 PNG = '.png'
 FIELD_SUFFIX = '-v1.png'
+MAIN_SUFFIX = '-main.png'
 ACTION_SUFFIX = '-battleaction-main.png'
 README = 'README.md'
 MAP_ID = re.compile(r'[a-z0-9]+(?:-[a-z0-9]+)*')
@@ -92,13 +93,22 @@ def registered_images(assets: Path) -> dict:
     return images
 
 
+def current_images(images: dict):
+    """기존 야외 배경과 같은 이름의 채택본을 우선하고 장면 전용 배경은 따로 둔다."""
+    fields = {path.name.removesuffix(FIELD_SUFFIX) for path in images if path.name.endswith(FIELD_SUFFIX)}
+    for path, row in sorted(images.items()):
+        key = path.name.removesuffix(FIELD_SUFFIX).removesuffix(MAIN_SUFFIX)
+        if path.name.endswith(FIELD_SUFFIX) and path.with_name(key + MAIN_SUFFIX) in images:
+            continue
+        yield path, row, key if key in fields else None
+
+
 def collect(out: Path, keys: list[str]) -> dict:
     refs = [reference(key, out) for key in keys]
     fields, scenes = [], []
-    for path, row in sorted(registered_images(ASSETS).items()):
+    for path, row, key in current_images(registered_images(ASSETS)):
         logging.info('측정 %s', path.name)
-        key = path.name.removesuffix(FIELD_SUFFIX)
-        field = path.name.endswith(FIELD_SUFFIX)
+        field = key is not None
         name = map_name(MAP_ALIASES.get(key, key)) if field else row['name']
         target = fields if field else scenes
         target.append(snapshot(ASSETS / path, name, out, row['sha256'], (row['width'], row['height'])))

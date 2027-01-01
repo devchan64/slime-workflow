@@ -26,6 +26,11 @@ class TextureTest(unittest.TestCase):
         self.assertEqual(result['zones'], [255, 0, 0])
         self.assertEqual((result['mean'], result['p95']), (85, 255))
 
+    def test_field_replacement(self):
+        images = {Path(name): {} for name in ('one-v1.png', 'one-main.png', 'two-v1.png', 'scene-main.png')}
+        actual = {path.name: key for path, _, key in audit.current_images(images)}
+        self.assertEqual(actual, {'one-main.png': 'one', 'two-v1.png': 'two', 'scene-main.png': None})
+
     def test_small_input(self):
         with self.assertRaisesRegex(ValueError, '영역 부족'):
             audit.measure(Image.new('RGB', (2, 2)))
