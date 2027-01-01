@@ -5,6 +5,9 @@
 | [lantern-wood-eagle-eye-main.png](lantern-wood-eagle-eye-main.png) | 필드 전체 조감도 · r7 채택 | `baseline.field.lantern-wood.eagle-eye` | main | `aece4a3e1ff1405e403f30f018840a5f8a45983edf3cc24e802782f37e161d0d` |
 | [lantern-wood-trail-lighting-main.png](lantern-wood-trail-lighting-main.png) | 숲길 야간 조명 · 국소 참고 | `baseline.field.lantern-wood.trail-lighting` | main | `7bb4e74de1ade5e308deb5d16abffb11698aff69925ca0d50d119de3a2b37312` |
 | [lantern-wood-world-scene-v1.png](lantern-wood-world-scene-v1.png) | 세계관 장면: 숲길의 여러 빛무리 | `baseline.field.lantern-wood.world-scene` | v1 | `f140355087df2221705d0489e62f8028c6e37e094c657c57f045444d4a9f589e` |
+| [lantern-wood-battleaction-main.png](lantern-wood-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.lantern-wood.battleaction` | main | `119c8f4279a3b165b6d8896ba71b4af341b671030502dce0db89c9cc678d075e` |
+
+ImageGen · 검수 리포트 `field-action-texture-16-20-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ## 필드 전체 조감도 main
 

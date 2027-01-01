@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [brine-bank-eagle-view-main.png](brine-bank-eagle-view-main.png) | 필드 조감 참고 · r7 채택 | `baseline.field.brine-bank.eagle-view` | main | `c420925afeba33c2cb3a73dd62cc5ba7bbaee0c61c2bae881d7e0d38ec17ec15` |
 | [brine-bank-world-scene-v1.png](brine-bank-world-scene-v1.png) | 세계관 장면: 젖은 포대를 옮기는 마른 둔덕 | `baseline.field.brine-bank.world-scene` | v1 | `5b22caa57935779e2210eb5063f65fdc5953651f06122dc72433c1b7945404d2` |
+| [brine-bank-battleaction-main.png](brine-bank-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.brine-bank.battleaction` | main | `5250fd7027514d1e9dadd6fdfe3d3cf5a14493b611c5a2a3dd60de955189209c` |
+
+ImageGen · 검수 리포트 `field-action-texture-16-20-r27-1`에서 승인한 액션 카드 배경 원화.
 
 2026-12-31 검수 리포트 `field-eagle-texture-05-r1`에서 승인한 ImageGen r7을 조감도 main으로 채택했다. 생성 원본은 `exec-6c943573-56a1-4508-9555-09d4ef6ab5e8.png`이다.
 

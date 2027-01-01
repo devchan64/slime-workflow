@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [mist-lake-eagle-eye-main.png](mist-lake-eagle-eye-main.png) | 필드 전체 조감도 · r3 채택 | `baseline.field.mist-lake.eagle-eye` | main | `c77e78b2c3f23d8af0925b29e6541d5e8e37201fd0e8a52903d468267178812c` |
 | [mist-lake-world-scene-v1.png](mist-lake-world-scene-v1.png) | 세계관 장면: 안개 속 육상 길과 물 경계 | `baseline.field.mist-lake.world-scene` | v1 | `9c9e640d7a2be979e80c42253711a288f0a1a25bc0aaa3e75ad37dc0d928bd1c` |
+| [mist-lake-battleaction-main.png](mist-lake-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.mist-lake.battleaction` | main | `4c85859c0874cd9d5fd57b7d2a194b3d24772889bd80ad5dee4953eb37576bef` |
+
+ImageGen · 검수 리포트 `field-action-texture-16-20-r27-1`에서 승인한 액션 카드 배경 원화.
 
 2026-12-31 검수 리포트 `field-eagle-texture-05-r1`에서 승인한 ImageGen r3을 조감도 main으로 채택했다. 생성 원본은 `exec-ba874804-4860-477d-b3fe-824c9345aefe.png`이다.
 

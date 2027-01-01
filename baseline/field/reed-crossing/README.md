@@ -16,6 +16,9 @@
 | [reed-crossing-empty-yard-approach-v1.png](reed-crossing-empty-yard-approach-v1.png) | 빈 적재장 01 · 갈대나루 쪽 진입로 | `baseline.field.reed-crossing.empty-yard.approach` | v1 | `74d911215506233189f78d065798315cc72a8f1a2b5e7bc25d4a3ea5c7e790f6` |
 | [reed-crossing-empty-yard-overview-v1.png](reed-crossing-empty-yard-overview-v1.png) | 빈 적재장 02 · 습지와 적재장 조감도 | `baseline.field.reed-crossing.empty-yard.overview` | v1 | `af3fdf04846488182ca2454a70e0d8ab000846546e5757f9277d0f9bd00f8066` |
 | [reed-crossing-empty-yard-ruts-v1.png](reed-crossing-empty-yard-ruts-v1.png) | 빈 적재장 06 · 두 바퀴 정차 흔적과 출문 방향 | `baseline.field.reed-crossing.empty-yard.ruts` | v1 | `1d2e8a63dd1a9a0826d7695146ebb27e5bd1bb24b0edcb17f88b31050f8f8778` |
+| [reed-crossing-battleaction-main.png](reed-crossing-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.reed-crossing.battleaction` | main | `9adb2b8e32ebaef8de8891107e9eb169bb4f6640abf014a9513106a9a057b8b5` |
+
+ImageGen · 검수 리포트 `field-action-texture-16-20-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ## 필드 전체 조감도 main
 

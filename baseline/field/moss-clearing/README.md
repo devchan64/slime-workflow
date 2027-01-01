@@ -5,6 +5,9 @@
 | [moss-clearing-eagle-eye-main.png](moss-clearing-eagle-eye-main.png) | 필드 전체 조감도 · r5 채택 | `baseline.field.moss-clearing.eagle-eye` | main | `197d2554319da0b015369e9f8f641f4c34e8409df084fb1550bcacf6eba3a2ba` |
 | [moss-clearing-stump-moss-main.png](moss-clearing-stump-moss-main.png) | 그루터기와 이끼 식생 · 국소 참고 | `baseline.field.moss-clearing.stump-moss` | main | `63ed8c5c44a8bbaee253eab07a48a971b95087fb96a0d609c0ebddbc237eb9eb` |
 | [moss-clearing-world-scene-v1.png](moss-clearing-world-scene-v1.png) | 세계관 장면: 벌목이 멈춘 뒤의 큰 그루터기 · r6 채택 | `baseline.field.moss-clearing.world-scene` | v1 | `75fdedb7cb76b1c18687cabf915faace16a3a5f0f53a93645349f0b42e8b58a3` |
+| [moss-clearing-battleaction-main.png](moss-clearing-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.moss-clearing.battleaction` | main | `eb2c6e51f386c5cdb51c4ea37f9498363ae5f0f8744312a1e65cd7a5f703fc16` |
+
+ImageGen · 검수 리포트 `field-action-texture-16-20-r27-1`에서 승인한 액션 카드 배경 원화.
 
 검수 리포트 `field-eagle-wide-03-r1`에서 승인한 r5 후보를 전체 조감도로 채택했다. 기존 조감도는 「그루터기와 이끼 식생」 국소 참고 원화로 보존했다.
 
