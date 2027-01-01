@@ -112,3 +112,12 @@ class ReplayReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "해시"):
             replay_lid_arc.build(self.blob)
         self.assertFalse(work_review.entries(self.root))
+
+    def test_eyeliner_rejects_missing_or_different_lid_arc(self):
+        from workflow.domains.modeling_studio import replay_eyeliner
+
+        with self.assertRaisesRegex(ValueError, "r27.43"):
+            replay_review.run(self.root, dict(stage="eyeliner"))
+        with self.assertRaisesRegex(ValueError, "r27.43"):
+            replay_eyeliner.build(self.blob)
+        self.assertFalse(work_review.entries(self.root))

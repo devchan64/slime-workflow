@@ -11,6 +11,7 @@ from . import (
     ear_graft,
     replay_aperture,
     replay_lid_arc,
+    replay_eyeliner,
     head_replay,
     replay_lashes,
     head_sheet,
@@ -30,8 +31,10 @@ LASHES = "lashes"
 GRAFT = "earGraft"
 APERTURE = "aperture"
 LID_ARC = "lidArc"
+EYELINER = "eyeliner"
 LASH_STYLE = "lashStyle"
 RECIPES = {
+    EYELINER: (replay_eyeliner.from_reviews, "아이라인 곡선과 색상"),
     LID_ARC: (replay_lid_arc.from_reviews, "눈꺼풀 곡선과 속눈썹 음영"),
     APERTURE: (replay_aperture.from_reviews, "눈 간격과 눈꺼풀 개폐 폭"),
     GRAFT: (ear_graft.from_reviews, "귀 · 눈꺼풀 · 구강 통합"),
@@ -70,7 +73,7 @@ def run(root: Path, request: dict):
     stage = request.get(STAGE)
     if not isinstance(stage, str) or stage not in RECIPES:
         raise ValueError(
-            "독립 안구, 눈 감기, 구강, 안구 중심 또는 속눈썹 재생성, 귀 이식, 눈 간격 또는 눈꺼풀 곡선 단계를 지정하세요."
+            "독립 안구, 눈 감기, 구강, 안구 중심 또는 속눈썹 재생성, 귀 이식, 눈 간격 또는 눈꺼풀 곡선·아이라인 단계를 지정하세요."
         )
     revision = request.get(REVIEW_REVISION)
     if REVIEW_REVISION in request and (
@@ -89,7 +92,7 @@ def run(root: Path, request: dict):
     inputs = root / trial.INPUTS
     fingerprints = _fingerprints(inputs)
     generate, label = RECIPES[stage]
-    if stage in (GRAFT, APERTURE, LID_ARC):
+    if stage in (GRAFT, APERTURE, LID_ARC, EYELINER):
         blob, report = generate(root)
     else:
         blob, report = generate(
@@ -120,7 +123,7 @@ def run(root: Path, request: dict):
         folder = root / (trial.GROUP + revision) / ARTIFACT_FOLDER
         record = dict(
             label=f"{label} · {revision}"
-            if stage in (GRAFT, APERTURE, LID_ARC)
+            if stage in (GRAFT, APERTURE, LID_ARC, EYELINER)
             else f"원화 재생성 · {label} · {revision}",
             meanIoU=mean,
             model=trial.store_file(
