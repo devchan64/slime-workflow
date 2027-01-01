@@ -8,6 +8,10 @@
 
 그림의 단차와 배경물은 배치 제안이다. 검수 시점의 실제 지형은 고도 0이며 결계탑만 있다.
 
+[전투 바닥 원화 main](moonstone-flat-battlefloor-main.png) · SHA-256 `b0735f656b04464783c911e0e5c49d31c5080164511dcdddf9d99ef09c9049f0`
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
 ## 제작 이력
 
 - r1 · ImageGen c67e4784-2b09-4b36-9566-b9809b1f7520 · SHA-256 `a9f8207fb8e7b246481d85e160593452986d9a93ea1693f6df8b6fd3f47b66f4`

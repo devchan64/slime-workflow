@@ -8,6 +8,10 @@
 
 그림의 단차와 배경물은 배치 제안이다. 검수 시점의 실제 지형은 고도 0이며 결계탑만 있다.
 
+[전투 바닥 원화 main](stone-slope-battlefloor-main.png) · SHA-256 `0dfe0881c052e4c34c9203e5396fc424f78a9e063f4b57659cbad6ec529619c6`
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
 ## 제작 이력
 
 - r1 · ImageGen 0358df80-b5b6-49c0-9e82-c6fa0b8c30ec · SHA-256 `e15867bd78de52ad051464c821956315c40dbebac8120550c15b1b38768c4a6a`

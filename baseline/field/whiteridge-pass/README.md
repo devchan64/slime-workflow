@@ -3,8 +3,11 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [whiteridge-pass-eagle-eye-main.png](whiteridge-pass-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.whiteridge-pass.eagle-eye` | main | `faf2a265489ffa7917c320f25b31c10dbc8be17c3dda4e5056ed4f4a8d25e495` |
+| [whiteridge-pass-battlefloor-main.png](whiteridge-pass-battlefloor-main.png) | 전투 바닥 원화 | `baseline.field.whiteridge-pass.battlefloor` | main | `9d6cf84fdf03374ba5328fe8725d679d7027ec9770176ec3e34114180aab4a94` |
 
 2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-3d5670b5-73cd-4264-aa6d-f1cf8f835039.png`이다.
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
 
 ## 이글아이뷰 제작 기준
 

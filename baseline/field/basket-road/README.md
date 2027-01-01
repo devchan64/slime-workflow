@@ -10,6 +10,10 @@
 
 그림의 단차와 배경물은 배치 제안이다. 검수 시점의 실제 지형은 고도 0이며 결계탑만 있다.
 
+[전투 바닥 원화 main](basket-road-battlefloor-main.png) · SHA-256 `51c9df6880e01a827de4dc0d984a0d8ea6b636e4804d603f3f826fc2b4ffaad6`
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
 ## 제작 이력
 
 - r1 · ImageGen 33e72f50-33c0-4d1f-af7c-7d790a8daf20 · SHA-256 `43dfcb23e22c4bd9f7fa03a7f2b06f4dd58bd7f048f0266e65c27ce373313437`

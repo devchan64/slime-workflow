@@ -8,6 +8,10 @@
 
 그림의 단차와 배경물은 배치 제안이다. 검수 시점의 실제 지형은 고도 0이며 결계탑만 있다.
 
+[전투 바닥 원화 main](upper-valley-battlefloor-main.png) · SHA-256 `36df29d2201784df725e510b9bd14bfeaeef6d165c104598c5ad778e017fbb4f`
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
 ## 제작 이력
 
 - r1 · ImageGen 2cedb948-6f58-4e14-b0bf-26bfd9cd82a1 · SHA-256 `d6b09bdc1b40b76c0e3172b32a2ef37dd47bfabb7e767d0a3975e7e6033c0279`

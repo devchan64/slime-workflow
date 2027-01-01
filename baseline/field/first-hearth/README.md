@@ -8,6 +8,10 @@
 
 그림의 단차와 배경물은 배치 제안이다. 검수 시점의 실제 지형은 고도 0이며 결계탑만 있다.
 
+[전투 바닥 원화 main](first-hearth-battlefloor-main.png) · SHA-256 `5f3f0c491445825eea3ecbb84d83531c7490d3f9110a250e0f86d3e499a4d1b0`
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
 ## 제작 이력
 
 - r1 · ImageGen af9245a8-0455-4e1a-b3db-ec901f44eabd · SHA-256 `578a14f5b97db872d27bc923b85267a7c27bd6ef90da85843f54f73f3458bfe4`

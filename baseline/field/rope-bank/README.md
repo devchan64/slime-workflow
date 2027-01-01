@@ -10,6 +10,10 @@
 
 그림의 단차와 배경물은 배치 제안이다. 검수 시점의 실제 지형은 고도 0이며 결계탑만 있다.
 
+[전투 바닥 원화 main](rope-bank-battlefloor-main.png) · SHA-256 `a308e77934e8dcbd531b21df1b96affde468d926d50fc0f28b4148b2884ee863`
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
 ## 제작 이력
 
 - r1 · ImageGen 9e726e52-033a-4ed5-a4fb-77f0f2d4a597 · SHA-256 `b266c04c258b44eded225a738390778016e7b6b3faefd39bd1d498555d24f30a`

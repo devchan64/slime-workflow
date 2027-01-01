@@ -8,6 +8,10 @@
 
 그림의 단차와 배경물은 배치 제안이다. 검수 시점의 실제 지형은 고도 0이며 결계탑만 있다.
 
+[전투 바닥 원화 main](reed-knee-battlefloor-main.png) · SHA-256 `39b40b8c091ef2389a0b6b2ecf5fb642275afbab9035ad361ed531b399d4d1d6`
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
 ## 제작 이력
 
 - r1 · ImageGen 0487d87b-6618-4366-a315-fa98e13a93c7 · SHA-256 `6a3a9f63cbfe0bc969ff2872f708971e1a59204346565b6125d174cf061fa1d6`

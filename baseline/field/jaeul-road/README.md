@@ -3,6 +3,9 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [jaeul-road-eagle-eye-main.png](jaeul-road-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.jaeul-road.eagle-eye` | main | `8b7c55cb4a73caa10307747c545e615e69571a0695084114f31efd650da8ab47` |
+| [jaeul-road-battlefloor-main.png](jaeul-road-battlefloor-main.png) | 전투 바닥 원화 | `baseline.field.jaeul-road.battlefloor` | main | `077ffe01b0cdbbf860fabba7478f9b238c0afbc98f93d223b5473b81c62772fd` |
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
 
 ## 이글아이뷰 제작 기준
 

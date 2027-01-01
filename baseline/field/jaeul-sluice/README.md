@@ -3,8 +3,11 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [jaeul-sluice-eagle-eye-main.png](jaeul-sluice-eagle-eye-main.png) | 필드 전체 조감도 · r3 채택 | `baseline.field.jaeul-sluice.eagle-eye` | main | `d8d39f687adebafdf27493eedfa186d29ae9ad8bb6f195c04b4c257388e92261` |
+| [jaeul-sluice-battlefloor-main.png](jaeul-sluice-battlefloor-main.png) | 전투 바닥 원화 | `baseline.field.jaeul-sluice.battlefloor` | main | `c98ea52cc96a258f30d9e2700c88233a60b5342eeabd6c142f3ec7045ccbe313` |
 
 2026-12-31 검수 리포트 `field-eagle-texture-07-r1`에서 승인한 ImageGen r3을 조감도 main으로 채택했다. 생성 원본은 `exec-823b8c58-083f-4b4b-98f3-df8bdd738243.png`이다.
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
 
 ## 이글아이뷰 제작 기준
 

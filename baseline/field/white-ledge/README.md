@@ -8,6 +8,10 @@
 
 그림의 단차와 배경물은 배치 제안이다. 검수 시점의 실제 지형은 고도 0이며 결계탑만 있다.
 
+[전투 바닥 원화 main](white-ledge-battlefloor-main.png) · SHA-256 `f8e812039ba159e912f94dfdd538efc1b617ee074b537a6e3fad98ebdbd2c12b`
+
+ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
 ## 제작 이력
 
 - r1 · ImageGen b032f16b-2264-457b-bc17-d73678c08a87 · SHA-256 `95fcda7f4dae8b1adcc43b067233fd6052e3f9e6c4d7af76ad48767a263c833b`
