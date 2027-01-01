@@ -33,7 +33,7 @@ class SheetVersionTests(unittest.TestCase):
         self.root.mkdir()
         label_path = self.root / 'assets/ui/animation-labels.yaml'
         label_path.parent.mkdir(parents=True)
-        label_ids = ('monster.fox.idle', 'monster.fox.walk', 'monster.other.idle',
+        label_ids = ('monster.barden-enemy.hurt', 'monster.fox.idle', 'monster.fox.walk', 'monster.other.idle',
                      'monster.spore-snail.hide', 'monster.spore-snail.release',
                      'character.fox.idle', 'character.fox.attack', 'character.fox.hurt', 'character.yuna.walk')
         label_path.write_text(yaml.safe_dump(dict(schemaVersion=1, animations=[
@@ -55,6 +55,17 @@ class SheetVersionTests(unittest.TestCase):
 
     def snapshot(self):
         return {p:p.read_bytes() for p in [self.registry, self.lock, *(self.root/'assets').rglob('*')] if p.is_file()}
+
+    def test_six_frame_human_hurt_preserves_one_second_clip(self):
+        sheet = payload('red')
+        sheet['frames'] *= 6
+        trial = self.register('test', monster='barden-enemy', action='hurt', payload=sheet)
+        clip, = json.loads(Path(trial['metadata']).read_bytes())['clips']
+        self.assertFalse(clip['loop'])
+        self.assertEqual(sum(frame['durationMs'] for frame in clip['frames']), 1000)
+        for monster, action in [('fox', 'hurt'), ('barden-enemy', 'attack')]:
+            with self.assertRaisesRegex(ValueError, '8프레임'):
+                self.register('test', monster=monster, action=action, payload=sheet)
 
     def test_monster_special_actions_are_single_shot(self):
         initial = self.snapshot()

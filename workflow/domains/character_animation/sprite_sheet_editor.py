@@ -1532,8 +1532,10 @@ def register_new_monster_sprite(current_request_record):
     current_output_frames = current_export_result['coordinates']['frames']
     human_attack = (current_monster_name in ('guard', 'captain', 'pursuer') and current_action_name == MONSTER_ATTACK_ACTION and len(current_output_frames) == 18)
     static_pose = current_monster_name in STATIC_BATTLE_ACTORS and len(current_output_frames) == 1
-    if current_action_name in MONSTER_TIMED_ACTIONS and len(current_output_frames) != 8 and not (human_attack or static_pose):
-        raise ValueError('몬스터 공격·피격은 8프레임이며 병사·경비대장·추격자 공격은 18프레임도 허용합니다.')
+    human_hurt = (current_monster_name in STATIC_BATTLE_ACTORS
+                  and current_action_name == HURT_ACTION and len(current_output_frames) == 6)
+    if current_action_name in MONSTER_TIMED_ACTIONS and len(current_output_frames) != 8 and not (human_attack or human_hurt or static_pose):
+        raise ValueError('몬스터 공격·피격은 기본 8프레임입니다. 정지 시트 허용 배역의 피격은 6프레임, 병사·경비대장·추격자 공격은 18프레임도 허용합니다.')
     current_asset_directory = f'assets/sprites/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_logical_directory = f'assets/monsters/registered/{current_monster_name}/{current_action_name}-{current_version_name}'
     current_names = ('sheet.png', 'sheet.animation.json')
