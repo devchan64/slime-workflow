@@ -10,7 +10,11 @@
 
 [전투 바닥 원화 main](upper-valley-battlefloor-main.png) · SHA-256 `36df29d2201784df725e510b9bd14bfeaeef6d165c104598c5ad778e017fbb4f`
 
+[전투 액션 카드 배경 main](upper-valley-battleaction-main.png) · SHA-256 `2b19988320d3d45d36064dcbb447f046e92df9f3d92b63d15a89234947485b2e`
+
 ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
+ImageGen r27.1 · 검수 리포트 `field-battleaction-r27-1`에서 승인한 전투 액션 카드 배경 원화. 해당 지역의 조감도와 전투 바닥 원화를 참조했다.
 
 ## 제작 이력
 

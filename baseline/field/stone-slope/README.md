@@ -10,7 +10,11 @@
 
 [전투 바닥 원화 main](stone-slope-battlefloor-main.png) · SHA-256 `0dfe0881c052e4c34c9203e5396fc424f78a9e063f4b57659cbad6ec529619c6`
 
+[전투 액션 카드 배경 main](stone-slope-battleaction-main.png) · SHA-256 `87dc2ef6d8ec330d5bb78dea8d1e60ec6abdfee26bbe8e79f4c34e26fbb6235e`
+
 ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
+ImageGen r27.1 · 검수 리포트 `field-battleaction-r27-1`에서 승인한 전투 액션 카드 배경 원화. 해당 지역의 조감도와 전투 바닥 원화를 참조했다.
 
 ## 제작 이력
 

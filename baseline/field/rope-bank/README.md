@@ -12,7 +12,11 @@
 
 [전투 바닥 원화 main](rope-bank-battlefloor-main.png) · SHA-256 `a308e77934e8dcbd531b21df1b96affde468d926d50fc0f28b4148b2884ee863`
 
+[전투 액션 카드 배경 main](rope-bank-battleaction-main.png) · SHA-256 `826483453dfc2309224b3298fb6bed5a4241aadde255092c694fb22a3a7ad60f`
+
 ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
+ImageGen r27.1 · 검수 리포트 `field-battleaction-r27-1`에서 승인한 전투 액션 카드 배경 원화. 해당 지역의 조감도와 전투 바닥 원화를 참조했다.
 
 ## 제작 이력
 

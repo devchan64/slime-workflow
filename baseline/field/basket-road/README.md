@@ -12,7 +12,11 @@
 
 [전투 바닥 원화 main](basket-road-battlefloor-main.png) · SHA-256 `51c9df6880e01a827de4dc0d984a0d8ea6b636e4804d603f3f826fc2b4ffaad6`
 
+[전투 액션 카드 배경 main](basket-road-battleaction-main.png) · SHA-256 `b6bda8b157c535cc50e43e5454ffdb196364f758ab14c7cb1fa08f0762285096`
+
 ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
+ImageGen r27.2 · 검수 리포트 `field-battleaction-r27-1`에서 승인한 전투 액션 카드 배경 원화. 해당 지역의 조감도와 전투 바닥 원화를 참조했다.
 
 ## 제작 이력
 

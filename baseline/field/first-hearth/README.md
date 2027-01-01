@@ -10,7 +10,11 @@
 
 [전투 바닥 원화 main](first-hearth-battlefloor-main.png) · SHA-256 `5f3f0c491445825eea3ecbb84d83531c7490d3f9110a250e0f86d3e499a4d1b0`
 
+[전투 액션 카드 배경 main](first-hearth-battleaction-main.png) · SHA-256 `c9ee7fc37b614f61766d9ca0e21eb2de9c352fe4a48ea4989a82cc59cee45b61`
+
 ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
+ImageGen r27.2 · 검수 리포트 `field-battleaction-r27-1`에서 승인한 전투 액션 카드 배경 원화. 해당 지역의 조감도와 전투 바닥 원화를 참조했다.
 
 ## 제작 이력
 

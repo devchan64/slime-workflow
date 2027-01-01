@@ -4,10 +4,13 @@
 |---|---|---|---|---|
 | [whiteridge-pass-eagle-eye-main.png](whiteridge-pass-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.whiteridge-pass.eagle-eye` | main | `faf2a265489ffa7917c320f25b31c10dbc8be17c3dda4e5056ed4f4a8d25e495` |
 | [whiteridge-pass-battlefloor-main.png](whiteridge-pass-battlefloor-main.png) | 전투 바닥 원화 | `baseline.field.whiteridge-pass.battlefloor` | main | `9d6cf84fdf03374ba5328fe8725d679d7027ec9770176ec3e34114180aab4a94` |
+| [whiteridge-pass-battleaction-main.png](whiteridge-pass-battleaction-main.png) | 전투 액션 카드 배경 | `baseline.field.whiteridge-pass.battleaction` | main | `a8f32d31c32b64f98c77ffe94a4350e45a9cc685a3884bd696382681b5383986` |
 
 2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-3d5670b5-73cd-4264-aa6d-f1cf8f835039.png`이다.
 
 ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
+ImageGen r27.1 · 검수 리포트 `field-battleaction-r27-1`에서 승인한 전투 액션 카드 배경 원화. 해당 지역의 조감도와 전투 바닥 원화를 참조했다.
 
 ## 이글아이뷰 제작 기준
 

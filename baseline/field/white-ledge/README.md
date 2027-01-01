@@ -10,7 +10,11 @@
 
 [전투 바닥 원화 main](white-ledge-battlefloor-main.png) · SHA-256 `f8e812039ba159e912f94dfdd538efc1b617ee074b537a6e3fad98ebdbd2c12b`
 
+[전투 액션 카드 배경 main](white-ledge-battleaction-main.png) · SHA-256 `6ed4ca3de92596854bad4075920db31e6ec880c8d81033747dd49486f0baf90f`
+
 ImageGen r27.1 · 검수 리포트 `field-battlefloor-r27-1` · 해당 지역 이글아이뷰와 맷돌등성이 전투 바닥 구도를 참조한 전투 바닥 원화 채택.
+
+ImageGen r27.1 · 검수 리포트 `field-battleaction-r27-1`에서 승인한 전투 액션 카드 배경 원화. 해당 지역의 조감도와 전투 바닥 원화를 참조했다.
 
 ## 제작 이력
 
