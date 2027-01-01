@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="ko">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>전투 액션 카드 질감 검수</title>
+<style>
+<!-- shared-styles -->
+main {max-width: 1380px}
+nav {display:flex; flex-wrap:wrap; align-items:center; gap:var(--space-small)}
+select {max-width:100%}
+.comparison {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:var(--space-medium);margin-block:var(--space-medium)}
+article {min-width:0;background:var(--panel);padding:var(--space-medium);border-radius:12px}
+article img {display:block;max-width:100%;margin-block:var(--space-small)}
+.crop {overflow:hidden;margin-top:var(--space-small)}
+.crop img {max-width:none;margin:0}
+section {overflow:auto}
+table {width:100%;text-align:right;font-variant-numeric:tabular-nums}
+td,th {text-align:right;padding:var(--space-small);border-bottom:1px solid var(--line)}
+td:first-child,th:first-child {text-align:left}
+tr[aria-selected=true] {background:var(--surface-control)}
+small {color:var(--muted)}
+</style>
+<main>
+<header><div class="eyebrow">SLIME　/　전투 연출</div><h1>액션 카드 배경 질감 비교</h1>
+<p id="count"></p></header>
+<nav aria-label="배경 비교">
+<select id="source" aria-label="검수 배경"></select>
+<button id="prev">이전</button><button id="next">다음</button>
+<select id="reference" aria-label="비교 기준"></select>
+<select id="zone" aria-label="발밑 위치"><option>왼쪽</option><option selected>중앙</option><option>오른쪽</option></select>
+</nav>
+<div class="comparison" aria-live="polite"><article></article><article></article></div>
+<template id="panel">
+<small></small><h2></h2><a target="_blank" rel="noopener"><img></a>
+<span></span><div class="crop"><img></div>
+</template>
+<details open><summary>측정과 판정</summary>
+<p id="method"></p>
+<p>전체 그림을 누르면 원본이 열립니다. 아래는 선택한 구간을 원본 배율로 보여 줍니다.
+흙과 풀은 각각 가까운 재질의 기준작과 비교하세요. 수치가 높으면 발밑의 흰 점과 짙은 윤곽부터 확인하세요.
+바위 경계, 실내 조명, 원본 크기도 수치에 영향을 줍니다. 자동 채택이나 실제 게임 합성 검사는 수행하지 않습니다.</p></details>
+<div id="lists"></div>
+</main>
+<script type="application/json" id="measurements"><!-- measurements --></script>
+<script>
+const byId = id => document.getElementById(id);
+const {fields, scenes, references, area} = JSON.parse(byId('measurements').textContent);
+const rows = [...fields, ...scenes];
+const source = byId('source'), reference = byId('reference'), zone = byId('zone');
+const panels = document.querySelectorAll('.comparison article');
+const tableRows = [];
+const labels = ['왼쪽', '중앙', '오른쪽'];
+const [left, topEdge, right, bottom] = area.map(n => Math.round(n * 100));
+byId('method').textContent = `원본 가로 ${left}~${right}%, 세로 ${topEdge}~${bottom}% 구간에서 세로로 인접한 두 픽셀의 밝기 차이 절댓값을 평균합니다. 단위는 0~255이며 P95는 차이의 95백분위입니다.`;
+byId('count').textContent = `야외 ${fields.length}장 · 장면 전용 ${scenes.length}장 · 기준작 ${references.length}장`;
+rows.forEach((r,i) => source.add(new Option(`${i+1}. ${r.name}`,i)));
+references.forEach((r,i) => reference.add(new Option(`기준 · ${r.name}`,i)));
+
+function display(panel, record, title) {
+  panel.replaceChildren(byId('panel').content.cloneNode(true));
+  panel.querySelector('small').textContent = `${title} · ${record.width} × ${record.height} · ${record.file}`;
+  panel.querySelector('h2').textContent = `${record.name} · 평균 ${record.mean.toFixed(2)}`;
+  panel.querySelector('a').href = record.src;
+  const [full, detail] = panel.querySelectorAll('img');
+  full.src = detail.src = record.src;
+  full.alt = record.name;
+  const index = zone.selectedIndex;
+  detail.alt = `${record.name} 발밑 ${labels[index]}`;
+  panel.querySelector('span').textContent = `${labels[index]} · ${record.zones[index].toFixed(2)} · 원본 배율`;
+  const [x,y,end,base] = record.box;
+  // numpy.array_split은 나머지 픽셀을 왼쪽 구간부터 한 개씩 배분한다.
+  const width = Math.floor((end-x)/labels.length);
+  const extra = (end-x)%labels.length;
+  const start = x + width*index + Math.min(extra,index);
+  const crop = panel.querySelector('.crop');
+  crop.style.width = (width + Number(index < extra)) + 'px';
+  crop.style.maxWidth = '100%';
+  crop.style.height = (base-y) + 'px';
+  detail.style.marginLeft = -start + 'px';
+  detail.style.marginTop = -y + 'px';
+}
+
+function show(index) {
+  source.selectedIndex = (index + rows.length) % rows.length;
+  display(panels[0], rows[source.selectedIndex], '검수 원본');
+  display(panels[1], references[reference.selectedIndex], '채택 기준');
+  tableRows.forEach((row,i) => row.setAttribute('aria-selected',String(i === source.selectedIndex)));
+}
+
+function addList(title, group) {
+  if (!group.length) return;
+  const section = document.createElement('section');
+  const heading = document.createElement('h2');
+  heading.textContent = title;
+  const table = document.createElement('table');
+  const header = table.createTHead().insertRow();
+  for (const label of ['배경','평균',...labels,'P95']) {
+    const th = document.createElement('th');
+    th.textContent = label;
+    header.append(th);
+  }
+  const body = table.createTBody();
+  for (const record of group) {
+    const row = body.insertRow();
+    const index = tableRows.push(row)-1;
+    const button = document.createElement('button');
+    button.textContent = record.name;
+    button.onclick = () => {show(index); source.focus(); window.scrollTo(0,0)};
+    row.insertCell().append(button);
+    for (const value of [record.mean,...record.zones,record.p95]) row.insertCell().textContent = value.toFixed(2);
+  }
+  section.append(heading,table);
+  byId('lists').append(section);
+}
+
+addList('야외 · 밝기 차이가 큰 순', fields);
+addList('장면 전용 · 별도 비교', scenes);
+for (const select of [source, reference, zone]) select.onchange = () => show(source.selectedIndex);
+byId('prev').onclick = () => show(source.selectedIndex-1);
+byId('next').onclick = () => show(source.selectedIndex+1);
+show(0);
+</script>
+</html>
