@@ -36,3 +36,28 @@ class PartitionTests(unittest.TestCase):
             actual = topology.self_intersections(points, faces)
         self.assertGreater(expected["count"], 0)
         self.assertEqual(expected["count"], actual["count"])
+
+    def test_parallel_reports_match_serial_with_shared_vertices(self):
+        points = np.random.default_rng(203).random((42, 3))
+        faces = np.array([[i, i + 1, i + 2] for i in range(40)])
+        with patch.object(topology, "PARTITION_SIZE", 8):
+            with patch.object(topology, "PARTITION_WORKERS", 1):
+                serial = topology.self_intersections(points, faces)
+            with patch.object(topology, "BATCH", 7):
+                parallel = topology.self_intersections(points, faces)
+                self.assertEqual(parallel, topology.self_intersections(points, faces))
+        self.assertGreater(serial["count"], 12)
+        self.assertEqual(serial["count"], parallel["count"])
+        self.assertEqual(len(parallel["examples"]), 12)
+        self.assertEqual(
+            len({tuple(sorted(e["faces"])) for e in parallel["examples"]}), 12
+        )
+
+    def test_partition_failure_aborts_report(self):
+        points = np.random.default_rng(138).random((60, 3))
+        with (
+            patch.object(topology, "PARTITION_SIZE", 5),
+            patch.object(topology, "PAIR_LIMIT", 1),
+            self.assertRaises(ValueError),
+        ):
+            topology.self_intersections(points, np.arange(60).reshape(-1, 3))

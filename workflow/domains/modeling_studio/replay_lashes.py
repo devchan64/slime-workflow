@@ -239,6 +239,19 @@ def verify_blink(blob):
     lids = [motion(head, side) for side in range(2)]
     lashes = [motion(part, 0) for part in parts[3:]]
     poses = [(v, v) for v in np.linspace(0, 1, 11)] + [(0, 1), (1, 0)]
+    # 선형 모프의 양 끝을 포함하는 범위로 한 번 거른 뒤 각 자세에서 정확히 재검사한다.
+    endpoints = np.vstack([
+        part[2] + value * lashes[side]
+        for side, part in enumerate(parts[3:]) for value in (0, 1)
+    ])
+    low, high = endpoints.min(0) - 0.001, endpoints.max(0) + 0.001
+    minimum = head[2] + np.minimum(lids[0], 0) + np.minimum(lids[1], 0)
+    maximum = head[2] + np.maximum(lids[0], 0) + np.maximum(lids[1], 0)
+    possible = np.ones(len(head[3]), dtype=bool)
+    for axis in range(3):
+        possible &= (maximum[:, axis] >= low[axis])[head[3]].any(1)
+        possible &= (minimum[:, axis] <= high[axis])[head[3]].any(1)
+    swept = head[3][possible]
     worst = 0.0
     for pose in poses:
         points = head[2] + pose[0] * lids[0] + pose[1] * lids[1]
@@ -255,12 +268,12 @@ def verify_blink(blob):
                 raise ValueError(f"속눈썹 추종 또는 자기 교차 실패 {pose}")
             strips.append((vertices, part[3]))
         bounds = np.vstack([v for v, _ in strips])
-        triangles = points[head[3]]
+        triangles = points[swept]
         nearby = (
             (triangles.max(1) >= bounds.min(0) - 0.001)
             & (triangles.min(1) <= bounds.max(0) + 0.001)
         ).all(1)
-        check = [(points, head[3][nearby]), parts[1][2:4], parts[2][2:4], *strips]
-        if contacts.inspect(check, {3, 4}):
+        check = [(points, swept[nearby]), parts[1][2:4], parts[2][2:4], *strips]
+        if contacts.inspect(check, {3, 4}, cross_only=True):
             raise ValueError(f"속눈썹과 안구 또는 두상 사이에 접촉이 있습니다 {pose}")
     return dict(poses=len(poses), maxRootErrorMm=worst, rootOffsetMm=ROOT_GAP_MM)

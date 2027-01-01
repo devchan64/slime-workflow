@@ -540,12 +540,32 @@ def revision_result(record):
     )}
 
 
+def studio_capabilities():
+    """현재 게이트웨이가 제공하는 제작 단계와 표정 검사 옵션을 프로젝트 조회 없이 반환한다."""
+    from . import face_motion_review as motion, replay_review as replay
+
+    return dict(
+        replayStages=[
+            dict(stage=stage, label=label, requiresReview=stage in replay.REVIEW_STAGES)
+            for stage, (_, label) in replay.RECIPES.items()
+        ],
+        faceInspection=dict(
+            maxWorkers=motion.MAX_WORKERS,
+            parallelSegments=list(motion.PARALLEL_SEGMENTS),
+            requiresFullHeadForParallel=True,
+        ),
+    )
+
+
 def execute_studio_command(request_command_name, request_payload_data):
     project_storage_root = studio_contract.STUDIO_PROJECT_ROOT
     try:
         if request_command_name == studio_contract.LIST_STUDIO_PROJECTS:
-            if request_payload_data.get("commandsOnly") is True:
-                return dict(commands=studio_contract.STUDIO_COMMAND_NAMES)
+            if request_payload_data.get(studio_contract.COMMANDS_ONLY) is True:
+                response = dict(commands=studio_contract.STUDIO_COMMAND_NAMES)
+                if request_payload_data.get(studio_contract.INCLUDE_CAPABILITIES) is True:
+                    response.update(studio_capabilities())
+                return response
             if not project_storage_root.exists():
                 return dict(projects=[])
             return dict(
@@ -563,6 +583,18 @@ def execute_studio_command(request_command_name, request_payload_data):
         project_root_directory = project_storage_root / project_name_value
         if project_root_directory.is_symlink():
             raise ValueError("연결된 외부 프로젝트는 지원하지 않습니다.")
+        if request_command_name == studio_contract.MAP_CONTOURS:
+            from . import ear_warp_review
+
+            if not list_project_revisions(project_root_directory):
+                raise ValueError("프로젝트를 찾을 수 없습니다.")
+            return ear_warp_review.run(project_root_directory, request_payload_data)
+        if request_command_name == studio_contract.CUT_EARS:
+            from . import ear_cut
+
+            if not list_project_revisions(project_root_directory):
+                raise ValueError("프로젝트를 찾을 수 없습니다.")
+            return ear_cut.run(project_root_directory, request_payload_data)
         if request_command_name == studio_contract.INSPECT_FACE:
             from . import face_motion_review
 

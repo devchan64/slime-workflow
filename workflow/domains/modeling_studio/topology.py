@@ -1,5 +1,7 @@
 """삼각형 표면의 자기 교차 검사와 사각형 원본 생성. 부위 경계는 넘지 않는다."""
 
+from concurrent.futures import ThreadPoolExecutor
+
 import numpy as np
 from scipy.spatial import cKDTree
 
@@ -9,7 +11,8 @@ PAIR_MODE = "pair"
 FULL_MODE = "full"
 PAIR_LIMIT = 8000000
 BATCH = 32768
-PARTITION_SIZE = 250000
+PARTITION_SIZE = 50000
+PARTITION_WORKERS = 4
 MAX_PARTITIONS = 16
 
 
@@ -19,8 +22,13 @@ def dot(a, b):
 
 def candidates(triangles, eps):
     """큰 메시를 겹치는 구간으로 나누고 두 면의 최소 좌표 중 큰 쪽이 속한 구간만 보고한다."""
+    for partition in _partitions(triangles, eps):
+        yield from partition
+
+
+def _partitions(triangles, eps):
     if len(triangles) <= PARTITION_SIZE:
-        yield from _local_candidates(triangles, eps)
+        yield _local_candidates(triangles, eps)
         return
     count = min(MAX_PARTITIONS, (len(triangles) + PARTITION_SIZE - 1) // PARTITION_SIZE)
     axis = np.ptp(triangles.reshape(-1, 3), axis=0).argmax()
@@ -28,12 +36,16 @@ def candidates(triangles, eps):
     high = triangles[:, :, axis].max(axis=1)
     cuts = np.unique(np.quantile(low, np.arange(1, count) / count))
     for start, end in zip(np.r_[-np.inf, cuts], np.r_[cuts, np.inf]):
-        indices = np.flatnonzero((high + eps >= start) & (low < end))
-        for first, second in _local_candidates(triangles[indices], eps):
-            a, b = indices[first], indices[second]
-            keep = np.maximum(low[a], low[b]) >= start
-            if keep.any():
-                yield a[keep], b[keep]
+        yield _partition_candidates(triangles, eps, low, high, start, end)
+
+
+def _partition_candidates(triangles, eps, low, high, start, end):
+    indices = np.flatnonzero((high + eps >= start) & (low < end))
+    for first, second in _local_candidates(triangles[indices], eps):
+        a, b = indices[first], indices[second]
+        keep = np.maximum(low[a], low[b]) >= start
+        if keep.any():
+            yield a[keep], b[keep]
 
 
 def _local_candidates(triangles, eps):
@@ -100,9 +112,42 @@ def self_intersections(points, faces):
     """정상 공유점·공유변을 제외하고 같은 부위의 겹침과 비인접 접촉을 보고한다."""
     triangles = points[faces].astype(float)
     eps = max(np.ptp(points, axis=0).max() * 1e-10, 1e-12)
+    partitions = list(_partitions(triangles, eps))
+
+    def inspect_partition(pairs):
+        return _inspect_pairs(triangles, faces, eps, pairs)
+
+    if len(partitions) == 1:
+        return inspect_partition(partitions[0])
+    # 구간 순서로 취합해 스레드 종료 순서에 따라 예시가 달라지지 않게 한다.
+    with ThreadPoolExecutor(max_workers=PARTITION_WORKERS) as pool:
+        reports = list(pool.map(inspect_partition, partitions))
+    return {
+        "count": sum(report["count"] for report in reports),
+        "examples": [item for report in reports for item in report["examples"]][:12],
+        "tolerance": float(eps),
+    }
+
+
+def _batches(pairs):
+    """작은 반경 그룹을 묶어 축 검사 호출 횟수를 줄인다."""
+    blocks = []
+    size = 0
+    for left, right in pairs:
+        blocks.append((left, right))
+        size += len(left)
+        if size >= BATCH:
+            yield tuple(np.concatenate(group) for group in zip(*blocks))
+            blocks.clear()
+            size = 0
+    if blocks:
+        yield tuple(np.concatenate(group) for group in zip(*blocks))
+
+
+def _inspect_pairs(triangles, faces, eps, pairs):
     total = 0
     examples = []
-    for i, j in candidates(triangles, eps):
+    for i, j in _batches(pairs):
         a, b = triangles[i], triangles[j]
         shared = faces[i, :, None] == faces[j, None, :]
         mask = shared.any(2)
@@ -274,3 +319,47 @@ def quad_mesh(points, faces, edit, protected=()):
         "coverage": 2 * len(loops) / len(faces),
     }
     return points, faces, data, report
+
+
+class CleanSurface:
+    """한 검수 요청에서만 교차가 없다고 확인한 기준 표면을 보관한다."""
+
+    def __init__(self):
+        self._reference = None
+
+    def count(self, points, faces):
+        tolerance = max(np.ptp(points, axis=0).max() * 1e-10, 1e-12)
+        if self._reference is not None:
+            previous, indices, eps = self._reference
+            if (
+                tolerance == eps
+                and previous.shape == points.shape
+                and previous.dtype == points.dtype
+                and np.array_equal(indices, faces)
+            ):
+                moving = (points != previous).any(axis=1)[faces].any(axis=1)
+                if not moving.any():
+                    return 0
+                if moving.sum() < len(faces) / 2:
+                    subset = _affected_faces(points, faces, moving, eps)
+                    # 전체 정점으로 허용치를 유지한다. 고정 면끼리는 이미 통과했다.
+                    return self_intersections(points, subset)["count"]
+        result = self_intersections(points, faces)
+        if not result["count"]:
+            self._reference = points.copy(), faces.copy(), tolerance
+        return result["count"]
+
+
+def _affected_faces(points, faces, moving, eps):
+    """움직인 면의 높이 구간별 상자와 겹치는 고정 면을 빠짐없이 포함한다."""
+    triangles = points[faces].astype(float, copy=False)
+    low = triangles.min(axis=1)
+    high = triangles.max(axis=1)
+    changed = np.flatnonzero(moving)
+    ordered = changed[np.argsort(low[changed, 1])]
+    keep = moving.copy()
+    for group in np.array_split(ordered, min(16, len(ordered))):
+        lower = low[group].min(axis=0)
+        upper = high[group].max(axis=0)
+        keep |= ((low <= upper + eps) & (lower <= high + eps)).all(axis=1)
+    return faces[keep]

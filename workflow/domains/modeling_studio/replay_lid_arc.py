@@ -19,6 +19,11 @@ DIGEST = "f7e491b595746a51bf033bf6ef8e155a5cb009c696649f4ce8d1f391a0483936"
 def build(source):
     if hashlib.sha256(source).hexdigest() != DIGEST:
         raise ValueError("r27.42 눈 간격 검수본의 해시를 확인하세요.")
+    return apply_generated(source)
+
+
+def apply_generated(source):
+    """검증된 생성 파이프라인 안에서만 같은 정점 배치에 적용한다."""
     model = geometry.parse_binary_model(source)
     _, pr, v, _, _ = surface.read_part(model, 0)
 

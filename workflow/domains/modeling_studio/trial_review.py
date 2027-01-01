@@ -57,10 +57,11 @@ def compare(blob, inputs):
     with np.load(inputs / DEPTH / head_sheet.ARCHIVE) as sheet:
         rgb, masks = sheet[RGB], sheet[MASK].astype(bool)
     p, f, c = assembled(blob)
+    normals = surface.calculate_vertex_normals(p, f)
     scores = []
     rows = []
     for slot, view in enumerate(views):
-        _, mask, _, shades, corners, weights = shape_evidence.project(p, f, slot, view)
+        _, mask, _, shades, corners, weights = shape_evidence.project(p, f, slot, view, normals=normals)
         start = (len(mask) - head_sheet.SIZE) // 2
         crop = slice(start, start + head_sheet.SIZE)
         ref = masks[slot]

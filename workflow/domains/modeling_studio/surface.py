@@ -52,12 +52,24 @@ def face_vectors(points, faces):
 
 def edge_table(faces):
     directed = np.concatenate([faces[:, [i, (i + 1) % 3]] for i in range(3)])
-    edges, inverse, counts = np.unique(
-        np.sort(directed, axis=1), axis=0, return_inverse=True, return_counts=True
-    )
-    balance = np.bincount(
-        inverse.ravel(), weights=np.sign(directed[:, 1] - directed[:, 0])
-    )
+    ordered = np.sort(directed, axis=1)
+    # GLB 인덱스 두 개를 상위·하위 32비트에 담아 기존 사전식 순서를 유지한다.
+    if (np.issubdtype(ordered.dtype, np.integer) and ordered.size
+            and ordered.min() >= 0 and int(ordered.max()) <= np.iinfo(np.uint32).max):
+        keys = ordered[:, 0].astype(np.uint64) << 32
+        keys |= ordered[:, 1].astype(np.uint64)
+        _, first, inverse, counts = np.unique(
+            keys, return_index=True, return_inverse=True, return_counts=True
+        )
+        edges = ordered[first]
+    else:
+        edges, inverse, counts = np.unique(
+            ordered, axis=0, return_inverse=True, return_counts=True
+        )
+    # GLB의 부호 없는 인덱스는 역방향 변을 뺄 때 언더플로가 발생한다.
+    start, end = directed.T
+    direction = (end > start).astype(np.int8) - (end < start).astype(np.int8)
+    balance = np.bincount(inverse.ravel(), weights=direction)
     return edges, counts, int(np.sum((counts == 2) & (balance != 0)))
 
 

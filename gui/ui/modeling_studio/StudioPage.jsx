@@ -18,6 +18,7 @@ import {
   encodeStudioFile,
   downloadStudioBlob,
 } from './studioClient.mjs';
+import LidComparison from './LidComparison.jsx';
 import StudioViewport from './Viewport.jsx';
 import './studio.css';
 const animationGeneratorPath = '/management/frame/animationgpt-generator/';
@@ -615,13 +616,15 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
     return {
       project, revision, revisions, workReviews, reviewId, reviewLabel: review.label,
       model: review.data, sourceModel: review.data, structure: review.structure,
-      comparison: review.comparison, shapeEvidence: review.shapeEvidence, lidSections: review.lidSections,
+      comparison: review.comparison, shapeEvidence: review.shapeEvidence, lidSections: review.lidSections, irisOptics: review.irisOptics, irisFit: review.irisFit,
       oralPoses: review.oralPoses, expressionPoses: review.expressionPoses,
       dentalViews: review.dentalViews,
       earOutlines: review.earOutlines,
       visibleEarOutlines: review.visibleEarOutlines,
       earSections: review.earSections,
       earStructures: review.earStructures,
+      eyeOpening: review.eyeOpening,
+      yawComparison: review.yawComparison,
       earPlacement: review.earPlacement,
       earVolume: review.earVolume,
       shadedComparison: review.shadedComparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },
@@ -996,6 +999,10 @@ export default function ModelingStudioPage() {
                 </button>
               </GeneratorSectionCard>
             )}
+            {activeWorkspaceStage === workspace.review && (
+              <LidComparison key={studioRevisionData.project} project={studioRevisionData.project}
+                reviews={studioRevisionData.workReviews} busy={isStudioBusy} perform={performStudioOperation} />
+            )}
             {studioRevisionData.shadedComparison && (
               <details open>
                 <summary>단색 음영 비교 · 원화 / 이전 후보 / 현재 후보</summary>
@@ -1018,6 +1025,13 @@ export default function ModelingStudioPage() {
                 <p>렌더는 고정 시점입니다. 오른쪽 열만 귀 중심을 맞춰 상대 깊이 편차를 계산했습니다. 각 열에서 전후 변화만 비교하세요. 대시는 표본 부족입니다.</p>
                 <a href={referencePngPrefix + studioRevisionData.earVolume} download="ear-volume.png">비교표 원본 저장</a>
                 <img src={referencePngPrefix + studioRevisionData.earVolume} alt="여덟 시점에서 위치 보정 전후의 구조별 귀 볼륨 비교" />
+              </details>
+            )}
+            {studioRevisionData.yawComparison && (
+              <details>
+                <summary>측면 카메라 비교 · 좌우</summary>
+                <p>왼쪽부터 원화, 고정 시점, 눈·코·입과 실루엣을 함께 고려한 시점, 귀만 맞춘 시점입니다. 정점 색을 사용해 홍채 셰이더는 제외했습니다. 평가 카메라는 그대로 유지됩니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.yawComparison} alt="좌우 측면 회전 각도에 따른 귀와 코의 윤곽 오차" />
               </details>
             )}
             {studioRevisionData.earPlacement && (
@@ -1066,12 +1080,34 @@ export default function ModelingStudioPage() {
                   alt="하악 회전 단계별 입술과 구강 검수" />
               </details>
             )}
+            {studioRevisionData.eyeOpening && (
+              <details open>
+                <summary>안구 노출 윤곽 · 정면과 양쪽 사선</summary>
+                <p>왼쪽부터 원화, 이전 후보, 현재 후보입니다. 청록은 원화에서 손으로 표시한 경계이고 주황은 눈꺼풀과 속눈썹에 가리지 않은 안구의 윤곽입니다. 각 시점에서 화면 왼쪽 눈과 오른쪽 눈을 순서대로 표시합니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.eyeOpening} alt="원화와 실제 안구 노출 영역의 폭 및 겹침 비교" />
+              </details>
+            )}
+            {(studioRevisionData.irisFit || studioRevisionData.irisOptics) && (
+              <details open>
+                <summary>홍채 굴절 비교 · 정면 / 양 사선 / 양 측면</summary>
+                <p>왼쪽부터 원화, 기본색, 굴절 미리보기입니다. 검수 셰이더에서 홍채 굴절 비교를 선택하면 회전하며 확인할 수 있습니다. 효과는 GLB에 저장되지 않습니다.</p>
+                <img src={referencePngPrefix + (studioRevisionData.irisFit ?? studioRevisionData.irisOptics)}
+                  alt="원화와 기존 안구 및 굴절을 적용한 안구의 다섯 방향 비교" />
+                {studioRevisionData.irisFit && studioRevisionData.irisOptics && (
+                  <details>
+                    <summary>보정 전 굴절 비교표</summary>
+                    <img src={referencePngPrefix + studioRevisionData.irisOptics}
+                      alt="홍채 폭 보정 전의 다섯 방향 비교" />
+                  </details>
+                )}
+              </details>
+            )}
             {studioRevisionData.lidSections && (
               <details>
-                <summary>눈꺼풀 단면 · 열림 / 반감김 / 감김</summary>
-                <p>왼쪽부터 무채색 음영, 안구 중심 단면, 눈꼬리 쪽 단면입니다. 노란색은 새 눈꺼풀, 파란색은 안구, 회색은 기존 두상입니다. 속눈썹 색은 제외했습니다.</p>
+                <summary>눈꺼풀과 안와 검수</summary>
+                <p>안와 노출 비교표의 마지막 두 열에서 빨강은 안구 중심 뒤쪽 내벽, 청록은 앞쪽 내벽입니다. 개폐 단면표에서 노랑은 후보 눈꺼풀, 파랑은 안구, 회색은 기존 두상입니다.</p>
                 <img src={referencePngPrefix + studioRevisionData.lidSections}
-                  alt="눈 감기 단계별 무채색 음영과 눈꺼풀 및 안구 단면" />
+                  alt="눈꺼풀과 안구 주변의 조형 비교" />
               </details>
             )}
             {studioRevisionData.shapeEvidence && (

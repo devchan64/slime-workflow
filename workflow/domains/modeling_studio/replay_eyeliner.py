@@ -19,6 +19,11 @@ DIGEST = "e449b7fdf371b561c8e1f3ffca8f728014b2a0ec9500722e48af32e0942ca5f5"
 def build(source):
     if hashlib.sha256(source).hexdigest() != DIGEST:
         raise ValueError("r27.43 원본을 확인하세요.")
+    return apply_generated(source)
+
+
+def apply_generated(source):
+    """검증된 생성 파이프라인 안에서만 같은 정점 배치에 적용한다."""
     model = geometry.parse_binary_model(source)
 
     def vec(v):

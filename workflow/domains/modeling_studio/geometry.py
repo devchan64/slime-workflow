@@ -180,7 +180,8 @@ class StudioBinaryModel:
         )
         if include_value_bounds:
             accessor_data_record.update(
-                min=typed_numeric_values.min(0).tolist(), max=typed_numeric_values.max(0).tolist()
+                min=[column.min().item() for column in typed_numeric_values.T],
+                max=[column.max().item() for column in typed_numeric_values.T],
             )
         self.document["accessors"].append(accessor_data_record)
         return len(self.document["accessors"]) - 1
@@ -248,7 +249,10 @@ class StudioBinaryModel:
     def serialize_binary_model(self):
         self.document["buffers"][0]["byteLength"] = len(self.binary)
         model_json_bytes = json.dumps(self.document, allow_nan=False, separators=(",", ":")).encode()
-        combined_chunk_bytes = encode_binary_chunk(
-            GLB_JSON_CHUNK, model_json_bytes, b" "
-        ) + encode_binary_chunk(GLB_BINARY_CHUNK, self.binary, b"\0")
-        return struct.pack("<4sII", GLB_HEADER_MAGIC, 2, 12 + len(combined_chunk_bytes)) + combined_chunk_bytes
+        json_chunk = encode_binary_chunk(GLB_JSON_CHUNK, model_json_bytes, b" ")
+        padding = bytes(-len(self.binary) % 4)
+        binary_size = len(self.binary) + len(padding)
+        binary_header = struct.pack("<I4s", binary_size, GLB_BINARY_CHUNK)
+        file_size = 12 + len(json_chunk) + len(binary_header) + binary_size
+        header = struct.pack("<4sII", GLB_HEADER_MAGIC, 2, file_size)
+        return b"".join((header, json_chunk, binary_header, self.binary, padding))

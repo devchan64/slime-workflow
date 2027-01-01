@@ -1,14 +1,23 @@
+import { Vector3 } from 'three';
+import { bindIris, irisFragment, irisVaryings, irisVertex } from './IrisOptics.mjs';
 import { sectionMaterials } from './SectionReview.mjs';
 import { guideMode, guideShader, guideUniforms, surfaceGuides } from './SurfaceGuides.mjs';
 import { portraitParts, portraitPartForName, portraitModes } from './PortraitReview.mjs';
 export const studioReviewShaders = ['기존 조명', '기본색', '툰 음영', '법선', '윤곽', ...Object.values(surfaceGuides).map(({ label }) => label)];
+export const irisMode = studioReviewShaders.length;
+studioReviewShaders.push('홍채 굴절 비교');
 const vertexPositionChunk = '#include <begin_vertex>';
 const projectionChunk = '#include <project_vertex>';
 const markerVarying = 'varying float studioScreenX; varying vec3 studioRestNormal;\n';
 const fragmentOutputChunk = '#include <opaque_fragment>';
 const reviewProgramKey = 'studio-surface-review';
 const reviewFragmentOutput = `
-  if (studioReviewMode >= ${guideMode.zebra}) {
+  if (studioReviewMode == ${irisMode} && !studioClay) {
+    outgoingLight = diffuseColor.rgb;
+    if (studioIrisEnabled) {
+      outgoingLight = studioIris(diffuseColor.rgb, normalize(studioEyeOffset), normalize(studioEyeView));
+    }
+  } else if (studioReviewMode >= ${guideMode.zebra} && studioReviewMode < ${irisMode}) {
     // 미분 계산은 분할선 양쪽에서 실행해야 경계의 곡률이 깨지지 않는다.
     vec3 guideLight = studioSurfaceGuide(-vViewPosition, nonPerturbedNormal, studioReviewMode);
     if (studioScreenX >= studioDivider) outgoingLight = guideLight;
@@ -55,23 +64,26 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
   const characterMeshList = [];
   const weaponMeshSet = new Set();
   weaponNodeObject?.traverse((childSceneNode) => weaponMeshSet.add(childSceneNode));
-  function cloneReviewMaterial(originalMeshMaterial, clayUniform, markerUniform, eyeSurface) {
+  function cloneReviewMaterial(originalMeshMaterial, clayUniform, markerUniform, eyeSurface, optics) {
     const reviewMeshMaterial = originalMeshMaterial.clone();
     if (!originalMeshMaterial.isMeshStandardMaterial) return reviewMeshMaterial;
     reviewMeshMaterial.customProgramCacheKey = () => reviewProgramKey;
     reviewMeshMaterial.onBeforeCompile = (compiledShaderProgram) => {
       // 스키닝 전 안구 표면의 법선을 정점에 고정한다. UV와 무관하게 본을 따라간다.
+      compiledShaderProgram.uniforms.studioEyeCenter = optics.center;
+      compiledShaderProgram.uniforms.studioIrisEnabled = optics.enabled;
+      compiledShaderProgram.uniforms.studioIrisMap = optics.map;
       compiledShaderProgram.uniforms.studioEyeMarkers = markerUniform;
       compiledShaderProgram.uniforms.studioEyeSurface = { value: eyeSurface };
-      compiledShaderProgram.vertexShader = markerVarying + compiledShaderProgram.vertexShader.replace(
+      compiledShaderProgram.vertexShader = irisVaryings + 'uniform vec3 studioEyeCenter;\n' + markerVarying + compiledShaderProgram.vertexShader.replace(
         vertexPositionChunk, vertexPositionChunk + '\n studioRestNormal = normal;'
-      ).replace(projectionChunk, projectionChunk + '\n studioScreenX = 0.5 + 0.5 * gl_Position.x / gl_Position.w;');
+      ).replace(projectionChunk, projectionChunk + irisVertex + '\n studioScreenX = 0.5 + 0.5 * gl_Position.x / gl_Position.w;');
       compiledShaderProgram.uniforms.studioDivider = dividerUniform;
       Object.assign(compiledShaderProgram.uniforms, guideParameters);
       compiledShaderProgram.uniforms.studioClay = clayUniform;
       compiledShaderProgram.uniforms.studioReviewMode = reviewModeUniform;
       compiledShaderProgram.fragmentShader =
-        guideShader + markerVarying + 'uniform float studioDivider; uniform bool studioEyeMarkers; uniform bool studioEyeSurface; uniform bool studioClay; uniform int studioReviewMode;\n' +
+        guideShader + irisVaryings + irisFragment + markerVarying + 'uniform float studioDivider; uniform bool studioEyeMarkers; uniform bool studioEyeSurface; uniform bool studioClay; uniform int studioReviewMode;\n' +
         compiledShaderProgram.fragmentShader.replace(fragmentOutputChunk, reviewFragmentOutput);
     };
     return reviewMeshMaterial;
@@ -81,9 +93,10 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
     const markerUniform = { value: false };
     const clayUniform = { value: false };
     const part = portraitPartForName(childSceneNode.userData?.name ?? childSceneNode.name);
-    characterMeshList.push({ mesh: childSceneNode, part, clayUniform, markerUniform });
+    const optics = { enabled: { value: false }, center: { value: new Vector3() }, map: { value: null } };
+    characterMeshList.push({ mesh: childSceneNode, part, clayUniform, markerUniform, optics });
     const eyeSurface = portraitParts[part] === portraitParts.eyes;
-    const cloneMaterial = (material) => cloneReviewMaterial(material, clayUniform, markerUniform, eyeSurface);
+    const cloneMaterial = (material) => cloneReviewMaterial(material, clayUniform, markerUniform, eyeSurface, optics);
     childSceneNode.material = Array.isArray(childSceneNode.material)
       ? childSceneNode.material.map(cloneMaterial)
       : cloneMaterial(childSceneNode.material);
@@ -97,8 +110,12 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
     if (surfaceGuides[shaderMode]) {
       for (const [key, value] of Object.entries(guideUniforms(guideValues))) guideParameters[key].value = value;
     }
-    for (const { mesh, part, clayUniform, markerUniform } of characterMeshList) {
+    for (const { mesh, part, clayUniform, markerUniform, optics } of characterMeshList) {
       const mode = portraitDisplay[part];
+      if (shaderMode === irisMode && portraitParts[part] === portraitParts.eyes && !optics.attempted && mesh.material.isMeshStandardMaterial) {
+        optics.attempted = true;
+        bindIris(mesh.material, mesh.geometry, optics);
+      }
       markerUniform.value = eyeMarkers && portraitParts[part] === portraitParts.eyes;
       clayUniform.value = mode === portraitModes.clay;
       mesh.layers.set(skeletonOnly || mode === portraitModes.hidden ? 1 : 0);

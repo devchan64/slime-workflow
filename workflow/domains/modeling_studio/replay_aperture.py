@@ -55,6 +55,11 @@ def warp(p, lift=LIFT_MM):
 def build(source):
     if hashlib.sha256(source).hexdigest() != DIGEST:
         raise ValueError("검증된 r27.41 통합 원본이 필요합니다.")
+    return apply_generated(source)
+
+
+def apply_generated(source):
+    """검증된 생성 파이프라인 안에서만 같은 정점 배치에 적용한다."""
     saved = geometry.parse_binary_model(source)
     _, pr, v, _, _ = surface.read_part(saved, 0)
     deltas = [

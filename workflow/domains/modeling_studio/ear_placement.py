@@ -141,3 +141,49 @@ def depth_guard_vertices(
     changed = np.zeros_like(mask)
     changed[visible] = abs(source[visible] - target[visible]) > threshold_mm
     return np.unique(np.concatenate([before[changed], after[changed]]))
+
+
+def landmark_consistency(cameras, observations, fit_slots):
+    """같은 해부 기준점의 2×4 직교 투영 행렬과 픽셀 좌표를 받는다.
+
+    지정한 시점으로만 3D 위치를 복원하고 나머지는 검증용으로 보존한다.
+    좌우 귀를 함께 쓰면 호출자가 대칭 변환과 창 원점을 행렬에 반영해야 한다.
+    """
+    slots = tuple(fit_slots)
+    if (
+        len(set(slots)) != len(slots)
+        or len(slots) < 2
+        or not set(slots) < set(observations)
+    ):
+        raise ValueError(
+            "서로 다른 정합 시점 두 개 이상과 별도 검증 시점이 필요합니다."
+        )
+    if not observations.keys() <= cameras.keys():
+        raise ValueError("기준점에 대응하는 카메라가 없습니다.")
+    matrices = {i: np.asarray(cameras[i], float) for i in observations}
+    pixels = {i: np.asarray(xy, float) for i, xy in observations.items()}
+    for i, matrix in matrices.items():
+        if (
+            matrix.shape != (2, 4)
+            or pixels[i].shape != (2,)
+            or not np.isfinite(matrix).all()
+            or not np.isfinite(pixels[i]).all()
+        ):
+            raise ValueError("카메라 행렬과 기준점 좌표를 확인하세요.")
+    design = np.vstack([matrices[i][:, :3] for i in slots])
+    target = np.concatenate([pixels[i] - matrices[i][:, 3] for i in slots])
+    point, _, rank, _ = np.linalg.lstsq(design, target, rcond=None)
+    if rank < 3:
+        raise ValueError("정합 시점만으로 3차원 위치를 결정할 수 없습니다.")
+    errors = []
+    for slot, matrix in matrices.items():
+        delta = matrix @ np.r_[point, 1] - pixels[slot]
+        errors.append(
+            dict(
+                slot=slot,
+                heldOut=slot not in slots,
+                deltaPx=delta.tolist(),
+                distancePx=float(np.linalg.norm(delta)),
+            )
+        )
+    return dict(pointMm=point.tolist(), errors=errors)

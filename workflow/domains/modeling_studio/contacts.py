@@ -1,6 +1,7 @@
 """바인드 자세의 부품 쌍별 교차. 의도적 연결부도 제외하지 않고 기준본과 비교한다."""
 
 from itertools import combinations
+from functools import cached_property
 
 import numpy as np
 
@@ -44,27 +45,93 @@ def straddles(triangles, planes, eps):
     return (heights.min(1) < -tol) & (heights.max(1) > tol)
 
 
-def pair_contact(first, second):
-    low = np.maximum(first[0].min(0), second[0].min(0))
-    high = np.minimum(first[0].max(0), second[0].max(0))
+def cross_candidates(first, second, eps):
+    """두 부품 사이만 비교한다. 각 면의 축 정렬 상자를 감싸는 정육면체로 후보를 좁힌다."""
+    from scipy.spatial import cKDTree
+    from .topology import BATCH, PAIR_LIMIT
+
+    def boxes(triangles):
+        low, high = triangles.min(1), triangles.max(1)
+        return low, high, (low + high) * 0.5, (high - low).max(1) * 0.5
+
+    low, high, center, radius = boxes(first)
+    other_low, other_high, other_center, other_radius = boxes(second)
+    tree = cKDTree(other_center)
+    distance = radius + other_radius.max() + eps
+    total = 0
+    # 한 번에 반환되는 인덱스 수를 제한한다. 양쪽 면이 모두 길어도 한도를 넘지 않는다.
+    group = max(1, min(2048, BATCH * 8 // len(second)))
+    for start in range(0, len(first), group):
+        stop = start + group
+        rows = tree.query_ball_point(center[start:stop], distance[start:stop], p=np.inf)
+        counts = np.fromiter(map(len, rows), dtype=int)
+        total += counts.sum()
+        if total > PAIR_LIMIT:
+            raise ValueError("교차 후보가 너무 많습니다. 부위를 분리하세요.")
+        if not counts.any():
+            continue
+        left = np.repeat(np.arange(start, start + len(rows)), counts)
+        right = np.concatenate(rows).astype(int)
+        for i in range(0, len(left), BATCH):
+            a, b = left[i : i + BATCH], right[i : i + BATCH]
+            keep = (
+                (low[a] <= other_high[b] + eps) & (other_low[b] <= high[a] + eps)
+            ).all(1)
+            if keep.any():
+                yield a[keep], b[keep] + len(first)
+
+
+class _Part:
+    """같은 자세에서 여러 쌍이 참조하는 경계와 폐쇄 판정을 한 번만 구한다."""
+
+    def __init__(self, geometry):
+        self.points, self.faces = geometry
+
+    @cached_property
+    def low(self):
+        return self.points.min(0)
+
+    @cached_property
+    def high(self):
+        return self.points.max(0)
+
+    @cached_property
+    def bounds(self):
+        triangles = self.points[self.faces]
+        return triangles.min(1), triangles.max(1)
+
+    @cached_property
+    def is_closed(self):
+        return closed(self.faces)
+
+
+def pair_contact(first, second, *, cross_only=False):
+    return _pair_contact(_Part(first), _Part(second), cross_only=cross_only)
+
+
+def _pair_contact(first, second, *, cross_only):
+    low = np.maximum(first.low, second.low)
+    high = np.minimum(first.high, second.high)
     eps = 1e-10
     if np.any(low > high + eps):
         return None
     parts = []
     ids = []
-    for points, faces in (first, second):
-        tri = points[faces]
-        ids.append(
-            np.flatnonzero(
-                ((tri.max(1) >= low - eps) & (tri.min(1) <= high + eps)).all(1)
-            )
-        )
-        parts.append(tri[ids[-1]])
+    for part in (first, second):
+        lower, upper = part.bounds
+        indices = np.flatnonzero(((upper >= low - eps) & (lower <= high + eps)).all(1))
+        ids.append(indices)
+        parts.append(part.points[part.faces[indices]])
     hits = through = 0
     sample = None
     split = len(parts[0])
     if split and len(parts[1]):
-        for i, j in candidates(np.vstack(parts), eps):
+        pairs = (
+            cross_candidates(*parts, eps)
+            if cross_only
+            else candidates(np.vstack(parts), eps)
+        )
+        for i, j in pairs:
             a, b = np.minimum(i, j), np.maximum(i, j)
             mask = (a < split) & (b >= split)
             if not mask.any():
@@ -88,12 +155,12 @@ def pair_contact(first, second):
             "faces": sample,
         }
     for index, (inner, outer) in enumerate(((first, second), (second, first))):
-        v, f = outer
-        point = inner[0][inner[1][0, 0]]
+        v, f = outer.points, outer.faces
+        point = inner.points[inner.faces[0, 0]]
         if (
-            np.all(point > v.min(0))
-            and np.all(point < v.max(0))
-            and closed(f)
+            np.all(point > outer.low)
+            and np.all(point < outer.high)
+            and outer.is_closed
             and inside_closed(point, v[f])
         ):
             return {"kind": CONTAINED, "inner": index, "hits": 0}
@@ -109,14 +176,15 @@ def geometry(model):
     return parts
 
 
-def inspect(parts, selected):
+def inspect(parts, selected, *, cross_only=False):
     if len(parts) * (len(parts) - 1) // 2 > MAX_PAIRS:
         raise ValueError("부품 쌍 검사 한도를 초과했습니다.")
+    prepared = [_Part(part) for part in parts]
     records = []
     for a, b in combinations(range(len(parts)), 2):
         if a not in selected and b not in selected:
             continue
-        contact = pair_contact(parts[a], parts[b])
+        contact = _pair_contact(prepared[a], prepared[b], cross_only=cross_only)
         if contact:
             records.append({"parts": [a, b], **contact})
     return records

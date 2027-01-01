@@ -27,10 +27,11 @@ def bind_geometry(blob, part):
     return points, faces, colors, key
 
 
-def project(points, faces, index, view):
+def project(points, faces, index, view, *, normals=None):
     """입력 색, 저장 법선, 재질과 무관하게 같은 좌표와 면에서 같은 결과를 낸다."""
     depth, mask, corners, weights = depth_contours.rasterize(points, faces, index, view)
-    normals = modeling.calculate_vertex_normals(points, faces)
+    if normals is None:
+        normals = modeling.calculate_vertex_normals(points, faces)
     visible = (normals[corners] * weights[:, :, None]).sum(axis=1)
     visible /= np.maximum(np.linalg.norm(visible, axis=1, keepdims=True), 1e-12)
     axes = depth_contours.project(np.eye(3), index, view) - depth_contours.project(

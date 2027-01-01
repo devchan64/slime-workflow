@@ -1,4 +1,5 @@
 """화면 전용 GLB에서 이전 편집이 남긴 미참조 버퍼를 제외한다."""
+
 from .geometry import parse_binary_model
 
 DISPLAY = "displayOnly"
@@ -17,14 +18,19 @@ SPARSE = "sparse"
 def compact(source):
     """참조 종류를 확실히 알 수 있는 메시와 스킨만 재포장한다. 원본과 속성 값은 유지한다."""
     model = parse_binary_model(source, readonly=True)
+    return compact_model(model, source)
+
+
+def compact_model(model, source=None):
+    """편집이 끝난 전용 모델을 직접 재포장한다. 성공하면 내부 버퍼와 인덱스가 바뀐다."""
     doc = model.document
     if UNSUPPORTED.intersection(doc):
-        return source
+        return source if source is not None else model.serialize_binary_model()
     references = []
     if SKINS in doc:
         skins = doc[SKINS]
         if not skins or any(INVERSE_BIND not in skin for skin in skins):
-            return source
+            return source if source is not None else model.serialize_binary_model()
         references.extend((skin, INVERSE_BIND) for skin in skins)
     for mesh in model.meshes:
         for primitive in mesh["primitives"]:
@@ -36,10 +42,10 @@ def compact(source):
             references.extend((attrs, field) for field in attrs)
     used = sorted({parent[key] for parent, key in references})
     if not used or len(used) == len(doc[ACCESSORS]):
-        return source
+        return source if source is not None else model.serialize_binary_model()
     accessors = [doc[ACCESSORS][index] for index in used]
     if any(SPARSE in item or VIEW not in item for item in accessors):
-        return source
+        return source if source is not None else model.serialize_binary_model()
     mapping = {old: new for new, old in enumerate(used)}
     for parent, key in references:
         parent[key] = mapping[parent[key]]
@@ -56,7 +62,7 @@ def compact(source):
                 raise ValueError("표시할 모델 버퍼 범위를 확인하세요.")
             buffer.extend(bytes(-len(buffer) % 4))
             view["byteOffset"] = len(buffer)
-            buffer.extend(model.binary[start:end])
+            buffer.extend(memoryview(model.binary)[start:end])
             remap[index] = len(views)
             views.append(view)
         item[VIEW] = remap[index]

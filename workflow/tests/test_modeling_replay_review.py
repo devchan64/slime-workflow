@@ -34,6 +34,52 @@ class ReplayReviewTest(unittest.TestCase):
             "studio-replay-head", dict(project="검수", stage="mouth", **kw)
         )
 
+    def test_inner_brow_strength_is_bounded_and_stage_specific(self):
+        with self.assertRaises(ValueError):
+            self.call(browStrength=0.5)
+        with patch.dict(replay_review.RECIPES, innerBrow=(self.build, "눈두덩")):
+            request = dict(project="검수", stage="innerBrow")
+            for value in (None, True, "1", float("nan"), float("inf"), -0.1, 1.1):
+                with self.assertRaises(ValueError):
+                    service.execute_studio_command(
+                        "studio-replay-head", dict(request, browStrength=value)
+                    )
+            self.build.assert_not_called()
+            report = service.execute_studio_command(
+                "studio-replay-head", dict(request, browStrength=0.5)
+            )
+            self.build.assert_called_once_with(self.root, strength=0.5)
+            self.assertFalse(report["registered"])
+
+    def test_orbit_sheet_is_registered_and_retry_is_stable(self):
+        def orbit(root, strength):
+            self.assertEqual(root, self.root)
+            return self.blob, {
+                "stages": [],
+                "browStrength": strength,
+                "browLighting": [{"slot": 0}],
+                "brow-lighting.png": b"fixture-png",
+            }
+
+        request = dict(
+            project="검수",
+            stage="orbitLight",
+            browStrength=0.75,
+            reviewRevision="r27.61",
+        )
+        with patch.dict(replay_review.RECIPES, orbitLight=(orbit, "안와")):
+            report = service.execute_studio_command("studio-replay-head", request)
+            self.assertEqual(
+                report, service.execute_studio_command("studio-replay-head", request)
+            )
+        self.assertNotIn("brow-lighting.png", report["trace"])
+        record = work_review.entries(self.root)[report["reviewId"]]
+        self.assertEqual(
+            work_review.read_asset(self.root, record, work_review.SHADED),
+            b"fixture-png",
+        )
+        self.assertEqual(service.list_project_revisions(self.root), [1])
+
     def test_preview_and_register_without_adopting(self):
         self.assertFalse(self.call()["registered"])
         self.assertFalse(work_review.entries(self.root))
@@ -79,7 +125,9 @@ class ReplayReviewTest(unittest.TestCase):
         key = self.call(reviewRevision="r27.33")["reviewId"]
         item = work_review.entries(self.root)[key]
         sheet = self.root / "comparison-r27.33/poses.png"
-        item[work_review.EXPRESSIONS] = trial_review.store_file(self.root, sheet, b"png")
+        item[work_review.EXPRESSIONS] = trial_review.store_file(
+            self.root, sheet, b"png"
+        )
         work_review.register(self.root, {key: item})
         self.call(reviewRevision="r27.33")
         self.assertEqual(work_review.entries(self.root)[key], item)
@@ -98,11 +146,13 @@ class ReplayReviewTest(unittest.TestCase):
             replay_aperture.from_reviews(self.root)
         with self.assertRaises(ValueError):
             replay_aperture.build(self.blob)
-        points = np.array([[0, .835, .068], [.032, .835, .068], [-.032, .835, .068]])
+        points = np.array(
+            [[0, 0.835, 0.068], [0.032, 0.835, 0.068], [-0.032, 0.835, 0.068]]
+        )
         result = replay_aperture.warp(points)
         np.testing.assert_array_equal(result[0], points[0])
         np.testing.assert_array_equal(result[1], result[2] * [-1, 1, 1])
-        np.testing.assert_allclose(result[1], [.03465, .8398, .068])
+        np.testing.assert_allclose(result[1], [0.03465, 0.8398, 0.068])
 
     def test_lid_arc_needs_exact_aperture_review(self):
         from workflow.domains.modeling_studio import replay_lid_arc
@@ -121,3 +171,33 @@ class ReplayReviewTest(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "r27.43"):
             replay_eyeliner.build(self.blob)
         self.assertFalse(work_review.entries(self.root))
+
+    def test_standard_retries_keep_source_chain_and_omit_timing(self):
+        import json
+
+        recipe = Mock(
+            side_effect=[
+                (
+                    self.blob,
+                    {
+                        "sourceReviews": {"ear": "fixed"},
+                        "stages": [
+                            {"reviewId": "last", "sha256": "same", "elapsed": time}
+                        ],
+                    },
+                )
+                for time in (20, 30)
+            ]
+        )
+        with patch.dict(replay_review.RECIPES, standardHead=(recipe, "표준")):
+            request = dict(project="검수", stage="standardHead", reviewRevision="r27.2")
+            for _ in range(2):
+                result = service.execute_studio_command("studio-replay-head", request)
+                self.assertTrue(result["registered"])
+        data = json.loads(
+            (self.root / "comparison-r27.2/replay/report.json").read_text()
+        )
+        self.assertEqual(data["sourceReviews"], {"ear": "fixed"})
+        self.assertEqual(data["recipe"], ["last"])
+        self.assertNotIn("elapsed", json.dumps(data))
+        self.assertEqual(service.list_project_revisions(self.root), [1])
