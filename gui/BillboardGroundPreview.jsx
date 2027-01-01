@@ -1,3 +1,5 @@
+import BillboardContactReview from './BillboardContactReview.jsx';
+import { renderBillboard } from './billboardRender.mjs';
 import { billboardEditValue } from './billboardNumberInput.mjs';
 import { managementRequestPaths } from './managementPaths.mjs';
 import React, { useEffect, useRef, useState } from 'react';
@@ -18,6 +20,7 @@ async function loadImage(url) {
 }
 
 export default function BillboardGroundPreview({ source, edits, invalidInputs = false, onFit }) {
+  const [reviewValues, setReviewValues] = useState(null);
   const [fitNotice, setFitNotice] = useState(null);
   useEffect(() => {
     if (
@@ -40,6 +43,7 @@ export default function BillboardGroundPreview({ source, edits, invalidInputs = 
     [guides, setGuides] = useState(true);
   const [character, setCharacter] = useState(true),
     [summary, setSummary] = useState('');
+  const [shadowOnly, setShadowOnly] = useState(false);
   const [tileOverlay, setTileOverlay] = useState(true);
   const [characterLoading, setCharacterLoading] = useState(false);
   useEffect(() => {
@@ -120,6 +124,7 @@ export default function BillboardGroundPreview({ source, edits, invalidInputs = 
     };
   }, [source, character, retry]);
   useEffect(() => {
+    setReviewValues(null);
     if (!assets || invalidInputs) return;
     const values = { ...source.properties, ...edits };
     for (const key of Object.keys(edits)) {
@@ -153,16 +158,18 @@ export default function BillboardGroundPreview({ source, edits, invalidInputs = 
         showBlockedAreas: blocking,
         showHeightGuidelines: guides,
         showTileOverlay: tileOverlay,
-        drawShadow: assets.renderer.drawBillboardContactShadow,
+        shadowOnly,
+        renderBillboard: (center) => renderBillboard(assets.renderer, values, { width: assets.image.naturalWidth, height: assets.image.naturalHeight, textureKey: source.texture }, center, mapRenderOptions),
       });
+      setReviewValues(values);
       setSummary(
-        `점유 ${result.occupiedCells}칸 · 설정 높이 ${values.displayHeight}px · 게임 적용 ${result.width.toFixed(1)} × ${result.height.toFixed(1)}px (×${mapRenderOptions.billboardScale ?? 1})`,
+        `점유 ${result.occupiedCells}칸 · 설정 높이 ${values.displayHeight}px · 게임 적용 ${result.width.toFixed(1)} × ${result.height.toFixed(1)}px (×${mapRenderOptions.billboardScale ?? 1}) · ${result.shadow ? '그림자 폭 ' + (result.shadow.right - result.shadow.left).toFixed(1) + 'px' : '그림자 미표시'}`,
       );
     } catch (problem) {
       canvas.current.width = 0;
       setSummary(problem.message);
     }
-  }, [source, edits, assets, zoom, blocking, guides, tileOverlay, invalidInputs]);
+  }, [source, edits, assets, zoom, blocking, guides, tileOverlay, invalidInputs, shadowOnly]);
   return (
     <>
       <fieldset hidden={invalidInputs} className="billboard-ground-preview">
@@ -186,6 +193,10 @@ export default function BillboardGroundPreview({ source, edits, invalidInputs = 
             />
           </label>
           <div className="ui-option-grid" role="group" aria-label="빌보드 표시 옵션">
+            <label>
+              <input type="checkbox" checked={shadowOnly} onChange={(e) => setShadowOnly(e.target.checked)} />
+              본체 숨기고 그림자 확인
+            </label>
             <label>
               <input
                 type="checkbox"
@@ -235,6 +246,9 @@ export default function BillboardGroundPreview({ source, edits, invalidInputs = 
         >
           그림자 크기 자동 맞춤
         </button>
+        {assets && reviewValues && !source.hasFrames && !invalidInputs &&
+          <BillboardContactReview key={source.texture + assets.image.src} assets={assets} source={source}
+            values={reviewValues} dirty={Object.keys(edits).length > 0} onFit={onFit} />}
         {source.hasFrames && <p>프레임 시트는 그림자 크기를 수동으로 조정하세요.</p>}
         {fitNotice && <p role="status">{fitNotice.message}</p>}
         <p ref={status} tabIndex={-1} role="status">

@@ -175,7 +175,7 @@ assert.throws(register, /선택 맵 이미지가 없습니다/);
     def test_town_adapter_replaces_only_planted_ground_and_connected_wall_ends(self):
         self.run_town_resolver("""
           const {drawGardenTile,drawCourtyardBend}=town.namespace;
-          const image={setDisplaySize(){return this},setDepth(value){this.depth=value;return this}};
+          const image={once(){},setDisplaySize(){return this},setDepth(value){this.depth=value;return this}};
           const scene={textures:{exists:()=>true},add:{image:()=>image}};
           const point={x:0,y:0},size={width:80,height:40};
           const garden=(column)=>drawGardenTile(scene,{id:'waterknot'},{column,row:24},

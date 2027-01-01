@@ -86,6 +86,16 @@ def validate_placement_override(original: dict, changes: dict) -> None:
         raise ValueError('상하 배치는 앵커에서 자동 판정됩니다.')
 
 
+def normalize_billboard_edit(original, edits):
+    """부분 편집에서 요청 외 필드가 바뀌면 저장용 미리보기를 만들지 않는다."""
+    merged = {**original, **edits}
+    updated = normalize_sprite_property_precision(
+        calculate_billboard_intersection_properties(merged), edited_fields=edits)
+    if any(original.get(key) != updated.get(key) for key in (original.keys() | updated.keys()) - edits.keys()):
+        raise ValueError('요청하지 않은 빌보드 속성이 변경되었습니다.')
+    return updated
+
+
 def prepare_editor_changes(current_request_payload,current_asset_root=None):
     if not isinstance(current_request_payload,dict) or set(current_request_payload)!={'revision','changes'}:raise ValueError('revision·changes가 필요합니다.')
     current_snapshot_values=read_editor_snapshot(current_asset_root)
@@ -108,7 +118,7 @@ def prepare_editor_changes(current_request_payload,current_asset_root=None):
         validate_placement_override(current_original_values, current_input_values)
         current_updated_values={**current_original_values,**current_input_values}
         validate_sprite_display_properties({current_texture_key:current_updated_values})
-        current_updated_values=normalize_sprite_property_precision(calculate_billboard_intersection_properties(current_updated_values))
+        current_updated_values=normalize_billboard_edit(current_original_values, current_input_values)
         validate_sprite_display_properties({current_texture_key:current_updated_values})
         if current_updated_values==current_original_values:raise ValueError('변경 없는 에셋은 제외하세요: '+current_texture_key)
         current_property_document['data'][current_texture_key]=current_updated_values;current_changed_textures.add(current_texture_key)

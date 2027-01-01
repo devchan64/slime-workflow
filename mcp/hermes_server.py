@@ -13,6 +13,7 @@ sys.path.insert(0, str(WORKFLOW_ROOT_DIRECTORY))
 from mcp.server import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
+from workflow.common.billboard_review_contract import SHADOW_TEXTURES, SHADOW_OPTIONS
 from workflow.common.generation_commands import WORKER_LOGS_COMMAND
 from workflow.domains.hermes_agent import report_delivery, report_inspection, report_review
 from workflow.common.gpu_activity_contract import GPU_OBSERVATION_STATES, activity_matches_processes
@@ -1193,11 +1194,15 @@ def read_hermes_building_catalog(search_text_value: str = '', offset_value: int 
 
 
 @hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
-def read_hermes_billboard_catalog(category_name: str | None = None, search_text_value: str = '', offset_value: int = 0, limit_value: int = 20) -> dict:
-    """등록 빌보드의 용도·표시 속성·맵 참조를 조회한다. 로컬 잠금 파일이 생성될 수 있다."""
+def read_hermes_billboard_catalog(category_name: str | None = None, search_text_value: str = '', offset_value: int = 0, limit_value: int = 20, shadow_textures: list[str] | None = None, shadow_options: dict | None = None) -> dict:
+    """등록 빌보드 조회. shadow_textures에 정적 ID 1~20개를 넣으면 접지 거리·농도·돌출을 조회한다. shadow_options는 ID별 rotation(0~3), terrain, 확인한 원본 points([{x,y}]), reviewedFingerprint이다. mapPlacements=true로 발행 맵 전체 배치의 네 방향 이격·접지 손실·잔존 면적을 조회한다. 돌담은 placementReview.wallReview에 직선·곡선 연결별 네 방향 겹침, 이음새 농도, 접지 손실을 포함한다. terrain과 함께 지정할 수 없다. 제안은 저장하지 않는다. 로컬 잠금 파일이 생성될 수 있다."""
     current_request_record = {'query':search_text_value, 'offset':offset_value, 'limit':limit_value}
     if category_name is not None:
         current_request_record['category'] = category_name
+    if shadow_textures is not None:
+        current_request_record[SHADOW_TEXTURES] = shadow_textures
+    if shadow_options is not None:
+        current_request_record[SHADOW_OPTIONS] = shadow_options
     return run_hermes_mcp_command(command_ids.BILLBOARD_CATALOG_COMMAND, current_request_record)
 
 

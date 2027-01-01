@@ -1,3 +1,4 @@
+import { ShadowReviewCoverage } from "./BillboardContactReview.jsx";
 import {managementCommandIds, managementServiceIds} from "./managementIds.mjs";
 import BillboardCandidatePreview from './BillboardCandidatePreview.jsx';
 import SnapshotStatus from "./SnapshotStatus.jsx";
@@ -151,6 +152,9 @@ export default function BillboardCatalog({choose}){
         hint={hint} hintId={pageReasonId}
         previous={{label:"이전 페이지",disabled:disabled || !!pageReason || !page.offset,onClick:event=>movePage(Math.max(0,page.offset-page.limit),event)}}
         next={{label:"다음 페이지",disabled:disabled || !!pageReason || page.next_offset==null,onClick:event=>movePage(page.next_offset,event)}}/>
+      {!choose && !loading && !resultsStale && !filtersChanged && page.items.length > 0 &&
+        <ShadowReviewCoverage key={JSON.stringify([page.queried_at,request,imageRevision,selected?.id])}
+          items={page.items} disabled={disabled} />}
       <CardGallery label="빌보드" showDetail items={page.items.map(asset=>({id:asset.id,label:billboardVariantLabel(asset),description:billboardCategoryLabel(categories,asset.category)}))} selected={selected?.id} imageUrl={item=>imageUrl(item.id)+"?r="+imageRevision} onSelect={selectAsset} external={{detailId,emptyMessage:emptyResults,disabledItem:item=>loading || filtersChanged || (locked && selected?.id!==item.id),disabledReasonId:disabledBy,focusFallback:searchRef}}/>
     </div>}
     {selected && <section id={detailId} ref={detailRef} tabIndex={-1} aria-label="선택한 빌보드 상세" className="billboard-detail">

@@ -35,11 +35,15 @@ SPRITE_DECIMAL_PRECISION = Decimal('0.01')
 SPRITE_DECIMAL_FIELDS = SPRITE_ANCHOR_FIELD_NAMES | {DISPLAY_HEIGHT} | BILLBOARD_SHADOW_FIELD_NAMES
 
 
-def normalize_sprite_property_precision(current_property_values):
-    """유효 범위를 먼저 검사하고 연속값만 소수점 둘째 자리로 반올림한다."""
+def normalize_sprite_property_precision(current_property_values, *, edited_fields=None):
+    """지정한 연속값만 반올림한다. 규격 2의 그림자 배율은 여섯 자리, 그 외는 두 자리다."""
     validate_sprite_display_properties({'precision-check': current_property_values})
     current_normalized_values = dict(current_property_values)
-    for current_field_name in SPRITE_DECIMAL_FIELDS & current_property_values.keys():
+    # 부분 편집은 기존 고정밀 앵커 등 요청하지 않은 필드를 그대로 유지한다.
+    targets = SPRITE_DECIMAL_FIELDS & current_property_values.keys()
+    if edited_fields is not None:
+        targets = targets.intersection(edited_fields)
+    for current_field_name in targets:
         current_rounded_value = float(Decimal(str(current_property_values[current_field_name])).quantize(Decimal('0.000001') if current_field_name in (SHADOW_SCALE_X,SHADOW_SCALE_Y) and current_property_values.get(SHADOW_SIZE_VERSION,1)==2 else SPRITE_DECIMAL_PRECISION, rounding=ROUND_HALF_UP))
         current_normalized_values[current_field_name] = 0.0 if current_rounded_value == 0 else current_rounded_value
     validate_sprite_display_properties({'precision-check': current_normalized_values})

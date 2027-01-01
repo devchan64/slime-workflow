@@ -543,6 +543,76 @@ python tools/manager.py command map-assets asset-crop --payload-file crop-save.j
 
 그림자 크기 `shadowScaleX`·`shadowScaleY`는 `shadowSizeVersion: 2`에서 점유 열·행에 대한 배율이다. 점유 2×3에 1·1은 2×3칸을 채운다. 0.5·0.5는 각 축의 절반이다. 크기 초기화는 1·1이며 점유 변경 시 새 점유에 비례한다. 표시 높이나 이미지 여백은 곱하지 않는다. 버전 생략/1은 이전 타일 길이 계약으로 해석한다.
 
+### 정적 빌보드 그림자 검수
+
+[설계 검토본](billboard-shadow-review-r27.1.md)의 접지 측정과 이력 대조를 아래 절차로 지원한다.
+
+1. 신규·교체·크롭·앵커·점유·표시 높이·그림자 변경 대상 ID를 먼저 적는다. 등록 전 후보와 발행 후 등록본을 각각 확인한다. 공용 에셋 관리 → 배치 미리보기에서 격자와 기준선을 끄고 본체를 표시한 상태와 ‘본체 숨기고 그림자 확인’을 번갈아 본다. 양쪽 기둥과 받침이 모두 닿는지, 바닥에서 뜨거나 한쪽으로 밀리는지, 그림자가 과하게 퍼지거나 원본 음영과 겹치는지 확인한다.
+2. 등록본은 아래 CLI 또는 MCP로 한 번에 1~20개씩 조회한다. ID를 생략하면 기존 목록 조회만 수행한다. ID 중복·누락, 프레임 메타데이터가 있는 시트, 속성 없는 원본은 요청을 실패시킨다. 애니메이션은 프레임별로 별도 확인한다.
+3. 작업 기록에 대상별 ID, 조회 리비전 지문(`revisionSha256`), PNG 해시, 엔진 버전, 측정값, 합성·그림자 단독 관찰 근거와 판정(확인·보정 필요·미검증)을 남긴다. 대상 목록과 대조해 빠진 항목을 미검증으로 표시한다. 자동 맞춤·수치 확인만으로 완료 처리하지 않는다. 변경 후 다시 검수하고 실제 맵 화면은 승인받은 범위에서 별도 확인한다.
+
+`review.json`에 `{"shadowTextures":["town-iseulon-notice-board-v1"]}`를 넣고 다음 명령을 실행한다.
+
+```sh
+python tools/manager.py command map-assets asset-list --payload-file review.json
+```
+
+MCP에서는 `read_hermes_billboard_catalog(shadow_textures=["town-iseulon-notice-board-v1"])`를 호출한다. CLI의 `assets[]`와 MCP의 `items[]`에 있는 `shadowReview`를 확인한다. 두 경로와 GUI는 채택 필드 번들의 `resolveFieldSceneryPlacement`와 `drawFieldSceneryObject`로 정적 장식을 평지에서 그린다. Node.js가 필요하다. 별도 그림자 공식을 만들지 않는다.
+
+`shadowBounds`는 지면 중심 기준 화면 픽셀 범위이며 그림자가 없으면 null이다. `widthRatio`는 그림자 폭을 알파 32 초과 영역의 표시 폭으로 나눈 값이다. `bottomInShadowRange`는 본체 하단의 Y가 그림자 세로 범위 안에 있는지만 나타낸다. 두 기둥 사이에만 그림자가 있어도 참일 수 있다. 받침의 실제 접촉은 아래 방법으로 판단한다.
+
+#### 받침별 측정과 변경 이력
+
+‘받침별 그림자 검수’에서 점 번호를 선택하고 현재 본체의 받침을 클릭한다. 좌우 절반의 불투명 픽셀 최하단은 가로판이나 장식 끝일 수 있다. 실제 받침과 다른 점은 옮기고 긴 소품은 최대 8개까지 추가한다. 화면에 표시된 번호의 좌표는 PNG 왼쪽 위가 원점이고 픽셀 중심은 0.5 단위로 시작한다. 빨간 선은 엔진이 그린 그림자까지의 최단 거리다. 농도는 해당 점에 겹친 그림자 레이어의 누적 알파다. 돌출은 본체의 알파 경계를 넘어간 좌우 폭이다. 회전은 시계 방향 90도씩 조절한다. 마을 경계·필드 단차 예시는 고정된 검사용 지면이다. 폐기된 계단 메타데이터는 엔진과 동일하게 무시한다.
+
+‘실제 접지점을 확인했습니다’를 선택하면 크기 규격 2의 기본 방향 평지에서 열·행 이동과 두 배율을 탐색한다. 이격이나 좌우 돌출이 더 커지거나 다른 받침의 농도가 약해지는 후보를 제한한다. 농도 0.1은 제안 탐색에만 쓰는 기준이다. 제안을 적용하면 초안에만 들어간다. 기존 크기 자동 맞춤도 초안으로 비교할 수 있다. 요청하지 않은 속성이 바뀌면 저장을 중지한다.
+
+CLI의 선택 입력 예시다. MCP에서는 같은 두 값을 각각 `shadow_textures`, `shadow_options`에 전달한다. `points`는 직접 확인한 원본 좌표만 보낸다. 생략하면 좌우 후보만 측정한다.
+
+```json
+{
+  "shadowTextures": ["town-iseulon-notice-board-v1"],
+  "shadowOptions": {
+    "town-iseulon-notice-board-v1": {
+      "rotation": 0,
+      "mapPlacements": true,
+      "points": [{"x": 29.5, "y": 176.5}, {"x": 175.5, "y": 253.5}]
+    }
+  }
+}
+```
+
+- 지형을 비교하려면 ID별 조건에 `"terrain":{"kind":"town","position":{"column":0,"row":0},"elevations":[[0,1],[0,0]]}`처럼 입력한다. 종류는 `town` 또는 `field`, 고도는 최대 24×24 정수 배열이다. 잘린 범위 밖은 맵 외부가 되므로 그림자가 닿는 주변 칸을 충분히 포함한다. `rotation`은 0~3이다.
+- `contacts`의 `distance`, `opacity`, `nearest`와 `leftOverflow`, `rightOverflow`를 대조한다. 측정할 수 없을 때 `reason`은 빈 영역, 분리된 후보, 미표시, 지면에서 잘림에 따라 `empty`, `split`, `invisible`, `clipped`다. `proposal`은 편집기에 전달할 값 또는 null이다. 조회 중에는 원장을 수정하지 않는다.
+- 육안 검수 후 ID별 `fingerprint`와 조건을 기록한다. 다음 조회 때 같은 조건에 `reviewedFingerprint`를 추가한다. ID·PNG·표시 속성·엔진 번들·검수 조건 중 하나가 달라지거나 측정에 실패하면 재검수한다. `visualReviewRequired`와 `unverifiedTextures`로 미확인 목록을 찾는다. MCP 페이지에서 빠진 대상도 미확인에 포함한다. 조회 자체가 실패한 묶음은 전부 미검증으로 남긴다.
+- GUI의 ‘등록본 육안 확인 기록’은 현재 브라우저에만 저장한다. ‘현재 페이지 평지 검수 누락 확인’은 기본 방향 평지 기록만 대조한다. CLI와 MCP는 기록한 지문을 입력으로 받는다. 지문 대조는 승인이나 배포 권한을 부여하지 않는다.
+
+#### 실제 맵 배치 네 방향 검수
+
+1. 실제 받침을 확인한 후 **실제 맵 배치 네 방향 검수**를 누른다. 등록 목록에 있는 도시·야외·전투 맵의 발행 파일에서 배치와 고도를 읽는다. 야외 맵은 같은 ID의 지형 파일을 사용한다. 등록 참조와 배치 수가 다르거나 파일이 없으면 발행과 목록 동기화를 확인하고 다시 조회한다. 미발행 맵 초안은 포함되지 않는다.
+2. 위 JSON을 파일에 저장해 `python3 tools/manager.py command map-assets asset-list --payload-file review.json`을 실행한다. MCP 예시는 `read_hermes_billboard_catalog(shadow_textures=["town-iseulon-notice-board-v1"], shadow_options={"town-iseulon-notice-board-v1":{"mapPlacements":True,"points":[{"x":29.5,"y":176.5},{"x":175.5,"y":253.5}]}})`이다. 실제 배치 옵션은 ID별로 지정한다. 수동 `terrain`과 함께 사용할 수 없다. `rotation`은 평지 상세 결과에 쓰고 실제 배치는 항상 0~3으로 검사한다. 전체 목록은 20종 이하로 나눠 조회한다.
+3. `shadowReview.placementReview.placements`의 `map`, `id`, `column`, `row`와 `directions`를 확인한다. 각 방향의 `distances`는 지정점 순서의 px 간격이다. 평지에서 0.01px 이내였던 점이 지형에서 이를 넘거나 사라지면 `lostPoints`에 1부터 시작하는 점 번호를 기록한다. 같은 크기의 평탄한 맵에서도 잃는 점은 `boundaryPoints`, 고도차를 없애면 회복되는 점은 `elevationPoints`다. `retainedPercent`는 같은 방향 평지 대비 레이어별 알파 가중 면적 비율이다. 외곽이 잘려도 지지점이 닿을 수 있다.
+4. `lostCount`는 접지 손실, `gapCount`는 평지부터 떨어진 점까지 포함한 수치 이격, `unmeasuredCount`는 미측정이 있는 배치 수다. 각 집계는 중복될 수 있다. 미배치, 미측정 또는 이격이 있으면 이전 지문으로 확인을 승계하지 않는다. 배치 ID·좌표·고도도 지문에 포함된다. GUI가 요청하는 `previewSurfaces` 고도 원본은 MCP 응답에서 제외한다.
+5. 손실이 있는 배치와 회전을 골라 본체와 그림자를 확인한다. 공용 속성을 조정한 뒤 초안으로 전체 배치를 다시 검사하고 발행 후 같은 점으로 반복한다. 자동 점, 평지 검수 기록, 수치 집계만으로 실제 맵의 육안 검수를 완료하지 않는다. 맵 통행·고도 변경은 별도 검토한다.
+6. 낮은 돌담은 [돌담 연결부 검수](#돌담-연결부-검수)를 함께 진행한다.
+
+#### 돌담 연결부 검수
+
+`field-dry-wall-v1`의 실제 맵 배치 검수에서 자동으로 실행한다. 등록본과 초안 각각 **돌담 이음새**에서 연결 쌍과 0°·90°·180°·270°를 선택해 본체 합성과 그림자 단독을 대조한다. 일반 배치 표는 직선 PNG 기준이므로 곡선 담의 판정에는 연결부 결과를 쓴다. 전체 맵에서 다른 물체의 가림과 출입구 폭도 별도로 확인한다.
+
+CLI 입력 예시는 다음과 같다. 접지점은 회전 전 원본의 좌표이며 PNG 교체 시 다시 지정한다.
+
+```json
+{"shadowTextures":["field-dry-wall-v1"],"shadowOptions":{"field-dry-wall-v1":{"mapPlacements":true,"points":[{"x":125,"y":178.5},{"x":190.5,"y":212.5},{"x":40.5,"y":136.5},{"x":78.5,"y":156.5}]}}}
+```
+
+`python3 tools/manager.py command map-assets asset-list --payload-file review.json`의 `assets[]` 또는 MCP `read_hermes_billboard_catalog(shadow_textures=["field-dry-wall-v1"], shadow_options={"field-dry-wall-v1":{"mapPlacements":True}})`의 `items[]`에서 `shadowReview.placementReview.wallReview`를 읽는다. 일반 접지점까지 같은 조건으로 대조하려면 MCP에도 위 `points`를 전달한다.
+
+- `joins[]`의 `map`, `leftId`, `rightId`는 월드 열 순서다. `turn=0`은 같은 행의 세 칸 간격 직선, ±1은 게임이 선택한 두 방향의 모서리다. 맵 변경 전후 연결 목록을 대조한다. 이웃이 삭제되거나 간격이 바뀌면 쌍 자체가 사라질 수 있다.
+- `directions[]`의 `rotation`은 0~3이다. `overlapSamples`는 이음새에서 위로 20점을 검사한 겹침 수다. 직선끼리는 양쪽 PNG 알파가 32를 넘는지, 곡선은 시작 단면에 직선 PNG가 닿는지 본다. 전체 픽셀의 겹침 면적은 아니다.
+- `seamOpacity`는 이음새 중심에서 양쪽 그림자가 모두 닿는지 확인한 뒤 각 담 안쪽 0.01px에서 읽은 두 농도 중 작은 값이다. 타일 경계의 같은 층은 중복 합산하지 않는다. `sampleCount`는 직선 중심 사이 61점 또는 곡선 하단의 안쪽·중앙·바깥쪽 각 21점이다. `lostPoints`는 지형에 잘린 후 불투명도가 0인 점 번호로 1부터 센다.
+- 한 방향이라도 겹침이나 이음새 농도가 0이거나 접지를 잃으면 `issueCount`에 해당 쌍을 한 번 센다. 문제가 있거나 연결이 하나도 없으면 기존 지문으로 확인을 승계하지 않는다. 수치가 정상이어도 옅은 이음새, 돌 위로 올라오는 그림자와 틈은 눈으로 확인한다.
+
 ### 빌보드 그림자 크기 자동 맞춤
 
 공용 에셋 관리의 `그림자 크기 자동 맞춤`은 PNG 알파 32 초과 영역의 폭에 현재 공용 표시 높이를 반영하고, 그 표시 폭의 95~120%에 렌더링된 그림자 외곽 폭을 맞춘다. 외형 경계 상자 안의 열별 불투명 픽셀 수를 히스토그램으로 계산한다. 내부 투명 비율 × 가로 분산도(열별 합계 / 최대 열 픽셀 수 / 폭) × 0.5를 기본 비율 0.95에 더하되 가산 상한은 0.25다. 외곽 투명 여백은 제외하며, 성기고 가로로 퍼진 외형을 보강하는 휴리스틱이다. 렌더러의 둥근 모서리 비율 0.35에 따른 투영 폭 감소를 보정한다. 열·행 비율은 점유 타일 비율을 유지한다. 기준 타일 폭 160px로 환산하므로 야외 0.5배 미리보기에서도 비율이 유지된다. 자동 맞춤은 계산한 타일 길이를 점유 열·행으로 나눈 배율(0.001~4)을 반환한다. 이는 접지 형태를 추론하는 기능이 아니며 수목·복잡한 소품은 미리보기 후 수동 보정할 수 있다.

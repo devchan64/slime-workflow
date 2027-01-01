@@ -18,7 +18,7 @@ from slime_engine.battlefield import (
 from workflow.domains.map_assets.database_client import execute_content_api_request
 from workflow.domains.map_assets.editor import (
     CITY_LAYOUT_DIRECTORY, EDITOR_MUTABLE_FIELDS, EDITOR_STORAGE_DIRECTORY, FIELD_TERRAIN_DIRECTORY, FIELD_TILE_DIRECTORY,
-    preview_elevations, preview_field_elevations, validate_placement_override,
+    preview_elevations, preview_field_elevations, validate_placement_override, normalize_billboard_edit,
 )
 from workflow.common.map_tile_assets import DEFAULT_ASSET_REPOSITORY
 from workflow.common.sprite_display_properties import (
@@ -220,8 +220,7 @@ def preview_database_editor_changes(current_request_payload):
         if not isinstance(current_original_values,dict):
             raise ValueError('공용 속성이 없는 에셋은 최초 등록 절차를 확인하세요.')
         validate_placement_override(current_original_values, current_change_record['values'])
-        current_updated_values=normalize_sprite_property_precision(calculate_billboard_intersection_properties(
-            {**current_original_values,**current_change_record['values']}))
+        current_updated_values=normalize_billboard_edit(current_original_values, current_change_record['values'])
         if current_updated_values==current_original_values:
             raise ValueError('변경 없는 에셋은 제외하세요: '+current_asset_identifier)
         current_backend_changes.append({'assetId':current_asset_identifier,'requestId':current_preview_token+':'+current_asset_identifier,

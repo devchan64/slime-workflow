@@ -343,15 +343,20 @@ export function drawAssetGroundPreview(
     currentPropertyValues.groundFootprintRows === 1 ? 0.5 : currentPropertyValues.groundFootprintRows - 1;
   const currentTileWidth = currentRenderMetrics.tileWidth,
     currentTileHeight = currentRenderMetrics.tileHeight;
-  const currentDisplayHeight =
+  const billboard = currentRenderMetrics.renderBillboard?.({ x: 0, y: 0 });
+  const currentDisplayHeight = billboard?.height ??
       currentPropertyValues.displayHeight * (currentRenderMetrics.billboardScale ?? 1),
-    currentDisplayWidth =
+    currentDisplayWidth = billboard?.width ??
       currentDisplayHeight *
       (currentRenderMetrics.imageAspectRatio ?? currentSourceImage.width / currentSourceImage.height);
   const currentColumnRadius = currentPropertyValues.groundFootprintColumns - 1,
     currentRowRadius = currentPropertyValues.groundFootprintRows - 1;
   currentPreviewCanvas.width = Math.max(
     SOURCE_PREVIEW_WIDTH,
+    ...(billboard ? [2 * (currentRenderMetrics.previewZoom ?? 1) * Math.max(
+      Math.abs(billboard.left), Math.abs(billboard.left + billboard.width),
+      Math.abs(billboard.shadow?.left ?? 0), Math.abs(billboard.shadow?.right ?? 0),
+    ) + SOURCE_PREVIEW_CONTENT_MARGIN * 2] : []),
     currentDisplayWidth * 2 + SOURCE_PREVIEW_PADDING * 2,
     (currentColumnRadius + currentRowRadius + 4) * currentTileWidth,
   );
@@ -370,11 +375,11 @@ export function drawAssetGroundPreview(
       currentGroundCenterX + ((currentColumnDistance - currentRowDistance) * currentTileWidth) / 2,
     currentIntersectionY =
       currentGroundCenterY + ((currentColumnDistance + currentRowDistance) * currentTileHeight) / 2;
-  const currentAnchorPositionX = currentIntersectionMode
+  const currentAnchorPositionX = billboard ? currentGroundCenterX + billboard.screen.x : currentIntersectionMode
     ? currentIntersectionX + currentPropertyValues.anchorX * currentTileWidth
     : currentGroundCenterX +
       (currentTileAnchorMode ? (currentPropertyValues.anchorX - 0.5) * currentTileWidth : 0);
-  const currentAnchorPositionY = currentIntersectionMode
+  const currentAnchorPositionY = billboard ? billboard.screen.y : currentIntersectionMode
     ? currentIntersectionY + currentPropertyValues.anchorY * currentTileHeight
     : currentGroundCenterY +
       (currentTileAnchorMode
@@ -388,6 +393,7 @@ export function drawAssetGroundPreview(
   const currentCharacterFrame = currentCharacterPreview?.record.frame;
   const currentCharacterPositionX = currentAnchorPositionX + currentDisplayWidth / 2 + currentTileWidth / 2;
   const currentContentTop = Math.min(
+    billboard?.shadow?.top ?? Infinity, billboard?.top ?? Infinity,
     currentAnchorPositionY -
       currentDisplayHeight * (currentTileAnchorMode ? 1 : currentPropertyValues.anchorY),
     (-3 * currentTileHeight) / 2,
@@ -396,6 +402,7 @@ export function drawAssetGroundPreview(
       : Infinity,
   );
   const currentContentBottom = Math.max(
+    billboard?.shadow?.bottom ?? -Infinity, billboard ? billboard.top + billboard.height : -Infinity,
     currentAnchorPositionY +
       currentDisplayHeight * (currentTileAnchorMode ? 0 : 1 - currentPropertyValues.anchorY),
     ((currentColumnRadius + currentRowRadius + 3) * currentTileHeight) / 2,
@@ -462,47 +469,18 @@ export function drawAssetGroundPreview(
         }
       }
   }
-  if (currentRenderMetrics.drawShadow) {
-    const currentPreviewGraphics = {
-      setDepth() {
-        return this;
-      },
-      fillStyle(currentColorValue, currentAlphaValue) {
-        currentCanvasContext.fillStyle = '#' + currentColorValue.toString(16).padStart(6, '0');
-        currentCanvasContext.globalAlpha = currentAlphaValue;
-      },
-      fillEllipse(currentCenterX, currentCenterY, currentWidthValue, currentHeightValue) {
-        currentCanvasContext.beginPath();
-        currentCanvasContext.ellipse(
-          currentCenterX,
-          currentCenterY,
-          currentWidthValue / 2,
-          currentHeightValue / 2,
-          0,
-          0,
-          Math.PI * 2,
-        );
-        currentCanvasContext.fill();
-      },
-      fillPoints(currentPointRecords) {
-        currentCanvasContext.beginPath();
-        currentPointRecords.forEach((currentPointRecord, currentPointIndex) =>
-          currentPointIndex
-            ? currentCanvasContext.lineTo(currentPointRecord.x, currentPointRecord.y)
-            : currentCanvasContext.moveTo(currentPointRecord.x, currentPointRecord.y),
-        );
-        currentCanvasContext.closePath();
-        currentCanvasContext.fill();
-      },
-    };
-    currentRenderMetrics.drawShadow(
-      { add: { graphics: () => currentPreviewGraphics } },
-      currentPropertyValues,
-      { x: currentAnchorPositionX, y: currentAnchorPositionY },
-      0,
-      currentRenderMetrics,
-    );
-    currentCanvasContext.globalAlpha = 1;
+  if (billboard) {
+    currentCanvasContext.save();
+    currentCanvasContext.translate(currentGroundCenterX, currentGroundCenterY);
+    for (const { color, alpha, points } of billboard.layers) {
+      currentCanvasContext.fillStyle = '#' + color.toString(16).padStart(6, '0');
+      currentCanvasContext.globalAlpha = alpha;
+      currentCanvasContext.beginPath();
+      for (const point of points) currentCanvasContext.lineTo(point.x, point.y);
+      currentCanvasContext.closePath();
+      currentCanvasContext.fill();
+    }
+    currentCanvasContext.restore();
   }
   if (currentRenderMetrics.showTileOverlay !== false && currentAnchorGuidePaths.length) {
     currentCanvasContext.save();
@@ -552,19 +530,21 @@ export function drawAssetGroundPreview(
       currentFrameRectangle.height * currentCharacterScale,
     );
   }
-  const currentImageLeft =
+  const currentImageLeft = billboard ? currentGroundCenterX + billboard.left :
       currentAnchorPositionX -
       currentDisplayWidth * (currentTileAnchorMode ? 0.5 : currentPropertyValues.anchorX),
-    currentImageTop =
+    currentImageTop = billboard ? billboard.top :
       currentAnchorPositionY -
       currentDisplayHeight * (currentTileAnchorMode ? 1 : currentPropertyValues.anchorY);
-  currentCanvasContext.drawImage(
-    currentSourceImage,
-    currentImageLeft,
-    currentImageTop,
-    currentDisplayWidth,
-    currentDisplayHeight,
-  );
+  if (!currentRenderMetrics.shadowOnly) {
+    currentCanvasContext.save();
+    if (billboard?.flipX) {
+      currentCanvasContext.translate(2 * currentImageLeft + currentDisplayWidth, 0);
+      currentCanvasContext.scale(-1, 1);
+    }
+    currentCanvasContext.drawImage(currentSourceImage, currentImageLeft, currentImageTop, currentDisplayWidth, currentDisplayHeight);
+    currentCanvasContext.restore();
+  }
   currentCanvasContext.lineWidth = 2;
   currentTilePaths.forEach((currentTilePath, currentTileIndex) => {
     const currentColumnOffset = Math.floor(currentTileIndex / (currentRowRadius + 1)),
@@ -614,5 +594,5 @@ export function drawAssetGroundPreview(
   currentCanvasContext.arc(currentAnchorPositionX, currentAnchorPositionY, 4, 0, Math.PI * 2);
   currentCanvasContext.fill();
   currentCanvasContext.restore();
-  return { width: currentDisplayWidth, height: currentDisplayHeight, occupiedCells: currentTilePaths.length };
+  return { ...(billboard && { shadow: billboard.shadow }), width: currentDisplayWidth, height: currentDisplayHeight, occupiedCells: currentTilePaths.length };
 }

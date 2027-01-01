@@ -597,7 +597,7 @@ export async function createSharedFieldReview(currentMapCanvas,currentTextureIma
      const center=currentProjectPosition(object.position);
      const depth=resolveFieldSceneryDepth(object,currentMapRecord,options);
      const bend=drawCourtyardBend(currentFieldScene,currentMapRecord,object,scenery,center,
-       currentTileDimensions,currentViewSettings.rotation,depth);
+       currentTileDimensions,currentViewSettings.rotation,depth,options);
      if(bend){
       registerReviewLayer(bend,{id:object.id,kind:fieldLayerKinds.scenery,position:object.position});
       continue;

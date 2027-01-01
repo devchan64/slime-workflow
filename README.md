@@ -164,6 +164,8 @@ printf '{}\n' > "$payload"
 
 GUI와 CLI는 공용 명령 게이트웨이, 작업 서비스, GPU 대기열과 이력을 공유한다. GUI를 종료해도 독립 작업과 기록은 유지된다. 접수 중 연결이 끊기면 중복 요청 전에 이력을 확인한다. 포트·환경 변수·변경 감시·로그와 명령별 사용법은 [워크플로 클라이언트 가이드](docs/management-clients.md)를 따른다. GUI 기본 실행에는 인접 `slime-frontend`와 npm 환경이 필요할 수 있다. 렌더러를 새로 준비할 때는 프론트엔드 저장소에서 잠금 파일 기준 `npm ci`를 먼저 실행한다.
 
+[정적 빌보드 그림자 검수 개선안](docs/billboard-shadow-review-r27.1.md)에서 접지점 측정과 저장 전후 회귀 기준을 검토한다.
+
 공통 구성과 책임, GPU 인계 및 미완료 기능의 구현·검증 기준은 [워크플로 실행 아키텍처](docs/workflow-execution-architecture.md)를 참고한다.
 
 전체 명령은 저장소 루트에서 `./scripts/workflow.sh --help`로 확인한다. `scripts/` 안에서는 `./workflow.sh start`로 시작한다.

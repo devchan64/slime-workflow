@@ -163,6 +163,10 @@ export default function BillboardProperties({texture,detailRef,mapUsage,children
       const draft={revision:source.revision,changes:[{texture,values}]};
       const result=await read(managementCommandIds.hermesBillboardPreview,{draft});
       if(!validBillboardReview(result,texture))throw new Error("검토 결과가 선택한 에셋과 다르거나 형식이 올바르지 않습니다.");
+      const {before,after}=result.changes[0];
+      if(!source.initial && [...new Set([...Object.keys(before),...Object.keys(after)])].some(
+        key=>!Object.hasOwn(values,key) && before[key]!==after[key]
+      ))throw new Error("요청하지 않은 속성이 변경되어 저장을 중지했습니다.");
       setSaveWarning("");
       setReview({result,draft,id:crypto.randomUUID().replaceAll("-","")});
     }catch(problem){if(problem?.name!=="AbortError")setNotice(billboardPreviewError(problem));}

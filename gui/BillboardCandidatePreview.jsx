@@ -105,7 +105,7 @@ export default function BillboardCandidatePreview() {
             edits={values}
             invalidInputs={!previewReady}
             onFit={(scales) => {
-              setPreviousScale({ shadowScaleX: values.shadowScaleX, shadowScaleY: values.shadowScaleY });
+              setPreviousScale(Object.fromEntries(Object.keys(scales).map(key => [key, values[key]])));
               setValues((previous) => ({ ...previous, ...scales }));
             }}
           />

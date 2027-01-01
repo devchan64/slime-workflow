@@ -1,4 +1,5 @@
 """Hermes가 제공하는 주요 관리 기능의 범위와 영향 안내."""
+from workflow.common.billboard_review_contract import MAX_TEXTURES, SHADOW_TEXTURES, SHADOW_OPTIONS, MAP_PLACEMENTS
 from generators.music.service_constants import SOUND_EFFECT_SERVICE
 from workflow.common.gpu_job_contract import (
     KIMODO_GENERATOR_SERVICE,
@@ -197,7 +198,7 @@ HERMES_CAPABILITY_RECORDS = (
     {'command':command_ids.BILLBOARD_SAVE_COMMAND,'label':'빌보드 변경 저장','required':['request_id','draft','token','review_sha256'],'optional':[],'effect':'write','gpu':'none','retry':'request_id_or_unknown','interfaces':['gui','mcp'],'result':'billboard_edit_receipt','note':'검토 결과를 다시 확인한 후 기존 저장 계약을 호출한다.'},
     {'command':command_ids.BILLBOARD_HISTORY_COMMAND,'label':'빌보드 속성 수정 이력','required':['texture'],'optional':[],'effect':'read','gpu':'none','retry':'safe','interfaces':['gui'],'result':'billboard_edit_history','note':'선택한 에셋의 접수와 속성 변경을 확인한다.'},
     {'command':command_ids.BILLBOARD_RECEIPT_COMMAND,'label':'빌보드 저장 접수 확인','required':['request_id'],'optional':[],'effect':'local_bookkeeping','gpu':'none','retry':'safe','interfaces':['gui','mcp'],'result':'billboard_edit_receipt','note':'응답 유실 시 자동 재저장하지 않는다.'},
-    {'command':command_ids.BILLBOARD_CATALOG_COMMAND, 'label':'빌보드 카탈로그 조회', 'required':[], 'optional':['category','query','offset','limit'], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'billboard_catalog_page', 'note':'공용 속성과 검수 여부를 구분한다. 로컬 잠금 파일 생성이 따를 수 있다.'},
+    {'command':command_ids.BILLBOARD_CATALOG_COMMAND, 'label':'빌보드 카탈로그 조회', 'required':[], 'optional':['category','query','offset','limit',SHADOW_TEXTURES,SHADOW_OPTIONS], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'billboard_catalog_page', 'note':'정적 빌보드별 접지점·지형·회전과 이전 지문을 대조한다. mapPlacements는 실제 맵 전체 배치에서 네 방향의 경계·고도 손실과 돌담 직선·곡선 연결부의 겹침 및 접지(wallReview)를 검사한다. 제안은 저장하지 않는다.'},
     {'command':command_ids.MODEL_READINESS_COMMAND, 'label':'모델 서비스 준비 상태', 'required':['service'], 'optional':[], 'effect':'local_bookkeeping', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'model_readiness', 'note':'상태 조회에 로컬 잠금 파일 생성이 따를 수 있다. 실행과 해시 검증은 별도다.'},
     {'command':command_ids.ANCHOR_HISTORY_OBSERVE_COMMAND,'label':'과거 앵커 검수 이력','required':['animation_id','animation_version'],'optional':['offset','limit','snapshot'],'effect':'read','gpu':'none','retry':'safe','interfaces':['mcp','isolated_fixed_bridge'],'result':'legacy_anchor_history','note':'과거 좌표 검수의 경로 없는 요약이며 현재 에셋 상태가 아니다. 후속 페이지는 스냅샷을 확인한다.'},
     {'command':command_ids.SERVICE_REGISTRATION_COMMAND, 'label':'관리 서비스 등록 목록', 'required':[], 'optional':['query','offset','limit'], 'effect':'read', 'gpu':'none', 'retry':'safe', 'interfaces':['gui','mcp','isolated_fixed_bridge'], 'result':'gateway_registered_services', 'note':'등록은 실행 가능·권한·Hermes 연결을 보증하지 않는다.'},
@@ -324,6 +325,13 @@ HERMES_FIELD_SCHEMAS = {
     'request': {'type':'object', 'validation':'generators.kimodo.contracts.validate_kimodo_request'},
 }
 
+HERMES_FIELD_SCHEMAS[SHADOW_OPTIONS] = {
+    'type':'object', 'maxProperties':MAX_TEXTURES,
+    'additionalProperties':{'type':'object', 'properties':{
+        MAP_PLACEMENTS:{'type':'boolean', 'description':'등록된 전체 배치를 네 방향에서 검사합니다. 수동 지형과 함께 쓸 수 없습니다.'}
+    }},
+}
+HERMES_FIELD_SCHEMAS[SHADOW_TEXTURES] = {'type':'array','items':{'type':'string','minLength':1,'maxLength':96},'uniqueItems':True,'minItems':1,'maxItems':MAX_TEXTURES}
 HERMES_FIELD_SCHEMAS['proposal_job_id'] = dict(HERMES_FIELD_SCHEMAS['job_id'])
 
 
