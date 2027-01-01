@@ -22,11 +22,11 @@
 
 ## 승인된 브라우저 E2E 검수 환경
 
-- 브라우저 E2E 검수를 진행할 때는 프로젝트에 이미 구성된 검수 환경과 DB를 사용한다. E2E용 격리 실험환경, DB 사본, 임시 서버 또는 모의 화면을 만들거나 사용하지 않는다.
-- 시나리오에 추가 사용자가 필요하면 같은 환경에 전용 테스트 계정을 정의한다. 실제 화면에서 재현할 수 없는 단계는 차단 사유와 함께 기록한다.
-- E2E 실행·기록 코드는 스펙 테스트 코드와 별도 경로에 둔다.
+게임 화면은 [공통 QA 절차](skills/shared/slime-game-qa/SKILL.md#qa-범위와-판정-main)를 따른다. 제작 도구의 미리보기와 게임 실플레이를 구분해 보고한다.
 
 ## 장시간 스펙 테스트와 회귀 검사
+
+[Docker 검사 실행기](workflow/tests/docker_audit.py)가 접수한 범위만 통합 회귀로 집계한다. 다른 저장소를 입력으로 읽었다는 사실만으로 해당 저장소의 자체 검사를 통과했다고 기록하지 않는다.
 
 - 전체 스펙 테스트와 오래 걸리는 회귀 검사는 Docker 작업으로 비동기 실행한다. 실행기는 작업을 접수한 뒤 실행 ID와 보고서 위치를 반환한다. 개발 중 빠르게 결과가 필요한 선별 단위 테스트는 로컬에서 실행할 수 있다.
 - 테스트 실행기는 컨테이너가 종료된 뒤에도 읽을 수 있는 위치에 실행별 보고서를 저장한다. 보고서에는 검사 범위, 통과·실패·오류·건너뜀 수, 종료 코드, 소요 시간과 상세 로그 경로를 기록한다. 테스트 시작이나 집계에 실패하면 그 사유를 기록한다.
@@ -125,12 +125,9 @@
 - 쓰기 결과와 후속 조회 결과를 구분한다. 변경이 성공하고 목록 갱신만 실패하면 이전 항목에서 같은 변경을 다시 실행할 수 없게 하고 조회만 재시도한다. 접수 여부가 불분명하면 기존 요청 ID로 상태를 확인할 수 있게 한다.
 - 검수는 호출부와 함께 한다. 정상 결과 외에 변경한 판단을 구분할 수 있는 입력과 주요 실패 경로를 확인한다. GUI 저장 실패라면 입력 보존과 재시도 가능 여부를, 작업 요청이라면 중복 실행 여부를 확인한다.
 
-## Source Code Naming and Declaration Rules
-- 함수·변수·파라미터·상수의 이름은 역할과 대상을 명확히 드러내는 영어로 작성한다.
-- 언어 관례에 따라 `snake_case`, `camelCase`, `UPPER_SNAKE_CASE`를 사용한다. 예: `calculate_party_reward`, `currentPlayerHealth`, `FIELD_RECOVERY_PER_MINUTE`.
-- 선언부는 언어의 유효 범위와 의존 관계를 지키면서 코드 전반부에 처리 로직보다 앞서 배치한다. 공통 상수와 설정은 모듈 상단 또는 전용 constants/config 모듈에 모으고, 선언 목적과 사용 맥락을 이해하는 데 필요한 주석을 함께 둔다.
-- 주석은 한국어로 작성하고 처음 참여하는 개발자의 온보딩을 기준으로 한다. 코드만으로 알기 어려운 목적·도메인 맥락·제약·주의할 부작용을 설명하고, 코드의 동작을 그대로 반복하는 주석은 피한다. 코드 식별자·표준 용어·고유명은 원문을 유지할 수 있으며, 변경 시 주석도 함께 갱신한다.
-- 새로 작성하거나 수정하는 코드에 적용하며, 기존 전체 코드의 일괄 이름 변경은 별도 리팩터링으로 진행한다. 외부 API·DB 필드·프레임워크가 요구하는 식별자는 계약 변경 없이 임의로 바꾸지 않는다.
+## 명명과 선언
+
+생성기·서비스·작업의 역할을 구분하고 외부 명령 ID와 저장 필드의 호환성을 유지한다. 함수 선언과 호출부는 위 온보딩 기준을 따른다.
 
 ## 매직 스트링 금지
 
@@ -140,23 +137,9 @@
 - GUI의 서비스·명령은 [관리 식별자](gui/managementIds.mjs), 공통 요청 경로는 [관리 경로](gui/managementPaths.mjs)에서 먼저 찾는다. 콜백이 접두사를 붙이는 경우 조합 책임을 한곳에 두고 최종 전송값을 확인한다. 화면 영역명과 서버 명령명은 철자가 같아도 별개로 관리한다.
 - 등록표에서 외부 입력으로 실행할 작업을 고를 때는 `Map`이나 `Object.hasOwn`으로 등록 여부를 확인한다. 누락되거나 알 수 없는 종류를 임의의 쓰기 명령으로 대체하지 않는다.
 
-## Frontend Layout Rules
-- Do not hard-code layout constants inside frequently called functions.
-- Manage layout values as top-level constants or in a dedicated `constants` module.
-- Layout functions should only combine constants and compute derived values.
+## 제작 도구 배치
 
-## Commit Message Rules
-- All commit messages must follow **Conventional Commits**.
-- Default format: `type(scope): description` or `type: description`.
-- `type`과 선택적 `scope`는 영어로 작성하고, 설명(description)과 본문(body)은 한국어로 작성한다. 코드 식별자·표준 용어·고유명은 원문 표기를 유지한다.
-- 예: `feat(party): 파티원 보상 분배 규칙 추가`.
-- AGENTS.md-related commits follow the same rule.
-
-## Image Commit Rules
-- For image commits, verify only:
-  - File exists
-  - Filename matches
-  - Destination path matches
+편집기 패널의 여백·도구 막대 크기는 공용 스타일과 레이아웃 설정에서 관리한다. 캔버스 배치는 패널의 실제 가용 크기로 계산하고 확대·축소 후 선택 좌표와 표시 위치를 대조한다.
 
 ## Script Logging Rules
 - Workflow scripts must emit stepwise trace logs.
@@ -166,19 +149,13 @@
 - Heartbeat should include progress summary; during stalls include recent logs/line count/warnings and resource/artifact changes.
 - Persist execution logs to file and print tail on failure.
 
-## Security/Ops Baseline
-- Never commit secrets.
-- 작업별로 필요한 최소 권한만 사용한다.
-- Never store secrets/tokens/sensitive keys in `env` files including `.env.local`.
-- Keep repository/workflows/tests free from `OPENAI_API_KEY` dependency.
+## 실행 권한과 비밀값
 
-## Change Management
-- Explain architecture/deployment/cost-impacting changes against this document.
-- For exceptions, document reason, duration, and mitigation.
+- 작업에 필요한 최소 권한만 사용한다. 키·토큰을 Git, 설정 예시, 작업 기록이나 로그에 남기지 않는다.
+- 기본 설치·로컬 모델·자동 검사는 외부 API 키 없이 동작해야 한다. Hermes의 선택적 외부 연동에만 [프로필별 키 설정](generators/hermes_agent/README.md)을 적용한다. 저장소의 일반 환경 파일에 다른 비밀값을 추가하지 않는다.
 
 ## Workflow Model Policy
-- Nodes must not select models from user input.
-- Model selection must be fixed by code/pipeline configuration.
+- 생성 노드는 코드·파이프라인에 등록된 모델만 사용한다. 일반 입력으로 모델 경로나 ID를 임의 지정하지 않는다. Hermes의 대화 모델 선택은 별도의 허용 목록과 프로필 설정을 따른다.
 - 프롬프트에는 의미가 충돌하거나 스타일을 오인시킬 수 있는 표현을 넣지 않는다. 예를 들어 포즈 정밀도를 뜻하는 `pixel accurate` 대신 `match the pose precisely`처럼 작성하고, `pixel art`와 혼동될 수 있는 표현은 명시적으로 피한다.
 - 생성 실험은 최종 프롬프트 원문·단어 수·해시를 실행 기록에 보존하고, 프롬프트 변경마다 1프레임 샘플로 먼저 검증한 뒤 배치 생성으로 확대한다.
 - Use `.model` only as model download/cache directory.
@@ -208,12 +185,9 @@
 - Hermes 대화·게이트웨이·MCP의 사용 절차는 `docs/management-clients.md`, 서비스 경계·작업 이력·GPU 대기열과 검증 기준은 `generators/hermes_agent/README.md`에 둔다. 제안과 현재 지원 범위를 구분하며 완료된 개편 과정은 Git 이력에서 확인한다.
 - 공개 `slime-frontend`와 `slime-workflow`에는 비공개 설계의 원본·복제본·요약본을 커밋하지 않는다. 게임 내부 기획, 제작 지시·내부 프롬프트, 실제 대화·로그와 비공개 운영 정보는 공개 기술 문서에서 제외한다. 공개판 실행·검증에 비공개 문서를 요구하지 않는다.
 
-## Base Data Format
-- 프로젝트의 기본 데이터·콘텐츠 테이블·설정 파일은 JSON보다 YAML(`.yaml`)을 우선 사용한다.
-- 동일 데이터의 YAML·JSON 원본을 중복 관리하지 않는다.
-- 데이터 로딩 시 필수 필드·자료형·허용 값·알 수 없는 필드·중복 키를 엄격히 검증하고, 오류는 명확한 원인과 함께 즉시 실패시킨다.
-- API 요청·응답, DB 저장 표현, 도구·표준이 요구하는 JSON 파일과 생성 산출물은 해당 계약을 유지한다. 예: `package.json`, `tsconfig.json`, glTF 및 에셋 sidecar.
-- 기존 파일은 관련 작업에서 소비 코드·검증·배포 구성을 함께 변경할 때 전환하며, 확장자만 일괄 변경하지 않는다.
+## 제작 설정과 산출물 형식
+
+워크플로가 소유한 제작 설정과 프리셋은 YAML을 우선한다. 필수 필드·자료형·허용값을 검사하고 중복 키와 미등록 필드를 거절한다. 외부 도구·DB·API·생성 결과의 형식은 해당 계약을 따른다. 형식을 이관할 때 읽기·검증·내보내기 경로를 함께 변경하고 편집 원본은 하나만 둔다.
 
 ## Generator Default Data Tracking
 - 생성기에서 사용자가 실행 시 직접 입력·첨부하지 않는 제작 기준 데이터는 반드시 Git으로 추적한다. 기본·공통·방향별 보조 프롬프트, 템플릿, 예시 문구, 프리셋, 기본 파라미터, 참조 매핑과 이를 선택하는 설정을 포함한다.

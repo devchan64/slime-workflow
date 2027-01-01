@@ -230,7 +230,7 @@ export SLIME_MAP_CONSUMER_LOCK="$PWD/.local/map-consumer/map-data.lock.yaml"
 SLIME_HERMES_WORKSPACE=~/ws_slime
 ```
 
-`.env`는 Git에서 무시하는 로컬 설정이다. 파일이나 작업 공간 값이 없으면 헤르메스는 `slime-workflow` 루트를 사용한다. OpenAI를 사용하려면 같은 파일에 `OPENAI_API_KEY`를 설정하고 파일 권한을 `600`으로 제한한다. 직접 수정의 범위와 동작은 [헤르메스 안내](generators/hermes_agent/README.md)를 참고한다.
+`.env`는 Git에서 무시하는 로컬 설정이다. 파일이나 작업 공간 값이 없으면 헤르메스는 `slime-workflow` 루트를 사용한다. 기본 설치와 로컬 모델에는 OpenAI 키가 필요 없다. 외부 대화 모델을 선택할 때만 공식 프로필의 `~/.hermes/.env`에 `OPENAI_API_KEY`를 설정한다. legacy 모드에서만 저장소 루트의 `.env`를 사용한다. 키 파일은 본인 소유의 일반 파일로 권한을 `600`으로 제한한다. 직접 수정의 범위와 동작은 [헤르메스 안내](generators/hermes_agent/README.md)를 참고한다.
 
 Git으로 관리하는 설정 예시는 [.env.local.example](.env.local.example)이다. 새 환경에서는 `cp .env.local.example .env`로 시작하고 `chmod 600 .env`를 실행한다. 기존 `.env`는 덮어쓰지 말고 필요한 값만 확인한다. `.env`와 이전 방식의 `.open-api-key`는 개인 로컬 파일이며 커밋하지 않는다.
 
