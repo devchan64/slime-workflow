@@ -23,3 +23,11 @@
 ## 대화 초상화
 
 [사냥복 정면 초상화](trace-portrait-main.png) · trace-portrait-r1 승인본. 공용 대화창에서 트레이스가 발화할 때 사용한다.
+
+## 야외 동작 시트
+
+r27.3 채택. 기본 복장 우측 사선이며 512×768px 원본 셀의 배경과 그림자를 유지한다. 24fps 원본에서 두 프레임 간격으로 선정해 12fps로 재생한다.
+
+- [대기 main](sprite-sheets/trace-idle-front-right-28frames-main.png) · 28프레임 · 7열×4행 · 반복
+- [걷기 main](sprite-sheets/trace-walk-front-right-20frames-main.png) · 20프레임 · 5열×4행 · 반복
+- [휴식 main](sprite-sheets/trace-rest-front-right-48frames-main.png) · 48프레임 · 8열×6행 · 앉기부터 일어서기까지 단발
