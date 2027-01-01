@@ -42,6 +42,10 @@ TEXT_ONLY_SCENES = {
     "45.07", "45.09",
 }
 TEXT_ONLY = "text-only"
+DESTINATION = "destination"
+DREAM_ENTRY = "46.01"
+DREAM_RETURN = "48.01"
+STAY_AT_ORIGIN = "stayAtOrigin"
 MEMORY = "63.06"
 SPRING_MEETING = "02.03"
 WORKSHOP_REFLECTION = "03.07"
@@ -306,6 +310,19 @@ def show_interview_history(scenes, routes):
             first["text"] = first["text"].replace(FIRST_DAY_WORKSHOP, "반사판을 기울이던 공방처럼")
 
 
+def allow_dream_reading_at_origin(scenes, routes):
+    """기존 목적지와 저장 리비전을 유지하고 출발 전 읽기를 허용할 장소만 덧붙인다."""
+    origin = scenes[DREAM_RETURN][DESTINATION]
+    for route in routes:
+        ids = route["scenes"]
+        start, end = ids.index(DREAM_ENTRY), ids.index(DREAM_RETURN)
+        previous = next(scenes[key][DESTINATION] for key in reversed(ids[:start])
+                        if DESTINATION in scenes[key])
+        if previous != origin or start >= end or any(DESTINATION in scenes[key] for key in ids[start + 1:end]):
+            raise ValueError("꿈 장면의 출발지와 복귀 지점을 확인하세요.")
+    scenes[DREAM_ENTRY][STAY_AT_ORIGIN] = origin
+
+
 def compile_story(source):
     memory_paragraph = ""
     chapters, scenes = {}, {}
@@ -352,6 +369,7 @@ def compile_story(source):
     if revision in PROGRESS_COMPATIBILITY:
         game.update(compatibleProgressRevisions=PROGRESS_COMPATIBILITY[revision].copy())
     # 표시 전용 변경은 진행 그래프와 저장 요청 키를 바꾸지 않는다.
+    allow_dream_reading_at_origin(scenes, routes)
     show_interview_history(scenes, routes)
     restore_memory_handoff(scenes[MEMORY]["variants"], memory_paragraph)
     paper = scenes[PAPER_SCENE]

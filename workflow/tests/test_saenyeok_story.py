@@ -14,6 +14,12 @@ class SaenyeokReleaseTest(TestCase):
     def setUpClass(cls):
         cls.book = compile_story(SOURCE)
 
+    def test_dream_entry_keeps_old_destination_and_optional_origin(self):
+        scenes = self.book["scenes"]
+        self.assertEqual(scenes["46.01"]["stayAtOrigin"], scenes["48.01"]["destination"])
+        self.assertEqual(scenes["46.01"]["destination"], scenes["55.01"]["destination"])
+        self.assertEqual([key for key, scene in scenes.items() if "stayAtOrigin" in scene], ["46.01"])
+
     def test_text_only_scenes_keep_dialogue_and_resume_illustrations(self):
         scenes = self.book["scenes"]
         hidden = {key for key, scene in scenes.items() if scene.get("picture") == "text-only"}
