@@ -82,6 +82,7 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 - [바람매듭 게시판](props/windknot-notice-board-main.png) · `baseline.props.windknot-notice-board` · `main` · MiniMax H3 `2026-12-31_12-34-23-9740aa49` · SHA-256 `0343db6b1bded45f2286ba4a3a8239f256215cecb7ed7c0affe805b346c22854`
 - [재울 게시판](props/jaeul-notice-board-main.png) · `baseline.props.jaeul-notice-board` · `main` · MiniMax H3 `2026-12-31_12-34-24-e7234b34` · SHA-256 `1425d3bf74919ac96a5c1ed2538431f3896fcd49c2cf7201ae33f39fb1345ce6`
 - [이슬온 게시판](props/iseulon-notice-board-main.png) · `baseline.props.iseulon-notice-board` · `main` · MiniMax H3 `2026-12-31_12-34-25-8f76c048` · SHA-256 `33e02acbc3c5985175400ae2a87ad219cbc5d3c39b8f9e95baa9123ae7294ec6`
+- [돌온재 게시판](props/stonewarm-notice-board-main.png) · `baseline.props.stonewarm-notice-board` · `main` · MiniMax H3 `2026-12-31_12-34-25-fe0ab437` · SHA-256 `053dd5148e1120e66a5a7a98d19bca8e1bfe1818ec0e44230ba14a5f25a3ff5e`
 - [가람](player/garam/README.md)의 외형과 전투 시작 프레임, 동작은 `player/garam/`에 보관한다.
 - [가람 기준 키 비교 PNG](height-comparison/) · [키 설정과 검수 기준](../docs/character-baseline-body-first.md#가람-기준-키-비교)
 - [NPC 목록](npc-main.md)에서 인물별 `npc-<분류>/<경로명>/manifest.yaml`을 확인한다. 개명한 인물은 현재 이름에 맞춘 경로명을 사용한다. 등록 ID와 원화 참조 ID는 제작 기록의 값을 유지한다.
