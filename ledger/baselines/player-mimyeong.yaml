@@ -1,5 +1,5 @@
 schema: 1
-sha256: 43845e74520efb83ac44118a493c0875f47d77378168bb1cb83b4c1a83d0b177
+sha256: 27dbe3fd696b96edd343926f1a29a454fd4b079f9dc7820ddb1d590d40c89cbd
 sheets:
   - - player/mimyeong/sprite-sheets/saenyeok-idle-front-right-28frames-main.png
     - adopted_from: r27.1
@@ -553,3 +553,411 @@ sheets:
         height: 3072
         width: 3584
       sourceSha256: a761b0b943d1ef07506c04646d89a1f5580e8068008bfc50da3eae812943b2e4
+  - - player/mimyeong/sprite-sheets/saenyeok-walk-front-right-20frames-main.png
+    - adopted_from: r27.1
+      anchor_status: 공통 입력의 발 기준점 고정
+      animation:
+        action: walk
+        direction: front-right
+        fps: 12
+        frame_order:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+          - 12
+          - 13
+          - 14
+          - 15
+          - 16
+          - 17
+          - 18
+          - 19
+          - 20
+        loop: true
+        page: 1
+        page_count: 1
+      approval: 사용자 채택
+      coordinates: saenyeok-walk-front-right-20frames-main.coordinates.json
+      description: 새녘 야외 걷기 기본 복장 main
+      generation_source:
+        attempt: 79bf88fefd544eec8dd78d8951168092
+        fps: 24
+        input_sha256: f17a6a8ba72111d02cb24d59bfe7adf3df18867cdcfbc9b0ca04a69ef6a3c1b8
+        job_id: 2027-01-01_16-28-31-d12971d0
+        source_frames_one_based:
+          - 38
+          - 40
+          - 42
+          - 44
+          - 46
+          - 48
+          - 50
+          - 52
+          - 54
+          - 56
+          - 58
+          - 60
+          - 62
+          - 64
+          - 66
+          - 68
+          - 70
+          - 72
+          - 74
+          - 76
+      height: 3072
+      image: saenyeok-walk-front-right-20frames-main.png
+      image_sha256: d244ea8a6e506ede323f84d3d70446529ce0067be84158688ec09bd07c11d3b3
+      image_size:
+        - 2560
+        - 3072
+      layout:
+        columns: 5
+        frame_count: 20
+        frame_width: 512
+        row_heights:
+          - 768
+          - 768
+          - 768
+          - 768
+        rows: 4
+      schema_version: 1
+      sha256: d244ea8a6e506ede323f84d3d70446529ce0067be84158688ec09bd07c11d3b3
+      width: 2560
+    - fps: 12
+      frames:
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.0
+          rect:
+            height: 768
+            width: 512
+            x: 0
+            y: 0
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 0
+            y: 0
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.1
+          rect:
+            height: 768
+            width: 512
+            x: 512
+            y: 0
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 512
+            y: 0
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.2
+          rect:
+            height: 768
+            width: 512
+            x: 1024
+            y: 0
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 1024
+            y: 0
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.3
+          rect:
+            height: 768
+            width: 512
+            x: 1536
+            y: 0
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 1536
+            y: 0
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.4
+          rect:
+            height: 768
+            width: 512
+            x: 2048
+            y: 0
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 2048
+            y: 0
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.5
+          rect:
+            height: 768
+            width: 512
+            x: 0
+            y: 768
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 0
+            y: 768
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.6
+          rect:
+            height: 768
+            width: 512
+            x: 512
+            y: 768
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 512
+            y: 768
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.7
+          rect:
+            height: 768
+            width: 512
+            x: 1024
+            y: 768
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 1024
+            y: 768
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.8
+          rect:
+            height: 768
+            width: 512
+            x: 1536
+            y: 768
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 1536
+            y: 768
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.9
+          rect:
+            height: 768
+            width: 512
+            x: 2048
+            y: 768
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 2048
+            y: 768
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.10
+          rect:
+            height: 768
+            width: 512
+            x: 0
+            y: 1536
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 0
+            y: 1536
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.11
+          rect:
+            height: 768
+            width: 512
+            x: 512
+            y: 1536
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 512
+            y: 1536
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.12
+          rect:
+            height: 768
+            width: 512
+            x: 1024
+            y: 1536
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 1024
+            y: 1536
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.13
+          rect:
+            height: 768
+            width: 512
+            x: 1536
+            y: 1536
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 1536
+            y: 1536
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.14
+          rect:
+            height: 768
+            width: 512
+            x: 2048
+            y: 1536
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 2048
+            y: 1536
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.15
+          rect:
+            height: 768
+            width: 512
+            x: 0
+            y: 2304
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 0
+            y: 2304
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.16
+          rect:
+            height: 768
+            width: 512
+            x: 512
+            y: 2304
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 512
+            y: 2304
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.17
+          rect:
+            height: 768
+            width: 512
+            x: 1024
+            y: 2304
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 1024
+            y: 2304
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.18
+          rect:
+            height: 768
+            width: 512
+            x: 1536
+            y: 2304
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 1536
+            y: 2304
+        - anchor:
+            x: 256
+            y: 738
+          frameId: frame.19
+          rect:
+            height: 768
+            width: 512
+            x: 2048
+            y: 2304
+          source:
+            anchorX: 256
+            anchorY: 738
+            height: 768
+            width: 512
+            x: 2048
+            y: 2304
+      image: saenyeok-walk-front-right-20frames-main.png
+      schemaVersion: 1
+      sha256: d244ea8a6e506ede323f84d3d70446529ce0067be84158688ec09bd07c11d3b3
+      sheet:
+        height: 3072
+        width: 2560
+      sourceSha256: d244ea8a6e506ede323f84d3d70446529ce0067be84158688ec09bd07c11d3b3

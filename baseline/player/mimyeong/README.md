@@ -17,3 +17,5 @@
 [기본 복장 사방도](saenyeok-outfit-four-directions-main.png)는 r27.1 채택본이다. 짙은 회색 민소매와 반바지, 맨손과 맨발, 쪽머리와 상아색 빗을 유지한다. 야외 대기·걷기·휴식은 우측 상단 사선을 공통으로 사용한다. 야외 활동복과 기록 가방은 코스튬 파생 단계에서 적용한다.
 
 [야외 대기 main](sprite-sheets/saenyeok-idle-front-right-28frames-main.png)은 r27.1 채택본이다. 512×768px 셀 28개를 7열×4행으로 배치하고 12fps로 반복한다. 원본 배경과 그림자를 유지한다.
+
+[야외 걷기 main](sprite-sheets/saenyeok-walk-front-right-20frames-main.png)은 r27.1 채택본이다. 원본 38~76번에서 두 프레임 간격으로 선정한 512×768px 셀 20개를 5열×4행으로 배치하고 12fps로 반복한다. 원본 배경과 그림자를 유지한다.
