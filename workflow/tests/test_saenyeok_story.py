@@ -14,6 +14,17 @@ class SaenyeokReleaseTest(TestCase):
     def setUpClass(cls):
         cls.book = compile_story(SOURCE)
 
+    def test_spring_transition_preserves_field_and_previous_save(self):
+        scenes = self.book["scenes"]
+        self.assertIn("01650e9dc46504a0d6f083e3df64be04fccc28bf2caa220369910a251edaece7",
+                      self.book["compatibleProgressRevisions"])
+        chapter = (SOURCE / "chapter-51-main.md").read_text(encoding="utf-8")
+        opening = chapter.split("### 51.05 ", 1)[1].split("\n\n")[2]
+        self.assertEqual(scenes["51.05"]["lines"][0]["text"], opening)
+        self.assertEqual(scenes["51.06"]["picture"], "hold")
+        for key in ("51.05", "51.06", "51.07"):
+            self.assertNotIn("destination", scenes[key])
+
     def test_dream_entry_keeps_old_destination_and_optional_origin(self):
         scenes = self.book["scenes"]
         self.assertEqual(scenes["46.01"]["stayAtOrigin"], scenes["48.01"]["destination"])

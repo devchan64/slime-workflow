@@ -121,6 +121,13 @@ def route(chapters, order, ledge, ending):
 
 # 지문만 변경한 판본 쌍에 한정한다. 다른 원고가 발행되면 호환 승인을 상속하지 않는다.
 PROGRESS_COMPATIBILITY = {
+    "bc55246d0608f975737b5bb5cbae91ca23721f3c0d9264ee479dcf164ee1a461": [
+        "01650e9dc46504a0d6f083e3df64be04fccc28bf2caa220369910a251edaece7",
+        "c975e9acf11d7525c4b6ce70ca60a00ca8431cbe343a207c983a6e2a9092edbb",
+        "fb1bd6a794ff0cdd42350d9515648dfb61fb6c801169a86a7de23e0ae2f2590a",
+        "d2a2214e4d8ac8c6032447f862a4e216f27b62e89ec03ac25c2637605512e74a",
+        "dd5b6049682fbbe34d8371d3c63e1dec0b2b8aa1a726a17502b9905ca1283f5b",
+    ],
     "01650e9dc46504a0d6f083e3df64be04fccc28bf2caa220369910a251edaece7": [
         "c975e9acf11d7525c4b6ce70ca60a00ca8431cbe343a207c983a6e2a9092edbb",
         "fb1bd6a794ff0cdd42350d9515648dfb61fb6c801169a86a7de23e0ae2f2590a",
