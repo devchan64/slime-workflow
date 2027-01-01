@@ -123,6 +123,8 @@ PNG는 이 디렉터리에 보관한다. 재생 설정과 좌표는 [대상별 Y
 
 사용자 승인 예외: `2026-12-15_07-03-43-4f2f63a2` 롱소드 베기 v1은 모든 프레임에 동일한 `(0, 180, 1024, 1024)` 공통 크롭을 적용한다. 다른 베이스라인에는 위 원본 유지 규칙을 적용한다.
 
+[새녘 야외 휴식 main](player/mimyeong/sprite-sheets/saenyeok-rest-front-right-56frames-main.png)은 기본 복장 r27.1 시트 56프레임을 12fps로 한 번 재생한다.
+
 [새녘 야외 걷기 main](player/mimyeong/sprite-sheets/saenyeok-walk-front-right-20frames-main.png)은 기본 복장 r27.1 시트 20프레임을 12fps로 반복한다.
 
 [새녘 야외 대기 main](player/mimyeong/README.md#코스튬용-공통-동작)은 기본 복장 r27.1 시트 28프레임을 채택했다.

@@ -19,3 +19,5 @@
 [야외 대기 main](sprite-sheets/saenyeok-idle-front-right-28frames-main.png)은 r27.1 채택본이다. 512×768px 셀 28개를 7열×4행으로 배치하고 12fps로 반복한다. 원본 배경과 그림자를 유지한다.
 
 [야외 걷기 main](sprite-sheets/saenyeok-walk-front-right-20frames-main.png)은 r27.1 채택본이다. 원본 38~76번에서 두 프레임 간격으로 선정한 512×768px 셀 20개를 5열×4행으로 배치하고 12fps로 반복한다. 원본 배경과 그림자를 유지한다.
+
+[야외 휴식 main](sprite-sheets/saenyeok-rest-front-right-56frames-main.png)은 r27.1 채택본이다. 원본 6~116번에서 두 프레임 간격으로 선정한 512×768px 셀 56개를 8열×7행으로 배치했다. 원본 배경과 그림자를 유지하고 앉기부터 일어서기까지 12fps로 한 번 재생한다.
