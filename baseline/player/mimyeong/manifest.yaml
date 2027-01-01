@@ -27,3 +27,11 @@ field_idle:
   sha256: 728eed48698742be8c1783308f4d3b49579a4f627169d6837d870335c1364a7c
   work_id: b60318cd-5f8c-4467-8c16-596e70997ccd
   game_ledger: slime-assets/ledger/actors/player-saenyeok.yaml
+costume_base_reference:
+  version: main
+  path: saenyeok-outfit-four-directions-main.png
+  adopted_from: r27.1
+  approval: 사용자 채택
+  sha256: 4a8cec7671b7f4cf776afd0c6b3fbce82cc787bba7d42a2e0672c993e4d97691
+  width: 1254
+  height: 1254
