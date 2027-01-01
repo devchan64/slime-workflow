@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [dawn-overlook-eagle-eye-main.png](dawn-overlook-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.dawn-overlook.eagle-eye` | main | `70159137bd4e9387578ef9029f61d5be134bae1a0ac76dddfd72dbe51f4c6837` |
 | [dawn-overlook-panorama-main.png](dawn-overlook-panorama-main.png) | 새벽 계곡 조망과 광원 참고 | `baseline.field.dawn-overlook.panorama` | main | `3c53bd0e637063f0d4eff1a03f012fa84916d3aecd8a52c9080f0bc569439d4e` |
+| [dawn-overlook-battleaction-main.png](dawn-overlook-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.dawn-overlook.battleaction` | main | `ae58e7110ff75e01ade2d533b400d1bbf2fc836de2710e6769fcd892287a1ba3` |
+
+ImageGen · 검수 리포트 `field-action-texture-next5-r27-1`에서 승인한 액션 카드 배경 원화.
 
 2026-12-31 검수 리포트 `field-eagle-texture-04-r1`에서 승인한 ImageGen r2를 조감도 main으로 채택했다. 생성 원본은 `exec-4ea2fdd8-6bf6-4260-9b6a-b6966c5bbb87.png`이다.
 

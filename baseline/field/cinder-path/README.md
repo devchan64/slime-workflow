@@ -3,6 +3,9 @@
 | 이미지 | 용도 | 관리 ID | 등록 버전 | SHA-256 |
 |---|---|---|---|---|
 | [cinder-path-eagle-eye-main.png](cinder-path-eagle-eye-main.png) | 이글아이뷰 원경 참고 · r6 채택 | `baseline.field.cinder-path.eagle-eye` | main | `1040dc8fa1743580f4b3906bfa28f12092b27cdbbd618fb4adaf0bee9de2e0cb` |
+| [cinder-path-battleaction-main.png](cinder-path-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.cinder-path.battleaction` | main | `c71fc9bb0466ef27e9995412020765d99fe24ed4db30107ad0acc44f18eb3fde` |
+
+ImageGen · 검수 리포트 `field-action-texture-next5-r27-1`에서 승인한 액션 카드 배경 원화.
 
 2026-12-31 검수 리포트 `field-eagle-texture-06-r1`에서 승인한 ImageGen r6을 조감도 main으로 채택했다. 생성 원본은 `exec-fcc6291e-260e-4d1c-acd7-47dd25035e89.png`이다.
 

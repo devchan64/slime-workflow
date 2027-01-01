@@ -19,8 +19,8 @@
 | 필드 | 맵 ID | 대표 이미지 | 자료 수 |
 |---|---|---|---:|
 | [갈대 여울](reed-crossing/README.md) | `reed-crossing` | [조감 main](reed-crossing/reed-crossing-eagle-eye-main.png) · [호위 지점](reed-crossing/reed-crossing-escort-v1.png) · [인계터 2장](reed-crossing/README.md#갈대-여울-인계터) · [중계소 7장](reed-crossing/README.md#수로-중계소) · [빈 적재장 3장](reed-crossing/README.md#빈-적재장) | 14 |
-| [강모 능선](boar-ridge/README.md) | `boar-ridge` | [조감 v1](boar-ridge/boar-ridge-eagle-view-v1.png) · [세계관 삽화](boar-ridge/boar-ridge-world-scene-v1.png) | 2 |
-| [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [조감 main](crystal-cut/crystal-cut-eagle-eye-main.png) · [세계관 삽화](crystal-cut/crystal-cut-world-scene-v1.png) | 2 |
+| [강모 능선](boar-ridge/README.md) | `boar-ridge` | [조감 v1](boar-ridge/boar-ridge-eagle-view-v1.png) · [세계관 삽화](boar-ridge/boar-ridge-world-scene-v1.png) · [액션 카드 main](boar-ridge/boar-ridge-battleaction-main.png) | 3 |
+| [결정 절개지](crystal-cut/README.md) | `crystal-cut` | [조감 main](crystal-cut/crystal-cut-eagle-eye-main.png) · [세계관 삽화](crystal-cut/crystal-cut-world-scene-v1.png) · [액션 카드 main](crystal-cut/crystal-cut-battleaction-main.png) | 3 |
 | [곡창들](granary-flats/README.md) | `granary-flats` | [조감 main](granary-flats/granary-flats-eagle-eye-main.png) · [세계관 삽화](granary-flats/granary-flats-world-scene-v1.png) · [액션 카드 main](granary-flats/granary-flats-battleaction-main.png) | 3 |
 | [광주릿길](basket-road/README.md) | `basket-road` | [조감 main](basket-road/basket-road-eagle-eye-main.png) · [광주리 건조대와 과수원](basket-road/basket-road-basket-drying-main.png) · [전투 바닥 main](basket-road/basket-road-battlefloor-main.png) · [액션 카드 main](basket-road/basket-road-battleaction-main.png) | 4 |
 | [깨진 채석장](broken-quarry/README.md) | `broken-quarry` | [조감 main](broken-quarry/broken-quarry-eagle-eye-main.png) · [액션 카드 main](broken-quarry/broken-quarry-battleaction-main.png) | 2 |
@@ -33,15 +33,15 @@
 | [바람 구릉](wind-hills/README.md) | `wind-hills` | [조감 main](wind-hills/wind-hills-eagle-view-main.png) · [세계관 삽화](wind-hills/wind-hills-world-scene-v1.png) | 2 |
 | [바람매듭 갈림길](windknot-road/README.md) | `windknot-road` | [조감 main](windknot-road/windknot-road-eagle-eye-main.png) · [수레 작업장과 결계탑](windknot-road/windknot-road-cart-workshop-main.png) · [전투 바닥 main](windknot-road/windknot-road-battlefloor-main.png) · [액션 카드 main](windknot-road/windknot-road-battleaction-main.png) | 4 |
 | [뿌리 오솔길](root-trail/README.md) | `root-trail` | [조감 main](root-trail/root-trail-eagle-view-main.png) · [세계관 삽화](root-trail/root-trail-world-scene-v1.png) · [노출된 나무뿌리](root-trail/root-trail-exposed-roots-main.png) | 3 |
-| [새벽 전망대](dawn-overlook/README.md) | `dawn-overlook` | [조감 main](dawn-overlook/dawn-overlook-eagle-eye-main.png) · [조망 원경 main](dawn-overlook/dawn-overlook-panorama-main.png) | 2 |
-| [식은 잿길](cinder-path/README.md) | `cinder-path` | [조감 main](cinder-path/cinder-path-eagle-eye-main.png) | 1 |
+| [새벽 전망대](dawn-overlook/README.md) | `dawn-overlook` | [조감 main](dawn-overlook/dawn-overlook-eagle-eye-main.png) · [조망 원경 main](dawn-overlook/dawn-overlook-panorama-main.png) · [액션 카드 main](dawn-overlook/dawn-overlook-battleaction-main.png) | 3 |
+| [식은 잿길](cinder-path/README.md) | `cinder-path` | [조감 main](cinder-path/cinder-path-eagle-eye-main.png) · [액션 카드 main](cinder-path/cinder-path-battleaction-main.png) | 2 |
 | [안개 호수](mist-lake/README.md) | `mist-lake` | [조감 main](mist-lake/mist-lake-eagle-eye-main.png) · [세계관 삽화](mist-lake/mist-lake-world-scene-v1.png) | 2 |
 | [옛 경계문터](old-boundary-gate/README.md) | `old-boundary-gate` | [조감 main](old-boundary-gate/old-boundary-gate-eagle-eye-main.png) · [문기둥과 석판길](old-boundary-gate/old-boundary-gate-gate-stones-main.png) | 2 |
 | [옛 중계로](jaeul-road/README.md) | `jaeul-road` | [조감 main](jaeul-road/jaeul-road-eagle-eye-main.png) · [전투 바닥 main](jaeul-road/jaeul-road-battlefloor-main.png) · [액션 카드 main](jaeul-road/jaeul-road-battleaction-main.png) | 3 |
 | [윗골](upper-valley/README.md) | `upper-valley` | [조감 main](upper-valley/upper-valley-eagle-eye-main.png) · [전투 바닥 main](upper-valley/upper-valley-battlefloor-main.png) · [액션 카드 main](upper-valley/upper-valley-battleaction-main.png) | 3 |
 | [은빛 습지](silver-marsh/README.md) | `silver-marsh` | [조감 main](silver-marsh/silver-marsh-eagle-eye-main.png) · [세계관 삽화](silver-marsh/silver-marsh-world-scene-v1.png) | 2 |
 | [이끼 공터](moss-clearing/README.md) | `moss-clearing` | [조감 main](moss-clearing/moss-clearing-eagle-eye-main.png) · [세계관 삽화](moss-clearing/moss-clearing-world-scene-v1.png) · [그루터기와 이끼 식생](moss-clearing/moss-clearing-stump-moss-main.png) | 3 |
-| [이삭바람길](windrow-road/README.md) | `windrow-road` | [조감 main](windrow-road/windrow-road-eagle-eye-main.png) · [세계관 삽화](windrow-road/windrow-road-world-scene-v1.png) · [과수와 곡물의 경계](windrow-road/windrow-road-orchard-grain-main.png) | 3 |
+| [이삭바람길](windrow-road/README.md) | `windrow-road` | [조감 main](windrow-road/windrow-road-eagle-eye-main.png) · [세계관 삽화](windrow-road/windrow-road-world-scene-v1.png) · [과수와 곡물의 경계](windrow-road/windrow-road-orchard-grain-main.png) · [액션 카드 main](windrow-road/windrow-road-battleaction-main.png) | 4 |
 | [이슬 초원](meadow/README.md) | `meadow` | [조감 main](meadow/meadow-eagle-view-main.png) · [결계탑](meadow/meadow-ward-tower-v1.png) · [외부 투상도](meadow/meadow-ward-tower-elevations-v1.png) · [단면도](meadow/meadow-ward-tower-section-v1.png) · [평면도](meadow/meadow-ward-tower-floorplans-v1.png) · [인계 지점 v1](meadow/meadow-handover-v1.html) · [저장고 v1](meadow/meadow-prologue-depot-v1.html) | 13 |
 | [재울 지하 수로](jaeul-sluice/README.md) | `jaeul-sluice` | [조감 main](jaeul-sluice/jaeul-sluice-eagle-eye-main.png) · [전투 바닥 main](jaeul-sluice/jaeul-sluice-battlefloor-main.png) · [액션 카드 main](jaeul-sluice/jaeul-sluice-battleaction-main.png) | 3 |
 | [잿빛 숲가](ash-edge/README.md) | `ash-edge` | [조감 v1](ash-edge/ash-edge-eagle-view-v1.png) · [세계관 삽화](ash-edge/ash-edge-world-scene-v1.png) | 2 |

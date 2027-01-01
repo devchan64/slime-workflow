@@ -4,6 +4,9 @@
 |---|---|---|---|---|
 | [crystal-cut-eagle-eye-main.png](crystal-cut-eagle-eye-main.png) | 필드 전체 조감도 | `baseline.field.crystal-cut.eagle-eye` | main | `ec7290ed4aeb8cfe18d9281bc41b904ce3c88ba71eb046dba678c424700e5df8` |
 | [crystal-cut-world-scene-v1.png](crystal-cut-world-scene-v1.png) | 세계관 장면: 석영 줄기와 통과로 · r5 채택 | `baseline.field.crystal-cut.world-scene` | v1 | `f71e508db66afaea623736c72dfb52c1e8083941888cb8045202603c51610c50` |
+| [crystal-cut-battleaction-main.png](crystal-cut-battleaction-main.png) | 전투 액션 카드 배경 · r27.1 채택 | `baseline.field.crystal-cut.battleaction` | main | `198796bbee5b466304be63d482638327f9f69347f82e84fda60ba785c8983e80` |
+
+ImageGen · 검수 리포트 `field-action-texture-next5-r27-1`에서 승인한 액션 카드 배경 원화.
 
 ## 이글아이뷰 구도 설계표
 
