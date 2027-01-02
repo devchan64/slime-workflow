@@ -16,7 +16,7 @@ from scripts.head_contour_sequence import owner
 p = lock.p
 head = p.head
 SOURCE = head.trial.head_sheet.ARCHIVE
-SHAPE_SHA = "41cf9b0fd4e102db0716f96fbb41f2a25901c1e13afe36516f4e6a3d8dced21a"
+SHAPE_SHA = "fd99f696dc4c26df5b9310f776f5ec65dceb355708c6bb132648ea8912fa087f"
 ARCHIVE_SHA = "4ee94f229da679e41e077e7664e34816e57bd94d9976b0ee274201385dc12f06"
 EDITS = "heights"
 BASE = "base"
@@ -25,7 +25,7 @@ ALLOWED = {BASE, REVISION, EDITS, "project"}
 VIEWS = {lock.FRONT_KEY: head.FRONT, "S": head.SIDE}
 EDGE_IMAGE = "plane-edges.png"
 EDGE_MAP = "plane-edges.json"
-LEVEL_COUNT = 64
+LEVEL_COUNT = 128
 # r27.143에서 실제로 추출된 양 끝 원시 깊이를 고정한다.
 DEPTH_RANGE = {lock.FRONT_KEY: (-1.65, -0.31), "S": (-1.67, -0.39)}
 

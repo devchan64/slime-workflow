@@ -398,7 +398,7 @@ class PanelTest(unittest.TestCase):
         field = np.array([[-2., 0.], [-2., 0.]])
         for prefix in "FS":
             curves = raw.extract(field, np.ones_like(field, dtype=bool), prefix)
-            self.assertEqual(len(curves), 64)
+            self.assertEqual(len(curves), 128)
 
     def test_reject_legacy_geometry_options(self):
         from scripts import head_panel_sweep as sweep
