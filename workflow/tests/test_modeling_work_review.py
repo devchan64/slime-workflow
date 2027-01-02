@@ -43,11 +43,24 @@ class WorkReviewTest(unittest.TestCase):
             name, dict(project=self.project, **fields)
         )
 
+    def test_body_guide_scores_require_matching_sheet(self):
+        scores = [[95.5] * 8 for _ in range(5)]
+        item = dict(self.item, guideScores=scores)
+        with self.assertRaises(ValueError):
+            work_review.register(self.root, {"body": item})
+        item["bodyGuides"] = self.item["comparison"]
+        work_review.register(self.root, {"body": item})
+        result = self.call("studio-file", kind="model", reviewId="body")
+        self.assertEqual(result["guideScores"], scores)
+        scores[0][0] = float("nan")
+        with self.assertRaises(ValueError):
+            work_review.register(self.root, {"bad": item})
+
     def test_new_review_sheets(self):
-        item = dict(self.item, silhouetteViews=self.item["comparison"], combinedPoses=self.item["comparison"])
+        item = dict(self.item, faceGuides=self.item["comparison"], bodyGuides=self.item["comparison"], silhouetteViews=self.item["comparison"], combinedPoses=self.item["comparison"])
         work_review.register(self.root, {"head": item})
         result = self.call("studio-file", kind="model", reviewId="head")
-        for key in ("silhouetteViews", "combinedPoses"):
+        for key in ("faceGuides", "bodyGuides", "silhouetteViews", "combinedPoses"):
             self.assertEqual(result[key], result["comparison"])
 
     def test_view_without_revision_write(self):

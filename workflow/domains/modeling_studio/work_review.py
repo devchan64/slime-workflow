@@ -43,7 +43,12 @@ OVERLAY_LEVELS = "overlayLevels"
 OVERLAY_BEFORE = "overlayBefore"
 OVERLAY_GAPS = "overlayGaps"
 OVERLAY_CONTACTS = "overlayContacts"
-OPTIONAL_IMAGES = (EAR_CORRESPONDENCE, OVERLAY_LEVELS, OVERLAY_BEFORE, OVERLAY_GAPS, OVERLAY_CONTACTS, PRIMARY_CONTOURS, EVIDENCE, SHADED, LID_SECTIONS, IRIS_OPTICS, IRIS_FIT, EYE_OPENING, ORAL_POSES, EXPRESSIONS, SILHOUETTE_VIEWS, COMBINED_POSES, DENTAL_VIEWS, EAR_OUTLINES, VISIBLE_EAR_OUTLINES, EAR_SECTIONS, EAR_STRUCTURES, EAR_PLACEMENT, EAR_VOLUME, YAW_COMPARISON)
+GUIDE_SCORES = "guideScores"
+GUIDE_VIEW_COUNT = 5
+GUIDE_REGION_COUNT = 8
+FACE_GUIDES = "faceGuides"
+BODY_GUIDES = "bodyGuides"
+OPTIONAL_IMAGES = (FACE_GUIDES, BODY_GUIDES, EAR_CORRESPONDENCE, OVERLAY_LEVELS, OVERLAY_BEFORE, OVERLAY_GAPS, OVERLAY_CONTACTS, PRIMARY_CONTOURS, EVIDENCE, SHADED, LID_SECTIONS, IRIS_OPTICS, IRIS_FIT, EYE_OPENING, ORAL_POSES, EXPRESSIONS, SILHOUETTE_VIEWS, COMBINED_POSES, DENTAL_VIEWS, EAR_OUTLINES, VISIBLE_EAR_OUTLINES, EAR_SECTIONS, EAR_STRUCTURES, EAR_PLACEMENT, EAR_VOLUME, YAW_COMPARISON)
 LOCK = ".studio-reviews.lock"
 SUFFIX = {MODEL: ".glb", COMPARISON: ".png", **dict.fromkeys(OPTIONAL_IMAGES, ".png")}
 
@@ -72,6 +77,20 @@ def read_asset(root, item, kind):
     return data
 
 
+def validate_guide_scores(item):
+    """전신 구조선 시트와 같은 순서의 백분율만 UI에 전달한다."""
+    if GUIDE_SCORES not in item:
+        return
+    rows = item[GUIDE_SCORES]
+    if BODY_GUIDES not in item or not isinstance(rows, list) or len(rows) != GUIDE_VIEW_COUNT:
+        raise ValueError("전신 구조선과 5시점 점수가 필요합니다.")
+    for row in rows:
+        if not isinstance(row, list) or len(row) != GUIDE_REGION_COUNT:
+            raise ValueError("시점별 8개 구간 점수가 필요합니다.")
+        if not all(type(x) in (int, float) and 0 <= x <= 100 for x in row):
+            raise ValueError("구간 점수는 0~100 사이여야 합니다.")
+
+
 def load(root, key):
     if not isinstance(key, str) or key not in (items := entries(root)):
         raise ValueError("등록된 작업 검수본을 선택하세요.")
@@ -89,6 +108,9 @@ def load(root, key):
         sourceHash=item[MODEL]["sha256"],
     )
 
+    validate_guide_scores(item)
+    if GUIDE_SCORES in item:
+        result[GUIDE_SCORES] = item[GUIDE_SCORES]
     for kind in OPTIONAL_IMAGES:
         if kind in item:
             result[kind] = base64.b64encode(read_asset(root, item, kind)).decode()
@@ -106,6 +128,7 @@ def register(root, additions):
             raise ValueError("검수 목록에 링크를 사용할 수 없습니다.")
         current = entries(root)
         for key, item in additions.items():
+            validate_guide_scores(item)
             if not key or not item["label"] or not 0 <= item["meanIoU"] <= 1:
                 raise ValueError("검수 ID와 이름, 실루엣을 확인하세요.")
             if key in current and any(

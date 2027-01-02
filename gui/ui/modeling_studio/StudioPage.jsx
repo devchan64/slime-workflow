@@ -1,4 +1,5 @@
 import React, { useEffect, useRef, useState } from 'react';
+import ReferenceGuides from './ReferenceGuides.jsx';
 import GeneratorPageIdentity from '../../GeneratorPageIdentity.jsx';
 import GeneratorUsage from '../../GeneratorUsage.jsx';
 import GeneratorSectionCard from '../../GeneratorSectionCard.jsx';
@@ -633,6 +634,7 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
       overlayContacts: review.overlayContacts,
       earCorrespondence: review.earCorrespondence,
       primaryContours: review.primaryContours,
+      guideScores: review.guideScores, faceGuides: review.faceGuides, bodyGuides: review.bodyGuides,
       earVolume: review.earVolume,
       shadedComparison: review.shadedComparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },
     };
@@ -924,7 +926,7 @@ export default function ModelingStudioPage() {
             {studioRevisionData.reviewId && (
               <div className="studio-row" role="group" aria-label="작업 검수 전환">
                 <strong>읽기 전용 · 실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(3)}%</strong>
-                {studioRevisionData.workReviews.slice(0, 2).map(({id, label}) =>
+                {studioRevisionData.workReviews.slice(-2).reverse().map(({id, label}) =>
                   <button key={id} disabled={isStudioBusy} aria-pressed={id === studioRevisionData.reviewId}
                     onClick={() => performStudioOperation(() =>
                       openStudioProject(studioRevisionData.project, studioRevisionData.revision, id))}>
@@ -1010,10 +1012,13 @@ export default function ModelingStudioPage() {
               <LidComparison key={studioRevisionData.project} project={studioRevisionData.project}
                 reviews={studioRevisionData.workReviews} busy={isStudioBusy} perform={performStudioOperation} />
             )}
+            {(studioRevisionData.faceGuides || studioRevisionData.bodyGuides) && (
+              <ReferenceGuides key={studioRevisionData.reviewId} review={studioRevisionData} prefix={referencePngPrefix} />
+            )}
             {studioRevisionData.silhouetteViews && (
               <details open>
-                <summary>8방향 실루엣 · 원화 / 무채색 / 오차 중첩</summary>
-                <p>빨강은 원화 밖으로 나온 부분, 파랑은 원화보다 부족한 부분입니다.</p>
+                <summary>실루엣 비교</summary>
+                {!studioRevisionData.faceGuides && !studioRevisionData.bodyGuides && <p>빨강은 원화 밖으로 나온 부분, 파랑은 원화보다 부족한 부분입니다.</p>}
                 <img src={referencePngPrefix + studioRevisionData.silhouetteViews} alt="원화 대비 실루엣 오차" />
               </details>
             )}
@@ -1130,7 +1135,12 @@ export default function ModelingStudioPage() {
                   alt="눈꺼풀과 안구 주변의 조형 비교" />
               </details>
             )}
-            {studioRevisionData.shapeEvidence && (
+            {studioRevisionData.shapeEvidence && studioRevisionData.faceGuides && (
+              <details><summary>부위별 형상 비교</summary>
+                <img src={referencePngPrefix + studioRevisionData.shapeEvidence} alt="부위별 형상 비교" />
+              </details>
+            )}
+            {studioRevisionData.shapeEvidence && !studioRevisionData.faceGuides && (
               <details open>
                 <summary>귀 뒤쪽 · 채색과 실제 굴곡 구분</summary>
                 <p>원화 / 조명 없는 정점색 / 색 경계 후보 / 좌광 / 우광 / 메시 깊이 / 가시 단면</p>
@@ -1157,7 +1167,7 @@ export default function ModelingStudioPage() {
             )}
             {studioRevisionData.reviewId && !studioRevisionData.overlayBefore && (
               <details open>
-                <summary>{studioRevisionData.primaryContours ? "원화 / 무채색 / 실루엣 차이" : "8방향 원화 비교 · 원화 / 무채색 / 채색"}</summary>
+                <summary>{studioRevisionData.primaryContours ? "원화 / 무채색 / 실루엣 차이" : "원화 비교"}</summary>
                 <img src={referencePngPrefix + studioRevisionData.comparison}
                   alt={studioRevisionData.reviewLabel + ' 원화 비교'} />
                 {studioRevisionData.primaryContours && <img src={referencePngPrefix + studioRevisionData.primaryContours} alt="등고선 원화 / 메시 / 중첩" />}
