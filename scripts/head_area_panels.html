@@ -1,0 +1,28 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>두상 단면 검수</title>
+<style>body{background:#0c1420;color:#eef6ff;font:16px system-ui;margin:auto;max-width:1100px;padding:15px}header{position:sticky;top:0;background:#0c1420;padding:12px}canvas{width:100%}select{padding:6px}label{margin:10px}</style>
+<header>두상 단면 · 11방향 <label style="color:#59abff"><input type=checkbox checked id=f>정면</label><label style="color:#ff7266"><input type=checkbox checked id=s>측면</label><select id=pick><option value="">모든 면적</option></select> <span id=info></span></header>
+<canvas width=1440 height=1920 id=grid></canvas>
+<script>
+const rows=__DATA__,get=id=>document.getElementById(id),ctx=get('grid').getContext('2d');
+for(const r of rows)get('pick').add(new Option(r.id+' · '+r.height.toFixed(2),r.id));
+function render(){
+const id=get('pick').value,item=rows.find(r=>r.id===id);
+get('info').textContent=item?item.pixels+' px² · 경계 '+item.loops.length+'개':rows.length+'개';
+ctx.clearRect(0,0,1440,1920);
+for(let i=0;i<11;i++){
+const yaw=i<9?i%3-1:i===9?-2:2,pitch=i<9?1-Math.floor(i/3):0,a=yaw*Math.PI/4,b=pitch*Math.PI/4;
+ctx.save();ctx.translate(i<9?i%3*480+240:(i-8)*480,Math.floor(i/3)*480+240);
+ctx.fillStyle='white';ctx.font='17px sans-serif';ctx.fillText(yaw*45+'° / '+pitch*45+'°',-227,-210);
+for(const r of item?[...rows,item]:rows){
+const front=r.id.startsWith('F');if(!get(front?'f':'s').checked)continue;
+ctx.strokeStyle=r===item?'#ffd654':front?'#429cff':'#ff5347';ctx.globalAlpha=r===item?1:item?.09:.57;ctx.lineWidth=r===item?2.4:.85;
+for(const path of r.loops){
+ctx.beginPath();
+for(const [u,v] of path){
+const x=-(front?u:r.height),y=206.5-v,z=(front?r.height:u)-206.5;
+ctx.lineTo(.96*(x*Math.cos(a)+z*Math.sin(a)),-.96*(y*Math.cos(b)-(z*Math.cos(a)-x*Math.sin(a))*Math.sin(b)));
+}ctx.closePath();ctx.stroke()}
+}ctx.restore()}}
+for(const id of ['pick','f','s'])get(id).onchange=render;
+render();
+</script></html>

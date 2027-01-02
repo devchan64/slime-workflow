@@ -153,6 +153,12 @@ def sweep(
 
 
 def run(root, payload):
+    if "areaTrial" in payload:
+        from scripts import head_area_panels
+
+        if payload.get("base") != head_area_panels.BASE:
+            raise ValueError("면적 실험 기준은 r27.45입니다.")
+        return head_area_panels.run(root, payload.get("revision"), payload["areaTrial"])
     source, revision, radii = inputs(payload)
     reviews = root / p.head.REVIEWS
     base = reviews / source

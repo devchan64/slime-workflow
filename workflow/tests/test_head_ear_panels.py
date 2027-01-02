@@ -146,3 +146,26 @@ class PanelTest(unittest.TestCase):
         self.assertFalse(sweep.regular_spacing(1.751))
         with self.assertRaises(ValueError):
             sweep.spacing_limits({"spacingLimits": [0, 3]})
+
+    def test_area_islands_and_holes(self):
+        from scripts import head_area_panels as area
+
+        mask = np.zeros((9, 9), bool)
+        mask[1:6, 1:6] = True
+        mask[3, 3] = False
+        mask[6, 6] = True
+        parts = list(area.components(mask))
+        self.assertEqual([len(x[2]) for x in parts], [2, 1])
+        self.assertEqual([int(x[0].sum()) for x in parts], [24, 1])
+
+    def test_hull_distance_tolerance(self):
+        from scripts import head_area_panels as area
+
+        front = np.ones((8, 8), bool)
+        side = front.copy()
+        side[:, 4:] = False
+        for height, expected in ((5.5, area.PASS), (5.51, area.ERROR)):
+            rows, packed, _ = area.sections(front * 7, front, [height], panel.FRONT)
+            result = area.audit(rows, packed, front, side, None)
+            self.assertEqual(result["status"], expected)
+            self.assertEqual(result["rawStatus"], area.ERROR)
