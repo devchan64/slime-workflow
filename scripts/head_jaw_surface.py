@@ -12,6 +12,7 @@ from scipy.spatial import cKDTree
 
 from scripts import head_jaw_flow as flow
 from scripts import head_jaw_match as match
+from scripts import head_jaw_profile as profile
 
 REVIEW = "review"
 COORDS = "coords"
@@ -137,6 +138,7 @@ def balance_width(points, camera, depth, gain):
 
 
 CHEEK_OPTION = "--cheek-lift"
+PROFILE_OPTION = "--profile-limit"
 
 
 def blend_cheek(points, camera, depth, lift):
@@ -173,6 +175,7 @@ def run(
     workers,
     balance=None,
     cheek_lift=None,
+    profile_limit=None,
 ):
     data = match.cache.load(root, reference, registration)
     raw = json.loads((root / match.trial.INPUTS / match.trial.VIEWS).read_text())
@@ -189,7 +192,10 @@ def run(
         base = points if balance is None else soften_throat(points, faces)
         depth, visible = match.ear.render(base, faces, views, 2)
         camera = match.ear.review.camera(2, views)
-        if cheek_lift is not None:
+        if profile_limit is not None:
+            with np.load(guide / match.ARCHIVE) as aligned:
+                q = profile.shape(base, camera, depth, aligned, profile_limit)
+        elif cheek_lift is not None:
             q = blend_cheek(base, camera, depth, cheek_lift)
         elif balance is not None:
             q = balance_width(base, camera, depth, balance)
@@ -216,4 +222,5 @@ if __name__ == "__main__":
     mode = parser.add_mutually_exclusive_group()
     mode.add_argument(BALANCE_OPTION, type=float)
     mode.add_argument(CHEEK_OPTION, type=float)
+    mode.add_argument(PROFILE_OPTION, type=float)
     run(**vars(parser.parse_args()))
