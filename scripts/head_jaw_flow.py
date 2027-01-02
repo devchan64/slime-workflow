@@ -112,10 +112,24 @@ def stroke_residual(before, after, valid):
     return float(np.percentile(residual[band], 99))
 
 
+def cheek_rebound(mesh, valid):
+    """정합한 볼 중앙의 세로 단면에서 하방으로 다시 돌출한 최대 깊이(mm)를 반환한다."""
+    region = np.s_[248:279, 230:251]
+    values = mesh[region]
+    if (
+        values.shape != (31, 21)
+        or not valid[region].all()
+        or not np.isfinite(values).all()
+    ):
+        raise ValueError("볼 중앙의 정합 깊이가 누락됐습니다.")
+    return float(np.max(values - np.minimum.accumulate(values, axis=0)))
+
+
 def measure(folder, baseline=None):
     with np.load(folder / match.ARCHIVE) as data:
         args = data[REFERENCE], data[MESH], data[COMMON]
         stats = {**compare(*args), **sections(*args)}
+        stats["cheekReboundMm"] = cheek_rebound(data[MESH], data[COMMON])
         if baseline:
             with np.load(baseline / match.ARCHIVE) as base:
                 if not np.array_equal(

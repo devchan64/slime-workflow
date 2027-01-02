@@ -34,3 +34,12 @@ class JawFlowTest(unittest.TestCase):
         self.assertAlmostEqual(flow.stroke_residual(x, q, valid), 0)
         q[310, 220:260] -= 1
         self.assertGreater(flow.stroke_residual(x, q, valid), 0)
+
+    def test_rebound_measures_whole_rise(self):
+        depth = np.ones((414, 414))
+        valid = np.ones_like(depth, bool)
+        depth[260:263, 240] = [0.2, 0.4, 0.7]
+        self.assertAlmostEqual(flow.cheek_rebound(depth, valid), 0.8)
+        valid[261, 240] = False
+        with self.assertRaises(ValueError):
+            flow.cheek_rebound(depth, valid)

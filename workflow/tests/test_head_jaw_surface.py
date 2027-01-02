@@ -54,3 +54,17 @@ class JawSurfaceTest(unittest.TestCase):
                 ),
                 np.array([[0, 1, 2]]),
             )
+
+    def test_cheek_symmetry_and_protection(self):
+        p = (
+            np.array([[60, 255, 242], [-60, 255, 242], [30, 255, 242], [60, 300, 242]])
+            / 1000
+        )
+        camera = np.zeros(3), np.eye(3)[[2, 1, 0]]
+        depth = np.full((414, 414), 60.0)
+        q = jaw.blend_cheek(p, camera, depth, 2.4)
+        self.assertAlmostEqual(q[0, 0], 0.0624)
+        self.assertAlmostEqual(q[0, 0], -q[1, 0])
+        np.testing.assert_array_equal(p[2:], q[2:])
+        with self.assertRaises(ValueError):
+            jaw.blend_cheek(p, camera, depth, 4)

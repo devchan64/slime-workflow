@@ -136,7 +136,44 @@ def balance_width(points, camera, depth, gain):
     return result
 
 
-def run(root, reference, registration, source, guide, out, workers, balance=None):
+CHEEK_OPTION = "--cheek-lift"
+
+
+def blend_cheek(points, camera, depth, lift):
+    """r27.354에서 확인한 볼의 세로 굴곡을 완화한다. 폭 보정은 mm 단위다."""
+    if depth.shape != (414, 414) or not 0 <= lift <= 3:
+        raise ValueError("측면 크기와 볼 보정량을 확인하세요.")
+    origin, basis = camera
+    u, w = origin[:2, None] + basis[:2, 1:] @ points[:, 1:].T * 1000
+    width = abs(points[:, 0]) * 1000
+    s = match.ear.fresh.head.smooth
+    y, x = np.indices(depth.shape)
+    delta = gaussian_filter(depth, (11, 3)) - depth
+    delta += lift * np.exp(-(((x - 242) / 27) ** 2) - ((y - 255) / 22) ** 2)
+    delta *= (
+        s((x - 200) / 22) * s((291 - y) / 17) * s((296 - x) / 24) * s((y - 220) / 21)
+    )
+    q = points.copy()
+    q[:, 0] += (
+        0.001
+        * np.sign(points[:, 0])
+        * s((width - 37) / 13)
+        * map_coordinates(delta, [w, u], order=1)
+    )
+    return q
+
+
+def run(
+    root,
+    reference,
+    registration,
+    source,
+    guide,
+    out,
+    workers,
+    balance=None,
+    cheek_lift=None,
+):
     data = match.cache.load(root, reference, registration)
     raw = json.loads((root / match.trial.INPUTS / match.trial.VIEWS).read_text())
     views = match.ear.cut.aligned_views(raw)
@@ -152,11 +189,12 @@ def run(root, reference, registration, source, guide, out, workers, balance=None
         base = points if balance is None else soften_throat(points, faces)
         depth, visible = match.ear.render(base, faces, views, 2)
         camera = match.ear.review.camera(2, views)
-        q = (
-            shape(base, camera, depth, visible, path)
-            if balance is None
-            else balance_width(base, camera, depth, balance)
-        )
+        if cheek_lift is not None:
+            q = blend_cheek(base, camera, depth, cheek_lift)
+        elif balance is not None:
+            q = balance_width(base, camera, depth, balance)
+        else:
+            q = shape(base, camera, depth, visible, path)
         match.contour_shape.region_transfer.verify(points, q, faces, [])
         return q
 
@@ -175,5 +213,7 @@ if __name__ == "__main__":
     for arg in ("root", "reference", "registration", "source", "guide", "out"):
         parser.add_argument(arg, type=Path)
     parser.add_argument(match.jaw.expression.WORKERS_OPTION, type=int, default=1)
-    parser.add_argument(BALANCE_OPTION, type=float)
+    mode = parser.add_mutually_exclusive_group()
+    mode.add_argument(BALANCE_OPTION, type=float)
+    mode.add_argument(CHEEK_OPTION, type=float)
     run(**vars(parser.parse_args()))
