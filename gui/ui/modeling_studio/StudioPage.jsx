@@ -627,6 +627,7 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
       eyeOpening: review.eyeOpening,
       yawComparison: review.yawComparison,
       earPlacement: review.earPlacement,
+      primaryContours: review.primaryContours,
       earVolume: review.earVolume,
       shadedComparison: review.shadedComparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },
     };
@@ -1135,9 +1136,10 @@ export default function ModelingStudioPage() {
             )}
             {studioRevisionData.reviewId && (
               <details open>
-                <summary>8방향 원화 비교 · 원화 / 무채색 / 채색</summary>
+                <summary>{studioRevisionData.primaryContours ? "측면 원화 / 무채색 / 실루엣 차이" : "8방향 원화 비교 · 원화 / 무채색 / 채색"}</summary>
                 <img src={referencePngPrefix + studioRevisionData.comparison}
-                  alt={studioRevisionData.reviewLabel + ' 8방향 원화 비교'} />
+                  alt={studioRevisionData.reviewLabel + ' 원화 비교'} />
+                {studioRevisionData.primaryContours && <img src={referencePngPrefix + studioRevisionData.primaryContours} alt="측면 등고선 원화 / 메시 / 중첩" />}
               </details>
             )}
             {!studioRevisionData.reviewId && activeWorkspaceStage === workspace.review && (
