@@ -261,3 +261,15 @@ class PanelTest(unittest.TestCase):
         choices[2] = np.array([0.0])
         source[2] = 0.0
         np.testing.assert_array_equal(cheek.path(source, target, choices), source)
+
+    def test_reference_curvature_does_not_copy_absolute_depth(self):
+        from scripts import head_cheek_stack as cheek
+
+        source = np.full(5, 10.0)
+        target = source.copy()
+        target[2] = 15
+        choices = [np.array([10.0]) for _ in source]
+        choices[2] = np.array([10.0, 10.5, 11.0])
+        flat = cheek.path(source, target, choices, source + 50)
+        np.testing.assert_array_equal(flat, source)
+        self.assertGreater(cheek.path(source, target, choices)[2], flat[2])
