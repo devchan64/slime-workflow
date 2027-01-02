@@ -1,0 +1,326 @@
+"""r27.28의 세 접촉선 고정 후 양 시점 연결선의 간격만 반복 정합한다."""
+
+import argparse
+import hashlib
+import itertools
+import json
+import tempfile
+from pathlib import Path
+
+import numpy as np
+from scipy.optimize import linprog
+from scipy.spatial import cKDTree
+
+from scripts import head_locked_spacing as lock
+from scripts import head_peak_alignment as peak
+
+p = lock.p
+full = lock.full
+KEYS = ("F105", "S062", "S063")
+STEPS = 5
+MIN_STEP = 0.01
+RELAX = 0.55
+
+
+def bounds(line, mask, front):
+    """투영 구간의 모든 정수 행을 검사한다. 한 행보다 짧으면 최근접 행을 쓴다."""
+    y = line.xy[:, 1]
+    rows = np.arange(int(np.rint(y.min())), int(np.rint(y.max())) + 1)
+    if front:
+        left, right = p.limits(mask, p.SIDE)
+        low = float(left[rows].max())
+        high = float(right[rows].min())
+        # 턱과 목 사이의 빈 공간으로 이어지는 상한은 실제 공통 셀까지 낮춘다.
+        common = np.flatnonzero(mask[rows].all(axis=0))
+        if not len(common):
+            raise ValueError("공통 투영 구간이 없습니다.")
+        high = min(high, float(common[-1]))
+        gaps = np.flatnonzero(np.diff(common) > 1)
+        if len(gaps):
+            low = float(common[gaps[-1] + 1])
+    else:
+        low = 0.0
+        high = float(peak.half_extent(mask)[rows].min())
+        # 귀와 두상 사이의 빈 열은 통과할 수 없다. 최고선은 외측 섬에 접촉한다.
+        common = mask[rows, : len(mask) // 2].all(axis=0)
+        if line.name not in KEYS and not common.all():
+            high = min(high, full.MID - np.flatnonzero(~common)[-1] - 1)
+        if not np.isfinite(high) or high < 0 or not common[round(full.MID - high)]:
+            raise ValueError("정면 실루엣 안의 접촉점을 확인하세요.")
+    if not np.isfinite(high) or high < low:
+        raise ValueError("교차 실루엣이 비었습니다.")
+    return low, high
+
+
+def order(lines, z, front):
+    """서로 다른 기준 높이의 순서를 유지하고 정면의 대칭 경로를 묶는다."""
+    groups = [np.where(np.round(z, 7) == v)[0] for v in np.unique(np.round(z, 7))]
+    for before, after in itertools.pairwise(groups):
+        for i in before:
+            for j in after:
+                yield i, j, MIN_STEP
+    if front:
+        for i, j, low, high in lock.constraints(lines, z):
+            if low == high == 0:
+                yield i, j, 0
+                yield j, i, 0
+            elif np.isfinite(high):
+                yield i, j, MIN_STEP
+
+
+def problem(lines, z, mask, front):
+    limits = [bounds(line, mask, front) for line in lines]
+    fixed = [
+        (hi, hi) if line.name in KEYS else (lo, hi)
+        for line, (lo, hi) in zip(lines, limits, strict=True)
+    ]
+    pairs = list(order(lines, z, front))
+    neighbors = p.neighbors(lines)
+    n = len(z)
+    eye = np.eye(n)
+    matrix = np.array([eye[i] - eye[j] for i, j, _ in pairs])
+    rhs = -np.array([v for _, _, v in pairs])
+    result = linprog(np.zeros(n), A_ub=matrix, b_ub=rhs, bounds=fixed)
+    if not result.success:
+        raise ValueError(result.message)
+    return fixed, matrix, rhs, neighbors
+
+
+def optimize(lines, base, problem_data, target, front):
+    """접촉과 순서를 강제하고, 인접 레이어 간격 변화와 대응 오차를 함께 줄인다."""
+    from scipy.sparse import eye, hstack, vstack
+
+    fixed, order_matrix, rhs, neighbors = problem_data
+    identity = np.eye(len(lines))
+    differences = np.array([identity[j] - identity[i] for i, j in neighbors])
+    original = differences @ np.array([line.initial for line in lines])
+    floor = 0.4 if front else lock.MIN_RATIO
+    design = np.vstack([identity, identity, differences])
+    goals = np.r_[target, base, differences @ base]
+    weights = np.r_[
+        np.ones(len(base)), np.full(len(base), 0.15), 0.3 / np.sqrt(original)
+    ]
+    slack = -eye(len(goals))
+    matrix = vstack(
+        [
+            hstack([design, slack]),
+            hstack([-design, slack]),
+            np.hstack(
+                [
+                    np.vstack([order_matrix, -differences]),
+                    np.zeros((len(rhs) + len(original), len(goals))),
+                ]
+            ),
+        ]
+    )
+    limits = np.r_[goals, -goals, rhs, -floor * original]
+    result = linprog(
+        np.r_[np.zeros(len(lines)), weights],
+        A_ub=matrix,
+        b_ub=limits,
+        bounds=fixed + [(0, None)] * len(goals),
+    )
+    if not result.success:
+        raise ValueError(result.message)
+    values = result.x[: len(lines)]
+    if np.any(order_matrix @ values > rhs + lock.EPS):
+        raise ValueError("등고선 순서 위반")
+    return values
+
+
+def points(lines, heights, front):
+    group = p.FRONT if front else p.SIDE
+    return [p.points(group, l, z) for l, z in zip(lines, heights, strict=True)]
+
+
+def correspond(clouds, levels, front):
+    """오른쪽 공통 전방만 비교한다. 뒤통수의 미관측 부분은 최적화에서 제외한다."""
+    other = np.vstack(clouds[not front])
+    other = other[(other[:, 0] >= 0) & (other[:, 2] >= full.MID)]
+    tree = cKDTree(other)
+    axis = 2 if front else 0
+    targets = levels[front].copy()
+    errors = []
+    for i, cloud in enumerate(clouds[front]):
+        sample = cloud[(cloud[:, 0] >= 0) & (cloud[:, 2] >= full.MID)]
+        if not len(sample):
+            continue
+        distances, index = tree.query(sample)
+        errors.extend(distances)
+        targets[i] += RELAX * np.median(other[index, axis] - levels[front][i])
+    return targets, float(np.mean(errors))
+
+
+def panels(lines, heights):
+    lateral = lines[False]
+    mirror = [
+        p.Line(full.MIRROR + l.name, "반대 측면", -l.raw, -l.initial, l.xy, None, None)
+        for l in lateral
+    ]
+    groups = {p.FRONT: lines[True], p.SIDE: lateral + mirror}
+    levels = {p.FRONT: heights[True], p.SIDE: np.r_[heights[False], -heights[False]]}
+    curves = {
+        l.name: p.points(key, l, z)
+        for key, items in groups.items()
+        for l, z in zip(items, levels[key], strict=True)
+    }
+    return groups, levels, curves
+
+
+def check_masks(curves, front_mask, side_mask):
+    for name, points3 in curves.items():
+        front = name.startswith(lock.FRONT_KEY)
+        mask = side_mask if front else front_mask
+        col = points3[:, 2] if front else full.MID - points3[:, 0]
+        y = np.rint(points3[:, 1]).astype(int)
+        x = np.rint(col).astype(int)
+        if (
+            np.any((y < 0) | (y >= mask.shape[0]))
+            or np.any((x < 0) | (x >= mask.shape[1]))
+            or not mask[y, x].all()
+        ):
+            raise ValueError(f"{name} 실루엣 초과")
+
+
+def validate(original, saved, problems, lines, heights):
+    if lock.fingerprints(saved) != lock.fingerprints(original):
+        raise ValueError("평면 형상 변경")
+    for front in (True, False):
+        fixed, matrix, rhs, _ = problems[front]
+        values = heights[front]
+        if np.any(matrix @ values > rhs + lock.EPS):
+            raise ValueError("순서 역전")
+        for l, z, (lo, hi) in zip(lines[front], values, fixed, strict=True):
+            if not lo - lock.EPS <= z <= hi + lock.EPS:
+                raise ValueError("외곽 또는 고정점 위반")
+            if not np.all(saved[l.name][:, 2 if front else 0] == z):
+                raise ValueError("저장 높이 변경")
+            if not front and not np.all(saved[full.MIRROR + l.name][:, 0] == -z):
+                raise ValueError("반사 높이 변경")
+
+
+def save(folder, original, panels_data, report, problems, lines, heights):
+    groups, levels, curves = panels_data
+    np.savez_compressed(folder / p.TRACES, **curves)
+    with np.load(folder / p.TRACES) as archive:
+        saved = dict(archive)
+    validate(original, saved, problems, lines, heights)
+    report["verifiedHash"] = lock.signature(lock.fingerprints(saved))
+    rows = []
+    for name, xyz in saved.items():
+        front = name.startswith(lock.FRONT_KEY)
+        axis = 2 if front else 0
+        rows.append(
+            {
+                "id": name,
+                "region": p.FRONT if front else p.SIDE,
+                "xy": xyz[:, [2 - axis, 1]].tolist(),
+                "base": original[name][0, axis],
+                "height": xyz[0, axis],
+            }
+        )
+    payload = {
+        "rows": rows,
+        "warnings": [],
+        "whole": True,
+        "profiles": True,
+        "scale": 0.9,
+        "center": full.CENTER.tolist(),
+        "locked": True,
+    }
+    html = (
+        Path(p.__file__)
+        .with_name(p.TEMPLATE)
+        .read_text()
+        .replace(lock.SOURCE_TITLE, full.TITLE)
+    )
+    (folder / p.VIEWER).write_text(
+        html.replace(lock.TEMPLATE_DATA, json.dumps(payload, allow_nan=False))
+    )
+    full.grid(groups, levels).save(folder / p.AFTER)
+    full.grid(groups, levels, yaws=(-90, 90), pitches=(0,)).save(folder / lock.PROFILE)
+    (folder / p.REPORT).write_text(json.dumps(report, indent=2, allow_nan=False))
+
+
+def run(root, revision):
+    reviews = root / p.head.REVIEWS
+    if (
+        root.name != p.head.PROJECT
+        or not p.overlay.REVISION.fullmatch(revision)
+        or reviews.is_symlink()
+    ):
+        raise ValueError("프로젝트 또는 검수 번호 오류")
+    prefix, number = revision.rsplit(".", 1)
+    destinations = [reviews / f"{prefix}.{int(number) + i}" for i in range(STEPS)]
+    if any(d.exists() or d.is_symlink() for d in destinations):
+        raise FileExistsError("미사용 연속 검수 번호가 필요합니다.")
+    source = reviews / lock.BASE / p.TRACES
+    if hashlib.sha256(source.read_bytes()).hexdigest() != lock.SOURCE_SHA:
+        raise ValueError("기준 파일 변경")
+    with np.load(source) as archive:
+        original = dict(archive)
+    masks, fields, hashes = p.source_masks(root, whole=True)
+    if hashes != json.loads((source.parent / p.REPORT).read_text())["cacheHashes"]:
+        raise ValueError("캐시 변경")
+    f = masks[p.FRONT]
+    f = f & f[:, ::-1]
+    s = masks[p.SIDE]
+    a = fields[p.FRONT]
+    width = p.head.half_width(s, fields[p.SIDE], open_row=None)
+    lines = {
+        True: full.traces((a + a[:, ::-1]) / 2, f, True),
+        False: full.traces(width, s, False),
+    }
+    base = {
+        k: np.array([original[l.name][0, 2 if k else 0] for l in items])
+        for k, items in lines.items()
+    }
+    lock.verify(original, panels(lines, base)[2])
+    problems = {k: problem(lines[k], base[k], s if k else f, k) for k in lines}
+    levels = {k: optimize(lines[k], base[k], problems[k], base[k], k) for k in lines}
+    with tempfile.TemporaryDirectory(dir=reviews) as tmp:
+        for i, dest in enumerate(destinations, 1):
+            folder = Path(tmp) / dest.name
+            folder.mkdir()
+            clouds = {k: points(lines[k], levels[k], k) for k in lines}
+            targets = {k: correspond(clouds, levels, k)[0] for k in lines}
+            levels = {
+                k: optimize(lines[k], base[k], problems[k], targets[k], k)
+                for k in lines
+            }
+            clouds = {k: points(lines[k], levels[k], k) for k in lines}
+            errors = [correspond(clouds, levels, k)[1] for k in lines]
+            report = {
+                "base": lock.BASE,
+                "revision": dest.name,
+                "trial": i,
+                "cacheHashes": hashes,
+                "shapeHash": lock.signature(lock.fingerprints(original)),
+                "errors": errors,
+            }
+            panel_data = panels(lines, levels)
+            check_masks(panel_data[2], f, s)
+            report.update(
+                outside=0,
+                anchors={
+                    key: float(
+                        panel_data[2][key][
+                            0, 2 if key.startswith(lock.FRONT_KEY) else 0
+                        ]
+                    )
+                    for key in KEYS
+                },
+            )
+            save(folder, original, panel_data, report, problems, lines, levels)
+            print(dest.name, errors)
+        for dest in destinations:
+            (Path(tmp) / dest.name).rename(dest)
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("revision")
+    run(
+        p.head.contract.STUDIO_PROJECT_ROOT / p.head.PROJECT,
+        parser.parse_args().revision,
+    )

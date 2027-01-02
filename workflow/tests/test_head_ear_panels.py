@@ -56,6 +56,25 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(split_ray([1, 1, 0, 0, 1, 1]), (4, 5, 1))
         self.assertEqual(split_ray([1, 0, 1, 0, 1]), (4, 4, 2))
 
+    def test_peak_bounds_include_rounded_endpoint_and_ear_gap(self):
+        from scripts import head_peak_spacing as fit
+
+        mask = np.ones((414, 414), bool)
+        mask[223, 347:] = False
+        line = panel.Line("F105", panel.FRONT, 1, 1,
+                          np.array([[0, 223.43], [1, 258.49]]), None, None)
+        self.assertEqual(fit.bounds(line, mask, True)[1], 346)
+        mask[:] = True
+        mask[163:166, :71] = False
+        mask[163:166, 90:92] = False
+        line = panel.Line("S061", panel.SIDE, 1, 1,
+                          np.array([[135, 163], [145, 165]]), None, None)
+        self.assertEqual(fit.bounds(line, mask, False)[1], 114.5)
+        with self.assertRaises(ValueError):
+            fit.check_masks({"S061": np.array([[115.49, 164, 144]])}, mask, mask)
+        line.name = "S063"
+        self.assertEqual(fit.bounds(line, mask, False)[1], 135.5)
+
     def lines(self):
         xy = np.array([[4.0, 2.0], [6.0, 4.0]])
         return [
