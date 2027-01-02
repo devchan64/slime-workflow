@@ -493,6 +493,18 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(slices[160, 205, 0], 3)
         self.assertEqual(volume.ANGLES, (-90, -45, 0, 45, 90))
 
+    def test_volume_guard_prevents_compensating_across_regions(self):
+        from scripts.head_volume_review import volume_guard
+
+        base = np.full((414, 10, 10), 3, dtype=np.uint8)
+        base[320, 0, 0] = 0
+        candidate = base.copy()
+        candidate[320, 0, 0] = 3
+        self.assertEqual(volume_guard(base, candidate)["join"], 1)
+        candidate[315] = 0
+        with self.assertRaises(ValueError):
+            volume_guard(base, candidate)
+
     def test_raw_level_count(self):
         from scripts import head_raw_spacing as raw
 

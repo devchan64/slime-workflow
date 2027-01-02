@@ -118,3 +118,21 @@ def render_review(folder, report, slices):
     im = Image.fromarray(atlas)
     im.putpalette([*p.DARK, *p.COLORS[p.FRONT], *p.COLORS[p.SIDE], 245, 245, 230])
     im.save(folder / ATLAS)
+
+
+def volume_guard(reference, candidate, tolerance=0.0005):
+    """공통 점유량을 두정부·목 연결부·목 하단으로 나눠 검사한다. 형상 채택 판정과 구분한다."""
+    if reference.shape != candidate.shape or reference.ndim != 3:
+        raise ValueError("동일한 단층 좌표계가 필요합니다.")
+    changes = {}
+    for name, rows in {
+        "crown": slice(0, 60),
+        "join": slice(310, 350),
+        "neck": slice(350, None),
+    }.items():
+        before = int(np.count_nonzero(reference[rows] == 3))
+        after = int(np.count_nonzero(candidate[rows] == 3))
+        if abs(after - before) > before * tolerance:
+            raise ValueError(f"{name} 공통 부피 허용 범위 초과")
+        changes[name] = after - before
+    return changes
