@@ -136,3 +136,13 @@ class PanelTest(unittest.TestCase):
         )
         self.assertEqual(result["sample"]["ahead"], 1)
         self.assertEqual(result["sample"]["mean"], 1.5)
+
+    def test_spacing_warning_at_solver_boundary(self):
+        from scripts import head_panel_sweep as sweep
+
+        self.assertTrue(sweep.regular_spacing(0.5 - 1e-14))
+        self.assertTrue(sweep.regular_spacing(1.75 + 1e-14))
+        self.assertFalse(sweep.regular_spacing(0.499))
+        self.assertFalse(sweep.regular_spacing(1.751))
+        with self.assertRaises(ValueError):
+            sweep.spacing_limits({"spacingLimits": [0, 3]})

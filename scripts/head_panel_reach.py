@@ -100,8 +100,20 @@ def stats(values, heights, mask):
     }
 
 
+DEFAULT_SPACING = (0.51, 1.74)
+
+
 def protected_fit(
-    lines, z, prior, samples, area, *, focus=None, radius_limit=14, ear_budget=0
+    lines,
+    z,
+    prior,
+    samples,
+    area,
+    *,
+    focus=None,
+    radius_limit=14,
+    ear_budget=0,
+    spacing=DEFAULT_SPACING,
 ):
     """기존 비교 축에서 부위별 절대 오차 총합이 증가하지 않게 한다."""
     from scipy.optimize import linprog
@@ -116,7 +128,7 @@ def protected_fit(
     for i, j in p.neighbors(lines):
         step = lines[j].initial - lines[i].initial
         rows.extend([eye[j] - eye[i], eye[i] - eye[j]])
-        limits.extend([1.74 * step, -0.51 * step])
+        limits.extend([spacing[1] * step, -spacing[0] * step])
     keys = {}
     bounds = []
     for i, line in enumerate(lines):
@@ -136,6 +148,11 @@ def protected_fit(
         keep = (area == name) & np.isfinite(original)
         budget = ear_budget if name == EAR else 0
         restrictions.append((keep, base[keep].sum() + budget * keep.sum()))
+    if focus is not None:
+        # 신규 이마 표본도 별도로 보호해 사후 탈락하는 해를 피한다.
+        keep = (area == BROW) & np.isnan(original) & np.isfinite(current)
+        original[keep] = current[keep]
+        restrictions.append((keep, abs(current[keep] - z[index[keep]]).sum()))
     matrix = list(np.pad(np.array(rows), ((0, 0), (0, 1))))
     objective = np.r_[np.zeros(len(lines)), 1.0]
     valid = np.isfinite(current)

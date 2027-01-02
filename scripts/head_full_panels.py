@@ -143,10 +143,10 @@ def local_fit(lines, baseline, samples):
     return result.x[idx]
 
 
-def grid(groups, levels):
-    sheet = Image.new("RGB", (SIZE * 3, SIZE * 3), p.DARK)
-    for i, pitch in enumerate(p.overlay.PITCHES):
-        for j, yaw in enumerate(p.overlay.YAWS):
+def grid(groups, levels, *, yaws=p.overlay.YAWS, pitches=p.overlay.PITCHES):
+    sheet = Image.new("RGB", (SIZE * len(yaws), SIZE * len(pitches)), p.DARK)
+    for i, pitch in enumerate(pitches):
+        for j, yaw in enumerate(yaws):
             rot = Rotation.from_euler("yx", [yaw, pitch], degrees=True)
             tile = Image.new("RGB", (SIZE, SIZE), p.DARK)
             draw = ImageDraw.Draw(tile)

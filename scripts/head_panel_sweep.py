@@ -19,6 +19,7 @@ ALL = "all"
 EXISTING = "existing"
 
 
+PROFILE_GRID = "profiles-90.png"
 FOCUS_GRID = "focus-nine.png"
 
 
@@ -75,7 +76,27 @@ def measure(z, index, target, groups):
     return result
 
 
-def sweep(lines, z, values, area, recovered, radii, ear_budget):
+def regular_spacing(ratio):
+    # 해법의 부동소수점 잔차로 경계값이 경고로 분류되는 것을 막는다.
+    return p.SCALE_LOW - 1e-9 <= ratio <= p.SCALE_HIGH + 1e-9
+
+
+def spacing_limits(payload):
+    bounds = payload.get("spacingLimits", list(reach.DEFAULT_SPACING))
+    if (
+        not isinstance(bounds, list)
+        or len(bounds) != 2
+        or any(type(v) not in (int, float) for v in bounds)
+        or not p.MIN_RATIO <= bounds[0] <= reach.DEFAULT_SPACING[0]
+        or not reach.DEFAULT_SPACING[1] <= bounds[1] <= p.MAX_RATIO
+    ):
+        raise ValueError("간격 배율 하한과 상한을 확인하세요.")
+    return tuple(bounds)
+
+
+def sweep(
+    lines, z, values, area, recovered, radii, ear_budget, spacing=reach.DEFAULT_SPACING
+):
     index = np.repeat(np.arange(len(lines)), list(map(len, values)))
     target = np.concatenate(values)
     focus = recovered & np.isin(area, ZONES)
@@ -108,6 +129,7 @@ def sweep(lines, z, values, area, recovered, radii, ear_budget):
             focus=focus,
             radius_limit=radius,
             ear_budget=ear_budget,
+            spacing=spacing,
         )
         scores = measure(candidate, index, target, groups)
         safe = all(
@@ -172,7 +194,12 @@ def run(root, payload):
     ear_budget = payload.get("earBudget", 0)
     if type(ear_budget) not in (int, float) or not 0 <= ear_budget <= 1:
         raise ValueError("귀 교점 허용량은 0~1px입니다.")
-    fitted, report = sweep(front, z, values, area, recovered, radii, ear_budget)
+    spacing = spacing_limits(payload)
+    fitted, report = sweep(
+        front, z, values, area, recovered, radii, ear_budget, spacing
+    )
+    report["spacingLimits"] = spacing
+
     report["earBudget"] = ear_budget
     new = reach.panels(front, expanded, side, fitted)
     index = np.repeat(np.arange(len(front)), list(map(len, values)))
@@ -181,6 +208,12 @@ def run(root, payload):
         (fitted[j] - fitted[i]) / (front[j].initial - front[i].initial)
         for i, j in p.neighbors(front)
     ]
+    warnings = [
+        {"from": front[i].name, "to": front[j].name, "ratio": v}
+        for (i, j), v in zip(p.neighbors(front), ratios, strict=True)
+        if not regular_spacing(v)
+    ]
+    report["warnings"] = len(warnings)
     report.update(
         base=source,
         revision=revision,
@@ -196,10 +229,11 @@ def run(root, payload):
     data = {
         "rows": new[3],
         "previous": old[3],
-        "warnings": [],
+        "warnings": warnings,
         "center": full.CENTER.tolist(),
         "scale": 0.9,
         "whole": True,
+        "profiles": True,
     }
     html = (
         Path(p.__file__)
@@ -228,6 +262,12 @@ def run(root, payload):
                 )
         full.grid(*old[:2]).save(folder / p.BEFORE)
         full.grid(*new[:2]).save(folder / p.AFTER)
+        profiles = full.Image.new("RGB", (full.SIZE * 2, full.SIZE * 2), p.DARK)
+        for i, panels in enumerate((old, new)):
+            profiles.paste(
+                full.grid(*panels[:2], yaws=(-90, 90), pitches=(0,)), (0, i * full.SIZE)
+            )
+        profiles.save(folder / PROFILE_GRID)
         highlight(old, new).save(folder / FOCUS_GRID)
         np.savez_compressed(folder / p.TRACES, **new[2])
         (folder / p.VIEWER).write_text(html)
@@ -244,6 +284,9 @@ def main():
     parser.add_argument("--base", default=BASE)
     parser.add_argument("--radii", nargs="+", type=int, default=list(RADII))
     parser.add_argument("--ear-budget", type=float, default=0)
+    parser.add_argument(
+        "--spacing-limits", type=float, nargs=2, default=list(reach.DEFAULT_SPACING)
+    )
     args = parser.parse_args()
     print(
         json.dumps(
@@ -254,6 +297,7 @@ def main():
                     "revision": args.revision,
                     "radii": args.radii,
                     "earBudget": args.ear_budget,
+                    "spacingLimits": args.spacing_limits,
                 },
             ),
             indent=2,

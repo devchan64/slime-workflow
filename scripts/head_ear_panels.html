@@ -26,18 +26,19 @@ const region={upper:'상부',middle:'중부',lobe:'귓불',root:'귀 뿌리'};
 for(const r of data.rows)get('line').add(new Option(r.id+' · '+(region[r.region]??r.region)+' · '+r.height.toFixed(2),r.id));
 for(const [i,p] of data.warnings.entries())get('pairs').add(new Option(p.from+' ↔ '+p.to+'   '+p.ratio.toFixed(2)+'배',i));
 let other='';
+if(data.profiles) {ctx.canvas.height=1800;document.querySelector('h2').textContent+=' + 좌우 측면';}
 function draw(){
  const id=get('line').value,raw=get('initial').checked,delta=Number(get('shift').value);
  get('shift').disabled=!id||raw||(data.whole&&id[0]!=='F');
  const active=raw&&data.previous?data.previous:data.rows; const selected=active.find(r=>r.id===id);
  const height=r=>raw?r.base:r.height+(!get('shift').disabled&&r.id===id?delta:0);
  get('details').textContent=selected?('높이 '+height(selected).toFixed(2)+(data.whole?' / 기준 높이 '+selected.base.toFixed(2):' / 공통 범위 '+selected.lower.toFixed(1)+' ~ '+selected.upper.toFixed(1))+(other?' / 현재 간격 '+Math.abs(height(selected)-height(data.rows.find(r=>r.id===other))).toFixed(2):'')):'연결선 '+active.length+'개';
- ctx.clearRect(0,0,1350,1350);
+ ctx.clearRect(0,0,1350,ctx.canvas.height);
  const priority=r=>r.id===id?2:r.id===other?1:0;
  const rows=[...active].sort((a,b)=>priority(a)-priority(b));
- for(let i=0;i<9;i++){
- const yaw=i%3-1,pitch=1-Math.floor(i/3),a=yaw*Math.PI/4,b=pitch*Math.PI/4;
- ctx.save();ctx.translate(i%3*450+225,Math.floor(i/3)*450+225);
+ for(let i=0;i<(data.profiles?11:9);i++){
+ const yaw=i<9?i%3-1:(i===9?-2:2),pitch=i<9?1-Math.floor(i/3):0,a=yaw*Math.PI/4,b=pitch*Math.PI/4;
+ ctx.save();ctx.translate(i<9?i%3*450+225:(i-8)*450,Math.floor(i/3)*450+225);
  ctx.strokeStyle='#26394e';ctx.strokeRect(-224,-224,448,448);
  ctx.fillStyle='#acd2ee';ctx.font='17px sans-serif';ctx.fillText(yaw*45+'° / '+pitch*45+'°',-210,-196);
  for(const r of rows){
