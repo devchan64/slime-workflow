@@ -16,6 +16,10 @@ test('시트 경로와 검색 분류가 원본 저장 위치를 유지한다',()
   assert.equal(sheetTitle('assets/sprites/monsters/registered/slime/hurt-v1/sheet.png'),'slime · 피격 v1 · 등록본');
   const samples=[
     ['baseline','player/garam/sprite-sheets/garam-rest-front-right-60frames-v1.png'],
+    ['baselineBattle','player/trace/sprite-sheets/trace-spear-ready-right-28frames-main.png'],
+    ['baselineBattle','player/trace/sprite-sheets/trace-spear-attack-right-24frames-main.png'],
+    ['baselineBattle','player/trace/sprite-sheets/trace-spear-hurt-right-20frames-main.png'],
+    ['baseline','player/trace/sprite-sheets/trace-idle-front-right-28frames-main.png'],
     ['baselineBattle','player/garam/sprite-sheets/garam-longsword-slash-return-left-12fps-v1-p04.png'],
     ['baselineBattle','player/garam/sprite-sheets/garam-longsword-ready-right-29frames-v1.png'],
     ['baselineBattle','player/garam/sprite-sheets/garam-longsword-push-kick-right-24frames-v1.png'],

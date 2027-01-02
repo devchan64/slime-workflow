@@ -1,5 +1,5 @@
 schema: 1
-sha256: cfbbd91cbc04e6426e6c9948a3210d64f8abadb19781982c02b569f0eb5d0cec
+sha256: 8f163910ab5693b5a45e0c2dc7e7f05bdc42ef59f28f6f8795efa08fe1d03112
 sheets:
   - - player/trace/sprite-sheets/trace-idle-front-right-28frames-main.png
     - adopted_from: r27.3
@@ -1467,6 +1467,1446 @@ sheets:
         height: 4608
         width: 4096
       sourceSha256: 229440adfc4442f5bb6064e4e93e9f373acf65715d7c509b12419ed29a9be332
+  - - player/trace/sprite-sheets/trace-spear-attack-right-24frames-main.png
+    - adopted_from: r27.2
+      anchor_status: 시작 자세 발 기준점 고정
+      animation:
+        action: attack
+        direction: right
+        fps: 12
+        frame_order:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+          - 12
+          - 13
+          - 14
+          - 15
+          - 16
+          - 17
+          - 18
+          - 19
+          - 20
+          - 21
+          - 22
+          - 23
+          - 24
+        loop: false
+        page: 1
+        page_count: 1
+      approval: 사용자 채택
+      coordinates: trace-spear-attack-right-24frames-main.coordinates.json
+      description: 트레이스 기본 복장 사냥창 전투 공격 전진 찌르기 main
+      generation_source:
+        attempt: 5930996d296e4c9f9436c1285a809b03
+        fps: 24
+        input_sha256: 291a82f6fd315f77da3c2bcd22d5bb13b24bdcb5de311b4a25b2550dd8184ec1
+        job_id: 2027-01-02_09-47-10-d2702807
+        source_frames_one_based:
+          - 1
+          - 3
+          - 5
+          - 7
+          - 9
+          - 11
+          - 13
+          - 15
+          - 21
+          - 23
+          - 25
+          - 27
+          - 29
+          - 31
+          - 33
+          - 35
+          - 37
+          - 39
+          - 41
+          - 43
+          - 45
+          - 47
+          - 49
+          - 51
+      height: 4096
+      image: trace-spear-attack-right-24frames-main.png
+      image_sha256: c23bff8d0ad974f8fd72dbeac5affab8bd2b055cd10aa681dd32987220af8ab5
+      image_size:
+        - 6144
+        - 4096
+      layout:
+        columns: 6
+        frame_count: 24
+        frame_width: 1024
+        row_heights:
+          - 1024
+          - 1024
+          - 1024
+          - 1024
+        rows: 4
+      schema_version: 1
+      sha256: c23bff8d0ad974f8fd72dbeac5affab8bd2b055cd10aa681dd32987220af8ab5
+      width: 6144
+    - fps: 12
+      frames:
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.0
+          rect:
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.1
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 0
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.2
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 0
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.3
+          rect:
+            height: 1024
+            width: 1024
+            x: 3072
+            y: 0
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.4
+          rect:
+            height: 1024
+            width: 1024
+            x: 4096
+            y: 0
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.5
+          rect:
+            height: 1024
+            width: 1024
+            x: 5120
+            y: 0
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.6
+          rect:
+            height: 1024
+            width: 1024
+            x: 0
+            y: 1024
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.7
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 1024
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.8
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 1024
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.9
+          rect:
+            height: 1024
+            width: 1024
+            x: 3072
+            y: 1024
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.10
+          rect:
+            height: 1024
+            width: 1024
+            x: 4096
+            y: 1024
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.11
+          rect:
+            height: 1024
+            width: 1024
+            x: 5120
+            y: 1024
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.12
+          rect:
+            height: 1024
+            width: 1024
+            x: 0
+            y: 2048
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.13
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 2048
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.14
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 2048
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.15
+          rect:
+            height: 1024
+            width: 1024
+            x: 3072
+            y: 2048
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.16
+          rect:
+            height: 1024
+            width: 1024
+            x: 4096
+            y: 2048
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.17
+          rect:
+            height: 1024
+            width: 1024
+            x: 5120
+            y: 2048
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.18
+          rect:
+            height: 1024
+            width: 1024
+            x: 0
+            y: 3072
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.19
+          rect:
+            height: 1024
+            width: 1024
+            x: 1024
+            y: 3072
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.20
+          rect:
+            height: 1024
+            width: 1024
+            x: 2048
+            y: 3072
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.21
+          rect:
+            height: 1024
+            width: 1024
+            x: 3072
+            y: 3072
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.22
+          rect:
+            height: 1024
+            width: 1024
+            x: 4096
+            y: 3072
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+        - anchor:
+            x: 370
+            y: 788
+          frameId: frame.23
+          rect:
+            height: 1024
+            width: 1024
+            x: 5120
+            y: 3072
+          source:
+            anchorX: 370
+            anchorY: 788
+            height: 1024
+            width: 1024
+            x: 0
+            y: 0
+      image: trace-spear-attack-right-24frames-main.png
+      schemaVersion: 1
+      sha256: c23bff8d0ad974f8fd72dbeac5affab8bd2b055cd10aa681dd32987220af8ab5
+      sheet:
+        height: 4096
+        width: 6144
+      sourceSha256: c23bff8d0ad974f8fd72dbeac5affab8bd2b055cd10aa681dd32987220af8ab5
+  - - player/trace/sprite-sheets/trace-spear-hurt-right-20frames-main.png
+    - adopted_from: r27.1
+      anchor_status: 시작 자세 발 기준점 고정
+      animation:
+        action: hurt
+        direction: right
+        fps: 12
+        frame_order:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+          - 12
+          - 13
+          - 14
+          - 15
+          - 16
+          - 17
+          - 18
+          - 19
+          - 20
+        loop: false
+        page: 1
+        page_count: 1
+      approval: 사용자 채택
+      coordinates: trace-spear-hurt-right-20frames-main.coordinates.json
+      description: 트레이스 기본 복장 사냥창 전투 피격 main
+      generation_source:
+        attempt: 631daa63e89c4ee19d4cb54365bef8f4
+        fps: 24
+        input_sha256: d11383cc8a2a627f51737a32a72c9becec90f3c3e1d80c0d202456aec892a1a4
+        job_id: 2027-01-02_09-22-18-e6afca2d
+        source_frames_one_based:
+          - 1
+          - 3
+          - 5
+          - 7
+          - 9
+          - 11
+          - 13
+          - 15
+          - 17
+          - 19
+          - 21
+          - 23
+          - 25
+          - 27
+          - 29
+          - 31
+          - 33
+          - 35
+          - 37
+          - 39
+      height: 3072
+      image: trace-spear-hurt-right-20frames-main.png
+      image_sha256: eb2c537b08e3c94502017b4490335a410a02844c52c27b9cf37577907f8a0763
+      image_size:
+        - 3840
+        - 3072
+      layout:
+        columns: 5
+        frame_count: 20
+        frame_width: 768
+        row_heights:
+          - 768
+          - 768
+          - 768
+          - 768
+        rows: 4
+      schema_version: 1
+      sha256: eb2c537b08e3c94502017b4490335a410a02844c52c27b9cf37577907f8a0763
+      width: 3840
+    - fps: 12
+      frames:
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.0
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.1
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.2
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.3
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.4
+          rect:
+            height: 768
+            width: 768
+            x: 3072
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.5
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.6
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.7
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.8
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.9
+          rect:
+            height: 768
+            width: 768
+            x: 3072
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.10
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.11
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.12
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.13
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.14
+          rect:
+            height: 768
+            width: 768
+            x: 3072
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.15
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.16
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.17
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.18
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.19
+          rect:
+            height: 768
+            width: 768
+            x: 3072
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+      image: trace-spear-hurt-right-20frames-main.png
+      schemaVersion: 1
+      sha256: eb2c537b08e3c94502017b4490335a410a02844c52c27b9cf37577907f8a0763
+      sheet:
+        height: 3072
+        width: 3840
+      sourceSha256: eb2c537b08e3c94502017b4490335a410a02844c52c27b9cf37577907f8a0763
+  - - player/trace/sprite-sheets/trace-spear-ready-right-28frames-main.png
+    - adopted_from: r27.1
+      anchor_status: 시작 자세 발 기준점 고정
+      animation:
+        action: ready
+        direction: right
+        fps: 12
+        frame_order:
+          - 1
+          - 2
+          - 3
+          - 4
+          - 5
+          - 6
+          - 7
+          - 8
+          - 9
+          - 10
+          - 11
+          - 12
+          - 13
+          - 14
+          - 15
+          - 16
+          - 17
+          - 18
+          - 19
+          - 20
+          - 21
+          - 22
+          - 23
+          - 24
+          - 25
+          - 26
+          - 27
+          - 28
+        loop: true
+        page: 1
+        page_count: 1
+      approval: 사용자 채택
+      coordinates: trace-spear-ready-right-28frames-main.coordinates.json
+      description: 트레이스 기본 복장 사냥창 전투 준비 main
+      generation_source:
+        attempt: 24bf9929914540529dc5f4021ff7e8dc
+        fps: 24
+        input_sha256: d11383cc8a2a627f51737a32a72c9becec90f3c3e1d80c0d202456aec892a1a4
+        job_id: 2027-01-01_21-30-55-1f9913ff
+        source_frames_one_based:
+          - 1
+          - 3
+          - 5
+          - 7
+          - 9
+          - 11
+          - 13
+          - 15
+          - 17
+          - 19
+          - 21
+          - 23
+          - 25
+          - 27
+          - 29
+          - 31
+          - 33
+          - 35
+          - 37
+          - 39
+          - 41
+          - 43
+          - 45
+          - 47
+          - 49
+          - 51
+          - 53
+          - 55
+      height: 3072
+      image: trace-spear-ready-right-28frames-main.png
+      image_sha256: 02d151d6e3fb5ca3cf96924e44c7db9bcfc613b9e3edb6d8a1168c9bb8d43ec5
+      image_size:
+        - 5376
+        - 3072
+      layout:
+        columns: 7
+        frame_count: 28
+        frame_width: 768
+        row_heights:
+          - 768
+          - 768
+          - 768
+          - 768
+        rows: 4
+      schema_version: 1
+      sha256: 02d151d6e3fb5ca3cf96924e44c7db9bcfc613b9e3edb6d8a1168c9bb8d43ec5
+      width: 5376
+    - fps: 12
+      frames:
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.0
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.1
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.2
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.3
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.4
+          rect:
+            height: 768
+            width: 768
+            x: 3072
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.5
+          rect:
+            height: 768
+            width: 768
+            x: 3840
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.6
+          rect:
+            height: 768
+            width: 768
+            x: 4608
+            y: 0
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.7
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.8
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.9
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.10
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.11
+          rect:
+            height: 768
+            width: 768
+            x: 3072
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.12
+          rect:
+            height: 768
+            width: 768
+            x: 3840
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.13
+          rect:
+            height: 768
+            width: 768
+            x: 4608
+            y: 768
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.14
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.15
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.16
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.17
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.18
+          rect:
+            height: 768
+            width: 768
+            x: 3072
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.19
+          rect:
+            height: 768
+            width: 768
+            x: 3840
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.20
+          rect:
+            height: 768
+            width: 768
+            x: 4608
+            y: 1536
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.21
+          rect:
+            height: 768
+            width: 768
+            x: 0
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.22
+          rect:
+            height: 768
+            width: 768
+            x: 768
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.23
+          rect:
+            height: 768
+            width: 768
+            x: 1536
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.24
+          rect:
+            height: 768
+            width: 768
+            x: 2304
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.25
+          rect:
+            height: 768
+            width: 768
+            x: 3072
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.26
+          rect:
+            height: 768
+            width: 768
+            x: 3840
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+        - anchor:
+            x: 384
+            y: 646
+          frameId: frame.27
+          rect:
+            height: 768
+            width: 768
+            x: 4608
+            y: 2304
+          source:
+            anchorX: 384
+            anchorY: 646
+            height: 768
+            width: 768
+            x: 0
+            y: 0
+      image: trace-spear-ready-right-28frames-main.png
+      schemaVersion: 1
+      sha256: 02d151d6e3fb5ca3cf96924e44c7db9bcfc613b9e3edb6d8a1168c9bb8d43ec5
+      sheet:
+        height: 3072
+        width: 5376
+      sourceSha256: 02d151d6e3fb5ca3cf96924e44c7db9bcfc613b9e3edb6d8a1168c9bb8d43ec5
   - - player/trace/sprite-sheets/trace-walk-front-right-20frames-main.png
     - adopted_from: r27.3
       anchor_status: 공통 입력의 발 기준점 고정

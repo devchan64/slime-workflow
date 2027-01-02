@@ -37,3 +37,13 @@ r27.3 채택. 기본 복장 우측 사선이며 512×768px 원본 셀의 배경�
 - [대기 main](sprite-sheets/trace-idle-front-right-28frames-main.png) · 28프레임 · 7열×4행 · 반복
 - [걷기 main](sprite-sheets/trace-walk-front-right-20frames-main.png) · 20프레임 · 5열×4행 · 반복
 - [휴식 main](sprite-sheets/trace-rest-front-right-48frames-main.png) · 48프레임 · 8열×6행 · 앉기부터 일어서기까지 단발
+
+## 사냥창 전투 동작 시트
+
+기본 복장 우측 자세를 사냥복 편집의 기준으로 사용한다. 원본 배경과 그림자를 유지하고 12fps로 재생한다. 각 시트의 원본 작업과 입력 해시, 프레임 순서는 [트레이스 원장](../../../ledger/baselines/player-trace.yaml)에 기록한다.
+
+- [준비 main](sprite-sheets/trace-spear-ready-right-28frames-main.png) · r27.1 · 768×768 · 28프레임 · 반복
+- [공격 전진 찌르기 main](sprite-sheets/trace-spear-attack-right-24frames-main.png) · r27.2 · 1024×1024 · 24프레임 · 단발
+- [피격 main](sprite-sheets/trace-spear-hurt-right-20frames-main.png) · r27.1 · 768×768 · 20프레임 · 단발
+
+공격 영상은 창의 이동 여백을 확보하기 위해 시작 원화에서 인물을 왼쪽 14px, 위쪽 26px 옮긴 입력을 사용했다. 창 끝부분이 화면 밖으로 나간 구간은 시트에서 제외했다.

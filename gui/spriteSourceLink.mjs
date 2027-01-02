@@ -41,7 +41,7 @@ export function sheetSource(category){
 export function sheetCategory(path="",source=sheetSourceId.assets){
   if(source===sheetSourceId.baseline){
     const file=path.split("/").pop();
-    return /(?:^|-)(?:boxing|slash|attack|hurt|longsword-(?:ready|push-kick|thrust|strong-strike))(?:-|[.])/.test(file) ? sheetCategoryId.baselineBattle : sheetCategoryId.baseline;
+    return /(?:^|-)(?:boxing|slash|attack|hurt|spear-ready|longsword-(?:ready|push-kick|thrust|strong-strike))(?:-|[.])/.test(file) ? sheetCategoryId.baselineBattle : sheetCategoryId.baseline;
   }
   if(path.startsWith("assets/sprites/effects/"))return sheetCategoryId.effect;
   if(path.startsWith("assets/sprites/monsters/")){
