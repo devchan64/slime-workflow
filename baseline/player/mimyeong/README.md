@@ -27,3 +27,12 @@
 기본 복장 r27.3을 채택했다. 오른쪽을 바라보고 두 발에 체중을 고르게 싣는다. 어깨를 내리고 오른손은 허벅지 옆에서 봉 뒤쪽을 잡고 왼손은 앞쪽을 받친다. 밝은 눈금 세 줄이 있는 봉 끝이 전방을 향한다.
 
 [준비와 피격](saenyeok-staff-ready-hurt-right-main.png)은 768×768 시작 원화를 공유한다. [공격](saenyeok-staff-attack-right-main.png)은 같은 원화에 위 224px, 오른쪽 256px, 아래 32px 여백을 더한 1024×1024 입력이다.
+
+## 양손 스태프 전투 동작 시트
+
+기본 복장 r27.1 두 시트를 채택했다. 원본 배경과 그림자를 유지한 768×768px 셀을 12fps로 재생한다. 시작 자세에서 양발의 가로 중심과 발바닥 하단을 기준으로 두 동작의 앵커를 (375, 705)에 고정했다.
+
+- [전투 준비 main](sprite-sheets/saenyeok-staff-ready-right-28frames-main.png) · 28프레임 · 7열×4행 · 반복
+- [피격 main](sprite-sheets/saenyeok-staff-hurt-right-20frames-main.png) · 20프레임 · 5열×4행 · 단발
+
+[베이스라인 원장](../../../ledger/baselines/player-mimyeong.yaml)에 영상 작업 ID와 원본 프레임 번호를 기록했다.
