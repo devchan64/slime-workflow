@@ -2,6 +2,8 @@
 
 import argparse
 import json
+import multiprocessing
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -74,16 +76,20 @@ def sample(model, frame):
     if clip["name"] != CLIP:
         raise ValueError("복합 표정 클립을 확인하세요.")
     tr, rot = model.default_local_transforms()
+    weights_by_node = {}
     for channel in clip["channels"]:
         target = channel["target"]
         sampler = clip["samplers"][channel["sampler"]]
         values = model.read_accessor_values(sampler["output"])
         if target["path"] == WEIGHTS:
-            keys = values.reshape(-1, len(motion.HEAD_TARGETS))
-            i = int(frame)
-            weights = keys[i] + (keys[min(i + 1, len(keys) - 1)] - keys[i]) * (
-                frame - i
+            count = (
+                len(motion.HEAD_TARGETS) if target["node"] == model.names[HEAD] else 1
             )
+            keys = values.reshape(-1, count)
+            i = int(frame)
+            weights_by_node[target["node"]] = keys[i] + (
+                keys[min(i + 1, len(keys) - 1)] - keys[i]
+            ) * (frame - i)
         else:
             rot[target["node"]] = Slerp(
                 np.arange(len(values)), Rotation.from_quat(values)
@@ -91,8 +97,10 @@ def sample(model, frame):
     world = model.calculate_world_transforms(tr, rot)
     parts = []
     for node, prim, points, faces in model.collect_mesh_parts():
-        if node == model.names[HEAD]:
-            for w, target in zip(weights, prim[display_glb.TARGETS], strict=True):
+        if node in weights_by_node:
+            for w, target in zip(
+                weights_by_node[node], prim[display_glb.TARGETS], strict=True
+            ):
                 points = points + w * model.read_accessor_values(
                     target[geometry.VERTEX_POSITION_FIELD]
                 )
@@ -113,27 +121,93 @@ def run(root, source, candidate, out, restore_skin=False):
     review(data, views, out)
 
 
-def review(data, views, out):
+MAX_WORKERS = 4
+EAR_LIMIT_M = 0.075
+EAR_DRIFT_MM = "earDriftMm"
+EAR_TOLERANCE_MM = 0.0001
+FULL_HEAD = "fullHead"
+
+
+def ear_drift(neutral, posed):
+    """정면 적층 두상의 양쪽 귀를 중립 프레임의 같은 정점으로 추적한다."""
+    if neutral.shape != posed.shape:
+        raise ValueError("중립과 표정의 두상 정점이 다릅니다.")
+    x = neutral[:, 0]
+    if not (np.any(x < -EAR_LIMIT_M) and np.any(x > EAR_LIMIT_M)):
+        raise ValueError("좌우 귀 검수 영역이 없습니다.")
+    mask = np.abs(x) > EAR_LIMIT_M
+    distances = np.linalg.norm(posed[mask] - neutral[mask], axis=1)
+    if not np.isfinite(distances).all():
+        raise ValueError("귀 좌표가 유효하지 않습니다.")
+    return float(distances.max() * 1000)
+
+
+def check_motion(rows):
+    for row in rows:
+        drift = row.get(EAR_DRIFT_MM)
+        if type(drift) not in (float, int) or not 0 <= drift <= EAR_TOLERANCE_MM:
+            raise ValueError(f"귀 고정 검사 실패 (프레임 {row['frame']}, {drift}mm)")
+        if row.get(FULL_HEAD) is not True:
+            raise ValueError("전체 두상 자기 교차 검사 기록이 필요합니다.")
+
+
+def inspect_batch(data, views, indices):
+    """작업자별로 모델을 한 번 읽고 검사 수치와 표정 비교용 영역만 전달한다."""
     model = geometry.parse_binary_model(data, readonly=True)
+    neutral = sample(model, 0)
+    results = []
+    for i in indices:
+        parts = neutral if i == 0 else sample(model, i / 2)
+        p, f = parts[0]
+        drift = ear_drift(neutral[0][0], p)
+        hits = motion.topology.self_intersections(p, f)["count"]
+        pairs = motion.contacts.inspect(parts, set(range(len(parts))), cross_only=True)
+        row = {
+            "frame": i / 2,
+            "self": hits,
+            "contacts": pairs,
+            EAR_DRIFT_MM: drift,
+            FULL_HEAD: True,
+        }
+        crops = []
+        if i % 2 == 0:
+            for slot, x in enumerate((97, 145)):
+                img = oral.ear.fresh.render(parts, views, slot)
+                crops.append(img[136:326, x : x + 220].copy())
+        results.append((i, row, crops))
+    return results
+
+
+def batches(workers):
+    if type(workers) is not int or not 1 <= workers <= MAX_WORKERS:
+        raise ValueError("표정 검사 작업자 수는 1~4로 지정하세요.")
+    total = len(motion.POSES) * 2 + 1
+    return [
+        range(total * i // workers, total * (i + 1) // workers) for i in range(workers)
+    ]
+
+
+def inspect_frames(data, views, workers):
+    groups = batches(workers)
+    if workers == 1:
+        return inspect_batch(data, views, groups[0])
+    with ProcessPoolExecutor(
+        max_workers=workers, mp_context=multiprocessing.get_context("spawn")
+    ) as pool:
+        jobs = [pool.submit(inspect_batch, data, views, group) for group in groups]
+        return [result for job in jobs for result in job.result()]
+
+
+def review(data, views, out, *, workers=1):
     report = []
     sheet = Image.new("L", (880, 760))
-    for i in range(len(motion.POSES) * 2 + 1):
-        parts = sample(model, i / 2)
-        p, f = parts[0]
-        local = f[((p[f, 1] < 0.865) & (p[f, 2] > 0) & (abs(p[f, 0]) < 0.065)).any(1)]
-        hits = motion.topology.self_intersections(p, local)["count"]
-        pairs = motion.contacts.inspect(parts, set(range(len(parts))), cross_only=True)
-        row = {"frame": i / 2, "self": hits, "contacts": pairs}
+    for i, row, crops in inspect_frames(data, views, workers):
         report.append(row)
         print(str(row)[:200], flush=True)
-        if i % 2 == 0:
-            for j, slot in enumerate((0, 1)):
-                img = oral.ear.fresh.render(parts, views, slot)
-                x = 97 if not j else 145
-                sheet.paste(
-                    Image.fromarray(img[136:326, x : x + 220]),
-                    (220 * (i // 2 % 4), 380 * (i // 8) + 190 * j),
-                )
+        for j, crop in enumerate(crops):
+            sheet.paste(
+                Image.fromarray(crop), (220 * (i // 2 % 4), 380 * (i // 8) + 190 * j)
+            )
     out.mkdir(exist_ok=False)
     sheet.save(out / CHART)
     (out / REPORT).write_text(json.dumps(report, indent=2))

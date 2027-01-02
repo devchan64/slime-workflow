@@ -192,13 +192,26 @@ def build(source, style=None):
         colors = shade_lids(points * 1000, colors, style.lid_shading)
     style = style or LashStyle()
     attrs[key] = vector(colors)
+    append_strips(model, primitive, points, style, upper_indices)
+    return display_glb.compact(model.serialize_binary_model())
+
+
+def append_strips(model, primitive, points, style, indices_for_side, builder=strip):
+    """입력별 눈꺼풀 경계에서 양쪽 속눈썹과 감김 타깃을 추가한다."""
+    key = appearance.VERTEX_COLOR_FIELD
+
+    def vector(values):
+        return model.append_accessor_values(
+            values, geometry.GLB_VECTOR_FORMAT, include_value_bounds=True
+        )
+
     for side, sign in enumerate((1, -1)):
-        indices = upper_indices(side)
+        indices = indices_for_side(side)
         delta = model.read_accessor_values(
             primitive[display_glb.TARGETS][side][geometry.VERTEX_POSITION_FIELD]
         )
-        rest, faces = strip(points[indices] * 1000, 0, sign, style)
-        closed, _ = strip((points[indices] + delta[indices]) * 1000, 1, sign, style)
+        rest, faces = builder(points[indices] * 1000, 0, sign, style)
+        closed, _ = builder((points[indices] + delta[indices]) * 1000, 1, sign, style)
         modeling.append_mesh_geometry(
             model, LABELS[side], rest, faces, [1, 1, 1, 1], model.names[ocular_rig.ROOT]
         )
@@ -220,10 +233,9 @@ def build(source, style=None):
                 geometry.VERTEX_NORMAL_FIELD: vector(normals),
             }
         ]
-    return display_glb.compact(model.serialize_binary_model())
 
 
-def verify_blink(blob):
+def verify_blink(blob, indices_for_side=upper_indices):
     """저장본에서 좌우 동시 개폐 11단계와 윙크 양쪽의 추종 및 국소 교차를 검사한다."""
     from . import contacts, topology
 
@@ -259,7 +271,7 @@ def verify_blink(blob):
         for side, part in enumerate(parts[3:]):
             vertices = part[2] + pose[side] * lashes[side]
             roots = (vertices[::12] + vertices[11::12]) / 2
-            offsets = (roots - points[upper_indices(side)]) * 1000
+            offsets = (roots - points[indices_for_side(side)]) * 1000
             worst = max(
                 worst,
                 float(np.linalg.norm(offsets - [0, 0, ROOT_GAP_MM], axis=1).max()),

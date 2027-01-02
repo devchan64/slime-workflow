@@ -434,6 +434,10 @@ def _compare_lids(root, stage, strengths, comparison):
 
 
 def run(root: Path, request: dict):
+    from . import profile_recipe
+
+    if isinstance(request.get(STAGE), str) and request[STAGE] in profile_recipe.RECIPES:
+        return profile_recipe.run(root, request)
     if request.keys() - {
         PROJECT,
         STAGE,

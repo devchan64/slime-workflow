@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 from PIL import Image
-from scipy.ndimage import gaussian_filter1d
+from scipy.ndimage import distance_transform_edt, gaussian_filter1d, map_coordinates
 from scipy.spatial import cKDTree
 
 from scripts import ear_primary_stage as stage
@@ -25,6 +25,14 @@ from workflow.domains.modeling_studio import mannequin_socket as socket
 
 review = stage.review
 PAIR = "pair.glb"
+PLACED = "side-outline.glb"
+CONTOURED = "side-contour.glb"
+SIDE_REPORT = "side-protection.json"
+PROTECTED = (review.FRONT, review.REAR)
+# r27.1 기본형에서만 쓰는 자동 진행 하한이며 최종 8방향 평가와 별개다.
+MIN_PAIR_IOU = 0.96
+TRIAL_SCALES = (1.0, 0.5, 0.25)
+
 SHADE = "clay.png"
 REFERENCE = "reference.png"
 COLOR = [0.82, 0.61, 0.45, 1.0]
@@ -36,11 +44,10 @@ def contour_fit(p, f, mirror, views, masks, fields, slots):
     return fitted
 
 
-def side_place(p, f, mirror, views, masks, fields):
+def side_place(p, f, mirror, views, masks):
+    """측면 깊이장은 읽지 않고 앞끝과 뒤끝만 맞춘다."""
     slot = review.SIDE
-    fitted = contour_fit(p, f, mirror, views, masks, fields, (slot,))
     result = p.copy()
-    result[:, 2] = fitted[:, 2]
     ref = masks[slot]
     origin, axes = review.camera(slot, views)
     for _ in range(2):
@@ -70,6 +77,76 @@ def side_place(p, f, mirror, views, masks, fields):
         step = (1 - t) ** 6 * sample(low) + t**6 * sample(high)
         result[:, 2] += 0.42 * (step + step[mirror]) * 1.55 / axes[0, 2]
     return result
+
+
+def silhouettes(points, faces, views, masks):
+    world = head.world(points) * 1000
+    return {
+        slot: review.projected(world, faces, views, slot, masks[slot].shape)[1]
+        for slot in review.VIEWS
+    }
+
+
+def overlap(actual, masks):
+    return {
+        slot: float(np.sum(mask & masks[slot]) / np.sum(mask | masks[slot]))
+        for slot, mask in actual.items()
+    }
+
+
+def changed_pixels(before, after):
+    return {
+        slot: int(np.count_nonzero(before[slot] ^ after[slot])) for slot in review.VIEWS
+    }
+
+
+def interior_weights(points, mirror, views, outlines):
+    """세 방향 중 한 곳이라도 외곽에 닿으면 대칭 정점까지 함께 보호한다."""
+    weight = np.ones(len(points))
+    for slot, mask in outlines.items():
+        origin, axes = review.camera(slot, views)
+        pixel = head.world(points) * 1000 @ axes.T + origin
+        distance = map_coordinates(
+            distance_transform_edt(mask), pixel[:, [1, 0]].T, order=1
+        )
+        weight = np.minimum(weight, head.smooth((distance - 3) / 6))
+    return np.minimum(weight, weight[mirror])
+
+
+def guarded_contours(points, faces, mirror, aligned, masks, fields, views, raw_masks):
+    """측면 표면 보정으로 원본과 정합 좌표의 가시 외곽이 달라지면 강도를 낮추거나 되돌린다."""
+    raw = silhouettes(points, faces, views, raw_masks)
+    mapped = silhouettes(points, faces, aligned, masks)
+    stats = {
+        "before": overlap(raw, raw_masks),
+        "mappedBefore": overlap(mapped, masks),
+        "trials": [],
+        "strength": 0.0,
+    }
+    if any(stats["before"][slot] < MIN_PAIR_IOU for slot in PROTECTED):
+        return points.copy(), stats
+    weights = np.minimum(
+        interior_weights(points, mirror, views, raw),
+        interior_weights(points, mirror, aligned, mapped),
+    )
+    fitted = contour_fit(points, faces, mirror, aligned, masks, fields, (review.SIDE,))
+    for strength in TRIAL_SCALES:
+        candidate = points + (fitted - points) * (strength * weights[:, None])
+        after = silhouettes(candidate, faces, views, raw_masks)
+        adjusted = silhouettes(candidate, faces, aligned, masks)
+        raw_diff = changed_pixels(raw, after)
+        mapped_diff = changed_pixels(mapped, adjusted)
+        stats["trials"].append(
+            {
+                "strength": strength,
+                "changedPx": raw_diff,
+                "mappedChangedPx": mapped_diff,
+            }
+        )
+        if not any(raw_diff.values()) and not any(mapped_diff.values()):
+            stats["strength"] = strength
+            return candidate, stats
+    return points.copy(), stats
 
 
 def fair_chart(points, mirror):
@@ -102,7 +179,7 @@ def serialize(parts):
     return model.serialize_binary_model()
 
 
-def build(root):
+def build(root, *, checkpoints=None):
     inputs = root / review.trial.INPUTS
     if (
         hashlib.sha256((inputs / REFERENCE).read_bytes()).hexdigest()
@@ -112,6 +189,7 @@ def build(root):
     views = json.loads((inputs / review.trial.VIEWS).read_text())
     aligned = [dict(v) for v in views]
     masks = np.zeros((5, 414, 414), bool)
+    raw_masks = np.zeros_like(masks)
     fields = np.zeros_like(masks, dtype=float)
     with np.load(inputs / review.trial.DEPTH / review.trial.head_sheet.ARCHIVE) as data:
         if str(data["sha256"]) != head.REFERENCE_HASH:
@@ -119,6 +197,7 @@ def build(root):
         front = data[review.trial.MASK][0].astype(bool)
         for slot in review.VIEWS:
             mask = data[review.trial.MASK][slot].astype(bool)
+            raw_masks[slot] = mask
             depth = data[review.trial.DEPTH][slot]
             if slot == review.REAR:
                 mask, depth = mask[:, ::-1], depth[:, ::-1]
@@ -137,8 +216,21 @@ def build(root):
     shifted = widths.change(raw, views, front, current)
     p[:, 0] = shifted[:, 0] * 1550
     pair = serialize([(head.world(p), f)])
-    q = side_place(p, f, mirror, aligned, masks, fields)
-    q = fair_chart(q, mirror)
+    pair_masks = silhouettes(p, f, views, raw_masks)
+    safe = interior_weights(p, mirror, views, pair_masks)
+    smooth = p + (fair_chart(p, mirror) - p) * safe[:, None]
+    placed = side_place(smooth, f, mirror, aligned, masks)
+    q, report = guarded_contours(
+        placed, f, mirror, aligned, masks, fields, views, raw_masks
+    )
+    if checkpoints is not None:
+        report["pair"] = overlap(pair_masks, raw_masks)
+        report["maxContourMoveMm"] = float(
+            np.linalg.norm(head.world(q) - head.world(placed), axis=1).max() * 1000
+        )
+        checkpoints[PLACED] = serialize([(head.world(placed), f)])
+        checkpoints[CONTOURED] = serialize([(head.world(q), f)])
+        checkpoints[SIDE_REPORT] = json.dumps(report, indent=2).encode()
     skin, faces, _ = socket.shell(q, np.zeros_like(q), f)
     parts = [(head.world(skin), faces)]
     for sign in (1, -1):
@@ -150,7 +242,8 @@ def build(root):
 def run(root, out, publish_review=False):
     mapping.validate_mapping(root)
     start = time.perf_counter()
-    pair, blob, views = build(root)
+    checkpoints = {}
+    pair, blob, views = build(root, checkpoints=checkpoints)
     print("generated", time.perf_counter() - start, flush=True)
     saved = geometry.parse_binary_model(blob, readonly=True)
     parts = [surface.read_part(saved, i)[2:4] for i in range(3)]
@@ -165,6 +258,8 @@ def run(root, out, publish_review=False):
     ]
     print("clearance", clearance, flush=True)
     out.mkdir(exist_ok=False)
+    for name, payload in checkpoints.items():
+        (out / name).write_bytes(payload)
     (out / PAIR).write_bytes(pair)
     (out / stage.MODEL).write_bytes(blob)
     stats = draw(root, parts, views, out)

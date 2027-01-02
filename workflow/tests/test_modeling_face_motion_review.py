@@ -76,6 +76,7 @@ class FaceMotionReviewTest(unittest.TestCase):
             patch.object(work_review, "read_asset", return_value=b"fixture"),
             patch.object(review.geometry, "parse_binary_model", return_value=model),
             patch.object(review, "pose", return_value=([], [])),
+            patch.object(review, "lash_indices", return_value=[[], []]),
             patch.object(review, "inspect", side_effect=reports) as inspect,
         ):
             result = review.run(
@@ -211,6 +212,9 @@ class FaceMotionReviewTest(unittest.TestCase):
             )
             neutral[8 + side] = (strip, None)
         np.testing.assert_array_equal(review.lash_indices(neutral), [[1], [0]])
+        np.testing.assert_array_equal(
+            review.lash_indices(neutral[: len(review.PART_NAMES)]), [[1], [0]]
+        )
         neutral[8] = (np.tile(neutral[8][0], (2, 1)), None)
         with self.assertRaisesRegex(ValueError, "속눈썹"):
             review.lash_indices(neutral)

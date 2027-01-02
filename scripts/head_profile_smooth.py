@@ -348,6 +348,60 @@ def mandible(points, faces, aligned, reference, mask, *, refine=False):
     return result
 
 
+PHOTO_CHEEK_OPTION = "--reference-cheek"
+
+
+def reference_cheek(points):
+    """r27.1 원화의 양쪽 사선 외곽을 따라 눈꼬리 아래 광대를 대칭 보강한다."""
+    s = fit.smooth
+    k = 2.5
+
+    x, y, z = points.T * 1000
+    side = abs(x)
+    weight = np.exp(
+        -0.5 * (((side - 58) / 18) ** 2 + ((y - 821) / 11) ** 2 + ((z - 48) / 23) ** 2)
+    )
+    weight *= (
+        s((side - 30) / 21)
+        * s((71 - side) / 12)
+        * s((z - 14) / 22)
+        * s((y - 789) / 13)
+        * s((844 - y) / 15)
+    )
+    weight *= s((side - 40) / 18 + (808 - y) / 15)
+    return (
+        points
+        + 0.001 * k * weight[:, None] * np.c_[np.sign(x) * 0.8, x * 0, z * 0 + 0.6]
+    )
+
+
+BROAD_CHEEK_OPTION = "--broad-cheek"
+
+
+def broad_cheek(points):
+    """광대 돌출을 넓게 분산해 눈꼬리 밑의 급격한 밝기 변화를 줄인다."""
+    s = fit.smooth
+    k = 2
+
+    x, y, z = points.T * 1000
+    side = abs(x)
+    weight = np.exp(
+        -0.5 * (((side - 53) / 25) ** 2 + ((y - 820) / 15) ** 2 + ((z - 48) / 32) ** 2)
+    )
+    weight *= (
+        s((side - 20) / 28)
+        * s((74 - side) / 15)
+        * s((z - 12) / 24)
+        * s((y - 789) / 13)
+        * s((844 - y) / 15)
+    )
+    weight *= s((side - 44) / 15 + (810 - y) / 19)
+    return (
+        points
+        + 0.001 * k * weight[:, None] * np.c_[np.sign(x) * 0.8, x * 0, z * 0 + 0.6]
+    )
+
+
 def run(
     root,
     source,
@@ -361,6 +415,8 @@ def run(
     level_request=None,
     mandible_enabled=False,
     refine_mandible=False,
+    reference_cheek_enabled=False,
+    broad_cheek_enabled=False,
 ):
     views, archive, _ = ear.inputs(root, source)
     aligned = ear.cut.aligned_views(views)
@@ -403,6 +459,10 @@ def run(
         verify_neck(
             *(ear.render(points, f, aligned, ear.review.SIDE) for points in (p, q))
         )
+    elif broad_cheek_enabled:
+        q = broad_cheek(p)
+    elif reference_cheek_enabled:
+        q = reference_cheek(p)
     elif lower_face:
         q = restore_lower_face(p)
     elif chin_mm is not None:
@@ -455,6 +515,12 @@ if __name__ == "__main__":
     modes = parser.add_mutually_exclusive_group()
     modes.add_argument(REFINE_OPTION, action="store_true")
     modes.add_argument(MANDIBLE_OPTION, dest="mandible_enabled", action="store_true")
+    modes.add_argument(
+        PHOTO_CHEEK_OPTION, dest="reference_cheek_enabled", action="store_true"
+    )
+    modes.add_argument(
+        BROAD_CHEEK_OPTION, dest="broad_cheek_enabled", action="store_true"
+    )
     modes.add_argument(LEVEL_OPTION, type=Path)
     modes.add_argument(PATH_OPTION, type=Path)
     modes.add_argument(CHIN_OPTION, type=float, choices=(3.0, 4.5, 5.5))

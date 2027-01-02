@@ -24,11 +24,11 @@ SLOTS = 8
 SIZE = 414
 
 
-def evaluate(parts, closed, views, archive):
+def evaluate(parts, closed, views, archive, closed_parts=None):
     if [view["slot"] for view in views] != list(range(SLOTS)):
         raise ValueError("8방향 카메라 순서를 확인하세요.")
     sheet = Image.new("RGB", (SIZE * 4, SIZE * 6))
-    eyes = Image.new("RGB", (SIZE * 2, 80 * 6))
+    eyes = Image.new("RGB", (276 * 3, 80 * 5))
     records = []
     p, f = parts[0]
     for slot, view in enumerate(views):
@@ -61,7 +61,7 @@ def evaluate(parts, closed, views, archive):
                 ]
             )
         if slot in (0, 1, 2, 6, 7):
-            shut = fresh.render([(closed, f), *parts[1:]], views, slot)
+            shut = fresh.render(closed_parts or [(closed, f), *parts[1:]], views, slot)
             row = (0, 1, 2, 6, 7).index(slot)
             for j, panel in enumerate((rgb, image, shut)):
                 eyes.paste(Image.fromarray(panel[151:231, 69:345]), (276 * j, 80 * row))
@@ -74,7 +74,7 @@ def evaluate(parts, closed, views, archive):
                 "closedPx": counts[1],
             }
         )
-    return sheet, eyes.crop((0, 0, SIZE * 2, 400)), records
+    return sheet, eyes, records
 
 
 def run(root, source, candidate, out):
@@ -95,11 +95,22 @@ def run(root, source, candidate, out):
         surface.read_part(model, i)[2:4]
         for i in range(len(list(model.collect_mesh_parts())))
     ]
+    closed_parts = [(closed, head[3]), *parts[1:]]
+    for index in range(1, len(parts)):
+        node, prim, p, f, _ = surface.read_part(model, index)
+        mesh = model.meshes[model.nodes[node]["mesh"]]
+        names = mesh.get("extras", {}).get(modeling.MORPH_NAMES, [])
+        for name, target in zip(names, prim.get(display_glb.TARGETS, []), strict=True):
+            if name in replay_lids.BLINK_NAMES:
+                p = p + model.read_accessor_values(
+                    target[geometry.VERTEX_POSITION_FIELD]
+                )
+        closed_parts[index] = (p, f)
     trial = ear.review.trial
     with np.load(
         root / trial.INPUTS / trial.DEPTH / trial.head_sheet.ARCHIVE
     ) as archive:
-        sheet, eyes, records = evaluate(parts, closed, views, archive)
+        sheet, eyes, records = evaluate(parts, closed, views, archive, closed_parts)
     report = {"meanIoU": float(np.mean([r["iou"] for r in records])), "views": records}
     out.mkdir(exist_ok=False)
     sheet.save(out / SHEET)

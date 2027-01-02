@@ -114,9 +114,7 @@ def pose(model, params, *, eye_angles=None):
 
 
 def lash_indices(neutral):
-    """절개로 바뀐 정점 번호를 중립 자세에서만 복원한다. 표정 중에는 같은 번호를 추적한다."""
-    if len(neutral) == len(PART_NAMES):
-        return None
+    """부품 수가 같아도 재조형으로 바뀔 수 있는 정점 번호를 중립 자세에서만 복원한다. 표정 중에는 같은 번호를 추적한다."""
     tree = cKDTree(neutral[0][0])
     indices = []
     for vertices, _ in neutral[8 : len(PART_NAMES)]:
@@ -340,11 +338,7 @@ def passed(record):
 def sequence_checks(model, sequence, name, full_head):
     """같은 작업 구간에서 교차가 없는 표면을 재사용한다."""
     checks = []
-    lash_ids = (
-        lash_indices(pose(model, np.zeros(8))[0])
-        if ear_seam.SIDES[1] in model.names
-        else None
-    )
+    lash_ids = lash_indices(pose(model, np.zeros(8))[0])
     head_cache = topology.CleanSurface() if full_head else None
     for label, index, params in sequence:
         if name not in (ALL_SEGMENTS, STUDIO_CYCLE) and label != name:

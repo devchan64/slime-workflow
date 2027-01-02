@@ -26,6 +26,28 @@ class ProfileSmoothTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             plate.mandible_sections([x, x], ~mask)
 
+    def test_reference_cheek_preserves_center_lids_ear_and_jaw(self):
+        points = (
+            np.array(
+                [
+                    [0, 810, 80],
+                    [36, 821, 62],
+                    [70, 812, 9],
+                    [51, 780, 50],
+                    [56, 813, 48],
+                    [-56, 813, 48],
+                ],
+                float,
+            )
+            * 0.001
+        )
+        for sculpt in (smooth.reference_cheek, smooth.broad_cheek):
+            result = sculpt(points)
+            np.testing.assert_array_equal(result[:4], points[:4])
+            np.testing.assert_allclose(result[4], result[5] * [-1, 1, 1])
+            self.assertGreater(result[4, 0], points[4, 0])
+            self.assertGreater(result[4, 2], points[4, 2])
+
     def test_mask_keeps_background_out(self):
         depth = np.full((140, 140), np.nan)
         depth[10:-10, 10:-10] = 64

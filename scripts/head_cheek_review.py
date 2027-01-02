@@ -1,149 +1,61 @@
-"""정합된 측면 광대의 실제 표면을 정면에 재투영해 두 깊이 추정의 부호를 비교한다."""
+"""r27.1 원화와 눈 밑 조형 전후를 고정 카메라와 두 조명에서 비교한다."""
 
 import argparse
 import json
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import map_coordinates
+from PIL import Image
 
-from scripts import head_profile_fit as fit
-from scripts.head_profile_fit import ear, geometry, surface
+from scripts import head_material_review as review
+from scripts.ear_primary_stage import MODEL
+from scripts.head_reference_eyes import ear, eye, geometry
 
-REPORT = "cheek.json"
-BANDS = {"posterior": (263, 278), "middle": (278, 293), "anterior": (293, 308)}
-ROWS = slice(211, 248)
-VISIBILITY_TOLERANCE = 1.5
-
-
-def project(side_pixels, aligned):
-    """측면 카메라가 보는 왼쪽 볼을 대칭면 너머 정면 오른쪽 화면으로 옮긴다."""
-    origin, axes = ear.review.camera(ear.review.SIDE, aligned)
-    world = (side_pixels - origin) @ np.linalg.inv(axes.T)
-    world[..., 0] *= -1
-    origin, axes = ear.review.camera(ear.review.FRONT, aligned)
-    return world @ axes.T + origin
+CROPS = ((0, 132), (1, 199), (7, 214))
+SHEET = "cheek-lights.png"
+REPORT = "cheek-lights.json"
 
 
-CONTROL_BANDS = {"forehead": slice(100, 145), "cheek": slice(211, 248)}
-CONTROL_COLUMNS = slice(255, 296)
-
-
-def cycle_error(front, side, aligned, region):
-    """정면에서 얻은 전후 위치로 측면을 조회하고 대칭 정면의 가로 좌표로 돌아온다."""
-    origin, axes = ear.review.camera(ear.review.FRONT, aligned)
-    side_origin, side_axes = ear.review.camera(ear.review.SIDE, aligned)
-    y, x = np.indices(front.shape, dtype=float)[:, region, CONTROL_COLUMNS]
-    screen = np.stack([x, y, front[region, CONTROL_COLUMNS]], axis=-1)
-    world = (screen - origin) @ np.linalg.inv(axes.T)
-    world[..., 0] *= -1
-    u, v, _ = (world @ side_axes.T + side_origin).transpose(2, 0, 1)
-    depth = map_coordinates(side, [v, u], order=1, mode="constant", cval=np.nan)
-    returned = project(np.stack([u, v, depth], axis=-1), aligned)
-    delta = returned[..., 0] - x
-    if not np.isfinite(delta).all():
-        raise ValueError("왕복 검수에 필요한 깊이가 누락됐습니다.")
-    return float(np.abs(delta).mean())
-
-
-def control(points, faces, aligned, front, side):
-    """기준 메시의 행별 절대 위치를 공유하고 원화 두 방향의 상대 깊이만 대입한다."""
-    fd, _ = ear.render(points, faces, aligned, ear.review.FRONT)
-    sd, _ = ear.render(points, faces, aligned, ear.review.SIDE)
-
-    def anchored(ref, actual, anchor):
-        return actual[:, anchor].mean(1, keepdims=True) + fit.DEPTH_SCALE * (
-            ref - ref[:, anchor].mean(1, keepdims=True)
-        )
-
-    a = anchored(front, fd, fit.FRONT_ANCHOR)
-    b = anchored(side, sd, fit.TEMPLE)
-    return {
-        name: {
-            "meshPx": cycle_error(fd, sd, aligned, region),
-            "estimatedPx": cycle_error(a, b, aligned, region),
-        }
-        for name, region in CONTROL_BANDS.items()
-    }
-
-
-def measure(path, aligned, front, side, mask):
-    model = geometry.parse_binary_model(
-        (path / ear.stage.MODEL).read_bytes(), readonly=True
+def contrast(image, x):
+    """볼과 눈 밑의 녹색 채널 평균 차이. 양수면 눈 밑이 더 어둡다."""
+    green = image[:, :, 1].astype(float)
+    return float(
+        green[233:247, x - 8 : x + 8].mean() - green[205:215, x - 8 : x + 8].mean()
     )
-    (points, faces), *eyes = [surface.read_part(model, i)[2:4] for i in range(3)]
-    _, lateral, valid, coords, _ = fit.prominence(
-        points, faces, aligned, side, mask, eyes
-    )
-    depth, visible = ear.render(points, faces, aligned, ear.review.SIDE)
-    registered, support = fit.warp.pull(depth, visible, coords)
-    pixels = np.stack([coords[1], coords[0], registered], axis=-1)
-    u, v, z = project(pixels, aligned).transpose(2, 0, 1)
-    depth, visible = ear.render(points, faces, aligned, ear.review.FRONT)
-    residual = fit.front_residual(front, depth, visible)
-    actual, seen = fit.warp.pull(depth, visible, [v, u])
-    forward = map_coordinates(residual, [v, u], order=1)
-    common = (
-        valid
-        & support
-        & seen
-        & (abs(actual - z) < VISIBILITY_TOLERANCE)
-        & np.isfinite(forward)
-    )
-    rows, cols = fit.FRONT_CHEEK
-    # 뒤쪽 광대가 정면의 기존 평가 창을 넘으므로 재투영 검수에서만 관자놀이까지 확장한다.
-    cols = slice(cols.start, 311)
-    common &= (u >= cols.start) & (u < cols.stop) & (v >= rows.start) & (v < rows.stop)
-    return common, lateral, forward
 
 
-def compare(samples):
-    common = np.logical_and.reduce([s[0] for s in samples])
-    report = {}
-    for name, (left, right) in BANDS.items():
-        region = np.zeros_like(common)
-        region[ROWS, left:right] = True
-        shared = common & region
-        records = []
-        for _, side, front in samples:
-            if not shared.any():
-                break
-            records.append(
-                {
-                    "sideSigned": float(side[shared].mean()),
-                    "frontSigned": float(front[shared].mean()),
-                    "opposedFraction": float((side[shared] * front[shared] < 0).mean()),
-                }
+def compare(root, source, before, after, out):
+    views, _, _ = ear.inputs(root, source)
+    blobs = [(path / MODEL).read_bytes() for path in (before, after)]
+    meshes = [
+        review.assemble(geometry.parse_binary_model(blob, readonly=True))
+        for blob in blobs
+    ]
+    sheet = np.asarray(Image.open(out / review.SHEET))
+    rows = []
+    scores = []
+    for slot, x in CROPS:
+        images = [sheet[slot * review.SIZE : (slot + 1) * review.SIZE, : review.SIZE]]
+        for light in (review.KEY_LIGHT, review.FILL_LIGHT):
+            images.extend(
+                review.render(mesh, views, slot, light=light)[1] for mesh in meshes
             )
-        report[name] = {
-            "common": int(shared.sum()),
-            "total": int(region.sum()),
-            "samples": records,
-        }
-    return report
-
-
-def run(root, source, before, after, out):
-    views, archive, _ = ear.inputs(root, source)
-    aligned = ear.cut.aligned_views(views)
-    with np.load(archive) as data:
-        args = (
-            aligned,
-            data[f"{ear.DEPTH_KEY}{ear.review.FRONT}"],
-            data[f"{ear.DEPTH_KEY}{ear.review.SIDE}"],
-            data[f"{ear.cut.MASK_KEY}{ear.review.SIDE}"],
+        rows.append(np.hstack([image[170:255, x - 52 : x + 52] for image in images]))
+        scores.append(
+            {"slot": slot, "contrast": [contrast(image, x) for image in images]}
         )
-        report = compare([measure(path, *args) for path in (before, after)])
-        points, faces = fit.warp.rim.read_skin(before)
-        diagnostic = control(points, faces, aligned, args[1], args[2])
-    result = {"models": [before.name, after.name], "bands": report, "cycle": diagnostic}
-    out.mkdir(exist_ok=False)
-    (out / REPORT).write_text(json.dumps(result, indent=2, allow_nan=False))
-    print(result)
+    result = {
+        "views": scores,
+        "closed": [eye.closed_exposure(blob, views) for blob in blobs],
+        "opened": [eye.compare_openings(blob, views) for blob in blobs],
+    }
+    Image.fromarray(np.vstack(rows)).resize((1040, 510)).save(out / SHEET)
+    (out / REPORT).write_text(json.dumps(result, indent=2))
+    return scores
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    for arg in ("root", "source", "before", "after", "out"):
-        parser.add_argument(arg, type=Path)
-    run(**vars(parser.parse_args()))
+    for name in ("root", "source", "before", "after", "out"):
+        parser.add_argument(name, type=Path)
+    print(compare(**vars(parser.parse_args())))
