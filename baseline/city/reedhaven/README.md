@@ -1,22 +1,23 @@
 # 갈대나루 도시 배경 원화
 
+문서 버전: main
+
 현행 목록은 이 폴더에서 열 수 있는 제작용 원화만 포함한다. 도시의 실제 배치·통행은 게임 맵 원본을 따른다. 건물 배치의 기준은 [현행 도시 배치도](../../../../slime-assets/assets/maps/city_layouts/reedhaven.yaml)다.
 
 | 이미지 | 참조 용도 | SHA-256 |
 |---|---|---|
-| [reedhaven-v1.png](reedhaven-v1.png) | 도시 전경 | `dc4738eefe14c2c23c076a354af5ff27fc4aa710ff390b9469f18d28e89a25d7` |
 | [reedhaven-eagle-eye-main.png](reedhaven-eagle-eye-main.png) | 이글아이뷰 원경 | `4d2b4b5635237f72ce5c99617ebce12e92fb6242013642edff6c5e505da5023f` |
 | [reedhaven-bookshop-main.png](reedhaven-bookshop-main.png) | 서점 외관 · 광장과 부두를 포함한 조감도 | `ec8f992be786d394837e1bdfe1b6cabe2b4bc2e9747fee2e41f691feae1e48ad` |
 | [reedhaven-bookshop-elevations-v1.png](reedhaven-bookshop-elevations-v1.png) | 서점 01 · 서점 외부 투상도 | `fd90209753c38183d3672cd224100a7d69df98d88ec44c4e2d3f90f2ec22b309` |
 | [reedhaven-bookshop-plan-v1.png](reedhaven-bookshop-plan-v1.png) | 서점 02 · 평면도와 출입 동선 | `256bd6811216b4a6b241f99009ac0f39b37b06bcfc2882b9b6a807f8c690e8cf` |
-| [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `4e6e02aba69787e31732dd609305533204242afe120b9e893caf4c94a2d60032` |
+| [reedhaven-bookshop-interior-v1.png](reedhaven-bookshop-interior-v1.png) | 서점 03 · 입구에서 본 서점 | `8d9992a56f6a3b58fa2ac36e3110f72669d987ae301bec2eca61554912063ba8` |
 | [reedhaven-bookshop-table-v1.png](reedhaven-bookshop-table-v1.png) | 서점 04 · 기록 열람 탁자 | `91b950a14ab97b67590411ee54aab12e6888d23dde01931b6ed0580aab6862e2` |
 | [reedhaven-bookshop-reverse-v1.png](reedhaven-bookshop-reverse-v1.png) | 서점 05 · 책장 쪽에서 본 출입구 | `2f7a8c333c862bedc8171f9f0c423423cf8e9913a6939b6bbfa29d3ff0893abe` |
 | [reedhaven-shelter-approach-v1.png](reedhaven-shelter-approach-v1.png) | 보호 지점 01 · 갈대 여울에서 돌아오는 둑길 | `d6216c4b8cf98443989870f2c7d610fb01195927189e56c5810891a7a42996bb` |
 | [reedhaven-shelter-plan-v1.png](reedhaven-shelter-plan-v1.png) | 보호 지점 03 · 평면도와 인계 동선 | `8b7c4923140df2c208008026836f6b58171d0821cf74c5f73ff0209dafb8e295` |
-| [reedhaven-shelter-interior-v1.png](reedhaven-shelter-interior-v1.png) | 보호 지점 04 · 인계 및 휴식 공간 전경 | `ce510e3404153e51c5fadd9a1339d981a9e2f26c376482498b628e50aa717983` |
-| [reedhaven-shelter-reception-v1.png](reedhaven-shelter-reception-v1.png) | 보호 지점 05 · 인계 탁자와 생존자 명단 | `567915a03dba7746e9ef5aec957e6e692358e1b77ae2e3e7614ef373310f1615` |
-| [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `6ca8155fe43784924cff6093685b183b240a6d8db3e91c8613af2568cd7dc316` |
+| [reedhaven-shelter-interior-v1.png](reedhaven-shelter-interior-v1.png) | 보호 지점 04 · 인계 및 휴식 공간 전경 | `94eea4a338a97211024e0a1ec5a669488f4c67b36bc574e73bff1125af9e94ab` |
+| [reedhaven-shelter-reception-v1.png](reedhaven-shelter-reception-v1.png) | 보호 지점 05 · 인계 탁자와 생존자 명단 | `961e0ef2d3c5ba6b27d71bdd8e68d9f0378fd11fc3ed832993c5b76c6260c316` |
+| [reedhaven-shelter-rest-v1.png](reedhaven-shelter-rest-v1.png) | 보호 지점 06 · 창가 탁자와 의자 다섯 개 | `cfca6eeb79b8131005e915147024e5cee309419bfa6c8e528bfe072850dad55f` |
 
 ## 배경에서 제외한 원화
 

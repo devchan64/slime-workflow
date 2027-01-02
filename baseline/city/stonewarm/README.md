@@ -6,14 +6,13 @@
 
 | 이미지 | 참조 용도 | SHA-256 |
 |---|---|---|
-| [stonewarm-v1.png](stonewarm-v1.png) | 도시 전경 | `602f3b91883870ef8105845f240087fe68063f4f994fb03121129b269f535375` |
 | [stonewarm-eagle-eye-main.png](stonewarm-eagle-eye-main.png) | 이글아이뷰 원경 main · r6 채택 | `994510dd971e9b8ab235d3d5b81acd007716e8eb3499c313b7b18c2ec6b4ce03` |
 | [stonewarm-mugyeom-workshop-plan-v1.png](stonewarm-mugyeom-workshop-plan-v1.png) | 브루노 공방 03 · 평면도와 외부 감식대 위치 | `836e70bea8e62e19ee046a735a7250854a94c45f6f27a7a85605f42d6777c30e` |
-| [stonewarm-roen-interview-exterior-v1.png](stonewarm-roen-interview-exterior-v1.png) | 로엔 증언실 01 · 거리와 외관 | `e9bf4008dff9dde3b68dbfcc71cf4278ecc824bdaf9265d5b33cb66319e5560c` |
-| [stonewarm-roen-interview-interior-v1.png](stonewarm-roen-interview-interior-v1.png) | 로엔 증언실 02 · 실내 전경 | `e1e768ebebce61fe2ac9e154faeb918b284250d9f2adc9614eb14ec59feda065` |
+| [stonewarm-roen-interview-exterior-v1.png](stonewarm-roen-interview-exterior-v1.png) | 로엔 증언실 01 · 거리와 외관 | `a3eaea97a2a43877a6b44c8d631a87584df0eec7299fe78234a8f4405575a311` |
+| [stonewarm-roen-interview-interior-v1.png](stonewarm-roen-interview-interior-v1.png) | 로엔 증언실 02 · 실내 전경 | `c1b7f3bd75b5cf7c81690ffa71d841ff7f02d4e68c10b838040ea92dcdfbeb62` |
 | [stonewarm-roen-interview-plan-v1.png](stonewarm-roen-interview-plan-v1.png) | 로엔 증언실 03 · 탁자와 좌석 평면 배치 | `c41e2387dc6ca7e684ba6aab75eba5a0205244cb298000773ac21ab7cc29c27e` |
-| [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `dca4abfbbb5bddd2fbd5df1571382242cb966e70949feae323374e70dccdebf2` |
-| [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `a4c3402d624d0135f1ab513213bbeed4e32c905f55aa32862a627811c1be5074` |
+| [stonewarm-roen-interview-door-v1.png](stonewarm-roen-interview-door-v1.png) | 로엔 증언실 05 · 증인석에서 본 출입문 | `69f7965f81bf47c9b73bf968278158a1709da411de4aa7aa35ca82db8b687e20` |
+| [stonewarm-roen-interview-window-v1.png](stonewarm-roen-interview-window-v1.png) | 로엔 증언실 06 · 의자를 돌린 뒤의 창가 | `f7c9d520bebbb55adfa7953ed890982af15b2343d788fe6a7e21191adc151a27` |
 | [stonewarm-transport-handoff-exterior-v1.png](stonewarm-transport-handoff-exterior-v1.png) | 운송 인계처 01 · 귀환로와 외관 | `1aa4b0b25ccdf87287f322fdd0bca488ad279aaf644ff8ddbf584fbe1c9369c8` |
 | [stonewarm-transport-handoff-plan-v1.png](stonewarm-transport-handoff-plan-v1.png) | 운송 인계처 03 · 탁자와 좌석 평면 배치 | `13bf23ce4653890200fe3f38bf614e403dfc2721df335a5aba6cffd70346384b` |
 
@@ -50,7 +49,7 @@
 
 ### 이전 이글아이뷰 v1 제작 이력
 
-[직전 원화 r5](stonewarm-eagle-eye-v1.png) · SHA-256 `e8430b3ba19e77438aa0c83a7f481472a0668a4706e6d752cab9648913ac0dbf`
+이전 원화 r5 `stonewarm-eagle-eye-v1.png` · 현행 목록에서 제거, Git `34ff6f93`에 보존 · SHA-256 `e8430b3ba19e77438aa0c83a7f481472a0668a4706e6d752cab9648913ac0dbf`
 
 - 상태: 2026-12-16 사용자 채택. 관리 ID `baseline.city.stonewarm.eagle-eye`, 버전 `v1`, 1536×1024 PNG.
 - 출처: OpenAI Images API `gpt-image-2.6-flare`, 편집 작업 `2026-12-16_22-13-44-37fd99ce`. 직접 참조: 직전 조감 SHA-256 `37fd99ce1ecf99900119b5d6baff74e01c3e5dbfbe7c7627910417575fea44af`, 전체 맵 렌더 SHA-256 `5c3a89ef79c40aeb97c5c48ca2ba7bde31bf75f21d868ba7259e9df3b4109b2a`, `town-stonewarm-workshop-guide-v1.png` SHA-256 `8b13281835cfd88c472f1e54ed7f523d83e01ff4b7e1d445d6f7887ddcb3e314`.

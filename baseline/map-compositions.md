@@ -86,17 +86,17 @@
 
 | 지역 | 월드맵 전경 | 높은 사선 원경 | 눈높이·낮은 사선 장면 | 국소 원화·시설 |
 |---|---|---|---|---|
-| [이슬온](city/iseulon/README.md) | — | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/README.md#길드-회관) · [수레와 호위 동선](character-story/garam/vehicles/freight-wagon/README.md) |
-| [갈대나루](city/reedhaven/README.md) | [썸네일](city/reedhaven/reedhaven-v1.png) | [main](city/reedhaven/reedhaven-eagle-eye-main.png) | [서점과 기록 열람 자리](city/reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](city/reedhaven/README.md#갈대나루-보호-지점) | — |
-| [돌온재](city/stonewarm/README.md) | [썸네일](city/stonewarm/stonewarm-v1.png) | [main](city/stonewarm/stonewarm-eagle-eye-main.png) | — | [브루노 공방](city/stonewarm/README.md#브루노-공방) |
-| [곡온벌](city/grainstead/README.md) | — | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | — | — |
-| [소금여울](city/saltford/README.md) | [썸네일](city/saltford/saltford-v1.png) | [main](city/saltford/saltford-eagle-eye-main.png) | — | — |
-| [물매듭](city/waterknot/README.md) | — | [main](city/waterknot/waterknot-eagle-eye-main.png) | — | — |
-| [솥고개](city/potpass/README.md) | — | [main](city/potpass/potpass-eagle-eye-main.png) | — | — |
-| [별우물](city/starwell/README.md) | — | [이글아이뷰 main](city/starwell/starwell-eagle-eye-main.png) | — | — |
-| [바람매듭](city/windknot/README.md) | — | [이글아이뷰 main](city/windknot/windknot-eagle-eye-main.png) | — | — |
-| [흰마루](city/whiteridge/README.md) | — | [이글아이뷰 main](city/whiteridge/whiteridge-eagle-eye-main.png) | — | — |
-| [재울](city/jaeul/README.md) | — | [이글아이뷰 main](city/jaeul/jaeul-eagle-eye-main.png) | — | — |
+| [이슬온](city/iseulon/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/iseulon-main.png) | [v1](city/iseulon/iseulon-eagle-eye-v1.png) | — | [공동 마당과 시장 차양](city/iseulon/iseulon-courtyard-v1.webp) · [길드 회관](city/iseulon/README.md#길드-회관) · [수레와 호위 동선](character-story/garam/vehicles/freight-wagon/README.md) |
+| [갈대나루](city/reedhaven/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/reedhaven-main.png) | [main](city/reedhaven/reedhaven-eagle-eye-main.png) | [서점과 기록 열람 자리](city/reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](city/reedhaven/README.md#갈대나루-보호-지점) | — |
+| [돌온재](city/stonewarm/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/stonewarm-main.png) | [main](city/stonewarm/stonewarm-eagle-eye-main.png) | — | [브루노 공방](city/stonewarm/README.md#브루노-공방) |
+| [곡온벌](city/grainstead/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/grainstead-main.png) | [v1](city/grainstead/grainstead-eagle-eye-v1.png) | — | — |
+| [소금여울](city/saltford/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/saltford-main.png) | [main](city/saltford/saltford-eagle-eye-main.png) | — | — |
+| [물매듭](city/waterknot/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/waterknot-main.png) | [main](city/waterknot/waterknot-eagle-eye-main.png) | — | — |
+| [솥고개](city/potpass/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/potpass-main.png) | [main](city/potpass/potpass-eagle-eye-main.png) | — | — |
+| [별우물](city/starwell/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/starwell-main.png) | [이글아이뷰 main](city/starwell/starwell-eagle-eye-main.png) | — | — |
+| [바람매듭](city/windknot/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/windknot-main.png) | [이글아이뷰 main](city/windknot/windknot-eagle-eye-main.png) | — | — |
+| [흰마루](city/whiteridge/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/whiteridge-main.png) | [이글아이뷰 main](city/whiteridge/whiteridge-eagle-eye-main.png) | — | — |
+| [재울](city/jaeul/README.md) | [썸네일](../../slime-assets/assets/ui/world-map/thumbnails/jaeul-main.png) | [이글아이뷰 main](city/jaeul/jaeul-eagle-eye-main.png) | — | — |
 
 ## 야외: 길을 따라 시선이 이어지는 구도
 

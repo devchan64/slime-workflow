@@ -6,7 +6,7 @@
 
 [이글아이뷰 생성과 검수](../map-compositions.md#이글아이뷰-생성과-검수) · [도시 이글아이뷰의 규모와 구도](../map-compositions.md#도시-이글아이뷰의-규모와-구도)
 
-현행 월드맵에 등록된 도시의 제작용 원화를 정리했다. **자료 수**는 각 지역 폴더에 실제로 남아 있는 이미지 파일만 센다. 시설·국소 참고와 생성 출처는 각 도시 README에서 확인한다. 이전 파일은 현행 목록과 구분해 제작 이력에 기록한다.
+현행 월드맵에 등록된 도시의 제작용 원화를 정리했다. **자료 수**는 각 도시 폴더에 남아 있는 원화만 센다. 현행 월드맵 썸네일은 `slime-assets/assets/ui/world-map/thumbnails.yaml`에서 확인한다. 시설·국소 참고와 생성 출처는 각 도시 README에서 확인한다. 이전 파일은 현행 목록과 구분해 제작 이력에 기록한다.
 
 같은 시점이나 장면 유형의 자료를 도시·필드에서 나란히 찾으려면 [구도별 비교](../map-compositions.md)를 사용한다.
 
@@ -14,11 +14,11 @@
 
 | 도시 | 맵 ID | 대표 이미지 | 자료 수 |
 |---|---|---|---:|
-| [이슬온](iseulon/README.md) | `iseulon` | [이글아이뷰 v1](iseulon/iseulon-eagle-eye-v1.png) · [길드 회관](iseulon/README.md#길드-회관) | 6 |
-| [갈대나루](reedhaven/README.md) | `reedhaven` | [전경](reedhaven/reedhaven-v1.png) · [이글아이뷰 main](reedhaven/reedhaven-eagle-eye-main.png) · [서점과 기록 열람 자리](reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](reedhaven/README.md#갈대나루-보호-지점) | 13 |
-| [돌온재](stonewarm/README.md) | `stonewarm` | [전경](stonewarm/stonewarm-v1.png) · [이글아이뷰 main](stonewarm/stonewarm-eagle-eye-main.png) · [브루노 공방](stonewarm/README.md#브루노-공방) | 11 |
+| [이슬온](iseulon/README.md) | `iseulon` | [이글아이뷰 v1](iseulon/iseulon-eagle-eye-v1.png) · [길드 회관](iseulon/README.md#길드-회관) | 8 |
+| [갈대나루](reedhaven/README.md) | `reedhaven` | [이글아이뷰 main](reedhaven/reedhaven-eagle-eye-main.png) · [서점과 기록 열람 자리](reedhaven/README.md#서점과-기록-열람-자리) · [보호 지점](reedhaven/README.md#갈대나루-보호-지점) | 12 |
+| [돌온재](stonewarm/README.md) | `stonewarm` | [이글아이뷰 main](stonewarm/stonewarm-eagle-eye-main.png) · [브루노 공방](stonewarm/README.md#브루노-공방) | 9 |
 | [곡온벌](grainstead/README.md) | `grainstead` | [이글아이뷰 v1](grainstead/grainstead-eagle-eye-v1.png) | 1 |
-| [소금여울](saltford/README.md) | `saltford` | [전경](saltford/saltford-v1.png) · [이글아이뷰 main](saltford/saltford-eagle-eye-main.png) | 3 |
+| [소금여울](saltford/README.md) | `saltford` | [이글아이뷰 main](saltford/saltford-eagle-eye-main.png) | 1 |
 | [물매듭](waterknot/README.md) | `waterknot` | [이글아이뷰 main](waterknot/waterknot-eagle-eye-main.png) | 1 |
 | [솥고개](potpass/README.md) | `potpass` | [이글아이뷰 main](potpass/potpass-eagle-eye-main.png) | 1 |
 | [재울](jaeul/README.md) | `jaeul` | [이글아이뷰 main](jaeul/jaeul-eagle-eye-main.png) | 1 |
