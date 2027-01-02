@@ -1,5 +1,6 @@
 """시트 편집 명령과 조회 원본의 전송값. 후보 원본은 이미지 조회에만 사용한다."""
 
+MOTION_COMPARE_COMMAND = 'motion-compare'
 SHEET_AUTO_COMMAND = 'sheet-auto'
 SHEET_EXPORT_COMMAND = 'sheet-export'
 SHEET_GIF_COMMAND = 'sheet-gif'

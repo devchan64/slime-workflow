@@ -8,10 +8,30 @@ from unittest.mock import patch
 
 import yaml
 
-from workflow.common.map_tile_assets import load_registered_tiles, resolve_registered_tile, resolve_registered_sprite, validate_registered_tile_inventory
+from workflow.common.map_tile_assets import load_registered_tiles, registry_read_scope, resolve_registered_tile, resolve_registered_sprite, validate_registered_tile_inventory
 
 
 class MapTileAssetTests(unittest.TestCase):
+    def test_sheet_folder_snapshot_is_isolated_and_rechecks_source(self):
+        with TemporaryDirectory() as directory, registry_read_scope():
+            root = Path(directory)
+            fixture = root / 'registration-fixture.yaml'
+            prefix = 'assets/characters/trace/animations/ready/'
+            image = prefix + 'sheet.png'
+            other = 'assets/characters/trace/animations/ready-alt/sheet.png'
+            assets = [dict(path=path, managementId=path, version='main', sha256='a'*64,
+                           source=dict(repository='original')) for path in (image, other)]
+            fixture.write_text(yaml.safe_dump(dict(schema_version=1, assets=assets)))
+            _, first = load_registered_tiles(root, folder_prefix=prefix)
+            self.assertEqual(list(first), [image])
+            first[image]['source']['repository'] = 'mutated'
+            _, second = load_registered_tiles(root, folder_prefix=prefix)
+            self.assertEqual(second[image]['source']['repository'], 'original')
+            assets[0]['sha256'] = 'b'*64
+            fixture.write_text(yaml.safe_dump(dict(schema_version=1, assets=assets)))
+            _, updated = load_registered_tiles(root, folder_prefix=prefix)
+            self.assertEqual(updated[image]['sha256'], 'b'*64)
+
     def test_versioned_billboard_source_validation(self):
         """리사이즈 버전도 등록·해시 검증을 거치고 임의 하위 경로는 거절한다."""
         with TemporaryDirectory() as current_temporary_directory:

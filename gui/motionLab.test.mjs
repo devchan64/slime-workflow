@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {encode} from 'fast-png';
-import {motionScope,catalog,clipsFor,preset,timeline,segment,endAt,pose,raster,compare,pair,candidates,exportComparison} from './motionLab.mjs';
+import {loadMotionClips,alignment,comparisonSide,motionScope,catalog,clipsFor,preset,timeline,segment,endAt,pose,raster,compare,pair,candidates,exportComparison} from './motionLab.mjs';
 
 const item={path:'assets/characters/harin/animations/walk/walk-v1.png',label:'하린 · 걷기',sha256:'abc'};
 const pixels=new Uint8Array(12*8*4);
@@ -76,3 +76,40 @@ for (const [actor,name] of [['dren','드렌'],['barden','바르덴'],['sabel','�
     }
   });
 }
+test('기준 셀의 발과 정수리 좌표에 다른 셀의 보정을 더하지 않는다',()=>{
+  const row=segment({...walk,referenceId:'1'});
+  Object.assign(row,{height:6,x:2,y:-1,offsets:{0:{x:4},1:{y:0.5}}});
+  assert.deepEqual(alignment(row),{cell:2,anchorX:4,anchorY:7.5,headY:1.5,height:6,inferred:false});
+  const side=comparisonSide({row,index:0});
+  assert.deepEqual([side.cell,side.x,side.y,side.cellX,side.cellY],[1,2,-1,4,0]);
+  assert.equal(alignment(segment(walk)).inferred,true);
+  assert.equal(alignment(segment({...walk,referenceId:'other'})),null);
+});
+test('전환 상단의 차이는 접지와 실루엣 높이 변화를 모두 반영한다',()=>{
+  const row=segment(walk);
+  const before=raster(pose(row,0,false));
+  row.y=0.5;
+  const after=raster(pose(row,0,false));
+  assert.equal(compare(before,after).top,after.foot-after.height-before.foot+before.height);
+});
+test('병렬 시트 조회에서 늦게 도착한 첫 모션과 일부 실패를 원래 순서로 반환한다',async()=>{
+  const progress=[];
+  const pending=[];
+  const items=[item,{...item,label:'오류'},{...item,path:'second.png'}];
+  const result=loadMotionClips(items,()=>new Promise((resolve,reject)=>pending.push({resolve,reject})),
+    new AbortController().signal,n=>progress.push(n));
+  pending[2].resolve(sheet);
+  pending[1].reject(Error('실패'));
+  pending[0].resolve(sheet);
+  const {clips,warnings}=await result;
+  assert.deepEqual(clips.map(c=>c.path),[item.path,'second.png']);
+  assert.deepEqual(warnings,['오류 · 실패']);
+  assert.deepEqual(progress,[1,2,3]);
+});
+
+test('배우가 바뀌면 늦게 도착한 이미지의 디코딩과 진행 표시를 중단한다',async()=>{
+  const controller=new AbortController();
+  const result=loadMotionClips([item],async()=>sheet,controller.signal,()=>assert.fail());
+  controller.abort();
+  await assert.rejects(result,{name:'AbortError'});
+});

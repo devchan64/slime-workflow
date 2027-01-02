@@ -169,6 +169,7 @@ export const managementCommandIds = Object.freeze({
   sheetAuto: "sheet-auto",
   sheetExport: "sheet-export",
   sheetGif: "sheet-gif",
+  motionCompare: "motion-compare",
   sheetImage: "sheet-image",
   sheetLabel: "sheet-label",
   sheetRegister: "sheet-register",

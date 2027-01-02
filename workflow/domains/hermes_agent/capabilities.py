@@ -342,6 +342,12 @@ HERMES_MCP_ONLY_TOOLS = (
     {'name':'read_hermes_openai_image','required':['session_identifier_value','job_identifier_value'],'optional':[],'label':'완료 이미지 조회','effect':'read','gpu':'none','retry':'safe','note':'같은 세션의 완료된 이미지 파일을 읽는다.'},
     {'name':'read_hermes_gpu_queue_status','required':[],'optional':[],'label':'GPU 대기열과 상태 조회','effect':'local_bookkeeping','gpu':'inspection','retry':'safe','note':'MCP 전용 도구다. 대기 티켓을 확인한 후 GPU 상태를 조회한다. 대기열 확인 실패 시 GPU 조회를 생략한다.'},
     {
+        'name': 'compare_sprite_motions', 'label': '캐릭터 모션 전환 비교',
+        'required': ['previous', 'following'], 'optional': [],
+        'effect': 'read', 'gpu': 'none', 'retry': 'safe',
+        'note': '같은 사용 위치의 두 셀에서 좌우 방향별 접지와 상단 이동을 비교한다.',
+    },
+    {
         'name': 'list_sprite_palette_history', 'label': '팔레트 축소 이력 조회',
         'required': [],
         'optional': ['offset', 'limit'],

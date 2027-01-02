@@ -1,4 +1,6 @@
 """스프라이트 프레임 크롭과 앵커 정렬 결과를 별도 작업으로 저장한다."""
+from concurrent.futures import ThreadPoolExecutor
+from workflow.common.map_tile_assets import registry_read_scope, resolve_registry_root
 from .sprite_motion import (
     COMPANION_ACTIONS,
     COMPANION_SINGLE_SHOT_ACTIONS,
@@ -35,7 +37,7 @@ from .sheet_commands import (
     SHEET_SEARCH_COMMAND,
 )
 from workflow.domains.character_animation.sprite_backup_contract import BACKUP_PATHS_FILENAME, BEFORE_SAVE_DIRECTORY
-from workflow.common.asset_registrations import registration_edit, RegistrationEdit, physical_files
+from workflow.common.asset_registrations import MANIFEST_PATH, registration_edit, RegistrationEdit, physical_files
 from workflow.common.animation_revisions import allocate_animation_revision
 from . import card_preview
 from functools import lru_cache
@@ -44,7 +46,7 @@ import base64
 import json
 from .sheet_update_receipts import timed_lock
 from .sheet_versions import OPTIONS, check_version, register_sheet
-from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record
+from workflow.common.actor_ledger import read_asset_bytes, encode_animation_record, prepare_animation_index
 import binascii
 import math
 from datetime import datetime
@@ -662,9 +664,27 @@ def _animation_index(raw):
     return identifier, animation
 
 
+def load_sheet_catalog(folder):
+    """전체 목록에서만 독립적인 원장 복원을 겹쳐 실행한다. 두 결과는 같은 발행 세대여야 한다."""
+    from workflow.common.map_tile_assets import load_registered_tiles
+
+    root = resolve_registry_root()
+    manifest = root / MANIFEST_PATH
+    if folder or not manifest.is_file():
+        return load_registered_tiles(folder_prefix=folder)
+    generation = sha256(manifest.read_bytes()).digest()
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        index = pool.submit(prepare_animation_index, root, generation)
+        catalog = load_registered_tiles(root)
+        index.result()
+    if sha256(manifest.read_bytes()).digest() != generation:
+        raise ValueError('시트 목록 조회 중 원장 세대 변경')
+    return catalog
+
+
+@registry_read_scope()
 def execute_sprite_asset_command(current_command_name,current_payload_record):
     import json
-    from workflow.common.map_tile_assets import load_registered_tiles
     searching = current_command_name == SHEET_SEARCH_COMMAND
     if searching and current_payload_record == {'source': BATTLE_COMPANIONS_SOURCE, 'query': ''}:
         with hold_sprite_asset_update_lock() as root:
@@ -692,9 +712,10 @@ def execute_sprite_asset_command(current_command_name,current_payload_record):
         current_source_kind = ASSETS_SOURCE
     if current_source_kind not in (ASSETS_SOURCE,BASELINE_SOURCE):raise ValueError('지원하지 않는 스프라이트 원본입니다.')
     if current_source_kind==BASELINE_SOURCE:return execute_baseline_sheet_command(current_command_name,current_payload_record)
-    current_repository_path,current_registry_records=load_registered_tiles()
-    if folder:
-        current_registry_records = {path: record for path, record in current_registry_records.items() if path.startswith(folder)}
+    # 개별 시트의 좌표맵과 출처는 이미지와 같은 폴더에서만 찾는다.
+    if not searching:
+        folder = current_payload_record['path'].rpartition('/')[0] + '/'
+    current_repository_path,current_registry_records=load_sheet_catalog(folder)
     current_sprite_records={current_asset_path:current_asset_record for current_asset_path,current_asset_record in current_registry_records.items() if is_sprite_sheet(current_asset_path, current_asset_record)}
     directories = sprite_metadata_by_directory(current_registry_records)
     if searching:

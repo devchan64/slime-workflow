@@ -2,6 +2,7 @@
 
 
 from .sheet_commands import (
+    MOTION_COMPARE_COMMAND,
     SHEET_AUTO_COMMAND,
     SHEET_EXPORT_COMMAND,
     SHEET_GIF_COMMAND,
@@ -17,6 +18,9 @@ from .sprite_commands import SPRITE_DOCUMENT_COMMANDS
 
 
 def execute_animation_command(operation_command_name,command_payload_value):
+    if operation_command_name == MOTION_COMPARE_COMMAND:
+        from .motion_compare import compare_motion
+        return compare_motion(command_payload_value)
     if operation_command_name in SPRITE_PALETTE_COMMANDS:
         from .palette_history import execute_palette_command
         return execute_palette_command(operation_command_name, command_payload_value)

@@ -1,12 +1,13 @@
 """에셋 저장소에서 등록된 맵 타일 원본과 출처를 검증한다."""
 from workflow.common.asset_contract import ASSET_ROOT_VARIABLE, ASSET_REPOSITORY_NAME, RETIRED_LIFECYCLE_STATUS
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import RegistrationEdit, registration_catalog
 from contextlib import contextmanager
 from contextvars import ContextVar
 from copy import deepcopy
 from functools import lru_cache
 from threading import Lock
 import hashlib
+import json
 from workflow.common.actor_ledger import read_asset_bytes
 import os
 import re
@@ -50,19 +51,31 @@ def registry_read_scope():
         _registry_snapshot.reset(token)
 
 
-def load_registered_tiles(asset_repository_path=None, *, only_path=None):
+def load_registered_tiles(asset_repository_path=None, *, only_path=None, folder_prefix=None):
     """이미지 한 장 요청은 해당 행만 복사한다. 원문 갱신과 해시 대조는 전체 조회와 같다."""
     root, records = _registry_records(asset_repository_path)
+    if folder_prefix is not None:
+        if only_path is not None or not folder_prefix.endswith('/'):
+            raise ValueError('등록 폴더와 개별 경로를 구분하세요.')
+        return root, {path: deepcopy(record) for path, record in records.items() if path.startswith(folder_prefix)}
     if only_path is not None:
         return root, {only_path: deepcopy(records[only_path])} if only_path in records else {}
     return root, deepcopy(records) if _registry_snapshot.get() is not None else records
 
 
+def resolve_registry_root(asset_repository_path=None):
+    return Path(asset_repository_path or os.environ.get(ASSET_ROOT_VARIABLE, DEFAULT_ASSET_REPOSITORY)).resolve()
+
+
 def _registry_records(asset_repository_path):
-    asset_repository_path = Path(asset_repository_path or os.environ.get(ASSET_ROOT_VARIABLE, DEFAULT_ASSET_REPOSITORY)).resolve()
+    asset_repository_path = resolve_registry_root(asset_repository_path)
     # Always reopen the registry. A timestamp or size cannot detect all replacements.
-    source = RegistrationEdit.open(asset_repository_path).read_text()
+    registry = RegistrationEdit.open(asset_repository_path)
     snapshot = _registry_snapshot.get()
+    if snapshot is not None and isinstance(registry, RegistrationEdit):
+        source, _ = registration_catalog(asset_repository_path)
+    else:
+        source = registry.read_text()
     if snapshot and snapshot[:2] == (asset_repository_path, source):
         return asset_repository_path, snapshot[2]
     if snapshot is None:
@@ -84,7 +97,9 @@ def _cached_registered_tiles(source):
 
 
 def _parse_registered_tiles(source):
-    asset_registry_record = yaml.load(source, Loader=UniqueAssetYamlLoader)
+    # 등록 서비스의 불변 JSON 바이트와 외부 YAML 문서를 구분하고 행 검증은 공유한다.
+    asset_registry_record = (json.loads(source) if isinstance(source, bytes)
+                             else yaml.load(source, Loader=UniqueAssetYamlLoader))
     if not isinstance(asset_registry_record, dict) or set(asset_registry_record) != {'schema_version', 'assets'} or type(asset_registry_record['schema_version']) is not int or asset_registry_record['schema_version'] != 1 or not isinstance(asset_registry_record['assets'], list):
         raise ValueError('에셋 등록부 형식 오류')
     registered_tile_records = {}

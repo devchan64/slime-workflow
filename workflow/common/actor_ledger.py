@@ -1,6 +1,7 @@
 """캐릭터 원장의 버전별 출처와 이미지 참조를 함께 확인한다."""
-from workflow.common.asset_registrations import RegistrationEdit
+from workflow.common.asset_registrations import MANIFEST_PATH, RegistrationEdit
 from functools import lru_cache
+from copy import deepcopy
 from threading import Lock
 from hashlib import sha256
 import json
@@ -10,6 +11,12 @@ from pathlib import Path
 
 
 ASSETS_DIRECTORY = 'assets'
+
+
+@lru_cache(maxsize=8)
+def _actor_document(raw):
+    """매번 해시 검증을 마친 동일 원문만 재사용하고 내부 레코드를 외부에 넘기지 않는다."""
+    return yaml.load(raw, Loader=UniqueConfigLoader)
 
 
 def read_actor_source(current_metadata_path, *, include_actor_height=False):
@@ -48,19 +55,20 @@ def read_actor_source(current_metadata_path, *, include_actor_height=False):
     current_actor_bytes = current_actor_path.read_bytes()
     if sha256(current_actor_bytes).hexdigest()!=current_manifest_data['actors'][current_file_names[0]]:
         raise ValueError('캐릭터 원장 해시 불일치')
-    current_actor_document = yaml.load(current_actor_bytes, Loader=UniqueConfigLoader)
+    current_actor_document = _actor_document(current_actor_bytes)
     current_metadata_hash = sha256(read_asset_bytes(current_metadata_path)).hexdigest()
     current_sheet_rows = [current_sheet_row for current_sheet_row in current_actor_document['sprite_sheet_versions']['rows']
                           if current_sheet_row[4]==current_relative_path and current_sheet_row[6]==current_metadata_hash]
     if len(current_sheet_rows)!=1:
         raise ValueError('시트 버전과 원장이 다릅니다. DB 자동 반영 상태를 확인하세요.')
     current_sheet_row = current_sheet_rows[0]
-    current_source_record = current_sheet_row[5]
+    current_source_record = deepcopy(current_sheet_row[5])
     current_source_bytes = json.dumps(current_source_record,sort_keys=True,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode()
     if sha256(current_source_bytes).hexdigest()!=current_sheet_row[7]:
         raise ValueError('캐릭터 출처 해시 불일치')
     current_image_record, = [current_image_row for current_image_row in current_actor_document['image_versions']['rows']
                              if current_image_row[:2]==current_sheet_row[2:4]]
+    current_image_record = deepcopy(current_image_record)
     current_image_path = Path(current_image_record[2])
     if current_image_path.parent!=Path(current_relative_path).parent or current_image_path.suffix!='.png':
         raise ValueError('캐릭터 시트 이미지 경로 오류')
@@ -84,7 +92,10 @@ def projected_versions(root, generation):
     # 워크플로와 DB 검증기는 동일한 복원기를 사용한다.
     from runpy import run_path
     projection = Path(__file__).resolve().parents[3] / 'slime-assets/asset_service/animation_projection.py'
-    return run_path(str(projection))['project_ledger'](root / 'ledger')
+    versions = run_path(str(projection))['project_ledger'](root / 'ledger')
+    if sha256((root / MANIFEST_PATH).read_bytes()).digest() != generation:
+        raise ValueError('애니메이션 복원 중 원장 세대 변경')
+    return versions
 
 
 @lru_cache(maxsize=2)
@@ -95,6 +106,14 @@ def registered_hashes(root, registry_digest):
 
 _hashes_lock = Lock()
 _projection_lock = Lock()
+
+
+def prepare_animation_index(root, generation):
+    """전체 시트 검색에서 등록부 조회와 병행한다. 조회 도중 세대가 바뀌면 결과를 사용하지 않는다."""
+    with _projection_lock:
+        projected_versions(root, generation)
+    if sha256((root / MANIFEST_PATH).read_bytes()).digest() != generation:
+        raise ValueError('애니메이션 조회 중 원장 세대 변경')
 
 
 def read_asset_bytes(path, expected=None):

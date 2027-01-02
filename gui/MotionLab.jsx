@@ -4,7 +4,7 @@ import GeneratorSectionCard from './GeneratorSectionCard.jsx';
 import {managementCommand} from './managementCommand.js';
 import {DecimalStepField} from "./RatioField.jsx";
 import {spriteAction} from './spriteSheetIds.mjs';
-import {motionArea,facing,motionScope,endAt,catalog,clipsFor,segment,preset,timeline,stage,pair,compare,candidates,exportComparison} from './motionLab.mjs';
+import {alignment,comparisonSide,motionArea,facing,motionScope,endAt,catalog,loadMotionClips,segment,preset,timeline,stage,pair,compare,candidates,exportComparison} from './motionLab.mjs';
 
 const sequences={
   [motionArea.field]: [['야외필드', spriteAction.idle, spriteAction.walk, spriteAction.idle]],
@@ -57,12 +57,29 @@ function Diagnostics({list,part,left,choose,seek}){
     const loop=row.clip.loop?compare(pair(list[at+row.count-1],left)[1],to[1]):null;
     return {at,changes,loop,options:candidates(from[1],row,left)};
   },[list,part,left]);
-  const describe=m=>m?'높이 '+m.height+'px · 접지 '+m.foot+'px · 몸통 X '+m.center.toFixed(1)+'px · 실루엣 차이 '+m.shape.toFixed(1)+'%':'측정 불가';
+  const describe=m=>m?'상단 ΔY '+m.top+'px · 높이 '+m.height+'px · 접지 '+m.foot+'px · 몸통 X '+m.center.toFixed(1)+'px · 실루엣 차이 '+m.shape.toFixed(1)+'%':'측정 불가';
+  const [report,setReport]=useState(null);
+  const [checking,setChecking]=useState(false);
+  async function verify(){
+    const before=result.at?result.at-1:list.length-1;
+    setChecking(true);
+    try{
+      const values=await managementCommand(managementServiceIds.characterAnimation,managementCommandIds.motionCompare,{
+        previous:comparisonSide(list[before]),following:comparisonSide(list[result.at]),
+      });
+      setReport({result,values});
+    }catch(e){setReport({result,error:e.message});}
+    finally{setChecking(false);}
+  }
   return <section className="ui-control-panel">
     <div className="ui-action-row"><strong>{list[result.at?result.at-1:list.length-1].part+1} → {part+1}구간 전환</strong>
       <button type="button" onClick={()=>seek(result.at)}>전환 첫 셀 보기</button></div>
     <p>등록본 · {describe(result.changes[0])}</p>
     <p>실험본 · {describe(result.changes[1])}</p>
+    <button type="button" disabled={checking} onClick={verify}>선택 셀 양방향 검증</button>
+    {report?.result===result&&(report.error?<p role="alert">{report.error}</p>:
+      Object.entries(report.values.directions).map(([direction,value])=>
+        <p key={direction}>{direction===facing.left?'왼쪽':'오른쪽'} · {describe(value.experiment)}</p>))}
     {result.loop&&<p>실험본 마지막 → 첫 셀 · {describe(result.loop)}</p>}
     {result.options.length>0&&<div className="ui-action-row">시작 후보
       {result.options.map(o=><button type="button" key={o.start} onClick={()=>choose(o.start)}>{o.start}번 · 차이 {o.shape.toFixed(1)}%</button>)}</div>}
@@ -166,9 +183,11 @@ function MotionSequence({clips,active,actor}){
       {frames.some(f=>!f.area||f.clipped)&&<p role="status">화면을 벗어난 부분이 있습니다. 앵커를 줄이거나 기준 신체 높이를 높여 주세요.</p>}
       <Diagnostics list={list} part={part} left={left} choose={start=>startAt(part,start)} seek={seek}/>
       <h3>모션 순서</h3>
+      <p>발 앵커 Y에서 정수리 Y를 뺀 값이 기준 신체 높이입니다. 앵커 보정은 배율을 유지합니다. 전환 상단은 무기를 포함한 실루엣 기준입니다.</p>
       <p>등록되지 않은 동작의 조합은 선택할 수 없습니다. 최대 12구간이며 반복 도중 종료하면 마지막 반복을 별도 구간으로 분리합니다.</p>
       {rows.map((r,i)=>{
         const n=r.clip.cells.length;
+        const ref=alignment(r);
         return <section key={i} className="ui-control-panel" style={{marginBlock:8}}>
           <div className="ui-action-row">
             <button type="button" aria-pressed={i===part} onClick={()=>seek(list.findIndex(e=>e.part===i))}>{i+1}구간 보기</button>
@@ -184,9 +203,14 @@ function MotionSequence({clips,active,actor}){
             <NumberField label="시작 셀" min={1} max={n} step={1} value={r.start} onChange={v=>startAt(i,v)}/>
             <NumberField label="재생 셀 수" min={1} max={r.clip.loop?n:n-r.start+1} step={1} value={r.count} onChange={count=>change(i,{count})}/>
             {r.clip.loop&&<NumberField label="반복" min={1} max={8} step={1} value={r.repeat} onChange={repeat=>change(i,{repeat})}/>}
+            {ref&&ref.anchorY>=1&&<NumberField label="기준 정수리 Y" min={Math.max(0,ref.anchorY-8192)}
+              max={Math.min(r.clip.cells[ref.cell-1].rect.height,ref.anchorY-1)} value={ref.headY}
+              onChange={headY=>change(i,{height:ref.anchorY-headY})}/>}
             <NumberField label="기준 신체 높이" min={1} max={8192} value={r.height} onChange={height=>change(i,{height})}/>
             {['x','y'].map(k=><NumberField key={k} label={'앵커 Δ'+k.toUpperCase()} value={r[k]} onChange={v=>change(i,{[k]:v})}/>)}
           </div>
+          {ref?<p>기준 {ref.cell}번 셀 · 발 앵커 ({ref.anchorX}, {ref.anchorY}) · 정수리 Y {ref.headY}
+            {ref.inferred?' (추정)':''} · 신체 높이 {ref.height}px</p>:<p>이 클립에 기준 셀이 없습니다.</p>}
           <small>종료 {(r.start+r.count-2)%n+1}번 · {r.clip.loop?'반복 가능':'단발'}{r.clip.estimated?' · 높이 정보 없음, 셀 높이 사용':''}</small>
         </section>;
       })}
@@ -208,6 +232,7 @@ function MotionSequence({clips,active,actor}){
 function MotionPicker({active}){
   const [actors,setActors]=useState([]),[key,select]=useState(''),[kind,setKind]=useState('동료');
   const [loaded,setLoaded]=useState(null),[error,setError]=useState('');
+  const [completed,setCompleted]=useState(0);
   const actor=actors.find(a=>a.key===key);
   useEffect(()=>{
     const controller=new AbortController();
@@ -224,19 +249,13 @@ function MotionPicker({active}){
   useEffect(()=>{
     if(!actor)return;
     const controller=new AbortController(),{signal}=controller;
-    async function load(){
-      const clips=[],warnings=[];
-      for(const item of actor.items){
-        if(signal.aborted)return;
-        try{
-          const sheet=await managementCommand(managementServiceIds.characterAnimation,managementCommandIds.sheetImage,{source:'assets',path:item.path},{signal});
-          if(signal.aborted)return;
-          clips.push(...clipsFor(item,sheet));
-        }catch(e){warnings.push(item.label+' · '+e.message);}
-      }
-      if(!signal.aborted)setLoaded({actor,clips,warnings});
-    }
-    load();
+    setCompleted(0);
+    const readSheet=item=>managementCommand(managementServiceIds.characterAnimation,
+      managementCommandIds.sheetImage,{source:'assets',path:item.path},
+      {signal,shouldStart:()=>!signal.aborted});
+    loadMotionClips(actor.items,readSheet,signal,setCompleted)
+      .then(result=>{if(!signal.aborted)setLoaded({actor,...result});})
+      .catch(e=>{if(!signal.aborted)setError(e.message);});
     return ()=>controller.abort();
   },[actor]);
   if(error)return <p role="alert">{error}</p>;
@@ -249,7 +268,7 @@ function MotionPicker({active}){
         <option value="">캐릭터 선택</option>
         {actors.filter(a=>a.kind===kind).map(a=><option value={a.key} key={a.key}>{a.name}</option>)}</select></label>
     </div>
-    {actor&&loaded?.actor!==actor&&<p role="status">모션 시트를 불러오는 중…</p>}
+    {actor&&loaded?.actor!==actor&&<p role="status">{actor.name} 모션 시트를 불러오는 중 · {completed}/{actor.items.length}</p>}
     {actor&&loaded?.actor===actor&&<>
       {loaded.warnings.map((w,i)=><p key={i} role="alert">{w}</p>)}
       {loaded.clips.length>0?<MotionExperiment clips={loaded.clips} actor={actor} active={active}/>:<p>재생 가능한 모션이 없습니다.</p>}

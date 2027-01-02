@@ -47,24 +47,34 @@ def catalog_snapshot(root, generation):
     response = json.loads(result.stdout)
     if response.get('manifestHash') != sha256(generation).hexdigest() or (root/MANIFEST_PATH).read_bytes() != generation:
         raise ValueError('카탈로그 조회 중 등록 원장 세대 변경')
-    records = response['catalog']
-    raw = yaml.dump(records, Dumper=yaml.CSafeDumper, allow_unicode=True, sort_keys=False).encode()
-    return raw, frozenset(response['immutableImages'])
+    # 읽기 전용 조회는 원장 복원기가 검증한 JSON을 그대로 사용한다.
+    return json.dumps(response['catalog'], ensure_ascii=False, allow_nan=False).encode(), frozenset(response['immutableImages'])
+
+
+@lru_cache(maxsize=3)
+def _editable_yaml(catalog_json):
+    return yaml.dump(json.loads(catalog_json), Dumper=yaml.CSafeDumper, allow_unicode=True, sort_keys=False).encode()
 
 
 # lru_cache는 동시에 빗나간 요청의 중복 실행을 막지 않는다.
 _catalog_lock = Lock()
 
 
-def registration_snapshot(root):
+def registration_catalog(root, *, editable=False):
     root = Path(root).resolve()
     manifest = root / MANIFEST_PATH
     generation = manifest.read_bytes()
     with _catalog_lock:
-        snapshot = catalog_snapshot(root, generation)
+        catalog_json, immutable_images = catalog_snapshot(root, generation)
+        raw = _editable_yaml(catalog_json) if editable else catalog_json
     if generation != manifest.read_bytes():
         raise ValueError('등록 원장 캐시 조회 중 세대 변경')
-    return snapshot
+    return raw, immutable_images
+
+
+def registration_snapshot(root):
+    """편집과 복구에 사용되는 기존 YAML 바이트 형식을 유지한다."""
+    return registration_catalog(root, editable=True)
 
 
 def registration_bytes(root):

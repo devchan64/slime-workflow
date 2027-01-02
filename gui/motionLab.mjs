@@ -20,7 +20,7 @@ function actorKind(actor, path) {
 }
 
 export const labels={idle:'대기',walk:'걷기',ready:'전투 준비',attack:'공격',hurt:'피격',rest:'휴식'};
-export const stage={width:256,height:288,ground:236};
+export const stage={width:512,height:288,ground:236};
 export function catalog(items){
   const groups=new Map();
   for(const item of items){
@@ -35,6 +35,25 @@ export function catalog(items){
     groups.get(key).items.push(item);
   }
   return [...groups.values()];
+}
+
+// 요청 수는 관리 명령의 공용 큐가 제한한다. 응답 순서에 따라 기본 클립이 바뀌지 않게 한다.
+export async function loadMotionClips(items,readSheet,signal,onProgress){
+  let completed=0;
+  const results=await Promise.all(items.map(async item=>{
+    try{
+      const sheet=await readSheet(item);
+      signal.throwIfAborted();
+      return {clips:clipsFor(item,sheet)};
+    }catch(error){
+      signal.throwIfAborted();
+      return {warning:item.label+' · '+error.message};
+    }finally{
+      if(!signal.aborted)onProgress(++completed);
+    }
+  }));
+  return {clips:results.flatMap(result=>result.clips??[]),
+    warnings:results.flatMap(result=>result.warning?[result.warning]:[])};
 }
 
 export function clipsFor(item,sheet){
@@ -53,7 +72,8 @@ export function clipsFor(item,sheet){
       return {...frame,durationMs};
     });
     if(!cells.length)throw Error('빈 동작입니다.');
-    return {...clip,cells,pixels,stride:png.width,path:item.path,
+    return {...clip,referenceId:ref?.frameId,imageSha256:sheet.imageSha256,metadataSha256:sheet.metadataSha256,
+      cells,pixels,stride:png.width,path:item.path,
       name:(labels[clip.action]||clip.action)+' · '+clip.clipId,
       height:height>0?height:cells[0].rect.height,estimated:!(height>0)};
   });
@@ -67,6 +87,23 @@ export function motionScope(clip){
 export function segment(clip){
   return {clip,start:1,count:clip.cells.length,repeat:1,height:clip.height,x:0,y:0,offsets:{}};
 }
+// 정수리 좌표는 기준 셀에서만 해석한다. 다른 자세의 실루엣 상단에는 무기가 포함될 수 있다.
+export function alignment(row){
+  const {clip}=row;
+  const index=clip.referenceId==null?0:clip.cells.findIndex(cell=>cell.frameId===clip.referenceId);
+  if(index<0)return null;
+  const {ax,ay}=pose(row,index,false);
+  return {cell:index+1,anchorX:ax,anchorY:ay,headY:ay-row.height,height:row.height,
+    inferred:clip.referenceId==null};
+}
+
+export function comparisonSide({row,index}){
+  const {clip}=row;
+  const offset=row.offsets[index]??{};
+  return {path:clip.path,clipId:clip.clipId,cell:index+1,x:row.x,y:row.y,cellX:offset.x??0,cellY:offset.y??0,
+    height:row.height,imageSha256:clip.imageSha256,metadataSha256:clip.metadataSha256};
+}
+
 export function preset(clips,actions){
   return actions.map(action=>clips.find(c=>c.action===action)).filter(Boolean)
     .map(clip=>({...segment(clip),repeat:clip.action === spriteAction.walk && clip.loop ? 2 : 1}));
@@ -130,7 +167,7 @@ export function compare(a,b){
   for(let i=3;i<a.data.length;i+=4)if(a.data[i]>=128&&b.data[i]>=128)overlap++;
   const shape=100*(1-overlap/(a.area+b.area-overlap));
   const foot=b.foot-a.foot,center=b.center-a.center,height=b.height-a.height;
-  return {shape,foot,center,height,score:shape+Math.abs(center)+2*Math.abs(foot)+Math.abs(height)};
+  return {shape,foot,center,height,top:foot-height,score:shape+Math.abs(center)+2*Math.abs(foot)+Math.abs(height)};
 }
 export function candidates(from,row,left){
   if(!row.clip.loop||!loopActions.has(row.clip.action))return [];

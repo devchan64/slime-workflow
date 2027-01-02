@@ -901,6 +901,19 @@ python3 tools/manager.py command map-assets building-replace --texture "$ID" --i
 
 [캐릭터 모션 연결 실험](tools/sprite-sheet-editor/README.md#캐릭터-모션-연결-실험)은 같은 캐릭터의 모션 전환 시 흔들림을 **사용 위치**별로 검수한다. 야외필드는 대기·걷기·휴식, 전투액션은 준비·공격·피격·준비 복귀를 각각 검수한다. 오프라인에서도 `gui/motionLab.mjs`의 `motionScope`로 구분한다. 필드와 전투의 표시 높이와 지면은 독립적이므로 두 위치의 차이를 근거로 앵커·배율·전면 거리를 맞추지 않는다. 사용 위치를 바꾸기 전에 좌우 방향별 전환 셀과 발 접지·몸통 중심·체격 변화, 미검수 구간을 기록한다. 위치 변경 시 임시 보정값과 재생 순서는 초기화되며 원본과 게임 바인딩은 유지된다.
 
+#### 등록 모션 전환 비교
+
+CLI에서 `tools/manager.py command character-animation motion-compare --payload-file transition.json`을 실행합니다. MCP `compare_sprite_motions`도 다음 두 인자를 받습니다. 두 경로 모두 [편집기의 모션 연결 실험](tools/sprite-sheet-editor/README.md#발-앵커와-정수리-맞추기)과 같은 계산을 사용하며 저장하지 않습니다.
+
+```json
+{
+  "previous": {"path":"assets/characters/trace/animations/ready/ready-main.png","clipId":"ready.down_right","cell":12},
+  "following": {"path":"assets/characters/trace/animations/attack/attack-main.png","clipId":"attack.down_right","cell":1,"x":6}
+}
+```
+
+`cell`은 클립 재생 순서의 1부터 시작하는 셀 번호입니다. 구간 앵커 보정량 `x`·`y`, 해당 셀에만 더할 `cellX`·`cellY`, 기준 신체 높이 `height`를 생략하면 등록값을 사용합니다. 조회한 `imageSha256`과 `metadataSha256`을 함께 보내면 변경된 시트를 거절합니다. `references`는 기준 셀 좌표이며 클립에 기준 셀이 없으면 좌표가 없습니다. `directions`는 180px 진단 배율에서 다음 셀과 이전 셀의 차이를 나타냅니다. 측정할 수 없는 경우 결과는 `null`입니다.
+
 몬스터 전투 액션은 같은 방향의 공격과 피격을 각각 한 시트로 준비한다. 별도 전투 대기 시트 제작 계획은 철회한다. 슬라임은 두 눈이 보이는 왼쪽 방향을 사용한다. 신규 등록은 대기·공격·피격을 지원하며 게임 재생 연결은 시트별로 적용한다. 검색 분류와 등록 기능은 실제 이미지의 방향을 판별하지 않으므로 이미지를 직접 검수한다.
 
 등록 애니메이션 검수는 이 편집기로 통합한다. 관리 메뉴의 중복 등록 애니메이션 항목은 제거하고 기존 `static-review`의 등록 애니메이션 문서 링크는 편집기로 전환한다. `action=asset:<animationId>`를 보존하여 등록부에서 정확히 일치하는 단일 시트를 불러온다. 여러 시트가 연결되어 있으면 검색 선택을 안내하며 임의 방향을 불러오지 않는다. 맵 등 다른 정적 검수와 기존 서비스 명령·기록 경로는 유지한다. 직접 링크는 `sprite_source=assets|baseline&sprite_path=<등록 상대 경로>`도 지원한다.

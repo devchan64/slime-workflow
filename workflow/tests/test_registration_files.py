@@ -34,6 +34,18 @@ class RegistrationFileTests(unittest.TestCase):
         registry.catalog_snapshot.cache_clear()
         self.addCleanup(registry.catalog_snapshot.cache_clear)
 
+    def test_read_only_catalog_skips_yaml_and_preserves_edit_bytes(self):
+        self.rows.append(dict(managementId='test', path='assets/test.png', version='main',
+                              sha256='b'*64, source=dict(label='테스트')))
+        original = dict(schema_version=1, assets=self.rows)
+        expected = yaml.dump(original, Dumper=yaml.CSafeDumper, allow_unicode=True, sort_keys=False).encode()
+        with patch.object(registry.subprocess, 'run', return_value=self.response()) as reader:
+            with patch.object(registry, '_editable_yaml', side_effect=AssertionError):
+                raw, _ = registry.registration_catalog(self.root)
+                self.assertEqual(json.loads(raw), original)
+            self.assertEqual(registry.registration_bytes(self.root), expected)
+            reader.assert_called_once()
+
     def test_aba_during_subprocess_cannot_acknowledge_unpublished_request(self):
         row = dict(managementId='new', version='v1', path='assets/audio/new.bin', sha256='a'*64, source={})
         request = dict(before=[], after=[row], manifest=sha256(b'A').hexdigest())

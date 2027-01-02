@@ -30,6 +30,7 @@ from workflow.common.management_service_contract import (
 )
 from workflow.domains.modeling_studio import contract as modeling_studio_contract
 from workflow.common.management_transport import MANAGEMENT_COMMAND_PATH
+from workflow.domains.character_animation.sheet_commands import MOTION_COMPARE_COMMAND
 from workflow.domains.character_animation.palette_commands import (
     PALETTE_HISTORY_COMMAND, PALETTE_LOAD_COMMAND, PALETTE_RESIZE_COMMAND,
 )
@@ -837,6 +838,17 @@ def save_hermes_sprite_anchor(request_identifier_value: str, draft_record_value:
 def read_hermes_sprite_anchor_receipt(request_identifier_value: str) -> dict:
     """스프라이트 저장의 접수 상태를 확인한다."""
     return run_hermes_mcp_command(command_ids.SPRITE_RECEIPT_COMMAND,{'request_id':request_identifier_value})
+
+
+@hermes_mcp_server.tool(annotations=ToolAnnotations(read_only_hint=True, destructive_hint=False, idempotent_hint=True, open_world_hint=False))
+def compare_sprite_motions(previous: dict, following: dict) -> dict:
+    """같은 캐릭터의 전환 전후를 양방향 비교한다. 각 구간에 등록 path, clipId, 1부터 세는 cell을 지정한다.
+    선택 x/y는 구간 앵커 보정량, cellX/cellY는 셀 추가 보정량, height는 기준 신체 높이다. 실험값을 저장하지 않는다."""
+    try:
+        return send_gateway_command(CHARACTER_ANIMATION_SERVICE, MOTION_COMPARE_COMMAND,
+                                    dict(previous=previous, following=following))
+    except (ValueError, OSError, TypeError) as error:
+        raise ToolError('모션 전환 비교 실패: ' + str(error)) from error
 
 
 def call_sprite_palette(command, payload):
