@@ -44,3 +44,19 @@ class ReviewSurfaceTest(unittest.TestCase):
             with patch.object(review_surface, "_read", side_effect=[original, changed]):
                 with self.assertRaises(ValueError):
                     review_surface.run(None, {"beforeReview": "a", "afterReview": "b"})
+
+    def test_compression_and_opposed_normal_on_same_edge(self):
+        moved = self.points.copy()
+        moved[3] = [.4, .4, 0]
+        result = review_surface.compare(self.points, moved, self.faces)
+        self.assertEqual(result["adjacentFaces"], 2)
+        self.assertEqual(result["opposedNormals"], 1)
+        self.assertAlmostEqual(result["minAreaRatio"], .2)
+        self.assertEqual(result["minAreaFace"], 1)
+        self.assertEqual(result["maxAreaRatio"], 1)
+
+    def test_rigid_translation_preserves_face_area(self):
+        moved = self.points + 50
+        result = review_surface.compare(self.points, moved, self.faces, [[0, 0, 0], [1, 1, 0]])
+        self.assertEqual(result["areaRatioP01"], 1)
+        self.assertEqual(result["opposedNormals"], 0)

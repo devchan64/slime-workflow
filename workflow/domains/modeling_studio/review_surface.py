@@ -33,13 +33,17 @@ def _pairs(faces):
     return edges[order[indices]], order[indices] // 3, order[indices + 1] // 3
 
 
-def _angles(points, faces, left, right):
+def _face_geometry(points, faces):
     triangles = points[faces]
     normals = np.cross(triangles[:, 1] - triangles[:, 0], triangles[:, 2] - triangles[:, 0])
     length = np.linalg.norm(normals, axis=1)
     if not np.all(np.isfinite(length) & (length > 0)):
         raise ValueError("퇴화한 면을 먼저 정리하세요.")
     normals /= length[:, None]
+    return normals, length
+
+
+def _angles(normals, left, right):
     cosine = np.einsum("ij,ij->i", normals[left], normals[right])
     return np.degrees(np.arccos(np.clip(cosine, -1, 1)))
 
@@ -57,13 +61,26 @@ def compare(before, after, faces, bounds=None):
     if not keep.any():
         raise ValueError("비교할 내부 모서리가 없습니다.")
     left, right = left[keep], right[keep]
-    first = _angles(before, faces, left, right)
-    last = _angles(after, faces, left, right)
+    original, original_area2 = _face_geometry(before, faces)
+    candidate, candidate_area2 = _face_geometry(after, faces)
+    first = _angles(original, left, right)
+    last = _angles(candidate, left, right)
+    # 범위 경계에서 한쪽 면만 누락되지 않도록 검사한 변에 붙은 두 면을 모두 포함한다.
+    face_ids = np.unique(np.concatenate((left, right)))
+    ratios = candidate_area2[face_ids] / original_area2[face_ids]
+    smallest = int(np.argmin(ratios))
+    alignment = np.einsum("ij,ij->i", original[face_ids], candidate[face_ids])
     delta = after[selected] - before[selected]
     worst = int(np.argmax(last - first))
     return dict(
         vertices=int(selected.sum()),
         interiorEdges=len(first),
+        adjacentFaces=len(face_ids),
+        minAreaRatio=float(ratios[smallest]),
+        minAreaFace=int(face_ids[smallest]),
+        areaRatioP01=float(np.percentile(ratios, 1)),
+        maxAreaRatio=float(ratios.max()),
+        opposedNormals=int(np.count_nonzero(alignment < 0)),
         maxAbsXYZ=np.abs(delta).max(axis=0).tolist(),
         beforeP95Deg=float(np.percentile(first, 95)),
         afterP95Deg=float(np.percentile(last, 95)),
