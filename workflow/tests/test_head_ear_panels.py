@@ -212,3 +212,22 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(stack.jump(np.array([[0, 4, 8], [40, 7, 7]]), 0), (1, 3.0))
         with self.assertRaises(ValueError):
             stack.jump(np.zeros((2, 4)), 0)
+
+    def test_stack_automatic_and_manual_selection(self):
+        from scripts import head_section_stack as stack
+
+        field = np.ones((60, 10))
+        field[22:] += 10
+        selected, scan = stack.inspect((field, field), None)
+        self.assertIn(21, [v["y"] for v in selected])
+        self.assertEqual(len(scan), 53)
+        self.assertEqual(stack.inspect((field, field), [21])[0][0]["depth"]["p95"], 10)
+        for bad in ([1], [21, 21], [True], [56], []):
+            with self.assertRaises(ValueError):
+                stack.inspect((field, field), bad)
+
+    def test_stack_rejects_outside_revision(self):
+        from scripts import head_section_stack as stack
+
+        with self.assertRaises(ValueError):
+            stack.run(None, {"base": "../r27.54", "revision": "r27.56"})

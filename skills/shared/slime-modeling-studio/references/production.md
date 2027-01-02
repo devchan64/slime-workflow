@@ -402,3 +402,19 @@ r27.30 계열은 [교점 고정 반복 검수](../../../../docs/modeling-studio/
 r27.50 면적 자료에는 [양방향 수평 단면](../../../../docs/modeling-studio/side-first-head-main.md#양방향-수평-단면)의 `studio-fit-head-sections`를 적용한다. 공통 표본의 깊이·반폭 오차, 미대응 수, 전방 단면 IoU, 잘라낸 양을 비교하고 11방향 경계와 수평 절단면을 함께 본다. 원화 재현과 패널 상호 일치는 분리 판정한다.
 
 수평 단면 IoU가 높아도 [연속 단층의 굴곡](../../../../docs/modeling-studio/side-first-head-main.md#연속-단층의-굴곡)을 확인한다. 보정 경계 전후의 급변과 원래 존재하는 해부학적 굴곡을 구분한다.
+
+### 연속 단층 MCP 검수
+
+두상 굴곡, 계단, 부위 경계의 급변을 검사할 때 사용한다. 입력은 `studio-fit-head-sections`의 hull.npz가 있는 검수본이다. 해당 파일이 없는 단층 보고서 번호를 다음 입력으로 쓰지 않는다.
+
+1. `list_management_gateway_commands`에서 modeling-studio의 `studio-inspect-section-stack`을 확인한다.
+2. `execute_management_gateway_command`에 다음 인자를 전달한다. revision은 실행마다 미사용 번호로 바꾼다.
+
+```json
+{"service":"modeling-studio","command":"studio-inspect-section-stack","payload":{"project":"표준-마네킨-두상-측면우선","base":"r27.54","revision":"r27.56","rows":[161,195,251,263]}}
+```
+
+3. 자동 탐색은 rows를 생략한다. 수동 비교는 공통 관측이 있는 정수 높이를 중복 없이 1~8개 지정한다. 후보를 서로 비교할 때는 같은 rows를 고정한다.
+4. 응답의 image와 report 경로에서 그림 및 전체 행별 통계를 확인한다. selected의 depth는 정면 깊이, width는 측면 반폭이다. max와 p95는 절대 변위(px), index는 최대 변위가 발생한 가로 좌표, samples는 유효 표본 수다. 두 축 중 큰 p95 순서로 8행 이상 떨어진 최대 네 곳을 고른다. 가림·끝단·깊이 양자화와 실제 단차를 [연속 단층의 굴곡](../../../../docs/modeling-studio/side-first-head-main.md#연속-단층의-굴곡) 기준으로 구분한다.
+
+검수 전용이며 원본 조정, 채택, 폴리곤 생성을 수행하지 않는다. 응답 유실 시 같은 출력 폴더에 stack-report.json이 있는지 먼저 확인한다.

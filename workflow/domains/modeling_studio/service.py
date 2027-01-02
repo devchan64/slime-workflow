@@ -595,6 +595,10 @@ def execute_studio_command(request_command_name, request_payload_data):
             if request_command_name == studio_contract.PREVIEW_PATH_HEIGHT:
                 return contour_shape.preview(project_root_directory, request_payload_data)
             return contour_shape.run(project_root_directory, request_payload_data)
+        if request_command_name == studio_contract.INSPECT_SECTION_STACK:
+            from scripts import head_section_stack
+
+            return head_section_stack.run(project_root_directory, request_payload_data)
         if request_command_name == studio_contract.FIT_HEAD_SECTIONS:
             from scripts import head_section_fit
 

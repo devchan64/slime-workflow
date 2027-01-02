@@ -31,6 +31,7 @@ CUT_EARS = "studio-cut-ears"
 MAP_CONTOURS = "studio-map-contours"
 FIT_HEAD_PANELS = "studio-fit-head-panels"
 FIT_HEAD_SECTIONS = "studio-fit-head-sections"
+INSPECT_SECTION_STACK = "studio-inspect-section-stack"
 COMPARE_CONTOUR_SHAPE = "studio-compare-contour-shape"
 PREVIEW_LEVEL = "studio-preview-level-brush"
 PREVIEW_PATH_HEIGHT = "studio-preview-path-height"
@@ -45,6 +46,7 @@ STUDIO_COMMAND_NAMES = (
     MAP_CONTOURS,
     FIT_HEAD_PANELS,
     FIT_HEAD_SECTIONS,
+    INSPECT_SECTION_STACK,
     COMPARE_CONTOUR_SHAPE,
     PREVIEW_PATH_HEIGHT,
     PREVIEW_LEVEL,
