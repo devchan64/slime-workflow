@@ -24,3 +24,41 @@ class OralPreviewTests(unittest.TestCase):
         self.assertTrue((unique[counts == 1] < 48).all())
         self.assertEqual(len(np.unique(edges, axis=0)), len(edges))
         self.assertEqual(len(p) - len(unique) + len(f), 1)
+
+    def test_colors_follow_cut_indices_and_preserve_alpha(self):
+        rim = np.arange(4)
+        for channels in (3, 4):
+            colors = np.linspace(0, 1, 5 * channels).reshape(5, channels)
+            start = len(colors)
+            inside = start + oral.LIP_ROWS * len(rim)
+            used = np.array(
+                [3, 0, start + 1, inside, inside + len(oral.mouth.SECTIONS) * len(rim)]
+            )
+            result = oral.cavity_colors(colors, used, rim)
+            self.assertEqual(result.shape, (len(used), channels))
+            np.testing.assert_array_equal(result[:2], colors[[3, 0]])
+            self.assertEqual(result[2, 0], colors[1, 0])
+            np.testing.assert_allclose(result[-1, :3], oral.INNER_COLOR)
+            np.testing.assert_array_equal(result[-2], result[-1])
+            if channels == 4:
+                self.assertEqual(result[2, 3], colors[1, 3])
+        with self.assertRaises(ValueError):
+            oral.cavity_colors(np.zeros((5, 2)), used, rim)
+
+    def test_stale_color_or_blink_is_rejected(self):
+        from unittest.mock import Mock
+
+        model = Mock()
+        model.read_accessor_values.side_effect = lambda size: np.zeros((size, 3))
+        attrs = {"POSITION": 10, "COLOR_0": 10}
+        blink = {"POSITION": 10}
+        primitive = {"attributes": attrs, "targets": [blink]}
+        model.collect_mesh_parts.return_value = [
+            (0, primitive, np.zeros((10, 3)), None)
+        ]
+        oral.check_vertex_counts(model)
+        for group, field in ((attrs, "COLOR_0"), (blink, "POSITION")):
+            group[field] = 9
+            with self.assertRaisesRegex(ValueError, field):
+                oral.check_vertex_counts(model)
+            group[field] = 10

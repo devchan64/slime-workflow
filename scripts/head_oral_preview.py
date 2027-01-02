@@ -11,6 +11,7 @@ from scipy.spatial.transform import Rotation
 from scripts import head_mapped_ear as ear
 from scripts.head_gaze_preview import ROTATION
 from workflow.domains.modeling_studio import (
+    appearance,
     contacts,
     display_glb,
     geometry,
@@ -24,9 +25,12 @@ CLIP = "JawCheck"
 WIDTH = 25
 HEIGHT = 7
 CENTER = 768.5
+LIP_ROWS = 12
+INNER_COLOR = np.array([0.14, 0.019, 0.022])
+LIP_TINT = np.array([1.0, 0.65, 0.52])
 
 
-def cavity(points, faces):
+def _cut_cavity(points, faces):
     """mm 좌표에서 원판 하나만 절제하고 새 입술과 내벽을 연결한다."""
     x, y, z = points.T
     inside = ((x / WIDTH) ** 2 + ((y - CENTER) / HEIGHT) ** 2 < 1) & (z > 64)
@@ -50,7 +54,7 @@ def cavity(points, faces):
         * mouth.smooth((30 - abs(y - CENTER)) / 16)
     )
     weights[0] += local * (mouth.smooth((CENTER + 9 - y) / 18) - weights[0])
-    for t in np.linspace(0, 1, 13)[1:]:
+    for t in np.linspace(0, 1, LIP_ROWS + 1)[1:]:
         row = (1 - t) * outer + t * seam
         blend = mouth.smooth(t / 0.45)
         # 불규칙한 절개 테두리에서 시작한 굴곡이 입술까지 이어지지 않게 한다.
@@ -90,13 +94,64 @@ def cavity(points, faces):
     )
     joined = np.vstack([faces[~cut], patch])
     used, remap = np.unique(joined, return_inverse=True)
-    return vertices[used] / 1000, remap.reshape(-1, 3), weights[used], used
+    return vertices[used] / 1000, remap.reshape(-1, 3), weights[used], used, rim
+
+
+def cavity(points, faces):
+    return _cut_cavity(points, faces)[:4]
+
+
+def cavity_colors(colors, used, rim):
+    """절개 전 정점 번호로 피부색을 보존하고 새 입술 고리는 경계색에서 시작한다."""
+    if (
+        colors.ndim != 2
+        or colors.shape[1] not in (3, 4)
+        or not np.isfinite(colors).all()
+    ):
+        raise ValueError("유한한 RGB 또는 RGBA 정점색이 필요합니다.")
+    border = colors[rim]
+    rows = []
+    for fraction in np.linspace(0, 1, LIP_ROWS + 1)[1:]:
+        row = border.astype(float)
+        row[:, :3] *= 1 + mouth.smooth(fraction) * (LIP_TINT - 1)
+        rows.append(row)
+    inside = np.ones((len(mouth.SECTIONS) * len(rim) + 1, colors.shape[1]))
+    inside[:, :3] = INNER_COLOR
+    return np.vstack([colors, *rows, inside])[used]
+
+
+def check_vertex_counts(model):
+    """절개 전후에 피부 속성과 각 표정 변형의 정점 수를 대조한다."""
+    for node, primitive, points, _ in model.collect_mesh_parts():
+        groups = [
+            primitive[display_glb.ATTRIBUTES],
+            *primitive.get(display_glb.TARGETS, []),
+        ]
+        for group in groups:
+            for field, accessor in group.items():
+                if len(model.read_accessor_values(accessor)) != len(points):
+                    raise ValueError(
+                        f"노드 {node}의 {field} 정점 수가 일치하지 않습니다."
+                    )
 
 
 def build(data):
     model = geometry.parse_binary_model(data)
+    check_vertex_counts(model)
     part = surface.read_part(model, 0)
-    points, faces, weights, used = cavity(part[2] * 1000, part[3])
+    points, faces, weights, used, rim = _cut_cavity(part[2] * 1000, part[3])
+    attrs = part[1][display_glb.ATTRIBUTES]
+    if appearance.VERTEX_COLOR_FIELD in attrs:
+        colors = model.read_accessor_values(attrs[appearance.VERTEX_COLOR_FIELD])
+        mapped = cavity_colors(colors, used, rim)
+        layout = (
+            geometry.GLB_VECTOR_FORMAT
+            if mapped.shape[1] == 3
+            else geometry.GLB_QUATERNION_FORMAT
+        )
+        attrs[appearance.VERTEX_COLOR_FIELD] = model.append_accessor_values(
+            mapped, layout
+        )
     surface.write_part(model, part, points, faces)
     for target in part[1][display_glb.TARGETS]:
         for key, accessor in target.items():
@@ -123,6 +178,7 @@ def build(data):
             "channels": [{"sampler": 0, "target": {"node": jaw, "path": ROTATION}}],
         }
     )
+    check_vertex_counts(model)
     return model.serialize_binary_model()
 
 
