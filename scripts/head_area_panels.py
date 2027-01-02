@@ -131,14 +131,14 @@ def components(mask):
         yield inside, (xs.start, ys.start), paths
 
 
-def sections(field, mask, levels, view):
+def sections(field, mask, levels, view, *, offset=0):
     rows = []
     packed = {}
     lines = []
     front = view == p.FRONT
     for h in levels:
         for inside, origin, paths in components(mask & (field >= h)):
-            name = f"{view[0].upper()}{len(rows) + 1:04d}"
+            name = f"{view[0].upper()}{offset + len(rows) + 1:04d}"
             packed[name] = np.packbits(inside, axis=1)
             for sign in [1] if front else [1, -1]:
                 key = name if sign == 1 else full.MIRROR + name

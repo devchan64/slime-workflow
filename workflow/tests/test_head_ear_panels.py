@@ -169,3 +169,39 @@ class PanelTest(unittest.TestCase):
             result = area.audit(rows, packed, front, side, None)
             self.assertEqual(result["status"], expected)
             self.assertEqual(result["rawStatus"], area.ERROR)
+
+    def test_section_hull_preserves_internal_gaps(self):
+        from scripts import head_section_fit as fit
+
+        a = np.array([[True, False, True]])
+        b = np.array([[False, True, True]])
+        np.testing.assert_array_equal(
+            fit.hull_row(a, b, 0), [[0, 0, 0], [1, 0, 1], [1, 0, 1]]
+        )
+
+    def test_inverse_width_and_snapping(self):
+        from scripts import head_section_fit as fit
+
+        mask = np.zeros((414, 414), bool)
+        mask[100, [200, 205]] = True
+        depth = np.zeros_like(mask, float)
+        depth[100, [200, 205]] = [211, 222]
+        result = fit.reverse_depth(depth, mask)
+        np.testing.assert_array_equal(result[100, [210, 212, 223]], [6.5, 1.5, 0])
+        np.testing.assert_array_equal(
+            fit.snap(np.array([1, 4, 5, 9]), np.array([2, 6, 8])), [2, 2, 6, 8]
+        )
+
+    def test_section_clip_splits_disconnected_areas(self):
+        from scripts import head_section_fit as fit
+
+        mask = np.ones((7, 7), bool)
+        other = mask.copy()
+        other[3] = False
+        rows, packed, _, count = fit.project_sections(
+            mask * 5.0, mask, [2, 4], panel.FRONT, other
+        )
+        self.assertEqual(count, 14)
+        self.assertEqual(len(packed), 4)
+        actual = fit.visible(rows, packed, mask.shape)[0]
+        np.testing.assert_array_equal(actual, other * 4)
