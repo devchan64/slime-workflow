@@ -627,6 +627,10 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
       eyeOpening: review.eyeOpening,
       yawComparison: review.yawComparison,
       earPlacement: review.earPlacement,
+      overlayLevels: review.overlayLevels,
+      overlayBefore: review.overlayBefore,
+      overlayGaps: review.overlayGaps,
+      overlayContacts: review.overlayContacts,
       primaryContours: review.primaryContours,
       earVolume: review.earVolume,
       shadedComparison: review.shadedComparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },
@@ -1134,12 +1138,28 @@ export default function ModelingStudioPage() {
                   alt={studioRevisionData.reviewLabel + ' 귀 후방 사선과 정후면의 조명 및 실제 깊이 비교'} />
               </details>
             )}
-            {studioRevisionData.reviewId && (
+            {studioRevisionData.overlayBefore && (
               <details open>
-                <summary>{studioRevisionData.primaryContours ? "측면 원화 / 무채색 / 실루엣 차이" : "8방향 원화 비교 · 원화 / 무채색 / 채색"}</summary>
+                <summary>정면 파랑 · 측면 빨강 · 9방향 중첩</summary>
+                <p>정면 중심에서 좌우와 상하로 45°씩 회전합니다. 사선 원화는 사용하지 않습니다.</p>
+                <p>깊이 보정 전</p>
+                <img src={referencePngPrefix + studioRevisionData.overlayBefore} alt="보정 전 9방향" />
+                <p>깊이 보정 후</p>
+                <img src={referencePngPrefix + studioRevisionData.comparison} alt="보정 후 9방향" />
+                <p>왼쪽은 보정 전, 오른쪽은 보정 후입니다. 더 앞선 면의 색으로 표시하며 0.6mm 이내는 흰색입니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.overlayGaps} alt="표면 간 깊이 차이" />
+                <p>노란 점은 측면 메시와 교차한 정면 삼각형의 중심입니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.overlayContacts} alt="교차 삼각형 위치" />
+                <p>부위별 가변 등고선 · 각 쌍의 왼쪽은 보정 전, 오른쪽은 보정 후입니다. 두 표면의 기준 높이는 같습니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.overlayLevels} alt="이마, 눈, 코, 볼, 귀, 턱의 가변 등고선" />
+              </details>
+            )}
+            {studioRevisionData.reviewId && !studioRevisionData.overlayBefore && (
+              <details open>
+                <summary>{studioRevisionData.primaryContours ? "원화 / 무채색 / 실루엣 차이" : "8방향 원화 비교 · 원화 / 무채색 / 채색"}</summary>
                 <img src={referencePngPrefix + studioRevisionData.comparison}
                   alt={studioRevisionData.reviewLabel + ' 원화 비교'} />
-                {studioRevisionData.primaryContours && <img src={referencePngPrefix + studioRevisionData.primaryContours} alt="측면 등고선 원화 / 메시 / 중첩" />}
+                {studioRevisionData.primaryContours && <img src={referencePngPrefix + studioRevisionData.primaryContours} alt="등고선 원화 / 메시 / 중첩" />}
               </details>
             )}
             {!studioRevisionData.reviewId && activeWorkspaceStage === workspace.review && (

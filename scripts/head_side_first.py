@@ -1,4 +1,4 @@
-"""r27.1 측면 고정 두상 실험. 정면 검증에 성공한 뒤 후면을 결합한다."""
+"""r27.1 측면 고정 두상 실험. 현재는 정면까지 검수한다."""
 
 import argparse
 import base64
@@ -25,8 +25,8 @@ from workflow.domains.modeling_studio import (
 
 trial = cache.trial
 review = cache.ear.review
-SIDE, FRONT, REAR = 2, 0, 4
-ORDER = (SIDE, FRONT, REAR)
+SIDE, FRONT = 2, 0
+ORDER = (SIDE, FRONT)
 STEP = 2.4
 CUT = 156 * STEP
 SIZE = 414
@@ -83,19 +83,7 @@ def check_boundary(points, faces):
     return len(ring)
 
 
-def relief(depth, mask, half):
-    """정면 또는 후면의 대칭 국소 고저만 가져와 중심 측면 윤곽으로 갈수록 감쇠한다."""
-    smooth = gaussian_filter(np.where(mask, depth, 0.0), 11) / np.maximum(
-        gaussian_filter(mask.astype(float), 11), 1e-8
-    )
-    residual = gaussian_filter(np.where(mask, depth - smooth, 0), 2)
-    line = (residual + residual[:, ::-1]) * 0.5
-    return np.clip(line[:, 207 : 207 + half] * 180, -6, 6) * np.minimum(
-        np.arange(half) / 22, 1
-    )
-
-
-def build(width, mask, views, front=None, rear=None):
+def build(width, mask, views, front=None):
     from skimage.measure import marching_cubes
 
     cols = np.arange(0, 170, STEP)
@@ -104,15 +92,7 @@ def build(width, mask, views, front=None, rear=None):
     signed = distance_transform_edt(mask) - distance_transform_edt(~mask)
     volume = np.empty((len(cols), len(rows), len(rows)), np.float32)
     for i, x in enumerate(cols):
-        shift = np.zeros_like(yy)
-        for field, sign in ((rear, -1),):
-            if field is not None:
-                shift += (
-                    sign
-                    * field[rows.astype(int), round(x), None]
-                    * np.clip((zz - 205) * sign / 95, 0, 1)
-                )
-        coords = [yy, zz - shift]
+        coords = [yy, zz]
         side = map_coordinates(signed, coords, order=1, cval=-20)
         span = map_coordinates(width, coords, order=1)
         volume[i] = np.minimum(side, span - x)
@@ -129,8 +109,11 @@ def build(width, mask, views, front=None, rear=None):
     faces = indices.reshape(-1, 3)
     # 격자 평활화로 사라지는 이륜과 이개강의 높이를 측면 좌표에서 복원한다.
     y, z = pts[:, 1:].T
-    blend = ear_weight(z, y)
+    blend = ear_weight(z, y) * (0.96 if front is not None else 1)
     pts[:, 0] += blend * (map_coordinates(width, [y, z], order=1) - pts[:, 0])
+    if front is not None:
+        # 정면 캐시의 긴 목을 따라 열린 링을 유지한 채 하단만 연장한다.
+        pts[:, 1] += 4.8 * np.clip((pts[:, 1] - 341) / (CUT - 341), 0, 1) ** 2
     seam = pts[:, 0] == 0
     other = pts[~seam] * [-1, 1, 1]
     mirror = np.arange(len(pts))
@@ -156,6 +139,8 @@ def validate(scores):
         raise ValueError(f"선행 원화 실루엣 검증 실패 {scores}")
 
 
+REGISTRATION = "registration.npz"
+OVERLAY_REV = "r27.3"
 PROJECT = "표준-마네킨-두상-측면우선"
 CACHE = "mapped.npz"
 CONTOURS = "contours.png"
@@ -165,7 +150,6 @@ GUIDES = {
         [0, 20, 190, 244, 287, 344, 387, 413],
         [0, 20, 191, 243, 288, 347, 388, 413],
     ),
-    REAR: ([0, 20, 162, 263, 387, 413], [0, 20, 172, 276, 391, 413]),
 }
 EAR_ROWS = ([0, 20, 162, 263, 387, 413], [0, 20, 171, 268, 388, 413])
 MASK = "mask"
@@ -178,6 +162,8 @@ Y, X = np.indices((SIZE, SIZE), dtype=float)
 
 def mapped(slot, mask, depth, rgb, folder):
     """r27.1 수동 기준점으로 측면 좌표에서 해당 원화로 역매핑한다."""
+    if slot not in ORDER:
+        raise ValueError("측면과 정면만 정합할 수 있습니다.")
     sy = Y.copy()
     sx = X.copy()
     if slot != SIDE:
@@ -217,11 +203,15 @@ def mapped(slot, mask, depth, rgb, folder):
         return saved[MASK], saved[DEPTH], saved[RGB]
 
 
-def ear_error(field, mask, depth, visible, percentiles):
+def ear_error(field, mask, depth, visible, percentiles, bounds=None):
     """두상 전체에서 정규화하고 같은 레벨의 선끼리 이륜 주변 양방향 거리를 잰다."""
     layers = []
     for a, keep in ((field, mask), (depth, visible)):
-        lo, hi = np.percentile(a[keep], percentiles)
+        lo, hi = (
+            bounds
+            if layers and bounds is not None
+            else np.percentile(a[keep], percentiles)
+        )
         layers.append(np.where(keep, (a - lo) / (hi - lo), 0)[145:281, 108:216])
     region = np.s_[17:119, 19:85]
     errors = []
@@ -242,11 +232,13 @@ def ear_error(field, mask, depth, visible, percentiles):
     return float(np.mean(errors))
 
 
-def contour_chart(field, mask, depth, visible):
+def contour_chart(field, mask, depth, visible, bounds=None):
     side = cache.warp.side
     layers = []
     for a, keep in ((field, mask), (depth, visible)):
-        lo, hi = np.percentile(a[keep], [2, 98])
+        lo, hi = (
+            bounds if layers and bounds is not None else np.percentile(a[keep], [2, 98])
+        )
         layers.append(
             side.traces(np.where(keep, (a - lo) / (hi - lo), 0), keep, 0.035) > 0
         )
@@ -261,6 +253,23 @@ def contour_chart(field, mask, depth, visible):
             canvas[layers[0] & layers[1]] = 255
         image.paste(Image.fromarray(canvas).resize((SIZE, SIZE)), ((i - 1) * SIZE, 0))
     return image
+
+
+def ear_gain(mask):
+    """정면 캐시의 귀 최대 반폭과 측면 기본형의 기준 반폭으로 배율을 고정한다."""
+    return float(gaussian_filter1d(mask.sum(1) * 0.5, 1.5)[162:264].max() / 132)
+
+
+def fixed_depth_bounds(folder, views, gain):
+    mesh = material.assemble(
+        geometry.parse_binary_model((folder / MODEL).read_bytes(), readonly=True),
+        use_materials=True,
+    )
+    depth, visible = review.projected(*mesh[:2], views, SIDE, (SIZE, SIZE))
+    return [np.percentile(depth[visible], q) * gain for q in EAR_RANGES]
+
+
+EAR_RANGES = ((2, 98), (1, 100))
 
 
 def inspect(blob, views, records, folder, side_folder=None):
@@ -278,12 +287,21 @@ def inspect(blob, views, records, folder, side_folder=None):
     sheet = Image.new("RGB", (SIZE * 3, SIZE * len(records)))
     scores = []
     ear_scores = []
+    bounds = (
+        fixed_depth_bounds(side_folder, views, ear_gain(records[FRONT][0]))
+        if side_folder
+        else [None, None]
+    )
     for row, (slot, (mask, field, color)) in enumerate(records.items()):
         depth, visible = review.projected(p, f, views, slot, mask.shape)
         scores.append(float((visible & mask).sum() / (visible | mask).sum()))
         if slot == SIDE:
-            ear_scores = [
+            raw_scores = [
                 ear_error(field, mask, depth, visible, q) for q in ((2, 98), (1, 100))
+            ]
+            ear_scores = [
+                ear_error(field, mask, depth, visible, q, bound)
+                for q, bound in zip(EAR_RANGES, bounds, strict=True)
             ]
         gray = material.render(mesh, views, slot)[0]
         overlay = color.copy()
@@ -291,10 +309,14 @@ def inspect(blob, views, records, folder, side_folder=None):
         overlay[mask & ~visible] = [28, 180, 246]
         for i, tile in enumerate((color, gray, overlay)):
             sheet.paste(Image.fromarray(tile), (i * SIZE, row * SIZE))
-        contour_chart(field, mask, depth, visible).save(folder / f"{slot}-{CONTOURS}")
+        contour_chart(
+            field, mask, depth, visible, bounds[0] if slot == SIDE else None
+        ).save(folder / f"{slot}-{CONTOURS}")
     sheet.save(folder / SHEET)
     report = {
         "earDistancePx": ear_scores,
+        "independentEarDistancePx": raw_scores,
+        "earBounds": [b.tolist() for b in bounds if b is not None],
         "neckEdges": check_boundary(p, f),
         "slots": list(records),
         "iou": scores,
@@ -302,12 +324,22 @@ def inspect(blob, views, records, folder, side_folder=None):
         "cacheHash": cache.digest(folder / CACHE),
         "modelHash": cache.digest(folder / MODEL),
     }
-    (folder / REPORT).write_text(json.dumps(report, indent=2))
+
     validate(scores)
     if len(records) > 1:
         previous = json.loads((side_folder / REPORT).read_text())
         if np.any(np.array(ear_scores) > np.array(previous["earDistancePx"]) + 1):
             raise ValueError("측면 귀 등고선이 기본형보다 1px 넘게 달라졌습니다.")
+    report["chartHashes"] = {
+        name: cache.digest(folder / name)
+        for name in [SHEET, *[f"{k}-{CONTOURS}" for k in records]]
+    }
+    if FRONT in records:
+        report["registrationHash"] = cache.digest(
+            side_folder.parent / OVERLAY_REV / REGISTRATION
+        )
+        report["sideHash"] = cache.digest(side_folder / MODEL)
+    (folder / REPORT).write_text(json.dumps(report, indent=2))
     return report
 
 
@@ -315,7 +347,7 @@ def load_source(source):
     inputs = source / trial.INPUTS
     views = json.loads((inputs / trial.VIEWS).read_text())
     for slot in ORDER:
-        views[slot][YAW] = {SIDE: 90, FRONT: 0, REAR: 180}[slot]
+        views[slot][YAW] = {SIDE: 90, FRONT: 0}[slot]
     path = inputs / trial.DEPTH / trial.head_sheet.ARCHIVE
     with np.load(path) as a:
         if str(a[HASH]) != cache.ear.fresh.head.REFERENCE_HASH or str(
@@ -326,6 +358,8 @@ def load_source(source):
 
 
 def prepare(path, slot, folder):
+    if slot not in ORDER:
+        raise ValueError("측면과 정면만 사용합니다.")
     folder.mkdir(exist_ok=False)
     with np.load(path) as archive:
         return mapped(
@@ -361,6 +395,26 @@ def create_project(side_folder):
     return root
 
 
+HELIX = [
+    (127, 196),
+    (130, 181),
+    (139, 169),
+    (152, 163),
+    (165, 162),
+    (179, 167),
+    (188, 177),
+    (192, 189),
+    (185, 207),
+    (191, 234),
+    (194, 251),
+    (187, 262),
+    (177, 264),
+    (160, 258),
+    (142, 243),
+    (132, 227),
+]
+
+
 def fit_front(width, mask):
     """시험용 정면 폭 추정. 측면 귀 검사를 통과하기 전에는 후면을 만들지 않는다."""
     half = gaussian_filter1d(mask.sum(1) * 0.5, 1.5)
@@ -375,11 +429,18 @@ def fit_front(width, mask):
         3,
     )
 
+    from PIL import ImageDraw
+
+    boundary = Image.new("L", (SIZE, SIZE))
+    ImageDraw.Draw(boundary).polygon(HELIX, fill=1)
+    weight = gaussian_filter(
+        (distance_transform_edt(np.asarray(boundary) == 0) < 14).astype(float), 4
+    )
+    ratio += np.clip((Y[:, 0] - 65) / 28, 0, 1) * (gaussian_filter1d(ratio, 6) - ratio)
     base = width * ratio[:, None]
-    peak = width[:, 126:193].max(1)
-    adjusted = gaussian_filter1d(half, 1.5)[:, None] + 2.4 * (width - peak[:, None])
-    weight = ear_weight(X, Y) * np.clip((201 - X) / 18, 0, 1)
-    return base + weight * (adjusted - base)
+    shaped = base + weight * (ear_gain(mask) * width - base)
+    ceiling = gaussian_filter1d(half, 2.5)[:, None] + 2.8
+    return shaped - np.logaddexp(0, (shaped - ceiling) / 2) * 2
 
 
 def read_stage(folder, slots):
@@ -397,7 +458,7 @@ def read_stage(folder, slots):
         return saved[MASK], saved[DEPTH], saved[RGB]
 
 
-def front_limit(mask, front):
+def front_limit(mask, front, source, views):
     edge = SIZE - 1 - mask[:, ::-1].argmax(1)
     field = front[1]
     depth = gaussian_filter((field + field[:, ::-1]) * 0.5, 2)[:, 207:387]
@@ -407,6 +468,18 @@ def front_limit(mask, front):
     center = gaussian_filter1d(depth[:, 0], 12)
     limit = smooth[:, None] + 340 * (depth - center[:, None]) - 0.001 * lateral**2
     limit += weight * (edge - limit[:, 0])[:, None]
+    origin, axes = review.camera(SIDE, views)
+    folder = source / REVIEWS / OVERLAY_REV
+    with np.load(folder / REGISTRATION) as alignment:
+        corrected = alignment["front"] + alignment["offset"]
+        valid = alignment["valid"]
+        sample = np.where(valid, corrected, 0)
+        mapped = gaussian_filter(sample, 2) / np.maximum(
+            0.001, gaussian_filter(valid.astype(float), 2)
+        )
+        calibrated = origin[0] + mapped[:, 207:387] * axes[0, 2]
+        weight = np.clip((95 - lateral) / 22, 0, 1) * valid[:, 207:387]
+        limit += 0.6 * weight * (calibrated - limit)
     fade = np.clip(np.maximum((140 - Y[:, :180]) / 45, (Y[:, :180] - 303) / 32), 0, 1)
     return np.where(
         depth < -0.65,
@@ -419,36 +492,62 @@ def front_stage(source, side_folder, out):
     path, views = load_source(source)
     side = read_stage(side_folder, [SIDE])
     front = prepare(path, FRONT, out)
+    registration = source / REVIEWS / OVERLAY_REV
+    if cache.digest(out / CACHE) != cache.digest(registration / CACHE):
+        raise ValueError("깊이 정합에 사용한 정면 캐시와 일치하지 않습니다.")
     width = fit_front(half_width(*side[:2]), front[0])
-    blob = build(width, side[0], views, front=front_limit(side[0], front))
+    blob = build(
+        width, side[0], views, front=front_limit(side[0], front, source, views)
+    )
     (out / MODEL).write_bytes(blob)
     return inspect(blob, views, {SIDE: side, FRONT: front}, out, side_folder)
 
 
 REVIEWS = "reviews"
+SIDE_REV = "r27.2"
+FRONT_LABEL = "측면 + 정면 · 깊이 정합"
+ALL_CHARTS = "combined.png"
+
+
 SIDE_LABEL = "측면 우선 · 열린 목 · 귀 등고선"
 CHART = "primaryContours"
 COMPARISON = "comparison"
 MODEL_KEY = "model"
 
 
-def register_side(root, revision):
+def register_stage(root, revision):
     from workflow.domains.modeling_studio import work_review
 
     folder = root / REVIEWS / revision
-    read_stage(folder, [SIDE])
     report = json.loads((folder / REPORT).read_text())
+    slots = report["slots"]
+    if slots != list(ORDER[: len(slots)]) or not slots:
+        raise ValueError("검수 순서 오류")
+    read_stage(folder, slots)
+    chart = f"{SIDE}-{CONTOURS}"
+    label = [SIDE_LABEL, FRONT_LABEL][len(slots) - 1]
+    if len(slots) > 1:
+        chart = ALL_CHARTS
+        combined = Image.new("RGB", (SIZE * 3, SIZE * len(slots)))
+        for row, slot in enumerate(slots):
+            name = f"{slot}-{CONTOURS}"
+            if cache.digest(folder / name) != report["chartHashes"][name]:
+                raise ValueError("등고선 검수표가 달라졌습니다.")
+            with Image.open(folder / name) as image:
+                combined.paste(image, (0, row * SIZE))
+        if not (folder / chart).exists():
+            combined.save(folder / chart)
 
     def asset(name):
         path = folder / name
         return {"path": str(path.relative_to(root)), "sha256": cache.digest(path)}
 
     item = {
-        "label": f"{revision} {SIDE_LABEL}",
-        "meanIoU": report["iou"][0],
+        "label": f"{revision} {label}",
+        "meanIoU": float(np.mean(report["iou"])),
         MODEL_KEY: asset(MODEL),
         COMPARISON: asset(SHEET),
-        CHART: asset(f"{SIDE}-{CONTOURS}"),
+        CHART: asset(chart),
     }
     work_review.register(root, {revision: item})
     return work_review.load(root, revision)["sourceHash"]
@@ -460,12 +559,17 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision")
     parser.add_argument("--register", action="store_true")
+    parser.add_argument("--front", action="store_true")
     args = parser.parse_args()
     if not re.fullmatch(r"r[0-9]{2}\.[1-9][0-9]*", args.revision):
         parser.error("검수 번호를 확인하세요.")
     root = contract.STUDIO_PROJECT_ROOT / PROJECT
     if args.register:
-        print(register_side(root, args.revision))
+        print(register_stage(root, args.revision))
+    elif args.front:
+        print(
+            front_stage(root, root / REVIEWS / SIDE_REV, root / REVIEWS / args.revision)
+        )
     else:
         print(side_stage(root, root / REVIEWS / args.revision))
 
