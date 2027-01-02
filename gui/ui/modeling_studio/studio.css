@@ -453,13 +453,30 @@
   flex: 1 1 14rem;
   overflow-wrap: anywhere;
 }
-.studio-page.generator-page-common[data-review-focus='true'] {
+.studio-page.generator-page-common[data-reviewing='true'] {
   gap: 8px;
 
-  > :is(header, details, a, h1, .generator-page-identity, .studio-project-summary, nav),
-  > fieldset.studio-row > :not(.studio-review-picker, .studio-review-step),
-  > [aria-label='작업 검수 전환'] button {
+  &[data-review-focus='false'] { --review-overhead: 17rem; }
+  .studio-management {
+    border-block: 1px solid var(--line, #2a494d);
+    padding-block: 8px;
+  }
+  .studio-management small { margin-inline-start: auto; color: var(--muted, #a9c0c4); }
+  .studio-management button[aria-expanded='true'] { border-color: var(--accent, #55d6be); }
+  &:not([data-review-panel='help']) > :is(a, .generator-page-identity, .generator-changelog, .generator-usage),
+  &:not([data-review-panel='project']) > :is(.studio-project-summary, .studio-navigation),
+  &:not([data-review-panel='project']) > fieldset.studio-project-picker > :not(.studio-review-picker, .studio-review-step),
+  &:not([data-review-panel='project']) > fieldset.studio-row:not(.studio-project-picker),
+  &[data-review-focus='true'] > details {
     display: none;
+  }
+  &[data-review-panel='project'] .studio-project-picker { position: static; }
+  &[data-review-panel='project'] .studio-review-picker { flex-basis: min(100%, 21rem); }
+  &[data-review-panel='project'] .studio-project-summary h2 { white-space: normal; overflow-wrap: anywhere; }
+  @container (max-width: 58rem) {
+    .studio-management small { margin-inline-start: 0; }
+    .studio-management { gap: 6px; }
+    .studio-management button { padding-inline: 8px; }
   }
   .studio-review-picker {
     flex: 1;
@@ -493,7 +510,7 @@
     grid-row: 1 / span 40;
     position: sticky;
     top: 4rem;
-    height: clamp(22rem, calc(100dvh - 13rem), 65rem);
+    height: clamp(22rem, calc(100dvh - var(--review-overhead, 13rem)), 65rem);
   }
   .studio-working > .studio-row, .studio-browser {
     padding: 12px;

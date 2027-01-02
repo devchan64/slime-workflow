@@ -688,6 +688,9 @@ export default function ModelingStudioPage() {
   const viewportPreferences = useRef({});
   const [activeWorkspaceStage, setActiveWorkspaceStage] = useState(workspace.model);
   const [focusReviews, setFocusReviews] = useState(true);
+  const [reviewPanel, setReviewPanel] = useState('');
+  const [compactReview, setCompactReview] = useState(false);
+  const reviewing = Boolean(studioRevisionData?.reviewId);
   const focusedReview = Boolean(studioRevisionData?.reviewId && focusReviews);
   const [useWideWorkspace, setUseWideWorkspace] = useState(false);
   const reviewIndex = studioRevisionData?.workReviews?.findIndex(item => item.id === studioRevisionData.reviewId) ?? -1;
@@ -787,7 +790,9 @@ export default function ModelingStudioPage() {
     <main className="single-generator-shell generator-page-standalone-shell">
       <article
         className="single-generator-page generator-page-common studio-page"
-        data-wide={useWideWorkspace || focusedReview}
+        data-wide={reviewing ? focusedReview || !compactReview : useWideWorkspace}
+        data-reviewing={reviewing}
+        data-review-panel={focusedReview ? '' : reviewPanel}
         data-review-focus={focusedReview}
       >
         {studioRevisionData?.reviewId && (
@@ -795,6 +800,17 @@ export default function ModelingStudioPage() {
             <strong>{studioRevisionData.project} · 검수</strong>
             <button aria-pressed={focusReviews} onClick={() => setFocusReviews(true)}>집중 보기</button>
             <button aria-pressed={!focusReviews} onClick={() => setFocusReviews(false)}>전체 기능</button>
+          </div>
+        )}
+        {reviewing && !focusedReview && (
+          <div className="studio-row studio-management" role="group" aria-label="스튜디오 관리">
+            <button aria-expanded={reviewPanel === 'project'}
+              onClick={() => setReviewPanel(reviewPanel === 'project' ? '' : 'project')}>프로젝트 관리</button>
+            <button aria-expanded={reviewPanel === 'help'}
+              onClick={() => setReviewPanel(reviewPanel === 'help' ? '' : 'help')}>사용설명 · 변경 기록</button>
+            <button disabled={isStudioBusy} onClick={() => performStudioOperation(() =>
+              openStudioProject(studioRevisionData.project, studioRevisionData.revision))}>등록본 복귀</button>
+            <small>등록본 r{studioRevisionData.revision} · 메시 {studioRevisionData.structure.parts.length}개 · 삼각형 {studioRevisionData.structure.triangles.toLocaleString()}개</small>
           </div>
         )}
         <GeneratorPageIdentity
@@ -817,8 +833,8 @@ export default function ModelingStudioPage() {
                 </button>
               ),
             )}
-            <button disabled={isStudioBusy} onClick={() => setUseWideWorkspace(!useWideWorkspace)}>
-              {useWideWorkspace ? '기본 폭' : '넓게 보기'}
+            <button disabled={isStudioBusy} onClick={() => reviewing ? setCompactReview(!compactReview) : setUseWideWorkspace(!useWideWorkspace)}>
+              {(reviewing ? !compactReview : useWideWorkspace) ? '기본 폭' : '넓게 보기'}
             </button>
           </nav>
         )}
@@ -875,7 +891,7 @@ export default function ModelingStudioPage() {
               </select>
             </label>
           )}
-          {focusedReview && [-1, 1].map(step => {
+          {reviewing && [-1, 1].map(step => {
             const adjacent = studioRevisionData.workReviews[reviewIndex + step];
             const label = step < 0 ? '이전' : '다음';
             return <button key={step} className="studio-review-step" disabled={!adjacent}
@@ -951,21 +967,19 @@ export default function ModelingStudioPage() {
                 {studioRevisionData.headSilhouette && (
                   <strong>두상 측면 IoU {(studioRevisionData.headSilhouette.iou * 100).toFixed(2)}%</strong>
                 )}
-                {studioRevisionData.workReviews.slice(-2).reverse().map(({id, label}) =>
+                {reviewPanel === 'project' && !focusedReview && studioRevisionData.workReviews.slice(-2).reverse().map(({id, label}) =>
                   <button key={id} disabled={isStudioBusy} aria-pressed={id === studioRevisionData.reviewId}
                     onClick={() => performStudioOperation(() =>
                       openStudioProject(studioRevisionData.project, studioRevisionData.revision, id))}>
                     {label}
                   </button>)}
-                <button disabled={isStudioBusy} onClick={() => performStudioOperation(() =>
-                  openStudioProject(studioRevisionData.project, studioRevisionData.revision))}>등록본 복귀</button>
               </div>
             )}
             {!studioRevisionData.reviewId && latestRevisionNumber !== studioRevisionData.revision && (
               <p role="status">이전 리비전은 읽기 전용입니다. 편집하려면 위에서 새 리비전을 만드세요.</p>
             )}
             <StudioViewport
-              focusedReview={focusedReview}
+              focusedReview={reviewing}
               preferences={viewportPreferences}
               activeWorkspaceStage={activeWorkspaceStage}
               openRevisionNumber={(revisionNumberValue) =>
