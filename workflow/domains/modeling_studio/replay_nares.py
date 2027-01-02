@@ -7,13 +7,13 @@ import numpy as np
 from scipy.spatial import cKDTree
 
 from . import (
-    depth_contours,
-    trial_review,
-    head_sheet,
     dentition,
+    depth_contours,
     display_glb,
     geometry,
+    head_sheet,
     surface,
+    trial_review,
     work_review,
 )
 
@@ -26,9 +26,18 @@ LAYERS = ((0.045, 0.90), (0.14, 0.85), (0.35, 0.80), (0.65, 0.67), (1.0, 0.48))
 AXIS_MM = np.array([0.0, 2.8, -3.6])
 
 
-def cut(points, faces):
+def cut(points, faces, *, patch_grid=None):
     """피부 경계의 정점 번호를 보존하고 새 내벽의 속성 복사용 인덱스를 돌려준다."""
-    distances, opposite = cKDTree(points).query(points[GRID] * [-1, 1, 1])
+    selected = GRID if patch_grid is None else np.asarray(patch_grid)
+    if (
+        selected.shape != (3, 7)
+        or not np.issubdtype(selected.dtype, np.integer)
+        or selected.min() < 0
+        or selected.max() >= len(points)
+        or np.unique(selected).size != 21
+    ):
+        raise ValueError("비공 절개에는 서로 다른 3×7개 피부 정점이 필요합니다.")
+    distances, opposite = cKDTree(points).query(points[selected] * [-1, 1, 1])
     if distances.max() > 1e-6:
         raise ValueError("대칭 비공 위치를 찾지 못했습니다.")
     result = points.copy()
@@ -36,7 +45,7 @@ def cut(points, faces):
     copies = []
     layers = []
     caps = []
-    for grid in (GRID, opposite):
+    for grid in (selected, opposite):
         patch = np.isin(faces, grid).all(axis=1)
         if patch.sum() != 24:
             raise ValueError("비공 절개 영역의 면 구성이 다릅니다.")
@@ -129,7 +138,11 @@ def apply_generated(blob, inputs):
     """검증된 생성 파이프라인 안에서만 같은 정점 배치에 적용한다."""
     model = geometry.parse_binary_model(blob)
     _, pr, p, f, _ = surface.read_part(model, 0)
-    a, t, ids, depth, caps = cut(p, f)
+    return _write_cut(model, pr, p, f, GRID, inputs)
+
+
+def _write_cut(model, pr, p, f, grid, inputs):
+    a, t, ids, depth, caps = cut(p, f, patch_grid=grid)
 
     def vector(value):
         return model.append_accessor_values(
@@ -151,7 +164,8 @@ def apply_generated(blob, inputs):
     colors = extend(attrs[dentition.COLOR])
     colors[len(p) :] *= np.exp(-1.35 * depth[:, None])
     colors[caps] *= 0.25
-    tint(a, t, colors, inputs)
+    if inputs is not None:
+        tint(a, t, colors, inputs)
     attrs[dentition.COLOR] = vector(colors)
     normal = surface.calculate_vertex_normals(a, t)
     attrs.update(POSITION=vector(a), NORMAL=vector(normal))
@@ -175,8 +189,38 @@ def from_reviews(root):
         work_review.read_asset(root, item, work_review.MODEL),
         root / trial_review.INPUTS,
     )
-    return blob, dict(
-        stages=[dict(reviewId=SOURCE, sha256=DIGEST)],
-        wallRings=len(LAYERS),
-        axisMm=AXIS_MM.tolist(),
+    return blob, {
+        "stages": [{"reviewId": SOURCE, "sha256": DIGEST}],
+        "wallRings": len(LAYERS),
+        "axisMm": AXIS_MM.tolist(),
+    }
+
+
+JAW_SOURCE_HASH = "48853daa11e2380ede53c86aa3c352c847f47f42827aea26e60e4910c0c9d520"
+JAW_GRID = 117648 + 480 * np.arange(3)[:, None] + np.arange(7)
+
+
+def from_jaw_review(blob, *, setback_mm, wing_mm):
+    """r27.341의 코 중심선과 정면 투영을 보호한 채 비공을 절개한다. 원화 색 투영은 생략한다."""
+    from .facial_expression import smooth
+
+    if hashlib.sha256(blob).hexdigest() != JAW_SOURCE_HASH:
+        raise ValueError("r27.341의 하악 웨이트 검수본이 필요합니다.")
+    if not 0 <= setback_mm <= 3 or not 0 <= wing_mm <= 1:
+        raise ValueError("비공 후퇴량과 콧방울 강도를 확인하세요.")
+    model = geometry.parse_binary_model(blob)
+    _, primitive, points, faces, _ = surface.read_part(model, 0)
+    x, y, z = points.T * 1000
+    x = abs(x)
+    weight = (
+        smooth((z - 80) / 7)
+        * smooth((y - 780) / 5)
+        * smooth((812 - y) / 9)
+        * smooth((23 - x) / 6)
+        * smooth(x / 3)
     )
+    base = np.exp(-(((x - 9) / 8) ** 2) - ((y - 789) / 8) ** 2) * smooth(x / 7)
+    fold = np.exp(-(((x - 14.1) / 1.9) ** 2) - ((y - 791) / 6) ** 2)
+    wing = np.exp(-(((x - 11) / 3.2) ** 2) - ((y - 791) / 4) ** 2)
+    points[:, 2] += weight * (-base * setback_mm + wing_mm * (wing - fold)) * 0.001
+    return _write_cut(model, primitive, points, faces, JAW_GRID, None)

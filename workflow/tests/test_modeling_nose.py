@@ -32,8 +32,9 @@ class NoseTest(unittest.TestCase):
             replay_nose.build(b"other", 1)
 
     def test_nares_attach_each_wall_to_skin_and_inner_cap(self):
-        from unittest.mock import patch
         from collections import Counter
+        from unittest.mock import patch
+
         from workflow.domains.modeling_studio import replay_nares
 
         grid = np.arange(21).reshape(3, 7)
@@ -49,6 +50,16 @@ class NoseTest(unittest.TestCase):
         faces = np.vstack([faces, faces[:, ::-1] + 21])
         with patch.object(replay_nares, "GRID", grid):
             result, triangles, copies, depth, caps = replay_nares.cut(points, faces)
+        explicit = replay_nares.cut(points, faces, patch_grid=grid)
+        for old, new in zip(
+            (result, triangles, copies, depth, caps), explicit, strict=True
+        ):
+            np.testing.assert_array_equal(old, new)
+        for invalid in (grid[:, :6], grid * 0, grid + 42, grid.astype(float)):
+            with self.assertRaises(ValueError):
+                replay_nares.cut(points, faces, patch_grid=invalid)
+        with self.assertRaises(ValueError):
+            replay_nares.from_jaw_review(b"other", setback_mm=2, wing_mm=0.6)
         self.assertEqual(len(result), len(points) + len(copies))
         self.assertEqual(len(depth), 160)
         self.assertEqual(len(caps), 10)
