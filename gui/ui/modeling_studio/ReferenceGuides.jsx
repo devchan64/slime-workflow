@@ -9,8 +9,7 @@ const backgrounds = ['원화', '모델'];
 const allLines = face.lines.map((_, index) => index);
 
 // 검수 시트의 첫 두 행은 원화와 모델, 나머지는 투명한 부위별 목표선이다.
-function SheetPair({ sheet, source, scores }) {
-  const [view, setView] = useState(0);
+function SheetPair({ sheet, source, scores, view, setView }) {
   const [visible, setVisible] = useState(allLines);
   const [opacity, setOpacity] = useState(90);
   const [zoom, setZoom] = useState(1);
@@ -55,12 +54,24 @@ function SheetPair({ sheet, source, scores }) {
 export default function ReferenceGuides({ review, prefix }) {
   const options = [body, face].filter(item => review[item.field]);
   const [sheet, setSheet] = useState(options[0]);
+  const [view, setView] = useState(0);
+  const faceScores = review.faceOutlineScores;
   return <details open className="reference-guides">
     <summary>원화 구조선 · {review.reviewId}</summary>
     <div className="guide-tools">{options.map(item => <button type="button" key={item.field}
       aria-pressed={item === sheet} onClick={() => setSheet(item)}>{item.title}</button>)}</div>
     <p>빨간 선은 원화에서 확인한 목표 위치입니다. 모델에 겹쳐 차이를 확인하세요.</p>
-    {sheet === face && review.bodyGuides && <p>얼굴은 결합 전 두상 기준입니다.</p>}
-    <SheetPair scores={sheet === body ? review.guideScores : null} key={sheet.field} sheet={sheet} source={prefix + review[sheet.field]} />
+    {sheet === face && review.bodyGuides && !faceScores && <p>얼굴은 결합 전 두상 기준입니다.</p>}
+    {sheet === face && faceScores && (
+      <p>현재 메시 · {views[view]} 두상 외곽 <strong>{faceScores[view].toFixed(2)}%</strong> · 양방향 2px 이내 · 414×414 기준. 이목구비 내부선은 점수에서 제외합니다.</p>
+    )}
+    <SheetPair view={view} setView={setView} scores={sheet === body ? review.guideScores : null} key={sheet.field} sheet={sheet} source={prefix + review[sheet.field]} />
+    {sheet === face && review.faceContours && (
+      <details>
+        <summary>얼굴 원화 등고선 · 정면과 후면</summary>
+        <p>원화에서 추정한 상대 깊이입니다. 왼쪽은 정면, 오른쪽은 후면입니다.</p>
+        <img src={prefix + review.faceContours} alt="얼굴 정면 및 후면 원화의 상대 깊이 등고선" />
+      </details>
+    )}
   </details>;
 }

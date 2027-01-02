@@ -634,6 +634,7 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
       overlayContacts: review.overlayContacts,
       earCorrespondence: review.earCorrespondence,
       primaryContours: review.primaryContours,
+      faceOutlineScores: review.faceOutlineScores, faceContours: review.faceContours,
       guideScores: review.guideScores, faceGuides: review.faceGuides, bodyGuides: review.bodyGuides,
       earVolume: review.earVolume,
       shadedComparison: review.shadedComparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },

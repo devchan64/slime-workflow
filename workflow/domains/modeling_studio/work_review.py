@@ -46,9 +46,11 @@ OVERLAY_CONTACTS = "overlayContacts"
 GUIDE_SCORES = "guideScores"
 GUIDE_VIEW_COUNT = 5
 GUIDE_REGION_COUNT = 8
+FACE_OUTLINE_SCORES = "faceOutlineScores"
+FACE_CONTOURS = "faceContours"
 FACE_GUIDES = "faceGuides"
 BODY_GUIDES = "bodyGuides"
-OPTIONAL_IMAGES = (FACE_GUIDES, BODY_GUIDES, EAR_CORRESPONDENCE, OVERLAY_LEVELS, OVERLAY_BEFORE, OVERLAY_GAPS, OVERLAY_CONTACTS, PRIMARY_CONTOURS, EVIDENCE, SHADED, LID_SECTIONS, IRIS_OPTICS, IRIS_FIT, EYE_OPENING, ORAL_POSES, EXPRESSIONS, SILHOUETTE_VIEWS, COMBINED_POSES, DENTAL_VIEWS, EAR_OUTLINES, VISIBLE_EAR_OUTLINES, EAR_SECTIONS, EAR_STRUCTURES, EAR_PLACEMENT, EAR_VOLUME, YAW_COMPARISON)
+OPTIONAL_IMAGES = (FACE_CONTOURS, FACE_GUIDES, BODY_GUIDES, EAR_CORRESPONDENCE, OVERLAY_LEVELS, OVERLAY_BEFORE, OVERLAY_GAPS, OVERLAY_CONTACTS, PRIMARY_CONTOURS, EVIDENCE, SHADED, LID_SECTIONS, IRIS_OPTICS, IRIS_FIT, EYE_OPENING, ORAL_POSES, EXPRESSIONS, SILHOUETTE_VIEWS, COMBINED_POSES, DENTAL_VIEWS, EAR_OUTLINES, VISIBLE_EAR_OUTLINES, EAR_SECTIONS, EAR_STRUCTURES, EAR_PLACEMENT, EAR_VOLUME, YAW_COMPARISON)
 LOCK = ".studio-reviews.lock"
 SUFFIX = {MODEL: ".glb", COMPARISON: ".png", **dict.fromkeys(OPTIONAL_IMAGES, ".png")}
 
@@ -79,6 +81,12 @@ def read_asset(root, item, kind):
 
 def validate_guide_scores(item):
     """전신 구조선 시트와 같은 순서의 백분율만 UI에 전달한다."""
+    if FACE_OUTLINE_SCORES in item:
+        values = item[FACE_OUTLINE_SCORES]
+        if FACE_GUIDES not in item or not isinstance(values, list) or len(values) != GUIDE_VIEW_COUNT:
+            raise ValueError("얼굴 구조선과 5시점 외곽 점수가 필요합니다.")
+        if not all(type(x) in (int, float) and 0 <= x <= 100 for x in values):
+            raise ValueError("두상 외곽 점수는 0~100 사이여야 합니다.")
     if GUIDE_SCORES not in item:
         return
     rows = item[GUIDE_SCORES]
@@ -109,6 +117,8 @@ def load(root, key):
     )
 
     validate_guide_scores(item)
+    if FACE_OUTLINE_SCORES in item:
+        result[FACE_OUTLINE_SCORES] = item[FACE_OUTLINE_SCORES]
     if GUIDE_SCORES in item:
         result[GUIDE_SCORES] = item[GUIDE_SCORES]
     for kind in OPTIONAL_IMAGES:

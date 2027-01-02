@@ -56,6 +56,21 @@ class WorkReviewTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             work_review.register(self.root, {"bad": item})
 
+    def test_face_outline_scores_are_independent(self):
+        scores = [10, 20, 30, 40, 50]
+        item = dict(self.item, faceOutlineScores=scores)
+        with self.assertRaises(ValueError):
+            work_review.register(self.root, {"face": item})
+        item.update(faceGuides=self.item["comparison"], faceContours=self.item["comparison"])
+        work_review.register(self.root, {"face": item})
+        result = self.call("studio-file", kind="model", reviewId="face")
+        self.assertEqual(result["faceOutlineScores"], scores)
+        self.assertEqual(result["faceContours"], result["comparison"])
+        self.assertNotIn("guideScores", result)
+        for bad in (scores[:4], [True] * 5, [101] * 5):
+            with self.assertRaises(ValueError):
+                work_review.register(self.root, {"bad": dict(item, faceOutlineScores=bad)})
+
     def test_new_review_sheets(self):
         item = dict(self.item, faceGuides=self.item["comparison"], bodyGuides=self.item["comparison"], silhouetteViews=self.item["comparison"], combinedPoses=self.item["comparison"])
         work_review.register(self.root, {"head": item})
