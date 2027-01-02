@@ -2,6 +2,7 @@
 
 import json
 import tempfile
+from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
@@ -56,7 +57,7 @@ def extract(field, mask, prefix, *, levels=None):
     return result
 
 
-def planes(field, mask, prefix, curves, levels):
+def planes(field, mask, prefix, curves, levels, *, placement=None):
     """높은 쪽의 4방향 연결 면에 경계 조각을 배정한다. 가림 경계는 임의로 잇지 않는다."""
     packed, edges = {}, {}
     by_level = {}
@@ -69,6 +70,8 @@ def planes(field, mask, prefix, curves, levels):
         names = {}
         for index in range(1, count + 1):
             name = f"{prefix}A{step:02d}_{index}"
+            if placement is not None:
+                placement.initial[name] = float(placement.heights[step - 1])
             names[index] = name
             packed[name] = np.packbits(labels == index, axis=1)
             edges[name] = []
@@ -80,7 +83,7 @@ def planes(field, mask, prefix, curves, levels):
     return packed, edges
 
 
-def plane_data(root, curves):
+def plane_data(root, curves, plans):
     path, _ = head.load_source(root)
     packed, edges = {}, {}
     with np.load(path, allow_pickle=False) as data:
@@ -90,7 +93,8 @@ def plane_data(root, curves):
                 data[head.MASK][slot].astype(bool),
                 prefix,
                 curves,
-                np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT),
+                plans[prefix].depths,
+                placement=plans[prefix],
             )
             packed.update(areas)
             edges.update(lines)
@@ -132,7 +136,7 @@ def render_edges(curves, edges, path):
     image.save(path)
 
 
-def source(root):
+def source(root, plans=None):
     path, _ = head.load_source(root)
     if head.cache.digest(path) != ARCHIVE_SHA:
         raise ValueError("원화 깊이 파일 변경")
@@ -201,7 +205,37 @@ def contact(depth, mask, opposite, front):
     return [int(x), int(y)], np.linspace(start, end, LEVEL_COUNT)
 
 
-def project_peaks(root, folder, curves, edges):
+@dataclass
+class LevelPlan:
+    point: list[int]
+    depths: np.ndarray
+    heights: np.ndarray
+    initial: dict[str, float] = field(default_factory=dict)
+
+
+def plan_levels(root):
+    """양 시점의 원시 깊이와 투영 높이를 경로 추출 전에 확정한다."""
+    path, _ = head.load_source(root)
+    if head.cache.digest(path) != ARCHIVE_SHA:
+        raise ValueError("원화 깊이 파일 변경")
+    plans = {}
+    with np.load(path, allow_pickle=False) as data:
+        for prefix, slot in VIEWS.items():
+            front = slot == head.FRONT
+            other = head.SIDE if front else head.FRONT
+            point, heights = contact(
+                data[head.DEPTH][slot],
+                data[head.MASK][slot].astype(bool),
+                data[head.MASK][other].astype(bool),
+                front,
+            )
+            plans[prefix] = LevelPlan(
+                point, np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT), heights
+            )
+    return plans
+
+
+def project_peaks(root, folder, curves, edges, plans):
     """원화 좌표를 보존한 채 별도 투영 높이표로 11방향 검수본을 만든다."""
     full = lock.full
     groups = {p.FRONT: [], p.SIDE: []}
@@ -212,10 +246,9 @@ def project_peaks(root, folder, curves, edges):
         for prefix, slot in VIEWS.items():
             front = slot == head.FRONT
             view = p.FRONT if front else p.SIDE
-            mask = data[head.MASK][slot].astype(bool)
             other = data[head.MASK][head.SIDE if front else head.FRONT].astype(bool)
-            point, levels = contact(data[head.DEPTH][slot], mask, other, front)
-            source_levels = np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT)
+            plan = plans[prefix]
+            point, levels = plan.point, plan.heights
             positions = {}
             outside = total = 0
             for plane, keys in edges.items():
@@ -223,7 +256,7 @@ def project_peaks(root, folder, curves, edges):
                     continue
                 col = axis(keys[0])
                 depth = curves[keys[0]][0, col]
-                z = float(levels[np.searchsorted(source_levels, depth)])
+                z = plan.initial[plane]
                 positions[plane] = z
                 for key in keys:
                     xy = curves[key][:, [2 - col, 1]].copy()
@@ -273,7 +306,8 @@ def run(root, payload):
     dest = reviews / revision
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(dest)
-    original = source(root)
+    plans = plan_levels(root)
+    original = source(root, plans)
     start = original
     if base != SOURCE:
         if not isinstance(base, str) or not p.overlay.REVISION.fullmatch(base):
@@ -283,7 +317,7 @@ def run(root, payload):
             raise ValueError("연결 경로 불가")
         with np.load(folder / p.TRACES, allow_pickle=False) as data:
             start = dict(data)
-    packed, edges = plane_data(root, original)
+    packed, edges = plane_data(root, original, plans)
     result = move_planes(original, start, edges, payload.get(EDITS, {}))
     mode = payload.get(PEAK_MODE, False)
     if type(mode) is not bool or (
@@ -322,9 +356,10 @@ def run(root, payload):
             "planeShape": [head.SIZE, head.SIZE],
             "areaHash": head.cache.digest(staged / AREAS),
             "levelCount": LEVEL_COUNT,
-            "sourceDepths": {
-                prefix: np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT).tolist()
-                for prefix in VIEWS
+            "sourceDepths": {k: v.depths.tolist() for k, v in plans.items()},
+            "initialLevelsPx": {k: v.heights.tolist() for k, v in plans.items()},
+            "initialPlanesPx": {
+                k: z for plan in plans.values() for k, z in plan.initial.items()
             },
             "heights": {
                 plane: float(saved[keys[0]][0, axis(keys[0])])
@@ -336,7 +371,7 @@ def run(root, payload):
             "neckVerified": False,
         }
         if mode:
-            report[PEAK_MODE] = project_peaks(root, staged, saved, edges)
+            report[PEAK_MODE] = project_peaks(root, staged, saved, edges, plans)
         (staged / p.REPORT).write_text(json.dumps(report, indent=2, allow_nan=False))
         staged.rename(dest)
     return report

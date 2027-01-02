@@ -380,7 +380,10 @@ class PanelTest(unittest.TestCase):
         mask = np.ones_like(field, dtype=bool)
         levels = [1, 2, 3, 4]
         curves = raw.extract(field, mask, "S", levels=levels)
-        planes, edges = raw.planes(field, mask, "S", curves, levels)
+        plan = raw.LevelPlan([1, 1], np.array(levels), np.array([0., 10., 20., 30.]))
+        planes, edges = raw.planes(field, mask, "S", curves, levels, placement=plan)
+        self.assertEqual([plan.initial[f"SA02_{i}"] for i in (1, 2)], [10., 10.])
+        self.assertEqual(plan.initial["SA04_1"], 30.)
         self.assertEqual(len(planes), 8)
         self.assertEqual(len(edges["SA02_1"]), 2)
         self.assertEqual(np.unpackbits(planes["SA02_1"]).sum(), 47)
