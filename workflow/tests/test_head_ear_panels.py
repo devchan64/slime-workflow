@@ -392,6 +392,25 @@ class PanelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             raw.move_planes(curves, curves, edges, {"S02_0": 2.1})
 
+    def test_uniform_spacing_uses_peak_row_not_global_extent(self):
+        from scripts import head_raw_spacing as raw
+
+        field = np.zeros((3, 414))
+        field[1, 160] = 1
+        mask = np.ones_like(field, bool)
+        opposite = mask.copy()
+        opposite[1] = False
+        opposite[1, 76:338] = True
+        for front, start, end in [(True, 155, 337), (False, 0, 130.5)]:
+            peak, levels = raw.contact(field, mask, opposite, front)
+            self.assertEqual(peak, [160, 1])
+            self.assertEqual(len(levels), 128)
+            self.assertEqual((levels[0], levels[-1]), (start, end))
+            np.testing.assert_allclose(np.diff(levels), (end - start) / 127)
+        opposite[1] = False
+        with self.assertRaises(ValueError):
+            raw.contact(field, mask, opposite, False)
+
     def test_raw_level_count(self):
         from scripts import head_raw_spacing as raw
 

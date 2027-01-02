@@ -21,7 +21,9 @@ ARCHIVE_SHA = "4ee94f229da679e41e077e7664e34816e57bd94d9976b0ee274201385dc12f06"
 EDITS = "heights"
 BASE = "base"
 REVISION = "revision"
-ALLOWED = {BASE, REVISION, EDITS, "project"}
+PEAK_MODE = "uniformPeak"
+FRONT_START = 155.0
+ALLOWED = {PEAK_MODE, BASE, REVISION, EDITS, "project"}
 VIEWS = {lock.FRONT_KEY: head.FRONT, "S": head.SIDE}
 EDGE_IMAGE = "plane-edges.png"
 EDGE_MAP = "plane-edges.json"
@@ -185,6 +187,75 @@ def adjust(original, base, edits):
     return result
 
 
+def contact(depth, mask, opposite, front):
+    """최고점과 같은 행의 외곽 픽셀 중심에 맞춘다. 측면은 양쪽에 들어가는 반폭을 쓴다."""
+    y, x = np.unravel_index(np.argmax(np.where(mask, depth, -np.inf)), depth.shape)
+    row = np.flatnonzero(opposite[y])
+    if not len(row):
+        raise ValueError("최고점 행에 대응 실루엣이 없습니다.")
+    mid = (len(opposite[y]) - 1) / 2
+    end = float(row[-1]) if front else float(min(mid - row[0], row[-1] - mid))
+    start = FRONT_START if front else 0.0
+    if end <= start:
+        raise ValueError("최고점 위치와 시작선 확인 필요")
+    return [int(x), int(y)], np.linspace(start, end, LEVEL_COUNT)
+
+
+def project_peaks(root, folder, curves, edges):
+    """원화 좌표를 보존한 채 별도 투영 높이표로 11방향 검수본을 만든다."""
+    full = lock.full
+    groups = {p.FRONT: [], p.SIDE: []}
+    heights = {p.FRONT: [], p.SIDE: []}
+    layout = {}
+    path, _ = head.load_source(root)
+    with np.load(path) as data:
+        for prefix, slot in VIEWS.items():
+            front = slot == head.FRONT
+            view = p.FRONT if front else p.SIDE
+            mask = data[head.MASK][slot].astype(bool)
+            other = data[head.MASK][head.SIDE if front else head.FRONT].astype(bool)
+            point, levels = contact(data[head.DEPTH][slot], mask, other, front)
+            source_levels = np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT)
+            positions = {}
+            outside = total = 0
+            for plane, keys in edges.items():
+                if not plane.startswith(prefix):
+                    continue
+                col = axis(keys[0])
+                depth = curves[keys[0]][0, col]
+                z = float(levels[np.searchsorted(source_levels, depth)])
+                positions[plane] = z
+                for key in keys:
+                    xy = curves[key][:, [2 - col, 1]].copy()
+                    if front:
+                        xy[:, 0] = full.MID - xy[:, 0]
+                    rows = np.rint(xy[:, 1]).astype(int)
+                    x = round(z if front else full.MID - z)
+                    ok = other[rows, x]
+                    if not front:
+                        ok &= other[rows, other.shape[1] - 1 - x]
+                    outside += int((~ok).sum())
+                    total += len(rows)
+                    line = p.Line(key, view, depth, z, xy, None, None)
+                    groups[view].append(line)
+                    heights[view].append(z)
+                    if not front:
+                        groups[view].append(line)
+                        heights[view].append(-z)
+            layout[view] = {
+                "peakXY": point,
+                "first": float(levels[0]),
+                "contact": float(levels[-1]),
+                "step": float(levels[1] - levels[0]),
+                "outside": outside,
+                "samples": total,
+                "planes": positions,
+            }
+    full.grid(groups, heights).save(folder / p.AFTER)
+    full.grid(groups, heights, yaws=(-90, 90), pitches=(0,)).save(folder / lock.PROFILE)
+    return layout
+
+
 def run(root, payload):
     """원본을 매번 재추출하고 저장본 재검증이 끝난 뒤에만 검수 폴더를 공개한다."""
     if payload.keys() - ALLOWED:
@@ -214,6 +285,11 @@ def run(root, payload):
             start = dict(data)
     packed, edges = plane_data(root, original)
     result = move_planes(original, start, edges, payload.get(EDITS, {}))
+    mode = payload.get(PEAK_MODE, False)
+    if type(mode) is not bool or (
+        mode and any(not np.array_equal(result[key], original[key]) for key in original)
+    ):
+        raise ValueError("최고점 균등 배치는 원화 기본 높이에서만 가능합니다.")
     with tempfile.TemporaryDirectory(dir=reviews) as tmp:
         staged = Path(tmp) / revision
         staged.mkdir()
@@ -259,6 +335,8 @@ def run(root, payload):
             "sourceCoordinates": True,
             "neckVerified": False,
         }
+        if mode:
+            report[PEAK_MODE] = project_peaks(root, staged, saved, edges)
         (staged / p.REPORT).write_text(json.dumps(report, indent=2, allow_nan=False))
         staged.rename(dest)
     return report

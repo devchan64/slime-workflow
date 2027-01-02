@@ -316,6 +316,7 @@ def main():
     from scripts import head_raw_spacing as raw
 
     parser.add_argument("--base", default=raw.SOURCE)
+    parser.add_argument("--uniform-peak",dest=raw.PEAK_MODE,action="store_true")
     parser.add_argument("--heights", type=json.loads, default={})
     args = parser.parse_args()
     print(json.dumps(run(p.head.contract.STUDIO_PROJECT_ROOT / p.head.PROJECT, vars(args)), indent=2))
