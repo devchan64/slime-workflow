@@ -13,6 +13,7 @@ from scipy.spatial import cKDTree
 
 from scripts import head_contour_sequence as sequence
 from scripts import head_locked_spacing as lock
+from scripts import head_panel_neck as neck
 from scripts import head_peak_alignment as peak
 
 p = lock.p
@@ -255,11 +256,23 @@ def validate(original, saved, problems, lines, heights):
 
 def save(folder, original, panels_data, report, problems, lines, heights):
     groups, levels, curves = panels_data
+    validate(original, curves, problems, lines, heights)
+    report["sideDepth"] = p.INPUTS[p.SIDE]
+    report["neckCut"] = neck.neck.END
+    report["neckEnds"] = neck.verify(curves)
     np.savez_compressed(folder / p.TRACES, **curves)
     with np.load(folder / p.TRACES) as archive:
         saved = dict(archive)
     validate(original, saved, problems, lines, heights)
+    if neck.verify(saved) != report["neckEnds"] or any(
+        not np.array_equal(saved[key], curve) for key, curve in curves.items()
+    ):
+        raise ValueError("목 연결부 저장 검증 실패")
     report["verifiedHash"] = lock.signature(lock.fingerprints(saved))
+    write_review(folder, original, saved, groups, levels, report)
+
+
+def write_review(folder, original, saved, groups, levels, report):
     rows = []
     for name, xyz in saved.items():
         front = name.startswith(lock.FRONT_KEY)
@@ -313,6 +326,7 @@ def run(root, revision, *, branch_review=False):
         raise ValueError("기준 파일 변경")
     with np.load(source) as archive:
         original = dict(archive)
+    neck.verify_source(root)
     masks, fields, hashes = p.source_masks(root, whole=True)
     if hashes != json.loads((source.parent / p.REPORT).read_text())["cacheHashes"]:
         raise ValueError("캐시 변경")

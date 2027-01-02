@@ -158,6 +158,25 @@ class PanelTest(unittest.TestCase):
         self.assertLess(result[2] - result[1], 7)
         self.assertAlmostEqual(result[2] - result[1], result[3] - result[2], places=4)
 
+    def test_open_panel_neck_rejects_rounded_or_joined_ends(self):
+        from scripts import head_panel_neck as neck
+
+        curve = np.array([[1, 350, 1], [1, 365, 1], [1, 350, 2]], float)
+        original = {"S001": curve, "F001": curve[:, [2, 1, 0]]}
+        with self.assertRaises(ValueError):
+            neck.verify(original)
+        def trace(position):
+            return position + np.arange(1, 25) * 0.01
+
+        fixed = neck.repair(original, trace)
+        self.assertEqual(neck.verify(fixed), {"front": 2, "side": 2})
+        self.assertEqual(len(fixed), 4)
+        for key, points in neck.repair(fixed, trace).items():
+            np.testing.assert_array_equal(points, fixed[key])
+        fixed["S001"] = np.vstack([fixed["S001"], fixed.pop("S001_part1")])
+        with self.assertRaises(ValueError):
+            neck.verify(fixed)
+
     def lines(self):
         xy = np.array([[4.0, 2.0], [6.0, 4.0]])
         return [
