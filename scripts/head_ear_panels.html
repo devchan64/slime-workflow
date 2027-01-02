@@ -1,0 +1,59 @@
+<!doctype html><html lang="ko"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>귀 등고선 검수</title>
+<style>
+body{font:15px/1.5 sans-serif;margin:auto;padding:18px;background:#0c1420;color:#dbe8ff;max-width:1120px}
+main{display:flex;gap:18px;align-items:flex-start;flex-wrap:wrap}aside{flex:1;min-width:240px}
+canvas{width:min(100%,790px);background:#0c1420}
+select,button{color:inherit;background:#162537;padding:9px;border:1px solid #344760;border-radius:6px;margin:3px}
+select,input[type=range]{width:100%}label{margin-right:10px}strong{color:#ffcf68}small{color:#a6c3e1}
+</style><h2>귀 등고선 검수 · 9방향</h2>
+<main><canvas width="1350" height="1350" id="chart"></canvas><aside>
+<label style="color:#62b4ff"><input type="checkbox" checked id="front">정면</label>
+<label style="color:#ff7266"><input type="checkbox" checked id="side">측면</label>
+<p><label><input type="checkbox" id="initial">보정 전 보기</label></p>
+<label>연결선 선택<select id="line"><option value="">전체</option></select></label>
+<p id="details"></p>
+<label>선 높이 미세 조정 (px)<input id="shift" type="range" min="-10" max="10" step=".1" value="0"></label>
+<button id="reset">조정 초기화</button>
+<p><strong>간격 이상 후보</strong></p><select id="pairs" size="6"></select>
+<p>금색은 선택한 선, 녹색은 비교선입니다. 비율은 보정 전 대비 두 선의 높이 간격입니다.</p>
+<small>조정은 현재 화면에만 적용됩니다. 정면 중심으로 상하·좌우 45° 회전합니다. 가려진 선도 표시하며 화면상 교차는 실제 접촉을 의미하지 않습니다.</small>
+</aside></main>
+<script>
+const data=__PANEL_DATA__;
+const get=id=>document.getElementById(id),ctx=get('chart').getContext('2d');
+const region={upper:'상부',middle:'중부',lobe:'귓불',root:'귀 뿌리'};
+for(const r of data.rows)get('line').add(new Option(r.id+' · '+region[r.region]+' · '+r.height.toFixed(2),r.id));
+for(const [i,p] of data.warnings.entries())get('pairs').add(new Option(p.from+' ↔ '+p.to+'   '+p.ratio.toFixed(2)+'배',i));
+let other='';
+function draw(){
+ const id=get('line').value,raw=get('initial').checked,delta=Number(get('shift').value);
+ get('shift').disabled=!id||raw;
+ const selected=data.rows.find(r=>r.id===id);
+ const height=r=>raw?r.initial:r.height+(r.id===id?delta:0);
+ get('details').textContent=selected?('높이 '+height(selected).toFixed(2)+' / 공통 범위 '+selected.lower.toFixed(1)+' ~ '+selected.upper.toFixed(1)+(other?' / 현재 간격 '+Math.abs(height(selected)-height(data.rows.find(r=>r.id===other))).toFixed(2):'')):'연결선 '+data.rows.length+'개';
+ ctx.clearRect(0,0,1350,1350);
+ const priority=r=>r.id===id?2:r.id===other?1:0;
+ const rows=[...data.rows].sort((a,b)=>priority(a)-priority(b));
+ for(let i=0;i<9;i++){
+ const yaw=i%3-1,pitch=1-Math.floor(i/3),a=yaw*Math.PI/4,b=pitch*Math.PI/4;
+ ctx.save();ctx.translate(i%3*450+225,Math.floor(i/3)*450+225);
+ ctx.strokeStyle='#26394e';ctx.strokeRect(-224,-224,448,448);
+ ctx.fillStyle='#acd2ee';ctx.font='17px sans-serif';ctx.fillText(yaw*45+'° / '+pitch*45+'°',-210,-196);
+ for(const r of rows){
+ const front=r.id[0]==='F';if(!get(front?'front':'side').checked)continue;
+ ctx.globalAlpha=!id||priority(r)?1:.28;
+ ctx.strokeStyle=r.id===id?'#ffcb4f':r.id===other?'#55f5b0':front?'#429cff':'#ff5347';
+ ctx.lineWidth=priority(r)?3:1.4;ctx.beginPath();
+ for(const [u,v] of r.xy){
+ const x=data.center[0]-(front?u:height(r)),y=data.center[1]-v,z=(front?height(r):u)-data.center[2];
+ ctx.lineTo(3.1*(x*Math.cos(a)+z*Math.sin(a)),-3.1*(y*Math.cos(b)-(z*Math.cos(a)-x*Math.sin(a))*Math.sin(b)));
+ }ctx.stroke();
+ }ctx.restore();
+ }}
+get('line').onchange=()=>{other='';get('pairs').selectedIndex=-1;get('shift').value=0;draw()};
+get('pairs').onchange=()=>{const pair=data.warnings[get('pairs').value];if(!pair)return;get('line').value=pair.from;other=pair.to;get('shift').value=0;draw()};
+get('reset').onclick=()=>{get('shift').value=0;draw()};
+for(const key of ['shift','front','side','initial'])get(key).oninput=draw;
+draw();
+</script></html>
