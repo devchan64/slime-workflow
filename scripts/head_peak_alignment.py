@@ -50,7 +50,14 @@ def ear_peak(curves, depth, mask, helix):
         if not np.array_equal(path[0], path[-1]):
             continue
         cols, rows = np.rint(path).astype(int).T
-        if not helix[rows, cols].all():
+        if (
+            rows.min() < 0
+            or rows.max() >= len(mask)
+            or cols.min() < 0
+            or cols.max() >= mask.shape[1]
+            or not valid[rows, cols].all()
+            or not helix[rows, cols].all()
+        ):
             continue
         if points_in_poly(np.column_stack((x, y)), path).all():
             candidates[name] = points
@@ -59,9 +66,38 @@ def ear_peak(curves, depth, mask, helix):
     return next(iter(candidates))
 
 
-def select_ear(reviews, curves, mask):
+def verify_ear_sources(curves, depth, width, mask, helix):
+    """원본 깊이와 가공 반폭에서 최고점을 각각 찾는다. 서로 다르면 고정하지 않는다."""
+    selected = ear_peak(curves, depth, mask, helix)
+    if ear_peak(curves, width, mask, helix) != selected:
+        raise ValueError("깊이와 반폭의 귀 최고선 불일치")
+
+    def summit(field):
+        valid = mask & np.isfinite(field)
+        y, x = np.where(valid & (field == field[valid].max()))
+        return np.column_stack((x, y)).tolist()
+
+    return {
+        "selected": selected,
+        "excluded": sorted(set(extremes(curves, SIDE_KEY, 0)) - {selected}),
+        "depthPeaks": summit(depth),
+        "widthPeaks": summit(width),
+    }
+
+
+def inspect_ear(reviews, curves, mask, width):
     with np.load(reviews / p.INPUTS[p.SIDE] / p.head.CACHE) as data:
-        return ear_peak(curves, data[p.head.DEPTH], mask, p.ear.helix())
+        return verify_ear_sources(
+            curves, data[p.head.DEPTH], width, mask, p.ear.helix()
+        )
+
+
+def select_ear(reviews, curves, mask):
+    masks, fields, _ = p.source_masks(reviews.parent, whole=True)
+    if not np.array_equal(mask, masks[p.SIDE]):
+        raise ValueError("측면 캐시와 실루엣 불일치")
+    width = p.head.half_width(mask, fields[p.SIDE], open_row=None)
+    return inspect_ear(reviews, curves, mask, width)["selected"]
 
 
 def span(mask):
@@ -177,7 +213,7 @@ def run(root, revision):
     source = reviews / lock.BASE / p.TRACES
     if hashlib.sha256(source.read_bytes()).hexdigest() != lock.SOURCE_SHA:
         raise ValueError("기준본 변경")
-    masks, _, hashes = p.source_masks(root, whole=True)
+    masks, fields, hashes = p.source_masks(root, whole=True)
     if hashes != json.loads((source.parent / p.REPORT).read_text())["cacheHashes"]:
         raise ValueError("캐시 불일치")
     front = masks[p.FRONT] & masks[p.FRONT][:, ::-1]
@@ -185,7 +221,9 @@ def run(root, revision):
     with np.load(source) as archive:
         original = dict(archive)
     frontal = extremes(original, lock.FRONT_KEY, 2)
-    selected = select_ear(reviews, original, side)
+    width = p.head.half_width(side, fields[p.SIDE], open_row=None)
+    evidence = inspect_ear(reviews, original, side, width)
+    selected = evidence["selected"]
     lateral = {selected: original[selected]}
     anchors = {**frontal, **lateral}
     nose = next(iter(frontal.values()))[0, 2]
@@ -203,6 +241,7 @@ def run(root, revision):
         "front": list(frontal),
         "side": list(lateral),
         "cacheHashes": hashes,
+        "earEvidence": evidence,
         "cases": {},
     }
     with tempfile.TemporaryDirectory(dir=reviews) as tmp:

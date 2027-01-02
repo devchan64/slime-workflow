@@ -20,6 +20,7 @@ KEYS = ("F105", "S063")
 STEPS = 5
 MIN_STEP = 0.01
 RELAX = 0.55
+EXCLUDED_MARGIN = 1.0
 
 
 def bounds(line, mask, front):
@@ -68,10 +69,36 @@ def order(lines, z, front):
                 yield i, j, MIN_STEP
 
 
-def problem(lines, z, mask, front):
+def validate_ear_contact(curves, evidence, mask):
+    """정점 후보에서 탈락한 선의 재접촉을 독립적으로 검사한다."""
+    selected = evidence["selected"]
+    if set(peak.extremes(curves, peak.SIDE_KEY, 0)) != {selected}:
+        raise ValueError("측면 최고선 변경 또는 중복")
+    outer = peak.half_extent(mask)
+    clearance = {}
+    for name in [selected, *evidence["excluded"]]:
+        curve = curves[name]
+        y = np.rint(curve[:, 1]).astype(int)
+        if y.min() < 0 or y.max() >= len(mask):
+            raise ValueError("검사 범위 밖의 측면 경로")
+        gap = float(outer[y.min() : y.max() + 1].min() - curve[0, 0])
+        if not np.isfinite(gap):
+            raise ValueError("대응 실루엣이 없습니다.")
+        if name == selected:
+            if abs(gap) > lock.EPS:
+                raise ValueError("귀 최고선 접촉 누락")
+        elif gap < EXCLUDED_MARGIN - lock.EPS:
+            raise ValueError(f"{name} 제외선 외곽 재접촉")
+        clearance[name] = gap
+    return clearance
+
+
+def problem(lines, z, mask, front, excluded=()):
     limits = [bounds(line, mask, front) for line in lines]
     fixed = [
-        (hi, hi) if line.name in KEYS else (lo, hi)
+        (hi, hi)
+        if line.name in KEYS
+        else (lo, hi - EXCLUDED_MARGIN if line.name in excluded else hi)
         for line, (lo, hi) in zip(lines, limits, strict=True)
     ]
     pairs = list(order(lines, z, front))
@@ -265,11 +292,11 @@ def run(root, revision):
     f = masks[p.FRONT]
     f = f & f[:, ::-1]
     s = masks[p.SIDE]
-    selected = peak.select_ear(reviews, original, s)
-    if selected not in KEYS:
-        raise ValueError("원본과 다른 귀 최고선입니다.")
     a = fields[p.FRONT]
     width = p.head.half_width(s, fields[p.SIDE], open_row=None)
+    evidence = peak.inspect_ear(reviews, original, s, width)
+    if evidence["selected"] not in KEYS:
+        raise ValueError("원본과 다른 귀 최고선입니다.")
     lines = {
         True: full.traces((a + a[:, ::-1]) / 2, f, True),
         False: full.traces(width, s, False),
@@ -279,7 +306,10 @@ def run(root, revision):
         for k, items in lines.items()
     }
     lock.verify(original, panels(lines, base)[2])
-    problems = {k: problem(lines[k], base[k], s if k else f, k) for k in lines}
+    problems = {
+        k: problem(lines[k], base[k], s if k else f, k, evidence["excluded"])
+        for k in lines
+    }
     levels = {k: optimize(lines[k], base[k], problems[k], base[k], k) for k in lines}
     with tempfile.TemporaryDirectory(dir=reviews) as tmp:
         for i, dest in enumerate(destinations, 1):
@@ -303,8 +333,8 @@ def run(root, revision):
             }
             panel_data = panels(lines, levels)
             check_masks(panel_data[2], f, s)
-            if set(peak.extremes(panel_data[2], peak.SIDE_KEY, 0)) != {selected}:
-                raise ValueError("귀 외부 선이 측면 최고 높이에 도달했습니다.")
+            report["earEvidence"] = evidence
+            report["clearancePx"] = validate_ear_contact(panel_data[2], evidence, f)
             report.update(
                 outside=0,
                 anchors={
@@ -317,6 +347,12 @@ def run(root, revision):
                 },
             )
             save(folder, original, panel_data, report, problems, lines, levels)
+            # 임시 폴더에서 다시 읽고 독립 검사까지 끝낸 뒤에만 검수본을 공개한다.
+            with np.load(folder / p.TRACES, allow_pickle=False) as archive:
+                saved = dict(archive)
+            check_masks(saved, f, s)
+            if validate_ear_contact(saved, evidence, f) != report["clearancePx"]:
+                raise ValueError("저장 후 외곽 여유 변경")
             print(dest.name, errors)
         for dest in destinations:
             (Path(tmp) / dest.name).rename(dest)

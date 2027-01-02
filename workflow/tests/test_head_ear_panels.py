@@ -73,6 +73,37 @@ class PanelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             ear_peak(curves, depth, valid, ear)
 
+    def test_distinct_depth_and_width_peaks_block_selection(self):
+        from scripts.head_peak_alignment import verify_ear_sources
+
+        field = np.zeros((12, 12))
+        field[3, 3] = 1
+        mask = np.ones_like(field, dtype=bool)
+        ring = np.array([[9, 1, 1], [9, 1, 5], [9, 5, 5], [9, 5, 1], [9, 1, 1]])
+        curves = {"S062": ring + [0, 6, 6], "S063": ring}
+        evidence = verify_ear_sources(curves, field, field, mask, mask)
+        self.assertEqual(evidence["selected"], "S063")
+        self.assertEqual(evidence["excluded"], ["S062"])
+        with self.assertRaises(ValueError):
+            verify_ear_sources(curves, field, np.roll(field, (6, 6), (0, 1)), mask, mask)
+
+    def test_rejected_contour_cannot_touch_silhouette_again(self):
+        from scripts.head_peak_spacing import validate_ear_contact
+
+        mask = np.zeros((414, 414), bool)
+        mask[144:158, 91:323] = True
+        mask[165:200, 71:343] = True
+        evidence = {"selected": "S063", "excluded": ["S062"]}
+        curves = {"S062": np.array([[114.5, 144, 180]]),
+                  "S063": np.array([[135.5, 165, 160]])}
+        self.assertEqual(validate_ear_contact(curves, evidence, mask),
+                         {"S063": 0.0, "S062": 1.0})
+        for rejected, selected in [(115.5, 135.5), (114.5, 134.5), (135.5, 135.5)]:
+            curves["S062"][0, 0] = rejected
+            curves["S063"][0, 0] = selected
+            with self.assertRaises(ValueError):
+                validate_ear_contact(curves, evidence, mask)
+
     def test_peak_bounds_include_rounded_endpoint_and_ear_gap(self):
         from scripts import head_peak_spacing as fit
 
