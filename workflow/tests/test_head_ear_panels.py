@@ -273,3 +273,12 @@ class PanelTest(unittest.TestCase):
         flat = cheek.path(source, target, choices, source + 50)
         np.testing.assert_array_equal(flat, source)
         self.assertGreater(cheek.path(source, target, choices)[2], flat[2])
+
+    def test_slice_targets_preserve_endpoints_and_ignore_hidden_rows(self):
+        from scripts import head_slice_targets as targets
+
+        source = np.array([4.0, 4.0, 0.0, 4.0, 4.0])
+        choices = [np.array([v]) for v in source]
+        actual = targets.profile(source, source + 1, choices, np.ones(5), 30)
+        np.testing.assert_array_equal(actual, source)
+        self.assertEqual(targets.variation([np.ones((414, 414))] * 2), [0, 0])
