@@ -22,10 +22,37 @@ CLIP = "ExpressionCheck"
 CHART = "expressions.png"
 REPORT = "expressions.json"
 HEAD = "Head"
+EXISTING_ORAL_OPTION = "--existing-oral"
+WORKERS_OPTION = "--workers"
+MESH = motion.MESH
+BLINK_NAMES = motion.replay_lids.BLINK_NAMES
 
 
-def build(source):
-    data = ex.generate(oral.build(source), [0, 0.7685, 0.087], 0.020)
+def validate_track(model, name, expected):
+    """좌우 채널이 뒤바뀌거나 누락된 입력에는 표정 키를 쓰지 않는다."""
+    if name not in model.names:
+        raise ValueError(f"표정 대상 메시를 찾을 수 없습니다. {name}")
+    node = model.nodes[model.names[name]]
+    if MESH not in node:
+        raise ValueError(f"표정 대상 노드에 메시가 없습니다. {name}")
+    mesh = model.meshes[node[MESH]]
+    names = mesh.get(ex.EXTRAS, {}).get(ex.modeling.MORPH_NAMES)
+    if names != expected or len(mesh.get(WEIGHTS, [])) != len(expected):
+        raise ValueError(f"표정 채널 개수와 순서를 확인하세요. {name}")
+
+
+def build(source, *, existing_oral=False):
+    if existing_oral:
+        original = geometry.parse_binary_model(source, readonly=True)
+        oral.check_vertex_counts(original)
+        if oral.mouth.JAW not in original.names:
+            raise ValueError("구강이 연결된 하악 본을 확인하세요.")
+        validate_track(original, HEAD, BLINK_NAMES)
+        for name in rig.LASH_NAMES:
+            validate_track(original, name, BLINK_NAMES)
+        data = ex.generate(source, [0, 0.7685, 0.087], 0.0216)
+    else:
+        data = ex.generate(oral.build(source), [0, 0.7685, 0.087], 0.020)
     model = geometry.parse_binary_model(data)
     keys = np.array(
         list(motion.POSES.values()) + [next(iter(motion.POSES.values()))], float
@@ -49,6 +76,9 @@ def build(source):
         samplers.append({"input": times, "output": output})
 
     track(HEAD, WEIGHTS, keys[:, [4, 5, 1, 2, 3]], geometry.GLB_SCALAR_FORMAT)
+    if existing_oral:
+        for name in rig.LASH_NAMES:
+            track(name, WEIGHTS, keys[:, [4, 5]], geometry.GLB_SCALAR_FORMAT)
     track(
         oral.mouth.JAW,
         ROTATION,
@@ -82,9 +112,8 @@ def sample(model, frame):
         sampler = clip["samplers"][channel["sampler"]]
         values = model.read_accessor_values(sampler["output"])
         if target["path"] == WEIGHTS:
-            count = (
-                len(motion.HEAD_TARGETS) if target["node"] == model.names[HEAD] else 1
-            )
+            mesh = model.meshes[model.nodes[target["node"]][MESH]]
+            count = len(mesh[WEIGHTS])
             keys = values.reshape(-1, count)
             i = int(frame)
             weights_by_node[target["node"]] = keys[i] + (
@@ -110,15 +139,17 @@ def sample(model, frame):
     return parts
 
 
-def run(root, source, candidate, out, restore_skin=False):
+def run(
+    root, source, candidate, out, restore_skin=False, existing_oral=False, workers=1
+):
     views, _, _ = oral.ear.inputs(root, source)
     source_data = (candidate / oral.ear.stage.MODEL).read_bytes()
     if restore_skin:
         from scripts.head_surface_restore import restore
 
         source_data = restore(source_data)
-    data = build(source_data)
-    review(data, views, out)
+    data = build(source_data, existing_oral=existing_oral)
+    review(data, views, out, workers=workers, enforce_ear_lock=existing_oral)
 
 
 MAX_WORKERS = 4
@@ -198,7 +229,7 @@ def inspect_frames(data, views, workers):
         return [result for job in jobs for result in job.result()]
 
 
-def review(data, views, out, *, workers=1):
+def review(data, views, out, *, workers=1, enforce_ear_lock=False):
     report = []
     sheet = Image.new("L", (880, 760))
     for i, row, crops in inspect_frames(data, views, workers):
@@ -211,6 +242,8 @@ def review(data, views, out, *, workers=1):
     out.mkdir(exist_ok=False)
     sheet.save(out / CHART)
     (out / REPORT).write_text(json.dumps(report, indent=2))
+    if enforce_ear_lock:
+        check_motion(report)
     if any(row["self"] or row["contacts"] for row in report):
         raise ValueError("표정 전환의 교차를 확인하세요.")
     (out / oral.ear.stage.MODEL).write_bytes(data)
@@ -221,4 +254,6 @@ if __name__ == "__main__":
     for arg in ("root", "source", "candidate", "out"):
         parser.add_argument(arg, type=Path)
     parser.add_argument("--restore-skin", action="store_true")
+    parser.add_argument(EXISTING_ORAL_OPTION, action="store_true")
+    parser.add_argument(WORKERS_OPTION, type=int, default=1)
     run(**vars(parser.parse_args()))
