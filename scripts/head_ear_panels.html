@@ -23,15 +23,15 @@ select,input[type=range]{width:100%}label{margin-right:10px}strong{color:#ffcf68
 const data=__PANEL_DATA__;
 const get=id=>document.getElementById(id),ctx=get('chart').getContext('2d');
 const region={upper:'상부',middle:'중부',lobe:'귓불',root:'귀 뿌리'};
-for(const r of data.rows)get('line').add(new Option(r.id+' · '+region[r.region]+' · '+r.height.toFixed(2),r.id));
+for(const r of data.rows)get('line').add(new Option(r.id+' · '+(region[r.region]??r.region)+' · '+r.height.toFixed(2),r.id));
 for(const [i,p] of data.warnings.entries())get('pairs').add(new Option(p.from+' ↔ '+p.to+'   '+p.ratio.toFixed(2)+'배',i));
 let other='';
 function draw(){
  const id=get('line').value,raw=get('initial').checked,delta=Number(get('shift').value);
- get('shift').disabled=!id||raw;
+ get('shift').disabled=!id||raw||(data.whole&&id[0]!=='F');
  const selected=data.rows.find(r=>r.id===id);
- const height=r=>raw?r.base:r.height+(r.id===id?delta:0);
- get('details').textContent=selected?('높이 '+height(selected).toFixed(2)+' / 공통 범위 '+selected.lower.toFixed(1)+' ~ '+selected.upper.toFixed(1)+(other?' / 현재 간격 '+Math.abs(height(selected)-height(data.rows.find(r=>r.id===other))).toFixed(2):'')):'연결선 '+data.rows.length+'개';
+ const height=r=>raw?r.base:r.height+(!get('shift').disabled&&r.id===id?delta:0);
+ get('details').textContent=selected?('높이 '+height(selected).toFixed(2)+(data.whole?' / 기준 높이 '+selected.base.toFixed(2):' / 공통 범위 '+selected.lower.toFixed(1)+' ~ '+selected.upper.toFixed(1))+(other?' / 현재 간격 '+Math.abs(height(selected)-height(data.rows.find(r=>r.id===other))).toFixed(2):'')):'연결선 '+data.rows.length+'개';
  ctx.clearRect(0,0,1350,1350);
  const priority=r=>r.id===id?2:r.id===other?1:0;
  const rows=[...data.rows].sort((a,b)=>priority(a)-priority(b));
@@ -47,7 +47,7 @@ function draw(){
  ctx.lineWidth=priority(r)?3:1.4;ctx.beginPath();
  for(const [u,v] of r.xy){
  const x=data.center[0]-(front?u:height(r)),y=data.center[1]-v,z=(front?height(r):u)-data.center[2];
- ctx.lineTo(3.1*(x*Math.cos(a)+z*Math.sin(a)),-3.1*(y*Math.cos(b)-(z*Math.cos(a)-x*Math.sin(a))*Math.sin(b)));
+ ctx.lineTo((data.scale??3.1)*(x*Math.cos(a)+z*Math.sin(a)),-(data.scale??3.1)*(y*Math.cos(b)-(z*Math.cos(a)-x*Math.sin(a))*Math.sin(b)));
  }ctx.stroke();
  }ctx.restore();
  }}

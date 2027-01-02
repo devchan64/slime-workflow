@@ -4,6 +4,7 @@ import numpy as np
 
 from scripts import head_ear_local_fit as local
 from scripts import head_ear_panels as panel
+from scripts import head_full_panels as full
 
 
 class PanelTest(unittest.TestCase):
@@ -70,3 +71,17 @@ class PanelTest(unittest.TestCase):
             local.fit(
                 self.lines(), np.array([11.0, 13.0]), ("0", "1"), {"0": 0.2, "1": 0.2}
             )
+
+    def test_frontmost_visible_side_and_missing(self):
+        width = np.zeros((414, 414))
+        width[100, [130, 320]] = [60, 20]
+        target = full.overlap(width, width > 0)
+        self.assertEqual(target[100, 206], 320)
+        self.assertEqual(target[100, 160], 130)
+        self.assertTrue(np.isnan(target[100, 100]))
+
+    def test_local_fit_preserves_order_under_reversed_targets(self):
+        result = full.local_fit(
+            self.lines(), np.array([10.0, 14.0]), [np.array([22.0]), np.array([9.0])]
+        )
+        self.assertGreaterEqual(result[1] - result[0], 2.039)

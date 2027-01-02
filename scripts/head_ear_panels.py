@@ -62,7 +62,7 @@ class Line:
     upper: np.ndarray
 
 
-def source_masks(root):
+def source_masks(root, *, whole=False):
     masks = {}
     fields = {}
     hashes = {}
@@ -81,7 +81,9 @@ def source_masks(root):
                 raise ValueError("시점 또는 왜곡 좌표 오류")
             field = data[head.DEPTH]
             valid = data[head.MASK]
-        if view == FRONT:
+        if whole:
+            mask = valid
+        elif view == FRONT:
             root_width = np.interp(
                 head.Y, overlay.EAR_ROOT_ROWS, overlay.EAR_ROOT_WIDTHS
             )
