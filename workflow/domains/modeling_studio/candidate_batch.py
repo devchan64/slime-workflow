@@ -5,12 +5,12 @@ import hashlib
 import numpy as np
 
 from . import (
-    region_trial,
+    contract,
     region_tools,
     region_transfer,
+    region_trial,
     surface,
     work_review,
-    contract,
 )
 from .geometry import parse_binary_model
 
@@ -34,6 +34,7 @@ EDIT_FIELDS = {
     region_tools.PAIRS,
     region_tools.CURVE,
     region_tools.HEIGHTS,
+    region_tools.FEATHER,
     region_tools.RADII,
     region_transfer.LOCKS,
     surface.MIRROR_OFFSETS,

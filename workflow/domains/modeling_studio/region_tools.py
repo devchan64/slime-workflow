@@ -12,6 +12,7 @@ ARAP = "arapDeform"
 BLEND = "boundaryBlend"
 STROKE = "pathHeight"
 HEIGHTS = "heights"
+FEATHER = "featherSteps"
 RADII = "radii"
 OPERATIONS = (ARAP, BLEND, STROKE)
 MAX_HANDLES = 512
@@ -174,7 +175,18 @@ class DeformationBatch:
             average = (local @ offset) / degree
             offset[free] = (average[free] + offset[free]) * 0.5
         result = self.points.copy()
-        result[ids] += self.data[2][ids] * offset[:, None]
+        steps = edit.get(FEATHER, 0)
+        if type(steps) is not int or not 0 <= steps <= 128:
+            raise ValueError("패스 변위 평활 횟수는 0~128 정수로 지정하세요.")
+        displacement = self.data[2][ids] * offset[:, None]
+        if steps:
+            # 제어점도 함께 완화한다. 반경 밖과 높이 0인 끝 구간은 움직이지 않는다.
+            active = offset != 0
+            taper = np.minimum(1.0, weight * 10)[:, None]
+            for _ in range(steps):
+                mean = (local @ displacement) / degree[:, None]
+                displacement[active] = ((mean + displacement) * 0.5 * taper)[active]
+        result[ids] += displacement
         return result
 
     def deform(self, edit):

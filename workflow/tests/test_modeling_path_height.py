@@ -87,3 +87,29 @@ class PathHeightTest(unittest.TestCase):
             np.testing.assert_array_equal(
                 result, contour_shape.preview_stroke(skin, edit)[0]
             )
+
+    def test_feather_only_changes_displacement(self):
+        base = self.solver.stroke(self.edit)
+        softened = self.solver.stroke(dict(self.edit, featherSteps=16))
+        self.assertEqual(self.solver.preparations, 1)
+        self.assertGreater(softened[110, 2], 0)
+        self.assertLess(softened[110, 2], base[110, 2])
+        fixed = np.all(self.points == base, axis=1)
+        np.testing.assert_array_equal(softened[fixed], self.points[fixed])
+        np.testing.assert_array_equal(
+            self.solver.stroke(dict(self.edit, featherSteps=0)), base
+        )
+        for invalid in (-1, True, 2.5, 129):
+            with self.assertRaises(ValueError):
+                self.solver.stroke(dict(self.edit, featherSteps=invalid))
+
+    def test_feather_in_contour_preview(self):
+        edit = {
+            "featureCurve": [148, 149, 150],
+            "heights": [0, 0.001, 0],
+            "radii": [0.015] * 3,
+            "featherSteps": 8,
+        }
+        result, _ = contour_shape.preview_stroke((self.points, self.faces), edit)
+        self.assertGreater(result[149, 2], 0)
+        self.assertAlmostEqual(result[149, 2], result[139, 2])

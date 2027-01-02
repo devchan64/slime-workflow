@@ -102,13 +102,14 @@ def validate_stroke(edit):
     allowed = {
         region_tools.CURVE,
         region_tools.HEIGHTS,
+        region_tools.FEATHER,
         region_tools.RADII,
         region_transfer.LOCKS,
     }
     if (
         not isinstance(edit, dict)
         or edit.keys() - allowed
-        or not allowed - {region_transfer.LOCKS} <= edit.keys()
+        or not allowed - {region_transfer.LOCKS, region_tools.FEATHER} <= edit.keys()
     ):
         raise ValueError("경로와 제어점별 높이·반경을 지정하세요.")
 
