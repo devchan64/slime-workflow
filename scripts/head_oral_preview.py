@@ -21,6 +21,7 @@ from workflow.domains.modeling_studio import (
 )
 from workflow.domains.modeling_studio import replay_mouth as mouth
 
+LIP_PROFILE_OPTION = "--lip-profile"
 CLIP = "JawCheck"
 WIDTH = 25
 HEIGHT = 7
@@ -30,7 +31,46 @@ INNER_COLOR = np.array([0.14, 0.019, 0.022])
 LIP_TINT = np.array([1.0, 0.65, 0.52])
 
 
-def _cut_cavity(points, faces):
+SEAM_HALF_WIDTH = 20
+
+
+def fit_lip_surface(points, rows, half_width_mm, recess_mm, fullness_mm):
+    """정합된 좌우 피부 표면을 보간해 새 입술에 적용하고 내벽 9mm에서 원래 단면으로 복귀한다."""
+    from scipy.interpolate import LinearNDInterpolator
+
+    if not (
+        18 <= half_width_mm <= 22 and 0 <= recess_mm <= 2 and 0 <= fullness_mm <= 2
+    ):
+        raise ValueError("입술 반폭과 접촉선 깊이 및 볼륨 범위를 확인하세요.")
+    x, y, z = points.T
+    skin = points[(abs(x) < WIDTH + 9) & (abs(y - CENTER) < HEIGHT + 11) & (z > 60)]
+    if len(skin) < 3:
+        raise ValueError("절개 전 피부의 깊이 표본이 부족합니다.")
+    depth = LinearNDInterpolator(skin[:, :2], skin[:, 2])
+    lips = np.stack(rows[:LIP_ROWS])
+    x, y, z = lips.transpose(2, 0, 1)
+    t = np.linspace(0, 1, LIP_ROWS + 1)[1:, None]
+    u = x[-1] / SEAM_HALF_WIDTH
+    x += t * (half_width_mm - SEAM_HALF_WIDTH) * u
+    y += t * (0.56 * u**2 - 0.22)
+    z[:] = (depth(x, y) + depth(-x, y)) * 0.5
+    if not np.isfinite(z).all():
+        raise ValueError("입술이 절개 전 피부의 보간 범위를 벗어났습니다.")
+    arch = np.maximum(0, 1 - u**2)
+    z += fullness_mm * np.where(y > CENTER, 0.5, 1) * np.sin(np.pi * t) ** 2 * arch
+    z -= recess_mm * t**6
+    delta = lips[-1] - rows[LIP_ROWS - 1]
+    result = list(lips)
+    for ring, section in zip(rows[LIP_ROWS:], mouth.SECTIONS, strict=True):
+        distance = section[2]
+        moved = ring + delta * (1 - mouth.smooth(distance / 9))
+        # 접촉선 뒤쪽을 살짝 내려 정면에서 입 안이 투과되는 것을 줄인다.
+        moved[:, 1] -= 0.65 * np.exp(-(((distance - 2) / 2) ** 2))
+        result.append(moved)
+    return result
+
+
+def _cut_cavity(points, faces, lip_profile=None):
     """mm 좌표에서 원판 하나만 절제하고 새 입술과 내벽을 연결한다."""
     x, y, z = points.T
     inside = ((x / WIDTH) ** 2 + ((y - CENTER) / HEIGHT) ** 2 < 1) & (z > 64)
@@ -41,7 +81,9 @@ def _cut_cavity(points, faces):
         raise ValueError("입술 외곽의 각도 순서를 확인하세요.")
     co, si = np.cos(angle), np.sin(angle)
     outer = points[rim]
-    seam = np.c_[20 * co, CENTER + 0.6 * co**2 + 0.065 * si, 87 - 8 * co**2]
+    seam = np.c_[
+        SEAM_HALF_WIDTH * co, CENTER + 0.6 * co**2 + 0.065 * si, 87 - 8 * co**2
+    ]
     # 중앙에서 살짝 내려오는 윗입술과 양쪽 입꼬리의 곡률을 분리한다.
     cupid = np.exp(-(((abs(co) - 0.24) / 0.18) ** 2))
     seam[:, 1] += 0.35 * cupid - 0.22 * np.exp(-((co / 0.16) ** 2))
@@ -77,6 +119,8 @@ def _cut_cavity(points, faces):
         rows.append(row)
         t = mouth.smooth(depth / 18)
         weights.append(0.5 - 0.47 * ((1 - t) * si + t * np.clip(1.55 * si, -1, 1)))
+    if lip_profile is not None:
+        rows = fit_lip_surface(points, rows, *lip_profile)
     vertices = np.vstack([points, *rows, [0, 765, 16]])
     weights = np.concatenate([*weights, [0.5]])
     grid = np.vstack(
@@ -135,11 +179,13 @@ def check_vertex_counts(model):
                     )
 
 
-def build(data):
+def build(data, *, lip_profile=None):
     model = geometry.parse_binary_model(data)
     check_vertex_counts(model)
     part = surface.read_part(model, 0)
-    points, faces, weights, used, rim = _cut_cavity(part[2] * 1000, part[3])
+    points, faces, weights, used, rim = _cut_cavity(
+        part[2] * 1000, part[3], lip_profile
+    )
     attrs = part[1][display_glb.ATTRIBUTES]
     if appearance.VERTEX_COLOR_FIELD in attrs:
         colors = model.read_accessor_values(attrs[appearance.VERTEX_COLOR_FIELD])
@@ -202,9 +248,9 @@ def pose(model, angle):
     return parts
 
 
-def run(root, source, candidate, out):
+def run(root, source, candidate, out, lip_profile=None):
     views, _, _ = ear.inputs(root, source)
-    data = build((candidate / ear.stage.MODEL).read_bytes())
+    data = build((candidate / ear.stage.MODEL).read_bytes(), lip_profile=lip_profile)
     model = geometry.parse_binary_model(data, readonly=True)
     sheet = Image.new("L", (900, 450))
     report = []
@@ -234,4 +280,10 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("root", "source", "candidate", "out"):
         parser.add_argument(arg, type=Path)
+    parser.add_argument(
+        LIP_PROFILE_OPTION,
+        type=float,
+        nargs=3,
+        metavar=("HALF_WIDTH_MM", "RECESS_MM", "FULLNESS_MM"),
+    )
     run(**vars(parser.parse_args()))

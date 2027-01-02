@@ -62,3 +62,24 @@ class OralPreviewTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, field):
                 oral.check_vertex_counts(model)
             group[field] = 10
+
+    def test_lips_follow_skin_without_moving_deep_cavity(self):
+        angle = np.arange(48) * np.pi / 24
+        ring = np.c_[
+            26 * np.cos(angle), oral.CENTER + 8 * np.sin(angle), np.full(48, 83)
+        ]
+        points = np.vstack([ring, [0, oral.CENTER, 83]])
+        ids = np.arange(48)
+        faces = np.c_[ids, np.roll(ids, -1), np.full(48, 48)]
+        original = oral.cavity(points, faces)
+        fitted = oral._cut_cavity(points, faces, (21.6, 0.5, 0.5))
+        for before, after in zip(original[1:], fitted[1:4], strict=True):
+            np.testing.assert_array_equal(before, after)
+        vertices = fitted[0] * 1000
+        np.testing.assert_allclose(vertices[:48], ring)
+        seam = vertices[48 * oral.LIP_ROWS : 48 * (oral.LIP_ROWS + 1)]
+        np.testing.assert_allclose(seam[:, 2], 82.5)
+        self.assertAlmostEqual(np.ptp(seam[:, 0]), 43.2)
+        np.testing.assert_array_equal(original[0][-97:], fitted[0][-97:])
+        with self.assertRaises(ValueError):
+            oral._cut_cavity(points, faces, (26, 0.5, 0.5))
