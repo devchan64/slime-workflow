@@ -35,3 +35,19 @@ costume_base_reference:
   sha256: 4a8cec7671b7f4cf776afd0c6b3fbce82cc787bba7d42a2e0672c993e4d97691
   width: 1254
   height: 1254
+combat_staff:
+  direction: right
+  rear_hand: right
+  front_hand: left
+  ready_hurt:
+    path: saenyeok-staff-ready-hurt-right-main.png
+    adopted_from: r27.3
+    sha256: 5b12ea831b85c00a77f3730a4019628c0b0180236d97f7078dce529e6745a632
+    width: 768
+    height: 768
+  attack:
+    path: saenyeok-staff-attack-right-main.png
+    adopted_from: r27.3
+    sha256: a82f3f913c5c83c1c327721390735dba0d136408aad8d1a874b134b0eb90a15d
+    width: 1024
+    height: 1024

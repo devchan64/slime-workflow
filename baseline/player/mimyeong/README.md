@@ -21,3 +21,9 @@
 [야외 걷기 main](sprite-sheets/saenyeok-walk-front-right-20frames-main.png)은 r27.1 채택본이다. 원본 38~76번에서 두 프레임 간격으로 선정한 512×768px 셀 20개를 5열×4행으로 배치하고 12fps로 반복한다. 원본 배경과 그림자를 유지한다.
 
 [야외 휴식 main](sprite-sheets/saenyeok-rest-front-right-56frames-main.png)은 r27.1 채택본이다. 원본 6~116번에서 두 프레임 간격으로 선정한 512×768px 셀 56개를 8열×7행으로 배치했다. 원본 배경과 그림자를 유지하고 앉기부터 일어서기까지 12fps로 한 번 재생한다.
+
+## 양손 스태프 전투 원화
+
+기본 복장 r27.3을 채택했다. 오른쪽을 바라보고 두 발에 체중을 고르게 싣는다. 어깨를 내리고 오른손은 허벅지 옆에서 봉 뒤쪽을 잡고 왼손은 앞쪽을 받친다. 밝은 눈금 세 줄이 있는 봉 끝이 전방을 향한다.
+
+[준비와 피격](saenyeok-staff-ready-hurt-right-main.png)은 768×768 시작 원화를 공유한다. [공격](saenyeok-staff-attack-right-main.png)은 같은 원화에 위 224px, 오른쪽 256px, 아래 32px 여백을 더한 1024×1024 입력이다.
