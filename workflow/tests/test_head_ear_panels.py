@@ -48,6 +48,14 @@ class PanelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             neck.adjust(width, width, 1)
 
+    def test_jaw_ray_keeps_front_interval_and_hidden_neck_separate(self):
+        from scripts.head_jaw_fit import split_ray
+
+        self.assertIsNone(split_ray([0, 0]))
+        self.assertEqual(split_ray([0, 1, 1]), (1, 2, -1))
+        self.assertEqual(split_ray([1, 1, 0, 0, 1, 1]), (4, 5, 1))
+        self.assertEqual(split_ray([1, 0, 1, 0, 1]), (4, 4, 2))
+
     def lines(self):
         xy = np.array([[4.0, 2.0], [6.0, 4.0]])
         return [

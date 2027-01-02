@@ -105,7 +105,8 @@ def run(root, revision, trial):
     return export(folder, BASE, trial, base, levels, front, side, fitted)
 
 
-def export(folder, source, trial, base, levels, front, side, fitted, *, editable_rows=LOCAL, checks=CHECKS):
+def export(folder, source, trial, base, levels, front, side, fitted, *, editable_rows=LOCAL, checks=CHECKS,
+           slices=(258, 261, 262, 263, 264, 265), detail=(259, 261, 263, 265), extra_arrays=None):
     fr, fp, fl, _ = fit.project_sections(fitted[0], front, levels[0], p.FRONT, side)
     sr, sp, sl, _ = fit.project_sections(fitted[1], side, levels[1], p.SIDE, front)
     rows = fr + sr
@@ -131,11 +132,11 @@ def export(folder, source, trial, base, levels, front, side, fitted, *, editable
             dest / fit.HULL, front=front, side=side, depth=actual[0], width=actual[1]
         )
         np.savez_compressed(dest / a.AREAS, **bits)
-        fit.sheet(base, actual, front, side, (258, 261, 262, 263, 264, 265))[0].save(
+        fit.sheet(base, actual, front, side, slices)[0].save(
             dest / fit.SLICES
         )
         stack.draw_stack(actual, checks).save(dest / stack.STACK)
-        stack.draw_stack(actual, (259, 261, 263, 265)).save(dest / DETAIL)
+        stack.draw_stack(actual, detail).save(dest / DETAIL)
         a.plot(fl, sl).save(dest / p.AFTER)
         a.plot(fl, sl, True).save(dest / a.PROFILES)
         html = (
@@ -146,6 +147,10 @@ def export(folder, source, trial, base, levels, front, side, fitted, *, editable
         )
         (dest / p.VIEWER).write_text(html)
         (dest / p.REPORT).write_text(json.dumps(report, indent=2, allow_nan=False))
+        for name, arrays in (extra_arrays or {}).items():
+            if Path(name).name != name or (dest / name).exists():
+                raise ValueError("부가 자료 이름을 확인하세요.")
+            np.savez_compressed(dest / name, **arrays)
         dest.rename(folder)
     return report
 
