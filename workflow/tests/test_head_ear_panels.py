@@ -205,3 +205,10 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(len(packed), 4)
         actual = fit.visible(rows, packed, mask.shape)[0]
         np.testing.assert_array_equal(actual, other * 4)
+
+    def test_stack_ignores_unobserved_edges(self):
+        from scripts import head_section_stack as stack
+
+        self.assertEqual(stack.jump(np.array([[0, 4, 8], [40, 7, 7]]), 0), (1, 3.0))
+        with self.assertRaises(ValueError):
+            stack.jump(np.zeros((2, 4)), 0)
