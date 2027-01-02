@@ -1,5 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { Bone, BufferGeometry, Float32BufferAttribute, Group, Skeleton, SkinnedMesh, Uint16BufferAttribute } from "../../gui/node_modules/three/build/three.module.js";
+import { skinnedHeadCenter } from "../../gui/ui/modeling_studio/SkinnedHead.mjs";
 import { portraitCamera, portraitDirections, portraitPartForName, portraitModes } from '../../gui/ui/modeling_studio/PortraitReview.mjs';
 import { attachReviewShaders } from '../../gui/ui/modeling_studio/ReviewShaders.mjs';
 
@@ -53,4 +55,24 @@ test('속눈썹은 얼굴과 안구 표시에서 독립한다', () => {
   assert.equal(portraitPartForName('UpperLash_R'), 'lashes');
   assert.equal(portraitPartForName('EyePositiveX'), 'eyes');
   assert.equal(portraitPartForName('Head'), 'face');
+});
+
+test('통합 전신의 얼굴 카메라는 머리 본의 영향을 받는 정점만 월드 좌표로 추적한다', () => {
+  const body = new BufferGeometry();
+  body.setAttribute('position', new Float32BufferAttribute([0, 0, 0, -1, 2, 0, 1, 4, 0], 3));
+  body.setAttribute('skinIndex', new Uint16BufferAttribute([0,1,0,0, 0,1,0,0, 1,0,0,0], 4));
+  body.setAttribute('skinWeight', new Float32BufferAttribute([1,0,0,0, 0.25,0.75,0,0, 1,0,0,0], 4));
+  const mesh = new SkinnedMesh(body);
+  const hips = new Bone();
+  const head = new Bone();
+  head.name = 'Head';
+  hips.add(head);
+  mesh.add(hips);
+  mesh.bind(new Skeleton([hips, head]));
+  mesh.position.x = 2;
+  head.position.z = 1;
+  assert.deepEqual(skinnedHeadCenter(mesh), [2, 3, 0.875]);
+  head.name = 'Other';
+  assert.equal(skinnedHeadCenter(mesh), null);
+  assert.equal(skinnedHeadCenter(new Group()), null);
 });

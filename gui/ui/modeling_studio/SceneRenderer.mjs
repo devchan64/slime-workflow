@@ -1,6 +1,7 @@
 import { fullSection, visibleHit } from './SectionReview.mjs';
 import { orbitDistance } from './SurfaceGuides.mjs';
 import { createGazePreview } from './GazeAnchor.mjs';
+import { skinnedHeadCenter } from './SkinnedHead.mjs';
 import { portraitCamera } from './PortraitReview.mjs';
 import { attachReviewShaders } from './ReviewShaders.mjs';
 import { attachTrajectoryHandles } from './TrajectoryHandles.mjs';
@@ -500,6 +501,9 @@ export async function createStudioRenderer(
   return {
     setStudioCamera,
     fitMotionCamera,
+    readSkinnedHeadCenter() {
+      return skinnedHeadCenter(sceneDisplayStages[0].loadedSceneCopy);
+    },
     fitStudioModel() {
       focusAlongCurrentAxis(centerPositionValue, 1);
     },

@@ -210,6 +210,7 @@ export default function StudioViewport({
     center: studioRevisionData.structure.parts[0].center,
   });
   const [exportProgressFrame, setExportProgressFrame] = useState(0);
+  const [headCenter, setHeadCenter] = useState(null);
   const [isRendererReady, setIsRendererReady] = useState(false);
   const studioCanvasElement = useRef(),
     studioRenderSession = useRef(),
@@ -299,6 +300,8 @@ export default function StudioViewport({
         else if (studioRevisionData.reviewId && portraitMeshPart?.center)
           activeRenderSession.focusStudioHead(portraitMeshPart.center);
         else activeRenderSession.fitMotionCamera();
+        // 기존 분리형 두상은 전용 중심을 유지하고 통합 모델은 버튼을 누를 때만 확대한다.
+        setHeadCenter(isModelView ? (portraitMeshPart?.center ?? activeRenderSession.readSkinnedHeadCenter()) : null);
         studioRenderSession.current = activeRenderSession;
         setIsRendererReady(true);
       })
@@ -393,7 +396,7 @@ export default function StudioViewport({
       setExportProgressFrame(0);
     }
   }
-  const canFocusHead = isModelView && !!portraitMeshPart?.center;
+  const canFocusHead = isModelView && isRendererReady && !!headCenter;
   const canAdjustGaze = isModelView && hasGazeBones(studioRevisionData.structure.nodes);
   const canEditHandles = selectedStageKeys.includes(stages.final) && !isEditingDisabled;
   const motionHint = !studioRevisionData.tracks
@@ -583,7 +586,7 @@ export default function StudioViewport({
       <div className="studio-row studio-portrait-tools">
         <button
           disabled={!canFocusHead}
-          onClick={() => studioRenderSession.current?.focusStudioHead(portraitMeshPart.center)}
+          onClick={() => studioRenderSession.current?.focusStudioHead(headCenter)}
         >
           두상 확대
         </button>
@@ -591,7 +594,7 @@ export default function StudioViewport({
           <button
             disabled={!canFocusHead}
             key={label}
-            onClick={() => studioRenderSession.current?.focusStudioFace(portraitMeshPart.center, direction)}
+            onClick={() => studioRenderSession.current?.focusStudioFace(headCenter, direction)}
           >
             {label}
           </button>
