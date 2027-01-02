@@ -631,6 +631,7 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
       overlayBefore: review.overlayBefore,
       overlayGaps: review.overlayGaps,
       overlayContacts: review.overlayContacts,
+      earCorrespondence: review.earCorrespondence,
       primaryContours: review.primaryContours,
       earVolume: review.earVolume,
       shadedComparison: review.shadedComparison, curves: [], files: {}, silhouette: { mean: review.meanIoU },
@@ -1160,6 +1161,12 @@ export default function ModelingStudioPage() {
                 <img src={referencePngPrefix + studioRevisionData.comparison}
                   alt={studioRevisionData.reviewLabel + ' 원화 비교'} />
                 {studioRevisionData.primaryContours && <img src={referencePngPrefix + studioRevisionData.primaryContours} alt="등고선 원화 / 메시 / 중첩" />}
+                {studioRevisionData.earCorrespondence && (
+                  <>
+                    <p>위는 기준본, 아래는 수정본입니다. 초록은 귀 영역, 빨강은 영역 밖, 파랑은 메시 부족, 노랑은 가림입니다.</p>
+                    <img src={referencePngPrefix + studioRevisionData.earCorrespondence} alt="정면 원화와 메시, 귀 대응 판정, 측면 재투영과 메시" />
+                  </>
+                )}
               </details>
             )}
             {!studioRevisionData.reviewId && activeWorkspaceStage === workspace.review && (

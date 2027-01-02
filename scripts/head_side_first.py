@@ -507,6 +507,7 @@ REVIEWS = "reviews"
 SIDE_REV = "r27.2"
 FRONT_LABEL = "측면 + 정면 · 깊이 정합"
 ALL_CHARTS = "combined.png"
+EAR_TRACE = "ear-correspondence.png"
 
 
 SIDE_LABEL = "측면 우선 · 열린 목 · 귀 등고선"
@@ -549,6 +550,8 @@ def register_stage(root, revision):
         COMPARISON: asset(SHEET),
         CHART: asset(chart),
     }
+    if (folder / EAR_TRACE).is_file():
+        item[work_review.EAR_CORRESPONDENCE] = asset(EAR_TRACE)
     work_review.register(root, {revision: item})
     return work_review.load(root, revision)["sourceHash"]
 
