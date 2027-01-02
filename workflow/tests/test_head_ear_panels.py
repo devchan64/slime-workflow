@@ -8,18 +8,19 @@ from scripts import head_full_panels as full
 
 
 class PanelTest(unittest.TestCase):
-    def test_neck_edge_stays_open_and_internal_hole_stays_closed(self):
+    def test_neck_contour_closes_on_cut_row_and_preserves_hole(self):
         from scripts import head_area_panels as area
 
         mask = np.zeros((9, 10), bool)
         mask[1:8, 1:9] = True
         mask[3:5, 3:5] = False
-        inside, _, paths = next(area.components(mask, open_row=7))
+        inside, _, paths = next(area.components(mask, cut_row=7))
         self.assertEqual(inside.sum(), mask.sum())
-        opened = [path for path in paths if not np.array_equal(path[0], path[-1])]
         self.assertEqual(len(paths), 2)
-        self.assertEqual(len(opened), 1)
-        np.testing.assert_array_equal(opened[0][[0, -1], 1], [7, 7])
+        for path in paths:
+            np.testing.assert_array_equal(path[0], path[-1])
+        self.assertEqual(sorted(path[:, 1].max() for path in paths), [4.5, 7])
+        self.assertGreaterEqual(sum((path[:, 1] == 7).sum() for path in paths), 8)
 
     def test_cut_does_not_shrink_side_depth(self):
         from scripts import head_side_first as head

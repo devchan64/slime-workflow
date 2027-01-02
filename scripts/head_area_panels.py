@@ -123,16 +123,18 @@ def audit(rows, packed, front, side, folder):
 NECK_ROW = int(p.head.CUT)
 
 
-def components(mask, *, open_row=None):
-    """면적은 보존하고 몸통 연결 행에 닿은 경계만 열린 선으로 추출한다."""
+def components(mask, *, cut_row=None):
+    """면적을 보존하고 절단면의 반 픽셀 여백만 공통 접합 행으로 내린다."""
     labels, _ = label(mask)
     for n, (ys, xs) in enumerate(find_objects(labels), 1):
         inside = labels[ys, xs] == n
         paths = []
-        bottom = 0 if ys.stop - 1 == open_row else 1
-        padded = np.pad(inside, ((1, bottom), (1, 1)))
+        padded = np.pad(inside, 1)
         for path in find_contours(padded, 0.5, fully_connected="low"):
-            paths.append(path[:, ::-1] + [xs.start - 1, ys.start - 1])
+            xy = path[:, ::-1] + [xs.start - 1, ys.start - 1]
+            if ys.stop - 1 == cut_row:
+                xy[:, 1] = np.minimum(xy[:, 1], cut_row)
+            paths.append(xy)
         yield inside, (xs.start, ys.start), paths
 
 
@@ -142,11 +144,11 @@ def sections(field, mask, levels, view, *, offset=0):
     lines = []
     front = view == p.FRONT
     # 끝을 잘라낸 측면우선 두상에서만 적용한다. 일반 면적의 내부 구멍은 닫는다.
-    open_row = None
+    cut_row = None
     if field.shape == (p.head.SIZE, p.head.SIZE) and not mask[NECK_ROW + 1:].any():
-        open_row = NECK_ROW
+        cut_row = NECK_ROW
     for h in levels:
-        for inside, origin, paths in components(mask & (field >= h), open_row=open_row):
+        for inside, origin, paths in components(mask & (field >= h), cut_row=cut_row):
             name = f"{view[0].upper()}{offset + len(rows) + 1:04d}"
             packed[name] = np.packbits(inside, axis=1)
             for sign in [1] if front else [1, -1]:
