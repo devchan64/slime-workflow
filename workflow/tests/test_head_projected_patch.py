@@ -19,3 +19,34 @@ class ProjectedPatchTests(unittest.TestCase):
         self.assertEqual(fill[15, 14], 0)
         self.assertEqual(np.count_nonzero(fill), 1)
         self.assertEqual(np.count_nonzero(trim), 1)
+
+    def test_fair_temple_preserves_symmetry_and_protected_rows(self):
+        from unittest.mock import patch
+
+        from scripts import head_projected_patch as brush
+
+        half = np.array(
+            [
+                [75.0, 165.0, 220.0],
+                [73.0, 163.0, 218.0],
+                [74.0, 167.0, 218.0],
+                [76.0, 165.0, 170.0],
+            ]
+        )
+        reflection = [-1, 1, 1]
+        points = np.vstack([half, half * reflection])
+        original = points.copy()
+        faces = np.array([[0, 1, 2], [0, 3, 1], [1, 3, 2], [2, 3, 0]])
+        faces = np.vstack([faces, faces[:, ::-1] + 4])
+        mirror = np.roll(np.arange(8), 4)
+        with (
+            patch.object(brush.head, "world", return_value=points / 1000),
+            patch.object(
+                brush.review, "camera", return_value=(np.zeros(3), np.eye(3)[::-1])
+            ),
+        ):
+            result = brush.fair_temple(points, faces, mirror, [], steps=1)
+        np.testing.assert_array_equal(points, original)
+        np.testing.assert_array_equal(result[mirror], result * reflection)
+        np.testing.assert_array_equal(result[3], original[3])
+        self.assertFalse(np.array_equal(result[0], original[0]))

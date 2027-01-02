@@ -6,13 +6,15 @@ import { portraitParts, portraitPartForName, portraitModes } from './PortraitRev
 export const studioReviewShaders = ['기존 조명', '기본색', '툰 음영', '법선', '윤곽', ...Object.values(surfaceGuides).map(({ label }) => label)];
 export const irisMode = studioReviewShaders.length;
 studioReviewShaders.push('홍채 굴절 비교');
+export const insetIrisMode = studioReviewShaders.length;
+studioReviewShaders.push('홍채 굴절 비교 · 깊은 평면');
 const vertexPositionChunk = '#include <begin_vertex>';
 const projectionChunk = '#include <project_vertex>';
 const markerVarying = 'varying float studioScreenX; varying vec3 studioRestNormal;\n';
 const fragmentOutputChunk = '#include <opaque_fragment>';
 const reviewProgramKey = 'studio-surface-review';
 const reviewFragmentOutput = `
-  if (studioReviewMode == ${irisMode} && !studioClay) {
+  if ((studioReviewMode == ${irisMode} || studioReviewMode == ${insetIrisMode}) && !studioClay) {
     outgoingLight = diffuseColor.rgb;
     if (studioIrisEnabled) {
       outgoingLight = studioIris(diffuseColor.rgb, normalize(studioEyeOffset), normalize(studioEyeView));
@@ -57,6 +59,7 @@ const reviewFragmentOutput = `
 // 스키닝과 색 공간 변환은 Three.js에 맡기고 복제한 재질의 최종 조명만 바꾼다.
 export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
   const dividerUniform = { value: 0 };
+  const insetIrisUniform = { value: false };
   const reviewModeUniform = { value: 0 };
   const guideParameters = Object.fromEntries(
     Object.entries(guideUniforms()).map(([key, value]) => [key, { value }]),
@@ -71,6 +74,7 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
     reviewMeshMaterial.onBeforeCompile = (compiledShaderProgram) => {
       // 스키닝 전 안구 표면의 법선을 정점에 고정한다. UV와 무관하게 본을 따라간다.
       compiledShaderProgram.uniforms.studioEyeCenter = optics.center;
+      compiledShaderProgram.uniforms.studioInsetIris = insetIrisUniform;
       compiledShaderProgram.uniforms.studioIrisEnabled = optics.enabled;
       compiledShaderProgram.uniforms.studioIrisMap = optics.map;
       compiledShaderProgram.uniforms.studioEyeMarkers = markerUniform;
@@ -106,13 +110,14 @@ export function attachReviewShaders(sceneModelRoot, weaponNodeObject) {
   return function updateReviewDisplay({ section, shaderMode = 0, guideValues, dividerPercent = 0, skeletonOnly = false, portraitDisplay = {}, eyeMarkers = false }) {
     applySection(section);
     reviewModeUniform.value = shaderMode;
+    insetIrisUniform.value = shaderMode === insetIrisMode;
     dividerUniform.value = surfaceGuides[shaderMode] ? dividerPercent / 100 : 0;
     if (surfaceGuides[shaderMode]) {
       for (const [key, value] of Object.entries(guideUniforms(guideValues))) guideParameters[key].value = value;
     }
     for (const { mesh, part, clayUniform, markerUniform, optics } of characterMeshList) {
       const mode = portraitDisplay[part];
-      if (shaderMode === irisMode && portraitParts[part] === portraitParts.eyes && !optics.attempted && mesh.material.isMeshStandardMaterial) {
+      if ((shaderMode === irisMode || insetIrisUniform.value) && portraitParts[part] === portraitParts.eyes && !optics.attempted && mesh.material.isMeshStandardMaterial) {
         optics.attempted = true;
         bindIris(mesh.material, mesh.geometry, optics);
       }

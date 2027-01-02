@@ -82,6 +82,18 @@ def preview(data, aligned):
     head = surface.read_part(model, 0)[2:4]
     depth, mask = ear.render(*head, aligned, ear.review.FRONT)
     gray = ear.fresh.render([head], aligned, ear.review.FRONT)
+    parts = list(model.collect_mesh_parts())
+    background = np.repeat(gray[:, :, None], 3, axis=2)
+    head_colors = parts[0][1][rig.ATTRIBUTES].get(appearance.VERTEX_COLOR_FIELD)
+    if head_colors is not None:
+        colors = model.read_accessor_values(head_colors)[:, :3]
+        ids, weights = ear.review.visible_triangle_samples(
+            head[0] * 1000 @ axes.T + origin, head[1]
+        )
+        valid = ids[:414] >= 0
+        corners = head[1][ids[:414][valid]]
+        tint = (colors[corners] * weights[:414][valid, :, None]).sum(1)
+        background[valid] = background[valid] * np.clip(tint, 0, 1) ** (1 / 2.2)
     sheet = Image.new("RGB", (720, 400))
     for frame in range(len(POSES)):
         tr, rot = model.default_local_transforms()
@@ -91,8 +103,9 @@ def preview(data, aligned):
             )
             rot[channel["target"]["node"]] = Rotation.from_quat(keys[frame]).as_matrix()
         world = model.calculate_world_transforms(tr, rot)
-        image = np.repeat(gray[:, :, None], 3, axis=2)
-        for node, prim, points, faces in list(model.collect_mesh_parts())[1:]:
+        image = background.copy()
+        frame_depth = np.where(mask, depth, -np.inf)
+        for node, prim, points, faces in parts[1:]:
             matrices = model.calculate_vertex_matrices(node, prim, world)
             moved = (matrices[:, :3, :3] @ points[:, :, None])[:, :, 0] + matrices[
                 :, :3, 3
@@ -103,10 +116,10 @@ def preview(data, aligned):
             corners = faces[ids[ys, xs]]
             w = weights[ys, xs]
             z = (positions[corners, 2] * w).sum(1)
-            show = ~mask[ys, xs] | (z > depth[ys, xs])
-            colors = model.read_accessor_values(
-                prim[rig.ATTRIBUTES][appearance.VERTEX_COLOR_FIELD]
-            )
+            show = z > frame_depth[ys, xs]
+            frame_depth[ys[show], xs[show]] = z[show]
+            colors, _ = appearance.load_surface_attributes(model, prim, points)
+            colors = colors[:, :3]
             rgb = (colors[corners] * w[:, :, None]).sum(1)
             image[ys[show], xs[show]] = 255 * np.clip(rgb[show], 0, 1) ** (1 / 2.2)
         sheet.paste(

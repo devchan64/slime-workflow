@@ -4,6 +4,36 @@ from workflow.domains.modeling_studio import replay_lashes as lashes, surface, t
 
 
 class UpperLashTest(unittest.TestCase):
+    def test_corner_blends_back_to_original_section(self):
+        rim = np.column_stack([np.linspace(20, 54, 35), np.full(35, 830), np.full(35, 60)])
+        original = lashes.LashStyle(thickness=0.68, wing=2, length=0.85, curl=0.55)
+        style = lashes.LashStyle(thickness=0.95, wing=2.6, length=1.17, curl=0.71)
+        for closed in (0, 1):
+            result, faces = lashes.corner_preserving_strip(rim, closed, 1, original, style, 0.19)
+            baseline, expected = lashes.strip(rim, closed, 1, original)
+            proposed, _ = lashes.strip(rim, closed, 1, style)
+            np.testing.assert_array_equal(faces, expected)
+            np.testing.assert_array_equal(result[-12:], baseline[-12:])
+            np.testing.assert_allclose(result[:240], proposed[:240])
+            roots = (result[::12] + result[11::12]) * 500
+            np.testing.assert_allclose(roots, rim + [0, 0, lashes.ROOT_GAP_MM])
+            short, _ = lashes.corner_preserving_strip(
+                rim, closed, 1, original, style, 0.19, depth_scale=0.72
+            )
+            np.testing.assert_array_equal(short[:, :2], result[:, :2])
+            np.testing.assert_array_equal(short[::12], result[::12])
+            np.testing.assert_allclose(
+                short[5:240:12, 2] - short[:240:12, 2],
+                0.72 * (result[5:240:12, 2] - result[:240:12, 2]),
+            )
+        for fraction in (0, 1.1, np.nan):
+            with self.assertRaises(ValueError):
+                lashes.corner_preserving_strip(
+                    rim, 0, 1, original, style, 0.19, depth_scale=fraction
+                )
+            with self.assertRaises(ValueError):
+                lashes.corner_preserving_strip(rim, 0, 1, original, style, fraction)
+
     def test_foreign_topology_rejected(self):
         with self.assertRaises(ValueError):
             lashes.build(b"unverified")

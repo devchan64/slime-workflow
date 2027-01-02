@@ -96,3 +96,23 @@ class OcularRigTests(unittest.TestCase):
             np.testing.assert_allclose(
                 np.linalg.norm(points - center, axis=1), 0.019, atol=1e-7
             )
+
+    def test_existing_lashes_remain_static_and_paired(self):
+        model = geometry.parse_binary_model(self.source)
+        for index, sign in enumerate((1, -1), 1):
+            model.nodes[index][geometry.NODE_POSITION_FIELD] = [0.035 * sign, 0, 0.04]
+        points = np.eye(3) * 0.01
+        for i, name in enumerate(ocular_rig.LASH_NAMES):
+            modeling.append_mesh_geometry(
+                model, name, points, np.array([[0, 1, 2]]), [1] * 4
+            )
+            if i == 0:
+                with self.assertRaises(ValueError):
+                    ocular_rig.bind_existing_globes(
+                        model.serialize_binary_model(), 0.009
+                    )
+        data = ocular_rig.bind_existing_globes(model.serialize_binary_model(), 0.009)
+        saved = geometry.parse_binary_model(data)
+        for node, _, vertices, _ in list(saved.collect_mesh_parts())[3:]:
+            self.assertNotIn(ocular_rig.SKIN, saved.nodes[node])
+            np.testing.assert_allclose(vertices, points)

@@ -10,6 +10,7 @@ import { projectIris } from '../../gui/ui/modeling_studio/IrisOptics.mjs';
 import {
   attachReviewShaders,
   irisMode,
+  insetIrisMode,
   studioReviewShaders,
 } from '../../gui/ui/modeling_studio/ReviewShaders.mjs';
 
@@ -55,7 +56,10 @@ test('굴절 재질을 처음 선택할 때만 생성하고 모드 복귀 및 �
   mesh.material.onBeforeCompile(shader);
   assert.equal(studioReviewShaders[irisMode], '홍채 굴절 비교');
   assert.equal(shader.uniforms.studioIrisMap.value, null);
-  update({ shaderMode: irisMode });
+  assert.equal(studioReviewShaders[insetIrisMode], '홍채 굴절 비교 · 깊은 평면');
+  update({ shaderMode: insetIrisMode });
+  assert.equal(shader.uniforms.studioInsetIris.value, true);
+  assert.match(shader.fragmentShader, /studioInsetIris \? 0\.53 : 0\.66/);
   const texture = shader.uniforms.studioIrisMap.value;
   assert.ok(texture.isDataTexture);
   assert.match(shader.vertexShader, /mat3\(skinMatrix\)/);
@@ -63,6 +67,7 @@ test('굴절 재질을 처음 선택할 때만 생성하고 모드 복귀 및 �
   update({ shaderMode: 1 });
   assert.equal(shader.uniforms.studioReviewMode.value, 1);
   update({ shaderMode: irisMode });
+  assert.equal(shader.uniforms.studioInsetIris.value, false);
   assert.equal(shader.uniforms.studioIrisMap.value, texture);
   assert.deepEqual(mesh.geometry.attributes.color.array, original);
   let disposed = false;

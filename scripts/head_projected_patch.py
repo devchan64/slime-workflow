@@ -64,3 +64,48 @@ def apply(points, faces, mirror, views, shape, *, box=TEMPLE, fill_mm=3, trim_mm
         raise ValueError("투영 패치가 대칭 중심을 가로지릅니다.")
     step = offset[:, None] * np.linalg.inv(axes)[:, 2] * [1.55, -1.55, 1.55]
     return points + step + step[mirror] * [-1, 1, 1]
+
+
+def fair_temple(
+    points, faces, mirror, views, *, release_x=193, steps=22, restore_width=False
+):
+    """정면 적층 두상의 귀 위 띠를 완화한다. 호출부에서 원본과 정합본의 외곽을 검증한다."""
+    from scipy.sparse import coo_matrix
+
+    origin, axes = review.camera(review.SIDE, views)
+    world = head.world(points) * 1000
+    x, y = (world @ axes.T + origin)[:, :2].T
+    region = (
+        head.smooth((30 - abs(y - 165)) / 15)
+        * head.smooth((105 - abs(x - 192)) / 30)
+        * head.smooth((abs(world[:, 0]) - 56) / 8)
+    )
+    # 귀 쪽은 행마다 가장 넓은 지점을 고정하고 관자놀이 쪽에서만 제약을 푼다.
+    rows = np.unique(np.rint(y), return_inverse=True)[1]
+    widest = np.zeros(rows.max() + 1)
+    np.maximum.at(widest, rows, abs(points[:, 0]))
+    gap = widest[rows] - abs(points[:, 0])
+    weight = region * np.maximum(
+        head.smooth((gap - 1.25) / 2.5), head.smooth((x - release_x) / 20)
+    )
+    if restore_width:
+        weight = region * head.smooth((y - 145) / 10) * head.smooth((181 - y) / 12)
+    weight = np.minimum(weight, weight[mirror])
+    active = np.flatnonzero(weight)
+    # 닫힌 삼각망에서 각 방향의 변은 한 면에 한 번씩 나온다.
+    edges = (faces.ravel(), np.roll(faces, 1, axis=1).ravel())
+    graph = coo_matrix((np.ones(faces.size), edges), shape=(len(points), len(points)))
+    neighbors = graph.tocsr()[active]
+    degree = np.asarray(neighbors.sum(axis=1))
+    result = points.copy()
+    for _ in range(steps):
+        delta = neighbors @ result / degree - result[active]
+        result[active] += 0.55 * weight[active, None] * delta
+    if restore_width:
+        # r27.1 귀 위의 수축을 양쪽에 최대 1.5mm씩 복원한다.
+        lift = region * np.exp(-(((y - 161) / 8) ** 2)) * head.smooth((216 - x) / 40)
+        result[:, 0] += (
+            np.sign(points[:, 0]) * 1.5 * 1.55 * np.minimum(lift, lift[mirror])
+        )
+    result[active] = (result[active] + result[mirror[active]] * [-1, 1, 1]) / 2
+    return result

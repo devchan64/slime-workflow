@@ -43,3 +43,54 @@ class SideProtectionTests(unittest.TestCase):
         )
         np.testing.assert_array_equal(result, self.points)
         self.assertEqual(stats["strength"], 0)
+
+    def test_all_eight_views_count_once_without_changing_primary_scores(self):
+        from pathlib import Path
+        from tempfile import TemporaryDirectory
+
+        trial = fresh.review.trial
+        with TemporaryDirectory() as folder:
+            root = Path(folder)
+            archive = root / trial.INPUTS / trial.DEPTH / trial.head_sheet.ARCHIVE
+            archive.parent.mkdir(parents=True)
+            np.savez(
+                archive,
+                **{
+                    trial.RGB: np.zeros((8, 8, 8, 3), np.uint8),
+                    trial.MASK: np.ones((8, 8, 8), bool),
+                },
+            )
+
+            def render(parts, views, slot):
+                return np.full((8, 8), 0 if slot == 7 else 100, np.uint8)
+
+            with patch.object(fresh, "render", side_effect=render) as renderer:
+                primary = fresh.draw(root, [], [], root)
+                self.assertEqual(
+                    [call.args[-1] for call in renderer.call_args_list], [0, 4, 2]
+                )
+                self.assertEqual(set(primary), {"iou"})
+                self.assertFalse((root / fresh.EIGHT_CHART).exists())
+                stats = fresh.draw(root, [], [], root, eight_views=True)
+            self.assertEqual(stats["iou"], {0: 1, 4: 1, 2: 1})
+            self.assertEqual(stats["eightViewIou"][7], 0)
+            self.assertEqual(stats["meanEightViewIou"], 7 / 8)
+            self.assertTrue((root / fresh.EIGHT_CHART).is_file())
+
+
+class PrimaryOutlineTests(unittest.TestCase):
+    def test_better_total_cannot_cancel_a_new_front_mismatch(self):
+        from scripts.head_primary_outline import regressions
+
+        target = np.array([True, False, True, False])
+        before = np.array([False, True, True, False])
+        after = np.array([True, False, False, False])
+        np.testing.assert_array_equal(
+            regressions(target, before, after), [False, False, True, False]
+        )
+
+    def test_empty_columns_have_no_neck_height(self):
+        from scripts.head_primary_outline import lower_edge
+
+        mask = np.array([[False, True, True], [False, False, True]])
+        np.testing.assert_array_equal(lower_edge(mask), [-1, 0, 1])

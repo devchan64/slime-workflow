@@ -16,7 +16,7 @@ from . import (
 )
 
 SOURCE_HASH = "7b706f25f2c48f72072d1474e6f3711f06de79c3b0419a08208d527d49d06980"
-LABELS = ("UpperLash_L", "UpperLash_R")
+LABELS = ocular_rig.LASH_NAMES
 LID_START = 165308
 SOCKET_START = 156034
 RING_SIZE = 122
@@ -146,6 +146,30 @@ def strip(rim, closed, sign, style=LashStyle()):
     if sign < 0:
         faces = faces[:, ::-1]
     return pts / 1000, faces
+
+
+def corner_preserving_strip(
+    rim, closed, sign, baseline, style, taper_fraction, *, depth_scale=1.0
+):
+    """안쪽부터 정렬한 접촉선을 따라 눈꼬리에서 기존 단면으로 복귀한다. 교차는 개폐 중에도 별도 검사한다."""
+    if not 0 < taper_fraction <= 1 or len(rim) < 2:
+        raise ValueError("눈꼬리 감쇠 구간과 접촉선 길이를 확인하세요.")
+    if not 0 < depth_scale <= 1:
+        raise ValueError("속눈썹의 전방 길이 비율을 확인하세요.")
+    original, faces = strip(rim, closed, sign, baseline)
+    proposed, _ = strip(rim, closed, sign, style)
+    distance = 1 - np.linspace(0, 1, len(rim))
+    t = np.clip(distance / taper_fraction, 0, 1)
+    weight = t**2 * (3 - 2 * t)
+    section_size = len(original) // len(rim)
+    blend = np.repeat(weight, section_size)[:, None]
+    if depth_scale < 1:
+        # 정면 두께와 뿌리는 유지하면서 날개의 전방 돌출만 줄인다.
+        depth = proposed.reshape(len(rim), section_size, 3)[:, :, 2]
+        root = depth[:, :1]
+        depth[:] = root + (depth - root) * depth_scale
+    result = original + blend * (proposed - original)
+    return result, faces
 
 
 def clean_skin(points, colors):

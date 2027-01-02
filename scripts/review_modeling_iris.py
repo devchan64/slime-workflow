@@ -28,6 +28,8 @@ VERTEX = "irisVertex"
 FRAGMENT = "irisFragment"
 MAPS = "maps"
 MODEL_VIEW = "modelViewMatrix"
+INSET_IRIS = "studioInsetIris"
+INSET_OPTION = "--inset-iris"
 POSITION = "pos"
 COLOR = "base"
 SHEET = "iris.png"
@@ -112,7 +114,7 @@ def span(image):
     return np.median(measurements, axis=0).tolist()
 
 
-def render(blob, reference, views):
+def render(blob, reference, views, *, inset_iris=False):
     import moderngl
 
     model = geometry.parse_binary_model(blob, readonly=True)
@@ -132,6 +134,7 @@ def render(blob, reference, views):
             vertex_shader=VERTEX_SOURCE + source[VERTEX] + VERTEX_END,
             fragment_shader=FRAGMENT_SOURCE + source[FRAGMENT] + FRAGMENT_END,
         )
+        program[INSET_IRIS].value = inset_iris
         buffer = ctx.simple_framebuffer((BATCH, 1), components=4, dtype="f4")
         buffer.use()
         eyes = []
@@ -229,6 +232,7 @@ def main():
     parser.add_argument("review_id")
     parser.add_argument("output", type=Path)
     parser.add_argument("--register", action="store_true")
+    parser.add_argument(INSET_OPTION, action="store_true", help="스튜디오의 깊은 홍채 평면으로 비교")
     args = parser.parse_args()
     root = args.project.resolve()
     item = review.entries(root)[args.review_id]
@@ -238,8 +242,8 @@ def main():
         8, head_sheet.SIZE, 3 * head_sheet.SIZE, 3
     )[:, :, : head_sheet.SIZE]
     views = fixed_views(root, item)
-    png, stats = render(blob, reference, views)
-    report = dict(sourceHash=item[review.MODEL]["sha256"], measurements=stats)
+    png, stats = render(blob, reference, views, inset_iris=args.inset_iris)
+    report = dict(sourceHash=item[review.MODEL]["sha256"], measurements=stats, insetIris=args.inset_iris)
     path = args.output.resolve()
     if args.register:
         candidate = path / SHEET

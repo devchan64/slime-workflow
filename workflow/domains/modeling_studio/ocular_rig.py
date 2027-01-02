@@ -12,6 +12,7 @@ from . import (
     surface,
 )
 
+LASH_NAMES = ("UpperLash_L", "UpperLash_R")
 ROOT = "GazeRoot"
 SKINS = "skins"
 SKIN = "skin"
@@ -96,11 +97,11 @@ def build(source, center, radius, iris_radius, *, preserve_socket=False):
     if SKINS in model.document or ANIMATIONS in model.document or model.parents:
         raise ValueError("독립된 정적 두상과 안구가 필요합니다.")
     parts = list(model.collect_mesh_parts())
-    if (
-        tuple(model.nodes[i].get("name") for i, *_ in parts)
-        != mannequin_socket.PART_NAMES
+    names = tuple(model.nodes[i].get("name") for i, *_ in parts)
+    if names != mannequin_socket.PART_NAMES and not (
+        preserve_socket and names == mannequin_socket.PART_NAMES + LASH_NAMES
     ):
-        raise ValueError("두상과 좌우 안구의 순서를 확인하세요.")
+        raise ValueError("두상과 좌우 안구, 선택적인 윗속눈썹 한 쌍의 순서를 확인하세요.")
     items = [surface.read_part(model, i) for i in range(3)]
     if any(not np.allclose(item[-1][:3, :3], np.eye(3)) for item in items):
         raise ValueError("기본 자세 회전을 먼저 적용하세요.")

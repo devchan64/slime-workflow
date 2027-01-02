@@ -4,6 +4,8 @@ import { DataTexture, LinearFilter, Vector3 } from 'three';
 const size = 256;
 const halfSpan = 0.69;
 const irisHeight = 0.66;
+// r27.333 측면 비교용 깊이만 바꾸고 정면 배율과 구형 안구는 유지한다.
+const insetIrisHeight = 0.53;
 const refractionRatio = 0.63;
 const irisRadius = 9.9 / 21.1;
 // 두 눈에 같은 값을 쓴다. 회전 본 기준의 관찰 방향에만 의존한다.
@@ -105,9 +107,10 @@ export const irisVaryings = 'varying vec3 studioEyeView; varying vec3 studioEyeO
 export const irisFragment = `
   uniform sampler2D studioIrisMap;
   uniform bool studioIrisEnabled;
+  uniform bool studioInsetIris;
   vec3 studioIris(vec3 original, vec3 n, vec3 viewRay) {
     vec3 ray = refract(-viewRay, n, ${refractionRatio});
-    float depth = n.z - ${irisHeight};
+    float depth = n.z - (studioInsetIris ? ${insetIrisHeight} : ${irisHeight});
     float distanceToPlane = depth / max(-ray.z, 0.0001);
     vec2 uv = vec2(0.5) + (n.xy + distanceToPlane * ray.xy) / ${planeScale * textureSpan};
     float oblique = 1.0 - smoothstep(0.80, 0.99, viewRay.z);

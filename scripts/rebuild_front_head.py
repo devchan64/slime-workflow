@@ -34,6 +34,8 @@ PROTECTED = (review.FRONT, review.REAR)
 MIN_PAIR_IOU = 0.96
 TRIAL_SCALES = (1.0, 0.5, 0.25)
 
+EIGHT_CHART = "eight-views.png"
+VIEW_COUNT = 8
 SHADE = "clay.png"
 REFERENCE = "reference.png"
 COLOR = [0.82, 0.61, 0.45, 1.0]
@@ -180,7 +182,15 @@ def serialize(parts):
     return model.serialize_binary_model()
 
 
-def build(root, *, checkpoints=None, mapped=None, temple_fill=False):
+def build(
+    root,
+    *,
+    checkpoints=None,
+    mapped=None,
+    temple_fill=False,
+    temple_fair=False,
+    temple_restore=False,
+):
     inputs = root / review.trial.INPUTS
     if (
         hashlib.sha256((inputs / REFERENCE).read_bytes()).hexdigest()
@@ -216,14 +226,30 @@ def build(root, *, checkpoints=None, mapped=None, temple_fill=False):
         checkpoints[PLACED] = serialize([(head.world(placed), f)])
         checkpoints[CONTOURED] = serialize([(head.world(q), f)])
         checkpoints[SIDE_REPORT] = json.dumps(report, indent=2).encode()
-    if temple_fill:
+    if temple_fill or temple_fair or temple_restore:
         from scripts import head_projected_patch
 
-        candidate = head_projected_patch.apply(q, f, mirror, views, front.shape)
-        for camera_set in (views, aligned):
+        candidate = (
+            head_projected_patch.fair_temple(
+                q,
+                f,
+                mirror,
+                views,
+                steps=45 if temple_restore else 22,
+                restore_width=temple_restore,
+            )
+            if temple_fair or temple_restore
+            else head_projected_patch.apply(q, f, mirror, views, front.shape)
+        )
+        for camera_set, reference in ((views, raw_masks), (aligned, masks)):
             before = silhouettes(q, f, camera_set, raw_masks)
             after = silhouettes(candidate, f, camera_set, raw_masks)
-            if any(changed_pixels(before, after).values()):
+            if temple_restore:
+                old = overlap(before, reference)
+                new = overlap(after, reference)
+                if any(new[slot] < old[slot] for slot in old):
+                    raise ValueError(f"귀 위 복원 후 실루엣 퇴행 {old} → {new}")
+            elif any(changed_pixels(before, after).values()):
                 raise ValueError("투영 보정 후 보호 외곽이 변했습니다.")
         q = candidate
         if checkpoints is not None:
@@ -236,11 +262,25 @@ def build(root, *, checkpoints=None, mapped=None, temple_fill=False):
     return pair, serialize(parts), views
 
 
-def run(root, out, publish_review=False, mapped=None, temple_fill=False):
+def run(
+    root,
+    out,
+    publish_review=False,
+    mapped=None,
+    temple_fill=False,
+    temple_fair=False,
+    temple_restore=False,
+    eight_views=False,
+):
     start = time.perf_counter()
     checkpoints = {}
     pair, blob, views = build(
-        root, checkpoints=checkpoints, mapped=mapped, temple_fill=temple_fill
+        root,
+        checkpoints=checkpoints,
+        mapped=mapped,
+        temple_fill=temple_fill,
+        temple_fair=temple_fair,
+        temple_restore=temple_restore,
     )
     print("generated", time.perf_counter() - start, flush=True)
     saved = geometry.parse_binary_model(blob, readonly=True)
@@ -260,7 +300,7 @@ def run(root, out, publish_review=False, mapped=None, temple_fill=False):
         (out / name).write_bytes(payload)
     (out / PAIR).write_bytes(pair)
     (out / stage.MODEL).write_bytes(blob)
-    stats = draw(root, parts, views, out)
+    stats = draw(root, parts, views, out, eight_views=eight_views)
     stats["eyeClearanceMm"] = clearance
     stats["symmetryMm"] = float(
         cKDTree(p).query(p * surface.REFLECTION)[0].max() * 1000
@@ -295,8 +335,9 @@ def run(root, out, publish_review=False, mapped=None, temple_fill=False):
         )
 
 
-def draw(root, parts, views, out):
+def draw(root, parts, views, out, *, eight_views=False):
     sheet = Image.new("RGB", (1242, 1242))
+    all_views = Image.new("RGB", (414 * VIEW_COUNT, 1242)) if eight_views else None
     scores = {}
     with np.load(
         root
@@ -304,7 +345,7 @@ def draw(root, parts, views, out):
         / review.trial.DEPTH
         / review.trial.head_sheet.ARCHIVE
     ) as data:
-        for i, slot in enumerate(review.VIEWS):
+        for slot in range(VIEW_COUNT) if eight_views else review.VIEWS:
             rgb = data[review.trial.RGB][slot]
             ref = data[review.trial.MASK][slot].astype(bool)
             image = render(parts, views, slot)
@@ -314,11 +355,23 @@ def draw(root, parts, views, out):
             overlay[mask & ~ref] = [245, 47, 74]
             overlay[ref & ~mask] = [28, 180, 246]
             for j, panel in enumerate((rgb, image, overlay)):
-                sheet.paste(Image.fromarray(panel), (414 * i, 414 * j))
+                tile = Image.fromarray(panel)
+                if all_views is not None:
+                    all_views.paste(tile, (414 * slot, 414 * j))
+                if slot in review.VIEWS:
+                    sheet.paste(tile, (414 * list(review.VIEWS).index(slot), 414 * j))
+    if all_views is not None:
+        all_views.save(out / EIGHT_CHART)
     sheet.crop((0, 414, 1242, 828)).save(out / SHADE)
     sheet.save(out / stage.CHART)
     print(scores, flush=True)
-    return {"iou": scores}
+    if not eight_views:
+        return {"iou": scores}
+    return {
+        "iou": {slot: scores[slot] for slot in review.VIEWS},
+        "eightViewIou": scores,
+        "meanEightViewIou": float(np.mean(list(scores.values()))),
+    }
 
 
 def render(parts, views, slot):
@@ -347,7 +400,13 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("out", type=Path)
-    parser.add_argument("--temple-fill", action="store_true")
+    patch = parser.add_mutually_exclusive_group()
+    patch.add_argument("--temple-fair", action="store_true")
+    patch.add_argument("--temple-restore", action="store_true")
+    patch.add_argument("--temple-fill", action="store_true")
+    parser.add_argument(
+        "--eight-views", action="store_true", help="기본형 확인 후 8방향 비교 추가"
+    )
     parser.add_argument("--mapped", type=Path)
     parser.add_argument("--publish-review", action="store_true")
     run(**vars(parser.parse_args()))
