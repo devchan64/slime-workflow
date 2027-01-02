@@ -182,7 +182,8 @@ def run(root, payload):
     field = fields[p.FRONT]
     mask = masks[p.FRONT]
     front = full.traces((field + field[:, ::-1]) / 2, mask & mask[:, ::-1], True)
-    width = p.head.half_width(side, fields[p.SIDE])
+    # 기존 고정 패널을 재현하는 실험에서만 이전 하단 처리 방식을 사용한다.
+    width = p.head.half_width(side, fields[p.SIDE], open_row=None)
     expanded = reach.widen(width, side, mask, 1)
     with np.load(base / p.TRACES) as curves:
         z = np.array([curves[line.name][0, 2] for line in front])

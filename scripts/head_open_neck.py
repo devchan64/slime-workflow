@@ -7,6 +7,7 @@ import numpy as np
 from scripts import head_stack_polish as polish
 
 fit = polish.fit
+OPEN_BASE = "r27.83"
 BASE = "r27.79"
 ANCHOR = 350
 END = polish.a.NECK_ROW
@@ -38,24 +39,59 @@ def open_fields(fields, front, side):
     return depth, width
 
 
-def run(revision):
+def mapped_width(root, reference, side, front_limit):
+    """측면 캐시에서 얻은 폭을 연결부 높이 범위와 기존 패널 레벨에 맞춘다."""
+    masks, fields, _ = fit.p.source_masks(root, whole=True)
+    rows = slice(ANCHOR, END + 1)
+    if not np.array_equal(masks[fit.p.SIDE][rows], side[rows]):
+        raise ValueError("측면 원화와 연결부 실루엣이 다릅니다.")
+    measured = fit.p.head.half_width(masks[fit.p.SIDE], fields[fit.p.SIDE])
+    result = reference.copy()
+    levels = np.unique(reference[ANCHOR, side[ANCHOR]])
+    midpoints = (levels[1:] + levels[:-1]) / 2
+    for y in range(ANCHOR + 1, END + 1):
+        idx = span(side[y])
+        profile = measured[y, idx]
+        if not np.isfinite(profile).all() or profile.max() <= 0:
+            raise ValueError("측면 목 깊이를 확인하세요.")
+        target = profile * levels[-1] / profile.max()
+        weight = np.clip((idx - fit.MID + 16) / 24, 0, 1) * 0.55
+        target += weight * (front_limit[y, idx] - target)
+        blend = min(1, (y - ANCHOR) / 8)
+        fitted = reference[y, idx] * (1 - blend) + target * blend
+        result[y, idx] = levels[np.searchsorted(midpoints, fitted)]
+    # 목을 통과하는 각 높이의 면적이 다음 행과 실제로 연결되는지 검사한다.
+    for level in levels:
+        cells = result[rows] >= level
+        if not np.all(np.any(cells[1:] & cells[:-1], axis=1)):
+            raise ValueError("목 연결부에서 측면 등고선이 끊겼습니다.")
+    return result
+
+
+def run(revision, *, use_cache=True):
     root = fit.p.head.contract.STUDIO_PROJECT_ROOT / fit.p.head.PROJECT
     reviews = root / fit.p.head.REVIEWS
     folder = reviews / revision
     if not fit.p.overlay.REVISION.fullmatch(revision) or folder.exists() or folder.is_symlink():
         raise ValueError("미사용 검수 번호가 필요합니다.")
-    with np.load(reviews / BASE / fit.HULL) as data:
+    source = OPEN_BASE if use_cache else BASE
+    with np.load(reviews / source / fit.HULL) as data:
         front, side = data["front"], data["side"]
         base = [data[key] for key in polish.stack.KEYS]
     fields = open_fields(base, front, side)
+    if use_cache:
+        limit = fit.reverse_depth(fields[0], front)
+        fields = fields[0], mapped_width(root, fields[1], side, limit)
     for mask in (front, side):
         mask[END + 1:] = False
     levels = [np.unique(field[field > 0]) for field in fields]
-    return polish.export(folder, BASE, 1, base, levels, front, side, fields,
+    return polish.export(folder, source, 1, base, levels, front, side, fields,
                          editable_rows=range(ANCHOR + 1, len(front)), checks=(161, 263, 342, END - 1))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision")
-    print(run(parser.parse_args().revision)["audit"])
+    parser.add_argument("--legacy", action="store_true")
+    args = parser.parse_args()
+    print(run(args.revision, use_cache=not args.legacy)["audit"])

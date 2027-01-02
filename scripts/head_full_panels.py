@@ -177,7 +177,8 @@ def build(revision):
     folder = root / p.head.REVIEWS / revision
     masks, fields, hashes = p.source_masks(root, whole=True)
     side = masks[p.SIDE]
-    width = p.head.half_width(side, fields[p.SIDE])
+    # 기존 고정 패널을 재현하는 실험에서만 이전 하단 처리 방식을 사용한다.
+    width = p.head.half_width(side, fields[p.SIDE], open_row=None)
     target = overlap(width, side)
     field = fields[p.FRONT]
     mask = masks[p.FRONT]

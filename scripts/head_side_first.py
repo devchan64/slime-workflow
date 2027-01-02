@@ -38,10 +38,24 @@ NAME = "SideFirstHead"
 YAW = "yaw"
 
 
-def half_width(mask, depth):
+def half_width(mask, depth, *, open_row=int(CUT)):
+    """절단 행을 연장해 거리 변환과 필터가 목 아래를 외곽으로 읽지 않게 한다."""
+    if open_row is None:
+        return _estimate_width(mask, depth)
+    if not 0 <= open_row < len(mask) or not mask[open_row].any():
+        raise ValueError("연결할 목 단면이 없습니다.")
+    rows = np.minimum(np.arange(len(mask)), open_row)
+    extended = mask[rows]
+    low, high = np.percentile(depth[:open_row + 1][mask[:open_row + 1]], [1, 100])
+    width = _estimate_width(extended, depth[rows], limits=(low, high))
+    width[open_row + 1:] = 0
+    return width
+
+
+def _estimate_width(mask, depth, *, limits=None):
     """측면 한 장에서만 좌우 반폭의 초깃값을 구한다. AI 깊이는 상대량이다."""
     dist = distance_transform_edt(mask)
-    low, high = np.percentile(depth[mask], [1, 100])
+    low, high = limits or np.percentile(depth[mask], [1, 100])
     if not high > low:
         raise ValueError("측면 깊이 범위를 확인하세요.")
     normalized = np.clip((depth - low) / (high - low), 0, 1)
@@ -89,6 +103,9 @@ def build(width, mask, views, front=None):
     cols = np.arange(0, 170, STEP)
     rows = np.arange(0, SIZE, STEP)
     yy, zz = np.meshgrid(rows, rows, indexing="ij")
+    # 3D 필터의 경계 표본도 절단면의 값을 유지한다.
+    sample_rows = np.minimum(np.arange(len(mask)), int(CUT))
+    mask, width = mask[sample_rows], width[sample_rows]
     signed = distance_transform_edt(mask) - distance_transform_edt(~mask)
     volume = np.empty((len(cols), len(rows), len(rows)), np.float32)
     for i, x in enumerate(cols):
@@ -97,7 +114,7 @@ def build(width, mask, views, front=None):
         span = map_coordinates(width, coords, order=1)
         volume[i] = np.minimum(side, span - x)
         if front is not None:
-            limit = front[rows.astype(int), round(x), None]
+            limit = front[sample_rows[rows.astype(int)], round(x), None]
             volume[i] = np.minimum(volume[i], limit - zz)
     volume = gaussian_filter(volume, 0.75)
     pts, faces, _, _ = marching_cubes(volume, 0, allow_degenerate=False)

@@ -143,7 +143,7 @@ def sections(field, mask, levels, view, *, offset=0):
     front = view == p.FRONT
     # 끝을 잘라낸 측면우선 두상에서만 적용한다. 일반 면적의 내부 구멍은 닫는다.
     open_row = None
-    if field.shape == (p.head.SIZE, p.head.SIZE) and not field[NECK_ROW + 1:].any():
+    if field.shape == (p.head.SIZE, p.head.SIZE) and not mask[NECK_ROW + 1:].any():
         open_row = NECK_ROW
     for h in levels:
         for inside, origin, paths in components(mask & (field >= h), open_row=open_row):
@@ -257,6 +257,9 @@ def run(root, revision, trial):
     side = masks[p.SIDE]
     mask = masks[p.FRONT] & masks[p.FRONT][:, ::-1]
     width = p.head.half_width(side, fields[p.SIDE])
+    side = side.copy()
+    side[NECK_ROW + 1:] = False
+    mask[NECK_ROW + 1:] = False
     expanded = r.widen(width, side, masks[p.FRONT], 1)
     target = full.overlap(expanded, side)
     with np.load(base / p.TRACES) as raw:

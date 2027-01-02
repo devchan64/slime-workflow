@@ -21,6 +21,22 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(len(opened), 1)
         np.testing.assert_array_equal(opened[0][[0, -1], 1], [7, 7])
 
+    def test_cut_does_not_shrink_side_depth(self):
+        from scripts import head_side_first as head
+
+        end = int(head.CUT)
+        mask = (head.Y > 245) & (head.Y <= end) & (abs(head.X - 180) < 60)
+        depth = 100 - abs(head.X - 180)
+        width = head.half_width(mask, depth)
+        self.assertAlmostEqual(width[end, 180], width[end - 10, 180], places=4)
+        self.assertFalse(width[end + 1:].any())
+        mask[end + 1:] = True
+        depth[end + 1:] = 1e6
+        np.testing.assert_array_equal(width, head.half_width(mask, depth))
+        mask[end] = False
+        with self.assertRaises(ValueError):
+            head.half_width(mask, depth)
+
     def lines(self):
         xy = np.array([[4.0, 2.0], [6.0, 4.0]])
         return [
