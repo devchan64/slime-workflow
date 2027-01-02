@@ -7,6 +7,7 @@ import cv2
 import numpy as np
 from PIL import Image
 
+from . import jaw_boundary
 from .silhouette import calculate_mask_overlap
 
 # 두상 측면 칸의 뒷목에서 턱 아래까지 잇는 공통 절단선. 양쪽 마스크에 같은 선을 적용한다.
@@ -88,6 +89,7 @@ def inspect(vertices, triangles, foreground, calibration, *, preview=False):
     model = project_mask(vertices, triangles, foreground.shape, calibration)
     unit = calibration["bodyFit"]["metresPerPixel"] * calibration["headFit"]["scale"] * 1000
     report = compare(np.pad(foreground, PADDING), model, unit, preview=preview)
+    report["jawBoundary"] = jaw_boundary.inspect(vertices, triangles, calibration)
     report["retention"] = check_retention(report, calibration["retention"])
     return report
 

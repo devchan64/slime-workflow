@@ -26,7 +26,7 @@ MM = 1000
 
 def capabilities():
     return dict(defaults=CALIBRATION["defaults"], ranges=CALIBRATION["ranges"],
-                options=[COMPARE, SETTINGS, SAMPLES], regions=list(REGIONS), fixedHeadSilhouette=True,
+                options=[COMPARE, SETTINGS, SAMPLES], regions=list(REGIONS), fixedHeadSilhouette=True, jawBoundary=True,
                 retention=CALIBRATION["retention"], readOnly=True)
 
 

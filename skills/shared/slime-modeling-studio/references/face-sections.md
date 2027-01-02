@@ -242,3 +242,11 @@ profileCornerArc는 r27.263의 내안각 아래 경계에서 끝과 측정 단�
 ### 가람 두상 유지 기준
 
 후속 조형은 고정 배치에서 `current.headSilhouette.retention`을 먼저 확인한다. 기준은 r27.15의 GLB 해시와 측정값이며 `side_profile.json`의 `retention`에 고정한다. 기준과 같은 IoU와 구간별 최대 거리는 허용한다. 일치도가 낮아지거나 정수리·뒤통수·얼굴 앞선·턱선 중 한 곳이라도 오차가 커지거나 누락되면 보류한다. 표시 자릿수로 반올림하기 전의 수치를 비교한다. `compareReviewId`를 바꿔도 유지 기준은 바뀌지 않는다. 정수리·뒤통수 보정의 개선 판정은 별도로 확인한다.
+
+### 턱각과 목 사이의 표면 경계
+
+가람 중립 검수본의 `studio-inspect-face` 응답에서 `current.headSilhouette.jawBoundary`를 확인한다. 고정된 월드 Z 0~38mm에서 2mm 간격으로 좌우 표면을 따로 읽는다. Y 1428~1492mm 범위에서 위아래 6mm 사이의 폭 감소율이 가장 큰 높이를 추정한다. 빈 표본, 약한 변화, 경쟁하는 봉우리와 탐색 끝점은 미측정이다. 원화는 추정 후에만 대조한다.
+
+음영 진입부를 수동 표시한 원화와 −X 표면의 높이 차이, 양쪽 표면 높이 차이를 구분한다. 20개 단면에서 양쪽 모두 검출되고 인접 높이 변화가 6mm 이하이며 원화 대비 평균 2mm, 최대 4mm, 좌우 최대 2mm 이내를 잠정 기준으로 둔다. 가람용 경험값이므로 정면과 양쪽 사선 확인을 병행한다. 골격 위치나 얼굴 외곽 IoU와 별개의 결과다.
+
+`samples`의 `negativeAnchor`와 `positiveAnchor`는 장비를 제외한 월드 메시의 삼각형 번호, 세 꼭짓점의 가중치, 월드 위치(mm)다. 동일한 정점 순서와 삼각형 연결에서만 가중치를 다시 사용한다. 리깅 시 턱 회전축과 피부 기준점을 분리한다. 참고 자료는 [MetaHuman 관절 구분](https://dev.epicgames.com/documentation/en-us/metahuman/metahuman-dna-rig-definition-and-rig-operation), [SMPL-X 표면 기준점](https://github.com/vchoutas/smplx/blob/main/smplx/lbs.py), [FLAME 관절과 보정 변형](https://flame.is.tue.mpg.de/)이다.

@@ -1019,7 +1019,12 @@ export default function ModelingStudioPage() {
                 reviews={studioRevisionData.workReviews} busy={isStudioBusy} perform={performStudioOperation} />
             )}
             {studioRevisionData.headSilhouette && (
-              <HeadSilhouette report={studioRevisionData.headSilhouette} />
+              <>
+                <HeadSilhouette report={studioRevisionData.headSilhouette} />
+                {studioRevisionData.headSilhouette.jawBoundary && (
+                  <JawBoundary report={studioRevisionData.headSilhouette.jawBoundary} sheet={studioRevisionData.sideHeadSheet} />
+                )}
+              </>
             )}
             {(studioRevisionData.faceGuides || studioRevisionData.bodyGuides) && (
               <ReferenceGuides key={studioRevisionData.reviewId} review={studioRevisionData} prefix={referencePngPrefix} />
@@ -1386,6 +1391,36 @@ function HeadSilhouette({ report }) {
       <img src={referencePngPrefix + report.differencePng} alt="측면에서 본 원화와 두상 메시의 실루엣 차이" />
       <p>회색은 겹침, 빨강은 모델 돌출({report.excessPixels}px), 파랑은 부족({report.missingPixels}px)입니다.</p>
       <small>측면 가이드의 위치·배율을 바꿔도 이 점수는 유지됩니다.</small>
+    </details>
+  );
+}
+
+
+function JawBoundary({ report, sheet }) {
+  const { samples, measured, paired, limits } = report;
+  const distance = value => value == null ? '미측정' : value.toFixed(2) + ' mm';
+  return (
+    <details open>
+      <summary>턱각에서 턱밑까지 · 내부 경계 추정 {report.passed ? '잠정 통과' : '검토 필요'}</summary>
+      <p>청록은 원화 음영선, 자홍은 모델 깊이에서 추정한 선입니다. 노란 원은 경계를 찾지 못한 곳입니다.</p>
+      <svg viewBox="0 0 160 156" width="100%" style={{ maxWidth: 480 }} role="img" aria-label="측면 원화와 턱선 추정 결과">
+        <image href={referencePngPrefix + sheet} width="2172" height="724" x="-1020" y="-390" />
+        <g transform="translate(-150 -330)">
+          <polyline fill="none" stroke="#006d68" strokeWidth="1.2"
+            points={samples.map(point => [point.u, point.referenceV].join(',')).join(' ')} />
+          {samples.map(({ u, referenceV, modelV }, index) => {
+            const prior = samples[index - 1];
+            if (modelV == null) return <circle key={u} cx={u} cy={referenceV} r="2" fill="#ffda35" stroke="#522d10" strokeWidth=".5" />;
+            return <g key={u} fill="#b50053" stroke="#b50053">
+              {prior?.modelV != null && <line x1={prior.u} y1={prior.modelV} x2={u} y2={modelV} />}
+              <circle cx={u} cy={modelV} r=".7" />
+            </g>;
+          })}
+        </g>
+      </svg>
+      <p>측정 {measured}/{samples.length} · 평균 높이 차이 {distance(report.maeMm)} · 최대 {distance(report.maxMm)}</p>
+      <p>좌우 쌍 {paired}/{samples.length} · 최대 높이 차이 {distance(report.asymmetryMm)}</p>
+      <small>잠정 기준은 전 구간 연속 측정, 평균 {limits.maeMm} mm · 최대 {limits.maxMm} mm · 좌우 {limits.asymmetryMm} mm 이내입니다. 뼈 위치는 측정하지 않습니다.</small>
     </details>
   );
 }
