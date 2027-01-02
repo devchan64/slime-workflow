@@ -54,21 +54,83 @@ def compare(reference, mesh, valid, guide=GUIDE):
     keep = band & (sa > 1e-9) & (sb > 1e-9)
     if not keep.any():
         raise ValueError("패스에서 비교 가능한 기울기가 없습니다.")
+    # 동일한 상대 깊이 간격에서 등고선 간격은 깊이 기울기에 반비례한다.
+    spans = [
+        np.diff(np.percentile(field[valid], [2, 98]))[0] for field in (reference, mesh)
+    ]
+    if not np.all(np.isfinite(spans)) or min(spans) <= 0:
+        raise ValueError("공통 영역의 깊이 범위를 확인하세요.")
+    ratio = (spans[1] / sb[keep]) / (spans[0] / sa[keep])
     delta = np.degrees(np.arccos(np.clip(np.cos(a[keep] - b[keep]), -1, 1)))
     return {
+        "medianSpacingRatio": float(np.median(ratio)),
+        "meanAbsLogSpacing": float(np.mean(np.abs(np.log(ratio)))),
         "meanDegrees": float(delta.mean()),
         "pixels": int(keep.sum()),
         "bandPixels": int(band.sum()),
     }
 
 
-def measure(folder):
+def sections(reference, mesh, valid):
+    """귓불에서 볼 앞으로 향하는 수평 단면과 하악 패스 주변의 미세 굴곡을 분리한다."""
+    if valid.shape != (414, 414) or not valid[275:306, 200:251].all():
+        raise ValueError("r27.1 정합 단면의 가시 범위를 확인하세요.")
+
+    def changes(field):
+        low, high = np.percentile(field[valid], [2, 98])
+        if not high > low:
+            raise ValueError("깊이 범위를 확인하세요.")
+        return [
+            round(float((field[row, 250] - field[row, 200]) * 100 / (high - low)), 2)
+            for row in (275, 285, 295, 305)
+        ]
+
+    y, x = np.indices(valid.shape)
+    u, w = np.asarray(GUIDE).T
+    band = (x >= 210) & (x < 290) & (abs(y - np.interp(x, u, w)) < 18)
+    band &= gaussian_filter(valid.astype(float), 1) > 0.99999
+    if not band.any():
+        raise ValueError("검수할 메시 단면이 없습니다.")
+    residual = np.abs(mesh - gaussian_filter(np.where(valid, mesh, 0.0), 1))
+    return {
+        "referenceChangePp": changes(reference),
+        "meshChangePp": changes(mesh),
+        "fineResidualP99Mm": float(np.percentile(residual[band], 99)),
+    }
+
+
+def stroke_residual(before, after, valid):
+    """같은 정합 좌표에서 원래 굴곡을 뺀 패스 변위의 고주파 성분을 확인한다."""
+    y, x = np.indices(valid.shape)
+    u, w = np.asarray(GUIDE).T
+    band = (x >= 210) & (x < 290) & (abs(y - np.interp(x, u, w)) < 18)
+    band &= gaussian_filter(valid.astype(float), 1) > 0.99999
+    if not band.any():
+        raise ValueError("검수할 공통 단면이 없습니다.")
+    change = np.where(valid, after - before, 0.0)
+    residual = np.abs(change - gaussian_filter(change, 1))
+    return float(np.percentile(residual[band], 99))
+
+
+def measure(folder, baseline=None):
     with np.load(folder / match.ARCHIVE) as data:
-        return compare(data[REFERENCE], data[MESH], data[COMMON])
+        args = data[REFERENCE], data[MESH], data[COMMON]
+        stats = {**compare(*args), **sections(*args)}
+        if baseline:
+            with np.load(baseline / match.ARCHIVE) as base:
+                if not np.array_equal(
+                    base["coords"], data["coords"]
+                ) or not np.array_equal(base[REFERENCE], data[REFERENCE]):
+                    raise ValueError("변위 비교에는 동일한 정합 좌표가 필요합니다.")
+                stats["strokeResidualP99Mm"] = stroke_residual(
+                    base[MESH], data[MESH], base[COMMON] & data[COMMON]
+                )
+        return stats
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("folders", type=Path, nargs="+")
-    for folder in parser.parse_args().folders:
-        print(folder, json.dumps(measure(folder)))
+    folders = parser.parse_args().folders
+    for folder in folders:
+        print(folder, json.dumps(measure(folder, folders[0])))

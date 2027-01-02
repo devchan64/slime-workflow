@@ -68,3 +68,20 @@ class PathHeightTest(unittest.TestCase):
         )
         self.assertNotEqual(result, source)
         self.assertTrue(report["safeToApply"])
+
+    def test_batch_matches_independent_strokes(self):
+        first = dict(
+            featureCurve=[148, 149, 150], heights=[0, 0.001, 0], radii=[0.015] * 3
+        )
+        edits = [
+            first,
+            dict(first, heights=[0, -0.001, 0]),
+            dict(first, radii=[0.02] * 3),
+        ]
+        skin = self.points, self.faces
+        for edit, (result, _) in zip(
+            edits, contour_shape.preview_strokes(skin, edits), strict=True
+        ):
+            np.testing.assert_array_equal(
+                result, contour_shape.preview_stroke(skin, edit)[0]
+            )

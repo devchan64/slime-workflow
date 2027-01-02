@@ -81,7 +81,24 @@ def compare(reference, model, valid, coords, regions=REGIONS):
 
 
 def preview_stroke(skin, edit):
-    """표정 타깃이 있는 검수본도 기본 피부 좌표만 임시 변형한다. 저장용 데이터는 만들지 않는다."""
+    """단일 패스도 일괄 검수와 같은 대칭·잠금·면 검사를 적용한다."""
+    return next(preview_strokes(skin, (edit,)))
+
+
+def preview_strokes(skin, edits):
+    """같은 원본에 독립적으로 적용한다. 경로와 반경이 유지될 때만 거리장을 재사용한다."""
+    points, faces = skin
+    solver = None
+    for edit in edits:
+        validate_stroke(edit)
+        if solver is None:
+            solver = region_tools.DeformationBatch(points, surface.surface_data(points, faces))
+        edited = surface.mirror_offsets(points, solver.stroke(edit))
+        region_transfer.verify(points, edited, faces, edit.get(region_transfer.LOCKS, []))
+        yield edited, faces
+
+
+def validate_stroke(edit):
     allowed = {
         region_tools.CURVE,
         region_tools.HEIGHTS,
@@ -94,11 +111,6 @@ def preview_stroke(skin, edit):
         or not allowed - {region_transfer.LOCKS} <= edit.keys()
     ):
         raise ValueError("경로와 제어점별 높이·반경을 지정하세요.")
-    points, faces = skin
-    solver = region_tools.DeformationBatch(points, surface.surface_data(points, faces))
-    edited = surface.mirror_offsets(points, solver.stroke(edit))
-    region_transfer.verify(points, edited, faces, edit.get(region_transfer.LOCKS, []))
-    return edited, faces
 
 
 def level_skin(skin, edit, *, report=None):

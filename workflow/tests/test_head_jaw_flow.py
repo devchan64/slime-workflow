@@ -13,9 +13,24 @@ class JawFlowTest(unittest.TestCase):
         for field, angle in ((3 * x + 4, 0), (y, 90), (-x, 180)):
             stats = flow.compare(x, field, valid, guide)
             self.assertAlmostEqual(stats["meanDegrees"], angle)
+            self.assertAlmostEqual(stats["medianSpacingRatio"], 1)
             self.assertEqual(stats["pixels"], stats["bandPixels"])
 
     def test_flat_surface_has_no_direction(self):
         field = np.ones((414, 414))
         with self.assertRaises(ValueError):
             flow.compare(field, field, field.astype(bool))
+
+    def test_slope_sign(self):
+        _, x = np.indices((414, 414), dtype=float)
+        report = flow.sections(x, -x, np.ones_like(x, bool))
+        self.assertGreater(min(report["referenceChangePp"]), 0)
+        self.assertLess(max(report["meshChangePp"]), 0)
+
+    def test_new_groove_is_separate_from_base_relief(self):
+        _, x = np.indices((414, 414), dtype=float)
+        valid = np.ones_like(x, bool)
+        q = x + 2
+        self.assertAlmostEqual(flow.stroke_residual(x, q, valid), 0)
+        q[310, 220:260] -= 1
+        self.assertGreater(flow.stroke_residual(x, q, valid), 0)
