@@ -231,3 +231,20 @@ class PanelTest(unittest.TestCase):
 
         with self.assertRaises(ValueError):
             stack.run(None, {"base": "../r27.54", "revision": "r27.56"})
+
+    def test_ear_polish_is_local_and_symmetric(self):
+        from scripts import head_stack_polish as polish
+
+        mask = np.ones((414, 414), bool)
+        field = np.full(mask.shape, 100.0)
+        reference = np.full(mask.shape, 90.0)
+        levels = [np.arange(80.0, 111.0)] * 2
+        depth, width = polish.adjust(
+            [field, field], [reference, reference], levels, mask, 1.0
+        )
+        for output in (depth, width):
+            np.testing.assert_array_equal(output[:255], field[:255])
+            np.testing.assert_array_equal(output[268:], field[268:])
+        np.testing.assert_array_equal(depth, depth[:, ::-1])
+        self.assertLess(depth[263, 110], 100)
+        self.assertLess(width[263, 176], 100)
