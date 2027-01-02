@@ -8,6 +8,7 @@ description: SLIME 모델링 스튜디오에서 캐릭터·표준 마네킨 연�
 ## 작업 지침 선택
 
 - 두상은 [정후면 초안과 직접 조형](../../../docs/modeling-studio/head-mesh-main.md)을 적용한다. 정면·후면 DA3 Mono Large 207px 깊이맵은 왜곡 보정 후 초안에만 쓴다. 메시가 있으면 정면을 보호하고 측면 원화 기준으로 직접 조형한다.
+- 같은 위상인 두 작업 검수본은 [국소 굴곡 비교](../../../docs/modeling-studio/head-mesh-main.md#국소-굴곡-비교)의 `studio-compare-review-surface`로 검사한다. 전체 실루엣이 좋아져도 눈꺼풀 소실·원통형 귀·볼의 띠·후두의 세로 홈이 보이면 보류한다.
 
 - 두상 단면의 급변을 탐색하거나 지정 높이를 비교할 때는 [연속 단층 MCP 검수](references/production.md#연속-단층-mcp-검수)를 따른다.
 

@@ -33,6 +33,7 @@ FIT_HEAD_PANELS = "studio-fit-head-panels"
 FIT_HEAD_SECTIONS = "studio-fit-head-sections"
 INSPECT_SECTION_STACK = "studio-inspect-section-stack"
 COMPARE_CONTOUR_SHAPE = "studio-compare-contour-shape"
+COMPARE_REVIEW_SURFACE = "studio-compare-review-surface"
 PREVIEW_LEVEL = "studio-preview-level-brush"
 PREVIEW_PATH_HEIGHT = "studio-preview-path-height"
 REPLAY_HEAD = "studio-replay-head"
@@ -48,6 +49,7 @@ STUDIO_COMMAND_NAMES = (
     FIT_HEAD_SECTIONS,
     INSPECT_SECTION_STACK,
     COMPARE_CONTOUR_SHAPE,
+    COMPARE_REVIEW_SURFACE,
     PREVIEW_PATH_HEIGHT,
     PREVIEW_LEVEL,
     INSPECT_FACE,

@@ -585,6 +585,10 @@ def execute_studio_command(request_command_name, request_payload_data):
         project_root_directory = project_storage_root / project_name_value
         if project_root_directory.is_symlink():
             raise ValueError("연결된 외부 프로젝트는 지원하지 않습니다.")
+        if request_command_name == studio_contract.COMPARE_REVIEW_SURFACE:
+            from . import review_surface
+
+            return review_surface.run(project_root_directory, request_payload_data)
         if request_command_name in (studio_contract.COMPARE_CONTOUR_SHAPE, studio_contract.PREVIEW_PATH_HEIGHT, studio_contract.PREVIEW_LEVEL):
             from . import contour_shape
 
