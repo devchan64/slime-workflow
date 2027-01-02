@@ -38,6 +38,16 @@ class PanelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             head.half_width(mask, depth)
 
+    def test_neck_fit_preserves_cut_and_rejects_split_levels(self):
+        from scripts import head_neck_fit as neck
+
+        width = np.zeros((414, 414))
+        width[349:375, 150:220] = 10
+        np.testing.assert_array_equal(neck.adjust(width, width, 1), width)
+        width[365, 175] = 0
+        with self.assertRaises(ValueError):
+            neck.adjust(width, width, 1)
+
     def lines(self):
         xy = np.array([[4.0, 2.0], [6.0, 4.0]])
         return [
