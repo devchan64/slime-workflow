@@ -1,15 +1,18 @@
-"""정면 적층 두상의 정합 측면 하악선을 추적하고 정면 손실이 감소하는 폭 보정을 찾는다."""
+"""정합 측면의 하악 등고선을 검수하고 지정된 패스만 조형한다."""
 
 import argparse
+import hashlib
 import json
 from pathlib import Path
 
 import numpy as np
-from scipy.ndimage import gaussian_filter1d
+from PIL import Image
+from scipy.ndimage import gaussian_filter, gaussian_filter1d
 
 from scripts import head_ear_depth_cache as cache
 from scripts import head_jaw_fair as jaw
 from scripts import head_jaw_ridge as ridge
+from workflow.domains.modeling_studio import contour_shape
 
 ear = cache.ear
 trial = cache.trial
@@ -79,26 +82,95 @@ def choose(points, faces, views, target, front):
     }
 
 
-def run(root, reference, registration, source, out, workers):
+def under_lobe_relief(depth_mm, visible):
+    """414px 측면의 귓불 아래 연속면에서 국소 굴곡 크기만 측정한다. 경계나 편집 방향은 추정하지 않는다."""
+    region = np.s_[269:303, 171:217]
+    if (
+        depth_mm.shape != (414, 414)
+        or visible.shape != depth_mm.shape
+        or not visible[region].all()
+    ):
+        raise ValueError("정합 측면의 귓불 아래 가시 영역을 확인하세요.")
+    patch = depth_mm[region].astype(float)
+    if not np.isfinite(patch).all():
+        raise ValueError("메시 깊이 누락")
+    residual = (patch - gaussian_filter(patch, 1, truncate=4))[4:-4, 4:-4]
+    return float(np.percentile(abs(residual), 95))
+
+
+PATH_OPTION = "--path-request"
+CHART = "jaw-contours.png"
+ARCHIVE = "jaw-aligned.npz"
+GUIDE = "jaw-guide.json"
+
+
+def review_contours(data, points, faces, views, out, source_hash):
+    """원화 좌표에서 실루엣·이륜을 정합한 다음에만 등고선을 생성한다."""
+    field, mask = data[REFERENCE], data[MASK]
+    depth, visible = ear.render(points, faces, views, 2)
+    mapped, valid, coords, stats = cache.warp.align(
+        field, mask, depth, visible, facial=True
+    )
+    stats["underLobeResidualP95Mm"] = under_lobe_relief(depth, visible)
+    stats[contour_shape.HASH] = source_hash
+    common = mask & valid
+    side = cache.warp.side
+    lines = []
+    for values in (field, mapped):
+        lo, hi = np.percentile(values[common], [2, 98])
+        if not hi > lo:
+            raise ValueError("측면 깊이 범위를 확인하세요.")
+        lines.append(
+            side.traces(np.where(common, (values - lo) / (hi - lo), 0), common, 0.025)
+            > 0
+        )
+    rect = (140, 230, 344, 370)
+    size = (408, 280)
+    sheet = Image.new("RGB", (816, 560))
+    sheet.paste(Image.fromarray(data["rgb2"]).crop(rect).resize(size))
+    for i in (1, 2, 3):
+        canvas = np.full((*lines[0].shape, 3), side.DARK, dtype=np.uint8)
+        if i & 1:
+            canvas[lines[0]] = side.GOLD
+        if i & 2:
+            canvas[lines[1]] = side.CYAN
+        if i == 3:
+            canvas[lines[0] & lines[1]] = 255
+        sheet.paste(
+            Image.fromarray(canvas).crop(tuple(x * 4 for x in rect)).resize(size),
+            ((i % 2) * 408, (i // 2) * 280),
+        )
+    out.mkdir(exist_ok=False)
+    np.savez_compressed(
+        out / ARCHIVE, reference=field, mesh=mapped, common=common, coords=coords
+    )
+    sheet.save(out / CHART)
+    (out / GUIDE).write_text(json.dumps(stats, indent=2, allow_nan=False))
+
+
+def run(root, reference, registration, source, out, workers, path_request=None):
     data = cache.load(root, reference, registration)
     raw = json.loads((root / trial.INPUTS / trial.VIEWS).read_text())
     views = ear.cut.aligned_views(raw)
-    target = trace(data[REFERENCE], data[MASK] & data[VISIBLE])
-    with np.load(
-        root / trial.INPUTS / trial.DEPTH / trial.head_sheet.ARCHIVE
-    ) as archive:
-        front = archive[trial.MASK][0].astype(bool)
+    source_blob = (source / jaw.neck.MODEL).read_bytes()
+    digest = hashlib.sha256(source_blob).hexdigest()
     p, f = cache.warp.rim.read_skin(source)
-    corrected, report = choose(p, f, views, target, front)
+    if path_request is None:
+        return review_contours(data, p, f, views, out, digest)
+    request = json.loads(path_request.read_text())
+    if request[contour_shape.HASH] != digest:
+        raise ValueError("패스 기준 모델 해시가 다릅니다.")
 
     def apply(points, faces, _):
-        if not np.array_equal(points, p) or not np.array_equal(faces, f):
-            raise ValueError("두상 입력이 바뀌었습니다.")
-        return corrected
+        return contour_shape.preview_stroke(
+            (points, faces), request[contour_shape.PREVIEW]
+        )[0]
 
-    blob = jaw.neck.build((source / jaw.neck.MODEL).read_bytes(), 1, smoother=apply)
+    blob = jaw.neck.build(source_blob, 1, smoother=apply)
     jaw.expression.review(blob, raw, out, workers=workers, enforce_ear_lock=True)
-    (out / REPORT).write_text(json.dumps(report, indent=2))
+    (out / REPORT).write_text(json.dumps(request, indent=2))
+    q, g = cache.warp.rim.read_skin(out)
+    review_contours(data, q, g, views, out / "review", hashlib.sha256(blob).hexdigest())
 
 
 if __name__ == "__main__":
@@ -106,4 +178,5 @@ if __name__ == "__main__":
     for arg in ("root", "reference", "registration", "source", "out"):
         parser.add_argument(arg, type=Path)
     parser.add_argument(jaw.expression.WORKERS_OPTION, type=int, default=1)
+    parser.add_argument(PATH_OPTION, type=Path)
     run(**vars(parser.parse_args()))
