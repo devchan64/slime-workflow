@@ -444,3 +444,7 @@
 .reference-guides figcaption { padding: .35rem; font-weight: 600; }
 .reference-guides figure > div { position: relative; }
 .reference-guides figure span { position: absolute; inset: 0; }
+
+.studio-view g[data-reference-only="false"] + .profile-reference-note {
+  display: none;
+}

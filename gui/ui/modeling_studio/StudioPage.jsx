@@ -616,6 +616,8 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
     const review = await executeStudioCommand(commands.file, { project, revision, reviewId, kind: kinds.model });
     return {
       project, revision, revisions, workReviews, reviewId, reviewLabel: review.label,
+      headSilhouette: review.headSilhouette,
+      sideBodySheet: review.sideBodySheet, sideHeadSheet: review.sideHeadSheet,
       model: review.data, sourceModel: review.data, structure: review.structure,
       comparison: review.comparison, shapeEvidence: review.shapeEvidence, lidSections: review.lidSections, irisOptics: review.irisOptics, irisFit: review.irisFit,
       silhouetteViews: review.silhouetteViews, combinedPoses: review.combinedPoses,
@@ -926,7 +928,10 @@ export default function ModelingStudioPage() {
             </div>
             {studioRevisionData.reviewId && (
               <div className="studio-row" role="group" aria-label="작업 검수 전환">
-                <strong>읽기 전용 · 실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(3)}%</strong>
+                <strong>읽기 전용 · 등록 실루엣 {(studioRevisionData.silhouette.mean * 100).toFixed(3)}%</strong>
+                {studioRevisionData.headSilhouette && (
+                  <strong>두상 측면 IoU {(studioRevisionData.headSilhouette.iou * 100).toFixed(2)}%</strong>
+                )}
                 {studioRevisionData.workReviews.slice(-2).reverse().map(({id, label}) =>
                   <button key={id} disabled={isStudioBusy} aria-pressed={id === studioRevisionData.reviewId}
                     onClick={() => performStudioOperation(() =>
@@ -1012,6 +1017,9 @@ export default function ModelingStudioPage() {
             {activeWorkspaceStage === workspace.review && (
               <LidComparison key={studioRevisionData.project} project={studioRevisionData.project}
                 reviews={studioRevisionData.workReviews} busy={isStudioBusy} perform={performStudioOperation} />
+            )}
+            {studioRevisionData.headSilhouette && (
+              <HeadSilhouette report={studioRevisionData.headSilhouette} />
             )}
             {(studioRevisionData.faceGuides || studioRevisionData.bodyGuides) && (
               <ReferenceGuides key={studioRevisionData.reviewId} review={studioRevisionData} prefix={referencePngPrefix} />
@@ -1328,5 +1336,56 @@ export default function ModelingStudioPage() {
         </details>
       </article>
     </main>
+  );
+}
+
+
+const headRegions = { crown: '정수리', rear: '뒤통수', face: '얼굴 앞선', jaw: '턱선' };
+
+function HeadSilhouette({ report }) {
+  const review = report.crownReview;
+  const retention = report.retention;
+  const limits = retention?.baseline;
+  return (
+    <details open>
+      <summary>두상 측면 실루엣 일치도 · {(report.iou * 100).toFixed(2)}%</summary>
+      <p>전신 기준으로 고정한 두상 면적의 교집합 ÷ 합집합입니다. 목과 몸통은 제외합니다.</p>
+      {limits && (
+        <div>
+          <strong>두상 유지 검수 {retention.passed ? '통과' : '보류'} · 기준 {limits.reviewId}</strong>
+          <p>일치도 {(limits.minimumIoU * 100).toFixed(3)}% 이상 · 네 구간 최대 거리 유지 또는 감소
+            {!retention.checks.iou && ' · 일치도 미달'}</p>
+          <div className="studio-row">
+            {Object.entries(headRegions).map(([key, label]) => (
+              <span key={key}>{label} ≤ {limits.maxDistanceMm[key].toFixed(3)} mm
+                {!retention.checks[key] && ' · 재검토'}</span>
+            ))}
+          </div>
+          <small>표시값은 반올림하며 판정에는 원래 측정값을 사용합니다.</small>
+        </div>
+      )}
+      {review && (
+        <div>
+          <strong>정수리·뒤통수 검수 {review.passed ? '통과' : '보류'} · 기준 {review.baseline}</strong>
+          <p>두상 IoU 상승 · 정수리와 뒤통수는 각각 원화 1px 이내 · 네 구간 최대 오차 유지 또는 감소</p>
+          <p>기준 일치도 {(review.previousIoU * 100).toFixed(2)}% · {review.checks.iou ? '상승' : '상승 없음'}</p>
+        </div>
+      )}
+      <p>외곽선 최대 거리{review && ' (기준 → 현재)'}</p>
+      <div className="studio-row">
+        {Object.entries(headRegions).map(([key, label]) => {
+          const distance = report.maxDistanceMm[key];
+          const prior = review?.previousMaxDistanceMm[key];
+          return <span key={key}>
+            {label} {prior != null && prior.toFixed(2) + ' → '}
+            {distance == null ? '미측정' : distance.toFixed(2) + ' mm'}
+            {review && !review.checks[key] && ' · 재검토'}
+          </span>;
+        })}
+      </div>
+      <img src={referencePngPrefix + report.differencePng} alt="측면에서 본 원화와 두상 메시의 실루엣 차이" />
+      <p>회색은 겹침, 빨강은 모델 돌출({report.excessPixels}px), 파랑은 부족({report.missingPixels}px)입니다.</p>
+      <small>측면 가이드의 위치·배율을 바꿔도 이 점수는 유지됩니다.</small>
+    </details>
   );
 }

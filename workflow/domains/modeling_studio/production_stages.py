@@ -22,7 +22,7 @@ def production_stages() -> list[dict]:
              write=[studio.APPLY_GEOMETRY], requiresExternalInput=False,
              evidence="연속 단면 두께, 패임과 교차, 외곽 회귀 검사"),
         dict(stage="landmarks", label="얼굴과 신체 구조선 확정",
-             inspect=[studio.READ_STUDIO_FILE, studio.INSPECT_SURFACE], write=[],
+             inspect=[studio.READ_STUDIO_FILE, studio.INSPECT_SURFACE, studio.INSPECT_FACE], write=[],
              requiresExternalInput=True, evidence="시점별 가시 구조선, 대응 표면과 미측정 영역"),
         dict(stage="detail", label="구조선 기반 세부 조형",
              inspect=[studio.PREVIEW_GEOMETRY, studio.INSPECT_SURFACE],

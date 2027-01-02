@@ -1,3 +1,5 @@
+import { ProfileLayer, ProfileTools } from './SideProfile.jsx';
+import { profileDefaults, readProfileLink } from './SideProfile.mjs';
 import { fullSection, sectionChoices, sectionEyes, sectionLimit } from './SectionReview.mjs';
 import { inspectionViews, rotateInspectionCamera } from './InspectionCamera.mjs';
 import { guideDefaults, guideSettings, guideMode, surfaceGuides } from './SurfaceGuides.mjs';
@@ -220,6 +222,14 @@ export default function StudioViewport({
     setViewDisplaySettings((previous) => ({ ...previous, gazeAnchor: undefined }));
   }, [studioRevisionData.project, studioRevisionData.revision]);
   const isModelView = comparisonViewMode === modelOnlyMode;
+  const profileLayer = useRef(null);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [profileSettings, setProfileSettings] = useState(profileDefaults);
+  const hasProfile = isModelView && !!studioRevisionData.sideBodySheet && !!studioRevisionData.sideHeadSheet;
+  useEffect(() => {
+    setProfileOpen(false);
+    setProfileSettings(profileDefaults);
+  }, [studioRevisionData, comparisonViewMode]);
   const editingWeaponMotion = activeWorkspaceStage === workspace.motion && !isModelView;
   const skeletonOnly = editingWeaponMotion && !showCharacterMesh;
   const activeGuide = !skeletonOnly && surfaceGuides[viewDisplaySettings.shaderMode];
@@ -290,13 +300,19 @@ export default function StudioViewport({
           part: meshPartIndex < 0 ? previousMeshSelection.part : meshPartIndex,
         })),
       setDraftWeaponPose,
+      profileLayer.current,
     )
       .then((activeRenderSession) => {
         if (!isSessionActive) {
           activeRenderSession.dispose();
           return;
         }
-        if (savedCameraState.current) activeRenderSession.setStudioCamera(...savedCameraState.current);
+        const linkedProfile = hasProfile && readProfileLink(window.location.search, studioRevisionData.reviewId);
+        if (linkedProfile) {
+          setProfileSettings(linkedProfile);
+          setProfileOpen(true);
+          activeRenderSession.focusProfile(true);
+        } else if (savedCameraState.current) activeRenderSession.setStudioCamera(...savedCameraState.current);
         else if (studioRevisionData.reviewId && portraitMeshPart?.center)
           activeRenderSession.focusStudioHead(portraitMeshPart.center);
         else activeRenderSession.fitMotionCamera();
@@ -437,6 +453,15 @@ export default function StudioViewport({
             ))}
           </select>
         </label>
+        {hasProfile && (
+          <button disabled={!isRendererReady} aria-pressed={profileOpen}
+            onClick={() => {
+              if (!profileOpen) studioRenderSession.current?.focusProfile(true);
+              setProfileOpen(!profileOpen);
+            }}>
+            {profileOpen ? '측면 가이드 닫기' : '측면 가이드'}
+          </button>
+        )}
         {Object.keys(studioCameraDirections).map((displayLabelText) => (
           <button
             key={displayLabelText}
@@ -647,6 +672,10 @@ export default function StudioViewport({
           <p>모델 보기에서 좌우 안구 본이 연결된 모델의 시선을 조절할 수 있습니다.</p>
         )}
       </details>
+      {hasProfile && profileOpen && (
+        <ProfileTools settings={profileSettings} update={setProfileSettings}
+          focus={head => studioRenderSession.current?.focusProfile(head)} />
+      )}
       <div className="studio-grid">
         <aside className="studio-browser">
           <details {...panelProps(panelNames.meshes)}>
@@ -701,6 +730,8 @@ export default function StudioViewport({
         <div className="studio-player">
           <div className="studio-view" data-panels={selectedStageKeys.length}>
             <canvas key={comparisonViewMode} ref={studioCanvasElement} aria-label="모델과 무기 궤적" />
+            {hasProfile && <ProfileLayer layer={profileLayer} review={studioRevisionData}
+              settings={profileSettings} visible={profileOpen} />}
             {inspectingSurface && compareLighting && (
               <>
                 <div className="studio-divider" aria-hidden="true" style={{ left: splitPosition + '%' }} />

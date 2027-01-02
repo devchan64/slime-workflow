@@ -214,3 +214,31 @@ profileCornerArc는 r27.263의 내안각 아래 경계에서 끝과 측정 단�
 - `profileSocketTrial`은 `head-profile-r27.269`의 안와와 안구 본을 함께 후퇴시키는 비교 실험이다. 기본 0.3mm의 r27.270은 독립 정합에서 개선이 재현되지 않아 보류한다.
 
 미리보기에서 보호 정점 수와 속눈썹 양쪽 부착 및 개폐 21단계를 확인한다. 정면을 고정하고 내안각은 왜곡 제어점에서 제외한다. 고정 맵과 각 후보별 독립 정합을 비교한다. `requiresIndependentMapping`은 독립 정합을 요구하는 단계임을 표시한다. `cornerConsistency`가 있으면 고정 맵과 독립 맵을 이미 계산한 결과다. `oppositeCornerIndices`에 포함된 눈은 개선으로 판정하지 않는다. 원화 안쪽 20%의 상단·하단·끝 너머를 구분하고, 피부와 속눈썹 가림 및 안구 밖 영역을 따로 기록한다. 확장 동작 검사 전에는 통과로 판단하지 않는다.
+
+## 전신에 정렬한 가람 얼굴 측면 검사
+
+전신·두상 main 시트가 연결된 검수본에서 아래 요청을 MCP의 `execute_management_gateway_command`로 보낸다. `sideProfile`은 읽기 전용이며 표정 검사와 별도로 호출한다.
+
+```json
+{"service":"modeling-studio","command":"studio-inspect-face","payload":{"project":"가람-중성형-A포즈","reviewId":"r27.14","sideProfile":{"compareReviewId":"r27.13","settings":{"body":0,"head":42,"lines":80,"horizontal":0,"vertical":0,"scale":100}}}}
+```
+
+- 단일 검수는 `sideProfile: {}`을 쓴다. `studio-list`의 기능 조회에서 `faceInspection.sideProfile`로 허용 범위를 읽는다. 전신 정렬은 고정하고 두상 앞뒤·상하를 mm, 배율과 각 레이어 불투명도를 % 정수로 지정한다.
+- `result.current.viewPath`를 8770에서 열면 같은 설정으로 두상 측면을 볼 수 있다. `sourceHash`와 `referenceHashes`를 확인한 뒤 `regions`에서 부위별 평균 절대 오차와 최대 오차 지점을 읽는다. 양의 `improvementMm`은 이전 검수본보다 평균 오차가 줄었다는 뜻이다.
+- `guideRows`는 이목구비 높이에서 본 가장 앞쪽 외곽이다. `moveZMm`이 양수면 앞쪽, 음수면 뒤쪽이 원화 방향이다. 눈꺼풀 자체의 깊이나 정점별 변위로 해석하지 않는다. `includeSamples: true`로 480px 가이드 좌표의 155~407행 전체를 받을 수 있다. 턱끝 아래 경계, 귀, 내부 구조와 사선은 별도로 확인한다.
+
+### 두상 측면 실루엣
+
+`current.headSilhouette.iou`는 전신 기준 배치를 고정한 두상 투영 면적의 교집합/합집합이다. 두상 원화의 뒷목에서 턱밑까지 같은 절단선(`neckCut`)을 적용한다. 위치·배율을 조정한 앞선 검사와 분리하며, 기존 등록 점수는 유지한다. `headIoUChange`에 100을 곱하면 이전 대비 변화량(%p)이다.
+
+`maxDistanceMm`은 정수리·뒤통수·얼굴 앞선·턱선 구간에서 양방향 최근접 외곽 거리의 최댓값이다. 공통 절단선은 거리 계산에서 제외한다. 구간은 두상 칸의 픽셀 좌표로 나누므로 해부학적 경계와 차이가 있을 수 있다. `studio-file`의 `headSilhouette.differencePng`에서 빨간 돌출부와 파란 부족부를 함께 확인한다. 이 지표로 귀 내부나 눈꺼풀 깊이를 판정하지 않는다.
+
+### 정수리·뒤통수 보정 검수
+
+측면 가이드는 회전 중에도 같은 배율로 표시한다. 사선에서 참고용 표시가 뜨면 두상 측면 보기로 돌아와 판정한다. 원화가 카메라 회전에 맞춰 다른 시점으로 바뀌지는 않는다.
+
+등록 시 `crownBaseline`에 비교할 검수본 ID를 지정하면 검수 화면에 전후 수치가 표시된다. MCP에서는 `sideProfile.compareReviewId`로 비교 기준을 지정한다. 정수리·뒤통수 작업의 `crownReview.passed`는 두상 IoU가 높아지고 정수리와 뒤통수 최대 오차가 각각 원화 1픽셀 이내이며 네 구간 모두 최대 오차가 커지지 않은 경우에만 참이다. 누락된 구간은 보류한다. 이 기준은 측면 보정만 평가한다.
+
+### 가람 두상 유지 기준
+
+후속 조형은 고정 배치에서 `current.headSilhouette.retention`을 먼저 확인한다. 기준은 r27.15의 GLB 해시와 측정값이며 `side_profile.json`의 `retention`에 고정한다. 기준과 같은 IoU와 구간별 최대 거리는 허용한다. 일치도가 낮아지거나 정수리·뒤통수·얼굴 앞선·턱선 중 한 곳이라도 오차가 커지거나 누락되면 보류한다. 표시 자릿수로 반올림하기 전의 수치를 비교한다. `compareReviewId`를 바꿔도 유지 기준은 바뀌지 않는다. 정수리·뒤통수 보정의 개선 판정은 별도로 확인한다.

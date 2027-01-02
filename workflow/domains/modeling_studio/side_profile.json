@@ -1,0 +1,26 @@
+{
+  "bodyFit": {"originX":1087.346,"top":12,"height":1.700258,"metresPerPixel":0.002424173789173789},
+  "headFit": {"left":1039,"top":13,"scale":0.2395},
+  "pivot": [214,248],
+  "crop": [870,60,430,575],
+  "guide": {"origin":[201,3],"center":[240,21.301775147928993],"scale":0.8139702698802135},
+  "heights": {"brow":174,"upperLid":215,"eye":237,"noseRoot":246,"lowerLid":256,"noseTip":300,"ala":310,"subnasale":323,"upperLip":338,"lipSeam":347,"lowerLip":357,"chinFold":374,"chin":416},
+  "ranges": {"body":[0,100],"head":[0,100],"lines":[0,100],"horizontal":[-40,40],"vertical":[-40,40],"scale":[80,120]},
+  "defaults": {"body":0,"head":42,"lines":90,"horizontal":0,"vertical":0,"scale":100},
+  "query":"sideProfile",
+  "retention": {
+    "reviewId": "r27.15",
+    "sourceHash": "e844ff0880a9f4e71b67835e1536e06416d20a30f2d0f2a0aab92b65ec8cce73",
+    "minimumIoU": 0.9967712956020723,
+    "maxDistanceMm": {
+      "crown": 0.5805896225071225,
+      "rear": 0.5805896225071225,
+      "face": 2.0933456350038093,
+      "jaw": 4.105388590564185
+    }
+  },
+  "hashes": {
+    "sideBodySheet":"bffa51ce984279e9081f0debd22f71964fd0099d5c58cd20a215e61333f30401",
+    "sideHeadSheet":"0608ece0da0986dc50e99342cf33c4759841542bfef7a8914d52387155931198"
+  }
+}

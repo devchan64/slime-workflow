@@ -43,6 +43,17 @@ class WorkReviewTest(unittest.TestCase):
             name, dict(project=self.project, **fields)
         )
 
+    def test_side_sheets_are_optional_and_hash_checked(self):
+        self.assertNotIn("sideHeadSheet", self.call("studio-file", kind="model", reviewId="ear"))
+        item = dict(self.item, sideBodySheet=self.item["comparison"], sideHeadSheet=self.item["comparison"])
+        work_review.register(self.root, {"side": item})
+        result = self.call("studio-file", kind="model", reviewId="side")
+        self.assertEqual(result["sideHeadSheet"], result["comparison"])
+        self.assertEqual(result["sideBodySheet"], result["comparison"])
+        item["sideHeadSheet"] = dict(item["sideHeadSheet"], sha256="invalid")
+        with self.assertRaises(ValueError):
+            work_review.register(self.root, {"bad": item})
+
     def test_body_guide_scores_require_matching_sheet(self):
         scores = [[95.5] * 8 for _ in range(5)]
         item = dict(self.item, guideScores=scores)

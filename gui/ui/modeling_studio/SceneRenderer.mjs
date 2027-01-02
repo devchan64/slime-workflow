@@ -1,3 +1,4 @@
+import { profileAxis, profileTarget, projectProfile } from './SideProfile.mjs';
 import { fullSection, visibleHit } from './SectionReview.mjs';
 import { orbitDistance } from './SurfaceGuides.mjs';
 import { createGazePreview } from './GazeAnchor.mjs';
@@ -278,6 +279,7 @@ export async function createStudioRenderer(
   selectedStageList,
   onSelectVertex,
   updateDraftPose,
+  profileLayer,
 ) {
   const binaryModelBytes = decodeStudioBytes(studioAssetRecord.model);
   const fileLoadingManager = new THREE.LoadingManager();
@@ -356,6 +358,9 @@ export async function createStudioRenderer(
       studioSceneRenderer.setScissor(...viewportDisplayBoxes[currentItemIndex]);
       studioSceneRenderer.setClearColor(currentItemIndex % 2 ? 0x152838 : 0x101f2b);
       studioSceneRenderer.render(displaySceneRoot, studioSceneCamera);
+      if (profileLayer && selectedStageList.length === 1)
+        projectProfile(profileLayer, studioSceneCamera, viewportCanvasElement.clientWidth,
+          viewportCanvasElement.clientHeight, cameraOrbitControls.target);
     });
   }
   function resizeStudioScene() {
@@ -501,6 +506,11 @@ export async function createStudioRenderer(
   return {
     setStudioCamera,
     fitMotionCamera,
+    focusProfile(head) {
+      const { top, right } = studioSceneCamera;
+      const zoom = head ? Math.min(top / 0.18, right / 0.17) : Math.min(top / 0.91, right / 0.24);
+      setStudioCamera(profileAxis, vectorFromCoordinates(head ? profileTarget : [0, 0.85, 0]), zoom);
+    },
     readSkinnedHeadCenter() {
       return skinnedHeadCenter(sceneDisplayStages[0].loadedSceneCopy);
     },

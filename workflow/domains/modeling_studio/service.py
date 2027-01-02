@@ -543,7 +543,7 @@ def revision_result(record):
 def studio_capabilities():
     """현재 게이트웨이가 제공하는 제작 단계와 표정 검사 옵션을 프로젝트 조회 없이 반환한다."""
     from . import face_motion_review as motion, replay_review as replay
-    from . import profile_recipe, production_stages
+    from . import profile_recipe, production_stages, side_profile
 
     return dict(
         productionStages=production_stages.production_stages(),
@@ -553,6 +553,7 @@ def studio_capabilities():
             for stage, (_, label) in replay.RECIPES.items()
         ],
         faceInspection=dict(
+            sideProfile=side_profile.capabilities(),
             maxWorkers=motion.MAX_WORKERS,
             parallelSegments=list(motion.PARALLEL_SEGMENTS),
             requiresFullHeadForParallel=True,
@@ -625,10 +626,12 @@ def execute_studio_command(request_command_name, request_payload_data):
                 raise ValueError("프로젝트를 찾을 수 없습니다.")
             return ear_cut.run(project_root_directory, request_payload_data)
         if request_command_name == studio_contract.INSPECT_FACE:
-            from . import face_motion_review
+            from . import face_motion_review, side_profile
 
             if not list_project_revisions(project_root_directory):
                 raise ValueError("프로젝트를 찾을 수 없습니다.")
+            if side_profile.FIELD in request_payload_data:
+                return side_profile.run(project_root_directory, request_payload_data)
             return face_motion_review.run(project_root_directory, request_payload_data)
         if request_command_name == studio_contract.REPLAY_HEAD:
             from . import replay_review

@@ -50,7 +50,10 @@ FACE_OUTLINE_SCORES = "faceOutlineScores"
 FACE_CONTOURS = "faceContours"
 FACE_GUIDES = "faceGuides"
 BODY_GUIDES = "bodyGuides"
-OPTIONAL_IMAGES = (FACE_CONTOURS, FACE_GUIDES, BODY_GUIDES, EAR_CORRESPONDENCE, OVERLAY_LEVELS, OVERLAY_BEFORE, OVERLAY_GAPS, OVERLAY_CONTACTS, PRIMARY_CONTOURS, EVIDENCE, SHADED, LID_SECTIONS, IRIS_OPTICS, IRIS_FIT, EYE_OPENING, ORAL_POSES, EXPRESSIONS, SILHOUETTE_VIEWS, COMBINED_POSES, DENTAL_VIEWS, EAR_OUTLINES, VISIBLE_EAR_OUTLINES, EAR_SECTIONS, EAR_STRUCTURES, EAR_PLACEMENT, EAR_VOLUME, YAW_COMPARISON)
+SIDE_BODY = "sideBodySheet"
+SIDE_HEAD = "sideHeadSheet"
+CROWN_BASELINE = "crownBaseline"
+OPTIONAL_IMAGES = (SIDE_BODY, SIDE_HEAD, FACE_CONTOURS, FACE_GUIDES, BODY_GUIDES, EAR_CORRESPONDENCE, OVERLAY_LEVELS, OVERLAY_BEFORE, OVERLAY_GAPS, OVERLAY_CONTACTS, PRIMARY_CONTOURS, EVIDENCE, SHADED, LID_SECTIONS, IRIS_OPTICS, IRIS_FIT, EYE_OPENING, ORAL_POSES, EXPRESSIONS, SILHOUETTE_VIEWS, COMBINED_POSES, DENTAL_VIEWS, EAR_OUTLINES, VISIBLE_EAR_OUTLINES, EAR_SECTIONS, EAR_STRUCTURES, EAR_PLACEMENT, EAR_VOLUME, YAW_COMPARISON)
 LOCK = ".studio-reviews.lock"
 SUFFIX = {MODEL: ".glb", COMPARISON: ".png", **dict.fromkeys(OPTIONAL_IMAGES, ".png")}
 
@@ -105,11 +108,12 @@ def load(root, key):
     item = items[key]
     data = display_glb.compact(read_asset(root, item, MODEL))
     image = read_asset(root, item, COMPARISON)
+    model = parse_binary_model(data, readonly=True)
     result = dict(
         reviewId=key,
         label=item["label"],
         meanIoU=item["meanIoU"],
-        structure=inspect_model_structure(parse_binary_model(data, readonly=True), triangle_limit=REVIEW_TRIANGLES),
+        structure=inspect_model_structure(model, triangle_limit=REVIEW_TRIANGLES),
         data=base64.b64encode(data).decode(),
         comparison=base64.b64encode(image).decode(),
         sha256=hashlib.sha256(data).hexdigest(),
@@ -121,9 +125,33 @@ def load(root, key):
         result[FACE_OUTLINE_SCORES] = item[FACE_OUTLINE_SCORES]
     if GUIDE_SCORES in item:
         result[GUIDE_SCORES] = item[GUIDE_SCORES]
+    from . import side_profile, head_silhouette
+    from .silhouette import collect_world_geometry
+
+    calibrated = all(item.get(field, {}).get("sha256") == digest
+                     for field, digest in side_profile.CALIBRATION["hashes"].items())
     for kind in OPTIONAL_IMAGES:
         if kind in item:
-            result[kind] = base64.b64encode(read_asset(root, item, kind)).decode()
+            content = read_asset(root, item, kind)
+            result[kind] = base64.b64encode(content).decode()
+            if kind == SIDE_HEAD and calibrated:
+                vertices, triangles, _ = collect_world_geometry(model)
+                foreground = side_profile.head_foreground(content)
+                result["headSilhouette"] = head_silhouette.inspect(
+                    vertices, triangles, foreground,
+                    side_profile.CALIBRATION, preview=True,
+                )
+    if calibrated and CROWN_BASELINE in item:
+        baseline = item[CROWN_BASELINE]
+        previous = items.get(baseline)
+        if not previous or any(previous.get(field, {}).get("sha256") != digest
+                               for field, digest in side_profile.CALIBRATION["hashes"].items()):
+            raise ValueError("동일한 전신·두상 시트의 비교 기준본을 확인하세요.")
+        source = parse_binary_model(read_asset(root, previous, MODEL), readonly=True)
+        vertices, triangles, _ = collect_world_geometry(source)
+        prior = head_silhouette.inspect(vertices, triangles, foreground, side_profile.CALIBRATION)
+        report = result["headSilhouette"]
+        report["crownReview"] = head_silhouette.compare_crown_rear(report, prior, baseline)
     return result
 
 
