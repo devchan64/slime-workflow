@@ -687,6 +687,8 @@ export default function ModelingStudioPage() {
   const isStudioBusy = isCommandRunning || isExportRunning;
   const viewportPreferences = useRef({});
   const [activeWorkspaceStage, setActiveWorkspaceStage] = useState(workspace.model);
+  const [focusReviews, setFocusReviews] = useState(true);
+  const focusedReview = Boolean(studioRevisionData?.reviewId && focusReviews);
   const [useWideWorkspace, setUseWideWorkspace] = useState(false);
   const latestRevisionNumber = studioRevisionData?.revisions.at(-1);
   async function performStudioOperation(studioOperationTask) {
@@ -784,8 +786,16 @@ export default function ModelingStudioPage() {
     <main className="single-generator-shell generator-page-standalone-shell">
       <article
         className="single-generator-page generator-page-common studio-page"
-        data-wide={useWideWorkspace}
+        data-wide={useWideWorkspace || focusedReview}
+        data-review-focus={focusedReview}
       >
+        {studioRevisionData?.reviewId && (
+          <div className="studio-row studio-review-mode" role="group" aria-label="검수 화면 배치">
+            <strong>{studioRevisionData.project} · 검수</strong>
+            <button aria-pressed={focusReviews} onClick={() => setFocusReviews(true)}>집중 보기</button>
+            <button aria-pressed={!focusReviews} onClick={() => setFocusReviews(false)}>전체 기능</button>
+          </div>
+        )}
         <GeneratorPageIdentity
           service={studioServiceName}
           changelogCard
@@ -851,7 +861,7 @@ export default function ModelingStudioPage() {
             </label>
           )}
           {!!studioRevisionData?.workReviews?.length && (
-            <label>
+            <label className="studio-review-picker">
               작업 검수본
               <select
                 value={studioRevisionData.reviewId ?? ''}

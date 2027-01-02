@@ -448,3 +448,95 @@
 .studio-view g[data-reference-only="false"] + .profile-reference-note {
   display: none;
 }
+
+.studio-review-mode strong {
+  flex: 1 1 14rem;
+  overflow-wrap: anywhere;
+}
+.studio-page.generator-page-common[data-review-focus='true'] {
+  gap: 8px;
+
+  > :is(header, details, a, h1, .generator-page-identity, .studio-project-summary, nav),
+  > fieldset.studio-row > :not(.studio-review-picker),
+  > [aria-label='작업 검수 전환'] button {
+    display: none;
+  }
+  .studio-review-picker {
+    flex: 1;
+    color: var(--muted);
+  }
+  .studio-review-picker select {
+    flex: 1 1 12rem;
+    width: 0;
+    font-weight: 600;
+  }
+  > [aria-label='작업 검수 전환'] {
+    color: var(--muted);
+    font-size: .875rem;
+  }
+  .studio-working {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) clamp(21rem, 31cqw, 29rem);
+    align-items: start;
+    column-gap: 12px;
+  }
+  .studio-grid, .studio-player {
+    display: contents;
+  }
+  :is(.studio-working, .studio-grid, .studio-player) > * {
+    grid-column: 2;
+    min-width: 0;
+    margin-bottom: 12px;
+  }
+  .studio-player > .studio-view {
+    grid-column: 1;
+    grid-row: 1 / span 40;
+    position: sticky;
+    top: 12px;
+    height: clamp(22rem, calc(100dvh - 13rem), 65rem);
+  }
+  .studio-working > .studio-row, .studio-browser {
+    padding: 12px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-sizing: border-box;
+  }
+  .studio-browser {
+    display: flex;
+    flex-wrap: wrap;
+    max-height: 35vh;
+    overflow: auto;
+    order: -1;
+  }
+  .studio-browser details[open] {
+    flex-basis: 100%;
+  }
+  .studio-working > .studio-row:first-child { order: -3; }
+  .studio-working > .studio-portrait-tools { order: -2; }
+  .studio-working > .studio-row::before, .studio-browser::before {
+    flex-basis: 100%;
+    font-weight: 700;
+    color: var(--accent);
+  }
+  .studio-working > .studio-row:first-child::before { content: '시점과 조명'; }
+  .studio-portrait-tools::before { content: '두상과 얼굴'; }
+  .studio-browser::before { content: '모델 구조'; }
+  @container (max-width: 58rem) {
+    .studio-working {
+      display: flex;
+      flex-direction: column;
+      align-items: stretch;
+    }
+    .studio-player > .studio-view {
+      order: -4;
+      top: 0;
+      z-index: 4;
+      height: clamp(12rem, 42dvh, 30rem);
+      background: var(--page);
+    }
+    .studio-working :focus-visible {
+      scroll-margin-top: calc(42dvh + 1rem);
+    }
+  }
+}
