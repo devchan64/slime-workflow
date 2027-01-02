@@ -414,6 +414,30 @@ class PanelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             raw.contact(field, mask, opposite, False)
 
+    def test_area_edges_include_frame_and_hole(self):
+        from scripts import head_plane_outline as outline
+
+        mask = np.ones((8, 9), bool)
+        mask[2:5, 3:6] = False
+        paths = outline.loops(mask)
+        self.assertEqual(len(paths), 2)
+        self.assertEqual(min(path[:, 0].min() for path in paths), -.5)
+        for path in paths:
+            np.testing.assert_array_equal(path[0], path[-1])
+
+    def test_interior_range_only_changes_lower_limit(self):
+        from scripts import head_plane_outline as outline
+
+        mask = np.zeros((12, 12), bool)
+        mask[1:11, 1:11] = True
+        depth = np.full(mask.shape, -.5)
+        depth[1:3] = -1.6
+        depth[3, 5] = -.7
+        before = depth.copy()
+        self.assertEqual(outline.interior_minimum(depth, mask), -.7)
+        np.testing.assert_array_equal(depth, before)
+        self.assertEqual(mask.sum(), 100)
+
     def test_raw_level_count(self):
         from scripts import head_raw_spacing as raw
 

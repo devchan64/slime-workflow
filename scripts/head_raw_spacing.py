@@ -11,6 +11,7 @@ from scipy.ndimage import label
 from skimage.measure import find_contours
 
 from scripts import head_locked_spacing as lock
+from scripts import head_plane_outline as outline
 from scripts.head_area_panels import AREAS
 from scripts.head_contour_sequence import owner
 
@@ -24,7 +25,9 @@ BASE = "base"
 REVISION = "revision"
 PEAK_MODE = "uniformPeak"
 FRONT_START = 155.0
-ALLOWED = {PEAK_MODE, BASE, REVISION, EDITS, "project"}
+INTERIOR = "interiorRange"
+INTERIOR_SHA = "b5888f3998a2d547757e6467ef27c97d75ca3b9b88507a04da8fb8ad08bbce97"
+ALLOWED = {INTERIOR, PEAK_MODE, BASE, REVISION, EDITS, "project"}
 VIEWS = {lock.FRONT_KEY: head.FRONT, "S": head.SIDE}
 EDGE_IMAGE = "plane-edges.png"
 EDGE_MAP = "plane-edges.json"
@@ -136,7 +139,7 @@ def render_edges(curves, edges, path):
     image.save(path)
 
 
-def source(root, plans=None):
+def source(root, plans=None, *, interior=False):
     path, _ = head.load_source(root)
     if head.cache.digest(path) != ARCHIVE_SHA:
         raise ValueError("원화 깊이 파일 변경")
@@ -145,10 +148,15 @@ def source(root, plans=None):
         for prefix, slot in VIEWS.items():
             curves.update(
                 extract(
-                    data[head.DEPTH][slot], data[head.MASK][slot].astype(bool), prefix
+                    data[head.DEPTH][slot],
+                    data[head.MASK][slot].astype(bool),
+                    prefix,
+                    levels=plans[prefix].depths if plans else None,
                 )
             )
-    if lock.signature(lock.fingerprints(curves)) != SHAPE_SHA:
+    if lock.signature(lock.fingerprints(curves)) != (
+        INTERIOR_SHA if interior else SHAPE_SHA
+    ):
         raise ValueError("원화 등고선 재추출 불일치")
     return curves
 
@@ -213,7 +221,7 @@ class LevelPlan:
     initial: dict[str, float] = field(default_factory=dict)
 
 
-def plan_levels(root):
+def plan_levels(root, *, interior=False):
     """양 시점의 원시 깊이와 투영 높이를 경로 추출 전에 확정한다."""
     path, _ = head.load_source(root)
     if head.cache.digest(path) != ARCHIVE_SHA:
@@ -229,8 +237,13 @@ def plan_levels(root):
                 data[head.MASK][other].astype(bool),
                 front,
             )
+            low, high = DEPTH_RANGE[prefix]
+            if interior:
+                low = outline.interior_minimum(
+                    data[head.DEPTH][slot], data[head.MASK][slot].astype(bool)
+                )
             plans[prefix] = LevelPlan(
-                point, np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT), heights
+                point, np.linspace(low, high, LEVEL_COUNT), heights
             )
     return plans
 
@@ -262,7 +275,7 @@ def project_peaks(root, folder, curves, edges, plans):
                     xy = curves[key][:, [2 - col, 1]].copy()
                     if front:
                         xy[:, 0] = full.MID - xy[:, 0]
-                    rows = np.rint(xy[:, 1]).astype(int)
+                    rows = np.floor(xy[:, 1] + 0.5).astype(int).clip(0, len(other) - 1)
                     x = round(z if front else full.MID - z)
                     ok = other[rows, x]
                     if not front:
@@ -284,6 +297,7 @@ def project_peaks(root, folder, curves, edges, plans):
                 "samples": total,
                 "planes": positions,
             }
+    outline.sparse_views(folder, full, groups, heights)
     full.grid(groups, heights).save(folder / p.AFTER)
     full.grid(groups, heights, yaws=(-90, 90), pitches=(0,)).save(folder / lock.PROFILE)
     return layout
@@ -306,8 +320,11 @@ def run(root, payload):
     dest = reviews / revision
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(dest)
-    plans = plan_levels(root)
-    original = source(root, plans)
+    interior = payload.get(INTERIOR, False)
+    if type(interior) is not bool:
+        raise ValueError("내부 표본 비교 옵션 오류")
+    plans = plan_levels(root, interior=interior)
+    original = source(root, plans, interior=interior)
     start = original
     if base != SOURCE:
         if not isinstance(base, str) or not p.overlay.REVISION.fullmatch(base):
@@ -339,11 +356,24 @@ def run(root, payload):
             ):
                 raise ValueError("면 데이터 저장 불일치")
         (staged / EDGE_MAP).write_text(json.dumps(edges))
-        render_edges(saved, edges, staged / EDGE_IMAGE)
+        render_edges(saved, edges, staged / outline.RAW_IMAGE)
+        path, _ = head.load_source(root)
+        with np.load(path) as data:
+            masks = {k: data[head.MASK][slot].astype(bool) for k, slot in VIEWS.items()}
+        loops, links, stats = outline.build(packed, edges, original, plans, masks, axis)
+        for plane, keys in links.items():
+            col = axis(keys[0])
+            for key in keys:
+                loops[key][:, col] = saved[edges[plane][0]][0, col]
+        np.savez_compressed(staged / outline.OUTLINES, **loops)
+        render_edges(loops, links, staged / EDGE_IMAGE)
         if any(not np.array_equal(saved[key], line) for key, line in result.items()):
             raise ValueError("저장 높이 불일치")
         report = {
             "revision": revision,
+            INTERIOR: interior,
+            "areaStats": stats,
+            "outlineMap": links,
             "base": base,
             "archiveHash": ARCHIVE_SHA,
             "verifiedHash": lock.signature(lock.fingerprints(saved)),
@@ -371,7 +401,7 @@ def run(root, payload):
             "neckVerified": False,
         }
         if mode:
-            report[PEAK_MODE] = project_peaks(root, staged, saved, edges, plans)
+            report[PEAK_MODE] = project_peaks(root, staged, loops, links, plans)
         (staged / p.REPORT).write_text(json.dumps(report, indent=2, allow_nan=False))
         staged.rename(dest)
     return report
