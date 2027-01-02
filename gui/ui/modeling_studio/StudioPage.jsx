@@ -617,6 +617,7 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
       project, revision, revisions, workReviews, reviewId, reviewLabel: review.label,
       model: review.data, sourceModel: review.data, structure: review.structure,
       comparison: review.comparison, shapeEvidence: review.shapeEvidence, lidSections: review.lidSections, irisOptics: review.irisOptics, irisFit: review.irisFit,
+      silhouetteViews: review.silhouetteViews, combinedPoses: review.combinedPoses,
       oralPoses: review.oralPoses, expressionPoses: review.expressionPoses,
       dentalViews: review.dentalViews,
       earOutlines: review.earOutlines,
@@ -1002,6 +1003,19 @@ export default function ModelingStudioPage() {
             {activeWorkspaceStage === workspace.review && (
               <LidComparison key={studioRevisionData.project} project={studioRevisionData.project}
                 reviews={studioRevisionData.workReviews} busy={isStudioBusy} perform={performStudioOperation} />
+            )}
+            {studioRevisionData.silhouetteViews && (
+              <details open>
+                <summary>8방향 실루엣 · 원화 / 무채색 / 오차 중첩</summary>
+                <p>빨강은 원화 밖으로 나온 부분, 파랑은 원화보다 부족한 부분입니다.</p>
+                <img src={referencePngPrefix + studioRevisionData.silhouetteViews} alt="원화 대비 실루엣 오차" />
+              </details>
+            )}
+            {studioRevisionData.combinedPoses && (
+              <details>
+                <summary>복합 표정 · 정면과 사선</summary>
+                <img src={referencePngPrefix + studioRevisionData.combinedPoses} alt="시선과 눈꺼풀, 입의 동시 변형" />
+              </details>
             )}
             {studioRevisionData.shadedComparison && (
               <details open>

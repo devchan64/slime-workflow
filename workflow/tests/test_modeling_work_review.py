@@ -43,6 +43,13 @@ class WorkReviewTest(unittest.TestCase):
             name, dict(project=self.project, **fields)
         )
 
+    def test_new_review_sheets(self):
+        item = dict(self.item, silhouetteViews=self.item["comparison"], combinedPoses=self.item["comparison"])
+        work_review.register(self.root, {"head": item})
+        result = self.call("studio-file", kind="model", reviewId="head")
+        for key in ("silhouetteViews", "combinedPoses"):
+            self.assertEqual(result[key], result["comparison"])
+
     def test_view_without_revision_write(self):
         self.assertEqual(
             self.call("studio-read")["workReviews"], [dict(id="ear", label="귀")]

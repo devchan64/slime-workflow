@@ -22,13 +22,18 @@ EYE_ROWS = slice(151, 231)
 SIZE = blink.SIZE
 
 
-def assemble(model):
+def assemble(model, *, use_materials=False):
     points, faces, colors, labels = [], [], [], []
     offset = 0
     for index in range(len(list(model.collect_mesh_parts()))):
         _, primitive, p, f, _ = blink.surface.read_part(model, index)
         field = primitive[ocular_rig.ATTRIBUTES].get(appearance.VERTEX_COLOR_FIELD)
-        if field is None:
+        if use_materials:
+            values, texture = appearance.load_surface_attributes(model, primitive, p)
+            if texture is not None:
+                raise ValueError("정점색과 기본 재질만 지원하는 두상 검수입니다.")
+            color = 255 * np.clip(values[:, :3], 0, 1) ** (1 / 2.2)
+        elif field is None:
             if index:
                 raise ValueError("검수할 부품의 정점색이 없습니다.")
             color = np.broadcast_to(SKIN, p.shape)
