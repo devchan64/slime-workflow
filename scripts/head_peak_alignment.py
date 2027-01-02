@@ -33,6 +33,37 @@ def extremes(curves, prefix, axis):
     return {k: v for k, v in lines.items() if v[0, axis] == peak}
 
 
+def ear_peak(curves, depth, mask, helix):
+    """가공 반폭의 동률 선 중 이륜 안의 원화 깊이 최고점을 감싼 폐곡선만 채택한다."""
+    from skimage.measure import points_in_poly
+
+    valid = mask & np.isfinite(depth)
+    if not valid.any():
+        raise ValueError("측면 깊이 표본 없음")
+    summit = valid & (depth == depth[valid].max())
+    if not np.all(helix[summit]):
+        raise ValueError("측면 최고점이 귀 영역 밖입니다. 정합을 보류합니다.")
+    y, x = np.where(summit)
+    candidates = {}
+    for name, points in extremes(curves, SIDE_KEY, 0).items():
+        path = points[:, [2, 1]]
+        if not np.array_equal(path[0], path[-1]):
+            continue
+        cols, rows = np.rint(path).astype(int).T
+        if not helix[rows, cols].all():
+            continue
+        if points_in_poly(np.column_stack((x, y)), path).all():
+            candidates[name] = points
+    if len(candidates) != 1:
+        raise ValueError("귀 최고선이 유일하지 않아 정합을 보류합니다.")
+    return next(iter(candidates))
+
+
+def select_ear(reviews, curves, mask):
+    with np.load(reviews / p.INPUTS[p.SIDE] / p.head.CACHE) as data:
+        return ear_peak(curves, data[p.head.DEPTH], mask, p.ear.helix())
+
+
 def span(mask):
     y = np.flatnonzero(mask.any(axis=1))
     return y[0], y[-1]
@@ -154,7 +185,9 @@ def run(root, revision):
     with np.load(source) as archive:
         original = dict(archive)
     frontal = extremes(original, lock.FRONT_KEY, 2)
-    lateral = extremes(original, SIDE_KEY, 0)
+    selected = select_ear(reviews, original, side)
+    lateral = {selected: original[selected]}
+    anchors = {**frontal, **lateral}
     nose = next(iter(frontal.values()))[0, 2]
     ear = next(iter(lateral.values()))[0, 0]
     radius = np.nanmax(half_extent(front))
@@ -180,15 +213,16 @@ def run(root, revision):
             dz = tip - MID - (nose - MID) * k
             shift = np.array([0, dy, dz]) if j else np.zeros(3)
             if mode == CONTACT:
-                margins = contact_offsets(front, side, original, k, dy)
+                margins = contact_offsets(front, side, anchors, k, dy)
                 shift[2] = min(margins[key] for key in frontal)
             curves = transform(original, k, shift)
-            margins = contact_offsets(front, side, curves, k, dy)
+            active = {key: curves[key] for key in anchors}
+            margins = contact_offsets(front, side, active, k, dy)
             path = folder / (mode + ".npz")
             np.savez_compressed(path, **curves)
             with np.load(path) as archive:
                 error = verify(original, dict(archive), k, shift)
-            image = plot_case(front, side, curves, k, shift, label)
+            image = plot_case(front, side, active, k, shift, label)
             sheet.paste(image, ((j % 2) * image.width, (j // 2) * image.height))
             report["cases"][mode] = {
                 "scale": k,

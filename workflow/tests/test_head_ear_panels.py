@@ -56,6 +56,23 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(split_ray([1, 1, 0, 0, 1, 1]), (4, 5, 1))
         self.assertEqual(split_ray([1, 0, 1, 0, 1]), (4, 4, 2))
 
+    def test_only_ear_contour_containing_raw_peak_is_selected(self):
+        from scripts.head_peak_alignment import ear_peak
+
+        depth = np.zeros((12, 12))
+        depth[3, 3] = 1
+        valid = np.ones_like(depth, dtype=bool)
+        ear = np.zeros_like(valid)
+        ear[:6, :6] = True
+        ring = np.array([[9, 1, 1], [9, 1, 5], [9, 5, 5], [9, 5, 1], [9, 1, 1]])
+        curves = {"S062": ring + [0, 6, 6], "S063": ring}
+        self.assertEqual(ear_peak(curves, depth, valid, ear), "S063")
+        with self.assertRaises(ValueError):
+            ear_peak(dict(curves, S064=ring), depth, valid, ear)
+        depth[9, 9] = 2
+        with self.assertRaises(ValueError):
+            ear_peak(curves, depth, valid, ear)
+
     def test_peak_bounds_include_rounded_endpoint_and_ear_gap(self):
         from scripts import head_peak_spacing as fit
 

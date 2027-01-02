@@ -1,4 +1,4 @@
-"""r27.28의 세 접촉선 고정 후 양 시점 연결선의 간격만 반복 정합한다."""
+"""r27.28의 코와 귀 접촉선 고정 후 양 시점 연결선의 간격만 반복 정합한다."""
 
 import argparse
 import hashlib
@@ -16,7 +16,7 @@ from scripts import head_peak_alignment as peak
 
 p = lock.p
 full = lock.full
-KEYS = ("F105", "S062", "S063")
+KEYS = ("F105", "S063")
 STEPS = 5
 MIN_STEP = 0.01
 RELAX = 0.55
@@ -265,6 +265,9 @@ def run(root, revision):
     f = masks[p.FRONT]
     f = f & f[:, ::-1]
     s = masks[p.SIDE]
+    selected = peak.select_ear(reviews, original, s)
+    if selected not in KEYS:
+        raise ValueError("원본과 다른 귀 최고선입니다.")
     a = fields[p.FRONT]
     width = p.head.half_width(s, fields[p.SIDE], open_row=None)
     lines = {
@@ -300,6 +303,8 @@ def run(root, revision):
             }
             panel_data = panels(lines, levels)
             check_masks(panel_data[2], f, s)
+            if set(peak.extremes(panel_data[2], peak.SIDE_KEY, 0)) != {selected}:
+                raise ValueError("귀 외부 선이 측면 최고 높이에 도달했습니다.")
             report.update(
                 outside=0,
                 anchors={
