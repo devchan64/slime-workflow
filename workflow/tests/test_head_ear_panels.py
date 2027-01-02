@@ -2,6 +2,7 @@ import unittest
 
 import numpy as np
 
+from scripts import head_ear_local_fit as local
 from scripts import head_ear_panels as panel
 
 
@@ -44,3 +45,28 @@ class PanelTest(unittest.TestCase):
         lines[1].upper[:] = 4
         with self.assertRaises(ValueError):
             panel.fit(lines, panel.neighbors(lines), strict=True)
+
+    def test_local_spacing_preserves_remote_height(self):
+        lines = self.lines()
+        lines.append(
+            panel.Line(
+                "far",
+                panel.ROOT,
+                2,
+                18.0,
+                lines[0].xy + 50,
+                np.full(2, 18.0),
+                np.full(2, 19.0),
+            )
+        )
+        fitted = local.fit(
+            lines, np.array([11.0, 13.0, 18.5]), ("0", "1"), {"0": 1.1, "1": 1.1}
+        )
+        self.assertGreater(fitted[1] - fitted[0], 2.0)
+        self.assertEqual(fitted[2], 18.5)
+
+    def test_local_spacing_rejects_impossible_target(self):
+        with self.assertRaises(ValueError):
+            local.fit(
+                self.lines(), np.array([11.0, 13.0]), ("0", "1"), {"0": 0.2, "1": 0.2}
+            )

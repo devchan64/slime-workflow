@@ -30,7 +30,7 @@ function draw(){
  const id=get('line').value,raw=get('initial').checked,delta=Number(get('shift').value);
  get('shift').disabled=!id||raw;
  const selected=data.rows.find(r=>r.id===id);
- const height=r=>raw?r.initial:r.height+(r.id===id?delta:0);
+ const height=r=>raw?r.base:r.height+(r.id===id?delta:0);
  get('details').textContent=selected?('높이 '+height(selected).toFixed(2)+' / 공통 범위 '+selected.lower.toFixed(1)+' ~ '+selected.upper.toFixed(1)+(other?' / 현재 간격 '+Math.abs(height(selected)-height(data.rows.find(r=>r.id===other))).toFixed(2):'')):'연결선 '+data.rows.length+'개';
  ctx.clearRect(0,0,1350,1350);
  const priority=r=>r.id===id?2:r.id===other?1:0;

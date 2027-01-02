@@ -408,20 +408,26 @@ def build(root, folder, strict=False):
     groups = {v: extract(v, masks, fields) for v in INPUTS}
     before = {}
     after = {}
-    data = {}
-    curves = {}
     report = {"strict": strict, "cacheHashes": hashes, "views": {}}
     for v, lines in groups.items():
         pairs = neighbors(lines)
         before[v] = [line.initial for line in lines]
         after[v] = fit(lines, pairs, strict=strict)
     after = refine(groups, after, strict)
+    export_panels(folder, groups, before, after, report)
+
+
+def export_panels(folder, groups, before, after, report):
+    data = {}
+    curves = {}
     report["distanceBefore"] = alignment(groups, before)[0]
     report["distanceAfter"] = alignment(groups, after)[0]
     for v, lines in groups.items():
         pairs = neighbors(lines)
         old, _ = evaluate(lines, before[v], pairs)
         data[v], ratios = evaluate(lines, after[v], pairs)
+        for row, base in zip(data[v], before[v], strict=True):
+            row["base"] = float(base)
         report["views"][v] = {
             "lines": len(lines),
             "samples": sum(r["samples"] for r in old),
@@ -435,7 +441,7 @@ def build(root, folder, strict=False):
             - np.eye(len(lines))[[i for i, j in pairs]]
         )
         report["views"][v]["minimumSlack"] = minimum_slack(
-            lines, matrix, matrix @ before[v]
+            lines, matrix, matrix @ [line.initial for line in lines]
         )[0]
         report["views"][v]["warnings"] = [
             item for item in ratios if not SCALE_LOW <= item["ratio"] <= SCALE_HIGH
