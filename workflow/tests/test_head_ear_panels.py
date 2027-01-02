@@ -120,8 +120,26 @@ class PanelTest(unittest.TestCase):
         self.assertEqual(fit.bounds(line, mask, False)[1], 114.5)
         with self.assertRaises(ValueError):
             fit.check_masks({"S061": np.array([[115.49, 164, 144]])}, mask, mask)
+        self.assertEqual(fit.bounds(line, mask, False, {"S061"}), (117.5, 135.5))
         line.name = "S063"
         self.assertEqual(fit.bounds(line, mask, False)[1], 135.5)
+
+    def test_split_contours_keep_parent_even_when_lines_are_unordered(self):
+        from scripts import head_contour_sequence as sequence
+
+        field = np.zeros((7, 11))
+        field[1:6, 1:10] = 2
+        field[2:5, 2:4] = field[2:5, 7:9] = 4
+        lines = [
+            panel.Line(name, panel.SIDE, level, level, np.array([[x, 3.0]]), None, None)
+            for name, level, x in [("ear", 3, 7), ("root", 1, 1), ("temple", 3, 2)]
+        ]
+        paths = sequence.lineage(field, field > 0, lines, False, [1, 3])
+        self.assertTrue(sequence.related(paths["root"], paths["ear"]))
+        self.assertTrue(sequence.related(paths["root"], paths["temple"]))
+        self.assertFalse(sequence.related(paths["ear"], paths["temple"]))
+        with self.assertRaises(ValueError):
+            sequence.lineage(field, field > 0, lines, False, [1])
 
     def lines(self):
         xy = np.array([[4.0, 2.0], [6.0, 4.0]])

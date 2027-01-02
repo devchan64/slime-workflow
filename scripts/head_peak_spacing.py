@@ -11,6 +11,7 @@ import numpy as np
 from scipy.optimize import linprog
 from scipy.spatial import cKDTree
 
+from scripts import head_contour_sequence as sequence
 from scripts import head_locked_spacing as lock
 from scripts import head_peak_alignment as peak
 
@@ -23,7 +24,7 @@ RELAX = 0.55
 EXCLUDED_MARGIN = 1.0
 
 
-def bounds(line, mask, front):
+def bounds(line, mask, front, ear=()):
     """투영 구간의 모든 정수 행을 검사한다. 한 행보다 짧으면 최근접 행을 쓴다."""
     y = line.xy[:, 1]
     rows = np.arange(int(np.rint(y.min())), int(np.rint(y.max())) + 1)
@@ -44,7 +45,9 @@ def bounds(line, mask, front):
         high = float(peak.half_extent(mask)[rows].min())
         # 귀와 두상 사이의 빈 열은 통과할 수 없다. 최고선은 외측 섬에 접촉한다.
         common = mask[rows, : len(mask) // 2].all(axis=0)
-        if line.name not in KEYS and not common.all():
+        if line.name in ear:
+            low, high = sequence.outer_interval(common)
+        elif line.name not in KEYS and not common.all():
             high = min(high, full.MID - np.flatnonzero(~common)[-1] - 1)
         if not np.isfinite(high) or high < 0 or not common[round(full.MID - high)]:
             raise ValueError("정면 실루엣 안의 접촉점을 확인하세요.")
@@ -93,8 +96,8 @@ def validate_ear_contact(curves, evidence, mask):
     return clearance
 
 
-def problem(lines, z, mask, front, excluded=()):
-    limits = [bounds(line, mask, front) for line in lines]
+def problem(lines, z, mask, front, excluded=(), paths=None, ear=()):
+    limits = [bounds(line, mask, front, ear) for line in lines]
     fixed = [
         (hi, hi)
         if line.name in KEYS
@@ -103,12 +106,36 @@ def problem(lines, z, mask, front, excluded=()):
     ]
     pairs = list(order(lines, z, front))
     neighbors = p.neighbors(lines)
+    if paths:
+        # 분기한 가지 사이에는 높이 순서가 없다. 동일 가지의 모든 조상과 순서를 대조한다.
+        def related(i, j):
+            return sequence.related(paths[lines[i].name], paths[lines[j].name])
+
+        pairs = [
+            (i, j, MIN_STEP)
+            for i in range(len(z))
+            for j in range(len(z))
+            if len(paths[lines[i].name]) < len(paths[lines[j].name]) and related(i, j)
+        ]
+        neighbors = [(i, j) for i, j in neighbors if related(i, j)]
+        direct = [
+            (i, j)
+            for i, j, _ in pairs
+            if len(paths[lines[j].name]) == len(paths[lines[i].name]) + 1
+            and len([l for l in lines if paths[l.name] == paths[lines[i].name]]) == 1
+            and len([l for l in lines if paths[l.name] == paths[lines[j].name]]) == 1
+        ]
+        neighbors = sorted(set(neighbors).union(direct))
     n = len(z)
     eye = np.eye(n)
     matrix = np.array([eye[i] - eye[j] for i, j, _ in pairs])
     rhs = -np.array([v for _, _, v in pairs])
     result = linprog(np.zeros(n), A_ub=matrix, b_ub=rhs, bounds=fixed)
     if not result.success:
+        if result.status == 2 and ear and not paths:
+            raise ValueError(
+                "귀 외측 구간과 전체 높이 순서를 동시에 만족할 수 없습니다. --branch-review로 분기별 검수하세요."
+            )
         raise ValueError(result.message)
     return fixed, matrix, rhs, neighbors
 
@@ -269,7 +296,7 @@ def save(folder, original, panels_data, report, problems, lines, heights):
     (folder / p.REPORT).write_text(json.dumps(report, indent=2, allow_nan=False))
 
 
-def run(root, revision):
+def run(root, revision, *, branch_review=False):
     reviews = root / p.head.REVIEWS
     if (
         root.name != p.head.PROJECT
@@ -306,9 +333,20 @@ def run(root, revision):
         for k, items in lines.items()
     }
     lock.verify(original, panels(lines, base)[2])
+    paths, ear = sequence.side_sequence(
+        width, s, lines[False], evidence["selected"], p.ear.helix()
+    )
     problems = {
-        k: problem(lines[k], base[k], s if k else f, k, evidence["excluded"])
-        for k in lines
+        True: problem(lines[True], base[True], s, True),
+        False: problem(
+            lines[False],
+            base[False],
+            f,
+            False,
+            evidence["excluded"],
+            paths if branch_review else None,
+            ear,
+        ),
     }
     levels = {k: optimize(lines[k], base[k], problems[k], base[k], k) for k in lines}
     with tempfile.TemporaryDirectory(dir=reviews) as tmp:
@@ -331,6 +369,9 @@ def run(root, revision):
                 "shapeHash": lock.signature(lock.fingerprints(original)),
                 "errors": errors,
             }
+            report["branchReview"] = branch_review
+            report["sideLineage"] = paths
+            report["earBranch"] = sorted(ear)
             panel_data = panels(lines, levels)
             check_masks(panel_data[2], f, s)
             report["earEvidence"] = evidence
@@ -361,7 +402,10 @@ def run(root, revision):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision")
+    parser.add_argument("--branch-review", action="store_true")
+    args = parser.parse_args()
     run(
         p.head.contract.STUDIO_PROJECT_ROOT / p.head.PROJECT,
-        parser.parse_args().revision,
+        args.revision,
+        branch_review=args.branch_review,
     )
