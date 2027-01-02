@@ -470,6 +470,14 @@ class PanelTest(unittest.TestCase):
         for key in ("Fa", "Fc", "Fd"):
             self.assertEqual(positions[key], initial[key])
 
+    def test_forehead_join_and_neck_are_separate(self):
+        from scripts import head_plane_fit as fit
+
+        mask = np.zeros((414, 414), bool)
+        rows = np.array([59, 60, 99, 100, 309, 310, 349, 350])
+        counts = fit.counts(mask, rows, np.array([205.]), True, refine=True)
+        np.testing.assert_array_equal(counts[0], [2, 2, 1, 1, 2])
+
     def test_raw_level_count(self):
         from scripts import head_raw_spacing as raw
 

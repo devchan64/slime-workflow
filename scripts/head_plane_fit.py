@@ -7,6 +7,9 @@ import numpy as np
 from scripts import head_raw_spacing as raw
 
 BASE = "r27.153"
+REFINE_BASE = "r27.163"
+FOREHEAD_END = 100
+JOIN_START = 310
 STEPS = 5
 CROWN_END = 60
 NECK_START = 350
@@ -16,7 +19,7 @@ p = raw.p
 head = raw.head
 
 
-def counts(mask, rows, positions, front):
+def counts(mask, rows, positions, front, refine=False):
     """각 투영 위치에서 두정부·목·나머지의 경계 표본 이탈 수를 동시에 센다."""
     columns = np.rint(positions if front else raw.lock.full.MID - positions).astype(int)
     allowed = mask[:, columns]
@@ -27,10 +30,20 @@ def counts(mask, rows, positions, front):
         rows >= NECK_START,
         (rows >= CROWN_END) & (rows < NECK_START),
     )
+    if refine:
+        zones = (
+            (rows >= CROWN_END) & (rows < FOREHEAD_END),
+            (rows >= JOIN_START) & (rows < NECK_START),
+            rows < CROWN_END,
+            rows >= NECK_START,
+            (rows >= FOREHEAD_END) & (rows < JOIN_START),
+        )
     return np.stack([np.sum(~allowed[rows[zone]], axis=0) for zone in zones], axis=1)
 
 
-def optimize(initial, positions, neighbors, masks, rows, levels):
+def optimize(
+    initial, positions, neighbors, masks, rows, levels, refine=False, radius=TRAVEL
+):
     """접촉하는 상하 단계만 순서를 지키며 분기별 최소 비용을 아래 단계에 누적한다."""
     costs, options, parents, choice = {}, {}, {}, {}
     for n, start in initial.items():
@@ -39,12 +52,13 @@ def optimize(initial, positions, neighbors, masks, rows, levels):
         if len(parents[n]) > 1:
             raise ValueError("상위 면의 부모가 유일하지 않습니다.")
         pos = positions[n]
-        offsets = np.arange(-TRAVEL, TRAVEL + 0.25, 0.25)
+        step = 0.125 if refine else 0.25
+        offsets = np.arange(-radius, radius + step, step)
         if start in (levels[k][0], levels[k][-1]):
             offsets = np.array([0.0])
         values = pos + offsets
         values = values[(values >= levels[k][0]) & (values <= levels[k][-1])]
-        scores = counts(masks[k], rows[n], values, k == raw.lock.FRONT_KEY)
+        scores = counts(masks[k], rows[n], values, k == raw.lock.FRONT_KEY, refine)
         good = np.all(scores <= scores[values == pos][0], axis=1)
         options[n] = values[good]
         costs[n] = scores[good, :2].sum(axis=1).astype(float) + 0.001 * np.abs(
@@ -66,9 +80,10 @@ def optimize(initial, positions, neighbors, masks, rows, levels):
         positions[n] = float(options[n][index])
 
 
-def run(root, first):
+def run(root, first, *, refine=False, preview=False):
+    base = REFINE_BASE if refine else BASE
     reviews = root / head.REVIEWS
-    src = reviews / BASE
+    src = reviews / base
     report = json.loads((src / p.REPORT).read_text())
     if any((reviews / f"r27.{first + i}").exists() for i in range(STEPS)):
         raise FileExistsError("검수 번호 중복")
@@ -89,6 +104,13 @@ def run(root, first):
     }
     initial = report["initialPlanesPx"]
     positions = initial.copy()
+    if refine:
+        positions = {
+            n: z
+            for view in report[raw.REVIEW_MODE].values()
+            for n, z in view["planes"].items()
+        }
+    baseline = positions.copy()
     levels = report["initialLevelsPx"]
     # 비교하는 두 면이 실제로 겹치는 인접 단계일 때만 최소 간격을 지킨다.
     neighbors = {
@@ -107,7 +129,13 @@ def run(root, first):
         return {
             k: np.sum(
                 [
-                    counts(masks[k], rows[n], np.array([v]), k == raw.lock.FRONT_KEY)[0]
+                    counts(
+                        masks[k],
+                        rows[n],
+                        np.array([v]),
+                        k == raw.lock.FRONT_KEY,
+                        refine,
+                    )[0]
                     for n, v in positions.items()
                     if n.startswith(k)
                 ],
@@ -116,22 +144,34 @@ def run(root, first):
             for k in masks
         }
 
-    print(BASE, measure(), flush=True)
+    print(base, measure(), flush=True)
     for step in range(STEPS):
         edits = {}
-        optimize(initial, positions, neighbors, masks, rows, levels)
+        optimize(
+            initial,
+            positions,
+            neighbors,
+            masks,
+            rows,
+            levels,
+            refine,
+            TRAVEL * (step + 1) if refine else TRAVEL,
+        )
         for n, z in initial.items():
             k = n[0]
             scale = levels[k]
-            if z != positions[n]:
+            if refine or z != positions[n]:
                 edits[n] = float(
                     np.interp(positions[n], scale, report["sourceDepths"][k])
                 )
         revision = f"r27.{first + step}"
+        if preview:
+            print(revision, measure())
+            continue
         output = raw.run(
             root,
             {
-                raw.BASE: BASE,
+                raw.BASE: base,
                 raw.REVISION: revision,
                 raw.EDITS: edits,
                 raw.REVIEW_MODE: True,
@@ -142,4 +182,9 @@ def run(root, first):
             or output["areaHash"] != report["areaHash"]
         ):
             raise ValueError("원본 평면 변경")
-        print(revision, len(edits), measure(), flush=True)
+        print(
+            revision,
+            sum(abs(positions[n] - baseline[n]) > 1e-6 for n in positions),
+            measure(),
+            flush=True,
+        )
