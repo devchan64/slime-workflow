@@ -208,6 +208,28 @@ class PanelTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lock.scaled(point, factor, full.CENTER)
 
+    def test_peak_width_ignores_blank_rows_and_keeps_tied_components(self):
+        from scripts import head_peak_alignment as peak
+
+        mask = np.zeros((414, 414), bool)
+        mask[40:70, 61:353] = True
+        extent = peak.half_extent(mask)
+        self.assertTrue(np.isnan(extent[0]))
+        self.assertEqual(np.nanmax(extent), 145.5)
+        lines = {"S1": np.array([[20, 40, 4]]), "S2": np.array([[20, 55, 5]])}
+        self.assertEqual(set(peak.extremes(lines, "S", 0)), set(lines))
+        scale = peak.scales(145.5, 125.7, 180, 180)
+        self.assertAlmostEqual(scale[1] * 145.5, 125.7)
+
+    def test_peak_contact_checks_entire_projected_span(self):
+        from scripts import head_peak_alignment as peak
+
+        mask = np.zeros((414, 414), bool)
+        mask[40:70, 60:350] = True
+        mask[53, 340:] = False
+        lines = {"F1": np.array([[0, 42, 349], [0, 56, 349]]), "S1": np.array([[20, 42, 180]])}
+        self.assertEqual(peak.contact_offsets(mask, mask, lines, 1, 0)["F1"], -10)
+
     def test_default_panel_fit_uses_preserved_source(self):
         from scripts import head_panel_sweep as sweep
 
