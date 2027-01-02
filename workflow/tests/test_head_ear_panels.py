@@ -8,6 +8,19 @@ from scripts import head_full_panels as full
 
 
 class PanelTest(unittest.TestCase):
+    def test_neck_edge_stays_open_and_internal_hole_stays_closed(self):
+        from scripts import head_area_panels as area
+
+        mask = np.zeros((9, 10), bool)
+        mask[1:8, 1:9] = True
+        mask[3:5, 3:5] = False
+        inside, _, paths = next(area.components(mask, open_row=7))
+        self.assertEqual(inside.sum(), mask.sum())
+        opened = [path for path in paths if not np.array_equal(path[0], path[-1])]
+        self.assertEqual(len(paths), 2)
+        self.assertEqual(len(opened), 1)
+        np.testing.assert_array_equal(opened[0][[0, -1], 1], [7, 7])
+
     def lines(self):
         xy = np.array([[4.0, 2.0], [6.0, 4.0]])
         return [

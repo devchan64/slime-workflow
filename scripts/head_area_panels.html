@@ -21,7 +21,7 @@ ctx.beginPath();
 for(const [u,v] of path){
 const x=-(front?u:r.height),y=206.5-v,z=(front?r.height:u)-206.5;
 ctx.lineTo(.96*(x*Math.cos(a)+z*Math.sin(a)),-.96*(y*Math.cos(b)-(z*Math.cos(a)-x*Math.sin(a))*Math.sin(b)));
-}ctx.closePath();ctx.stroke()}
+}ctx.stroke()}
 }ctx.restore()}}
 for(const id of ['pick','f','s'])get(id).onchange=render;
 render();

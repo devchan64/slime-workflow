@@ -68,8 +68,8 @@ def adjust(base, prior, levels, front, gain):
     return output
 
 
-def measures(fields, front, side):
-    rows, scan = stack.inspect(fields, list(CHECKS))
+def measures(fields, front, side, checks=CHECKS):
+    rows, scan = stack.inspect(fields, list(checks))
     neighborhood = [v for v in scan if v["y"] in range(254, 268)]
     peaks = {key: max(v[key]["max"] for v in neighborhood) for key in stack.KEYS}
 
@@ -105,7 +105,7 @@ def run(root, revision, trial):
     return export(folder, BASE, trial, base, levels, front, side, fitted)
 
 
-def export(folder, source, trial, base, levels, front, side, fitted):
+def export(folder, source, trial, base, levels, front, side, fitted, *, editable_rows=LOCAL, checks=CHECKS):
     fr, fp, fl, _ = fit.project_sections(fitted[0], front, levels[0], p.FRONT, side)
     sr, sp, sl, _ = fit.project_sections(fitted[1], side, levels[1], p.SIDE, front)
     rows = fr + sr
@@ -113,16 +113,16 @@ def export(folder, source, trial, base, levels, front, side, fitted):
     actual = fit.visible(rows, bits, front.shape)
     for original, new in zip(base, actual, strict=True):
         if not np.array_equal(
-            original[~np.isin(np.arange(len(front)), LOCAL)],
-            new[~np.isin(np.arange(len(front)), LOCAL)],
+            original[~np.isin(np.arange(len(front)), editable_rows)],
+            new[~np.isin(np.arange(len(front)), editable_rows)],
         ):
             raise ValueError("보호 행 변경")
     report = {
         "base": source,
         "revision": folder.name,
         "trial": trial,
-        "before": measures(base, front, side),
-        "after": measures(actual, front, side),
+        "before": measures(base, front, side, checks),
+        "after": measures(actual, front, side, checks),
     }
     with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
         dest = Path(tmp)
@@ -134,7 +134,7 @@ def export(folder, source, trial, base, levels, front, side, fitted):
         fit.sheet(base, actual, front, side, (258, 261, 262, 263, 264, 265))[0].save(
             dest / fit.SLICES
         )
-        stack.draw_stack(actual, CHECKS).save(dest / stack.STACK)
+        stack.draw_stack(actual, checks).save(dest / stack.STACK)
         stack.draw_stack(actual, (259, 261, 263, 265)).save(dest / DETAIL)
         a.plot(fl, sl).save(dest / p.AFTER)
         a.plot(fl, sl, True).save(dest / a.PROFILES)
