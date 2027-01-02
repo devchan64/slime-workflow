@@ -2,6 +2,9 @@
 
 import argparse
 import json
+from functools import lru_cache
+from hashlib import sha256
+from io import BytesIO
 from pathlib import Path
 
 import numpy as np
@@ -16,6 +19,72 @@ ARCHIVE = "mapped-reference.npz"
 CHART = "reference-contours.png"
 REPORT = "mapping.json"
 MAPPING_FIELDS = ("depth", "mask", "x", "y")
+
+
+CACHE_RECORD = "mapping-source.json"
+MAPPING_VERSION = 1
+
+
+def identity(depth_bytes, archive_bytes):
+    """원화 해시와 추정 모델은 깊이 원본에 포함된다. 기준점과 매핑 규칙도 별도로 고정한다."""
+    return {
+        "version": MAPPING_VERSION,
+        "depthHash": sha256(depth_bytes).hexdigest(),
+        "archiveHash": sha256(archive_bytes).hexdigest(),
+        "sideAnchors": np.asarray(review.ANCHORS).tolist(),
+        "earSearch": list(review.SEARCH),
+        "mapperHash": sha256(Path(__file__).read_bytes()).hexdigest(),
+    }
+
+
+def load_fields(root, mapped=None):
+    inputs = root / review.trial.INPUTS
+    sheet = review.trial.head_sheet
+    raw = (inputs / review.trial.DEPTH / sheet.ARCHIVE).read_bytes()
+    source = (inputs / frozen_review.REFERENCE).read_bytes()
+    saved = mapped.read_bytes() if mapped is not None else None
+    record = identity(raw, saved or b"")
+    if (
+        mapped is not None
+        and json.loads(mapped.with_name(CACHE_RECORD).read_text()) != record
+    ):
+        raise ValueError("매핑 캐시의 입력, 좌표 설정 또는 결과 해시가 다릅니다.")
+    return _fields(
+        inputs.resolve(), sha256(source).digest(), raw, saved, json.dumps(record)
+    )
+
+
+@lru_cache(maxsize=1)
+def _fields(inputs, source_hash, raw, saved, signature):
+    """같은 프로세스의 연속 후보에서만 읽기 전용 정합 결과를 공유한다."""
+    sheet = review.trial.head_sheet
+    with np.load(BytesIO(raw)) as data:
+        if bytes.fromhex(str(data[sheet.SOURCE_HASH])) != source_hash:
+            raise ValueError("원화 해시 불일치")
+        sheet.validate_full_sheet(inputs / frozen_review.REFERENCE, data)
+        masks = data[sheet.MASKS].astype(bool)
+        depths = data[sheet.DEPTHS] if saved is None else None
+    fields = np.zeros_like(masks, dtype=float)
+    valid = np.zeros_like(masks)
+    if saved is not None:
+        with np.load(BytesIO(saved)) as archive:
+            for slot in review.VIEWS:
+                fields[slot] = archive[f"{MAPPING_FIELDS[0]}{slot}"]
+                valid[slot] = archive[f"{MAPPING_FIELDS[1]}{slot}"]
+    else:
+        for slot in review.VIEWS:
+            mask, depth = masks[slot], depths[slot]
+            if slot == review.REAR:
+                mask, depth = mask[:, ::-1], depth[:, ::-1]
+            fields[slot], valid[slot], *_ = remap(
+                masks[review.FRONT], mask, depth, slot
+            )
+    fields[~valid] = 0
+    for array in (fields, valid):
+        array[review.REAR] = array[review.REAR, :, ::-1].copy()
+    for array in (fields, valid, masks):
+        array.setflags(write=False)
+    return fields, valid, masks
 
 
 def validate_mapping(root, archive=None):
@@ -143,6 +212,15 @@ def run(root, out):
     sheet.save(out / CHART)
     np.savez_compressed(out / ARCHIVE, **arrays)
     (out / REPORT).write_text(json.dumps(stats, indent=2))
+    validate_mapping(root, out / ARCHIVE)
+    raw = (
+        root
+        / review.trial.INPUTS
+        / review.trial.DEPTH
+        / review.trial.head_sheet.ARCHIVE
+    ).read_bytes()
+    record = identity(raw, (out / ARCHIVE).read_bytes())
+    (out / CACHE_RECORD).write_text(json.dumps(record, indent=2))
     print(stats)
 
 

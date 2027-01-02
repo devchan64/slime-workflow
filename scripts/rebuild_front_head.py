@@ -27,6 +27,7 @@ review = stage.review
 PAIR = "pair.glb"
 PLACED = "side-outline.glb"
 CONTOURED = "side-contour.glb"
+PROJECTED = "projection.glb"
 SIDE_REPORT = "side-protection.json"
 PROTECTED = (review.FRONT, review.REAR)
 # r27.1 기본형에서만 쓰는 자동 진행 하한이며 최종 8방향 평가와 별개다.
@@ -179,7 +180,7 @@ def serialize(parts):
     return model.serialize_binary_model()
 
 
-def build(root, *, checkpoints=None):
+def build(root, *, checkpoints=None, mapped=None, temple_fill=False):
     inputs = root / review.trial.INPUTS
     if (
         hashlib.sha256((inputs / REFERENCE).read_bytes()).hexdigest()
@@ -188,27 +189,11 @@ def build(root, *, checkpoints=None):
         raise ValueError("원화 해시 오류")
     views = json.loads((inputs / review.trial.VIEWS).read_text())
     aligned = [dict(v) for v in views]
-    masks = np.zeros((5, 414, 414), bool)
-    raw_masks = np.zeros_like(masks)
-    fields = np.zeros_like(masks, dtype=float)
-    with np.load(inputs / review.trial.DEPTH / review.trial.head_sheet.ARCHIVE) as data:
-        if str(data["sha256"]) != head.REFERENCE_HASH:
-            raise ValueError("깊이 캐시 해시 오류")
-        front = data[review.trial.MASK][0].astype(bool)
-        for slot in review.VIEWS:
-            mask = data[review.trial.MASK][slot].astype(bool)
-            raw_masks[slot] = mask
-            depth = data[review.trial.DEPTH][slot]
-            if slot == review.REAR:
-                mask, depth = mask[:, ::-1], depth[:, ::-1]
-            field, keep, *_ = mapping.remap(front, mask, depth, slot)
-            if slot == review.REAR:
-                field, keep = field[:, ::-1], keep[:, ::-1]
-                aligned[slot] = dict(
-                    views[0], slot=slot, yaw=180.0, offsetX=-1 - views[0]["offsetX"]
-                )
-            fields[slot] = np.where(keep, field, 0)
-            masks[slot] = keep
+    fields, masks, raw_masks = mapping.load_fields(root, mapped)
+    front = raw_masks[review.FRONT]
+    aligned[review.REAR] = dict(
+        views[0], slot=review.REAR, yaw=180.0, offsetX=-1 - views[0]["offsetX"]
+    )
     p, f, mirror = head.generate(fields, masks)
     p = contour_fit(p, f, mirror, aligned, masks, fields, (review.FRONT, review.REAR))
     raw = head.world(p)
@@ -231,6 +216,18 @@ def build(root, *, checkpoints=None):
         checkpoints[PLACED] = serialize([(head.world(placed), f)])
         checkpoints[CONTOURED] = serialize([(head.world(q), f)])
         checkpoints[SIDE_REPORT] = json.dumps(report, indent=2).encode()
+    if temple_fill:
+        from scripts import head_projected_patch
+
+        candidate = head_projected_patch.apply(q, f, mirror, views, front.shape)
+        for camera_set in (views, aligned):
+            before = silhouettes(q, f, camera_set, raw_masks)
+            after = silhouettes(candidate, f, camera_set, raw_masks)
+            if any(changed_pixels(before, after).values()):
+                raise ValueError("투영 보정 후 보호 외곽이 변했습니다.")
+        q = candidate
+        if checkpoints is not None:
+            checkpoints[PROJECTED] = serialize([(head.world(q), f)])
     skin, faces, _ = socket.shell(q, np.zeros_like(q), f)
     parts = [(head.world(skin), faces)]
     for sign in (1, -1):
@@ -239,11 +236,12 @@ def build(root, *, checkpoints=None):
     return pair, serialize(parts), views
 
 
-def run(root, out, publish_review=False):
-    mapping.validate_mapping(root)
+def run(root, out, publish_review=False, mapped=None, temple_fill=False):
     start = time.perf_counter()
     checkpoints = {}
-    pair, blob, views = build(root, checkpoints=checkpoints)
+    pair, blob, views = build(
+        root, checkpoints=checkpoints, mapped=mapped, temple_fill=temple_fill
+    )
     print("generated", time.perf_counter() - start, flush=True)
     saved = geometry.parse_binary_model(blob, readonly=True)
     parts = [surface.read_part(saved, i)[2:4] for i in range(3)]
@@ -349,5 +347,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("root", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--temple-fill", action="store_true")
+    parser.add_argument("--mapped", type=Path)
     parser.add_argument("--publish-review", action="store_true")
     run(**vars(parser.parse_args()))
