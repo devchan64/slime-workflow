@@ -26,6 +26,7 @@ REVISION = "revision"
 PEAK_MODE = "uniformPeak"
 FRONT_START = 155.0
 INTERIOR = "interiorRange"
+BORDER = "borderDetection"
 INTERIOR_SHA = "b5888f3998a2d547757e6467ef27c97d75ca3b9b88507a04da8fb8ad08bbce97"
 ALLOWED = {INTERIOR, PEAK_MODE, BASE, REVISION, EDITS, "project"}
 VIEWS = {lock.FRONT_KEY: head.FRONT, "S": head.SIDE}
@@ -219,6 +220,7 @@ class LevelPlan:
     depths: np.ndarray
     heights: np.ndarray
     initial: dict[str, float] = field(default_factory=dict)
+    detection: dict = field(default_factory=dict)
 
 
 def plan_levels(root, *, interior=False):
@@ -238,12 +240,19 @@ def plan_levels(root, *, interior=False):
                 front,
             )
             low, high = DEPTH_RANGE[prefix]
-            if interior:
+            detection = {}
+            if interior is None:
+                detection = outline.detect_border(
+                    data[head.DEPTH][slot], data[head.MASK][slot].astype(bool)
+                )
+                if detection["insetPx"]:
+                    low = detection["minimum"]
+            elif interior:
                 low = outline.interior_minimum(
                     data[head.DEPTH][slot], data[head.MASK][slot].astype(bool)
                 )
             plans[prefix] = LevelPlan(
-                point, np.linspace(low, high, LEVEL_COUNT), heights
+                point, np.linspace(low, high, LEVEL_COUNT), heights, detection=detection
             )
     return plans
 
@@ -320,20 +329,30 @@ def run(root, payload):
     dest = reviews / revision
     if dest.exists() or dest.is_symlink():
         raise FileExistsError(dest)
-    interior = payload.get(INTERIOR, False)
-    if type(interior) is not bool:
+    interior = payload.get(INTERIOR)
+    if INTERIOR in payload and type(interior) is not bool:
         raise ValueError("내부 표본 비교 옵션 오류")
-    plans = plan_levels(root, interior=interior)
-    original = source(root, plans, interior=interior)
-    start = original
+    start = None
     if base != SOURCE:
         if not isinstance(base, str) or not p.overlay.REVISION.fullmatch(base):
             raise ValueError("잘못된 기준 번호")
         folder = reviews / base
-        if folder.is_symlink() or (folder / p.TRACES).is_symlink():
+        if folder.is_symlink() or any(
+            (folder / name).is_symlink() for name in (p.TRACES, p.REPORT)
+        ):
             raise ValueError("연결 경로 불가")
+        if interior is None:
+            prior = json.loads((folder / p.REPORT).read_text())
+            if not prior.get(BORDER):
+                interior = prior.get(INTERIOR, False)
         with np.load(folder / p.TRACES, allow_pickle=False) as data:
             start = dict(data)
+    plans = plan_levels(root, interior=interior)
+    detection = {k: v.detection for k, v in plans.items() if v.detection}
+    use_interior = bool(interior) or any(v["insetPx"] for v in detection.values())
+    original = source(root, plans, interior=use_interior)
+    if start is None:
+        start = original
     packed, edges = plane_data(root, original, plans)
     result = move_planes(original, start, edges, payload.get(EDITS, {}))
     mode = payload.get(PEAK_MODE, False)
@@ -371,7 +390,8 @@ def run(root, payload):
             raise ValueError("저장 높이 불일치")
         report = {
             "revision": revision,
-            INTERIOR: interior,
+            INTERIOR: use_interior,
+            BORDER: detection,
             "areaStats": stats,
             "outlineMap": links,
             "base": base,

@@ -7,6 +7,43 @@ from skimage.measure import find_contours
 OUTLINES = "plane-loops.npz"
 RAW_IMAGE = "depth-crossings.png"
 INSET = 2
+MAX_BORDER = 4
+PROBE_ROWS = 8
+MIN_JUMP_RATIO = 0.05
+JUMP_FACTOR = 5
+
+
+def detect_border(depth, mask):
+    """가장자리에서 내부로 이동하며 최저 깊이 급변을 찾는다. 내부 단독 단차는 제외한다."""
+    distance = distance_transform_edt(mask)
+    samples = depth[mask]
+    if not samples.size or not np.isfinite(samples).all():
+        raise ValueError("유효한 깊이 표본이 필요합니다.")
+    minima = [
+        float(depth[distance > i].min())
+        for i in range(PROBE_ROWS + 1)
+        if distance.max() > i
+    ]
+    if len(minima) < PROBE_ROWS + 1:
+        raise ValueError("경계와 내부 깊이를 비교할 표본 부족")
+    jumps = np.diff(minima)
+    threshold = max(
+        float(np.ptp(samples)) * MIN_JUMP_RATIO,
+        float(np.median(jumps[MAX_BORDER:])) * JUMP_FACTOR,
+    )
+    inset = 0
+    for delta in jumps[:MAX_BORDER]:
+        if delta <= threshold:
+            break
+        inset += 1
+    if inset == MAX_BORDER and jumps[inset] > threshold:
+        raise ValueError("경계 깊이 급변이 탐색 범위를 초과합니다.")
+    return {
+        "insetPx": inset,
+        "minima": minima,
+        "threshold": threshold,
+        "minimum": minima[inset],
+    }
 
 
 def interior_minimum(depth, mask):

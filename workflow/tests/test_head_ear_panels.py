@@ -438,6 +438,24 @@ class PanelTest(unittest.TestCase):
         np.testing.assert_array_equal(depth, before)
         self.assertEqual(mask.sum(), 100)
 
+    def test_depth_border_detection_stops_before_interior(self):
+        from scripts import head_plane_outline as outline
+
+        mask = np.zeros((32, 32), bool)
+        mask[2:-2, 2:-2] = True
+        for width in (0, 1, 2, 3, 4):
+            field = np.full(mask.shape, -.5)
+            for offset in range(width):
+                field[2 + offset] = -.5 - (width - offset) * .3
+            field[9, 9] = -.55
+            before = field.copy()
+            result = outline.detect_border(field, mask)
+            self.assertEqual(result["insetPx"], width)
+            self.assertEqual(result["minimum"], -.55)
+            np.testing.assert_array_equal(field, before)
+        with self.assertRaises(ValueError):
+            outline.detect_border(field, np.zeros_like(mask))
+
     def test_raw_level_count(self):
         from scripts import head_raw_spacing as raw
 
