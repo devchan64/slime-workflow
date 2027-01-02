@@ -2,6 +2,8 @@ import { Euler, MathUtils, Vector3 } from 'three';
 
 export const jawBone = 'Jaw';
 export const jawLimit = 14;
+export const jawPreviewLimit = 4;
+const jawSourceTag = 'garamJawSource';
 export const lipControls = [
   { name: 'LipSmile', field: 'lipSmile', label: '미소' },
   { name: 'LipRound', field: 'lipRound', label: '입술 모으기' },
@@ -73,8 +75,15 @@ export function dragGazeAnchor({ clientX, clientY }, { left, top, width, height 
 export function createGazePreview(scene) {
   const left = scene.getObjectByName(eyeBones.left);
   const right = scene.getObjectByName(eyeBones.right);
-  if (!left?.isBone || !right?.isBone || left.parent !== right.parent) return null;
   const jaw = scene.getObjectByName(jawBone);
+  if (!left?.isBone || !right?.isBone || left.parent !== right.parent) {
+    if (!jaw?.isBone || !jaw.userData[jawSourceTag]) return null;
+    const rest = jaw.quaternion.clone();
+    return (anchor = neutralAnchor) => {
+      jaw.quaternion.copy(rest);
+      jaw.rotateX(MathUtils.degToRad(MathUtils.clamp(anchor.jawOpen ?? 0, 0, jawPreviewLimit)));
+    };
+  }
   const jawRest = jaw?.isBone && jaw.parent === left.parent ? jaw.quaternion.clone() : null;
   const expressions = [];
   scene.traverse((mesh) => {

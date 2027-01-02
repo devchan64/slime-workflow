@@ -616,7 +616,7 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
     const review = await executeStudioCommand(commands.file, { project, revision, reviewId, kind: kinds.model });
     return {
       project, revision, revisions, workReviews, reviewId, reviewLabel: review.label,
-      headSilhouette: review.headSilhouette,
+      headSilhouette: review.headSilhouette, jawRig: review.jawRig,
       sideBodySheet: review.sideBodySheet, sideHeadSheet: review.sideHeadSheet,
       model: review.data, sourceModel: review.data, structure: review.structure,
       comparison: review.comparison, shapeEvidence: review.shapeEvidence, lidSections: review.lidSections, irisOptics: review.irisOptics, irisFit: review.irisFit,
@@ -1022,7 +1022,8 @@ export default function ModelingStudioPage() {
               <>
                 <HeadSilhouette report={studioRevisionData.headSilhouette} />
                 {studioRevisionData.headSilhouette.jawBoundary && (
-                  <JawBoundary report={studioRevisionData.headSilhouette.jawBoundary} sheet={studioRevisionData.sideHeadSheet} />
+                  <JawBoundary report={studioRevisionData.headSilhouette.jawBoundary}
+                    rig={studioRevisionData.jawRig} sheet={studioRevisionData.sideHeadSheet} />
                 )}
               </>
             )}
@@ -1396,12 +1397,27 @@ function HeadSilhouette({ report }) {
 }
 
 
-function JawBoundary({ report, sheet }) {
+function JawBoundary({ report, sheet, rig }) {
   const { samples, measured, paired, limits } = report;
   const distance = value => value == null ? '미측정' : value.toFixed(2) + ' mm';
   return (
     <details open>
       <summary>턱각에서 턱밑까지 · 내부 경계 추정 {report.passed ? '잠정 통과' : '검토 필요'}</summary>
+      {rig && (
+        <div>
+          <strong>하악 리그 {rig.passed ? '통과' : '보류'} · 표면 기준점 {rig.anchorCount}개</strong>
+          <p>중립 바인딩 오차 {rig.restErrorMm.toFixed(5)} mm · 각 본의 영향 정점 수</p>
+          <div className="studio-row">
+            {Object.entries(rig.weightedVertices).map(([name, count]) => <span key={name}>{name} {count}</span>)}
+          </div>
+          <p>회전별 최대 이동 거리와 뒤집힌 면 수</p>
+          <div className="studio-row">
+            {rig.steps.map(step => <span key={step.degrees}>
+              {step.degrees}° · {step.maxMotionMm.toFixed(2)} mm · {step.reversedFaces}개
+            </span>)}
+          </div>
+        </div>
+      )}
       <p>청록은 원화 음영선, 자홍은 모델 깊이에서 추정한 선입니다. 노란 원은 경계를 찾지 못한 곳입니다.</p>
       <svg viewBox="0 0 160 156" width="100%" style={{ maxWidth: 480 }} role="img" aria-label="측면 원화와 턱선 추정 결과">
         <image href={referencePngPrefix + sheet} width="2172" height="724" x="-1020" y="-390" />

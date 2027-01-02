@@ -141,6 +141,9 @@ def load(root, key):
                     vertices, triangles, foreground,
                     side_profile.CALIBRATION, preview=True,
                 )
+                from . import garam_jaw
+
+                result["jawRig"] = garam_jaw.inspect_rig(model, result["headSilhouette"]["jawBoundary"])
     if calibrated and CROWN_BASELINE in item:
         baseline = item[CROWN_BASELINE]
         previous = items.get(baseline)

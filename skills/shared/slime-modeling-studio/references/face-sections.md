@@ -250,3 +250,21 @@ profileCornerArc는 r27.263의 내안각 아래 경계에서 끝과 측정 단�
 음영 진입부를 수동 표시한 원화와 −X 표면의 높이 차이, 양쪽 표면 높이 차이를 구분한다. 20개 단면에서 양쪽 모두 검출되고 인접 높이 변화가 6mm 이하이며 원화 대비 평균 2mm, 최대 4mm, 좌우 최대 2mm 이내를 잠정 기준으로 둔다. 가람용 경험값이므로 정면과 양쪽 사선 확인을 병행한다. 골격 위치나 얼굴 외곽 IoU와 별개의 결과다.
 
 `samples`의 `negativeAnchor`와 `positiveAnchor`는 장비를 제외한 월드 메시의 삼각형 번호, 세 꼭짓점의 가중치, 월드 위치(mm)다. 동일한 정점 순서와 삼각형 연결에서만 가중치를 다시 사용한다. 리깅 시 턱 회전축과 피부 기준점을 분리한다. 참고 자료는 [MetaHuman 관절 구분](https://dev.epicgames.com/documentation/en-us/metahuman/metahuman-dna-rig-definition-and-rig-operation), [SMPL-X 표면 기준점](https://github.com/vchoutas/smplx/blob/main/smplx/lbs.py), [FLAME 관절과 보정 변형](https://flame.is.tue.mpg.de/)이다.
+
+### 가람 통합 메시 하악 바인딩과 턱선 재현
+
+1. `studio-list`의 `faceInspection.jawReplay`에서 원본과 회전 범위를 확인한다. 아래 요청은 `execute_management_gateway_command` 미리보기다. 등록된 r27.16의 GLB 해시와 두 시트 해시가 일치해야 한다. 다른 체형에 같은 월드 좌표나 가중치를 적용하지 않는다.
+
+```json
+{"service":"modeling-studio","command":"studio-replay-head","payload":{"project":"가람-중성형-A포즈","stage":"garamJaw"}}
+```
+
+2. 중립 단면에서 턱각과 턱밑의 높이 변화를 완화하고 정면 폭을 확인한다. Head 아래 Jaw, 그 아래 Chin과 JawAngle_L/R을 추가한다. 기존 Head 지분을 분배한 뒤 정점당 영향 본을 네 개로 제한한다. 피부 표면 위치는 스킨 변형 후 삼각형의 세 꼭짓점에 기준 가중치를 적용해 추적한다. 턱 본의 원점을 표면점으로 사용하지 않는다.
+3. `headSilhouette.retention.passed`, `headSilhouette.jawBoundary.passed`, `jawRig.passed`와 `reversedFaces=0`을 확인한다. 좌우 20쌍이 모두 검출되고 40개 기준점이 회전할 때 이동해야 한다. 네 본별 영향 정점 수, 중립 오차 0.001mm 미만, 0~4° 매 1°의 면 방향을 확인한다. 시선과 표정 → 턱 회전에서 정면·전사선·측면을 비교하고 중립으로 복귀한다. 닫힌 입의 변형 시험이며 입술 절개, 구강 내부, 발음 동작이나 연속 회전의 무관통은 검증하지 않는다.
+4. 새 검수본이 필요할 때만 같은 payload에 사용하지 않은 `reviewRevision`을 명시한다. 기존 번호는 덮어쓰지 않는다. 응답 유실 시 검수 목록과 모델 해시를 먼저 확인한다. 미리보기와 저장 응답의 `candidateHash` 및 재조회한 `sourceHash`를 대조한다. 결과를 확인할 때는 아래 예시의 reviewId를 저장한 번호로 바꾼다.
+
+```json
+{"service":"modeling-studio","command":"studio-inspect-face","payload":{"project":"가람-중성형-A포즈","reviewId":"r27.17","sideProfile":{"compareReviewId":"r27.16"}}}
+```
+
+r27.17 실측에서 외곽 IoU는 두 버전 모두 99.797%였다. 내부 선의 좌우 검출은 18쌍에서 20쌍으로 늘었고 원화와의 평균 높이 차이는 6.14mm에서 1.10mm, 최대는 10.18mm에서 3.53mm로 줄었다. 이전 값은 측정 가능한 19개 단면의 집계다. 좌우 최대 차이는 2mm로 허용 상한에 닿았다. 후속 작업에서는 검출 수와 좌우 차이를 함께 보고 같은 20쌍을 유지한다. 정수리 보정 전용 `crownReview`는 IoU 상승이 필수여서 동점인 턱 조형의 합격 기준으로 쓰지 않는다.

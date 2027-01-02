@@ -220,7 +220,7 @@ export default function StudioViewport({
   useEffect(() => {
     setSection(fullSection);
     setViewDisplaySettings((previous) => ({ ...previous, gazeAnchor: undefined }));
-  }, [studioRevisionData.project, studioRevisionData.revision]);
+  }, [studioRevisionData.project, studioRevisionData.revision, studioRevisionData.reviewId]);
   const isModelView = comparisonViewMode === modelOnlyMode;
   const profileLayer = useRef(null);
   const [profileOpen, setProfileOpen] = useState(false);
@@ -413,6 +413,7 @@ export default function StudioViewport({
     }
   }
   const canFocusHead = isModelView && isRendererReady && !!headCenter;
+  const jawRig = isModelView && studioRevisionData.jawRig;
   const canAdjustGaze = isModelView && hasGazeBones(studioRevisionData.structure.nodes);
   const canEditHandles = selectedStageKeys.includes(stages.final) && !isEditingDisabled;
   const motionHint = !studioRevisionData.tracks
@@ -655,7 +656,7 @@ export default function StudioViewport({
       </div>
       <details className="studio-gaze-tools" {...panelProps(panelNames.gaze)}>
         <summary>
-          시선과 표정 · {canAdjustGaze ? '시선 조절' : isModelView ? '좌우 안구 본 필요' : '모델 보기 전용'}
+          시선과 표정 · {canAdjustGaze ? '시선 조절' : jawRig ? '턱 회전' : isModelView ? '좌우 안구 본 필요' : '모델 보기 전용'}
         </summary>
         {canAdjustGaze ? (
           <GazePanel
@@ -668,6 +669,20 @@ export default function StudioViewport({
             }
             onChange={(gazeAnchor) => setViewDisplaySettings((previous) => ({ ...previous, gazeAnchor }))}
           />
+        ) : jawRig ? (
+          <div className="studio-row">
+            <label>턱 회전
+              <input type="range" min={0} max={jawRig.maxDegrees} step={1}
+                value={viewDisplaySettings.gazeAnchor?.jawOpen ?? 0}
+                onChange={event => {
+                  const jawOpen = event.target.valueAsNumber;
+                  setViewDisplaySettings(previous => ({ ...previous, gazeAnchor: { jawOpen } }));
+                }} />
+              {viewDisplaySettings.gazeAnchor?.jawOpen ?? 0}°
+            </label>
+            <button onClick={() => setViewDisplaySettings(previous => ({ ...previous, gazeAnchor: undefined }))}>중립 복귀</button>
+            <small>닫힌 입의 하악 변형 확인용 · 측정값은 중립 기준</small>
+          </div>
         ) : (
           <p>모델 보기에서 좌우 안구 본이 연결된 모델의 시선을 조절할 수 있습니다.</p>
         )}

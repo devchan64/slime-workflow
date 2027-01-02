@@ -434,8 +434,14 @@ def _compare_lids(root, stage, strengths, comparison):
 
 
 def run(root: Path, request: dict):
-    from . import profile_recipe
+    from . import profile_recipe, garam_jaw
 
+    if request.get(STAGE) == garam_jaw.STAGE:
+        from . import jaw_review
+
+        if request.keys() - {PROJECT, STAGE, REVIEW_REVISION}:
+            raise ValueError("가람 턱선은 프로젝트, 단계, 새 검수 번호만 지정하세요.")
+        return jaw_review.run(root, request.get(REVIEW_REVISION))
     if isinstance(request.get(STAGE), str) and request[STAGE] in profile_recipe.RECIPES:
         return profile_recipe.run(root, request)
     if request.keys() - {

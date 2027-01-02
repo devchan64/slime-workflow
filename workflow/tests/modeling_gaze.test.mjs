@@ -138,3 +138,19 @@ test('발음 전환은 이전 입 모양을 해제하고 시선과 눈 감기를
   assert.equal(rounded.yaw, 4);
   assert.equal(anchor.lipSmile, 1);
 });
+
+test('통합 가람 리그는 안구 본 없이 턱만 4도까지 회전하고 중립으로 복귀한다', () => {
+  const root = new Group();
+  const jaw = new Bone();
+  jaw.name = 'Jaw';
+  root.add(jaw);
+  assert.equal(createGazePreview(root), null);
+  jaw.userData.garamJawSource = 'registered';
+  const preview = createGazePreview(root);
+  for (const angle of [4, 12, 4]) {
+    preview({ jawOpen: angle });
+    assert.ok(Math.abs(jaw.rotation.x - 4 * Math.PI / 180) < 1e-6);
+  }
+  preview();
+  assert.ok(Math.abs(jaw.rotation.x) < 1e-8);
+});

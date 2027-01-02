@@ -543,7 +543,7 @@ def revision_result(record):
 def studio_capabilities():
     """현재 게이트웨이가 제공하는 제작 단계와 표정 검사 옵션을 프로젝트 조회 없이 반환한다."""
     from . import face_motion_review as motion, replay_review as replay
-    from . import profile_recipe, production_stages, side_profile
+    from . import profile_recipe, production_stages, side_profile, garam_jaw
 
     return dict(
         productionStages=production_stages.production_stages(),
@@ -554,6 +554,7 @@ def studio_capabilities():
         ],
         faceInspection=dict(
             sideProfile=side_profile.capabilities(),
+            jawReplay=dict(stage=garam_jaw.STAGE, source=garam_jaw.SOURCE, angles=garam_jaw.OPEN_DEGREES),
             maxWorkers=motion.MAX_WORKERS,
             parallelSegments=list(motion.PARALLEL_SEGMENTS),
             requiresFullHeadForParallel=True,

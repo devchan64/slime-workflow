@@ -97,7 +97,10 @@ def outer_depths(vertices, triangles, heights):
 
 def measure(root, key, entry, reference, settings, samples):
     data = work_review.read_asset(root, entry, work_review.MODEL)
-    vertices, triangles, _ = collect_world_geometry(parse_binary_model(data, readonly=True))
+    from . import garam_jaw
+
+    model = parse_binary_model(data, readonly=True)
+    vertices, triangles, _ = collect_world_geometry(model)
     rows, heights, targets, foreground = reference
     actual = outer_depths(vertices * MM, triangles, heights)
     error = actual - targets
@@ -119,6 +122,8 @@ def measure(root, key, entry, reference, settings, samples):
                   viewPath=VIEW_PATH + "?" + query, maeMm=float(np.abs(error).mean()),
                   regions=regions, guideRows=guides, rowCount=len(rows),
                   headSilhouette=head_silhouette.inspect(vertices, triangles, foreground, CALIBRATION))
+    if garam_jaw.JAW in model.names:
+        result["jawRig"] = garam_jaw.inspect_rig(model, result["headSilhouette"]["jawBoundary"])
     if samples:
         result["samples"] = [sample(i) for i in range(len(rows))]
     return result

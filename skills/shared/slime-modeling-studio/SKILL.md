@@ -30,6 +30,8 @@ description: SLIME 모델링 스튜디오에서 MCP로 게임용 인간형·마�
 | 8. 장착 | 표준 리그에서 장비가 없을 때 studio-model의 equip으로 기본 롱소드를 장착한다. 원래 몸체, 좌우 파지점과 검끝을 대조한다. 임의 무기 호환을 가정하지 않는다. |
 | 9. 모션 | [입력 예시](../../../docs/modeling-studio/architecture-main.md)에 따라 studio-motion에 기존 작업 job을 연결한다. studio-trajectory로 손과 검끝을 읽고 필요한 구간만 studio-curve로 조정한다. 원본과 수정본의 같은 프레임에서 접지·손 이탈·관통을 다시 확인한다. 게임 발행은 별도다. |
 
+가람 통합 메시의 턱을 다룰 때는 [하악 바인딩과 턱선 재현](references/face-sections.md#가람-통합-메시-하악-바인딩과-턱선-재현)을 적용한다. 외곽 유지, 내부 턱선, 본 회전 결과를 각각 판정한다.
+
 ## 저장과 재시도
 
 - 3~6단계의 메시 수정은 studio-preview-geometry에서 먼저 검사한다. [후보 비교](references/production.md#같은-기준본에서-후보-비교)를 거친 후에만 studio-apply-geometry에 동일한 edits, sourceHash, candidateHash, requestId와 기준 base를 보낸다. requestId는 저장 시 정해 동일 요청 재시도에 유지한다.
