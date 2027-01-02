@@ -1,3 +1,4 @@
+import { ReviewCompare } from './ReviewCompare.jsx';
 import { ProfileLayer, ProfileTools } from './SideProfile.jsx';
 import { profileDefaults, readProfileLink } from './SideProfile.mjs';
 import { fullSection, sectionChoices, sectionEyes, sectionLimit } from './SectionReview.mjs';
@@ -130,6 +131,7 @@ function StudioMetrics({ asset: studioRevisionData, frame: currentFrameNumber })
   );
 }
 export default function StudioViewport({
+  focusedReview,
   preferences,
   asset: studioRevisionData,
   save: saveStudioRevision,
@@ -213,7 +215,8 @@ export default function StudioViewport({
   });
   const [exportProgressFrame, setExportProgressFrame] = useState(0);
   const [headCenter, setHeadCenter] = useState(null);
-  const [isRendererReady, setIsRendererReady] = useState(false);
+  const [readyScene, setReadyScene] = useState(null);
+  const isRendererReady = readyScene?.asset === studioRevisionData && readyScene.mode === comparisonViewMode;
   const studioCanvasElement = useRef(),
     studioRenderSession = useRef(),
     savedCameraState = useRef();
@@ -223,6 +226,11 @@ export default function StudioViewport({
   }, [studioRevisionData.project, studioRevisionData.revision, studioRevisionData.reviewId]);
   const isModelView = comparisonViewMode === modelOnlyMode;
   const profileLayer = useRef(null);
+  const [tool, setTool] = useState('camera');
+  const [direction, setDirection] = useState('');
+  const [reference, setReference] = useState(null);
+  const [position, setPosition] = useState(50);
+  const [showMissing, setShowMissing] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileSettings, setProfileSettings] = useState(profileDefaults);
   const hasProfile = isModelView && !!studioRevisionData.sideBodySheet && !!studioRevisionData.sideHeadSheet;
@@ -269,7 +277,9 @@ export default function StudioViewport({
   ]);
   const [inspectPoint, setInspectPoint] = useState(false);
   const inspectingSurface = Boolean(isModelView && activeGuide);
-  const dividerPercent = inspectingSurface && compareLighting ? splitPosition : 0;
+  const comparing = focusedReview && isModelView && tool === 'compare' &&
+    reference && reference.reviewId !== studioRevisionData.reviewId;
+  const dividerPercent = !comparing && inspectingSurface && compareLighting ? splitPosition : 0;
   useEffect(() => {
     if (!inspectingSurface) setInspectPoint(false);
   }, [inspectingSurface]);
@@ -288,8 +298,9 @@ export default function StudioViewport({
       });
   }, [studioRevisionData]);
   useEffect(() => {
+    let stopWatching;
     let isSessionActive = true;
-    setIsRendererReady(false);
+    setReadyScene(null);
     createStudioRenderer(
       studioCanvasElement.current,
       displayedStudioAsset,
@@ -309,6 +320,7 @@ export default function StudioViewport({
         }
         const linkedProfile = hasProfile && readProfileLink(window.location.search, studioRevisionData.reviewId);
         if (linkedProfile) {
+          setTool('profile');
           setProfileSettings(linkedProfile);
           setProfileOpen(true);
           activeRenderSession.focusProfile(true);
@@ -319,13 +331,21 @@ export default function StudioViewport({
         // 기존 분리형 두상은 전용 중심을 유지하고 통합 모델은 버튼을 누를 때만 확대한다.
         setHeadCenter(isModelView ? (portraitMeshPart?.center ?? activeRenderSession.readSkinnedHeadCenter()) : null);
         studioRenderSession.current = activeRenderSession;
-        setIsRendererReady(true);
+        if (studioRevisionData.reviewId) stopWatching = activeRenderSession.watchCamera(() => {
+          const [axis] = activeRenderSession.readStudioCamera();
+          const match = Object.entries(studioCameraDirections).find(([, vector]) =>
+            vector.reduce((sum, value, i) => sum + value * axis[i], 0) >
+              Math.hypot(...axis) * Math.hypot(...vector) * 0.99999);
+          setDirection(match?.[0] ?? '자유 시점');
+        });
+        setReadyScene({ asset: studioRevisionData, mode: comparisonViewMode, session: activeRenderSession });
       })
       .catch((renderFailureReason) => {
         if (isSessionActive) reportStudioError(renderFailureReason.message);
       });
     return () => {
       isSessionActive = false;
+      stopWatching?.();
       if (studioRenderSession.current)
         savedCameraState.current = studioRenderSession.current.readStudioCamera();
       studioRenderSession.current?.dispose();
@@ -421,9 +441,21 @@ export default function StudioViewport({
     : isModelView
       ? '비교 방식에서 모션을 선택하세요.'
       : '';
+  const profileButtons = <>
+        {hasProfile && (
+          <button disabled={!isRendererReady} aria-pressed={profileOpen}
+            onClick={() => {
+              if (!profileOpen) studioRenderSession.current?.focusProfile(true);
+              setProfileOpen(!profileOpen);
+            }}>
+            {profileOpen ? '측면 가이드 닫기' : '측면 가이드'}
+          </button>
+        )}
+  </>;
   return (
     <fieldset
       className="studio-working"
+      data-tool={focusedReview ? tool : undefined}
       style={
         exportProgressFrame
           ? {
@@ -433,7 +465,30 @@ export default function StudioViewport({
       }
       disabled={!!exportProgressFrame}
     >
-      <div className="studio-row">
+      {focusedReview && (
+        <div className="studio-row review-tools" role="group" aria-label="검수 도구">
+          {Object.entries({camera:'시점·조명', profile:'원화 비교', face:'두상·얼굴', structure:'구조',
+            section:'단면', motion:'모션', compare:'A/B 비교'}).map(([key, label]) =>
+            <button key={key} aria-pressed={tool === key} onClick={() => setTool(key)}>{label}</button>)}
+        </div>
+      )}
+      {focusedReview && tool === 'compare' && (
+        <section className="studio-row review-comparison">
+          <strong>A · {reference?.reviewId ?? '미지정'}　 B · {studioRevisionData.reviewId}</strong>
+          <button onClick={() => {setReference(studioRevisionData); setPosition(50);}}>현재 검수본을 A로 고정</button>
+          {reference && <button onClick={() => setReference(null)}>고정 해제</button>}
+          {comparing ? <>
+            <button onClick={() => setPosition(100)}>A만</button>
+            <button onClick={() => setPosition(50)}>반씩</button>
+            <button onClick={() => setPosition(0)}>B만</button>
+            <label>A 영역 <input type="range" value={position}
+              onChange={event => setPosition(event.target.valueAsNumber)} />{position}%</label>
+            <small>시점과 배율은 함께 움직입니다. 표정과 측정값은 B 기준입니다.</small>
+          </> : <small>A를 고정한 뒤 상단에서 다른 작업 검수본을 선택하세요.</small>}
+        </section>
+      )}
+      <div className="studio-row review-camera">
+        {focusedReview && <strong>현재 방향 · {isRendererReady ? direction : "준비 중"}</strong>}
         <label>
           검수 셰이더{' '}
           <select
@@ -454,18 +509,11 @@ export default function StudioViewport({
             ))}
           </select>
         </label>
-        {hasProfile && (
-          <button disabled={!isRendererReady} aria-pressed={profileOpen}
-            onClick={() => {
-              if (!profileOpen) studioRenderSession.current?.focusProfile(true);
-              setProfileOpen(!profileOpen);
-            }}>
-            {profileOpen ? '측면 가이드 닫기' : '측면 가이드'}
-          </button>
-        )}
+        {!focusedReview && profileButtons}
         {Object.keys(studioCameraDirections).map((displayLabelText) => (
           <button
             key={displayLabelText}
+            aria-pressed={focusedReview ? direction === displayLabelText : undefined}
             onClick={() =>
               studioRenderSession.current?.setStudioCamera(studioCameraDirections[displayLabelText])
             }
@@ -507,7 +555,7 @@ export default function StudioViewport({
         </label>
       </div>
       {!showModelEditor && (
-        <div className="studio-row">
+        <div className="studio-row review-motion">
           <select
             disabled={!studioRevisionData.tracks}
             aria-label="비교 방식"
@@ -625,12 +673,17 @@ export default function StudioViewport({
             {label}
           </button>
         ))}
+        {focusedReview && Object.keys(portraitParts).some(key => !isModelView ||
+          !studioRevisionData.structure.parts.some(({name}) => portraitPartForName(name) === key)) &&
+          <button aria-expanded={showMissing} onClick={() => setShowMissing(!showMissing)}>
+            미사용 부위 {showMissing ? '접기' : '보기'}
+          </button>}
         {Object.entries(portraitParts).map(([key, part]) => {
           const available =
             isModelView &&
             studioRevisionData.structure.parts.some(({ name }) => portraitPartForName(name) === key);
           return (
-            <label key={key}>
+            <label key={key} hidden={focusedReview && !available && !showMissing}>
               {part.label}{' '}
               <select
                 disabled={!available}
@@ -687,10 +740,16 @@ export default function StudioViewport({
           <p>모델 보기에서 좌우 안구 본이 연결된 모델의 시선을 조절할 수 있습니다.</p>
         )}
       </details>
+      {(focusedReview || (hasProfile && profileOpen)) && <div className="review-profile">
+        {focusedReview && <div className="studio-row">
+          {profileButtons}
+          {!hasProfile && focusedReview && <small>원화가 연결된 검수본을 선택하세요.</small>}
+        </div>}
       {hasProfile && profileOpen && (
         <ProfileTools settings={profileSettings} update={setProfileSettings}
           focus={head => studioRenderSession.current?.focusProfile(head)} />
       )}
+      </div>}
       <div className="studio-grid">
         <aside className="studio-browser">
           <details {...panelProps(panelNames.meshes)}>
@@ -746,15 +805,19 @@ export default function StudioViewport({
           <div className="studio-view" data-panels={selectedStageKeys.length}>
             <canvas key={comparisonViewMode} ref={studioCanvasElement} aria-label="모델과 무기 궤적" />
             {hasProfile && <ProfileLayer layer={profileLayer} review={studioRevisionData}
-              settings={profileSettings} visible={profileOpen} />}
-            {inspectingSurface && compareLighting && (
+              settings={profileSettings} visible={profileOpen && !comparing} />}
+            {comparing && isRendererReady &&
+              <ReviewCompare reference={reference} current={studioRevisionData.reviewId}
+                session={readyScene.session} stages={selectedStageKeys}
+                settings={viewDisplaySettings} section={section} position={position} />}
+            {!comparing && inspectingSurface && compareLighting && (
               <>
                 <div className="studio-divider" aria-hidden="true" style={{ left: splitPosition + '%' }} />
                 <span style={{ bottom: '2%', left: '2%' }}>기존 조명</span>
                 <span style={{ bottom: '2%', right: '2%' }}>{activeGuide.label}</span>
               </>
             )}
-            {selectedStageKeys.map((motionStageRecord, currentItemIndex) => (
+            {!comparing && selectedStageKeys.map((motionStageRecord, currentItemIndex) => (
               <span
                 key={motionStageRecord}
                 style={{

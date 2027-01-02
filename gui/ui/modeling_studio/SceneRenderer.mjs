@@ -504,6 +504,11 @@ export async function createStudioRenderer(
   cameraOrbitControls.addEventListener('change', drawStudioScene);
   viewportCanvasElement.addEventListener('dblclick', pickStudioVertex);
   return {
+    watchCamera(listener) {
+      cameraOrbitControls.addEventListener('change', listener);
+      listener();
+      return () => cameraOrbitControls.removeEventListener('change', listener);
+    },
     setStudioCamera,
     fitMotionCamera,
     focusProfile(head) {

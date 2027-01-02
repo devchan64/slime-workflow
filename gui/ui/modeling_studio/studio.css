@@ -457,21 +457,21 @@
   gap: 8px;
 
   > :is(header, details, a, h1, .generator-page-identity, .studio-project-summary, nav),
-  > fieldset.studio-row > :not(.studio-review-picker),
+  > fieldset.studio-row > :not(.studio-review-picker, .studio-review-step),
   > [aria-label='작업 검수 전환'] button {
     display: none;
   }
   .studio-review-picker {
     flex: 1;
-    color: var(--muted);
+    color: var(--muted, #a9c0c4);
   }
   .studio-review-picker select {
-    flex: 1 1 12rem;
+    flex: 1 1 0;
     width: 0;
     font-weight: 600;
   }
   > [aria-label='작업 검수 전환'] {
-    color: var(--muted);
+    color: var(--muted, #a9c0c4);
     font-size: .875rem;
   }
   .studio-working {
@@ -492,13 +492,13 @@
     grid-column: 1;
     grid-row: 1 / span 40;
     position: sticky;
-    top: 12px;
+    top: 4rem;
     height: clamp(22rem, calc(100dvh - 13rem), 65rem);
   }
   .studio-working > .studio-row, .studio-browser {
     padding: 12px;
-    background: var(--panel);
-    border: 1px solid var(--line);
+    background: var(--panel, #112d31);
+    border: 1px solid var(--line, #2a494d);
     border-radius: 12px;
     box-sizing: border-box;
   }
@@ -512,16 +512,41 @@
   .studio-browser details[open] {
     flex-basis: 100%;
   }
-  .studio-working > .studio-row:first-child { order: -3; }
-  .studio-working > .studio-portrait-tools { order: -2; }
-  .studio-working > .studio-row::before, .studio-browser::before {
-    flex-basis: 100%;
-    font-weight: 700;
-    color: var(--accent);
+  .studio-project-picker {
+    position: sticky;
+    top: 0;
+    z-index: 6;
+    padding-block: 6px;
+    background: var(--page, #081f23);
+    border-bottom: 1px solid var(--line, #2a494d);
   }
-  .studio-working > .studio-row:first-child::before { content: '시점과 조명'; }
-  .studio-portrait-tools::before { content: '두상과 얼굴'; }
-  .studio-browser::before { content: '모델 구조'; }
+  .review-tools {
+    order: -3;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(6rem, 1fr));
+    padding: 8px;
+  }
+  .review-tools button { padding-inline: 4px; }
+  .review-comparison input[type='range'] { max-width: min(11rem, 42cqw); }
+  .studio-project-picker .studio-review-picker { flex-wrap: nowrap; }
+  .studio-project-picker .studio-review-step { flex: none; }
+  .review-profile > .studio-row { margin-bottom: 8px; }
+  .review-camera strong, .review-comparison strong { flex-basis: 100%; }
+  .studio-working label[hidden],
+  [data-tool]:not([data-tool='camera']) :is(.review-camera, .studio-surface-guide),
+  [data-tool]:not([data-tool='profile']) .review-profile,
+  [data-tool]:not([data-tool='face']) :is(.studio-portrait-tools, .studio-gaze-tools),
+  [data-tool]:not([data-tool='structure']) :is(.studio-browser, .studio-properties),
+  [data-tool]:not([data-tool='section']) .studio-section-tools,
+  [data-tool]:not([data-tool='motion']) :is(.review-motion, .studio-player > fieldset) {
+    display: none;
+  }
+  .studio-view .review-reference {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+  }
+  .studio-working :focus-visible { scroll-margin-top: 4rem; }
   @container (max-width: 58rem) {
     .studio-working {
       display: flex;
@@ -530,13 +555,13 @@
     }
     .studio-player > .studio-view {
       order: -4;
-      top: 0;
+      top: 3.6rem;
       z-index: 4;
       height: clamp(12rem, 42dvh, 30rem);
-      background: var(--page);
+      background: var(--page, #081f23);
     }
     .studio-working :focus-visible {
-      scroll-margin-top: calc(42dvh + 1rem);
+      scroll-margin-top: calc(42dvh + 5rem);
     }
   }
 }

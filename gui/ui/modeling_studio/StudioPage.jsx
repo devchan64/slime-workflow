@@ -690,6 +690,7 @@ export default function ModelingStudioPage() {
   const [focusReviews, setFocusReviews] = useState(true);
   const focusedReview = Boolean(studioRevisionData?.reviewId && focusReviews);
   const [useWideWorkspace, setUseWideWorkspace] = useState(false);
+  const reviewIndex = studioRevisionData?.workReviews?.findIndex(item => item.id === studioRevisionData.reviewId) ?? -1;
   const latestRevisionNumber = studioRevisionData?.revisions.at(-1);
   async function performStudioOperation(studioOperationTask) {
     if (studioOperationLock.current) return;
@@ -821,7 +822,7 @@ export default function ModelingStudioPage() {
             </button>
           </nav>
         )}
-        <fieldset disabled={isStudioBusy} className="studio-row">
+        <fieldset disabled={isStudioBusy} className="studio-row studio-project-picker">
           <label>
             프로젝트
             <select
@@ -874,6 +875,14 @@ export default function ModelingStudioPage() {
               </select>
             </label>
           )}
+          {focusedReview && [-1, 1].map(step => {
+            const adjacent = studioRevisionData.workReviews[reviewIndex + step];
+            const label = step < 0 ? '이전' : '다음';
+            return <button key={step} className="studio-review-step" disabled={!adjacent}
+              title={adjacent?.label ?? label + ' 검수본 없음'} aria-label={label + ' 검수본'}
+              onClick={() => performStudioOperation(() => openStudioProject(
+                studioRevisionData.project, studioRevisionData.revision, adjacent.id))}>{label}</button>;
+          })}
           <button
             onClick={() => performStudioOperation(() => refreshStudioProjects(studioRevisionData?.project))}
           >
@@ -956,6 +965,7 @@ export default function ModelingStudioPage() {
               <p role="status">이전 리비전은 읽기 전용입니다. 편집하려면 위에서 새 리비전을 만드세요.</p>
             )}
             <StudioViewport
+              focusedReview={focusedReview}
               preferences={viewportPreferences}
               activeWorkspaceStage={activeWorkspaceStage}
               openRevisionNumber={(revisionNumberValue) =>
