@@ -108,3 +108,31 @@ class PanelTest(unittest.TestCase):
             self.lines(), z, old, shifted, np.array([reach.CROWN] * 4)
         )
         np.testing.assert_allclose(result, z)
+
+    def test_sweep_limits_and_review_paths(self):
+        from scripts import head_panel_sweep as sweep
+
+        self.assertEqual(
+            sweep.inputs(dict(revision="r27.31", radii=[14, 6, 14])),
+            ("r27.30", "r27.31", [6, 14]),
+        )
+        for bad in (
+            dict(base="../r27.30"),
+            dict(radii=[]),
+            dict(radii=[True]),
+            dict(radii=[51]),
+        ):
+            with self.assertRaises(ValueError):
+                sweep.inputs(dict(revision="r27.31", **bad))
+
+    def test_sweep_signed_depth(self):
+        from scripts import head_panel_sweep as sweep
+
+        result = sweep.measure(
+            np.array([10.0]),
+            np.array([0, 0, 0]),
+            np.array([8.0, 11.0, 0.0]),
+            {"sample": np.array([True, True, False])},
+        )
+        self.assertEqual(result["sample"]["ahead"], 1)
+        self.assertEqual(result["sample"]["mean"], 1.5)

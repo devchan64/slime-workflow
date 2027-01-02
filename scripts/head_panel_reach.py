@@ -100,7 +100,9 @@ def stats(values, heights, mask):
     }
 
 
-def protected_fit(lines, z, prior, samples, area):
+def protected_fit(
+    lines, z, prior, samples, area, *, focus=None, radius_limit=14, ear_budget=0
+):
     """기존 비교 축에서 부위별 절대 오차 총합이 증가하지 않게 한다."""
     from scipy.optimize import linprog
 
@@ -124,17 +126,22 @@ def protected_fit(lines, z, prior, samples, area):
         if i != j:
             rows.extend([eye[i] - eye[j], eye[j] - eye[i]])
             limits.extend([0, 0])
-        radius = 14 if np.any(regions(y, x) != OTHER) else 0
+        radius = radius_limit if np.any(regions(y, x) != OTHER) else 0
+        if focus is not None and not np.isin(area[index == i], (CROWN, EAR)).any():
+            radius = 0
         bounds.append((z[i] - radius, z[i] + radius))
     base = np.abs(original - z[index])
     restrictions = []
     for name in COLORS:
         keep = (area == name) & np.isfinite(original)
-        restrictions.append((keep, base[keep].sum()))
+        budget = ear_budget if name == EAR else 0
+        restrictions.append((keep, base[keep].sum() + budget * keep.sum()))
     matrix = list(np.pad(np.array(rows), ((0, 0), (0, 1))))
     objective = np.r_[np.zeros(len(lines)), 1.0]
     valid = np.isfinite(current)
     weights = np.where(area == EAR, 3.0, 1.0)
+    if focus is not None:
+        weights = np.where(focus, 1.0, 0.0)
     candidate = z
     # 절댓값 합의 지지평면을 추가한다. 매 반복마다 모든 표본에서 다시 검사한다.
     for _ in range(100):
