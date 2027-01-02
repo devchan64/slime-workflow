@@ -15,12 +15,14 @@ from workflow.domains.modeling_studio import (
     contacts,
     display_glb,
     geometry,
+    lip_weights,
     ocular_rig,
     patch_rebuild,
     surface,
 )
 from workflow.domains.modeling_studio import replay_mouth as mouth
 
+JAW_PENALTY_OPTION = "--jaw-penalty"
 LIP_PROFILE_OPTION = "--lip-profile"
 CLIP = "JawCheck"
 WIDTH = 25
@@ -179,7 +181,7 @@ def check_vertex_counts(model):
                     )
 
 
-def build(data, *, lip_profile=None):
+def build(data, *, lip_profile=None, jaw_penalty=None):
     model = geometry.parse_binary_model(data)
     check_vertex_counts(model)
     part = surface.read_part(model, 0)
@@ -208,6 +210,10 @@ def build(data, *, lip_profile=None):
             target[key] = model.append_accessor_values(
                 padded, geometry.GLB_VECTOR_FORMAT, include_value_bounds=True
             )
+    if jaw_penalty is not None:
+        added = np.flatnonzero(used >= len(part[2]))
+        lip_rows = added[: LIP_ROWS * len(rim)].reshape(LIP_ROWS, len(rim))
+        weights = lip_weights.fit(points, faces, weights, lip_rows, jaw_penalty)
     root, jaw = mouth._bind(model, part, weights)
     mouth._add_parts(model, root, jaw)
     times = model.append_accessor_values(
@@ -248,9 +254,13 @@ def pose(model, angle):
     return parts
 
 
-def run(root, source, candidate, out, lip_profile=None):
+def run(root, source, candidate, out, lip_profile=None, jaw_penalty=None):
     views, _, _ = ear.inputs(root, source)
-    data = build((candidate / ear.stage.MODEL).read_bytes(), lip_profile=lip_profile)
+    data = build(
+        (candidate / ear.stage.MODEL).read_bytes(),
+        lip_profile=lip_profile,
+        jaw_penalty=jaw_penalty,
+    )
     model = geometry.parse_binary_model(data, readonly=True)
     sheet = Image.new("L", (900, 450))
     report = []
@@ -286,4 +296,5 @@ if __name__ == "__main__":
         nargs=3,
         metavar=("HALF_WIDTH_MM", "RECESS_MM", "FULLNESS_MM"),
     )
+    parser.add_argument(JAW_PENALTY_OPTION, type=float)
     run(**vars(parser.parse_args()))
