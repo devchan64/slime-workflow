@@ -1710,3 +1710,69 @@ button.gallery-icon-button {display:inline-grid;place-items:center;box-sizing:bo
 .map-rotation-frames {display:grid;max-width:60rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,24rem),1fr));gap:1rem}
 .map-rotation-frames figure {margin:0;min-width:0}
 .map-rotation-frames img {display:block;width:100%;height:auto}
+
+/* 모션 연결 실험은 자체 패널 너비에 따라 미리보기와 구간 설정을 배치한다. */
+.motion-lab .generator-section-card-body {container:motion-lab / inline-size}
+.motion-lab .ui-action-row {align-items:center}
+.motion-lab label:has(>select) {display:flex;align-items:center;gap:.45rem;min-width:0;max-width:100%}
+.motion-lab select {min-width:0}
+.motion-workbench {display:grid;gap:1rem;margin:0;padding:0;border:0;font-variant-numeric:tabular-nums}
+.motion-stage,.motion-inspector {display:grid;align-content:start;gap:.75rem;min-width:0}
+.motion-stage .motion-parts {gap:.4rem}
+.motion-parts button {flex:1 1 auto;display:flex;gap:.6rem;justify-content:center;align-items:baseline}
+.motion-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}
+.motion-preview {border:1px solid var(--line);border-radius:.5rem;overflow:hidden}
+.motion-preview strong {display:block;padding:.4rem .65rem}
+.motion-preview:last-child strong,.motion-metrics tbody tr:nth-child(2) {color:var(--accent-light)}
+.motion-scrub {display:grid;gap:.2rem;min-width:0}
+.motion-scrub span {display:flex;flex-wrap:wrap;justify-content:space-between;gap:.35rem}
+.motion-scrub input {margin:0;min-width:0;accent-color:var(--accent)}
+.motion-metrics {overflow-x:auto}
+.motion-metrics table {width:100%;border-collapse:collapse;white-space:nowrap;font-size:.875rem}
+.motion-metrics :is(td,th) {text-align:right;padding:.4rem;border-bottom:1px solid var(--line)}
+.motion-metrics th:first-child {text-align:left}
+.motion-inspector h3 {margin:0 auto 0 0}
+.motion-inspector details {padding:.65rem 0;border-block-start:1px solid var(--line)}
+.motion-inspector summary {cursor:pointer}
+.motion-inspector details[open] summary {margin-bottom:.75rem}
+.motion-anchor,.motion-fields {display:grid;gap:.75rem;grid-template-columns:repeat(auto-fit,minmax(min(100%,13rem),1fr))}
+.motion-anchor {grid-template-columns:repeat(auto-fit,minmax(min(100%,6.5rem),1fr));padding:.75rem;background:var(--canvas);border-radius:.5rem}
+.motion-anchor strong {display:block;margin-top:.3rem;color:var(--accent-light)}
+.motion-fields>* {min-width:0}
+@container motion-lab (min-width: 65rem) {
+  .motion-workbench {grid-template-columns:minmax(0,1fr) 29rem;align-items:start}
+  .motion-stage {position:sticky;top:.5rem}
+}
+.motion-lab .generator-section-card-body > small {display:inline-block;margin:0 .75rem .6rem 0}
+.motion-lab .generator-section-card-body > .ui-action-row {margin:.6rem 0}
+.motion-lab .motion-stage > .ui-action-row {align-items:center}
+@container motion-lab (width < 65rem) {
+  .motion-workbench {gap:.65rem}
+  .motion-stage {display:contents}
+  .motion-workbench :is(input,select,button,summary) {scroll-margin-top:min(42vh,25rem)}
+  @media (min-height: 42rem) {
+    .motion-monitor {position:sticky;top:0;z-index:2;background:var(--surface);padding-block:.25rem}
+    .motion-preview canvas {max-height:25vh;object-fit:contain}
+  }
+}
+.motion-lab .motion-intro {justify-content:space-between}
+.motion-lab .motion-parts button {position:relative;overflow:hidden}
+.motion-lab .motion-parts button[aria-pressed=true] {font-weight:700;box-shadow:inset 0 0 0 1px var(--accent);color:var(--accent-light)}
+.motion-progress {position:absolute;left:0;bottom:0;height:3px;background:var(--accent);pointer-events:none}
+.motion-monitor {min-width:0}
+.motion-monitor .motion-toolbar {margin-bottom:.5rem;gap:.5rem}
+.motion-focus {display:flex;flex-wrap:wrap}
+.motion-focus button:not(:first-child) {border-start-start-radius:0;border-end-start-radius:0}
+.motion-focus button:not(:last-child) {border-start-end-radius:0;border-end-end-radius:0}
+.motion-toolbar button[aria-pressed=true],.motion-controls .motion-play {background:var(--accent);color:var(--on-primary);border-color:var(--accent);font-weight:700}
+.motion-toolbar small {margin-inline-start:auto;font-variant-numeric:tabular-nums}
+.motion-preview canvas {display:block;width:100%;background:var(--canvas);image-rendering:pixelated}
+.motion-overlay canvas {max-height:min(28vh,19rem);object-fit:contain}
+.motion-key {display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;margin-top:.35rem;font-size:.875rem}
+.motion-key span::before {content:"";display:inline-block;width:.65em;height:.65em;margin-inline-end:.4em;background:currentColor}
+.motion-key span:first-child {color:var(--state-warning)}
+.motion-key span:nth-child(2) {color:var(--accent)}
+.motion-controls .motion-play {min-width:5.25rem}
+.motion-controls label:first-of-type {margin-inline-start:auto}
+.motion-guides label {display:flex;align-items:center;gap:.25rem}
+.motion-guides input {accent-color:var(--accent)}

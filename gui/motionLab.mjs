@@ -217,3 +217,30 @@ export function endAt(rows,entry,position){
     [...(complete?[{...row,repeat:complete}]:[]),{...row,count:tail,repeat:1}];
   return [...rows.slice(0,part),...parts,...rows.slice(part+1)];
 }
+
+// 확대는 진단용 렌더링이 끝난 두 화면에서 동일한 영역만 잘라 표시한다.
+export const focusViews=Object.freeze({
+  full:{label:'전체',zoom:1},
+  head:{label:'머리',zoom:2.5,centerY:stage.ground-180},
+  feet:{label:'발',zoom:2.5,centerY:stage.ground},
+});
+
+export function previewWindow(view){
+  const width=Math.round(stage.width/view.zoom);
+  const height=Math.round(stage.height/view.zoom);
+  const x=Math.floor((stage.width-width)/2);
+  const y=Math.min(stage.height-height,Math.max(0,Math.round((view.centerY??stage.height/2)-height/2)));
+  return {x,y,width,height};
+}
+
+// 공통 윤곽에는 실험본의 명암을 남기고 서로 다른 영역만 구분한다.
+export function silhouetteOverlay(registered,experiment,removed,added){
+  const data=experiment.data.slice();
+  for(let i=0;i<data.length;i+=4){
+    const before=registered.data[i+3]>=128,after=data[i+3]>=128;
+    if(before!==after)data.set(after?added:removed,i);
+    else if(after)data[i+3]=155;
+    else data[i+3]=0;
+  }
+  return {...experiment,data};
+}

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {encode} from 'fast-png';
-import {loadMotionClips,alignment,comparisonSide,motionScope,catalog,clipsFor,preset,timeline,segment,endAt,pose,raster,compare,pair,candidates,exportComparison} from './motionLab.mjs';
+import {stage,focusViews,previewWindow,silhouetteOverlay,loadMotionClips,alignment,comparisonSide,motionScope,catalog,clipsFor,preset,timeline,segment,endAt,pose,raster,compare,pair,candidates,exportComparison} from './motionLab.mjs';
 
 const item={path:'assets/characters/harin/animations/walk/walk-v1.png',label:'하린 · 걷기',sha256:'abc'};
 const pixels=new Uint8Array(12*8*4);
@@ -112,4 +112,22 @@ test('배우가 바뀌면 늦게 도착한 이미지의 디코딩과 진행 표�
   const result=loadMotionClips([item],async()=>sheet,controller.signal,()=>assert.fail());
   controller.abort();
   await assert.rejects(result,{name:'AbortError'});
+});
+
+test('전체와 확대 영역은 동일한 중심축과 해당 기준선을 포함한다',()=>{
+  assert.deepEqual(previewWindow(focusViews.full),{x:0,y:0,width:512,height:288});
+  for(const view of [focusViews.head,focusViews.feet]){
+    const {x,y,width,height}=previewWindow(view);
+    assert.ok(Math.abs(x+width/2-stage.width/2)<=.5);
+    assert.ok(y<=view.centerY&&view.centerY<y+height&&y+height<=stage.height);
+  }
+});
+
+test('윤곽 비교는 두 원본을 유지하고 단독 영역만 채색한다',()=>{
+  const before={data:Uint8ClampedArray.from([0,0,0,255,0,0,0,0,1,2,3,255,0,0,0,0])};
+  const after={data:Uint8ClampedArray.from([0,0,0,0,0,0,0,255,4,5,6,255,0,0,0,0])};
+  const source=structuredClone([before,after]);
+  const result=silhouetteOverlay(before,after,[1,0,0,255],[0,1,0,255]);
+  assert.deepEqual([...result.data],[1,0,0,255,0,1,0,255,4,5,6,155,0,0,0,0]);
+  assert.deepEqual([before,after],source);
 });
