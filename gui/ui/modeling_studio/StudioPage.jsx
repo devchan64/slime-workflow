@@ -1,3 +1,4 @@
+import { guideViews } from './SideProfile.mjs';
 import React, { useEffect, useRef, useState } from 'react';
 import ReferenceGuides from './ReferenceGuides.jsx';
 import GeneratorPageIdentity from '../../GeneratorPageIdentity.jsx';
@@ -616,7 +617,7 @@ async function loadStudioRevision(projectNameValue, projectRevisionNumber, revie
     const review = await executeStudioCommand(commands.file, { project, revision, reviewId, kind: kinds.model });
     return {
       project, revision, revisions, workReviews, reviewId, reviewLabel: review.label,
-      headSilhouette: review.headSilhouette, jawRig: review.jawRig,
+      symmetry: review.symmetry, guideAngles: review.guideAngles, registeredSheets: review.registeredSheets, sheetRegistration: review.sheetRegistration, napeReview: review.napeReview, headSilhouette: review.headSilhouette, jawRig: review.jawRig,
       sideBodySheet: review.sideBodySheet, sideHeadSheet: review.sideHeadSheet,
       model: review.data, sourceModel: review.data, structure: review.structure,
       comparison: review.comparison, shapeEvidence: review.shapeEvidence, lidSections: review.lidSections, irisOptics: review.irisOptics, irisFit: review.irisFit,
@@ -1054,6 +1055,10 @@ export default function ModelingStudioPage() {
             )}
             {studioRevisionData.headSilhouette && (
               <>
+                <SheetAudit review={studioRevisionData} />
+                {studioRevisionData.symmetry && <SymmetryAudit report={studioRevisionData.symmetry} registration={studioRevisionData.sheetRegistration} />}
+                {studioRevisionData.guideAngles && <GuideAngles report={studioRevisionData.guideAngles} />}
+                {studioRevisionData.napeReview && <NapeReview report={studioRevisionData.napeReview} />}
                 <HeadSilhouette report={studioRevisionData.headSilhouette} />
                 {studioRevisionData.headSilhouette.jawBoundary && (
                   <JawBoundary report={studioRevisionData.headSilhouette.jawBoundary}
@@ -1473,4 +1478,124 @@ function JawBoundary({ report, sheet, rig }) {
       <small>잠정 기준은 전 구간 연속 측정, 평균 {limits.maeMm} mm · 최대 {limits.maxMm} mm · 좌우 {limits.asymmetryMm} mm 이내입니다. 뼈 위치는 측정하지 않습니다.</small>
     </details>
   );
+}
+
+function NapeReview({ report }) {
+  if (report.unavailable) return <p>후두부·목 측정 불가 · {report.unavailable}</p>;
+  const rows = [
+    ['후두부 하단 외곽 폭', report.rearOutline],
+    ['후면 내부 경계 간격', report.innerBoundary],
+    ['측면 뒷목 돌출량', report.nape],
+    ['목 앞뒤 두께', report.thickness],
+  ];
+  const { reference, model } = report.minimum;
+  return <details open>
+    <summary>후두부·목 접합부 검수</summary>
+    <p>전신 배율 기준 mm · 원화 가이드에서 ‘후면 두상’을 선택하세요.</p>
+    <table>
+      <thead><tr><th>항목 / 원화 행</th><th>원화</th><th>모델</th><th>평균 절대차</th><th>최대차 / 행</th></tr></thead>
+      <tbody>
+        {rows.map(([label, data]) => <tr key={label}>
+          <th>{label} {data?.rows.join('–')}</th>
+          {data ? <>
+            <td>{data.referenceMm.toFixed(2)}</td><td>{data.modelMm.toFixed(2)}</td>
+            <td>{data.maeMm.toFixed(2)}</td><td>{data.maxMm.toFixed(2)} / {data.peakRow}</td>
+          </> : <td colSpan={4}>깊이 경계 확인 불가</td>}
+        </tr>)}
+        <tr><th>목 최소 폭 / 높이</th>{[reference, model].map((point, index) =>
+          <td key={index}>{point.widthMm.toFixed(2)} / {point.heightMm.toFixed(2)}</td>)}
+          <td colSpan={2}>445–514행 중 첫 최소점</td></tr>
+      </tbody>
+    </table>
+    <details><summary>높이별 후면 폭 수축률 · 음수는 확장</summary>
+      <table><thead><tr><th>원화 행</th><th>원화</th><th>모델</th><th>차이</th></tr></thead>
+        <tbody>{report.contraction.map(band => <tr key={band.rows[0]}>
+          <td>{band.rows.join('–')}</td><td>{band.referencePct.toFixed(2)}%</td>
+          <td>{band.modelPct.toFixed(2)}%</td><td>{(band.modelPct - band.referencePct).toFixed(2)}%p</td>
+        </tr>)}</tbody></table>
+    </details>
+    <small>내부 선은 깊이 변화와 비교한 추정치입니다. 목 두께는 턱 아래 노출 구간만 측정합니다. 가이드 조절은 수치에 영향을 주지 않습니다.</small>
+  </details>;
+}
+
+function SheetAudit({ review }) {
+  const status = review.sheetRegistration;
+  const marks = status?.landmarks;
+  if (!status?.verified) return <p role="alert">보정 시트 검수 보류 · {status?.reason ?? '검증 기록 없음'}</p>;
+  return <details>
+    <summary>보정 캐시 {Object.keys(status.hashes).length}장 확인 · 정후면 두상 IoU {(status.headIoU * 100).toFixed(2)}% · 전신 {(status.bodyIoU * 100).toFixed(2)}%</summary>
+    {marks && <section>
+      <strong>{status.cache} · 귀와 턱 옆선 {marks.passed ? '기준 충족' : '재검토'}</strong>
+      <p>정면과 반전한 후면의 차이 · 왼쪽 보정 전 / 오른쪽 보정 후 · 주황은 정면에만, 파랑은 후면에만 있는 영역</p>
+      {status.differencePreview && <img style={{width:'100%', maxWidth:880}} src={referencePngPrefix + status.differencePreview} alt="두상 정후면 국소 보정 전후 차이" />}
+      {status.bodyPreview && <details><summary>전신 보정 전후 차이 · 최대 이동 {status.localBody.maxShiftPx.toFixed(2)}px</summary>
+        <img style={{width:"100%", maxWidth:896}} src={referencePngPrefix + status.bodyPreview} alt="전신 정후면 국소 보정 전후 차이" />
+      </details>}
+      <p>귀 8개 기준점 평균 절대차 {marks.beforeMaePx.toFixed(2)} → {marks.afterMaePx.toFixed(2)}px · 각 {marks.limitPx}px 이내</p>
+      <p>턱 옆선 독립 검증 {marks.jawSamples}점 · 평균 절대차 {marks.jawBeforeMaePx.toFixed(2)} → {marks.jawMaePx.toFixed(2)}px · 최대 {marks.jawMaxPx}px / 허용 {marks.jawLimitPx}px</p>
+      <table>
+        <thead><tr><th>기준점 (px)</th><th>정면</th><th>후면 보정 전</th><th>보정 후</th><th>절대차</th></tr></thead>
+        <tbody>{marks.rows.map(row => <tr key={row.label}>
+          <th>{row.label}{!row.control && ' · 참고'}</th>
+          <td>{row.target}</td><td>{row.before}</td><td>{row.after}</td><td>{row.errorPx}</td>
+        </tr>)}</tbody>
+      </table>
+      <small>X는 각 바깥 모서리에서 안쪽으로 잰 거리입니다. 턱끝은 후면에서 가려져 제외합니다.</small>
+    </section>}
+    <p>원본·변환·이미지 해시 일치. 후면을 반전해 정면과 비교한 수치입니다. 사선은 높이만 정렬했습니다.</p>
+    <div style={{display:'grid',gridTemplateColumns:'repeat(2,minmax(0,1fr))'}}>
+      {Object.entries(guideViews).map(([key, view]) => <figure key={key} style={{margin:4}}>
+        <img alt={view.label} style={{width:'100%',height:180,objectFit:'contain'}}
+          src={referencePngPrefix + review.registeredSheets[key]} />
+        <figcaption>{view.label} · {status.hashes[key].slice(0, 10)}</figcaption>
+      </figure>)}
+    </div>
+  </details>;
+}
+
+function GuideAngles({ report }) {
+  if (report.unavailable) return <p>사선 탐색 보류 · {report.unavailable}</p>;
+  const percent = value => (100 * value).toFixed(2) + '%';
+  return <details open>
+    <summary>전·후·측면 실루엣과 사선 자동 탐색</summary>
+    <table>
+      <thead><tr><th>기준 방향</th><th>실루엣 IoU</th><th>방향별 기준 {percent(report.threshold)}</th></tr></thead>
+      <tbody>{Object.entries(report.fixed).map(([key, score]) =>
+        <tr key={key}><th>{guideViews[key].label}</th><td>{percent(score)}</td>
+          <td>{score >= report.threshold ? '충족' : '미달'}</td></tr>)}</tbody>
+    </table>
+    <table>
+      <thead><tr><th>사선</th><th>최고점</th><th>IoU</th><th>근접 범위</th><th>상태</th></tr></thead>
+      <tbody>{Object.entries(report.estimates).map(([key, fit]) =>
+        <tr key={key}><th>{guideViews[key].label}</th><td>{fit.angle}°</td><td>{percent(fit.iou)}</td>
+          <td>{fit.nearDegrees.join('–')}°</td><td>{fit.provisional ? '기준 미달 · 잠정' : '추정'}{fit.uncertain && ' · 불확실'}</td></tr>)}</tbody>
+    </table>
+    <small>얼굴은 두상 상단 440행을 비교합니다. 근접 범위는 최고점과 {(report.nearIoU * 100).toFixed(1)}%p 이내인 탐색값입니다.
+      원화 가이드에서 사선을 선택하면 해당 각도와 좌우 위치를 적용합니다.</small>
+  </details>;
+}
+
+const symmetryRegions = {head:'두상', nape:'뒷목', torso:'몸통', arms:'팔·손', legs:'다리·발'};
+
+function SymmetryAudit({ report, registration }) {
+  if (report.unavailable) return <p>대칭 검수 보류 · {report.unavailable}</p>;
+  return <details open>
+    <summary>좌우 대칭 · {report.passed ? '모델 기준 충족' : '모델 재검토'}</summary>
+    {registration?.centers ? <table>
+      <thead><tr><th>원화</th><th>중심축 X</th><th>최대 편차</th><th>불일치 픽셀</th></tr></thead>
+      <tbody>{Object.entries(registration.centers).map(([key, value]) =>
+        <tr key={key}><th>{guideViews[key].label}</th><td>{value.axisPx}px</td>
+          <td>{value.maxPx}px</td><td>{value.mismatchPixels}</td></tr>)}</tbody>
+    </table> : <p>원화 중심축 검증 기록 없음</p>}
+    <table>
+      <thead><tr><th>반사 표면 거리</th><th>표본 수</th><th>평균 mm</th><th>최대 mm</th></tr></thead>
+      <tbody>{Object.entries(report.regions).map(([key, value]) =>
+        <tr key={key}><th>{symmetryRegions[key]}</th><td>{value.samples}</td>
+          <td>{value.meanMm.toFixed(3)}</td><td>{value.maxMm.toFixed(3)}</td></tr>)}</tbody>
+    </table>
+    <p>본 {report.bones}개 · 최대 편차 {report.maxBoneMm.toFixed(4)}mm · 대응 정점 누락 {report.unmatched}개</p>
+    <p>중심선 모서리 {report.seamEdges}개 · 연결 오류 {report.seamErrors}개 · 가중치 최대 차이 {report.weightError == null ? '대응 불가' : report.weightError.toFixed(6)}</p>
+    {report.normalDegrees != null && <p>반사 삼각형 {report.facesMirrored ? "일치" : "불일치"} · 최대 법선 편차 {report.normalDegrees.toFixed(5)}°</p>}
+    <small>중립 자세에서 X=0으로 반사한 정점과 가장 가까운 메시 표면을 비교합니다. 무기와 소켓은 제외합니다.</small>
+  </details>;
 }

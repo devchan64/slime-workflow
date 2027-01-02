@@ -8,7 +8,7 @@ from urllib.parse import urlencode
 import numpy as np
 from PIL import Image
 
-from . import head_silhouette, work_review
+from . import head_silhouette, head_registration, symmetry_review, work_review
 from .geometry import parse_binary_model
 from .silhouette import collect_world_geometry
 
@@ -26,7 +26,7 @@ MM = 1000
 
 def capabilities():
     return dict(defaults=CALIBRATION["defaults"], ranges=CALIBRATION["ranges"],
-                options=[COMPARE, SETTINGS, SAMPLES], regions=list(REGIONS), fixedHeadSilhouette=True, jawBoundary=True,
+                options=[COMPARE, SETTINGS, SAMPLES], regions=list(REGIONS), fixedHeadSilhouette=True, jawBoundary=True, napeReview=True, guideAngles=True, symmetry=True,
                 retention=CALIBRATION["retention"], readOnly=True)
 
 
@@ -95,7 +95,7 @@ def outer_depths(vertices, triangles, heights):
     return np.asarray(depths)
 
 
-def measure(root, key, entry, reference, settings, samples):
+def measure(root, key, entry, reference, content, settings, samples):
     data = work_review.read_asset(root, entry, work_review.MODEL)
     from . import garam_jaw
 
@@ -122,7 +122,10 @@ def measure(root, key, entry, reference, settings, samples):
                   viewPath=VIEW_PATH + "?" + query, maeMm=float(np.abs(error).mean()),
                   regions=regions, guideRows=guides, rowCount=len(rows),
                   headSilhouette=head_silhouette.inspect(vertices, triangles, foreground, CALIBRATION))
+    head_registration.attach(result, root, content, work_review.read_asset(root, entry, work_review.SIDE_BODY),
+                             vertices, triangles, CALIBRATION)
     if garam_jaw.JAW in model.names:
+        result[symmetry_review.FIELD] = symmetry_review.inspect(model)
         result["jawRig"] = garam_jaw.inspect_rig(model, result["headSilhouette"]["jawBoundary"])
     if samples:
         result["samples"] = [sample(i) for i in range(len(rows))]
@@ -148,7 +151,8 @@ def run(root, payload):
             content = work_review.read_asset(root, item, kind)
             if kind == work_review.SIDE_HEAD and reference is None:
                 reference = reference_rows(content, settings)
-        reports.append(measure(root, key, item, reference, settings, options.get(SAMPLES, False)))
+                head_content = content
+        reports.append(measure(root, key, item, reference, head_content, settings, options.get(SAMPLES, False)))
     result = dict(settings=settings, referenceHashes=CALIBRATION["hashes"], current=reports[0])
     if len(reports) == 2:
         result["headIoUChange"] = reports[0]["headSilhouette"]["iou"] - reports[1]["headSilhouette"]["iou"]

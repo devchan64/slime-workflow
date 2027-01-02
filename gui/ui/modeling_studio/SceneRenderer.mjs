@@ -1,4 +1,4 @@
-import { profileAxis, profileTarget, projectProfile } from './SideProfile.mjs';
+import { guideAxis, profileTarget, projectProfile } from './SideProfile.mjs';
 import { fullSection, visibleHit } from './SectionReview.mjs';
 import { orbitDistance } from './SurfaceGuides.mjs';
 import { createGazePreview } from './GazeAnchor.mjs';
@@ -511,10 +511,16 @@ export async function createStudioRenderer(
     },
     setStudioCamera,
     fitMotionCamera,
-    focusProfile(head) {
+    profileYaw() {
+      const axis = studioSceneCamera.getWorldDirection(new THREE.Vector3());
+      return Math.round(Math.atan2(axis.x, -axis.z) * 1800 / Math.PI) / 10;
+    },
+    focusProfile(head, rear = false, angle = rear ? 180 : 90, oblique = false) {
+      if (profileLayer) profileLayer.dataset.angle = oblique ? String(NaN) : String(angle);
+      if (profileLayer) profileLayer.dataset.rear = String(rear);
       const { top, right } = studioSceneCamera;
       const zoom = head ? Math.min(top / 0.18, right / 0.17) : Math.min(top / 0.91, right / 0.24);
-      setStudioCamera(profileAxis, vectorFromCoordinates(head ? profileTarget : [0, 0.85, 0]), zoom);
+      setStudioCamera(guideAxis(angle), vectorFromCoordinates(head ? profileTarget : [0, 0.85, 0]), zoom);
     },
     readSkinnedHeadCenter() {
       return skinnedHeadCenter(sceneDisplayStages[0].loadedSceneCopy);

@@ -1,6 +1,6 @@
 import { ReviewCompare } from './ReviewCompare.jsx';
 import { ProfileLayer, ProfileTools } from './SideProfile.jsx';
-import { profileDefaults, readProfileLink } from './SideProfile.mjs';
+import { guideViews, guideKey, rearKey, profileDefaults, readProfileLink } from './SideProfile.mjs';
 import { fullSection, sectionChoices, sectionEyes, sectionLimit } from './SectionReview.mjs';
 import { inspectionViews, rotateInspectionCamera } from './InspectionCamera.mjs';
 import { guideDefaults, guideSettings, guideMode, surfaceGuides } from './SurfaceGuides.mjs';
@@ -233,7 +233,7 @@ export default function StudioViewport({
   const [showMissing, setShowMissing] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const [profileSettings, setProfileSettings] = useState(profileDefaults);
-  const hasProfile = isModelView && !!studioRevisionData.sideBodySheet && !!studioRevisionData.sideHeadSheet;
+  const hasProfile = isModelView && studioRevisionData.sheetRegistration?.verified && !!studioRevisionData.registeredSheets;
   useEffect(() => {
     setProfileOpen(false);
     setProfileSettings(profileDefaults);
@@ -323,7 +323,7 @@ export default function StudioViewport({
           setTool('profile');
           setProfileSettings(linkedProfile);
           setProfileOpen(true);
-          activeRenderSession.focusProfile(true);
+          activeRenderSession.focusProfile(true, linkedProfile.rear);
         } else if (savedCameraState.current) activeRenderSession.setStudioCamera(...savedCameraState.current);
         else if (studioRevisionData.reviewId && portraitMeshPart?.center)
           activeRenderSession.focusStudioHead(portraitMeshPart.center);
@@ -333,6 +333,12 @@ export default function StudioViewport({
         studioRenderSession.current = activeRenderSession;
         if (studioRevisionData.reviewId) stopWatching = activeRenderSession.watchCamera(() => {
           const [axis] = activeRenderSession.readStudioCamera();
+          const yaw = activeRenderSession.profileYaw();
+          setProfileSettings(current => {
+            const key = guideKey(current);
+            if (guideViews[key].angle != null || current.angles?.[key] === yaw) return current;
+            return { ...current, angles: { ...current.angles, [key]: yaw } };
+          });
           const match = Object.entries(studioCameraDirections).find(([, vector]) =>
             vector.reduce((sum, value, i) => sum + value * axis[i], 0) >
               Math.hypot(...axis) * Math.hypot(...vector) * 0.99999);
@@ -441,16 +447,36 @@ export default function StudioViewport({
     : isModelView
       ? '비교 방식에서 모션을 선택하세요.'
       : '';
+  function chooseGuide(key, reset = false, degrees) {
+    const session = studioRenderSession.current;
+    if (!session || !key) {
+      setProfileOpen(false);
+      return;
+    }
+    const view = guideViews[key];
+    const angles = { ...profileSettings.angles };
+    const previous = guideKey(profileSettings);
+    if (profileOpen && guideViews[previous].angle == null) angles[previous] = session.profileYaw();
+    const estimate = studioRevisionData.guideAngles?.estimates?.[key];
+    const angle = view.angle ?? degrees ?? (reset ? undefined : angles[key]) ?? estimate?.angle ?? session.profileYaw();
+    if (view.angle == null) angles[key] = angle;
+    const defaults = { ...profileDefaults, body: view.head ? 0 : 48 };
+    const base = !reset && key === previous ? profileSettings : defaults;
+    setProfileSettings({ ...base, angles, view: key, rear: key === rearKey });
+    setProfileOpen(true);
+    session.focusProfile(!!view.head, key === rearKey, angle, view.angle == null);
+  }
   const profileButtons = <>
-        {hasProfile && (
-          <button disabled={!isRendererReady} aria-pressed={profileOpen}
-            onClick={() => {
-              if (!profileOpen) studioRenderSession.current?.focusProfile(true);
-              setProfileOpen(!profileOpen);
-            }}>
-            {profileOpen ? '측면 가이드 닫기' : '측면 가이드'}
-          </button>
-        )}
+    {hasProfile ?
+      <label>원화 가이드
+        <select disabled={!isRendererReady} value={profileOpen ? guideKey(profileSettings) : ''}
+          onChange={event => chooseGuide(event.target.value)}>
+          <option value="">끄기</option>
+          {Object.entries(guideViews).map(([key, view]) => <option key={key} value={key}>{view.label}</option>)}
+        </select>
+      </label>
+    : isModelView && studioRevisionData.sideHeadSheet &&
+      <small>{studioRevisionData.sheetRegistration?.reason ?? '보정 시트 검증 정보 없음'}</small>}
   </>;
   return (
     <fieldset
@@ -746,8 +772,8 @@ export default function StudioViewport({
           {!hasProfile && focusedReview && <small>원화가 연결된 검수본을 선택하세요.</small>}
         </div>}
       {hasProfile && profileOpen && (
-        <ProfileTools settings={profileSettings} update={setProfileSettings}
-          focus={head => studioRenderSession.current?.focusProfile(head)} />
+        <ProfileTools depthAvailable={!!studioRevisionData.sheetRegistration?.depthPreview} estimate={studioRevisionData.guideAngles?.estimates?.[guideKey(profileSettings)]} settings={profileSettings} update={setProfileSettings}
+          choose={chooseGuide} />
       )}
       </div>}
       <div className="studio-grid">

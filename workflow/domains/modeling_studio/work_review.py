@@ -125,7 +125,7 @@ def load(root, key):
         result[FACE_OUTLINE_SCORES] = item[FACE_OUTLINE_SCORES]
     if GUIDE_SCORES in item:
         result[GUIDE_SCORES] = item[GUIDE_SCORES]
-    from . import side_profile, head_silhouette
+    from . import side_profile, head_silhouette, head_registration, symmetry_review
     from .silhouette import collect_world_geometry
 
     calibrated = all(item.get(field, {}).get("sha256") == digest
@@ -144,6 +144,9 @@ def load(root, key):
                 from . import garam_jaw
 
                 result["jawRig"] = garam_jaw.inspect_rig(model, result["headSilhouette"]["jawBoundary"])
+                result[symmetry_review.FIELD] = symmetry_review.inspect(model)
+                head_registration.attach(result, root, content, read_asset(root, item, SIDE_BODY),
+                                         vertices, triangles, side_profile.CALIBRATION, preview=True)
     if calibrated and CROWN_BASELINE in item:
         baseline = item[CROWN_BASELINE]
         previous = items.get(baseline)
