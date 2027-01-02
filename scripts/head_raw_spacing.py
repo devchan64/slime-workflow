@@ -24,11 +24,12 @@ EDITS = "heights"
 BASE = "base"
 REVISION = "revision"
 PEAK_MODE = "uniformPeak"
+REVIEW_MODE = "reviewHeights"
 FRONT_START = 155.0
 INTERIOR = "interiorRange"
 BORDER = "borderDetection"
 INTERIOR_SHA = "b5888f3998a2d547757e6467ef27c97d75ca3b9b88507a04da8fb8ad08bbce97"
-ALLOWED = {INTERIOR, PEAK_MODE, BASE, REVISION, EDITS, "project"}
+ALLOWED = {REVIEW_MODE, INTERIOR, PEAK_MODE, BASE, REVISION, EDITS, "project"}
 VIEWS = {lock.FRONT_KEY: head.FRONT, "S": head.SIDE}
 EDGE_IMAGE = "plane-edges.png"
 EDGE_MAP = "plane-edges.json"
@@ -278,7 +279,7 @@ def project_peaks(root, folder, curves, edges, plans):
                     continue
                 col = axis(keys[0])
                 depth = curves[keys[0]][0, col]
-                z = plan.initial[plane]
+                z = float(np.interp(depth, plan.depths, levels))
                 positions[plane] = z
                 for key in keys:
                     xy = curves[key][:, [2 - col, 1]].copy()
@@ -355,6 +356,9 @@ def run(root, payload):
         start = original
     packed, edges = plane_data(root, original, plans)
     result = move_planes(original, start, edges, payload.get(EDITS, {}))
+    review = payload.get(REVIEW_MODE, False)
+    if type(review) is not bool:
+        raise ValueError("높이 검수 옵션 오류")
     mode = payload.get(PEAK_MODE, False)
     if type(mode) is not bool or (
         mode and any(not np.array_equal(result[key], original[key]) for key in original)
@@ -420,8 +424,10 @@ def run(root, payload):
             "sourceCoordinates": True,
             "neckVerified": False,
         }
-        if mode:
-            report[PEAK_MODE] = project_peaks(root, staged, loops, links, plans)
+        if mode or review:
+            report[PEAK_MODE if mode else REVIEW_MODE] = project_peaks(
+                root, staged, loops, links, plans
+            )
         (staged / p.REPORT).write_text(json.dumps(report, indent=2, allow_nan=False))
         staged.rename(dest)
     return report

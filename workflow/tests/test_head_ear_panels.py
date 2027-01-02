@@ -456,6 +456,20 @@ class PanelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             outline.detect_border(field, np.zeros_like(mask))
 
+    def test_plane_fit_moves_only_exposed_branch(self):
+        from scripts import head_plane_fit as fit
+
+        mask = np.ones((414, 414), bool)
+        mask[20, 203:] = False
+        initial = {"Fa": 155., "Fb": 205., "Fc": 205., "Fd": 359.}
+        positions = initial.copy()
+        rows = {key: np.array([20 if key == "Fb" else 100]) for key in initial}
+        fit.optimize(initial, positions, {key: [] for key in initial},
+                     {"F": mask}, rows, {"F": [155., 359.]})
+        self.assertLessEqual(round(positions["Fb"]), 202)
+        for key in ("Fa", "Fc", "Fd"):
+            self.assertEqual(positions[key], initial[key])
+
     def test_raw_level_count(self):
         from scripts import head_raw_spacing as raw
 
