@@ -25,3 +25,19 @@ dialogue_portrait:
   sha256: a3e0cff2f17259b11b51667ecb19d5db56509da0984bd8cb3fbe34c87964255c
   width: 1254
   height: 1254
+combat_spear:
+  direction: right
+  rear_hand: right
+  front_hand: left
+  ready_hurt:
+    path: trace-spear-ready-hurt-right-main.png
+    adopted_from: r27.1
+    sha256: d11383cc8a2a627f51737a32a72c9becec90f3c3e1d80c0d202456aec892a1a4
+    width: 768
+    height: 768
+  attack:
+    path: trace-spear-attack-right-main.png
+    adopted_from: r27.1
+    sha256: b1d67c4328145e2dd9c7b9cb8b6e8ad59082493d4449b0d6777e084b98b1e8cd
+    width: 1024
+    height: 1024
