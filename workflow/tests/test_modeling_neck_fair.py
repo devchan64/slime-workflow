@@ -27,3 +27,21 @@ class NeckTests(unittest.TestCase):
         p[:, 0] *= 0.25
         with self.assertRaises(ValueError):
             neck.polish(p, f, 1)
+
+
+class JawTests(unittest.TestCase):
+    def test_plane_and_mirror(self):
+        from scripts import head_jaw_fair as jaw
+
+        side = (
+            np.array([[40, 750, 0], [42, 750, 0], [41, 752, 1], [80, 790, 2]], float)
+            / 1000
+        )
+        p = np.vstack((side, side * jaw.MIRROR))
+        f = np.array([[0, 1, 2], [4, 6, 5]])
+        q = jaw.polish(p, f, 1)
+        np.testing.assert_array_equal(q[:4], q[4:] * jaw.MIRROR)
+        np.testing.assert_array_equal(q[[3, 7]], p[[3, 7]])
+        self.assertLess(q[2, 2], p[2, 2])
+        with self.assertRaises(ValueError):
+            jaw.polish(p[:4], f[:1], 1)

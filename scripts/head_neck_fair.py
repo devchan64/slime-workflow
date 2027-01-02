@@ -85,11 +85,13 @@ def polish(p, f, count):
     return q / 1000
 
 
-def build(data, count):
+def build(data, count, *, smoother=polish):
     model = geometry.parse_binary_model(data)
     part = surface.read_part(model, 0)
     _, prim, p, f, _ = part
-    q = polish(p, f, count)
+    q = smoother(p, f, count)
+    if smoother is polish and not np.array_equal(q[LID_END:].astype(np.float32), p[LID_END:]):
+        raise ValueError("입술과 구강 영역 이동을 확인하세요.")
     surface.write_part(model, part, q, f)
     normals = surface.calculate_vertex_normals(q, f)
     for target in prim[display_glb.TARGETS]:
@@ -101,8 +103,8 @@ def build(data, count):
     blob = display_glb.compact_model(model)
     saved = geometry.parse_binary_model(blob, readonly=True)
     points, faces = surface.read_part(saved, 0)[2:4]
-    if not np.array_equal(points[LID_END:], p[LID_END:]):
-        raise ValueError("입술과 구강 영역 이동을 확인하세요.")
+    if not np.array_equal(points, q.astype(np.float32)):
+        raise ValueError("저장된 두상 좌표가 평활 결과와 다릅니다.")
     if topology.self_intersections(points, faces)["count"]:
         raise ValueError("목 평활 후 자기 교차가 발생했습니다.")
     return blob
