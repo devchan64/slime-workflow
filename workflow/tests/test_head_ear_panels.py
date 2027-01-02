@@ -351,7 +351,32 @@ class PanelTest(unittest.TestCase):
         lines = {"F1": np.array([[0, 42, 349], [0, 56, 349]]), "S1": np.array([[20, 42, 180]])}
         self.assertEqual(peak.contact_offsets(mask, mask, lines, 1, 0)["F1"], -10)
 
-    def test_default_panel_fit_uses_preserved_source(self):
+    def test_raw_depth_crossings_and_spacing_only(self):
+        from scripts import head_raw_spacing as raw
+
+        depth = np.array([[0., .04], [0., .04]])
+        mask = np.ones_like(depth, dtype=bool)
+        curves = {**raw.extract(depth, mask, "F"), **raw.extract(depth, mask, "S")}
+        np.testing.assert_allclose(curves["F1_0"][:, 0], .25)
+        np.testing.assert_allclose(curves["S3_0"][:, 2], .75)
+        changed = raw.adjust(curves, curves, {"F2_0": .019, "S2_0": .021})
+        np.testing.assert_array_equal(changed["F2_0"][:, 2], .019)
+        np.testing.assert_array_equal(changed["S2_0"][:, 0], .021)
+        for edits in [{"F2_0": .03}, {"S1_0": .011}, {"S2_0": [1]}, {"F001": .02}]:
+            with self.assertRaises(ValueError):
+                raw.adjust(curves, curves, edits)
+        changed["S2_0"][0, 2] += .001
+        with self.assertRaises(ValueError):
+            raw.adjust(curves, changed, {})
+
+    def test_reject_legacy_geometry_options(self):
+        from scripts import head_panel_sweep as sweep
+
+        for key in ["frontScale", "areaTrial", "radii"]:
+            with self.assertRaises(ValueError):
+                sweep.run(None, {key: 1})
+
+    def test_historical_panel_fit_default(self):
         from scripts import head_panel_sweep as sweep
 
         self.assertEqual(sweep.inputs({"revision": "r27.97"}), ("r27.28", "r27.97", [3]))

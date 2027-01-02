@@ -154,6 +154,13 @@ def sweep(
 
 
 def run(root, payload):
+    from scripts import head_raw_spacing
+
+    return head_raw_spacing.run(root, payload)
+
+
+def historical_sweep(root, payload):
+    """과거 검수 재현용. MCP와 기본 실행 경로에서 제외한다."""
     from scripts import head_locked_spacing
 
     if head_locked_spacing.SCALE_KEY in payload and payload.get("base", BASE) != BASE:
@@ -306,35 +313,12 @@ def main():
 
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision")
-    parser.add_argument("--base", default=BASE)
-    parser.add_argument("--front-scale", type=float)
-    parser.add_argument("--radii", nargs="+", type=int)
-    parser.add_argument("--ear-budget", type=float, default=0)
-    parser.add_argument(
-        "--spacing-limits", type=float, nargs=2, default=list(reach.DEFAULT_SPACING)
-    )
+    from scripts import head_raw_spacing as raw
+
+    parser.add_argument("--base", default=raw.SOURCE)
+    parser.add_argument("--heights", type=json.loads, default={})
     args = parser.parse_args()
-    print(
-        json.dumps(
-            run(
-                p.head.contract.STUDIO_PROJECT_ROOT / p.head.PROJECT,
-                {
-                    "base": args.base,
-                    **(
-                        {"frontScale": args.front_scale}
-                        if args.front_scale is not None
-                        else {}
-                    ),
-                    "revision": args.revision,
-                    "radii": args.radii
-                    or list(LOCKED_RADII if args.base == BASE else RADII),
-                    "earBudget": args.ear_budget,
-                    "spacingLimits": args.spacing_limits,
-                },
-            ),
-            indent=2,
-        )
-    )
+    print(json.dumps(run(p.head.contract.STUDIO_PROJECT_ROOT / p.head.PROJECT, vars(args)), indent=2))
 
 
 if __name__ == "__main__":

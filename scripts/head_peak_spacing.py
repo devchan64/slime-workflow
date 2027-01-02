@@ -310,6 +310,14 @@ def write_review(folder, original, saved, groups, levels, report):
 
 
 def run(root, revision, *, branch_review=False):
+    from scripts import head_raw_spacing as raw
+
+    if branch_review:
+        raise ValueError("가공 반폭의 분기 검수는 과거 실험입니다.")
+    return raw.run(root, {raw.REVISION: revision})
+
+
+def historical_run(root, revision, *, branch_review=False):
     reviews = root / p.head.REVIEWS
     if (
         root.name != p.head.PROJECT
