@@ -85,3 +85,26 @@ class PanelTest(unittest.TestCase):
             self.lines(), np.array([10.0, 14.0]), [np.array([22.0]), np.array([9.0])]
         )
         self.assertGreaterEqual(result[1] - result[0], 2.039)
+
+    def test_width_correction_keeps_neck_and_side_outline(self):
+        from scripts import head_panel_reach as reach
+
+        side = abs(reach.X - reach.MID) < 100
+        front = abs(reach.X - reach.MID) < 120
+        width = side.astype(float) * 95
+        widened = reach.widen(width, side, front, 1)
+        np.testing.assert_array_equal(widened[300:], width[300:])
+        np.testing.assert_array_equal(widened[~side], width[~side])
+        self.assertGreater(widened[50, 200], width[50, 200])
+        self.assertGreater(widened[200, 161], width[200, 161])
+
+    def test_protected_fit_keeps_existing_matches(self):
+        from scripts import head_panel_reach as reach
+
+        old = [np.array([10.0, 10.0]), np.array([14.0, 14.0])]
+        shifted = [v + 5 for v in old]
+        z = np.array([10.0, 14.0])
+        result = reach.protected_fit(
+            self.lines(), z, old, shifted, np.array([reach.CROWN] * 4)
+        )
+        np.testing.assert_allclose(result, z)

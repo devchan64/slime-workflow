@@ -29,12 +29,12 @@ let other='';
 function draw(){
  const id=get('line').value,raw=get('initial').checked,delta=Number(get('shift').value);
  get('shift').disabled=!id||raw||(data.whole&&id[0]!=='F');
- const selected=data.rows.find(r=>r.id===id);
+ const active=raw&&data.previous?data.previous:data.rows; const selected=active.find(r=>r.id===id);
  const height=r=>raw?r.base:r.height+(!get('shift').disabled&&r.id===id?delta:0);
- get('details').textContent=selected?('높이 '+height(selected).toFixed(2)+(data.whole?' / 기준 높이 '+selected.base.toFixed(2):' / 공통 범위 '+selected.lower.toFixed(1)+' ~ '+selected.upper.toFixed(1))+(other?' / 현재 간격 '+Math.abs(height(selected)-height(data.rows.find(r=>r.id===other))).toFixed(2):'')):'연결선 '+data.rows.length+'개';
+ get('details').textContent=selected?('높이 '+height(selected).toFixed(2)+(data.whole?' / 기준 높이 '+selected.base.toFixed(2):' / 공통 범위 '+selected.lower.toFixed(1)+' ~ '+selected.upper.toFixed(1))+(other?' / 현재 간격 '+Math.abs(height(selected)-height(data.rows.find(r=>r.id===other))).toFixed(2):'')):'연결선 '+active.length+'개';
  ctx.clearRect(0,0,1350,1350);
  const priority=r=>r.id===id?2:r.id===other?1:0;
- const rows=[...data.rows].sort((a,b)=>priority(a)-priority(b));
+ const rows=[...active].sort((a,b)=>priority(a)-priority(b));
  for(let i=0;i<9;i++){
  const yaw=i%3-1,pitch=1-Math.floor(i/3),a=yaw*Math.PI/4,b=pitch*Math.PI/4;
  ctx.save();ctx.translate(i%3*450+225,Math.floor(i/3)*450+225);
