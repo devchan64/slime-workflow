@@ -73,3 +73,32 @@ class NoseTest(unittest.TestCase):
                 self.assertEqual(directed[j, i], 1)
         with self.assertRaises(ValueError):
             replay_nares.build(b"invalid", None)
+
+    def test_opening_adjustment_keeps_center_and_symmetry(self):
+        from workflow.domains.modeling_studio import replay_nares as na
+
+        points = (
+            np.array(
+                [
+                    [0, 789, 101],
+                    [8, 789, 97],
+                    [-8, 789, 97],
+                    [7, 805, 85],
+                    [7, 776, 87],
+                    [6, 790, 42],
+                ]
+            )
+            / 1000
+        )
+        adjusted = na.move_openings(points, retreat_mm=4.4, arch=1)
+        np.testing.assert_array_equal(adjusted[[0, 3, 4, 5]], points[[0, 3, 4, 5]])
+        np.testing.assert_array_equal(adjusted[1] * [-1, 1, 1], adjusted[2])
+        self.assertAlmostEqual(adjusted[1, 2], 0.0926)
+        np.testing.assert_array_equal(
+            na.move_openings(points, retreat_mm=0, arch=0), points
+        )
+        for retreat, arch in ((6, 1), (2, -1), (np.nan, 1)):
+            with self.assertRaises(ValueError):
+                na.move_openings(points, retreat_mm=retreat, arch=arch)
+        with self.assertRaises(ValueError):
+            na.refine_openings(b"other", retreat_mm=2, arch=1)

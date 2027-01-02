@@ -224,3 +224,48 @@ def from_jaw_review(blob, *, setback_mm, wing_mm):
     wing = np.exp(-(((x - 11) / 3.2) ** 2) - ((y - 791) / 4) ** 2)
     points[:, 2] += weight * (-base * setback_mm + wing_mm * (wing - fold)) * 0.001
     return _write_cut(model, primitive, points, faces, JAW_GRID, None)
+
+
+NARES_SOURCE_HASH = "3b0203d0461dddb2e6d5462b04aedce8859eeb6751c8ab26b7bafc5a4d740be9"
+# r27.342에서 구강 절개로 생성한 외부 고리, 내벽 및 끝면이다.
+ORAL_PATCH = slice(172003, 176270)
+
+
+def move_openings(points, *, retreat_mm, arch):
+    """절개된 내벽과 주변 피부를 함께 이동한다. 구강과 겹치는 정점은 호출자가 제외한다."""
+    from .facial_expression import smooth
+
+    if not 0 <= retreat_mm <= 5 or not 0 <= arch <= 1:
+        raise ValueError("비공의 후퇴량은 0~5mm, 곡률 강도는 0~1로 지정하세요.")
+    x, y, z = points.T * 1000
+    x = abs(x)
+    region = smooth((y - 777) / 11) * smooth((805 - y) / 13) * smooth((z - 55) / 16)
+    influence = smooth(x / 7.8) * smooth((34 - x) / 25) * region
+    result = points.copy()
+    result[:, 2] -= retreat_mm * influence * 0.001
+    u = (x - 8) / 2.45
+    bend = (0.36 * u - 0.24 * u * u) * np.exp(
+        -((u / 1.5) ** 6) - ((y - 788.6) / 2.4) ** 4
+    )
+    result[:, 1] += arch * bend * region * smooth(x / 4) * 0.001
+    return result
+
+
+def refine_openings(blob, *, retreat_mm, arch):
+    """검수된 비공 절개본에서 위치만 다듬고 각 표정의 법선 변위를 재계산한다."""
+    if hashlib.sha256(blob).hexdigest() != NARES_SOURCE_HASH:
+        raise ValueError("r27.342 비공 절개본이 필요합니다.")
+    model = geometry.parse_binary_model(blob)
+    part = surface.read_part(model, 0)
+    _, primitive, points, faces, _ = part
+    adjusted = move_openings(points, retreat_mm=retreat_mm, arch=arch)
+    adjusted[ORAL_PATCH] = points[ORAL_PATCH]
+    surface.write_part(model, part, adjusted, faces)
+    base = surface.calculate_vertex_normals(adjusted, faces)
+    for target in primitive[display_glb.TARGETS]:
+        delta = model.read_accessor_values(target[geometry.VERTEX_POSITION_FIELD])
+        target[geometry.VERTEX_NORMAL_FIELD] = model.append_accessor_values(
+            surface.calculate_vertex_normals(adjusted + delta, faces) - base,
+            geometry.GLB_VECTOR_FORMAT,
+        )
+    return display_glb.compact(model.serialize_binary_model())
