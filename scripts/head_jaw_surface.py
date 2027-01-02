@@ -7,6 +7,8 @@ from pathlib import Path
 
 import numpy as np
 from scipy.ndimage import gaussian_filter, gaussian_filter1d, map_coordinates
+from scipy.sparse import csr_matrix
+from scipy.spatial import cKDTree
 
 from scripts import head_jaw_flow as flow
 from scripts import head_jaw_match as match
@@ -62,7 +64,79 @@ def shape(points, camera, depth, visible, path, *, sigma=8.0, strength=0.95, lif
     return result
 
 
-def run(root, reference, registration, source, guide, out, workers):
+BALANCE_OPTION = "--balance"
+
+
+def soften_throat(points, faces):
+    """턱밑에서 목으로 이어지는 좌우 띠만 완화하고 중심 윤곽과 입 주변을 고정한다."""
+    x, y, z = (1000 * points).T
+    s = match.ear.fresh.head.smooth
+    weight = (
+        s((y - 705) / 10)
+        * s((755 - y) / 11)
+        * s(z / 12)
+        * s((72 - z) / 18)
+        * s((44 - abs(x)) / 11)
+        * s((abs(x) - 3) / 12)
+    )
+    ids = np.flatnonzero(weight > 0)
+    local = faces[np.any(weight[faces] > 0, axis=1)]
+    graph = csr_matrix(
+        (np.ones(local.size), (local.ravel(), np.roll(local, 1, axis=1).ravel())),
+        shape=(len(points),) * 2,
+    )
+    graph = (graph + graph.T)[ids]
+    degree = graph.sum(axis=1).A
+    distance, pair = cKDTree(points).query(points * match.jaw.MIRROR)
+    if (
+        not len(ids)
+        or not degree.all()
+        or distance.max() > 1e-9
+        or not np.array_equal(pair[pair], np.arange(len(points)))
+    ):
+        raise ValueError("대칭 두상의 턱밑 연결면을 확인하세요.")
+    q = points.copy()
+    for _ in range(6):
+        q[ids] += (graph @ q / degree - q[ids]) * weight[ids, None] * 0.45
+    q[ids] = (q[ids] + q[pair[ids]] * match.jaw.MIRROR) / 2
+    return q
+
+
+def balance_width(points, camera, depth, gain):
+    """r27.353 측면에서 지정한 두 넓은 브러시로 귀 아래 폭을 볼 앞으로 옮긴다."""
+    if depth.shape != (414, 414) or not 0 < gain <= 1:
+        raise ValueError("414px 측면과 0 초과 1 이하의 강도가 필요합니다.")
+    s = match.ear.fresh.head.smooth
+    y, x = np.indices(depth.shape)
+    delta = gain * (
+        4 * np.exp(-(((x - 244) / 34) ** 2) - ((y - 285) / 38) ** 2)
+        - 4.5 * np.exp(-(((x - 195) / 24) ** 2) - ((y - 286) / 30) ** 2)
+    )
+    delta *= (
+        s((y - 252) / 23) * s((x - 138) / 30) * s((305 - x) / 32) * s((338 - y) / 31)
+    )
+    correction = depth[:, 160:300].max(1) - (depth + delta)[:, 160:300].max(1)
+    delta += (
+        gaussian_filter1d(correction, 4)[:, None]
+        * s((x - 150) / 35)
+        * s((305 - x) / 41)
+    )
+    origin, basis = camera
+    u, w = origin[:2, None] + basis[:2, 1:] @ points[:, 1:].T * 1000
+    width = abs(points[:, 0]) * 1000
+    weight = (
+        s((72 - width) / 10)
+        * s((width - 18) / 18)
+        * s((20 - abs(width - map_coordinates(depth, [w, u], order=1))) / 8)
+    )
+    result = points.copy()
+    result[:, 0] += (
+        0.001 * np.sign(points[:, 0]) * weight * map_coordinates(delta, [w, u], order=1)
+    )
+    return result
+
+
+def run(root, reference, registration, source, guide, out, workers, balance=None):
     data = match.cache.load(root, reference, registration)
     raw = json.loads((root / match.trial.INPUTS / match.trial.VIEWS).read_text())
     views = match.ear.cut.aligned_views(raw)
@@ -75,8 +149,14 @@ def run(root, reference, registration, source, guide, out, workers):
         path = archive[COORDS][::-1, y, x].T
 
     def apply(points, faces, _):
-        depth, visible = match.ear.render(points, faces, views, 2)
-        q = shape(points, match.ear.review.camera(2, views), depth, visible, path)
+        base = points if balance is None else soften_throat(points, faces)
+        depth, visible = match.ear.render(base, faces, views, 2)
+        camera = match.ear.review.camera(2, views)
+        q = (
+            shape(base, camera, depth, visible, path)
+            if balance is None
+            else balance_width(base, camera, depth, balance)
+        )
         match.contour_shape.region_transfer.verify(points, q, faces, [])
         return q
 
@@ -95,4 +175,5 @@ if __name__ == "__main__":
     for arg in ("root", "reference", "registration", "source", "guide", "out"):
         parser.add_argument(arg, type=Path)
     parser.add_argument(match.jaw.expression.WORKERS_OPTION, type=int, default=1)
+    parser.add_argument(BALANCE_OPTION, type=float)
     run(**vars(parser.parse_args()))
