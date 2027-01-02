@@ -1,4 +1,4 @@
-import {decision, statusLabels} from "./reportProgress.mjs";
+import {decision, reviewLimit, statusLabels} from "./reportProgress.mjs";
 
 export const itemFilter = Object.freeze({
   all:"all", pending:decision.pending, approved:decision.approved, rejected:decision.rejected,
@@ -8,8 +8,8 @@ export const itemFilters = [
   [itemFilter.all,"전체"], [itemFilter.pending,"미응답"], [itemFilter.selected,"확정 전 선택"],
   [itemFilter.approved,"승인"], [itemFilter.rejected,"반려"], [itemFilter.memo,"저장된 메모"],
 ];
-export const itemSizes = [1, 5, 10, 20];
-export const defaultItems = {term:"", filter:itemFilter.all, size:5, page:1};
+export const itemSizes = [1, 5, reviewLimit];
+export const defaultItems = {term:"", filter:itemFilter.all, size:reviewLimit, page:1};
 const itemLocation = "reviewItem";
 
 // 상세 위치와 목록의 검색 조건은 서로 다른 URL 키를 쓴다.

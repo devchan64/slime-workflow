@@ -65,10 +65,18 @@ export function classifyAnswers(progress) {
   return answered === progress.total ? answerState.complete : answerState.partial;
 }
 
+export const reviewLimit = 10;
+
+export function canChooseItem(choices, id) {
+  return choices.size < reviewLimit || choices.has(id);
+}
+
 // 기존 개별 선택은 보존하고, 같은 판단에 여러 안이 있으면 사용자가 직접 고른다.
 export function bulkCandidates(items, choices, target) {
   const candidates = [];
+  const remaining = reviewLimit - choices.size;
   for (const item of items) {
+    if (candidates.length >= remaining) break;
     if (item.status !== decision.pending || choices.has(item.id)) continue;
     const options = item.choices?.filter(option => option.decision === target);
     if (options && options.length !== 1) continue;

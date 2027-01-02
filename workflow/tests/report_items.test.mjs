@@ -1,8 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import {defaultItems, initialItem, itemFilter, itemLocationUrl, itemPage, pageForItem,
+import {itemSizes, defaultItems, initialItem, itemFilter, itemLocationUrl, itemPage, pageForItem,
   nextUnanswered} from "../../gui/ui/reportItems.mjs";
-import {selectedAnswers} from "../../gui/ui/reportProgress.mjs";
+import {bulkCandidates, canChooseItem, selectedAnswers} from "../../gui/ui/reportProgress.mjs";
 
 const items = Array.from({length:55}, (_, index) => ({
   id:"sample-"+(index+1), question:"질문 "+(index+1), status:"pending",
@@ -10,10 +10,10 @@ const items = Array.from({length:55}, (_, index) => ({
 }));
 const choices = new Map([["sample-2","approved"],["sample-51","rejected"]]);
 
-test("55개 항목을 5건씩 표시하고 검색 시 원번호를 보존한다", () => {
+test("55개 항목을 10건씩 표시하고 검색 시 원번호를 보존한다", () => {
   const first = itemPage(items, choices, defaultItems);
-  assert.equal(first.pages, 11);
-  assert.equal(first.visible.length, 5);
+  assert.equal(first.pages, 6);
+  assert.equal(first.visible.length, 10);
   assert.equal(pageForItem(first.matches,5,"sample-55"),11);
   assert.equal(pageForItem(first.matches,10,"sample-55"),6);
   assert.equal(pageForItem(first.matches,1,"sample-55"),55);
@@ -58,4 +58,29 @@ test("상세 위치를 기록하거나 초기화해도 리포트 목록의 검�
   const position=itemLocationUrl(href,"항목 #3");
   assert.equal(initialItem(new URL(position).search),"항목 #3");
   assert.equal(itemLocationUrl(position,null),href);
+});
+
+test("17건을 기본 10건과 나머지 7건으로 나누고 종전 20건 설정도 제한한다", () => {
+  const rows = items.slice(0, 17);
+  assert.deepEqual(itemSizes, [1, 5, 10]);
+  const first = itemPage(rows, choices, {...defaultItems, size:20});
+  const second = itemPage(rows, choices, {...defaultItems, page:2});
+  assert.equal(first.visible.length, 10);
+  assert.deepEqual(second.visible.map(row => row.number), [11, 12, 13, 14, 15, 16, 17]);
+});
+
+test("다른 페이지에서 선택한 답변도 10건에 포함하고 확정 뒤 나머지를 선택한다", () => {
+  const rows = items.slice(0, 17);
+  const selected = new Map([["sample-17", "rejected"]]);
+  const batch = bulkCandidates(rows, selected, "approved");
+  assert.equal(batch.length, 9);
+  for (const {item, value} of batch) selected.set(item.id, value);
+  assert.equal(selectedAnswers(rows, selected).length, 10);
+  assert.equal(canChooseItem(selected, "sample-10"), false);
+  assert.equal(canChooseItem(selected, "sample-17"), true);
+  assert.deepEqual(bulkCandidates(rows, selected, "rejected"), []);
+  const saved = rows.map(item => ({...item, status:selected.get(item.id) ?? item.status}));
+  assert.equal(bulkCandidates(saved, new Map(), "approved").length, 7);
+  selected.delete("sample-17");
+  assert.equal(canChooseItem(selected, "sample-10"), true);
 });

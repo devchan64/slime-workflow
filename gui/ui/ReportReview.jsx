@@ -18,7 +18,7 @@ import ConversationLink from "../ConversationLink.jsx";
 import GeneratorSectionCard from "../GeneratorSectionCard.jsx";
 import {ReviewLayout, ReviewActions} from "../ReviewLayout.jsx";
 import SegmentedControl from "../SegmentedControl.jsx";
-import {bulkCandidates, checkBulkComparisons, answerOptions, countProgress, decision, describeProgress, itemTone, selectedAnswers, statusLabels} from "./reportProgress.mjs";
+import {canChooseItem, reviewLimit, bulkCandidates, checkBulkComparisons, answerOptions, countProgress, decision, describeProgress, itemTone, selectedAnswers, statusLabels} from "./reportProgress.mjs";
 
 const commands = {list:"hermes-report-list", get:"hermes-report-get", answer:"hermes-report-answer", memo:"hermes-report-memo"};
 
@@ -123,7 +123,7 @@ function ReportStep({item, number, navigation, reviewing}) {
   </div>;
 }
 
-export function ReportItem({reportId, item, note, value, reviewing, onChange, memoSaves, onMemoSaved, hidden, number, navigation}) {
+export function ReportItem({atLimit, reportId, item, note, value, reviewing, onChange, memoSaves, onMemoSaved, hidden, number, navigation}) {
   const [loaded, setLoaded] = useState(new Set());
   const [failed, setFailed] = useState(false);
   const hasComparison = item.comparison !== undefined;
@@ -136,7 +136,7 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange, me
     label:statusLabels.get(choice.decision)+" · "+choice.label,
   }))] : answerOptions;
   const options = available.map(option => ({
-    ...option, disabled:reviewing || ((option.decision ?? option.value) === decision.approved && (waiting || unavailable)),
+    ...option, disabled:reviewing || atLimit || ((option.decision ?? option.value) === decision.approved && (waiting || unavailable)),
   }));
 
   return <li hidden={hidden} data-item-id={item.id} tabIndex={-1}>
@@ -170,6 +170,8 @@ export function ReportItem({reportId, item, note, value, reviewing, onChange, me
         <SegmentedControl label={"판단 선택지 ("+item.id+")"} value={value} options={options} onChange={onChange}/>
       </div> :
       <StatusTag tone={itemTone[item.status]}>{statusLabels.get(item.status) ?? "상태 확인 필요"}{selected && " · "+selected.label}</StatusTag>}
+    {atLimit && item.status === decision.pending &&
+      <p>최대 {reviewLimit}건을 선택했습니다. 먼저 답변을 확정하거나 기존 선택을 해제하세요.</p>}
     <ReviewMemo reportId={reportId} item={item} reviewing={reviewing} memoSaves={memoSaves} onMemoSaved={onMemoSaved}/>
     {item.result && <p className="report-result">{item.result}</p>}
   </li>;
@@ -323,6 +325,7 @@ export default function ReportReview() {
     setPreviousChoices(null);
     navigation.remember(itemId);
     setChoices(previous => {
+      if (!canChooseItem(previous, itemId)) return previous;
       const next = new Map(previous);
       if (value === decision.pending) next.delete(itemId);
       else next.set(itemId, value);
@@ -413,7 +416,7 @@ export default function ReportReview() {
         {hasPending && !reviewing && !preparing && <section className="report-bulk" aria-label="일괄 판단">
           <div>
             <strong>리포트 전체 · 일괄 선택</strong>
-            <p>검색 결과 밖의 미선택 문항도 포함합니다. 같은 판단에 여러 안이 있으면 직접 선택하세요.</p>
+            <p>검색 결과 밖도 포함해 문항 순서대로 기존 선택과 합쳐 최대 {reviewLimit}건까지 선택합니다. 같은 판단에 여러 안이 있으면 직접 선택하세요.</p>
           </div>
           {checking ? <p role="status">승인할 문항의 비교 이미지를 확인하고 있습니다.</p> :
             <div className="ui-action-row">
@@ -429,14 +432,14 @@ export default function ReportReview() {
                 setError("");
               }}>일괄 선택 취소</ActionButton>}
             </div>}
-          {!checking && bulkActions.some(action => !action.candidates.length) &&
+          {!checking && choices.size < reviewLimit && bulkActions.some(action => !action.candidates.length) &&
             <small>0건인 판단은 대상이 없습니다. 기존 선택은 문항에서 수정할 수 있습니다.</small>}
           {error && <p role="alert">{error}</p>}
         </section>}
         <ReportItemNavigation navigation={navigation} choices={choices} disabled={reviewing || preparing || checking} review={reviewAnswers}/>
         {/* 페이지 밖의 초안과 저장 콜백은 답변 검토가 끝날 때까지 유지한다. */}
         <ol className="report-rows" ref={navigation.list}>
-          {data.items.map((item,index) => <VisitedItem number={index+1} navigation={navigation.visibleIds.has(item.id) ? navigation : undefined} hidden={!navigation.visibleIds.has(item.id)}
+          {data.items.map((item,index) => <VisitedItem atLimit={!canChooseItem(choices, item.id)} number={index+1} navigation={navigation.visibleIds.has(item.id) ? navigation : undefined} hidden={!navigation.visibleIds.has(item.id)}
             onMemoSaved={updateMemo} key={JSON.stringify([id,item.id])} reportId={id} item={item} note={sections.notes.get(item.id)} reviewing={reviewing || preparing || checking} memoSaves={memoSaves}
             value={choices.get(item.id) ?? decision.pending} onSelect={choose}/>)}
         </ol>
