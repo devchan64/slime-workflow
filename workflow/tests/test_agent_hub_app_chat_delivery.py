@@ -4,11 +4,90 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
+from workflow.domains.agent_hub import app_chat
 from workflow.domains.agent_hub.app_chat import app_turn
 
 
 SESSION = '81d30db3-de53-4afb-b5ac-029598ae6bba'
 REQUEST = 'f972894b-b5e8-4daf-bc85-9ead83cd0ee8'
+
+
+class DesktopDaemonDiscoveryTest(unittest.TestCase):
+    def setUp(self):
+        temporary_home_path = Path(self.enterContext(tempfile.TemporaryDirectory()))
+        self.enterContext(patch.object(Path, 'home', return_value=temporary_home_path))
+        self.current_project_root = temporary_home_path / 'workspace'
+        project_config_root = temporary_home_path / '.gemini/config/projects'
+        project_config_root.mkdir(parents=True)
+        self.daemon_config_root = temporary_home_path / '.gemini/antigravity/daemon'
+        self.daemon_config_root.mkdir(parents=True)
+        project_resource_config = {'resources': [{'folderUri': self.current_project_root.as_uri()}]}
+        (project_config_root / 'sample.json').write_text(json.dumps({
+            'id': 'sample', 'projectResources': project_resource_config,
+        }))
+        self.check_process_exists = self.enterContext(patch.object(app_chat.os, 'kill'))
+        self.open_desktop_connection = self.enterContext(patch.object(app_chat.http.client, 'HTTPConnection'))
+        self.open_desktop_connection.return_value.getresponse.return_value.status = 200
+        self.open_desktop_connection.return_value.getresponse.return_value.read.return_value = b'{}'
+
+    def write_daemon_descriptor(self, process_identifier_number, listening_port_number):
+        daemon_file_path = self.daemon_config_root / f'hub_{listening_port_number}.json'
+        daemon_file_path.write_text(json.dumps({
+            'pid': process_identifier_number, 'httpPort': listening_port_number, 'csrfToken': 'sample',
+        }))
+        daemon_file_path.chmod(0o600)
+        return daemon_file_path
+
+    def test_one_active_daemon_among_three_stale_files(self):
+        def check_daemon_process(process_identifier_number, probe_signal_number):
+            self.assertEqual(probe_signal_number, 0)
+            if process_identifier_number != 102:
+                raise ProcessLookupError
+
+        self.check_process_exists.side_effect = check_daemon_process
+        for sample_process_number in range(101, 105):
+            self.write_daemon_descriptor(sample_process_number, 40000 + sample_process_number)
+        self.assertEqual(app_chat.list_app_chats(self.current_project_root, '')['project_id'], 'sample')
+        self.open_desktop_connection.assert_called_once_with('127.0.0.1', 40102, timeout=30)
+        self.assertEqual(len(list(self.daemon_config_root.glob('hub_*.json'))), 4)
+
+    def test_stale_only_cannot_receive_a_new_conversation(self):
+        self.write_daemon_descriptor(101, 40101)
+        self.check_process_exists.side_effect = ProcessLookupError
+        with self.assertRaisesRegex(ValueError, '실행 중인 .*없습니다'):
+            app_chat.create_app_chat(self.current_project_root, '검수', '검수 대화')
+        self.open_desktop_connection.assert_not_called()
+
+    def test_two_running_daemons_never_receive_a_message(self):
+        self.write_daemon_descriptor(101, 40101)
+        self.write_daemon_descriptor(102, 40102)
+        with self.assertRaisesRegex(ValueError, '여러 개'):
+            app_turn(self.current_project_root, SESSION, REQUEST, '검수')
+        self.open_desktop_connection.assert_not_called()
+
+    def test_untrusted_descriptor_is_not_used(self):
+        self.write_daemon_descriptor(101, 40101).chmod(0o644)
+        with self.assertRaisesRegex(ValueError, '권한 오류'):
+            app_chat.list_app_chats(self.current_project_root, '')
+        self.check_process_exists.assert_not_called()
+        self.open_desktop_connection.assert_not_called()
+
+    def test_invalid_process_id_does_not_probe_a_process_group(self):
+        for invalid_process_id in (None, True, 0, -1, 2**31):
+            with self.subTest(pid=invalid_process_id):
+                self.write_daemon_descriptor(invalid_process_id, 40101)
+                with self.assertRaisesRegex(ValueError, '프로세스 ID 오류'):
+                    app_chat.list_app_chats(self.current_project_root, '')
+        self.check_process_exists.assert_not_called()
+        self.open_desktop_connection.assert_not_called()
+
+    def test_inaccessible_process_is_not_assumed_to_have_stopped(self):
+        self.write_daemon_descriptor(101, 40101)
+        self.write_daemon_descriptor(102, 40102)
+        self.check_process_exists.side_effect = [None, PermissionError()]
+        with self.assertRaises(PermissionError):
+            app_chat.list_app_chats(self.current_project_root, '')
+        self.open_desktop_connection.assert_not_called()
 
 
 class AppChatDeliveryTest(unittest.TestCase):

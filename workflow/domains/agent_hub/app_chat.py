@@ -13,6 +13,50 @@ PLANNER_RESPONSE_STEP = "PLANNER_RESPONSE"
 COMPLETED_STEP_STATUS = "DONE"
 ANSWERED_TURN_STATUS = "answered"
 PENDING_TURN_STATUS = "pending"
+DESKTOP_DAEMON_DIRECTORY = Path(".gemini/antigravity/daemon")
+DESKTOP_DESCRIPTOR_PATTERN = "hub_*.json"
+DAEMON_PROCESS_FIELD = "pid"
+DAEMON_HTTP_PORT = "httpPort"
+DAEMON_TOKEN_FIELD = "csrfToken"
+DESKTOP_LOOPBACK_ADDRESS = "127.0.0.1"
+
+
+def _read_daemon_descriptor(daemon_file_path: Path) -> dict:
+    """앱이 남긴 비공개 일반 파일만 읽으며 종료된 앱의 기록도 수정하지 않는다."""
+    descriptor_file_flags = os.O_RDONLY | os.O_NOFOLLOW | os.O_NONBLOCK
+    daemon_file_handle = os.open(daemon_file_path, descriptor_file_flags)
+    with os.fdopen(daemon_file_handle) as daemon_file_stream:
+        descriptor_file_info = os.fstat(daemon_file_stream.fileno())
+        if (descriptor_file_info.st_uid != os.getuid() or descriptor_file_info.st_mode & 0o077
+                or not stat.S_ISREG(descriptor_file_info.st_mode)):
+            raise ValueError("앱 데몬 연결 파일 권한 오류")
+        return json.load(daemon_file_stream)
+
+
+def _select_desktop_daemon(daemon_config_root: Path) -> dict:
+    """종료가 확인된 프로세스만 제외한다. 연결 대상이 불명확하면 메시지를 보내지 않는다."""
+    running_daemon_records = []
+    for daemon_file_path in daemon_config_root.glob(DESKTOP_DESCRIPTOR_PATTERN):
+        try:
+            desktop_daemon_record = _read_daemon_descriptor(daemon_file_path)
+        except FileNotFoundError:
+            # 목록을 읽은 직후 앱이 정상 종료하면서 연결 파일을 지울 수 있다.
+            continue
+        if not isinstance(desktop_daemon_record, dict):
+            raise ValueError("앱 데몬 연결 파일 형식 오류")
+        daemon_process_id = desktop_daemon_record.get(DAEMON_PROCESS_FIELD)
+        if type(daemon_process_id) is not int or not 0 < daemon_process_id < 2**31:
+            raise ValueError("앱 데몬 프로세스 ID 오류")
+        try:
+            os.kill(daemon_process_id, 0)
+        except ProcessLookupError:
+            continue
+        running_daemon_records.append(desktop_daemon_record)
+    if not running_daemon_records:
+        raise ValueError("실행 중인 Antigravity 데스크톱 앱 데몬이 없습니다.")
+    if len(running_daemon_records) > 1:
+        raise ValueError("실행 중인 Antigravity 데스크톱 앱 데몬이 여러 개여서 연결할 수 없습니다.")
+    return running_daemon_records[0]
 
 
 def _desktop(workspace):
@@ -24,22 +68,14 @@ def _desktop(workspace):
             projects.append(project["id"])
     if len(projects) != 1:
         raise ValueError("워크스페이스의 앱 프로젝트를 하나로 식별할 수 없습니다.")
-    descriptors = list((Path.home() / ".gemini/antigravity/daemon").glob("hub_*.json"))
-    if len(descriptors) != 1:
-        raise ValueError("Antigravity 데스크톱 앱 데몬을 하나로 식별할 수 없습니다.")
-    fd = os.open(descriptors[0], os.O_RDONLY | os.O_NOFOLLOW)
-    with os.fdopen(fd) as stream:
-        info = os.fstat(stream.fileno())
-        if info.st_uid != os.getuid() or info.st_mode & 0o077 or not stat.S_ISREG(info.st_mode):
-            raise ValueError("앱 데몬 연결 파일 권한 오류")
-        daemon = json.load(stream)
+    selected_desktop_daemon = _select_desktop_daemon(Path.home() / DESKTOP_DAEMON_DIRECTORY)
 
     def call(method, payload, service="product.v1.ConversationService"):
-        conn = http.client.HTTPConnection("127.0.0.1", int(daemon["httpPort"]), timeout=30)
+        conn = http.client.HTTPConnection(DESKTOP_LOOPBACK_ADDRESS, int(selected_desktop_daemon[DAEMON_HTTP_PORT]), timeout=30)
         try:
             conn.request("POST", f"/{service}/{method}",
                          json.dumps(payload).encode(), {"Content-Type": "application/json",
-                         "Connect-Protocol-Version": "1", "x-antigravity-csrf-token": daemon["csrfToken"]})
+                         "Connect-Protocol-Version": "1", "x-antigravity-csrf-token": selected_desktop_daemon[DAEMON_TOKEN_FIELD]})
             response = conn.getresponse()
             if response.status != 200:
                 raise ValueError(f"{method} HTTP {response.status}")
