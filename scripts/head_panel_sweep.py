@@ -154,6 +154,10 @@ def sweep(
 
 
 def run(root, payload):
+    from scripts import head_locked_spacing
+
+    if head_locked_spacing.SCALE_KEY in payload and payload.get("base", BASE) != BASE:
+        raise ValueError("정면 균일 배율은 r27.28에서만 지원합니다.")
     if "areaTrial" in payload:
         from scripts import head_area_panels
 
@@ -186,11 +190,18 @@ def run(root, payload):
     # 기존 고정 패널을 재현하는 실험에서만 이전 하단 처리 방식을 사용한다.
     width = p.head.half_width(side, fields[p.SIDE], open_row=None)
     if source == reach.BASE:
-        from scripts import head_locked_spacing
-
         if len(radii) != 1:
             raise ValueError("r27.28은 후보마다 조정 폭 한 개를 지정하세요.")
-        return head_locked_spacing.run(base, dest, hashes, front, width, side, radii[0])
+        return head_locked_spacing.run(
+            base,
+            dest,
+            hashes,
+            front,
+            width,
+            side,
+            radii[0],
+            payload.get(head_locked_spacing.SCALE_KEY, 1),
+        )
     expanded = reach.widen(width, side, mask, 1)
     with np.load(base / p.TRACES) as curves:
         z = np.array([curves[line.name][0, 2] for line in front])
@@ -296,6 +307,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision")
     parser.add_argument("--base", default=BASE)
+    parser.add_argument("--front-scale", type=float)
     parser.add_argument("--radii", nargs="+", type=int)
     parser.add_argument("--ear-budget", type=float, default=0)
     parser.add_argument(
@@ -308,8 +320,14 @@ def main():
                 p.head.contract.STUDIO_PROJECT_ROOT / p.head.PROJECT,
                 {
                     "base": args.base,
+                    **(
+                        {"frontScale": args.front_scale}
+                        if args.front_scale is not None
+                        else {}
+                    ),
                     "revision": args.revision,
-                    "radii": args.radii or list(LOCKED_RADII if args.base == BASE else RADII),
+                    "radii": args.radii
+                    or list(LOCKED_RADII if args.base == BASE else RADII),
                     "earBudget": args.ear_budget,
                     "spacingLimits": args.spacing_limits,
                 },

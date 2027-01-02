@@ -191,6 +191,23 @@ class PanelTest(unittest.TestCase):
             with self.assertRaises(ValueError):
                 lock.verify(source, candidate)
 
+    def test_shared_scale_rejects_local_edits_and_side_motion(self):
+        from scripts import head_locked_spacing as lock
+
+        point = np.array([[31.5, 153.2, 260.]])
+        original = {"F1": point, "F2": -point, "S1": point}
+        actual = {k: full.CENTER + (v - full.CENTER) * 0.979 if k != "S1" else v.copy()
+                  for k, v in original.items()}
+        self.assertLess(lock.verify_scale(original, actual, 0.979), 1e-10)
+        for name in original:
+            changed = actual.copy()
+            changed[name] = changed[name] + [0.01, 0, 0]
+            with self.assertRaises(ValueError):
+                lock.verify_scale(original, changed, 0.979)
+        for factor in (0, -1, True, [1, 2], float("nan")):
+            with self.assertRaises(ValueError):
+                lock.scaled(point, factor, full.CENTER)
+
     def test_default_panel_fit_uses_preserved_source(self):
         from scripts import head_panel_sweep as sweep
 
