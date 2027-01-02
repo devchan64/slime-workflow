@@ -409,3 +409,57 @@ if __name__ == "__main__":
         args.revision,
         branch_review=args.branch_review,
     )
+
+
+def spread_branch(
+    lines, heights, problem_data, paths, start, pivot, tip, peak_name, weight
+):
+    """공통 조상은 레벨별로 같은 양만큼 이동하고 다른 가지와 최고선은 고정한다."""
+    from scipy.optimize import LinearConstraint, minimize
+
+    fixed, matrix, rhs, neighbors = problem_data
+    names = [line.name for line in lines]
+    first, last = len(paths[start]), len(paths[pivot])
+    route = paths[peak_name]
+    if not (
+        first < last
+        and len(paths[tip]) == last + 1
+        and len(route) == last + 2
+        and all(sequence.related(paths[key], route) for key in (start, pivot, tip))
+    ):
+        raise ValueError("연속된 조상과 최고선 경로를 확인하세요.")
+    basis = np.zeros((len(lines), last - first + 2))
+    for i, name in enumerate(names):
+        step = len(paths[name])
+        if first <= step <= last and sequence.related(paths[name], route):
+            basis[i, step - first] = 1
+    basis[names.index(tip), -1] = 1
+    lower, upper = np.array(fixed).T
+    identity = np.eye(len(lines))
+    edge = np.array([identity[j] - identity[i] for i, j in neighbors])
+    original = np.array([line.initial for line in lines])
+    constraints = np.vstack([matrix, identity, -identity, -edge])
+    limits = (
+        np.r_[rhs, upper, -lower, -lock.MIN_RATIO * (edge @ original)]
+        - constraints @ heights
+    )
+    active = constraints @ basis
+    keep = np.any(active != 0, axis=1)
+    bound = LinearConstraint(active[keep], -np.inf, limits[keep])
+    ids = [names.index(key) for key in (pivot, tip, peak_name)]
+
+    def loss(delta):
+        gaps = np.diff(heights[ids] + basis[ids] @ delta)
+        increments = np.diff(np.r_[0, delta[:-1]])
+        return np.sum(increments**2) + weight * np.sum(gaps**2)
+
+    result = minimize(
+        loss,
+        np.zeros(basis.shape[1]),
+        method="SLSQP",
+        constraints=[bound],
+        options={"ftol": 1e-10},
+    )
+    if not result.success or np.any(active @ result.x > limits + lock.EPS):
+        raise ValueError("분산 간격 제약 위반")
+    return heights + basis @ result.x

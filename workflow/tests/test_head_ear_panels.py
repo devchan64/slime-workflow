@@ -141,6 +141,23 @@ class PanelTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             sequence.lineage(field, field > 0, lines, False, [1])
 
+    def test_spread_keeps_sibling_and_peak_fixed(self):
+        from scripts import head_peak_spacing as fit
+
+        names = ["start", "pivot", "tip", "peak", "sibling"]
+        paths = dict(zip(names, [(1,), (1, 2), (1, 2, 3), (1, 2, 3, 4), (1, 2, 5)]))
+        base = np.array([1., 2., 9., 12., 6.])
+        lines = [panel.Line(key, panel.SIDE, i, i, None, None, None)
+                 for i, key in enumerate(names)]
+        edges = [(0, 1), (1, 2), (2, 3), (1, 4)]
+        matrix = np.array([np.eye(5)[i] - np.eye(5)[j] for i, j in edges])
+        problem = ([(0, 12)] * 5, matrix, np.full(4, -0.01), edges)
+        result = fit.spread_branch(lines, base, problem, paths, *names[:4], 0.1)
+        np.testing.assert_array_equal(result[3:], base[3:])
+        self.assertGreater(result[0], base[0])
+        self.assertLess(result[2] - result[1], 7)
+        self.assertAlmostEqual(result[2] - result[1], result[3] - result[2], places=4)
+
     def lines(self):
         xy = np.array([[4.0, 2.0], [6.0, 4.0]])
         return [
