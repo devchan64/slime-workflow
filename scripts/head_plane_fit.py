@@ -5,8 +5,10 @@ import json
 import numpy as np
 
 from scripts import head_raw_spacing as raw
+from scripts import head_volume_review as volume
 
 BASE = "r27.153"
+VOLUME_BASE = "r27.168"
 REFINE_BASE = "r27.163"
 FOREHEAD_END = 100
 JOIN_START = 310
@@ -42,7 +44,15 @@ def counts(mask, rows, positions, front, refine=False):
 
 
 def optimize(
-    initial, positions, neighbors, masks, rows, levels, refine=False, radius=TRAVEL
+    initial,
+    positions,
+    neighbors,
+    masks,
+    rows,
+    levels,
+    refine=False,
+    radius=TRAVEL,
+    section_costs=None,
 ):
     """접촉하는 상하 단계만 순서를 지키며 분기별 최소 비용을 아래 단계에 누적한다."""
     costs, options, parents, choice = {}, {}, {}, {}
@@ -64,11 +74,26 @@ def optimize(
         costs[n] = scores[good, :2].sum(axis=1).astype(float) + 0.001 * np.abs(
             values[good] - start
         )
+        if section_costs is not None:
+            ticks, loss = section_costs[n]
+            costs[n] = (
+                0.03 * (values[good] - pos) ** 2
+                + 0.001 * loss[np.searchsorted(ticks, values[good], side="right")]
+            )
     order = sorted(initial, key=initial.get)
     for n in reversed(order):
         for parent in parents[n]:
             feasible = options[n][None, :] >= options[parent][:, None] + MIN_GAP - 1e-9
             matrix = np.where(feasible, costs[n], np.inf)
+            if section_costs is not None:
+                ratio = (options[n][None, :] - options[parent][:, None]) / (
+                    initial[n] - initial[parent]
+                )
+                matrix += (
+                    (ratio - 1) ** 2
+                    + 8 * np.maximum(0.7 - ratio, 0) ** 2
+                    + 4 * (ratio < 0.50)
+                )
             choice[n] = matrix.argmin(axis=1)
             costs[parent] += matrix.min(axis=1)
     selected = {}
@@ -80,8 +105,9 @@ def optimize(
         positions[n] = float(options[n][index])
 
 
-def run(root, first, *, refine=False, preview=False):
-    base = REFINE_BASE if refine else BASE
+def run(root, first, *, refine=False, preview=False, spread=False):
+    refine = refine or spread
+    base = VOLUME_BASE if spread else REFINE_BASE if refine else BASE
     reviews = root / head.REVIEWS
     src = reviews / base
     report = json.loads((src / p.REPORT).read_text())
@@ -155,7 +181,8 @@ def run(root, first, *, refine=False, preview=False):
             rows,
             levels,
             refine,
-            TRAVEL * (step + 1) if refine else TRAVEL,
+            (step + 1) * 2 if spread else TRAVEL * (step + 1) if refine else TRAVEL,
+            section_costs=volume.disagreement(packed, positions) if spread else None,
         )
         for n, z in initial.items():
             k = n[0]
@@ -165,6 +192,9 @@ def run(root, first, *, refine=False, preview=False):
                     np.interp(positions[n], scale, report["sourceDepths"][k])
                 )
         revision = f"r27.{first + step}"
+        if spread:
+            stats, slices = volume.metrics(packed, positions, initial, neighbors)
+            print(stats, flush=True)
         if preview:
             print(revision, measure())
             continue
@@ -182,6 +212,8 @@ def run(root, first, *, refine=False, preview=False):
             or output["areaHash"] != report["areaHash"]
         ):
             raise ValueError("원본 평면 변경")
+        if spread:
+            volume.render_review(reviews / revision, output, slices)
         print(
             revision,
             sum(abs(positions[n] - baseline[n]) > 1e-6 for n in positions),

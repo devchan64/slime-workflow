@@ -478,6 +478,21 @@ class PanelTest(unittest.TestCase):
         counts = fit.counts(mask, rows, np.array([205.]), True, refine=True)
         np.testing.assert_array_equal(counts[0], [2, 2, 1, 1, 2])
 
+    def test_volume_review_front_side_intersection(self):
+        from scripts import head_volume_review as volume
+
+        mask = np.zeros((414, 414), bool)
+        mask[160, 205:209] = True
+        side = np.zeros_like(mask)
+        side[160, 155:160] = True
+        packed = {"F1": np.packbits(mask, axis=1), "S1": np.packbits(side, axis=1)}
+        pos = {"F1": 159., "S1": 1.5}
+        stats, slices = volume.metrics(packed, pos, pos, {"F1": [], "S1": []})
+        self.assertEqual(stats["common"], 20)
+        self.assertEqual(stats["iou"], 1)
+        self.assertEqual(slices[160, 205, 0], 3)
+        self.assertEqual(volume.ANGLES, (-90, -45, 0, 45, 90))
+
     def test_raw_level_count(self):
         from scripts import head_raw_spacing as raw
 
