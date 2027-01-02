@@ -70,9 +70,11 @@ class PathHeightTest(unittest.TestCase):
         self.assertTrue(report["safeToApply"])
 
     def test_batch_matches_independent_strokes(self):
-        first = dict(
-            featureCurve=[148, 149, 150], heights=[0, 0.001, 0], radii=[0.015] * 3
-        )
+        first = {
+            "featureCurve": [148, 149, 150],
+            "heights": [0, 0.001, 0],
+            "radii": [0.015] * 3,
+        }
         edits = [
             first,
             dict(first, heights=[0, -0.001, 0]),
