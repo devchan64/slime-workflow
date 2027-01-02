@@ -113,14 +113,14 @@ class PanelTest(unittest.TestCase):
         from scripts import head_panel_sweep as sweep
 
         self.assertEqual(
-            sweep.inputs(dict(revision="r27.31", radii=[14, 6, 14])),
+            sweep.inputs({"revision": "r27.31", "radii": [14, 6, 14]}),
             ("r27.30", "r27.31", [6, 14]),
         )
         for bad in (
-            dict(base="../r27.30"),
-            dict(radii=[]),
-            dict(radii=[True]),
-            dict(radii=[51]),
+            {"base": "../r27.30"},
+            {"radii": []},
+            {"radii": [True]},
+            {"radii": [51]},
         ):
             with self.assertRaises(ValueError):
                 sweep.inputs(dict(revision="r27.31", **bad))
