@@ -5,43 +5,129 @@ import tempfile
 from pathlib import Path
 
 import numpy as np
+from PIL import Image, ImageDraw
+from scipy.ndimage import label
 from skimage.measure import find_contours
 
 from scripts import head_locked_spacing as lock
+from scripts.head_area_panels import AREAS
+from scripts.head_contour_sequence import owner
 
 p = lock.p
 head = p.head
 SOURCE = head.trial.head_sheet.ARCHIVE
-SHAPE_SHA = "bf00065467ffbbff2ee21f6fc7bcdef0ccc9aa730d7c1036ded37610683ba777"
+SHAPE_SHA = "41cf9b0fd4e102db0716f96fbb41f2a25901c1e13afe36516f4e6a3d8dced21a"
 ARCHIVE_SHA = "4ee94f229da679e41e077e7664e34816e57bd94d9976b0ee274201385dc12f06"
 EDITS = "heights"
 BASE = "base"
 REVISION = "revision"
 ALLOWED = {BASE, REVISION, EDITS, "project"}
 VIEWS = {lock.FRONT_KEY: head.FRONT, "S": head.SIDE}
-DENSITY = 100
+EDGE_IMAGE = "plane-edges.png"
+EDGE_MAP = "plane-edges.json"
+LEVEL_COUNT = 64
+# r27.143에서 실제로 추출된 양 끝 원시 깊이를 고정한다.
+DEPTH_RANGE = {lock.FRONT_KEY: (-1.65, -0.31), "S": (-1.67, -0.39)}
 
 
-def extract(field, mask, prefix):
+def extract(field, mask, prefix, *, levels=None):
     """고정 간격은 추출할 원시 깊이값만 정한다. 짧은 선과 열린 경계도 모두 보존한다."""
     valid = field[mask]
     if not valid.size or not np.isfinite(valid).all():
         raise ValueError("원화 깊이 누락")
     result = {}
-    for tick in range(
-        int(np.floor(valid.min() * DENSITY)) + 1, int(np.ceil(valid.max() * DENSITY))
-    ):
-        level = tick / DENSITY
+    if levels is None:
+        levels = np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT)
+    for tick, level in enumerate(levels, 1):
+        before = len(result)
         for index, path in enumerate(find_contours(field, level, mask=mask)):
             y, x = path.T
             height = np.full_like(x, level)
-            key = f"{prefix}{tick}_{index}"
+            key = f"{prefix}{tick:02d}_{index}"
             result[key] = np.column_stack(
                 (x, y, height) if prefix == lock.FRONT_KEY else (height, y, x)
             )
+        if len(result) == before:
+            raise ValueError(f"{prefix} {tick}단계에 등고선이 없습니다.")
     if not result:
         raise ValueError("원화 등고선 없음")
     return result
+
+
+def planes(field, mask, prefix, curves, levels):
+    """높은 쪽의 4방향 연결 면에 경계 조각을 배정한다. 가림 경계는 임의로 잇지 않는다."""
+    packed, edges = {}, {}
+    by_level = {}
+    for key, line in curves.items():
+        if key.startswith(prefix):
+            by_level.setdefault(line[0, axis(key)], []).append(key)
+    field = field.astype(float)
+    for step, level in enumerate(levels, 1):
+        labels, count = label(mask & (field > level))
+        names = {}
+        for index in range(1, count + 1):
+            name = f"{prefix}A{step:02d}_{index}"
+            names[index] = name
+            packed[name] = np.packbits(labels == index, axis=1)
+            edges[name] = []
+        for key in by_level[level]:
+            points = curves[key][:, [2 - axis(key), 1]]
+            edges[names[owner(labels, points)]].append(key)
+    if not all(edges.values()):
+        raise ValueError("경계가 없는 면")
+    return packed, edges
+
+
+def plane_data(root, curves):
+    path, _ = head.load_source(root)
+    packed, edges = {}, {}
+    with np.load(path, allow_pickle=False) as data:
+        for prefix, slot in VIEWS.items():
+            areas, lines = planes(
+                data[head.DEPTH][slot],
+                data[head.MASK][slot].astype(bool),
+                prefix,
+                curves,
+                np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT),
+            )
+            packed.update(areas)
+            edges.update(lines)
+    return packed, edges
+
+
+def verify_planes(curves, edges):
+    for keys in edges.values():
+        if len({curves[key][0, axis(key)] for key in keys}) != 1:
+            raise ValueError("한 면의 경계 높이가 갈라졌습니다.")
+
+
+def move_planes(original, start, edges, edits):
+    if not isinstance(edits, dict) or edits.keys() - edges.keys():
+        raise ValueError("분리된 면 ID로 높이를 지정하세요.")
+    verify_planes(start, edges)
+    result = adjust(
+        original, start, {key: z for plane, z in edits.items() for key in edges[plane]}
+    )
+    verify_planes(result, edges)
+    return result
+
+
+def render_edges(curves, edges, path):
+    """면은 계산용으로 보관하고 원화 좌표의 경계만 그린다."""
+    scale = 3
+    span = head.SIZE * scale
+    image = Image.new("RGB", (span * 2, span), p.DARK)
+    draw = ImageDraw.Draw(image)
+    for keys in edges.values():
+        for key in keys:
+            col = axis(key)
+            xy = curves[key][:, [2 - col, 1]] * scale
+            if not col:
+                xy[:, 0] += span
+            draw.line(
+                list(map(tuple, xy)), fill=p.COLORS[p.FRONT if col else p.SIDE], width=2
+            )
+    image.save(path)
 
 
 def source(root):
@@ -68,20 +154,21 @@ def axis(key):
 def verify(original, candidate):
     if lock.fingerprints(candidate) != lock.fingerprints(original):
         raise ValueError("원화 등고선 좌표 또는 경로 변경")
+    # 서로 다른 연결선은 동일 원시 깊이와 인접 레벨에도 높이 관계를 강제하지 않는다.
     for prefix in VIEWS:
-        layers = {}
-        for key, line in original.items():
-            if key.startswith(prefix):
-                col = axis(key)
-                layers.setdefault(line[0, col], []).append(candidate[key][0, col])
-        previous = -np.inf
-        for depth in sorted(layers):
-            heights = layers[depth]
-            if min(heights) <= previous:
-                raise ValueError("레이어 순서 역전 또는 중첩")
-            if depth in (min(layers), max(layers)) and any(z != depth for z in heights):
-                raise ValueError("양 끝 레이어 이동")
-            previous = max(heights)
+        keys = [key for key in original if key.startswith(prefix)]
+        if not keys:
+            continue
+        col = axis(keys[0])
+        depths = [original[key][0, col] for key in keys]
+        low, high = min(depths), max(depths)
+        for key, depth in zip(keys, depths, strict=True):
+            height = candidate[key][0, col]
+            if depth in (low, high):
+                if height != depth:
+                    raise ValueError("양 끝 레이어 이동")
+            elif not low < height < high:
+                raise ValueError("최저선 또는 최고선 범위 이탈")
 
 
 def adjust(original, base, edits):
@@ -125,7 +212,8 @@ def run(root, payload):
             raise ValueError("연결 경로 불가")
         with np.load(folder / p.TRACES, allow_pickle=False) as data:
             start = dict(data)
-    result = adjust(original, start, payload.get(EDITS, {}))
+    packed, edges = plane_data(root, original)
+    result = move_planes(original, start, edges, payload.get(EDITS, {}))
     with tempfile.TemporaryDirectory(dir=reviews) as tmp:
         staged = Path(tmp) / revision
         staged.mkdir()
@@ -133,6 +221,15 @@ def run(root, payload):
         with np.load(staged / p.TRACES, allow_pickle=False) as data:
             saved = dict(data)
         verify(original, saved)
+        verify_planes(saved, edges)
+        np.savez_compressed(staged / AREAS, **packed)
+        with np.load(staged / AREAS, allow_pickle=False) as masks:
+            if set(masks.files) != set(packed) or any(
+                not np.array_equal(masks[k], v) for k, v in packed.items()
+            ):
+                raise ValueError("면 데이터 저장 불일치")
+        (staged / EDGE_MAP).write_text(json.dumps(edges))
+        render_edges(saved, edges, staged / EDGE_IMAGE)
         if any(not np.array_equal(saved[key], line) for key, line in result.items()):
             raise ValueError("저장 높이 불일치")
         report = {
@@ -143,11 +240,21 @@ def run(root, payload):
             "counts": {
                 prefix: sum(k.startswith(prefix) for k in saved) for prefix in VIEWS
             },
-            "depthStep": 1 / DENSITY,
+            "planeCounts": {
+                prefix: sum(k.startswith(prefix) for k in packed) for prefix in VIEWS
+            },
+            "planeShape": [head.SIZE, head.SIZE],
+            "areaHash": head.cache.digest(staged / AREAS),
+            "levelCount": LEVEL_COUNT,
+            "sourceDepths": {
+                prefix: np.linspace(*DEPTH_RANGE[prefix], LEVEL_COUNT).tolist()
+                for prefix in VIEWS
+            },
             "heights": {
-                k: float(v[0, axis(k)])
-                for k, v in saved.items()
-                if v[0, axis(k)] != original[k][0, axis(k)]
+                plane: float(saved[keys[0]][0, axis(keys[0])])
+                for plane, keys in edges.items()
+                if saved[keys[0]][0, axis(keys[0])]
+                != original[keys[0]][0, axis(keys[0])]
             },
             "sourceCoordinates": True,
             "neckVerified": False,

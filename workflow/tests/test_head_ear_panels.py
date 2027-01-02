@@ -356,18 +356,49 @@ class PanelTest(unittest.TestCase):
 
         depth = np.array([[0., .04], [0., .04]])
         mask = np.ones_like(depth, dtype=bool)
-        curves = {**raw.extract(depth, mask, "F"), **raw.extract(depth, mask, "S")}
-        np.testing.assert_allclose(curves["F1_0"][:, 0], .25)
-        np.testing.assert_allclose(curves["S3_0"][:, 2], .75)
-        changed = raw.adjust(curves, curves, {"F2_0": .019, "S2_0": .021})
-        np.testing.assert_array_equal(changed["F2_0"][:, 2], .019)
-        np.testing.assert_array_equal(changed["S2_0"][:, 0], .021)
-        for edits in [{"F2_0": .03}, {"S1_0": .011}, {"S2_0": [1]}, {"F001": .02}]:
+        levels = [.01, .02, .03]
+        curves = {k: v for prefix in "FS" for k, v in
+                  raw.extract(depth, mask, prefix, levels=levels).items()}
+        np.testing.assert_allclose(curves["F01_0"][:, 0], .25)
+        np.testing.assert_allclose(curves["S03_0"][:, 2], .75)
+        changed = raw.adjust(curves, curves, {"F02_0": .019, "S02_0": .021})
+        np.testing.assert_array_equal(changed["F02_0"][:, 2], .019)
+        np.testing.assert_array_equal(changed["S02_0"][:, 0], .021)
+        for edits in [{"F02_0": .03}, {"S01_0": .011}, {"S02_0": [1]}, {"F001": .02}]:
             with self.assertRaises(ValueError):
                 raw.adjust(curves, curves, edits)
-        changed["S2_0"][0, 2] += .001
+        changed["S02_0"][0, 2] += .001
         with self.assertRaises(ValueError):
             raw.adjust(curves, changed, {})
+
+    def test_disjoint_planes_and_hole_edges(self):
+        from scripts import head_raw_spacing as raw
+
+        field = np.zeros((10, 18))
+        field[1:9, 1:8] = field[1:9, 10:17] = 5
+        field[3:6, 3:6] = 0
+        mask = np.ones_like(field, dtype=bool)
+        levels = [1, 2, 3, 4]
+        curves = raw.extract(field, mask, "S", levels=levels)
+        planes, edges = raw.planes(field, mask, "S", curves, levels)
+        self.assertEqual(len(planes), 8)
+        self.assertEqual(len(edges["SA02_1"]), 2)
+        self.assertEqual(np.unpackbits(planes["SA02_1"]).sum(), 47)
+        moved = raw.move_planes(curves, curves, edges, {"SA02_1": 3.5})
+        for key in edges["SA02_1"]:
+            np.testing.assert_array_equal(moved[key][:, 0], 3.5)
+        for key in edges["SA02_2"]:
+            np.testing.assert_array_equal(moved[key], curves[key])
+        with self.assertRaises(ValueError):
+            raw.move_planes(curves, curves, edges, {"S02_0": 2.1})
+
+    def test_raw_level_count(self):
+        from scripts import head_raw_spacing as raw
+
+        field = np.array([[-2., 0.], [-2., 0.]])
+        for prefix in "FS":
+            curves = raw.extract(field, np.ones_like(field, dtype=bool), prefix)
+            self.assertEqual(len(curves), 64)
 
     def test_reject_legacy_geometry_options(self):
         from scripts import head_panel_sweep as sweep
