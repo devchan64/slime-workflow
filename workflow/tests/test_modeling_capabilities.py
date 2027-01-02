@@ -21,3 +21,26 @@ class StudioCapabilitiesTests(unittest.TestCase):
         self.assertEqual(
             result["faceInspection"]["parallelSegments"], ["all", "studioCycle", "gazeBlink"]
         )
+
+    def test_production_stages_match_revision_writes(self):
+        result = service.execute_studio_command(
+            "studio-list", {"commandsOnly": True, "includeCapabilities": True}
+        )
+        stages = result["productionStages"]
+        self.assertEqual(
+            [row["stage"] for row in stages],
+            ["registration", "draft", "silhouette", "volume", "landmarks",
+             "detail", "rig", "equipment", "motion"],
+        )
+        self.assertTrue(stages[0]["requiresExternalInput"])
+        self.assertEqual(stages[0]["write"], [])
+        self.assertTrue(stages[1]["requiresExternalInput"])
+        self.assertEqual(stages[1]["write"], ["studio-create"])
+        for row in stages:
+            with self.subTest(stage=row["stage"]):
+                self.assertTrue(row["evidence"])
+                commands = set(row["inspect"] + row["write"])
+                self.assertLessEqual(commands, set(result["commands"]))
+                self.assertEqual(commands.intersection(service.STUDIO_INPUT_FIELDS), set(row["write"]))
+                self.assertFalse(set(row["inspect"]).intersection(row["write"]))
+                self.assertNotIn("studio-replay-head", commands)

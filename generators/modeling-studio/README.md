@@ -1,6 +1,9 @@
 # 3D 모델링 스튜디오
 
 문서 버전 main
+
+[게임용 인간형 표준 제작 절차](../../skills/shared/slime-modeling-studio/SKILL.md)에서 정후면 깊이 초안부터 무기 모션까지 단계별 MCP 명령과 검수 조건을 확인한다.
+
 [인체 제작과 재개 절차](../../skills/shared/slime-modeling-studio/references/production.md)에서 기준 모델 재사용, 좌우 대칭 편집, 고정 원화 대조와 동작 검수 순서를 확인한다.
 
 

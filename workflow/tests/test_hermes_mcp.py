@@ -40,6 +40,22 @@ def check_proposal_command(reader, command, response):
 
 
 class HermesMcpTests(unittest.TestCase):
+    def test_studio_production_stages_through_gateway(self):
+        from workflow.domains.modeling_studio.service import execute_studio_command
+
+        def local_gateway(service, command, payload, token):
+            self.assertEqual(service, "modeling-studio")
+            self.assertIsNone(token)
+            return execute_studio_command(command, payload)
+
+        with patch.object(hermes_module_value, "send_gateway_command", side_effect=local_gateway) as send:
+            response = hermes_module_value.execute_management_gateway_command(
+                "modeling-studio", "studio-list", {"commandsOnly": True, "includeCapabilities": True}
+            )
+        send.assert_called_once()
+        self.assertEqual(response["result"]["productionStages"][0]["stage"], "registration")
+        self.assertNotIn("projects", response["result"])
+
     def test_studio_registry_follows_live_gateway_without_replaying_writes(self):
         service = "modeling-studio"
         command = "studio-new-test"

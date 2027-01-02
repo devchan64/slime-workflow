@@ -1,4 +1,4 @@
 interface:
   display_name: "SLIME 모델링 스튜디오"
-  short_description: "8방향 A포즈를 준비하고 표면과 안구·눈꺼풀을 검수합니다"
-  default_prompt: "$slime-modeling-studio 스킬로 8방향 A포즈 원화를 먼저 확인하고 원화와 무채색 GLB의 8방향 실루엣을 먼저 비교하고 고정 시점과 정합 결과를 구분한 다음, 인물과 마네킨 모두 표면 잔주름과 안구·위아래 눈꺼풀 형상을 검수해 줘."
+  short_description: "정후면 깊이 초안부터 인간형 리깅과 무기 모션까지 검수합니다"
+  default_prompt: "$slime-modeling-studio 스킬로 MCP 제작 단계와 프로젝트를 조회하고 원화·깊이맵 및 현재 기준본을 확인한 뒤 다음 작업과 검수 조건을 알려 줘."

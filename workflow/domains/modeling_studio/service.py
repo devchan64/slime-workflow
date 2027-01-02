@@ -543,9 +543,10 @@ def revision_result(record):
 def studio_capabilities():
     """현재 게이트웨이가 제공하는 제작 단계와 표정 검사 옵션을 프로젝트 조회 없이 반환한다."""
     from . import face_motion_review as motion, replay_review as replay
-    from . import profile_recipe
+    from . import profile_recipe, production_stages
 
     return dict(
+        productionStages=production_stages.production_stages(),
         profileStages=profile_recipe.capabilities(),
         replayStages=[
             dict(stage=stage, label=label, requiresReview=stage in replay.REVIEW_STAGES)
