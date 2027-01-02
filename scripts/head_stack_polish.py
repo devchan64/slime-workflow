@@ -102,6 +102,10 @@ def run(root, revision, trial):
             if not np.array_equal(data[key], v):
                 raise ValueError("기준 단면 불일치")
     fitted = adjust(base, prior, levels, front, GAIN[trial - 1])
+    return export(folder, BASE, trial, base, levels, front, side, fitted)
+
+
+def export(folder, source, trial, base, levels, front, side, fitted):
     fr, fp, fl, _ = fit.project_sections(fitted[0], front, levels[0], p.FRONT, side)
     sr, sp, sl, _ = fit.project_sections(fitted[1], side, levels[1], p.SIDE, front)
     rows = fr + sr
@@ -114,13 +118,13 @@ def run(root, revision, trial):
         ):
             raise ValueError("보호 행 변경")
     report = {
-        "base": BASE,
-        "revision": revision,
+        "base": source,
+        "revision": folder.name,
         "trial": trial,
         "before": measures(base, front, side),
         "after": measures(actual, front, side),
     }
-    with tempfile.TemporaryDirectory(dir=reviews) as tmp:
+    with tempfile.TemporaryDirectory(dir=folder.parent) as tmp:
         dest = Path(tmp)
         report["audit"] = a.audit(rows, bits, front, side, dest)
         np.savez_compressed(

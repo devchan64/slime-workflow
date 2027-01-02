@@ -1,0 +1,126 @@
+"""귀 아래와 볼이 이어지는 단면을 기존 깊이 레벨에서만 조정한다."""
+
+import numpy as np
+from scipy.ndimage import gaussian_filter
+
+from scripts import head_section_fit as fit
+
+BASE = "r27.61"
+STRENGTHS = (0.15, 0.25, 0.35, 0.45, 0.55)
+START = 255
+STOP = 268
+
+
+def path(source, desired, choices):
+    """두 행을 상태로 보존해 이산 2차 차분과 목표 변위의 합을 최소화한다."""
+    cost = np.zeros((1, 1))
+    links = []
+    for i in range(2, len(source)):
+        a, b, c = choices[i - 2 : i + 1]
+        curvature = c - 2 * b[:, None] + a[:, None, None]
+        valid = source[i - 2 : i + 1].min() > 0
+        energy = cost[:, :, None] + (
+            1.7 * curvature**2 if valid else np.zeros_like(curvature)
+        )
+        links.append(energy.argmin(axis=0))
+        cost = energy.min(axis=0) + (c - desired[i]) ** 2 + 0.16 * (c - source[i]) ** 2
+        if min(source[i - 1 : i + 1]) > 0:
+            excess = abs(c - b[:, None]) - max(3.5, abs(source[i] - source[i - 1]))
+            cost += 15 * np.maximum(excess, 0) ** 2
+    indices = [0] * len(source)
+    for i in range(len(source) - 1, 1, -1):
+        indices[i - 2] = links[i - 2][indices[i - 1], indices[i]]
+    return np.array([v[j] for v, j in zip(choices, indices, strict=True)])
+
+
+def adjust(base, levels, front, side, strength):
+    depth, width = base
+    target = fit.full.overlap(width, side)
+    inverse = fit.reverse_depth(depth, front)
+    result = []
+    for axis, (field, other, limit) in enumerate(
+        ((depth, target, side), (width, inverse, front))
+    ):
+        delta = np.where(
+            np.isfinite(other) & (other > 0) & (field > 0), other - field, 0
+        )
+        guide = gaussian_filter(np.clip(delta, -16, 16), 1.4)
+        out = field.copy()
+        horizontal = np.arange(len(front))
+        allowed = {}
+        for y in range(START, STOP):
+            grid = levels[axis]
+            coord = fit.MID - grid if axis else grid
+            allowed[y] = grid[
+                np.any(abs(horizontal[limit[y], None] - coord) <= 0.5, axis=0)
+            ]
+        for x in range(82, 163) if not axis else range(140, 322):
+            # 볼 쪽 정합이 귀 뒤 가림 영역까지 퍼지지 않게 한다.
+            blend = (
+                np.clip((x - 190) / 28, 0, 1) if axis else np.clip((x - 98) / 25, 0, 1)
+            )
+            blend *= np.clip(((322 if axis else 163) - x) / 18, 0, 1)
+            source = field[START - 2 : STOP + 2, x]
+            desired = source.copy()
+            choices = []
+            for i, v in enumerate(source):
+                y = START - 2 + i
+                if y not in allowed or v <= 0:
+                    choices.append(np.array([v]))
+                    continue
+                taper = np.sin(np.pi * (y - START + 1) / (STOP - START + 1)) ** 2
+                desired[i] += strength * blend * taper * guide[y, x]
+                choices.append(allowed[y][abs(allowed[y] - v) <= 9])
+            out[START:STOP, x] = path(source, desired, choices)[2:-2]
+        if not axis:
+            out[:, len(front) // 2 :] = out[:, : len(front) // 2][:, ::-1]
+        result.append(out)
+    return result
+
+
+def variation(fields):
+    values = []
+    for axis, field in enumerate(fields):
+        band = (
+            field[START - 2 : STOP + 2, 82:163]
+            if axis == 0
+            else field[START - 2 : STOP + 2, 140:322]
+        )
+        valid = (band[:-2] > 0) & (band[1:-1] > 0) & (band[2:] > 0)
+        values.append(float(abs(np.diff(band, n=2, axis=0)[valid]).mean()))
+    return values
+
+
+def run(root, revision, trial):
+    from scripts import head_stack_polish as polish
+
+    if not fit.p.overlay.REVISION.fullmatch(revision) or trial not in range(1, 6):
+        raise ValueError("검수 번호와 회차를 확인하세요.")
+    reviews = root / fit.p.head.REVIEWS
+    folder = reviews / revision
+    if folder.exists() or folder.is_symlink():
+        raise FileExistsError(folder)
+    base, levels = fit.restore(reviews / BASE, (414, 414))
+    with np.load(reviews / BASE / fit.HULL) as data:
+        front, side = data["front"], data["side"]
+        for key, field in zip(polish.stack.KEYS, base, strict=True):
+            if not np.array_equal(data[key], field):
+                raise ValueError("기준 단면 불일치")
+    fields = adjust(base, levels, front, side, STRENGTHS[trial - 1])
+    return polish.export(folder, BASE, trial, base, levels, front, side, fields)
+
+
+if __name__ == "__main__":
+    import argparse
+
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("revision")
+    parser.add_argument("trial", type=int)
+    args = parser.parse_args()
+    print(
+        run(
+            fit.p.head.contract.STUDIO_PROJECT_ROOT / fit.p.head.PROJECT,
+            args.revision,
+            args.trial,
+        )
+    )
