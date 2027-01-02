@@ -162,7 +162,7 @@ class PanelTest(unittest.TestCase):
 
         self.assertEqual(
             sweep.inputs({"revision": "r27.31", "radii": [14, 6, 14]}),
-            ("r27.30", "r27.31", [6, 14]),
+            ("r27.28", "r27.31", [6, 14]),
         )
         for bad in (
             {"base": "../r27.30"},
@@ -172,6 +172,29 @@ class PanelTest(unittest.TestCase):
         ):
             with self.assertRaises(ValueError):
                 sweep.inputs(dict(revision="r27.31", **bad))
+
+    def test_locked_spacing_only_accepts_rigid_front_height_changes(self):
+        from scripts import head_locked_spacing as lock
+
+        front = np.array([[1., 2., 3.], [4., 5., 3.]])
+        side = np.array([[1., 2., 3.], [1., 4., 5.]])
+        source = {"F1": front, "S1": side}
+        lock.verify(source, dict(source, F1=front + [0, 0, 2]))
+        for candidate in (
+            dict(source, F1=front[::-1]),
+            dict(source, F1=front + [1, 0, 0]),
+            dict(source, F1=front + [[0, 0, 0], [0, 0, 1]]),
+            dict(source, S1=side + [1, 0, 0]),
+            dict(source, S1=side + [0, 0, 1]),
+            {"F1": front},
+        ):
+            with self.assertRaises(ValueError):
+                lock.verify(source, candidate)
+
+    def test_default_panel_fit_uses_preserved_source(self):
+        from scripts import head_panel_sweep as sweep
+
+        self.assertEqual(sweep.inputs({"revision": "r27.97"}), ("r27.28", "r27.97", [3]))
 
     def test_sweep_signed_depth(self):
         from scripts import head_panel_sweep as sweep

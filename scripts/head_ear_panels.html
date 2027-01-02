@@ -29,7 +29,7 @@ let other='';
 if(data.profiles) {ctx.canvas.height=1800;document.querySelector('h2').textContent+=' + 좌우 측면';}
 function draw(){
  const id=get('line').value,raw=get('initial').checked,delta=Number(get('shift').value);
- get('shift').disabled=!id||raw||(data.whole&&id[0]!=='F');
+ get('shift').disabled=!!data.locked||!id||raw||(data.whole&&id[0]!=='F');
  const active=raw&&data.previous?data.previous:data.rows; const selected=active.find(r=>r.id===id);
  const height=r=>raw?r.base:r.height+(!get('shift').disabled&&r.id===id?delta:0);
  get('details').textContent=selected?('높이 '+height(selected).toFixed(2)+(data.whole?' / 기준 높이 '+selected.base.toFixed(2):' / 공통 범위 '+selected.lower.toFixed(1)+' ~ '+selected.upper.toFixed(1))+(other?' / 현재 간격 '+Math.abs(height(selected)-height(data.rows.find(r=>r.id===other))).toFixed(2):'')):'연결선 '+active.length+'개';

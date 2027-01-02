@@ -11,7 +11,8 @@ from scripts import head_ear_panels as p
 from scripts import head_full_panels as full
 from scripts import head_panel_reach as reach
 
-BASE = "r27.30"
+BASE = reach.BASE
+LOCKED_RADII = (3,)
 CSV = "recovered.csv"
 RADII = (6, 14, 24)
 ZONES = (reach.CROWN, reach.EAR)
@@ -47,7 +48,7 @@ def highlight(old, new):
 def inputs(payload):
     source = payload.get("base", BASE)
     revision = payload.get("revision")
-    radii = payload.get("radii", list(RADII))
+    radii = payload.get("radii", list(LOCKED_RADII if source == BASE else RADII))
     if not all(
         isinstance(v, str) and p.overlay.REVISION.fullmatch(v)
         for v in (source, revision)
@@ -184,6 +185,12 @@ def run(root, payload):
     front = full.traces((field + field[:, ::-1]) / 2, mask & mask[:, ::-1], True)
     # 기존 고정 패널을 재현하는 실험에서만 이전 하단 처리 방식을 사용한다.
     width = p.head.half_width(side, fields[p.SIDE], open_row=None)
+    if source == reach.BASE:
+        from scripts import head_locked_spacing
+
+        if len(radii) != 1:
+            raise ValueError("r27.28은 후보마다 조정 폭 한 개를 지정하세요.")
+        return head_locked_spacing.run(base, dest, hashes, front, width, side, radii[0])
     expanded = reach.widen(width, side, mask, 1)
     with np.load(base / p.TRACES) as curves:
         z = np.array([curves[line.name][0, 2] for line in front])
@@ -289,7 +296,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("revision")
     parser.add_argument("--base", default=BASE)
-    parser.add_argument("--radii", nargs="+", type=int, default=list(RADII))
+    parser.add_argument("--radii", nargs="+", type=int)
     parser.add_argument("--ear-budget", type=float, default=0)
     parser.add_argument(
         "--spacing-limits", type=float, nargs=2, default=list(reach.DEFAULT_SPACING)
@@ -302,7 +309,7 @@ def main():
                 {
                     "base": args.base,
                     "revision": args.revision,
-                    "radii": args.radii,
+                    "radii": args.radii or list(LOCKED_RADII if args.base == BASE else RADII),
                     "earBudget": args.ear_budget,
                     "spacingLimits": args.spacing_limits,
                 },
